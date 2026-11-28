@@ -51,7 +51,9 @@ export function Masthead() {
 /** 2a. The market read. One sentence, then ONE gauge for the Barometer with its change since the previous reading, the five
  *  drivers as bars, and the working (each driver's evidence, the changes since the last reading, the basis) folded under a
  *  disclosure: every figure stays, each appears once. The day's breadth is its own small bar below. */
-export function MarketRead() {
+/** `part` lets the front page place the headline, the Barometer and the day's breadth in separate grid cells (28 Nov 2026);
+ *  with no part, all three render together as before. */
+export function MarketRead({ part }: { part?: 'head' | 'baro' | 'breadth' } = {}) {
   const baro = useBarometer();
   const sum = useSummary();
   const today = useToday();
@@ -65,15 +67,16 @@ export function MarketRead() {
   const [lead, ...rest] = (tk?.headline ?? '').replace(/\.$/, '').split(', ');
   const delta = (a: number | null | undefined, b: number | null | undefined, unit: string, dp = 1) => (typeof a === 'number' && typeof b === 'number' ? `${b > a ? '+' : b < a ? '−' : '±'}${num(Math.abs(b - a), dp)}${unit}` : null);
   const move = r && prev ? r.score - prev.score : null;
+  const show = (p: 'head' | 'baro' | 'breadth') => !part || part === p;
   return (
-    <div className="mread">
-      {tk?.available ? (
+    <div className={part ? `mread mread-${part}` : 'mread'}>
+      {!show('head') ? null : tk?.available ? (
         <h1 className="lead-h">{lead}{rest.length > 0 && <>, <em>{rest.join(', ')}</em></>}.</h1>
       ) : baro.error ? <h1 className="lead-h">The market read is not available right now.</h1> : (
         <div role="status" aria-busy="true" aria-label="Loading the market read"><h1 className="lead-h"><span className="sr">Today: the market read</span><span className="skel" style={{ display: 'block', height: '1.1em', width: '82%' }} aria-hidden /></h1></div>
       )}
 
-      <section className="card mh" aria-labelledby="baro-h" data-play={play ? '' : undefined}>
+      {show('baro') && <section className="card mh" aria-labelledby="baro-h" data-play={play ? '' : undefined}>
         <div className="card-h"><h2 id="baro-h">Market barometer</h2><Link className="more" href="/brief/">The brief →</Link></div>
         {r && baro.settled ? (
           <>
@@ -110,9 +113,9 @@ export function MarketRead() {
             </details>
           </>
         ) : baro.error ? <div className="state"><b>The Barometer did not load.</b><p>Nothing is estimated in its place. The market strip below has the index levels.</p></div> : <Skel h={220} />}
-      </section>
+      </section>}
 
-      {day && day.counted > 0 ? (
+      {!show('breadth') ? null : day && day.counted > 0 ? (
         <section className="card tight breadth2 bx" aria-label="The day's breadth">
           <div className="eyebrow">{dayLabel(day, today?.live.snap ?? null)} · {num(day.counted)} stocks</div>
           <div className="bx-row">
