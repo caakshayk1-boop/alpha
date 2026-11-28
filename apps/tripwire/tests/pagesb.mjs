@@ -2,10 +2,11 @@
 // Settings (device-only card, last-backup status, the #/profile alias), Operations (health first, diagnostics apart, "not access-protected"), and no overflow from 320 to 430 px. AUTOMATED checks, not user research.
 // Usage: node apps/tripwire/tests/pagesb.mjs [baseUrl]
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi } from './fixtures.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const EMPTY = { ...STATE, follows: [], paper: [], entries: [], plans: [], compares: [], screens: [] };
 const open = async (route, state = STATE, w = 390) => {
   const ctx = await b.newContext({ viewport: { width: w, height: 844 }, serviceWorkers: 'block', acceptDownloads: true });

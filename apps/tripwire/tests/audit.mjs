@@ -2,12 +2,13 @@
 // provenance beside each research claim, the Discover search + preset empty state, no off-site identity link, and the two "not verified" areas the audit listed first:
 // local data (save → reload → reopen, thesis versions, export → import into an empty browser, malformed and older backups) and mobile widths 320/375/390 (no overflow, no clipped controls).
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { mockApi, STATE } from './fixtures.mjs';
 import { ohlcSeries } from './uimock.mjs';
 import { readFileSync } from 'node:fs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 /** A context whose saved state is seeded ONCE (only when empty), so a reload shows what the page itself saved. */
 async function ctxOf(width, state, extra = {}) {
   const ctx = await b.newContext({ viewport: { width, height: width >= 1000 ? 900 : 844 }, serviceWorkers: 'block', acceptDownloads: true, ...extra });

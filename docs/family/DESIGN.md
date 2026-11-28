@@ -55,6 +55,9 @@ is `src/app/revamp.css`, the last stylesheet, using existing tokens only.
 
 ## Where it lives
 
+- The four products: `configs/family.json`, the one list every site reads (display order; `what` is educational copy, what the tool does, never what it earned). Alpha imports it (`src/lib/familyList.ts`), Rulebook's components and launch gate import it, Tripwire bundles it and its footer check reads it, and ApexPro's `tools/build.mjs` writes its `index.html` bar and footer line from it (CI fails on drift).
+- Dates: Rulebook and Tripwire each publish `/data/freshness.json` (`{ schema, files: [{ id, asOf, cadence }] }`); the hub reads both with one parser.
+
 - Product list and the freshness line: `src/lib/family.ts` (one list for the Today block and the footer).
 - Live data dates: `/api/family` (`worker/family.js`), read from each product's own published status, cached five minutes.
 - Styles: `.fam-*` and `.footer-family` at the end of `src/app/premium.css`, then `src/app/revamp.css` (tiles, the family bar,

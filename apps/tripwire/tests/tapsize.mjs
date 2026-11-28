@@ -4,10 +4,11 @@
 // text, and padding it would change the reading).
 // AUTOMATED checks, not user research. Usage: node apps/tripwire/tests/tapsize.mjs [baseUrl]
 import { chromium, devices } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi } from './fixtures.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let bad = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) bad++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const MIN = 44, SLACK = 0.5;   // sub-pixel rounding only
 const GUEST = { ...STATE, follows: [], entries: [], paper: [], snaps: {} };
 

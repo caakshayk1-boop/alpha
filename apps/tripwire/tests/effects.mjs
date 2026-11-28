@@ -2,10 +2,11 @@
 // switch the html classes and persist; the device's reduced-motion request and the app's motion-off setting each remove every effect, including when the device setting flips while the page is open.
 // Usage: node apps/tripwire/tests/effects.mjs [baseUrl]
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi } from './fixtures.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const mk = async (prefs, o = {}) => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', bypassCSP: true, ...o }); const st = { ...STATE, prefs: { ...STATE.prefs, ...prefs } };
   await ctx.addInitScript((s) => { try { if (!localStorage.getItem('tripwire:v1')) localStorage.setItem('tripwire:v1', JSON.stringify(s)); } catch {} }, st); const T = await mockApi(ctx); return { ctx, T }; };
 const cls = (pg) => pg.evaluate(() => ({ fx: document.documentElement.classList.contains('fx'), calm: document.documentElement.classList.contains('fx-calm'), lively: document.documentElement.classList.contains('fx-lively'), mode: document.documentElement.dataset.effects }));

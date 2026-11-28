@@ -2,9 +2,10 @@
 // nothing within 300px of the top), always at the foot of a long page; fixed bottom-right, 44px+, above the tab bar and the action bar; one tap returns to the top and moves focus to main.
 // Scroll positions are set directly (never a wheel timing), so nothing here depends on the live clock. Usage: node apps/tripwire/tests/scrolltop.mjs [baseUrl]
 import { chromium, newCtx, ohlcSeries } from './uimock.mjs';
+import { launchChromium } from '../tools/launch.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const wait = (pg) => pg.waitForFunction(() => !document.querySelector('.routewait'), null, { timeout: 15000 }).catch(() => {});
 const open = async (pg, route, sel) => { await pg.goto(base + '/'); await pg.goto(base + route); await pg.reload(); await wait(pg); if (sel) await pg.waitForSelector(sel, { timeout: 20000 }); await pg.waitForTimeout(400); };
 const to = async (pg, y) => { await pg.evaluate((v) => scrollTo(0, v), y); await pg.waitForTimeout(120); };

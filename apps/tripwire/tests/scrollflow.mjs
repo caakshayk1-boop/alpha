@@ -6,9 +6,10 @@
 //  5. Back from a company page returns to the scroll position of Today, Discover and the Book
 // Usage: node apps/tripwire/tests/scrollflow.mjs [baseUrl]
 import { chromium, newCtx, ohlcSeries } from './uimock.mjs';
+import { launchChromium } from '../tools/launch.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const Y = (pg) => pg.evaluate(() => Math.round(scrollY));
 const open = async (pg, r, sel) => { await pg.goto(base + '/'); await pg.goto(base + r); await pg.reload(); if (sel) await pg.waitForSelector(sel, { timeout: 20000 }); await pg.waitForFunction(() => !document.querySelector('.routewait'), null, { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(700); };
 const series = ohlcSeries(900, 'TCS', { nifty: true });

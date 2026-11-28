@@ -1,10 +1,11 @@
 // Round 3 checks: index rows, trend map, chart (candles, volume, RSI on three frames), the table's column filters and live dots, targets on picks, news tabs, robots and llms.txt.
 // Usage: node apps/tripwire/tests/r3.mjs [baseUrl]
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi } from './fixtures.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 await ctx.addInitScript((s) => localStorage.setItem('tripwire:v1', JSON.stringify(s)), STATE); await mockApi(ctx);
 // a daily series with open, high, low and volume, so the chart's candles, volume and RSI have something to draw

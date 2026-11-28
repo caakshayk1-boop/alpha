@@ -1,31 +1,30 @@
-// worker/family.js: each product's own published data date, read without guessing. Fixtures are live copies taken 28 Nov 2026.
+// worker/family.js: each product's own published data date, read without guessing. Fixtures are copies of each product's /data/freshness.json (28 Nov 2026).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseRulebookStatus, parseTripwireFreshness, readFamily } from '../worker/family.js';
+import { parseFreshness, readFamily } from '../worker/family.js';
 
 const fx = (f) => readFileSync(new URL(`./fixtures/family/${f}`, import.meta.url), 'utf8');
 
-test('Rulebook: every row of its own status table, with its date and cadence', () => {
-  const rows = parseRulebookStatus(fx('rulebook-status.html'));
-  assert.deepEqual(rows.map((r) => r.label), ['Daily feed', 'Paper ledger', 'Daily edition', 'Weekly screens']);
-  assert.ok(rows.every((r) => r.asOf === null || /^\d{4}-\d{2}-\d{2}$/.test(r.asOf)));
-  assert.equal(rows.at(-1).cadence, 'weekly');
-  assert.deepEqual(parseRulebookStatus('<tr data-status-row data-asof="" data-cadence="daily"><th scope="row">Daily feed</th>'), [{ label: 'Daily feed', asOf: null, cadence: 'daily' }], 'an empty date stays null');
-  assert.deepEqual(parseRulebookStatus('<html>changed layout</html>'), []);
+test('Rulebook: the two datasets the hub shows, from its own /data/freshness.json (the rows of its /status/ page)', () => {
+  const rows = parseFreshness(JSON.parse(fx('rulebook-freshness.json')), { feed: 'Daily feed', ledger: 'Paper ledger' });
+  assert.deepEqual(rows.map((r) => r.label), ['Daily feed', 'Paper ledger']);
+  assert.ok(rows.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.asOf) && r.cadence === 'daily'));
 });
 
-test('Tripwire: named files only, dates checked', () => {
-  const rows = parseTripwireFreshness(JSON.parse(fx('tripwire-freshness.json')));
-  assert.deepEqual(rows.map((r) => r.label), ['Daily screen', 'Company pages', 'Rule triggers']);
-  assert.deepEqual(parseTripwireFreshness({ files: [{ id: 'screen', asOf: 'soon' }] }), [{ label: 'Daily screen', asOf: null, cadence: 'daily' }]);
-  assert.deepEqual(parseTripwireFreshness(null), []);
+test('Tripwire: named files only, in the order asked; a bad date stays null; a missing file is left out', () => {
+  const rows = parseFreshness(JSON.parse(fx('tripwire-freshness.json')), { screen: 'Daily screen', signals: 'Rule triggers' });
+  assert.deepEqual(rows.map((r) => r.label), ['Daily screen', 'Rule triggers']);
+  assert.deepEqual(parseFreshness({ files: [{ id: 'screen', asOf: 'soon' }] }, { screen: 'Daily screen' }), [{ label: 'Daily screen', asOf: null, cadence: 'daily' }]);
+  assert.deepEqual(parseFreshness({ files: [{ id: 'screens', asOf: '2026-11-27', cadence: 'weekly' }] }, { screens: 'Weekly screens' })[0].cadence, 'weekly');
+  assert.deepEqual(parseFreshness(null, { screen: 'x' }), []);
+  assert.deepEqual(parseFreshness({ files: [] }, { screen: 'x' }), []);
 });
 
 test('a product that does not answer is "not reached" with no dates, never a guessed one', async () => {
   const real = globalThis.fetch;
   globalThis.fetch = async (u) => {
-    if (String(u).includes('lockedfree')) return new Response(fx('rulebook-status.html'), { status: 200 });
+    if (String(u).includes('lockedfree')) return new Response(fx('rulebook-freshness.json'), { status: 200, headers: { 'content-type': 'application/json' } });
     if (String(u).includes('tripwire')) throw new Error('timeout');
     return new Response('down', { status: 503 });
   };

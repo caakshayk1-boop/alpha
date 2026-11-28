@@ -3,11 +3,12 @@
 // Record (plain reading, realised curve). 320/360/390/1280, no sideways scroll, 44 px targets, one h1. AUTOMATED checks, not user research.
 // Usage: node apps/tripwire/tests/pagesa.mjs [baseUrl]
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi } from './fixtures.mjs';
 import { openCtx, last as lastSession } from './bookfixture.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let bad = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) bad++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const GUEST = { ...STATE, follows: [], entries: [], paper: [], snaps: {} };
 const noOverflow = (pg) => pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const plain = async (state, width, route) => {

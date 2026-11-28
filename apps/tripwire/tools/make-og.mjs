@@ -1,3 +1,4 @@
+import { launchChromium } from './launch.mjs';
 // Draws static/og.png: the 1200x630 link-preview image, in the app's dark palette. Deterministic: the colours are READ from src/tokens.css, the mark is READ from static/icon.svg,
 // and the only typeface is the bundled JetBrains Mono (embedded as a data URI), so the same inputs give the same pixels on any machine with the same Chromium.
 // Uses Playwright (already a dev dependency) to screenshot an HTML template; no new dependency.
@@ -42,7 +43,7 @@ body{font-family:TWMono,monospace;color:${C.ink};position:relative}
 </body></html>`;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const b = await launchChromium();
   const pg = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   await pg.setContent(html()); await pg.evaluate(() => document.fonts.ready);
   await pg.screenshot({ path: OUT, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 }, animations: 'disabled' });

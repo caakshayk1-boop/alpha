@@ -1,15 +1,9 @@
 ---
 import PageIntro from '../components/PageIntro.astro';
 import Base from '../layouts/Base.astro';
-import { ledger, editions } from '../lib/data.ts'; import { feedAvailable, loadFeed } from '../lib/feed.ts'; import { dmy } from '../lib/view.ts';
-// 27 Nov 2026: every dataset behind these pages, the market day it describes, and whether that is the day it should be. The dates are written at build time; the comparison with today's session is made in the browser.
-const L = ledger(), F = feedAvailable() ? loadFeed() : null, eds = editions();
-const rows = [
-  { id: 'feed', name: 'Daily feed', asOf: F?.asOf ?? null, cadence: 'daily', what: 'The prices, scores and screen results every page reads. Built each evening.', note: F?.builtOn ? `Built ${dmy(F.builtOn)}` : '' },
-  { id: 'ledger', name: 'Paper ledger', asOf: L.as_of, cadence: 'daily', what: 'The calls, their prices and the book. A day is recorded once the Nifty 500 benchmark has it, which Yahoo sometimes posts late, so the ledger can trail the feed by a session. The next night records every session it missed.', note: '' },
-  { id: 'edition', name: 'Daily edition', asOf: eds.at(-1)?.date ?? null, cadence: 'daily', what: 'The breakout observations and the market breadth written after each trading day. Written once, never edited.', note: '' },
-  { id: 'screens', name: 'Weekly screens', asOf: L.runs.map((r) => r.run_date).sort().at(-1) ?? null, cadence: 'weekly', what: 'The four screens are run once a week and choose the calls.', note: '' },
-];
+import { statusRows } from '../lib/statusrows.ts'; import { dmy } from '../lib/view.ts';
+// 27 Nov 2026: every dataset behind these pages, the market day it describes, and whether that is the day it should be. The dates are written at build time; the comparison with today's session is made in the browser. The rows are lib/statusrows.ts, shared with /data/freshness.json.
+const rows = statusRows();
 ---
 <Base title="Data status" description="Is the data current? Each dataset behind Rulebook, the market day it describes, and whether that is the day it should be.">
 <div class="wrap prose reader-intro"><PageIntro title="Data status" summary="Each dataset behind Rulebook, the market day it describes, and whether that is the day it should be.">Checked against today's session in your browser</PageIntro></div>
