@@ -14,7 +14,9 @@ import { useStoredList } from '@/lib/store';
 import { useFirstPlay } from '@/lib/useFirstPlay';
 
 const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-export function TodayProgress() {
+/** `quietWhenEmpty` (the front page, 28 Nov 2026): render nothing while no company is followed and no journal review is due, so a
+ *  new visitor is not asked to find a company again; a due review or blocked storage always shows. */
+export function TodayProgress({ quietWhenEmpty = false }: { quietWhenEmpty?: boolean } = {}) {
   const [watch] = useStoredList('alpha-watchlist');
   const [snaps, setSnaps] = useState<Record<string, Snapshot>>({});
   // 'loading' until the browser has been asked (so the server-rendered page and the first paint never claim the Journal is unavailable); 'blocked' only when storage really throws
@@ -34,6 +36,7 @@ export function TodayProgress() {
     return () => window.removeEventListener('storage', read);
   }, [day]);
   const rv = reviewedToday(watch, snaps, day);
+  if (quietWhenEmpty && watch.length === 0 && (due === 0 || due === 'loading')) return null;
   return (
     <section className="card pg" aria-labelledby="pg-h">
       <div className="card-h"><h2 id="pg-h">Today&apos;s progress</h2><Link className="more" href="/desk/">My Desk →</Link></div>

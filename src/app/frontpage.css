@@ -1,0 +1,97 @@
+/* ═══ Alpha, the daily paper (28 Nov 2026) ═══════════════════════════════════════════════════════════════════════════════
+   The owner's brief: a full-grid, top-1% design for Alpha only, no longer bound to the shared family look. Direction:
+   Alpha is the family's daily paper (light, broadsheet), the three tools stay dark instruments.
+   - One twelve-column grid. Stories are separated by rules, columns by vertical rules: no floating cards, no fills behind text,
+     no shadows, no gradients, no glow (anti-slop: the structure is the design).
+   - Type does the hierarchy: Instrument Serif for the lead and section heads, Inter Tight for everything you read or click.
+     Sentence case, no tracked capitals.
+   - Every colour is an existing token (scripts/contrast.mjs checks them in all modes); the dark theme still works.
+   - Nothing moves (motion defaults to off).
+   Loaded last; replaces the tile rules of revamp.css. */
+
+:root { --fp-gap: 32px; --rule: var(--line-2); --rule-strong: var(--text); }
+@media (max-width: 960px) { :root { --fp-gap: 20px; } }
+
+/* ── the masthead: a dateline over a heavy rule ─────────────────────────────────────────────────────────────────────── */
+.mast { border-bottom: 2px solid var(--rule-strong); padding: var(--sp-5) 0 var(--sp-3); margin-bottom: 0; }
+.mast-date { font-weight: 600; }
+
+/* ── stories, not cards ─────────────────────────────────────────────────────────────────────────────────────────────── */
+.card, .idea { background: transparent; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 18px 0 24px; box-shadow: none; }
+.card.tight { padding: 14px 0 18px; }
+.card .card, .card .idea, .card .state, .state { background: var(--panel-2); border: 0; border-radius: 4px; }
+.card-h h2, .card-h h3 { font-family: var(--f-display); font-weight: 400; font-size: 27px; line-height: 1.1; letter-spacing: -0.01em; }
+.sec-title { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 2.6vw, 38px); line-height: 1.05; letter-spacing: -0.015em; }
+
+/* columns are divided by rules, not gaps between boxes */
+.grid-2, .grid-3, .ideas { gap: 0; align-items: stretch; }
+.grid-2 > *, .grid-3 > *, .ideas > .idea { padding-left: var(--fp-gap); padding-right: var(--fp-gap); border-left: 1px solid var(--rule); height: auto; }
+.grid-2 > :first-child, .grid-3 > :first-child, .ideas > .idea:first-child { padding-left: 0; border-left: 0; }
+.grid-2 > :last-child, .grid-3 > :last-child, .ideas > .idea:last-child { padding-right: 0; }
+.ideas > .idea + .idea { border-top: 1px solid var(--rule); }
+@media (max-width: 960px) {
+  .grid-2 > *, .grid-3 > *, .ideas > .idea, .grid-2 > :first-child, .ideas > .idea:first-child { padding-left: 0; padding-right: 0; border-left: 0; }
+}
+.strip { border: 0; border-block: 1px solid var(--rule); border-radius: 0; background: transparent; }
+.rt-tile, .rt-tile:first-child { background: transparent; border: 0; border-left: 1px solid var(--rule); border-radius: 0; }
+.rt-tile:first-child { border-left: 0; }
+
+/* ── the front page grid ────────────────────────────────────────────────────────────────────────────────────────────── */
+.fp { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 0; align-items: start; }
+.fp-lead, .fp-baro { grid-column: 1 / 9; padding-right: var(--fp-gap); border-right: 1px solid var(--rule); align-self: stretch; }
+.fp-find, .fp-side { grid-column: 9 / 13; padding-left: var(--fp-gap); align-self: stretch; }
+.fp-lead { padding-top: var(--sp-5); padding-bottom: var(--sp-5); }
+.fp-find { padding-top: var(--sp-5); }
+.fp-baro, .fp-side { border-top: 1px solid var(--rule-strong); }
+.fp-baro > .mread > .card:first-child, .fp-side > div:first-child > .card { border-top: 0; }
+.fp-side > div > .card, .fp-find > div > .card { padding-left: 0; padding-right: 0; }
+
+.fp .lead-h { font-size: clamp(44px, 6.2vw, 96px); line-height: 0.95; letter-spacing: -0.03em; max-width: 15ch; margin: 0 0 var(--sp-4); }
+.fp-standfirst { margin: 0; max-width: 58ch; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.5; color: var(--muted); }
+.fp-standfirst b { color: var(--text); font-weight: 600; }
+
+/* the search, the front page's one primary action */
+.fp-find-box { padding-bottom: var(--sp-5); }
+.fp-kicker { font-family: var(--f-display); font-weight: 400; font-size: 27px; line-height: 1.1; margin: 0 0 var(--sp-3); }
+.fp-search { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 14px; border: 1.5px solid var(--rule-strong); border-radius: 4px; background: var(--panel); color: var(--muted); font: 500 15px/1.3 var(--f-ui); text-align: left; cursor: pointer; }
+.fp-search span { flex: 1; min-width: 0; }
+.fp-search kbd { font: 600 12px/1 var(--f-ui); padding: 4px 7px; border: 1px solid var(--rule); border-radius: 4px; color: var(--muted); }
+.fp-search:hover { color: var(--text); background: var(--panel-2); }
+.fp-search:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.fp-paths { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: var(--sp-3); font-size: 14px; font-weight: 600; }
+.fp-paths a { color: var(--accent-2); min-height: 32px; display: inline-flex; align-items: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--rule); }
+.fp-paths a:hover { text-decoration-color: currentColor; }
+
+@media (max-width: 960px) {
+  .fp-lead, .fp-baro, .fp-find, .fp-side { grid-column: 1 / -1; padding-left: 0; padding-right: 0; border-right: 0; }
+  .fp-find { padding-top: 0; }
+  .fp-side { border-top: 1px solid var(--rule-strong); }
+  .fp .lead-h { font-size: clamp(38px, 10.5vw, 56px); max-width: none; }
+}
+
+/* ── the family: four ruled columns ─────────────────────────────────────────────────────────────────────────────────── */
+.fam { padding-block: var(--sp-6) var(--sp-2); }
+.fam-h { font-family: var(--f-display); font-weight: 400; font-size: clamp(26px, 2.2vw, 32px); }
+.fam .fam-grid { gap: 0; border-block: 1px solid var(--rule); }
+.fam .fam-grid .fam-cell { background: transparent; border: 0; border-radius: 0; border-left: 1px solid var(--rule); padding: 18px var(--fp-gap) 14px; box-shadow: none; }
+.fam .fam-grid .fam-cell:first-child { border-left: 0; padding-left: 0; }
+.fam .fam-grid .fam-cell.is-here { background: transparent; border-color: var(--rule); box-shadow: inset 0 3px 0 var(--accent); }
+@media (max-width: 960px) {
+  .fam .fam-grid .fam-cell:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .fam .fam-grid .fam-cell:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 560px) { .fam .fam-grid .fam-cell { padding: 14px 12px 10px; } .fam .fam-grid .fam-cell:nth-child(odd) { padding-left: 0; } }
+
+/* ── the Pro note: a ruled box, not a coloured card ─────────────────────────────────────────────────────────────────── */
+.card.pro-strip { background: transparent; border: 1.5px solid var(--rule-strong); border-radius: 4px; padding: 16px 20px; }
+
+/* ── the frame: a paper header and footer ───────────────────────────────────────────────────────────────────────────── */
+.topbar { background: var(--bg); border-bottom: 1px solid var(--rule); }
+.footer { background: transparent; border-top: 2px solid var(--rule-strong); }
+
+/* the Barometer's drivers in two columns on the front page (three squeezed the labels onto two lines) */
+.fp .mh-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px var(--fp-gap); }
+@media (max-width: 560px) { .fp .mh-parts { grid-template-columns: 1fr; } }
+.fam-sub { font-family: var(--f-ui); }
+/* the index strip is a ruled band of the page, not a box */
+.istrip { border: 0; border-block: 1px solid var(--rule); border-radius: 0; background: transparent; }
