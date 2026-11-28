@@ -28,11 +28,27 @@ async function yahoo(ysym, range, interval, ttl) {
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/, CONSENT = 'weekly-note-v1';
 const SEC = { 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'cross-origin-opener-policy': 'same-origin', 'cache-control': 'no-store' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...SEC } });
+const PENDING_MS = 30e3, WAIT_MS = 15e3, POLL_MS = 250;   // Brevo's request times out well inside WAIT_MS
 export class Subscribers extends DurableObject {
-  constructor(ctx, env) { super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS subs (email TEXT PRIMARY KEY, consent TEXT NOT NULL, at TEXT NOT NULL)'); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS doi (email TEXT PRIMARY KEY, at TEXT NOT NULL)'); }
+  constructor(ctx, env) { super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS subs (email TEXT PRIMARY KEY, consent TEXT NOT NULL, at TEXT NOT NULL)'); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS doi (email TEXT PRIMARY KEY, at TEXT NOT NULL)'); if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('doi') WHERE name = 'status'").toArray().length) ctx.storage.sql.exec("ALTER TABLE doi ADD COLUMN status TEXT NOT NULL DEFAULT 'sent'"); }   // rows from before 28 Nov were sent
   // 24 Nov 2026: at most one confirmation email per address per day. Without this, anyone could submit a victim's address again and again and flood their inbox (and burn the sender's reputation).
-  mayConfirm(email, now) { const r = this.ctx.storage.sql.exec('SELECT at FROM doi WHERE email = ?', email).toArray()[0]; return !r || Date.parse(now) - Date.parse(r.at) >= 864e5; }
-  confirmed(email, now) { this.ctx.storage.sql.exec('INSERT OR REPLACE INTO doi (email, at) VALUES (?, ?)', email, now); return true; }
+  // 28 Nov 2026: the slot is RESERVED in the same synchronous step that checks it (sql.exec does not yield), so simultaneous
+  // requests for one address cannot all pass the check while the first email is still with Brevo. A refused send releases it.
+  // 28 Nov 2026 (Codex review on #154): a reserved slot is 'pending' until Brevo accepts the send, then 'sent'. A second request
+  // that arrives while the first is still pending is told only what actually happened (it waits for the outcome), so no
+  // caller hears "check your inbox" for an email that was never sent. A pending slot older than PENDING_MS (a crashed request)
+  // can be taken again.
+  reserveConfirm(email, now) {
+    const r = this.ctx.storage.sql.exec('SELECT at, status FROM doi WHERE email = ?', email).toArray()[0];
+    const age = r ? Date.parse(now) - Date.parse(r.at) : Infinity;
+    if (r && r.status === 'sent' && age < 864e5) return { ok: false, state: 'sent' };
+    if (r && r.status === 'pending' && age < PENDING_MS) return { ok: false, state: 'pending' };
+    this.ctx.storage.sql.exec("INSERT OR REPLACE INTO doi (email, at, status) VALUES (?, ?, 'pending')", email, now);
+    return { ok: true, prev: r && r.status === 'sent' ? r.at : null };
+  }
+  markSent(email) { this.ctx.storage.sql.exec("UPDATE doi SET status = 'sent' WHERE email = ?", email); return true; }
+  releaseConfirm(email, prev) { if (prev) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO doi (email, at, status) VALUES (?, ?, 'sent')", email, prev); else this.ctx.storage.sql.exec('DELETE FROM doi WHERE email = ?', email); return true; }
+  confirmState(email) { return this.ctx.storage.sql.exec('SELECT at, status FROM doi WHERE email = ?', email).toArray()[0] ?? null; }
   add(email, consent, at) { this.ctx.storage.sql.exec('INSERT OR IGNORE INTO subs (email, consent, at) VALUES (?, ?, ?)', email, consent, at); return true; }
   all() { return this.ctx.storage.sql.exec('SELECT email, consent, at FROM subs ORDER BY at').toArray(); }
   restore(rows) { let n = 0; for (const r of rows) { this.ctx.storage.sql.exec('INSERT OR IGNORE INTO subs (email, consent, at) VALUES (?, ?, ?)', r.email, r.consent, r.at); n++; } return n; }
@@ -54,11 +70,23 @@ export default {
       const opted=form.get('delivery')==='email-v1'; const stub=env.SUBSCRIBERS.get(env.SUBSCRIBERS.idFromName('main'));
       const now = new Date().toISOString(); await stub.add(email, CONSENT, now);
       if(opted && env.BREVO_API_KEY && Number(env.BREVO_LIST_ID)>0 && Number(env.BREVO_DOI_TEMPLATE_ID)>0){
-        if(!(await stub.mayConfirm(email, now))) return done('confirmation');   // asked for within the last day: same reply, no second email
+        const failed=()=>wantsHtml?new Response(null,{status:303,headers:{location:'/#signup-retry',...SEC}}):json({error:'Your interest was recorded, but confirmation could not be requested. Please retry later.'},503);
+        const slot=await stub.reserveConfirm(email, now);
+        if(!slot.ok){
+          if(slot.state==='sent') return done('confirmation');   // sent within the last day: same reply, no second email
+          for(const until=Date.now()+WAIT_MS; Date.now()<until;){   // another request is sending right now: report its outcome, not a guess
+            await new Promise(r=>setTimeout(r,POLL_MS)); const st=await stub.confirmState(email);
+            if(st?.status==='sent' && Date.now()-Date.parse(st.at)<864e5) return done('confirmation');
+            if(!st || st.status==='sent') break;   // released (deleted, or back to an older day's send): that send failed
+            if(Date.now()-Date.parse(st.at)>=PENDING_MS) break;   // the sender vanished
+          }
+          return failed();
+        }
         try { const r=await fetch('https://api.brevo.com/v3/contacts/doubleOptinConfirmation',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'content-type':'application/json'},body:JSON.stringify({email,includeListIds:[Number(env.BREVO_LIST_ID)],templateId:Number(env.BREVO_DOI_TEMPLATE_ID),redirectionUrl:'https://lockedfree.askakshay.com/#email-confirmed'}),signal:AbortSignal.timeout(8000)});
-          if(r.ok){ await stub.confirmed(email, now); return done('confirmation'); }
+          if(r.ok){ await stub.markSent(email); return done('confirmation'); }
         } catch {}
-        return wantsHtml?new Response(null,{status:303,headers:{location:'/#signup-retry',...SEC}}):json({error:'Your interest was recorded, but confirmation could not be requested. Please retry later.'},503);
+        await stub.releaseConfirm(email, slot.prev);   // Brevo did not take it: the visitor can try again at once
+        return failed();
       }
       return done();
     }

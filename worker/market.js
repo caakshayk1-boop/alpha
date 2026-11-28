@@ -1,6 +1,8 @@
 // Market data routes for the hub (19 Nov 2026): /v1/market/tick, /pulse, /macro and /chart.
 // PORTED VERBATIM from apps/tripwire/worker.js (parseIntraday, parseSpark, sparkMany, parseChart, chartOne, the limiter and the coalescer), so every response has Tripwire's exact shape and ApexPro can switch hosts without an adapter. tests/market-parity.test.mjs runs both copies over the same fixtures and fails if they drift.
 // All upstream data is Yahoo Finance, delayed and unofficial; no secrets, no storage. Limits are best-effort (the edge cache), the same as Tripwire's.
+import NSE_CALENDAR from '../configs/nse_holidays.json' with { type: 'json' };
+const NSE_HOLIDAYS = new Set(Object.values(NSE_CALENDAR.weekday_holidays ?? {}).flat());
 const SYM = /^[A-Z0-9&-]{1,20}$/;
 const MAX_RAW_LIST = 1400;
 // Macro instruments, by the name the app uses. Yahoo's symbols: COMEX futures for gold, silver, WTI; ICE for Brent; spot FX; Bitcoin in dollars.
@@ -81,8 +83,8 @@ export function parseSpark(e, nowMs = Date.now()) {
 }
 const SPARK = 20;
 const RETRY_MAX = 8;
-/** Monday to Friday, 09:15 to 15:30 on the Indian clock. Exchange holidays are not modelled here (the app's calendar is); on one, every name is missing and the bounded retry finds nothing, which is harmless. */
-export function marketOpenNow(nowMs = Date.now()) { const d = new Date(nowMs + 19800000); const wd = d.getUTCDay(); const m = d.getUTCHours() * 60 + d.getUTCMinutes(); return wd >= 1 && wd <= 5 && m >= 9 * 60 + 15 && m <= 15 * 60 + 30; }
+/** Monday to Friday, 09:15 to 15:30 on the Indian clock. Exchange holidays come from configs/nse_holidays.json, the calendar the engines and the hub read (28 Nov 2026; before, a holiday counted as open). */
+export function marketOpenNow(nowMs = Date.now()) { const d = new Date(nowMs + 19800000); const wd = d.getUTCDay(); const m = d.getUTCHours() * 60 + d.getUTCMinutes(); return wd >= 1 && wd <= 5 && !NSE_HOLIDAYS.has(d.toISOString().slice(0, 10)) && m >= 9 * 60 + 15 && m <= 15 * 60 + 30; }
 /** The probe that says whether the FEED is current: the Nifty's newest print. Added to every quote request (unless the caller already asked for the Nifty) and reported as feed_t. */
 const FEED_PROBE = ['__feed', '^NSEI'];
 /** Live quotes for many symbols with few requests: Yahoo's spark endpoint takes twenty at a time, and each batch is cached for six seconds so

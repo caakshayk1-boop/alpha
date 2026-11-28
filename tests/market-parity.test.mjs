@@ -31,3 +31,8 @@ test('the hub routes: other paths pass through, POST is refused, a bad symbol li
   const bad = await hub.marketRoute(...req('/v1/market/tick?s=%3Cx%3E'), {}); assert.equal(bad.status, 400);
   const badChart = await hub.marketRoute(...req('/v1/market/chart?s=%3Cx%3E'), {}); assert.equal(badChart.status, 400);
 });
+
+test('market hours follow the NSE calendar in both copies: a weekday holiday is closed (configs/nse_holidays.json)', () => {
+  const holiday = Date.parse('2026-11-24T06:00:00Z'), ordinary = Date.parse('2026-11-25T06:00:00Z');   // 11:30 IST; 24 Nov 2026 was an exchange holiday
+  for (const m of [hub, tw]) { assert.equal(m.marketOpenNow(holiday), false); assert.equal(m.marketOpenNow(ordinary), true); }
+});
