@@ -2,13 +2,14 @@
 // reloads and finds the thought again in My Desk and on the company page. Skip and guest work. Nothing is auto-followed. Existing saved state loads unchanged and is "returning".
 // AUTOMATED checks, not user research. Usage: node apps/tripwire/tests/firstuse.mjs [baseUrl]
 import { readFileSync } from 'node:fs';
+import { launchChromium } from '../tools/launch.mjs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 import { STATE, mockApi } from './fixtures.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const mk = async (state, o = {}) => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', ...o });
   if (state) await ctx.addInitScript((s) => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tripwire:v1', JSON.stringify(s)); sessionStorage.setItem('seeded', '1'); } } catch { /* none */ } }, state);

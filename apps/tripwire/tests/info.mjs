@@ -2,11 +2,12 @@
 // and what moved off the screens is really here. Does not read the clock: it checks text and structure only.
 // Usage: node apps/tripwire/tests/info.mjs [baseUrl]
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { newCtx } from './uimock.mjs';
 import { ledger, openCtx } from './bookfixture.mjs';
 const base = process.argv[2] ?? 'http://localhost:8971';
 let bad = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) bad++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const SECTIONS = ['data', 'pnl', 'book', 'markets', 'picks', 'record', 'method', 'legal', 'build'];   // 15 Nov 2026: 'record' added (How to read the Record moved here from the Record screen)
 
 for (const width of [390, 1440]) {

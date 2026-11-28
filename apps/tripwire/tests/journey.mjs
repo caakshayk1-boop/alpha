@@ -1,6 +1,7 @@
 // Browser journeys against the served build (default http://localhost:8801). Prints PASS/FAIL per step and exits 1 on any FAIL.
 // Usage: node apps/tripwire/tests/journey.mjs [baseUrl] [shotDir]
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { readFileSync } from 'node:fs';
 import { mkdirSync } from 'node:fs';
 import { mockTick } from './tickmock.mjs';
@@ -12,7 +13,7 @@ const shots = process.argv[3];
 if (shots) mkdirSync(shots, { recursive: true });
 let fails = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, acceptDownloads: true, permissions: [] });
 if (process.env.JOURNEY_AT) await ctx.clock.install({ time: new Date(process.env.JOURNEY_AT) });
 let now0 = Math.floor(Date.now() / 1000);

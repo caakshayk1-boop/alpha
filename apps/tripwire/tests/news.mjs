@@ -3,11 +3,12 @@
 // "N new updates" without reordering, manual refresh feedback, delayed and unavailable states, one health line shared by Today and Profile, safe links, the News page.
 // These are automated checks on mocked responses. They say nothing about the live sources.
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi } from './fixtures.mjs';
 import { mockNews, makeEvents, makeSnapshot, statusOf } from './newsmock.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const open = async (state, { clock = false, seen = null, news = {} } = {}) => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', bypassCSP: true });
   await ctx.addInitScript(([s, sn]) => { try { if (!sessionStorage.getItem('twinit')) { sessionStorage.setItem('twinit', '1'); localStorage.setItem('tripwire:v1', JSON.stringify(s)); if (sn != null) localStorage.setItem('tripwire:newsSeen', String(sn)); } } catch {} }, [state, seen]);

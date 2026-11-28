@@ -2,10 +2,11 @@
 // Found live: the company page showed "Something broke" because the chart reply had no `t` array.
 // Usage: node apps/tripwire/tests/chartfail.mjs [baseUrl]
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi } from './fixtures.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 for (const [label, status, body] of [['{ ok:false } with 200', 200, { ok: false, error: 'upstream' }], ['an error page with 502', 502, { ok: false, error: 'bad gateway' }], ['a changed shape', 200, { ok: true, series: [] }]]) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   await ctx.addInitScript((s) => { try { localStorage.setItem('tripwire:v1', JSON.stringify(s)); } catch { /* none */ } }, STATE); await mockApi(ctx);

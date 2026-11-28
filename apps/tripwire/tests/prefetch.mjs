@@ -1,9 +1,10 @@
 // The other screens' code is not fetched at start-up (it competed with the first screen), but it is fetched before the tap that needs it:
 // a first-time visitor's touch on the welcome screen starts it, a returning visitor's page starts it once loaded and idle. Usage: node prefetch.mjs http://localhost:8801
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi } from './fixtures.mjs';
 const base = process.argv[2] ?? 'http://localhost:8801'; let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const chunks = (log) => log.filter((u) => /\/app\.[^/]+\.chunk-[^/]+\.js$/.test(u)).length;
 const mk = async (state) => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }); if (state) await ctx.addInitScript((s) => localStorage.setItem('tripwire:v1', JSON.stringify(s)), state); await mockApi(ctx); const pg = await ctx.newPage(); const log = []; pg.on('requestfinished', (r) => log.push(r.url())); return { ctx, pg, log }; };
 

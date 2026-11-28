@@ -1,0 +1,28 @@
+{
+  "products": [
+    {
+      "id": "alpha",
+      "name": "Alpha",
+      "host": "alpha.askakshay.com",
+      "what": "The research desk. Screens, company evidence and what changed today, each with its source."
+    },
+    {
+      "id": "rulebook",
+      "name": "Rulebook",
+      "host": "lockedfree.askakshay.com",
+      "what": "Published screens, a written plan and a paper ledger that keeps every loss."
+    },
+    {
+      "id": "tripwire",
+      "name": "Tripwire",
+      "host": "tripwire.askakshay.com",
+      "what": "Which public rules fired at the last close, with the evidence for and against."
+    },
+    {
+      "id": "apexpro",
+      "name": "ApexPro",
+      "host": "apexpro.askakshay.com",
+      "what": "A research workspace: source-labelled company evidence and your private research trail."
+    }
+  ]
+}

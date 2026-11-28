@@ -5,6 +5,7 @@
 // Nothing here reads the clock or the freshness of the screen: the screen is a frozen fixture and every assertion is about text and structure.
 // Usage: node apps/tripwire/tests/legal.mjs [baseUrl]
 import { readFileSync } from 'node:fs';
+import { launchChromium } from '../tools/launch.mjs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 import { STATE, mockApi } from './fixtures.mjs';
@@ -12,7 +13,7 @@ const require = createRequire(import.meta.url);
 const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 const open = async (route, { w = 390, state = STATE } = {}) => {
   const ctx = await b.newContext({ viewport: { width: w, height: 844 }, serviceWorkers: 'block', bypassCSP: true });
   await ctx.addInitScript((s) => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('tripwire:v1', JSON.stringify(s)); sessionStorage.setItem('seeded', '1'); } } catch { /* none */ } }, state);

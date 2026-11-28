@@ -2,12 +2,13 @@
 // keyboard funnels, 44 px targets, validation, unknown figures and no sideways overflow at six widths.
 // Usage: node apps/tripwire/tests/discover.mjs [baseUrl]   (the real built screen is used; only the live feed and the RSI sheet are mocked)
 import { chromium } from 'playwright';
+import { launchChromium } from '../tools/launch.mjs';
 import { STATE, mockApi, quoteOf } from './fixtures.mjs';
 /* The company page is open when its own header is: the screen-figures line comes from the published screen, not from a live price-history call. Waiting for "Price" (the chart table) made this suite depend on Yahoo answering from the CI runner, and it timed out on AKUMS whenever Yahoo did not. */
 const COMPANY_PAGE = 'text=/Screen figures: close of|Price|Trend|Decision/ >> visible=true';
 const base = process.argv[2] ?? 'http://localhost:8801';
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fails++; };
-const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const b = await launchChromium();
 async function mk(w = 1280, h = 900, stock) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' });
   await ctx.addInitScript((s) => { try { if (!localStorage.getItem('tripwire:v1')) localStorage.setItem('tripwire:v1', JSON.stringify(s)); } catch { /* none */ } }, STATE);
