@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { TodayProvider } from '@/components/widgets/DayContext';
 import { Rv } from '@/components/ui';
 import { VisionToday } from '@/components/widgets/VisionBoard';
@@ -11,7 +11,6 @@ import { ComingUp, EvidenceOnNames, Masthead, MarketRead, MarketStrip, Previews,
 import { useSummary } from '@/lib/data';
 import { num } from '@/lib/format';
 import { useStoredList } from '@/lib/store';
-import { parseJournal } from '@/lib/journal';
 
 /** The front-page search (28 Nov 2026): the one action most visits start with, beside the lead story instead of behind an icon.
  *  It opens the site's own search (the same dialog as ⌘K); the count is the screen's own, or no number at all. */
@@ -43,10 +42,6 @@ export default function Home() {
   // would each repeat "Find a company"; they appear once a company is followed
   const [watch] = useStoredList('alpha-watchlist');
   const following = watch.length > 0;
-  // the daily progress also carries journal reviews that come due (alpha-journal, independent of the watchlist) and the notice
-  // that this browser blocks storage: it stays whenever either applies (Codex review on #152)
-  const [journalOrBlocked, setJournalOrBlocked] = useState(false);
-  useEffect(() => { try { setJournalOrBlocked(parseJournal(localStorage.getItem('alpha-journal')).length > 0); } catch { setJournalOrBlocked(true); } }, []);
   return (
     <TodayProvider>
       <Masthead />
@@ -66,7 +61,7 @@ export default function Home() {
         <aside className="fp-side" aria-label="Your desk">
           {following && <Rv><EvidenceOnNames /></Rv>}
           <Rv><ComingUp /></Rv>
-          {(following || journalOrBlocked) && <Rv><TodayProgress /></Rv>}
+          <Rv><TodayProgress quietWhenEmpty /></Rv>   {/* keeps journal reviews that come due and the blocked-storage notice (Codex review on #152) */}
         </aside>
       </div>
       <Family />

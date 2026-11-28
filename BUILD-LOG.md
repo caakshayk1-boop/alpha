@@ -541,5 +541,5 @@ Owner: a new design for Alpha only, no longer bound to the shared family look; f
 - **Today as a front page (`src/app/page.tsx`):** dateline over a heavy rule; the market read is the lead story (8 columns, up to 96px) with a standfirst; the right column opens with the search (the site's own dialog, "Search 992 companies by name or symbol", the count from the screen) and quick paths, then Your names; below, the Barometer (drivers in two columns) and the day's breadth, beside Coming up. `MarketRead` takes a `part` so the grid places each piece.
 - **One clear action for a new visitor (brief phase 1):** with nothing followed, the evidence digest and daily progress, which each repeated "Find a company", are left out until a company is followed.
 - **Verified:** 225 tests, types, design lint, audit, integrity 45/45, contrast, axe 24 routes; Worker-served screenshots at 1440, 768 and 390 (no overflow, no page errors).
-- **Budget:** `/` 194.9 kB with the front-page search; baseline raised by 0.2 kB only (177.0 to 177.2).
+- **Budget:** `/` 195.0 kB with the front-page search and the progress rule; baseline raised by 0.3 kB in all (177.0 to 177.3). Since 27 Nov the front page has grown by 2.4 kB (192.6 to 195.0); the older drift from 176.1 is still visible against the baseline.
 - **Untouched:** data, scores, the three sibling sites, every localStorage key.
