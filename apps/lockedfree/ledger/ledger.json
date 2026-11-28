@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
  "as_of": "2026-11-27",
- "built_on": "2026-11-28T09:47:19.493Z",
+ "built_on": "2026-11-28T16:28:55.434Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
