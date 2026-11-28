@@ -12,6 +12,8 @@ import { ALIASES } from './news/aliases.js';
 import { catchupDecision, runCatchup } from './news/catchup.js';
 import { nudge } from './news/nudge.js';
 import { inBreadth, MIN_SECTOR } from './shared/breadthrule.js';
+import NSE_CALENDAR from '../../configs/nse_holidays.json' with { type: 'json' };
+const NSE_HOLIDAYS = new Set(Object.values(NSE_CALENDAR.weekday_holidays ?? {}).flat());
 const SYM = /^[A-Z0-9&-]{1,20}$/;
 const MAX = 30;                              // symbols a call may ask for (list quotes, the paper books): one Yahoo call each, cached 60 s (quotes) or 5 min (bars)
 const MAX_QUOTES = MAX;
@@ -209,8 +211,8 @@ export function parseSpark(e, nowMs = Date.now()) {
 }
 const SPARK = 20;
 const RETRY_MAX = 8;
-/** Monday to Friday, 09:15 to 15:30 on the Indian clock. Exchange holidays are not modelled here (the app's calendar is); on one, every name is missing and the bounded retry finds nothing, which is harmless. */
-export function marketOpenNow(nowMs = Date.now()) { const d = new Date(nowMs + 19800000); const wd = d.getUTCDay(); const m = d.getUTCHours() * 60 + d.getUTCMinutes(); return wd >= 1 && wd <= 5 && m >= 9 * 60 + 15 && m <= 15 * 60 + 30; }
+/** Monday to Friday, 09:15 to 15:30 on the Indian clock. Exchange holidays come from configs/nse_holidays.json, the calendar the engines and the hub read (28 Nov 2026; before, a holiday counted as open). */
+export function marketOpenNow(nowMs = Date.now()) { const d = new Date(nowMs + 19800000); const wd = d.getUTCDay(); const m = d.getUTCHours() * 60 + d.getUTCMinutes(); return wd >= 1 && wd <= 5 && !NSE_HOLIDAYS.has(d.toISOString().slice(0, 10)) && m >= 9 * 60 + 15 && m <= 15 * 60 + 30; }
 /** The probe that says whether the FEED is current: the Nifty's newest print. Added to every quote request (unless the caller already asked for the Nifty) and reported as feed_t. */
 const FEED_PROBE = ['__feed', '^NSEI'];
 /** Live quotes for many symbols with few requests: Yahoo's spark endpoint takes twenty at a time, and each batch is cached for six seconds so
