@@ -1,0 +1,21 @@
+import {build as viteBuild} from 'vite';
+import {build as bundle} from 'esbuild';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+await import('./tools/social.mjs');
+const root=fileURLToPath(new URL('.',import.meta.url));
+await viteBuild({root,build:{outDir:'dist',emptyOutDir:true,chunkSizeWarningLimit:500}});
+await mkdir(resolve(root,'.cache'),{recursive:true});
+await bundle({entryPoints:[resolve(root,'src/server.jsx')],outfile:resolve(root,'.cache/server.mjs'),bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',loader:{'.css':'empty'}});
+const {render}=await import(pathToFileURL(resolve(root,'.cache/server.mjs')));
+const html=(await readFile(resolve(root,'dist/index.html'),'utf8')).replace('<!--ssr-outlet-->',render());
+await writeFile(resolve(root,'dist/index.html'),html);
+const css=html.match(/<link rel="stylesheet"[^>]+>/g)?.join('')||'';
+const pages=[
+ ['privacy','Privacy','This page is a directory, not a data dashboard.',`<h2>On this website</h2><p>AKK does not use analytics, advertising pixels, or account registration. Your theme preference is stored in this browser under <code>akk:theme</code>. You can remove it by clearing site storage. Search and category filters are reflected in the page URL.</p><h2>Newsletter</h2><p>The signup form opens the existing Margin Notes subscription page on Beehiiv. Your email is passed to Beehiiv in the URL when you submit. Subscription, confirmation, and unsubscribe are handled there under Beehiiv’s privacy terms.</p><h2>Projects and trackers</h2><p>Links open separate websites. This portfolio does not read, transfer, or combine your financial, health, journal, or renewal records. Each linked app has its own privacy policy and storage.</p><h2>Hosting</h2><p>Cloudflare delivers this site and may process request metadata such as your IP address and browser information for delivery and security.</p><h2>Contact</h2><p>Email <a href="mailto:ca.akkothari@gmail.com">ca.akkothari@gmail.com</a> with a privacy question. Please do not include sensitive tracker records.</p>`],
+ ['terms','Terms','A collection of tools, projects, and educational writing.',`<h2>Use your judgment</h2><p>Finance tools, research, and essays are educational, not personalized investment, tax, legal, or medical advice. Check assumptions, sources, and calculations independently. No investment outcome or return is promised.</p><h2>Separate products</h2><p>Linked products have their own terms, availability, prices, and data controls. A web preview is a work in progress. Listing an app here does not imply an App Store release or a guarantee of ongoing availability.</p><h2>Books and services</h2><p>Current book details and purchase arrangements are on the original Ask Akshay store. Services are discussed directly before any engagement. No payment is collected on this website.</p><h2>Your records</h2><p>Keep backups within the apps you use. This site cannot recover, migrate, or access data held in another browser or app.</p><h2>Contact</h2><p><a href="mailto:ca.akkothari@gmail.com">ca.akkothari@gmail.com</a></p>`],
+ ['404','Page not found','This one isn’t in the collection.',`<p>The address may have changed. All my projects, tools, and writing are one click away.</p><p><a class="primary" href="/">Explore my work</a></p>`]
+];
+for(const [slug,title,subtitle,body] of pages){const dir=slug==='404'?'':slug;await mkdir(resolve(root,'dist',dir),{recursive:true});await writeFile(resolve(root,'dist',dir,slug==='404'?'404.html':'index.html'),`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — Ask Akshay</title><link rel="icon" href="/favicon.svg">${slug==='404'?'<meta name="robots" content="noindex">':`<link rel="canonical" href="https://akk.askakshay.com/${slug}/">`}${css}</head><body><main class="legal-page"><a class="legal-back" href="/">Back to Akshay’s projects</a><h1>${title}</h1><p class="legal-intro">${subtitle}</p>${body}<footer><a href="/privacy/">Privacy</a> <a href="/terms/">Terms</a></footer></main></body></html>`)}
+console.log('Built AKK with server-rendered content, legal pages, and 404.');

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://akk.askakshay.com/sitemap.xml

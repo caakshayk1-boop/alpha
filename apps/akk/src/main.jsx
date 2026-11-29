@@ -1,0 +1,12 @@
+import React from 'react';
+import {createRoot, hydrateRoot} from 'react-dom/client';
+import {Theme} from '@astryxdesign/core/theme';
+import {themes,defaultThemeSlug} from './astryx-themes.js';
+import '@astryxdesign/core/reset.css';
+import '@astryxdesign/core/astryx.css';
+import './tokens.css';
+import './style.css';
+import App from './App.jsx';
+const app=<Theme theme={themes[defaultThemeSlug]} mode="light"><App/></Theme>;
+const root=document.getElementById('root');
+if(root.hasChildNodes())hydrateRoot(root,app);else createRoot(root).render(app);

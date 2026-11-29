@@ -28,3 +28,6 @@ __pycache__/
 /apps/tripwire/ledger/bars.json
 /apps/tripwire/public/
 /apps/tripwire/node_modules
+
+/apps/akk/dist/
+/apps/akk/node_modules/

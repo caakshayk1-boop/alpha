@@ -1,0 +1,14 @@
+/* Hallmark · theme: custom, marclou.com by request · surface: absolute · genre: modern-minimal · v2.0.0 */
+:root {
+ --font-body:'Geist',sans-serif; --font-display:var(--font-body);
+ --color-paper:#ffffff; --color-ink:#171717; --color-muted:#686868; --color-rule:#eaeaea; --color-soft:#f6f6f6; --color-hover:#fafafa; --color-strong:#111111; --color-on-strong:#ffffff; --color-focus:#3155bb;
+ --color-chart:#262626; --color-chart-hover:#656565; --color-book-blue:#dce9f3; --color-book-ink:#24384a; --color-book-cream:#eee6d5; --color-book-olive:#4c523e; --color-avatar:#f2d9aa; --color-avatar-ink:#3c3020; --color-selection:#e8e2d5;
+ --space-0:0; --space-1:.25rem; --space-2:.5rem; --space-3:.75rem; --space-4:1rem; --space-5:1.25rem; --space-6:1.5rem; --space-8:2rem; --space-10:2.5rem; --space-12:3rem; --space-16:4rem; --space-20:5rem;
+ --text-xs:.75rem; --text-sm:.875rem; --text-base:1rem; --text-lg:1.125rem; --text-xl:1.25rem; --text-3xl:1.875rem; --text-4xl:2.25rem;
+ --radius-card:1rem; --radius-control:.5rem; --radius-pill:999px; --page-width:77.5rem; --sidebar-width:19rem;
+ --chart-height:5.625rem; --duration:220ms; --ease-out:cubic-bezier(.22,1,.36,1);
+}
+:root[data-appearance='dark'] {
+ --color-paper:#181818; --color-ink:#eeeeee; --color-muted:#aaaaaa; --color-rule:#343434; --color-soft:#272727; --color-hover:#222222; --color-strong:#eeeeee; --color-on-strong:#181818; --color-focus:#a4b5ef; --color-chart:#d5d5d5; --color-chart-hover:#ffffff; --color-selection:#4e493e;
+ color-scheme:dark;
+}

@@ -1,0 +1,8 @@
+{
+  "name": "askakshay-akk",
+  "compatibility_date": "2026-11-01",
+  "assets": {"directory":"./apps/akk/dist", "html_handling":"auto-trailing-slash", "not_found_handling":"404-page"},
+  "routes": [{"pattern":"akk.askakshay.com", "custom_domain":true}],
+  "workers_dev": true,
+  "observability": {"enabled":false}
+}

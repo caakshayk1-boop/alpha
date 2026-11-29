@@ -1,0 +1,21 @@
+name: AKK release checks
+on:
+  push:
+    paths: ['apps/akk/**', 'wrangler.akk.jsonc', '.github/workflows/akk.yml']
+  pull_request:
+    paths: ['apps/akk/**', 'wrangler.akk.jsonc', '.github/workflows/akk.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/akk/package-lock.json
+      - run: npm --prefix apps/akk ci
+      - run: npm run akk:build
+      - run: npm run akk:check
+      - run: npx astryx doctor --built dist
+        working-directory: apps/akk
