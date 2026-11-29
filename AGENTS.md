@@ -5,7 +5,7 @@ ApexPro Ultimatum documents at this root. Other products are out of scope.
 
 - Read APEXPRO-ULTIMATUM.md in full; follow its gated run order.
 - The owner authorized local skill wrappers and proceeding through all steps on 2026-11-16.
-- Prior stop/approval gates are overridden; document decisions and continue to deployment.
+- Prior stop/approval gates are overridden; document decisions and continue through to an open PR. Production deploys only when the owner merges to main.
 - Design law will live in DESIGN.md; tokens will live in tokens.css only.
 - Vanilla JS ES modules only. No frameworks or CDN scripts.
 - Motion follows Part D; reduced motion is first-class.
