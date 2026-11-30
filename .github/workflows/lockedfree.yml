@@ -65,7 +65,7 @@ jobs:
           curl -fsS https://lockedfree.askakshay.com/api/health | grep -q '"ok":true'
           curl -fsS https://lockedfree.askakshay.com/ | grep -q 'href="/terminal/"'
           curl -fsS https://lockedfree.askakshay.com/terminal/ | grep -q "Terminal"
-          curl -fsS https://lockedfree.askakshay.com/stock/TCS/ | grep -q "Tata Consultancy"
+          curl -sSI https://lockedfree.askakshay.com/stock/TCS/ | tr -d "\r" | grep -qi "^location: https://alpha.askakshay.com/company/TCS/"   # stock pages moved to Alpha (30 Nov 2026)
           curl -fsS https://lockedfree.askakshay.com/data/universe.json | grep -q '"cols"'
 
   alert:

@@ -1,4 +1,9 @@
-# The askakshay family: one design law (28 Nov 2026)
+# The askakshay family: one design law (28 Nov 2026, updated 30 Nov)
+
+> **30 Nov 2026, the new family look (owner's call):** every site moves to Alpha's light paper and ink, Inter Tight for everything you
+> read or click and Instrument Serif for the one lead headline, one tab style (a track and an ink bar) and one segmented look (the ink
+> pill); lime stays the brand as a fill with dark ink on it. Rulebook is done; Tripwire next; ApexPro merges into Alpha
+> (`docs/family/PLAN.md`). The dark table below records the 28 Nov state.
 
 Alpha (alpha.askakshay.com) is the hub. Rulebook (lockedfree.), Tripwire (tripwire.) and ApexPro (apexpro.) are the tools.
 This file records what the four already share on the live sites, measured on 28 Nov 2026, so the next change starts from

@@ -44,7 +44,8 @@ export const HUB_USE: Record<Exclude<FamilyId, 'alpha'>, string> = {
 export interface HubSetup { sym: string; setup: string | null; status: 'open' | 'pending'; date: string | null }
 export interface HubTripwire { asOf: string | null; gate: { on: boolean; passed: number | null; of: number | null; date: string | null }; count: number; items: HubSetup[]; bySym: Record<string, HubSetup> }
 export interface HubRulebook { asOf: string | null; ledger: string | null; screens: { id: string; label: string; run: string | null }[] }
-export interface HubFeed { ok: boolean; read_at: string; tripwire: { reached: boolean; data: HubTripwire | null }; rulebook: { reached: boolean; data: HubRulebook | null } }
+export interface HubFile { asOf: string | null; headline: string; items: { sym: string; text: string; asOf: string | null; href: string }[]; bySym: Record<string, { text: string; href: string }[]> }
+export interface HubFeed { ok: boolean; read_at: string; tripwire: { reached: boolean; data: HubTripwire | null }; rulebook: { reached: boolean; data: HubRulebook | null; hub?: HubFile | null } }
 
 const d = (iso: string | null) => (iso ? short(iso) : 'an unread date');
 /** Tripwire's latest, in words: the gate, then what is live. Pure. */
@@ -65,5 +66,5 @@ export function rulebookLatest(r: HubFeed['rulebook'] | undefined): string[] {
   const ran = r.data.screens.filter((s) => s.run);
   const runs = new Set(ran.map((s) => s.run));
   const screens = !ran.length ? 'No screen run is published.' : runs.size === 1 ? `${ran.length} ${ran.length === 1 ? 'screen' : 'screens'} ran at the ${d(ran[0].run)} close: ${ran.map((s) => s.label).join(', ')}.` : `Screens: ${ran.map((s) => `${s.label} (${d(s.run)})`).join(', ')}.`;
-  return [screens, r.data.ledger ? `Paper ledger marked to ${d(r.data.ledger)}.` : 'Paper ledger date not published.'];
+  return [screens, ...(r.hub ? [r.hub.headline] : []), r.data.ledger ? `Paper ledger marked to ${d(r.data.ledger)}.` : 'Paper ledger date not published.'];
 }

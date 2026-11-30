@@ -21,12 +21,17 @@ export function InTools({ sym }: { sym: string }) {
   const tw = hub === null ? 'Checking Tripwire' : !t || !t.reached || !t.data ? 'Tripwire could not be read just now'
     : mine ? `${mine.setup ?? 'A setup'} ${mine.status === 'open' ? 'open' : 'waiting to enter'}${mine.date ? ` since ${dateLabel(mine.date)}` : ''}`
     : `No open or waiting setup on ${sym}${t.data.asOf ? ` at the ${dateLabel(t.data.asOf)} close` : ''}`;
+  const rb = hub && hub !== 'failed' ? hub.rulebook : null;
+  const rbLines = rb?.hub?.bySym[sym] ?? [];
+  const rbNone = hub === null ? 'Checking Rulebook' : !rb?.hub ? 'Written rules and a paper ledger for practising' : `Not in a Rulebook screen and no paper call${rb.hub.asOf ? ` at the ${dateLabel(rb.hub.asOf)} run` : ''}`;
   return (
     <section className="section2 intools" aria-labelledby="intools-h">
       <h2 id="intools-h" className="intools-h">In the tools</h2>
       <ul className="intools-l">
         <li><b>Tripwire</b><span>{tw}</span><a href="https://tripwire.askakshay.com/">Open Tripwire<span aria-hidden> ↗</span></a></li>
-        <li><b>Rulebook</b><span>Written rules and a paper ledger for practising</span><a href="https://lockedfree.askakshay.com/">Open Rulebook<span aria-hidden> ↗</span></a></li>
+        {rbLines.length > 0
+          ? rbLines.map((l, i) => <li key={l.text}><b>{i === 0 ? 'Rulebook' : ''}</b><span>{l.text}</span><a href={l.href}>Open in Rulebook<span aria-hidden> ↗</span></a></li>)
+          : <li><b>Rulebook</b><span>{rbNone}</span><a href="https://lockedfree.askakshay.com/">Open Rulebook<span aria-hidden> ↗</span></a></li>}
       </ul>
     </section>
   );

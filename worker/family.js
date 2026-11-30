@@ -88,12 +88,30 @@ export function parseRulebook(j) {
   };
 }
 
+/** Any tool's /data/hub.json (askakshay-hub/1): its headline, up to five items and what it says about each company. Hrefs must be
+ *  on an askakshay.com host; symbols must look like symbols; texts are trimmed to 160 characters. Pure. */
+const SAFE_HREF = /^https:\/\/[a-z0-9-]+\.askakshay\.com\//;
+export function parseHubFile(j, tool) {
+  if (!j || j.schema !== 'askakshay-hub/1' || j.tool !== tool || typeof j.headline !== 'string') return null;
+  const text = (t) => (typeof t === 'string' && t.trim() ? t.trim().slice(0, 160) : null);
+  const items = (Array.isArray(j.items) ? j.items : []).filter((i) => i && SYM.test(String(i.sym ?? '')) && text(i.text) && SAFE_HREF.test(String(i.href ?? '')))
+    .slice(0, 5).map((i) => ({ sym: i.sym, text: text(i.text), asOf: day(i.asOf), href: i.href }));
+  const bySym = {};
+  for (const [sym, lines] of Object.entries(j.bySym && typeof j.bySym === 'object' ? j.bySym : {})) {
+    if (!SYM.test(sym) || !Array.isArray(lines)) continue;
+    const ok = lines.filter((l) => l && text(l.text) && SAFE_HREF.test(String(l.href ?? ''))).slice(0, 4).map((l) => ({ text: text(l.text), href: l.href }));
+    if (ok.length) bySym[sym] = ok;
+  }
+  return { asOf: day(j.asOf), headline: text(j.headline), items, bySym };
+}
+
 export async function readHub() {
-  const [tw, rb] = await Promise.all([
+  const [tw, rb, rbh] = await Promise.all([
     get('https://tripwire.askakshay.com/data/signals.json'),
     get('https://lockedfree.askakshay.com/data/snapshot.json'),
+    get('https://lockedfree.askakshay.com/data/hub.json'),
   ]);
   const read = async (r, parse) => (r?.ok ? parse(await r.json().catch(() => null)) : null);
-  const [t, b] = await Promise.all([read(tw, parseTripwire), read(rb, parseRulebook)]);
-  return { ok: true, read_at: new Date().toISOString(), tripwire: { reached: !!tw?.ok, data: t }, rulebook: { reached: !!rb?.ok, data: b } };
+  const [t, b, bh] = await Promise.all([read(tw, parseTripwire), read(rb, parseRulebook), read(rbh, (j) => parseHubFile(j, 'rulebook'))]);
+  return { ok: true, read_at: new Date().toISOString(), tripwire: { reached: !!tw?.ok, data: t }, rulebook: { reached: !!rb?.ok, data: b, hub: bh } };
 }

@@ -79,3 +79,15 @@ test('the local-preview mirror only ever takes a localhost origin, so production
     assert.ok(seen.length > 0 && seen.every((u) => u.startsWith('http://localhost:8799/')), 'a localhost origin mirrors every read');
   } finally { useMirror(''); globalThis.fetch = real; }
 });
+
+import { parseHubFile } from '../worker/family.js';
+test('hub files: only the shared shape, only askakshay links, only symbols; anything else is dropped, not shown', () => {
+  const ok = parseHubFile({ schema: 'askakshay-hub/1', tool: 'rulebook', asOf: '2026-11-27', headline: '2 paper calls open.',
+    items: [{ sym: 'TCS', text: 'Open · Piotroski screen', asOf: '2026-11-20', href: 'https://lockedfree.askakshay.com/call/TCS/' }, { sym: 'X', text: 'bad link', href: 'https://evil.example/' }],
+    bySym: { TCS: [{ text: 'In the Piotroski screen', href: 'https://lockedfree.askakshay.com/screener/' }, { text: 'x', href: 'javascript:alert(1)' }], '<b>': [{ text: 'no', href: 'https://lockedfree.askakshay.com/' }] } }, 'rulebook');
+  assert.deepEqual(ok.items.map((i) => i.sym), ['TCS']);
+  assert.deepEqual(Object.keys(ok.bySym), ['TCS']);
+  assert.equal(ok.bySym.TCS.length, 1);
+  assert.equal(parseHubFile({ schema: 'askakshay-hub/1', tool: 'tripwire', headline: 'x' }, 'rulebook'), null, 'a file must name the tool it came from');
+  assert.equal(parseHubFile({ schema: 'other', tool: 'rulebook', headline: 'x' }, 'rulebook'), null);
+});
