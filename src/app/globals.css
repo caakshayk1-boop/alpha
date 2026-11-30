@@ -466,7 +466,7 @@ html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .sheet-grid a[aria-current='page'] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 .sheet-grid .ic { width: 38px; height: 38px; display: grid; place-items: center; }
 .sheet-foot { display: grid; gap: 8px; font-size: 14px; } .sheet-foot a { color: var(--accent-2); font-weight: 500; }
-@media (max-width: 860px) { .sheet-wrap { display: block; } }
+@media (max-width: 1080px) { .sheet-wrap { display: block; } }   /* the menu button shows up to 1080px (premium.css); below 860 only was an invisible trap (audit 30 Nov) */
 
 @media (max-width: 760px) {
   :root { --nav-h: 56px; }

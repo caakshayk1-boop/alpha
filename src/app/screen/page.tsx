@@ -222,7 +222,7 @@ export default function Screen() {
         </form>
 
         <div className="dsc-presets" role="group" aria-label="Presets">
-          {LENSES.filter((l) => l.primary).map((l) => <button key={l.id} type="button" className="dsc-preset" aria-pressed={lens === l.id} title={lensText(l)} onClick={() => applyLens(l)}>{l.label}</button>)}
+          {LENSES.filter((l) => l.primary).map((l) => <button key={l.id} type="button" className="dsc-preset" aria-pressed={lens === l.id} title={lensText(l)} onClick={(e) => { applyLens(l); e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }}>{l.label}</button>)}
           <button type="button" className="dsc-preset more" onClick={() => setDrawer('filters')}>More presets</button>
         </div>
 

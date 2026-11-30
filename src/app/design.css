@@ -1,0 +1,78 @@
+/* ═══ Alpha design law v5 (30 Nov 2026) ════════════════════════════════════════════════════════════════════════════════
+   The rules are docs/alpha/DESIGN.md. This file is the last layer and implements the parts that are mechanical:
+   - the paper and the ink: a cooler, cleaner ground and three ink steps, so secondary text reads instead of fading;
+   - ONE tab component (page sections) and ONE segmented control (2 to 5 exclusive options), everywhere;
+   - type roles: page titles in one colour and one weight; the editorial serif belongs to Today only;
+   - nothing is ever cut by its own container (presets wrap on wide screens, snap on phones);
+   - the phone bar never covers the end of the page.
+   Component rules that page stylesheets (support, discover, desk, loaded later) also style start with `html ` so they win.
+   Every colour is a token; scripts/contrast.mjs checks the text tokens in every theme and mode. */
+
+/* ── tokens: paper and ink (light theme; high contrast keeps its own) ───────────────────────────────────────────────── */
+:root[data-theme='light']:not([data-contrast='high']) {
+  --bg: oklch(97.4% 0.004 95);        /* the page: cooler and cleaner than the 28 Nov cream */
+  --bg-2: oklch(95.2% 0.005 95);
+  --panel-2: oklch(97.6% 0.004 95);
+  --panel-3: oklch(93.6% 0.006 95);
+  --muted: oklch(37% 0.03 272);       /* ink 2: secondary text, inactive tabs (about 9:1 on the page) */
+  --dim: oklch(44% 0.03 272);         /* ink 3: captions and stamps, the lightest text there is (about 7:1) */
+  --line: rgba(18, 21, 40, 0.11);
+  --line-2: rgba(18, 21, 40, 0.2);
+}
+
+/* ── motion tokens (state changes only; the motion setting and the device's reduce-motion setting turn them off) ───── */
+:root { --d-state: 160ms; --e-out: cubic-bezier(0.22, 1, 0.36, 1); --r-s: 8px; --r-l: 14px; }
+
+/* ── type roles ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* a page title is one sentence in one colour and one weight (the grey second half read as body copy: audit 30 Nov) */
+.page-head h1 em, .page-head.compact h1 em { font-style: normal; color: inherit; font-weight: inherit; }
+.page-head h1 { text-wrap: balance; }
+.lede, .page-head .lede { text-wrap: pretty; }
+/* the editorial serif is Today's voice; everywhere else card and section heads are the UI sans */
+.card-h h2, .card-h h3 { font-family: var(--f-ui); font-weight: 650; font-size: 19px; line-height: 1.25; letter-spacing: -0.012em; }
+.sec-title { font-family: var(--f-ui); font-weight: 700; font-size: clamp(22px, 2vw, 28px); line-height: 1.15; letter-spacing: -0.02em; }
+main:has(.fp) .card-h h2, main:has(.fp) .card-h h3 { font-family: var(--f-display); font-weight: 400; font-size: 27px; line-height: 1.1; letter-spacing: -0.01em; }
+main:has(.fp) .sec-title { font-family: var(--f-display); font-weight: 400; font-size: clamp(28px, 2.6vw, 38px); line-height: 1.05; letter-spacing: -0.015em; }
+
+/* ── Tabs: page sections (Desk, Company, Signals, Compare, and the Tabs component) ─────────────────────────────────────
+   A visible track under every tab, the active one marked by a 3px ink bar on it; inactive tabs are ink 2 at full weight,
+   so they read as tabs at rest. */
+.secnav { border-bottom: 0; box-shadow: inset 0 -2px 0 var(--line); }
+.secnav a, .secnav button { color: var(--muted); font-weight: 600; border-radius: var(--r-s) var(--r-s) 0 0; }
+.secnav a:hover, .secnav button:hover { color: var(--text); background: var(--panel-3); }
+.secnav [aria-current='true'], .secnav [aria-selected='true'] { color: var(--text); }
+.secnav [aria-current='true']::after, .secnav [aria-selected='true']::after { left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--text); }
+html .secnav .desk-tab-n { color: var(--muted); background: var(--panel-3); }
+html .secnav.desk-tabs [aria-selected='true'] .desk-tab-n { color: var(--sel-fg); background: var(--sel-bg); }   /* desk.css loads after this file */
+
+.tabrow { gap: 0; padding-right: 0; box-shadow: inset 0 -2px 0 var(--line); -webkit-mask-image: none; mask-image: none; }
+.tabrow > .chip { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-s) var(--r-s) 0 0; background: transparent; color: var(--muted); font-weight: 600; box-shadow: inset 0 -3px 0 transparent; }
+.tabrow > .chip:hover { color: var(--text); background: var(--panel-3); }
+.tabrow > .chip.on { color: var(--text); background: transparent; box-shadow: inset 0 -3px 0 var(--text); }
+@media (max-width: 760px) { .tabrow { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); scroll-snap-type: x proximity; } .tabrow > .chip { scroll-snap-align: start; } }
+
+/* ── Segmented control: one treatment, the ink pill ────────────────────────────────────────────────────────────────── */
+.seg, html .sp-seg { background: var(--panel-3); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg > button, html .sp-seg button { color: var(--muted); font-weight: 600; border-radius: 999px; }
+.seg > .thumb { background: var(--sel-bg); }
+.seg > button[aria-selected='true'], .seg > button[aria-pressed='true'] { color: var(--sel-fg); }
+html .sp-seg button[aria-pressed='true'], html .sp-seg button[aria-selected='true'] { background: var(--sel-bg); color: var(--sel-fg); box-shadow: none; }
+html .sp-seg button[aria-pressed='true'] .num, html .sp-seg button[aria-selected='true'] .num { color: inherit; opacity: 0.8; }
+.setpop .seg { border-radius: 12px; }
+.setpop .seg [role='radio'] { color: var(--muted); }
+.setpop .seg [role='radio'][aria-checked='true'] { background: var(--sel-bg); color: var(--sel-fg); box-shadow: none; }
+html .sp-seg button, .tabrow > .chip, .secnav a, .secnav button { transition: background-color var(--d-state) var(--e-out), color var(--d-state) var(--e-out); }
+
+/* ── Discover presets: never cut by their own strip ────────────────────────────────────────────────────────────────── */
+html .dsc-preset { color: var(--muted); border-color: var(--line-2); }
+@media (min-width: 761px) { html .dsc-presets { flex-wrap: wrap; overflow: visible; } }
+@media (max-width: 760px) {
+html .dsc-presets { scroll-snap-type: x proximity; scroll-padding-inline: 2px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+html .dsc-preset { scroll-snap-align: start; }
+}
+
+/* ── the phone bar never covers the end of the page (it shows up to 1080px, premium.css) ───────────────────────────── */
+@media (max-width: 1080px) { .footer { padding-bottom: calc(112px + env(safe-area-inset-bottom)); } }
+
+/* ── focus: always visible, never colour alone ─────────────────────────────────────────────────────────────────────── */
+.tabrow > .chip:focus-visible, .secnav a:focus-visible, .secnav button:focus-visible, html .dsc-preset:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }

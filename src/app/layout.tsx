@@ -6,7 +6,8 @@ import './globals.css';
 import './tokens-oklch.css';      // the same tokens authored in OKLCH (scripts/oklch.mjs), where supported
 import './premium.css';           // design system v4: tokens and type
 import './revamp.css';            // 28 Nov 2026 Bento revamp (tiles, the family frame)
-import './frontpage.css';         // 28 Nov 2026 the daily paper: Alpha's own broadsheet grid, the last layer
+import './frontpage.css';         // 28 Nov 2026 the daily paper: Alpha's own broadsheet grid
+import './design.css';            // 30 Nov 2026 design law v5 (docs/alpha/DESIGN.md): one tab, one segmented control, type roles; the last layer
 
 const display = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-display', display: 'swap' });
 const ui = Inter_Tight({ subsets: ['latin'], variable: '--font-ui', display: 'swap' });
@@ -36,7 +37,7 @@ const prefetchScript = `try{var L=location.pathname,u=[];if(L==='/')u=['/api/sum
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" data-theme="light" data-accent="lime" data-motion="off" className={`${display.variable} ${ui.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" data-theme="light" data-accent="lime" data-motion="system" className={`${display.variable} ${ui.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: prefetchScript }} />

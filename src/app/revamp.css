@@ -30,12 +30,7 @@
 /* ── the ground: no rails ───────────────────────────────────────────────────────────────────────────────────────────── */
 body { background-image: none; }
 
-/* ── tiles ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
-.card, .idea { background: var(--panel); border: 1px solid var(--line); border-radius: var(--tile-r); padding: var(--tile-pad); }
-.card.tight { padding: calc(var(--tile-pad) - 4px) var(--tile-pad); }
-.card .card, .card .idea, .card .state { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; }
-.card-h h2, .card-h h3 { font-size: 19px; letter-spacing: -0.015em; }
-.sec-title { font-size: clamp(22px, 2.2vw, 28px); letter-spacing: -0.02em; }
+/* ── tiles (the card, mast and Pro rules moved to frontpage.css and design.css on 30 Nov) ──────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 /* grids become bento: real gutters, no dividers */
 .grid-lead, .grid-2, .grid-3, .ideas { gap: var(--tile-gap); }
@@ -53,7 +48,6 @@ body { background-image: none; }
 .section2 { padding-block: var(--tile-gap) 0; }
 
 /* ── Today: the statement ───────────────────────────────────────────────────────────────────────────────────────────── */
-.mast { border-bottom: 0; padding: var(--sp-6) 0 var(--sp-2); }
 .today-what { font-size: clamp(16px, 1.35vw, 19px); line-height: 1.5; color: var(--muted); max-width: 60ch; margin: 0 0 var(--sp-5); }
 .lead-h { font-size: clamp(40px, 5.6vw, 80px); line-height: 0.98; letter-spacing: -0.03em; max-width: 16ch; margin: var(--sp-2) 0 var(--sp-5); }
 @media (max-width: 760px) { .lead-h { font-size: clamp(36px, 10vw, 48px); } }
@@ -70,7 +64,6 @@ body { background-image: none; }
 .fam-foot { margin-top: var(--sp-3); }
 
 /* ── Pro: one quiet accent tile ─────────────────────────────────────────────────────────────────────────────────────── */
-.card.pro-strip { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 
 /* ── footer: one tile, five columns, the family row on top ──────────────────────────────────────────────────────────── */
 .footer { background: var(--bg-2); border-top: 1px solid var(--line); margin-top: var(--sp-7); padding: var(--sp-6) 0 var(--sp-7); }

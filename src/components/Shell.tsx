@@ -157,7 +157,7 @@ const SETTINGS: { name: PrefName; label: string; opts: [string, string][]; note?
   { name: 'theme', label: 'Theme', opts: [['light', 'Light'], ['dark', 'Dark']] },
   { name: 'accent', label: 'Accent', opts: ACCENTS.map(([k, l]) => [k, l]), note: 'Only the highlight changes.' },
   { name: 'market', label: 'Market colours', opts: [['standard', 'Green / red'], ['cb', 'Blue / orange']], note: 'Up and down always also carry a sign and an arrow.' },
-  { name: 'motion', label: 'Motion', opts: [['off', 'Off'], ['reduced', 'Reduced'], ['system', 'As the device']], note: 'Off (the default) removes every animation and transition. Reduced keeps quick colour changes; As the device follows your system setting.' },
+  { name: 'motion', label: 'Motion', opts: [['off', 'Off'], ['reduced', 'Reduced'], ['system', 'As the device']], note: 'Follows your device by default. Reduced keeps quick colour changes; Off removes all motion.' },
   { name: 'density', label: 'Density', opts: [['comfortable', 'Comfortable'], ['compact', 'Compact']] },
   { name: 'contrast', label: 'Contrast', opts: [['system', 'As the device'], ['high', 'High']], note: 'Stronger text, lines and focus rings. No colour carries meaning alone.' },
 ];
@@ -178,7 +178,7 @@ function Settings({ open, onClose, anchor }: { open: boolean; onClose: () => voi
   };
   return createPortal(
     <div className="setpop-back" onMouseDown={onClose} role="presentation">
-      <div ref={panel} className="setpop" role="dialog" aria-modal="true" aria-label="Settings" onMouseDown={(e) => e.stopPropagation()} style={r ? { top: r.bottom + 8, right: Math.max(12, window.innerWidth - r.right) } : undefined}>
+      <div ref={panel} className="setpop" role="dialog" aria-modal="true" aria-label="Settings" onMouseDown={(e) => e.stopPropagation()} style={r ? { top: Math.max(12, r.bottom + 8), right: Math.max(12, window.innerWidth - r.right) } : undefined}>
         <div className="peek-top"><span className="eyebrow">Settings · kept in this browser</span><button type="button" className="chip" data-close onClick={onClose} aria-label="Close settings">✕</button></div>
         {SETTINGS.map((s) => (
           <div key={s.name} className="setrow">
