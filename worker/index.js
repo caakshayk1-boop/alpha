@@ -9,7 +9,7 @@ import { SYSTEM_PROMPT, answerText, limitKey, buildUserMessage, factsFor, factsF
 import { Rum, validateBeacon } from './rum.js';
 import { marketRoute } from './market.js';
 import { Waitlist, waitlist } from './waitlist.js';
-import { readFamily, readHub } from './family.js';
+import { readFamily, readHub, useMirror } from './family.js';
 import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, factsForWatchlist, noIdentifiedCause, parseSuggestions, validateEntities, validateFiling, validateThesis } from './askalpha.js';
 
 export { Rum, Waitlist };
@@ -779,6 +779,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const host = (request.headers.get('host') || url.hostname).toLowerCase();
+    if (env.FAMILY_MIRROR) useMirror(env.FAMILY_MIRROR);   // local previews only (worker/family.js)
 
     // The three old sites are one site now.
     if (/^(signal|vision|gems)\./.test(host)) {

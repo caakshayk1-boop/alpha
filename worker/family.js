@@ -23,7 +23,12 @@ export function parseFreshness(j, labels) {
 const RULEBOOK = { feed: 'Daily feed', ledger: 'Paper ledger' };
 const TRIPWIRE = { screen: 'Daily screen', signals: 'Rule triggers' };
 
+// Local previews only: this sandbox's Worker cannot resolve the sibling sites, so `wrangler dev --var FAMILY_MIRROR:<origin>`
+// points these reads at scripts/family-mirror.mjs, which serves the tools' real published files. Never set in production.
+let MIRROR = '';
+export function useMirror(origin) { MIRROR = typeof origin === 'string' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin) ? origin : ''; }
 async function get(url, timeout = 5000) {
+  if (MIRROR) url = url.replace(/^https:\/\//, `${MIRROR}/`);
   try { return await fetch(url, { headers: { accept: 'text/html,application/json' }, signal: AbortSignal.timeout(timeout), cf: { cacheTtl: 300 } }); } catch { return null; }
 }
 

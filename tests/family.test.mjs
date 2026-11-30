@@ -65,3 +65,17 @@ test('hub: Rulebook\'s snapshot reduces to its screens and ledger date', () => {
   assert.deepEqual(r, { asOf: '2026-11-27', ledger: '2026-11-27', screens: [{ id: 'piotroski', label: 'Piotroski F-score', run: '2026-11-27' }, { id: 'new-screen_v2', label: 'New screen v2', run: null }] });
   assert.equal(parseRulebook({ close: '2026-11-27' }), null);
 });
+
+import { useMirror } from '../worker/family.js';
+test('the local-preview mirror only ever takes a localhost origin, so production reads cannot be redirected', async () => {
+  const seen = []; const real = globalThis.fetch;
+  globalThis.fetch = async (u) => { seen.push(String(u)); return new Response('{}', { status: 502 }); };
+  try {
+    for (const bad of ['https://evil.example', 'http://localhost', 'http://10.0.0.1:80', 'javascript:1']) {
+      useMirror(bad); seen.length = 0; await readFamily(null);
+      assert.ok(seen.every((u) => u.startsWith('https://')), `${bad} is ignored`);
+    }
+    useMirror('http://localhost:8799'); seen.length = 0; await readFamily(null);
+    assert.ok(seen.length > 0 && seen.every((u) => u.startsWith('http://localhost:8799/')), 'a localhost origin mirrors every read');
+  } finally { useMirror(''); globalThis.fetch = real; }
+});
