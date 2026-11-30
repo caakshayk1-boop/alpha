@@ -568,3 +568,9 @@ The owner shared a live audit of Alpha and asked for a new, modern design law us
 - **Motion default** is now "As the device" (the device's reduce-motion setting still wins; Off still removes everything; stored choices are kept). This reverses the 28 Nov default of Off, on the owner's request for a modern, rich site.
 - Removed revamp.css rules that frontpage.css and design.css override. `/` stays at 195.0 kB (no budget change: the Settings note was shortened to pay for the rest).
 - **Verified:** hub 226 tests, types, design lint, build, budget, contrast 396 pairs. **Untouched:** data, APIs, scores, Rulebook, Tripwire, ApexPro.
+
+## 2026-11-30 · Alpha design law v5, wave 2 (Discover)
+- **Changed:** Discover reads as three numbered steps (describe, narrow, read); a results line gives the medians of ROCE, debt/equity and P/E across the matches, with how many report each (nothing estimated); "N more columns →" sits beside the table while columns are past its right edge, and scrolls them in; Columns are grouped (price and size, valuation, profitability and balance sheet, growth, price movement, scores); Table/Cards uses the one segmented control.
+- **Already present, kept:** frozen company column, active-filter chips, Save this screen, CSV, the zero-result suggestion ("Drop X → N matches").
+- **Verified:** 227 tests (new: every column in exactly one group), types, design lint, build, budget (/screen/ 198.3 kB against 197.6 + 10%), browser check at 1341, 1024 and 390px.
+- **Untouched:** filters, scores, the URL state, stored keys.

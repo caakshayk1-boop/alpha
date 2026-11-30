@@ -206,6 +206,13 @@ export default function Screen() {
       </div>
     </div>
   );
+  // what the screen found, not only how many (design law v5 wave 2): medians over the matches that report each measure
+  const summary = useMemo(() => (rows.length < 3 ? [] : ['roce', 'de', 'pe'].flatMap((id) => {
+    const f = FIELD.get(id)!; const v = rows.map(f.get).filter((x): x is number => x !== null && Number.isFinite(x)).sort((a, b) => a - b);
+    if (v.length < 3) return [];
+    const m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+    return [{ id, label: f.short, text: f.fmt(m), n: v.length }];
+  })), [rows]);
   const watch = () => { const n = picked.length; if (addWatchAll(picked)) { setNote(`${n} added to your watchlist, saved in this browser.`); setPicked([]); } };
 
   return (
@@ -213,6 +220,7 @@ export default function Screen() {
       <PageHead method="screen" eyebrow={`Discover · ${s.data ? num(s.data.count) : 'Indian'} companies`} title="Find companies" em="that match your criteria." />
       <section className="wrap wide dsc">
         <div className="dsc-stamp"><DataStamp ids={['screen']} /></div>
+        <h2 className="dsc-step"><span className="num">1</span> Describe what you are looking for</h2>
         <form className="dsc-ask" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="nlq" className="sr">Ask in plain English or the query language</label>
           <svg className="dsc-ask-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -221,6 +229,7 @@ export default function Screen() {
           <button type="button" className="act dsc-ask-more" onClick={() => setDrawer('filters')} aria-haspopup="dialog">Filters{live.filter((u) => u.kind !== 'nl').length ? <span className="dsc-n num">{live.filter((u) => u.kind !== 'nl').length}</span> : null}</button>
         </form>
 
+        <h2 className="dsc-step"><span className="num">2</span> Start from a preset, or narrow it down</h2>
         <div className="dsc-presets" role="group" aria-label="Presets">
           {LENSES.filter((l) => l.primary).map((l) => <button key={l.id} type="button" className="dsc-preset" aria-pressed={lens === l.id} title={lensText(l)} onClick={(e) => { applyLens(l); e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }}>{l.label}</button>)}
           <button type="button" className="dsc-preset more" onClick={() => setDrawer('filters')}>More presets</button>
@@ -238,9 +247,11 @@ export default function Screen() {
           </div>
         )}
 
+        <h2 className="dsc-step"><span className="num">3</span> Read the results</h2>
         <div className="dsc-res">
           <div className="dsc-res-l" aria-live="polite">
             <p className="dsc-count"><b className="num">{num(rows.length)}</b> match{rows.length === 1 ? '' : 'es'}{s.data ? ` of ${num(total)}` : ''}{busy && <span className="pill acc dsc-upd">Updating…</span>}</p>
+            {summary.length > 0 && <p className="dsc-sum">Medians across these matches: {summary.map((x, i) => <span key={x.id}>{i ? ' · ' : ''}{x.label} <b className="num">{x.text}</b>{x.n < rows.length && <span className="dim"> ({num(x.n)} report it)</span>}</span>)}</p>}
             <details className="universe-note">
               <summary>Which companies?</summary>
               <p>The universe is the {s.data ? num(total) : ''} NSE-listed companies in the screen as built on {builtOn ? dateLabel(builtOn) : 'its last build'}: today&apos;s listed names only, so companies that were delisted, merged or suspended are not in it and results describe survivors. A company with no value for a measure cannot pass a filter on it and is not counted as failing. {tiers.text}</p>

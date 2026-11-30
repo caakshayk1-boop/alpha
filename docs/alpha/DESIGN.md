@@ -116,8 +116,11 @@ artefacts, not missing spaces (the second did have a lowercase "live", now "Live
 
 1. **Done (30 Nov):** the bugs (bottom bar over the footer, invisible menu, Settings above the viewport, plural), this law,
    one tab, one segmented control, page titles, the serif scoped to Today, presets that wrap, motion default.
-2. Discover as three steps (describe, narrow, read), a one-line results summary, a frozen company column with a "more columns"
-   hint, Columns grouped with "Reset to recommended".
+2. **Done (30 Nov):** Discover as three numbered steps (describe, narrow, read); a results line with the medians of ROCE,
+   debt/equity and P/E across the matches (and how many report each); "N more columns →" beside the table while columns sit
+   past its edge, with a fading edge; Columns in six groups; Table/Cards as the segmented control. Already there before this
+   wave: the frozen company column, active filters as removable chips, Save this screen, CSV, and the zero-result line that
+   names the filter to drop and what it would leave.
 3. The signature moment; Heat lab's labelled seven-step legend and one ticker truncation rule.
 4. Skeletons that match the final layout; empty states that explain and offer the next step (Calendar, IPOs, zero results);
    "Save this screen" to the Desk with its match count.

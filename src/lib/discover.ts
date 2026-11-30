@@ -49,6 +49,17 @@ export const FIELDS: Field[] = [
   { id: 'pe_pctile', label: 'P/E percentile in own history', short: 'P/E pctile', unit: '', basis: 'price', get: (r) => r.pe_pctile, fmt: (v) => `${Math.round(v)}` },
   { id: 'turnover_cr', label: 'Daily turnover (₹ cr)', short: 'Turnover', unit: ' cr', basis: 'price', get: (r) => r.turnover_cr, fmt: (v) => `${num(v, 1)} cr` },
 ];
+
+/** The columns, grouped the way they are read. Every field in FIELDS is in exactly one group (tests/query.test.ts). */
+export const COL_GROUPS: [string, string[]][] = [
+  ['Price and size', ['price', 'mcap_cr', 'turnover_cr']],
+  ['Valuation', ['pe', 'pb', 'div_yield', 'pe_pctile']],
+  ['Profitability and balance sheet', ['roce', 'roe', 'de', 'cfo_pat', 'piotroski']],
+  ['Growth', ['rev_cagr', 'eps_cagr']],
+  ['Price movement', ['r1d', 'r1w', 'r1m', 'r3m', 'r1y', 'rs3m', 'from_high', 'rsi']],
+  ['Scores', ['q', 'g', 'v', 'tech', 'comp']],
+];
+
 export const FIELD = new Map(FIELDS.map((f) => [f.id, f]));
 
 /** The heading's basis, in words (C05). `close` is the screen's price date; `built` the screen build date. */
