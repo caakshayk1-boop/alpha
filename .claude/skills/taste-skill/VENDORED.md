@@ -1,0 +1,1 @@
+Vendored from github.com/Leonxlnx/taste-skill (MIT) on 30 Nov 2026: SKILL.md, references and library only. The 38 MB of reference images (assets/) and the scripts were left out; clone the repository for them.
