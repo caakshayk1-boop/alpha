@@ -115,7 +115,7 @@ export function Positions() {
     <ThroughPills through={led ? throughOf(led, Date.now()) : null} />
     <HitCard hits={auto.hits} />
 
-    {!active.length ? (auto.ledger.err && !auto.plan ? null : <div className="bk-empty"><a className="btn" href="#/signals?v=picks">See the picks</a></div>) : <>
+    {!active.length ? (auto.ledger.err && !auto.plan ? null : <div className="bk-empty"><a className="btn" href="#/signals?v=picks">See the paper entries</a></div>) : <>
       <div className="bk-filters" role="group" aria-label="Show positions">{chips.map((c) => <button key={c.id} type="button" className="chip bk-chip" aria-pressed={f === c.id} onClick={() => setF(c.id)} disabled={c.n === 0 && c.id !== 'all'}>{c.label} <span className="num">{c.n}</span></button>)}</div>
       <div className="bk-board ds-stagger" role="list" aria-label="Positions">{shown.map((x) => <div role="listitem" key={x.r.p.id}>{card(x)}</div>)}</div>
       {!shown.length && <p className="small dim">No position matches this filter.</p>}

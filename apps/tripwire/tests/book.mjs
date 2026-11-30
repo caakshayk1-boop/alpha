@@ -25,7 +25,7 @@ for (const width of [320, 360, 390, 1280]) {
   ok(hb.height >= 44, `${width}: the row header is a 44 px target (${Math.round(hb.height)})`);
   const dt = await pg.locator('.pcard[data-pos="' + D.id + '"]').innerText();
   ok(/DDD/.test(dt) && /Engine/i.test(dt) && /Momentum/.test(dt) && /Session \d+ of 20/.test(dt), `${width}: a row names the symbol, who took it, the engine and the session count`);
-  ok(await pg.locator('[data-through]').count() === 1 && /Picks through/.test(await pg.locator('[data-through]').innerText()) && /Outcomes through/.test(await pg.locator('[data-through]').innerText()), `${width}: the Book shows picks-through and outcomes-through`);
+  ok(await pg.locator('[data-through]').count() === 1 && /Entries through/.test(await pg.locator('[data-through]').innerText()) && /Outcomes through/.test(await pg.locator('[data-through]').innerText()), `${width}: the Book shows picks-through and outcomes-through`);
   ok(await pg.locator('[data-sec="hits"]').count() === 1 && /T2 hit — position closed/.test(await pg.locator('[data-sec="hits"]').innerText()) && /nothing is sent to you/.test(await pg.locator('[data-sec="hits"]').innerText()), `${width}: the target-hit card is at the top of the Book`);
   ok(await pg.locator('[data-strip]').count() === 1 && /of 50 slots/i.test(await pg.locator('[data-strip]').innerText()) && /Closed book positions\s*3/i.test(await pg.locator('[data-strip]').innerText()), `${width}: the strip states slots used and the book's own closed count (3 closed book positions; the observation count is named as a different one)`);
   ok(await pg.evaluate(() => document.querySelector('.pcard .amt') !== null), `${width}: rupee figures carry .amt so the privacy switch hides them`);
@@ -54,7 +54,7 @@ for (const width of [320, 360, 390, 1280]) {
   /* 12 Nov 2026: the headline is the count of resolved observations, labelled as such */
   ok(/^3\s*resolved observations/.test(hl.trim()) && /\+1\.70R/.test(hl), `${width}: one headline: closed = the ledger's count, once (3 of 30), and total R (${hl.replace(/\s+/g, ' ')})`);
   ok(/Too few to judge/.test(rt) && /win rate and average R withheld until 30 qualifying lifecycles close/.test(rt) && !/\d+% won/.test(rt), `${width}: win rate is withheld in words below 30 trades, never a zero`);
-  ok(/Picks through/.test(rt) && /Outcomes through/.test(rt), `${width}: the Record shows picks-through and outcomes-through`);
+  ok(/Entries through/.test(rt) && /Outcomes through/.test(rt), `${width}: the Record shows picks-through and outcomes-through`);
   ok(await pg.locator('[data-record] .pcard').count() === 3, `${width}: each closed trade appears once, as a row`);
   ok(/Signals gate/.test(rt) && await pg.locator('[data-sec="gate"] .ds-gatecard').count() === 1, `${width}: the Signals gate is a labelled section inside the Record`);
   // 15 Nov 2026 (v6 polish): the definitions moved to #/info?s=record; the Record keeps one line that links there

@@ -83,7 +83,7 @@ test('verdict: the bar rises with every variant tried (2.0, then 2.7 after eight
   assert.equal(judge({ ...good, t: 2.2 }, good, good, { ...eg, t: 2.2 }, eg, 8).word, 'not supported', 't of 2.2 clears 2.0 but not the 2.73 needed after eight variants');
   assert.equal(judge({ ...good, n: 12 }, good, good, eg, eg, 1).word, 'too few trades');
   const lose = { n: 300, meanNet: 0.004, meanExcess: -0.012, t: -4, months: 90 };
-  assert.equal(judge(lose, lose, lose, eg, eg, 1).word, 'beats random picks, not holding', 'choosing helped but the package lost to holding: said so, not called supported');
+  assert.equal(judge(lose, lose, lose, eg, eg, 1).word, 'beats random selections, not holding', 'choosing helped but the package lost to holding: said so, not called supported');
   assert.equal(judge(good, good, good, en, en, 1).word, 'not supported', 'beating holding with no edge over random picks is the market, not the rule');
 });
 

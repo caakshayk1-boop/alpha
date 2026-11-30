@@ -27,9 +27,9 @@ const root = CSS.slice(CSS.indexOf(':root{'), CSS.indexOf('}', CSS.indexOf(':roo
 const cbBlock = rule('html[data-updown=cb]{');
 
 test('the default pair is unchanged: the owner-approved green and red', () => {
-  assert.equal(tok(root, '--up'), '#3DDC97'); assert.equal(tok(root, '--down'), '#FF6A4D');   /* 15 Nov 2026 (3.0 Phase A): the orange-red replaces the soft red */
-  assert.match(root, /--halo-up:rgba\(61,220,151,\.26\)/); assert.match(root, /--halo-down:rgba\(255,106,77,\.26\)/);
-  assert.match(root, /--rail-down:rgba\(255,106,77,\.55\)/); assert.match(root, /--rail-up:rgba\(61,220,151,\.5\)/); assert.match(root, /--tag-down-bg:rgba\(255,106,77,\.14\)/);
+  assert.equal(tok(root, '--up'), '#3DDC97'); assert.equal(tok(root, '--down'), '#FF7A7A');   /* 30 Nov 2026: the Pro Terminal down (configs/terminal.json) */   /* 15 Nov 2026 (3.0 Phase A): the orange-red replaces the soft red */
+  assert.match(root, /--halo-up:rgba\(61,220,151,\.26\)/); assert.match(root, /--halo-down:rgba\(255,122,122,\.26\)/);
+  assert.match(root, /--rail-down:rgba\(255,122,122,\.55\)/); assert.match(root, /--rail-up:rgba\(61,220,151,\.5\)/); assert.match(root, /--tag-down-bg:rgba\(255,122,122,\.14\)/);
 });
 test('the alternative overrides the WHOLE up/down family, so no component needs an edit', () => {
   for (const t of ['--up', '--down', '--halo-up', '--halo-down', '--up-tint', '--down-tint', '--rail-down', '--rail-up', '--tag-down-bg']) assert.match(cbBlock, new RegExp(`${t}:`), `${t} is overridden`);

@@ -103,7 +103,7 @@ export function Welcome({ unreadable = false }: { unreadable?: boolean }) {
     <section className="lp-sec lp-band lp-rv" aria-labelledby="lp-trust">
       <h2 id="lp-trust" className="lp-h2">What it is built on</h2>
       <p className="lp-trust-copy">{scr.data ? `${scr.data.count.toLocaleString('en-IN')} companies, with data through the close of ${dayWord(scr.data.as_of)}. ` : ''}Prices come from Yahoo Finance and refresh during market hours; the screen is rebuilt after each close. The method, its tests and its weak results are public.</p>
-      <div className="lp-links"><a href="#/methodology">Methodology and evidence</a><a href="#/data">Data and coverage</a><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a></div>
+      <div className="lp-links"><a href="#/methodology">Methodology and evidence</a><a href="#/info">About and data</a><a href="#/privacy">Privacy</a><a href="#/terms">Terms</a></div>
       <button type="button" className="btn pri lp-cta" onClick={toSearch}>Start with a search<Icon n="search" /></button>
     </section>
 

@@ -631,6 +631,7 @@ export default {
       return rsiSheet(ctx);
     }
     if (url.pathname.startsWith('/api/')) return json({ ok: false, error: 'not found' }, 404);
+    if (url.pathname === '/data') return Response.redirect(`${url.origin}/#/info`, 302);   // 30 Nov 2026 audit: a reader typing /data gets "About and data"; /data/<file> stays the data API (a JSON 404 for an unknown file)
     if (url.pathname.startsWith('/data/')) return dataAsset(request, env);
     if (url.pathname === '/' || url.pathname === '/index.html') return shellAsset(request, env);
     return env.ASSETS.fetch(request);

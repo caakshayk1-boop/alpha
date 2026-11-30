@@ -22,7 +22,7 @@ export const RANKED = ['mom12_1', 'near_high'] as const;
 export function whyLines(i: WhyIn): WhyLine[] {
   const out: WhyLine[] = []; const r = i.row ?? null;
   if (i.pick) out.push({ id: 'rule', text: `The ${i.pick.engine} engine's rule fired on ${i.sym}: its latest pick was written at the close of ${dayWord(i.pick.asOf)}.` });
-  else if (i.engines) { const ok = i.engines.filter((e) => e.pass); out.push({ id: 'rule', text: ok.length ? `${ok.map((e) => e.name).join(' and ')} pass${ok.length === 1 ? 'es' : ''} for ${i.sym} on the last screen. No pick has been written for it.` : `No engine rule passes for ${i.sym} on the last screen, so no pick has been written.` }); }
+  else if (i.engines) { const ok = i.engines.filter((e) => e.pass); out.push({ id: 'rule', text: ok.length ? `${ok.map((e) => e.name).join(' and ')} pass${ok.length === 1 ? 'es' : ''} for ${i.sym} on the last screen. No paper entry has been written for it.` : `No engine rule passes for ${i.sym} on the last screen, so no pick has been written.` }); }
   const facts: Fact[] = i.pick && r ? pickFacts(i.pick.engine, r) : [];
   if (facts.length) out.push({ id: 'values', text: `The values behind it: ${facts.slice(0, 5).map((f) => `${f.k} ${f.v}`).join(', ')}.` });
   if (i.factors) {

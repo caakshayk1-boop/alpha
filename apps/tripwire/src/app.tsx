@@ -187,7 +187,7 @@ export function App(): ReactNode {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     if (id === tab) { if (window.scrollY > 8) { window.scrollTo(0, 0); return; } const root = `/${id}`; if (loc.raw !== root && !(id === 'discover' && loc.path[0] === 'discover')) go(root); return; }
-    const q = id === 'discover' ? lastDiscoverQuery() : ''; const to = id === 'discover' ? (q ? `/discover?${q}` : '/discover') : tabLast[id] ?? `/${id}`;
+    const q = id === 'discover' ? lastDiscoverQuery() : ''; const to = id === 'discover' ? (q ? `/discover?${q}` : '/discover') : id === 'signals' ? (tabLast.signals?.startsWith('/signals') ? tabLast.signals : '/signals') : tabLast[id] ?? `/${id}`;   // 30 Nov 2026 audit: Book returns to the Book view you left (Positions, Picks, Record), never to the Glass Book or another book page
     requestRestore(to); go(to);
   };
 

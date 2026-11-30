@@ -18,8 +18,8 @@ test('My Desk: identical paper-trade lines collapse to one per engine per day, a
   const s = { ...DEFAULTS, paper: [paper('A', 'MOM', '2026-10-27'), paper('B', 'MOM', '2026-10-27'), paper('C', 'MOM', '2026-10-27', { closedByUser: true }), paper('D', 'MOM', '2026-10-27'), paper('E', 'MOM', '2026-10-27'), paper('F', 'MOM', '2026-10-27'),
     paper('N', 'LVT', '2026-10-25'), paper('S', 'LVT', '2026-10-25'), paper('X', 'QLT', '2026-10-28')] } as never;
   const d = recentDecisions(s); assert.equal(d.length, 2, 'two lines: Momentum on the 27th and Quality on the 28th; the five LVT lines are gone');
-  const mom = d.find((x) => /MOM/.test(x.what))!; assert.equal(mom.sym, '6 names'); assert.equal(mom.what, 'Paper trades taken from MOM picks: A, B, C, D and 2 more; 1 closed by hand');
-  const one = d.find((x) => /QLT/.test(x.what))!; assert.equal(one.sym, 'X'); assert.equal(one.what, 'Paper trade taken from a QLT pick');
+  const mom = d.find((x) => /MOM/.test(x.what))!; assert.equal(mom.sym, '6 names'); assert.equal(mom.what, 'Paper trades taken from MOM paper entries: A, B, C, D and 2 more; 1 closed by hand');
+  const one = d.find((x) => /QLT/.test(x.what))!; assert.equal(one.sym, 'X'); assert.equal(one.what, 'Paper trade taken from a QLT paper entry');
   assert.ok(!d.some((x) => /LVT/.test(x.what)));
 });
 test('#/paper and #/book are real addresses (they redirect to the paper trades), not a dead end', () => {

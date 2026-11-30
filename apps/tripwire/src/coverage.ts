@@ -7,8 +7,8 @@ import { observationsOf } from './observations.ts';
 
 export function signalsRowNote(rows: number | null | undefined, gate: { on: boolean; text: string } | null): string | undefined {
   if (rows == null) return undefined;
-  if (rows === 0) return `0 rows is not a failure: this file lists swing signals only while its gate is ON${gate ? ` (${gate.text})` : ''}. The Picks on the Signals screen are the engines' own observations from the forward record, a different file with its own count (see Forward record).`;
-  return `${rows.toLocaleString('en-IN')} swing signal${rows === 1 ? '' : 's'} listed by the gate. Not the same count as the engines' Picks (see Forward record).`;
+  if (rows === 0) return `0 rows is not a failure: this file lists swing signals only while its gate is ON${gate ? ` (${gate.text})` : ''}. The paper entries on the Signals screen are the engines' own observations from the forward record, a different file with its own count (see Forward record).`;
+  return `${rows.toLocaleString('en-IN')} swing signal${rows === 1 ? '' : 's'} listed by the gate. Not the same count as the engines' paper entries (see Forward record).`;
 }
 export function ledgerRowNote(l: Ledger | null | undefined): string | undefined {
   if (!l) return undefined;

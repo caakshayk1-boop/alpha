@@ -39,7 +39,7 @@ test('static pieces: _headers carries HSTS and COOP and keeps the strict CSP unc
   assert.match(h, /Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'; worker-src 'self'/);
   const sm = readFileSync(new URL('../static/sitemap.xml', import.meta.url), 'utf8'); assert.match(sm, /<loc>https:\/\/tripwire\.askakshay\.com\/<\/loc>/); assert.match(sm, /sitemaps\.org\/schemas\/sitemap\/0\.9/);
   const b = readFileSync(new URL('../build.mjs', import.meta.url), 'utf8'); assert.match(b, /Sitemap: https:\/\/tripwire\.askakshay\.com\/sitemap\.xml/); assert.match(b, /'sitemap\.xml'/);
-  const cfg = readFileSync(new URL('../../../wrangler.tripwire.jsonc', import.meta.url), 'utf8'); assert.match(cfg, /"run_worker_first": \["\/", "\/index.html", "\/api\/\*", "\/data\/\*"\]/);
+  const cfg = readFileSync(new URL('../../../wrangler.tripwire.jsonc', import.meta.url), 'utf8'); assert.match(cfg, /"run_worker_first": \["\/", "\/index.html", "\/api\/\*", "\/data", "\/data\/\*"\]/);
 });
 
 test('the app shell: the Worker marks it gzip so the runtime compresses it once (no-transform stops Cloudflare doing it); everything else is left alone', async () => {

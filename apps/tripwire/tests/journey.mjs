@@ -118,8 +118,8 @@ await pg.goto(base + '/#/lab'); await pg.reload(); await pg.getByRole('button', 
 ok(/Strategy Lab/.test(await text()) && /closes only/.test(await text()), 'the Lab opens on a price history and says it is closes only');
 await pg.getByRole('button', { name: 'Run the test' }).click(); await pg.locator('.verdict .word2').waitFor({ timeout: 60000 });
 const w1 = (await pg.locator('.verdict .word2').innerText()).toLowerCase();
-ok(['supported', 'beats random picks, not holding', 'worked then stopped', 'not supported', 'too few trades'].includes(w1) && /Different rules tried on this device: 1/.test(await text()) && /The t needed is 2/.test(await text()), 'a run ends in one of five plain verdicts and counts the rule as the first tried');
-ok(await pg.locator('.stbl tbody tr').count() === 4 && /Random picks/.test(await text()) && await pg.locator('.chart svg path').count() >= 2, 'the result shows all, before and since 2023 side by side, and the book against holding every name equally');
+ok(['supported', 'beats random selections, not holding', 'worked then stopped', 'not supported', 'too few trades'].includes(w1) && /Different rules tried on this device: 1/.test(await text()) && /The t needed is 2/.test(await text()), 'a run ends in one of five plain verdicts and counts the rule as the first tried');
+ok(await pg.locator('.stbl tbody tr').count() === 4 && /Random selections/.test(await text()) && await pg.locator('.chart svg path').count() >= 2, 'the result shows all, before and since 2023 side by side, and the book against holding every name equally');
 await pg.getByRole('button', { name: 'Run the test' }).click(); await pg.getByRole('button', { name: /Testing/ }).waitFor({ timeout: 5000 }).catch(() => {}); await pg.getByRole('button', { name: 'Run the test' }).waitFor({ timeout: 60000 });
 ok(/Different rules tried on this device: 1/.test(await text()), 'the same rule again is not a new variant');
 await pg.getByRole('group', { name: 'Stop distance' }).getByRole('button', { name: '5', exact: true }).click(); await pg.getByRole('button', { name: 'Run the test' }).click(); await pg.locator('.verdict .word2').waitFor({ timeout: 60000 });
@@ -296,7 +296,7 @@ ok((await pg.locator('section.pk-eng').count()) === 3, 'signals shows the three 
 ok(!/E[1-6]\b|Blocked: data|Alerts are off|lifecycle/i.test(await text()), 'no engine-selection or lifecycle chooser remains');
 ok(/Momentum/i.test(await text()) && /Quality at a fair price/i.test(await text()) && !/Steady uptrend/i.test(await pg.locator('section[aria-label]').first().innerText()) && !(await pg.locator('section[aria-label]').allInnerTexts()).some((x) => /Steady uptrend/i.test(x)), 'the engines are named and the retired one makes no picks');
 const firstPick = await pg.locator('section[aria-label] a .sym').first().innerText().then((s) => s.replace(/^\d+\.\s*/, ''));
-await pg.locator('section[aria-label]').first().getByText('How it picks').click();
+await pg.locator('section[aria-label]').first().getByText('How it chooses').click();
 ok(/Universe: \d+ · eligible: \d+/.test(await text()), 'each engine explains its funnel and its minimum agreement');
 await pg.locator('section[aria-label]').first().getByText('Why it qualified').first().click();
 ok(/Close above the 200-day/.test(await text()), 'each pick lists the criteria it passed');
