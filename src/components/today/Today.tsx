@@ -63,7 +63,7 @@ export function MarketRead({ part }: { part?: 'head' | 'baro' | 'breadth' } = {}
   const prev = v?.previous ?? null;
   const tk = useMemo(() => (v && r && baro.settled ? takeaway({ score: r.score, band: r.band.t, stage: r.stage?.t ?? null, nifty: r.nifty, drawdownPct: r.drawdownPct, vix: r.vix, asOf: v.session, above200: b200?.above ?? null, with200: b200?.withHistory ?? null, previous: prev }) : null), [v, r, b200, prev, baro.settled]);
   const day = today?.day ?? null;
-  const stamp = v ? (v.source === 'live' && v.at ? `live ${istHM(v.at)} IST` : `${dateLabel(v.session)} close`) : null;
+  const stamp = v ? (v.source === 'live' && v.at ? `Live ${istHM(v.at)} IST` : `${dateLabel(v.session)} close`) : null;
   const [lead, ...rest] = (tk?.headline ?? '').replace(/\.$/, '').split(', ');
   const delta = (a: number | null | undefined, b: number | null | undefined, unit: string, dp = 1) => (typeof a === 'number' && typeof b === 'number' ? `${b > a ? '+' : b < a ? '−' : '±'}${num(Math.abs(b - a), dp)}${unit}` : null);
   const move = r && prev ? r.score - prev.score : null;

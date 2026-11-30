@@ -14,6 +14,7 @@ public/sitemap-companies.xml
 public/universe.json
 .claude/*
 !.claude/commands/
+!.claude/skills/
 public/build.json
 public/v1/
 public/c.next/

@@ -164,7 +164,7 @@ export default function RotationPage() {
               <section className="card rt-read">
                 <div className="eyebrow plain">Rotation read · week ending {weekLabel}</div>
                 <p className="rt-lead">
-                  {read.by('Leading').length} groups leading, {read.by('Improving').length} improving, {read.by('Weakening').length} weakening, {read.by('Lagging').length} lagging.
+                  {read.by('Leading').length} {read.by('Leading').length === 1 ? 'group' : 'groups'} leading, {read.by('Improving').length} improving, {read.by('Weakening').length} weakening, {read.by('Lagging').length} lagging.
                 </p>
                 <ul className="muted" style={{ paddingLeft: 18, lineHeight: 1.7, margin: 0 }}>
                   {read.lead && <li><b style={{ color: 'var(--up)' }}>{short(read.lead.s.name)}</b> is the strongest leader (RS-Ratio {num(read.lead.r, 1)}); {read.lead.breadth !== null ? `${pct(read.lead.breadth, 0, false)} of its stocks are above their 200-day.` : ''}</li>}
