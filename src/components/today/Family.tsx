@@ -4,7 +4,8 @@
  *  the data lines wait for /api/family and say "Checking" until then, never a state they have not read. Nothing moves. */
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { FAMILY, HUB_USE, familyLine, type FamilyFeed, type FamilyLine } from '@/lib/family';
+import { FAMILY, HUB_USE, familyLine, rulebookLatest, tripwireLatest, type FamilyFeed, type FamilyLine, type HubFeed } from '@/lib/family';
+import { companyHref } from '@/lib/slug';
 
 function DataLine({ line }: { line: FamilyLine }) {
   return (
@@ -15,13 +16,34 @@ function DataLine({ line }: { line: FamilyLine }) {
   );
 }
 
+/** What the tool published at its last run (/api/hub), in words; companies link to Alpha's own company page. */
+function Latest({ id, hub }: { id: string; hub: HubFeed | null | 'failed' }) {
+  const feed = hub === 'failed' ? null : hub;
+  const failed = hub === 'failed';
+  if (id === 'tripwire') {
+    const t = failed ? { lines: ['Tripwire\'s latest could not be read just now.'], setups: [] } : tripwireLatest(feed?.tripwire);
+    return (
+      <div className="hub-latest"><p className="hub-k">Latest</p>{t.lines.map((l) => <p key={l}>{l}</p>)}
+        {t.setups.length > 0 && <ul className="hub-syms">{t.setups.map((x) => <li key={x.sym}><Link href={companyHref(x.sym)}>{x.sym}</Link>{x.setup ? ` · ${x.setup}` : ''} · {x.status === 'open' ? 'open' : 'waiting'}</li>)}</ul>}
+      </div>
+    );
+  }
+  const lines = failed ? ['Rulebook\'s latest could not be read just now.'] : rulebookLatest(feed?.rulebook);
+  return <div className="hub-latest"><p className="hub-k">Latest</p>{lines.map((l) => <p key={l}>{l}</p>)}</div>;
+}
+
 export function Family() {
   const [feed, setFeed] = useState<FamilyFeed | null>(null);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
+  const [hub, setHub] = useState<HubFeed | null | 'failed'>(null);
   useEffect(() => {
     let live = true;
     setNow(new Date());
+    fetch('/api/hub', { headers: { accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: HubFeed) => { if (live) setHub(j?.ok ? j : 'failed'); })
+      .catch(() => { if (live) setHub('failed'); });
     fetch('/api/family', { headers: { accept: 'application/json' } })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j: FamilyFeed) => { if (live) { if (j?.ok && Array.isArray(j.products)) setFeed(j); else setFailed(true); } })
@@ -47,6 +69,7 @@ export function Family() {
             <p className="hub-host">{m.host}</p>
             <p className="hub-what">{m.what}</p>
             <p className="hub-when"><b>Go there when</b> {HUB_USE[m.id as keyof typeof HUB_USE]}</p>
+            {m.id !== 'apexpro' && <Latest id={m.id} hub={hub} />}
             <DataLine line={lineFor(m.id)} />
             <a className="hub-go" href={m.href}>Open {m.name}<span aria-hidden> ↗</span></a>
           </li>

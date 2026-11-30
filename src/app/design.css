@@ -141,3 +141,17 @@ html .dsc-colg legend { font: 600 13px/1.3 var(--f-ui); color: var(--text); marg
 .lg7 { list-style: none; margin: 0; padding: 0; display: inline-flex; gap: 2px; font: 500 12px/1 var(--f-ui); color: var(--muted); font-variant-numeric: tabular-nums; }
 .lg7 li { display: grid; justify-items: center; gap: 4px; min-width: 34px; }
 .lg7 i { display: block; width: 100%; height: 12px; border-radius: 2px; }
+.hub-latest { margin: 4px 0 4px; padding: 12px 0 4px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.hub-latest p { margin: 0 0 4px; }
+.hub-k { font-weight: 600; color: var(--text); }
+.hub-syms { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-variant-numeric: tabular-nums; }
+.hub-syms a { font-weight: 600; color: var(--text); }
+/* "In the tools" on a company page: one quiet ruled list, a line per tool */
+.intools { border-block: 1px solid var(--line-2); padding-block: 12px 14px; }
+.intools-h { margin: 0 0 6px; font: 600 15px/1.3 var(--f-ui); color: var(--text); }
+.intools-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.intools-l li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; }
+.intools-l b { font-weight: 600; }
+.intools-l span { color: var(--muted); }
+.intools-l a { font-weight: 600; color: var(--accent-2); white-space: nowrap; }
+@media (max-width: 560px) { .intools-l li { grid-template-columns: 1fr; } }

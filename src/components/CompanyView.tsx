@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { readSnapshots } from '@/lib/review';
 import { ReviewButton } from '@/components/ReviewButton';
+import { InTools } from '@/components/InTools';
 import { Async, Bar, Chg, Flash, LazyMount, Notice, Rv, Said, Scorecard, SectionHead, Skel } from '@/components/ui';
 import { AskAI, AskCompany, MetricPanel } from '@/components/Explain';
 import { GLOSSARY } from '@/lib/glossary';
@@ -306,6 +307,7 @@ export function CompanyView({ sym, initial }: { sym: string; initial?: Shard | n
       <div className={`wrap co-body${view === 'notes' ? ' one' : ''}`}>
         <div className="co-main" role="tabpanel" aria-label={tabOptions.find(([k]) => k === view)?.[1]}>
           {view === 'overview' && (<>
+            <InTools sym={r.sym} />
             <section className="section2">
               <SectionHead eyebrow={`Scorecard · screen close ${closeOn}`} title="Where it ranks" />
               <Scorecard of={s.count} items={[{ label: 'Quality', value: r.q, tone: 'lav', note: 'ROCE, ROE, margins, debt and interest cover' }, { label: 'Growth', value: r.g, tone: 'mint', note: thin ? `Ranked on only ${r.fy_count ?? 'a few'} statement years: not a multi-year record` : 'Revenue, EBITDA and EPS growth' }, { label: 'Value', value: r.v, tone: 'lime', note: 'P/E and P/B against its own history; higher is cheaper' }, { label: 'Technical', value: r.tech, tone: 'peach', note: 'Trend, momentum, breakouts and volume (longer horizon than the chart’s key line)' }]} />

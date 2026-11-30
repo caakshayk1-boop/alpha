@@ -587,3 +587,9 @@ The owner asked for wave 3, a new look, and for Alpha to be the clean hub of the
 - **Unslop pass on the design layer:** headings 600 at most; tab counts are quiet text, not pills.
 - **Not changed:** the ideas ranking still counts an open engine setup as one minor input (methodology).
 - **Re-rendered baselines reviewed (30 Nov, waves 2 and 3):** screen (three steps, medians line, ink Table/Cards, wrapped presets; phone keeps the snapping strip), desk (counts as quiet text in both themes). The changes are the intended ones.
+
+## 2026-11-30 · The family plan, step 1: Alpha shows what the tools published
+The owner set the plan (`docs/family/PLAN.md`): Alpha is the hub and owns the screener and the company page; ApexPro merges into Alpha once its readers can carry their desk across; Rulebook and Tripwire keep one job each; notes live in Alpha's My Desk.
+- **Changed:** `/api/hub` (worker/family.js) reads Tripwire's rule book (`/data/signals.json`: the gate and the open or pending setups) and Rulebook's snapshot (`/data/snapshot.json`: screens run and the ledger's date), cached five minutes; a tool that does not answer says so. Today's tool columns carry a "Latest" block in words; company pages carry "In the tools" (Tripwire's setup on that company, or that there is none; Rulebook as a way in until it publishes per-company data).
+- **Verified:** 231 tests (new: the two readers, the wording), types, lint, design lint, contrast; browser at 1440, 1280 and 390px with the live files served to the page.
+- **Untouched:** the tools themselves; their files are read as published.

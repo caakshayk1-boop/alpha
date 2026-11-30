@@ -39,3 +39,31 @@ export const HUB_USE: Record<Exclude<FamilyId, 'alpha'>, string> = {
   tripwire: 'you want to know which published rules fired at the last close, and the case against each one.',
   apexpro: 'you are reading one company in depth and want to keep your own sourced research trail.',
 };
+
+/** /api/hub (worker/family.js): what Rulebook and Tripwire published at their last run. */
+export interface HubSetup { sym: string; setup: string | null; status: 'open' | 'pending'; date: string | null }
+export interface HubTripwire { asOf: string | null; gate: { on: boolean; passed: number | null; of: number | null; date: string | null }; count: number; items: HubSetup[]; bySym: Record<string, HubSetup> }
+export interface HubRulebook { asOf: string | null; ledger: string | null; screens: { id: string; label: string; run: string | null }[] }
+export interface HubFeed { ok: boolean; read_at: string; tripwire: { reached: boolean; data: HubTripwire | null }; rulebook: { reached: boolean; data: HubRulebook | null } }
+
+const d = (iso: string | null) => (iso ? short(iso) : 'an unread date');
+/** Tripwire's latest, in words: the gate, then what is live. Pure. */
+export function tripwireLatest(t: HubFeed['tripwire'] | undefined): { lines: string[]; setups: HubSetup[] } {
+  if (!t) return { lines: ['Checking Tripwire'], setups: [] };
+  if (!t.reached) return { lines: ['Tripwire did not answer just now.'], setups: [] };
+  if (!t.data) return { lines: ['Tripwire\'s rule book could not be read.'], setups: [] };
+  const g = t.data.gate;
+  const gate = g.passed !== null && g.of !== null ? `Market gate ${g.on ? 'on' : 'off'}: ${g.passed} of ${g.of} checks pass at the ${d(g.date)} close.` : `Market gate ${g.on ? 'on' : 'off'} at the ${d(g.date)} close.`;
+  const live = t.data.count === 0 ? 'No company has an open or waiting setup.' : `${t.data.count} ${t.data.count === 1 ? 'company has a setup' : 'companies have setups'} open or waiting.`;
+  return { lines: [gate, live], setups: t.data.items };
+}
+/** Rulebook's latest, in words: which screens ran and the ledger's day. Pure. */
+export function rulebookLatest(r: HubFeed['rulebook'] | undefined): string[] {
+  if (!r) return ['Checking Rulebook'];
+  if (!r.reached) return ['Rulebook did not answer just now.'];
+  if (!r.data) return ['Rulebook\'s snapshot could not be read.'];
+  const ran = r.data.screens.filter((s) => s.run);
+  const runs = new Set(ran.map((s) => s.run));
+  const screens = !ran.length ? 'No screen run is published.' : runs.size === 1 ? `${ran.length} ${ran.length === 1 ? 'screen' : 'screens'} ran at the ${d(ran[0].run)} close: ${ran.map((s) => s.label).join(', ')}.` : `Screens: ${ran.map((s) => `${s.label} (${d(s.run)})`).join(', ')}.`;
+  return [screens, r.data.ledger ? `Paper ledger marked to ${d(r.data.ledger)}.` : 'Paper ledger date not published.'];
+}

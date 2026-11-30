@@ -48,3 +48,47 @@ export async function readFamily(screenAsOf) {
     ],
   };
 }
+
+// ── /api/hub (30 Nov 2026): what Rulebook and Tripwire each published at their last run, for Alpha's "From the tools" panel on
+// Today and the "In the tools" line on company pages (docs/family/PLAN.md, step 1). Read from the files each tool already
+// publishes until it publishes /data/hub.json. Nothing is estimated: a tool that does not answer is { reached: false }, and a
+// field that cannot be read is null.
+
+const SCREEN_LABEL = { piotroski: 'Piotroski F-score', 'magic-formula': 'Magic Formula', 'quality-momentum': 'Quality and momentum', 'conservative-quality': 'Conservative quality' };
+const label = (id) => SCREEN_LABEL[id] ?? String(id).replace(/[-_]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+const SYM = /^[A-Z0-9&-]{1,20}$/;
+
+/** Tripwire's rule book (its /data/signals.json): the market gate and the open or pending setups. Pure. */
+export function parseTripwire(j) {
+  if (!j || typeof j !== 'object' || !j.gate || !Array.isArray(j.signals)) return null;
+  const live = j.signals.filter((s) => s && SYM.test(String(s.sym ?? '')) && (s.status === 'open' || s.status === 'pending'));
+  const checks = Array.isArray(j.gate.checks) ? j.gate.checks : [];
+  const setups = live.map((s) => ({ sym: s.sym, setup: typeof s.setup === 'string' ? s.setup : null, status: s.status, date: day(s.date) }));
+  return {
+    asOf: day(j.data_through),
+    gate: { on: j.gate.on === true, passed: Number.isInteger(j.gate.passed) ? j.gate.passed : null, of: checks.length || null, date: day(j.gate.date) },
+    count: live.length,
+    items: setups.slice(0, 5),
+    bySym: Object.fromEntries(setups.map((s) => [s.sym, s])),
+  };
+}
+
+/** Rulebook's snapshot (its /data/snapshot.json): which screens ran on which close, and the ledger's date. Pure. */
+export function parseRulebook(j) {
+  if (!j || typeof j !== 'object' || !Array.isArray(j.screens)) return null;
+  return {
+    asOf: day(j.close),
+    ledger: day(j.ledger?.date),
+    screens: j.screens.filter((s) => s && s.id).map((s) => ({ id: String(s.id), label: label(s.id), run: day(s.latestRun) })),
+  };
+}
+
+export async function readHub() {
+  const [tw, rb] = await Promise.all([
+    get('https://tripwire.askakshay.com/data/signals.json'),
+    get('https://lockedfree.askakshay.com/data/snapshot.json'),
+  ]);
+  const read = async (r, parse) => (r?.ok ? parse(await r.json().catch(() => null)) : null);
+  const [t, b] = await Promise.all([read(tw, parseTripwire), read(rb, parseRulebook)]);
+  return { ok: true, read_at: new Date().toISOString(), tripwire: { reached: !!tw?.ok, data: t }, rulebook: { reached: !!rb?.ok, data: b } };
+}
