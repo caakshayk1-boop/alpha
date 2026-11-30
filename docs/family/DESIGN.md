@@ -20,16 +20,17 @@ and motion over 250ms or for decoration; off-scale spacing; placeholder English.
 | Ink 1 | `#E8EAED` | primary text, figures, the selected tab (16:1) |
 | Ink 2 | `#AEB4BD` | secondary text, unselected tabs (9:1) |
 | Ink 3 | `#8A919B` | captions and stamps only, nothing lighter (6:1) |
-| Accent | `#B8EF43` lime, with `#0A0C05` on it | brand, focus, selection and the primary action; never gain, rank or quality |
-| Up / down / caution | `#3DDC97` / `#FF7A7A` / `#FFD166` | data direction and data state only, always with a sign, an arrow or a word |
+| Accent | `#F4B942` saffron, with `#1A1205` on it (lime retired 30 Nov 2026, the owner) | brand, focus, selection and the primary action; never gain, rank or quality |
+| Up / down / state | `#3DDC97` / `#FF7A7A` / `#6BCFEA` cyan | data direction and data state only, always with a sign, an arrow or a word |
 
 Spacing on a 4pt grid: 4, 8, 12, 16, 24, 32, 48. Radii 6 (controls) and 8 (panels), nothing rounder except pills for status.
 Shadows almost never: depth comes from surface steps and hairlines.
 
 ## Type
 
-- **Inter Tight** for everything you read or click: a grotesk with more character than Inter at the same density, and already
-  Alpha's face, so no new download on the hub. **JetBrains Mono** for figures, dates, stamps and column labels in tables.
+- **IBM Plex Sans** for everything you read or click and **IBM Plex Mono** for figures, dates, stamps and column labels: one
+  family drawn for engineering documents, with a mono that matches the sans in metrics, self-hosted (OFL). Tripwire is on Plex;
+  Alpha and Rulebook keep Inter Tight and JetBrains Mono until each is rebuilt (`docs/family/NEW-SITES.md`).
 - Every number uses `font-variant-numeric: tabular-nums`. Scale: 11, 12, 13, 14, 16, 20, 24, 32. Data text 12 to 13px; body 14 to
   16px; page titles 24 to 32px at weight 600. Weights 400 to 600, never heavier. Sentence case, no tracked capitals.
 - No serif. The broadsheet serif of the light paper is retired.
@@ -43,7 +44,7 @@ tab bar on app surfaces, always with room reserved for it.
 
 ## Components (one of each, everywhere)
 
-Buttons (primary lime, secondary hairline, ghost); tabs (a track with an ink bar on the selected tab; unselected tabs readable at
+Buttons (primary saffron, secondary hairline, ghost); tabs (a track with an ink bar on the selected tab; unselected tabs readable at
 rest); segmented control (the selected option an ink-on-surface pill with a hairline); badges (quiet text or a status dot, not
 pills of colour); stat blocks; panels; empty states (one line and one action); error states (what happened and what to do);
 skeletons that match the final layout; the ⌘K command palette; dialogs fixed to the viewport with the close always visible.
