@@ -90,3 +90,8 @@ html.fx .tripline[data-sweep]::after { animation: p7-sweep 800ms var(--ease) bot
 /* state words in the Book's header: quiet text with a cyan dot, not an outlined pill */
 .l4-status .l4-st.warn { border: 0; border-radius: 0; padding: 0; font-weight: 500; color: var(--ink-2); gap: var(--sp-2); }
 .l4-status .l4-st.warn::before { content: ''; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--amber); flex: none; }
+/* the board at large text or on a narrow phone: the table keeps to the column and the rule's one-line description gives way first */
+.rb-table { table-layout: fixed; }
+.rb-table thead th:first-child { width: 48%; }
+.rb-table tbody th a, .rb-name, .rb-line { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 639px) { .rb-table thead th:first-child { width: auto; } .rb-line { display: none; } }

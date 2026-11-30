@@ -369,7 +369,7 @@ await pg.reload(); await pg.waitForSelector('[data-record-headline]', { timeout:
 ok(/9\s*resolved observations/.test(await pg.locator('[data-record-headline]').innerText()), 'the record counts closed trades against the 30 needed');   // 11 Nov 2026: one headline, "9 of 30 closed"
 /* 12 Nov 2026: the gate counts qualifying lifecycles (ledgerview.ts), still 30 */
 ok(/withheld until 30 qualifying lifecycles close/.test(await text()) && !/Average R \+|\d+% won/.test(await text()), 'average R and win rate are withheld below thirty trades');
-ok(/1 of 1 night with no pick/.test(await text()), 'a night with no pick for an engine is counted');
+ok(/1 of 1 night with no entry/.test(await text()), 'a night with no entry for an engine is counted');
 // 15 Nov 2026 (v6 polish): the definitions moved from a "How to read this" fold on the Record to #/info?s=record; the Record keeps one line that opens them
 ok(await pg.locator('[data-rec-def] a[href="#/info?s=record"]').count() === 1 && !/nothing before the first night counts/i.test(await text()), 'the Record keeps one line linking to How to read the Record, and the definitions are not repeated on it');
 await pg.locator('[data-rec-def] a').click(); await pg.waitForSelector('#info-record');

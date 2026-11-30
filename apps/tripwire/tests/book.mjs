@@ -109,7 +109,7 @@ for (const width of [320, 360, 390, 1280]) {
 {
   const lag = { ...ledger, outcomes: Object.fromEntries(Object.entries(outcomes).map(([k, v]) => [k, { ...v, markDay: '2026-10-28' }])) }; const ctx = await open(390, lag); const pg = await ctx.newPage();
   await pg.goto(`${base}/#/signals?v=auto`, { waitUntil: 'networkidle' }); await pg.waitForSelector('[data-through]', { timeout: 20000 });
-  ok(/Outcomes trail the picks by \d+ session/.test(await pg.locator('[data-through]').innerText()), 'outcomes behind picks: the Book says so in words');
+  ok(/Outcomes trail the entries by \d+ session/.test(await pg.locator('[data-through]').innerText()), 'outcomes behind picks: the Book says so in words');
   await ctx.close();
 }
 // 11 Nov 2026: sessions with no recorded night are named in words on the Record (4 and 5 Nov 2026), and the old ?v=evidence address opens the Record at its evidence

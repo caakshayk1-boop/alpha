@@ -15,7 +15,7 @@ for (const [name, vp] of [['phone', { width: 390, height: 844 }], ['desktop', { 
   ok(v.muted && v.controls && !!v.label && v.poster === '/media/how-it-works-poster.jpg', `${name}: muted, has controls, a poster and an accessible name`);
   ok(v.sw <= v.vw, `${name}: no sideways scroll`);
   await pg.locator('.how-video-tx summary').click();
-  ok(/Close.*Screen.*Rules.*Picks.*Paper book.*Ledger/.test(await pg.locator('.how-video-tx p').innerText()), `${name}: the transcript names all six stops`);
+  ok(/Close.*Screen.*Rules.*Paper entries.*Paper book.*Ledger/.test(await pg.locator('.how-video-tx p').innerText()), `${name}: the transcript names all six stops`);
   for (const u of ['/media/how-it-works.mp4', '/media/how-it-works-poster.jpg']) { const r = await pg.request.get(base + u); ok(r.status() === 200 && +(r.headers()['content-length'] ?? 1) > 1000, `${name}: ${u} is served (${r.status()})`); }
   // the two portrait films beside it (17 Nov 2026)
   await pg.waitForSelector('.film-el', { state: 'attached' });
