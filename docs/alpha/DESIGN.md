@@ -1,7 +1,9 @@
 # Alpha design law v5 (30 Nov 2026)
 
 The rules for alpha.askakshay.com. Written with the awwwards skill (`.claude/skills/awwwards/`: concept first, tokens before
-markup, one signature moment, usability as a design constraint) and checked against the 30 Nov audit (what was really broken,
+markup, one signature moment, usability as a design constraint), tightened with unslop (`.claude/skills/unslop/`: one quiet
+neutral ramp, weights 400 to 600, counts as quiet text, no decoration standing in for an idea) and impeccable
+(`.claude/skills/impeccable/`: Alpha is an Operate and Read surface, so ambition shows as precision and restraint) and checked against the 30 Nov audit (what was really broken,
 measured in a browser). Rulebook, Tripwire and ApexPro keep the shared base in `docs/family/DESIGN.md` until their own pass.
 Where this file and an older Alpha rule disagree, this file wins. The previous version of this file (v4 tokens, the sand and
 violet proposal) is in git history.
@@ -10,8 +12,8 @@ Implemented in `src/app/design.css` (the last stylesheet) unless a rule names an
 
 ## 0. Concept
 
-**Alpha is the daily paper of the Indian market: one sheet of evidence you read top to bottom, where every number says where it
-came from.** Register: editorial and precise. Not a trading terminal, not a marketing site. The look comes from type, rules and
+**Alpha is the daily paper of the Indian market and the front door of the askakshay desk: one sheet of evidence you read top to
+bottom, where every number says where it came from, and one step from the three tools that own the rest.** Register: editorial and precise. Not a trading terminal, not a marketing site. The look comes from type, rules and
 real data, never from decoration (no glows, gradients behind data, stock imagery or invented figures).
 
 ## 1. Scoring we design against
@@ -45,9 +47,9 @@ with tabular figures (`.num`).
 | Role | Use |
 |---|---|
 | Lead (serif) | Today's market read and its section heads only (`main:has(.fp)`). The serif is the paper's voice, not a UI style. |
-| Page title (sans, 600) | One sentence in **one colour and one weight**. A sub-line goes below as the lede, never as a grey half of the title. |
-| Section head (sans, 700) | `.sec-title`, 22 to 28px. |
-| Card head (sans, 650) | `.card-h h2/h3`, 19px. |
+| Page title (sans, 600; nothing heavier anywhere) | One sentence in **one colour and one weight**. A sub-line goes below as the lede, never as a grey half of the title. |
+| Section head (sans, 600) | `.sec-title`, 22 to 28px. |
+| Card head (sans, 600) | `.card-h h2/h3`, 19px. Counts beside a heading or a tab are quiet text, never a pill. |
 | Body | 15 to 16px, 1.55 line height, 65ch measure, `text-wrap: pretty`. |
 | Caption | 12 to 13px, ink 3. |
 
@@ -86,9 +88,10 @@ Motion explains a change; it never decorates a number.
 - State changes (hover, tab, segmented pill, dialog) take 160ms with one ease-out curve (`--d-state`, `--e-out`). Transform and
   opacity only.
 - Content above the fold is visible at first paint. Reveals run once, never on the way back up, never on legal text.
-- **The one signature moment (specified, next wave):** the Market barometer on Today. On first load the dots of the gauge fill
-  from 0 to the day's reading in about 900ms and the number settles with them; it plays once per session, and under reduced
-  motion the gauge is simply drawn at its value. Everything else on the site stays quiet so this reads.
+- **The one signature moment (built 30 Nov):** the Market barometer on Today. On the first visit of a session the dots fill to
+  the day's reading and the figure rolls into place digit by digit like an odometer (`RollNum`, transform only, 900ms, one
+  ease-out). Under reduced motion or Off the gauge and figure are simply drawn at their value. Everything else stays quiet so
+  this reads.
 
 ## 7. Content
 
@@ -121,7 +124,12 @@ artefacts, not missing spaces (the second did have a lowercase "live", now "Live
    past its edge, with a fading edge; Columns in six groups; Table/Cards as the segmented control. Already there before this
    wave: the frozen company column, active filters as removable chips, Save this screen, CSV, and the zero-result line that
    names the filter to drop and what it would leave.
-3. The signature moment; Heat lab's labelled seven-step legend and one ticker truncation rule.
+3. **Done (30 Nov):** Alpha is the hub. IPOs, Signals and Paper trades left (owner's call): `/ipo/` redirects to Markets,
+   `/engines/` to Tripwire (rule triggers), `/trades/` to Rulebook (the paper ledger); the company page's Signals tab, Today's
+   signal cards, Discover's signal filter and marks and the paper-setup line in the evidence digest went with them. The ideas
+   ranking still counts an open engine setup as one minor input (methodology, unchanged). Today carries the hub band, "One desk,
+   three tools": what each tool is for, when to go there, its own data date and one way in. The signature moment; Heat lab's
+   seven labelled steps in the tiles' own colours. Still to do: one ticker truncation rule on the Heat lab tiles.
 4. Skeletons that match the final layout; empty states that explain and offer the next step (Calendar, IPOs, zero results);
    "Save this screen" to the Desk with its match count.
 5. Rulebook, Tripwire and ApexPro on the same law.

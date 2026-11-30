@@ -576,3 +576,13 @@ The owner shared a live audit of Alpha and asked for a new, modern design law us
 - **Already present, kept:** frozen company column, active-filter chips, Save this screen, CSV, the zero-result suggestion ("Drop X → N matches").
 - **Verified:** 227 tests (new: every column in exactly one group), types, design lint, build, budget (/screen/ 198.3 kB against 197.6 + 10%), browser check at 1341, 1024 and 390px.
 - **Untouched:** filters, scores, the URL state, stored keys.
+
+## 2026-11-30 · Alpha design law v5, wave 3 (the hub; IPOs, Signals and Paper trades leave)
+The owner asked for wave 3, a new look, and for Alpha to be the clean hub of the three tools, with the IPO section, Signals and Paper trades taken out. Reference images: a rolling GitHub star counter (taken as the signature moment) and a list of design skills (impeccable, taste and unslop, now installed in `.claude/skills/` with their licenses).
+- **Removed:** `/ipo/`, `/engines/` (Signals) and `/trades/` (Paper trades) with their components and stylesheet; the company page's Signals tab; Today's two signal cards; Discover's signal filter, preset and row marks; the paper-setup line in the evidence digest; their About sections and data-source rows; sitemap and budget entries. The data, engines and Worker APIs are untouched.
+- **Redirects (301, worker/index.js, `run_worker_first`):** `/ipo/` to `/markets/`, `/engines/` to tripwire.askakshay.com, `/trades/` to lockedfree.askakshay.com. Test: tests/worker.test.mjs.
+- **The hub band on Today:** "One desk, three tools", one ruled column per tool with what it is, when to go there (`HUB_USE`, Alpha's own copy; the shared family list is unchanged), its own data date from /api/family and one way in; Alpha's own line below.
+- **Signature moment:** the barometer's figure rolls into place with its dots, once per session; nothing under reduced motion or Off.
+- **Heat lab key:** seven labelled steps in the tiles' own colours instead of a two-ended bar.
+- **Unslop pass on the design layer:** headings 600 at most; tab counts are quiet text, not pills.
+- **Not changed:** the ideas ranking still counts an open engine setup as one minor input (methodology).
