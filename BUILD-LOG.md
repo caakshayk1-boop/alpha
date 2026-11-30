@@ -569,3 +569,4 @@ The owner shared a live audit of Alpha and asked for a new, modern design law us
 - Removed revamp.css rules that frontpage.css and design.css override. `/` stays at 195.0 kB (no budget change: the Settings note was shortened to pay for the rest).
 - **Verified:** hub 226 tests, types, design lint, build, budget, contrast 396 pairs. **Untouched:** data, APIs, scores, Rulebook, Tripwire, ApexPro.
 - **Baseline review (30 Nov):** the CI re-render showed the selected Desk tab's count as an empty ink blob: desk.css (and support.css, discover.css) load after design.css and won at equal specificity. Those component rules in design.css now start with `html `. Checked in the browser: the Desk count is white on ink; Funds and Calendar periods are the ink pill.
+- **Re-rendered baselines reviewed (30 Nov):** desk (the selected count is readable in both themes), screen (presets, ink-bar track, single-colour title), reads, company, today. The changes are the intended ones.
