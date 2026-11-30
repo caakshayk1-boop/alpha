@@ -586,3 +586,4 @@ The owner asked for wave 3, a new look, and for Alpha to be the clean hub of the
 - **Heat lab key:** seven labelled steps in the tiles' own colours instead of a two-ended bar.
 - **Unslop pass on the design layer:** headings 600 at most; tab counts are quiet text, not pills.
 - **Not changed:** the ideas ranking still counts an open engine setup as one minor input (methodology).
+- **Re-rendered baselines reviewed (30 Nov, waves 2 and 3):** screen (three steps, medians line, ink Table/Cards, wrapped presets; phone keeps the snapping strip), desk (counts as quiet text in both themes). The changes are the intended ones.
