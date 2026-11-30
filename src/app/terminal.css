@@ -1,0 +1,54 @@
+/* ═══ Pro Terminal (30 Nov 2026) ═════════════════════════════════════════════════════════════════════════════════════════
+   The askakshay family's one system, decided by the owner for all four sites: a modern trading terminal, dense, calm, precise
+   (docs/family/DESIGN.md; values from configs/terminal.json, held by tests/familyline.test.ts). The last stylesheet.
+   - Dark is the default theme (lib/prefs.ts); light stays a reader's choice and keeps its own tokens.
+   - Inter Tight for everything you read or click, JetBrains Mono for figures; no serif.
+   - Borders over shadows, one lime accent, green and red for data direction only. */
+
+:root {
+  --f-display: var(--f-ui);
+  --f-mono: var(--font-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --t-fast: 120ms; --t-base: 180ms; --t-ease: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* ── tokens (configs/terminal.json) ────────────────────────────────────────────────────────────────────────────────── */
+:root[data-theme='dark']:not([data-contrast='high']) {
+  --bg: #0A0B0D; --bg-2: #0D0F12;
+  --panel: #111317; --panel-2: #171A1F; --panel-3: #1E2228;
+  --line: #23272D; --line-2: #30353C; --control-line: #4A505A;
+  --text: #E8EAED; --muted: #AEB4BD; --dim: #8A919B;
+  --up: #3DDC97; --down: #FF7A7A; --warn: #FFD166;
+  --up-soft: rgba(61, 220, 151, 0.12); --down-soft: rgba(255, 122, 122, 0.12);
+  --up-fill: #1F9D6A; --down-fill: #D9535F;
+  --sel-bg: #E8EAED; --sel-fg: #0A0B0D;
+  --ink: #171A1F; --ink-2: #1E2228; --ink-text: #E8EAED; --ink-dim: #AEB4BD;
+  --shadow: none; --glow: transparent;
+}
+:root[data-theme='dark'][data-accent='lime']:not([data-contrast='high']) {
+  --accent: #B8EF43; --accent-2: #C9F27A; --accent-ink: #0A0C05; --accent-soft: #1F2913;
+}
+html[data-theme='dark'], html[data-theme='dark'] body { background: var(--bg); color: var(--text); }
+
+/* ── type: one face for words, one for figures, weights 400 to 600 ─────────────────────────────────────────────────── */
+.num, .tbl td.num, .tbl .num, .dg-n, .m-v, .fact .v { font-family: var(--f-mono); letter-spacing: 0; font-feature-settings: 'tnum' 1, 'zero' 0; }
+.lead-h, .fp .lead-h { font-family: var(--f-ui); font-weight: 600; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -0.02em; max-width: 26ch; }
+.lead-h em, .fp .lead-h em { font-style: normal; color: var(--accent); }
+main:has(.fp) .card-h h2, main:has(.fp) .card-h h3, .card-h h2, .card-h h3, .fp-kicker, .fam-h, .hub-name { font-family: var(--f-ui); font-weight: 600; font-size: 16px; line-height: 1.3; letter-spacing: -0.01em; }
+main:has(.fp) .sec-title, .sec-title, .hub-h { font-family: var(--f-ui); font-weight: 600; font-size: clamp(20px, 1.6vw, 24px); line-height: 1.2; letter-spacing: -0.015em; }
+.hub-name { font-size: 20px; }
+.page-head h1, .page-head.compact h1 { font-weight: 600; font-size: clamp(24px, 2.2vw, 32px); letter-spacing: -0.02em; }
+.fp-standfirst { font-size: 15px; max-width: 64ch; }
+.eyebrow, .mast-date { letter-spacing: 0; }
+
+/* ── surfaces: hairlines and steps, no shadows ─────────────────────────────────────────────────────────────────────── */
+:root[data-theme='dark'] :is(.card .card, .card .state, .state, .setpop, .cmdk, .peek, .sheet, .menu) { box-shadow: none; }
+:root[data-theme='dark'] :is(.setpop, .cmdk, .menu) { border: 1px solid var(--line-2); background: var(--panel); }
+:root[data-theme='dark'] .fp-search { background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; }
+:root[data-theme='dark'] .fp-search:hover { background: var(--panel-2); }
+:root[data-theme='dark'] .card.pro-strip { border: 1px solid var(--line-2); border-radius: 8px; }
+:root[data-theme='dark'] .hub-go { background: var(--accent); color: var(--accent-ink); border-radius: 6px; }
+:root[data-theme='dark'] .hub-go:hover { background: var(--accent-2); }
+:root[data-theme='dark'] .tbl th { background: var(--panel); }
+
+/* ── motion: one curve, short ──────────────────────────────────────────────────────────────────────────────────────── */
+.sp-seg button, .tabrow > .chip, .secnav a, .secnav button, .hub-go, .fp-search { transition-duration: var(--t-fast); transition-timing-function: var(--t-ease); }

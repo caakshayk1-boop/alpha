@@ -4,7 +4,7 @@ import Icon from './Icon.astro';
 const { path = '/' } = Astro.props;
 
 // 20 Nov 2026: five tabs, the same on a phone (a bottom bar) and on a desktop (the top bar). The Gate and The Plan are one tab, Practice.
-const nav = [['/terminal/', 'Today', 'dash'], ['/calls/', 'Calls', 'ledger'], ['https://alpha.askakshay.com/screen/', 'Stocks', 'table'], ['/practice/', 'Practice', 'gate'], ['/about/', 'About', 'info']];
+const nav = [['/terminal/', 'Today', 'dash'], ['/calls/', 'Entries', 'ledger'], ['https://alpha.askakshay.com/screen/', 'Stocks', 'table'], ['/practice/', 'Practice', 'gate'], ['/about/', 'About', 'info']];
 const practice = ['/practice/', '/gate/', '/plan/'];
 const on = (h: string) => (h === '/about/' ? ['/about/', '/method/', '/privacy/', '/terms/'].includes(path) : h === '/practice/' ? practice.some((t) => path.startsWith(t)) : path.startsWith(h));
 ---

@@ -1,22 +1,21 @@
 /* The only place tokens are defined. Values mirror DESIGN.md front matter; tests/design.test.ts fails if they drift. */
 :root {
-  /* The askakshay family, design law v5 (30 Nov 2026, the owner's call for one new family look): the light paper and ink Alpha
-     uses, so the four sites read as one family; lime stays the brand as a fill with dark ink on it, and its text shade is
-     --brand-text. One theme only (tests/design.test.ts). Direction still never rides on colour alone. */
-  color-scheme: light;
-  --paper: #F7F6F3; --card: #FFFFFF; --ink: #121528; --ink-muted: #3A3F50; --hairline: #D8D7D3;
-  --brand: #B8EF43; --brand-ink: #0A0C05; --brand-text: #456700; --up: #08744A; --down: #B4233A; --down-ink: #B4233A; --warn: #7A4D00; --warn-ink: #7A4D00; --halo: #456700;
-  --font-display: "Rupee", "Inter Tight Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;   /* headings: the UI face, 600 at most */
-  --font-serif: "Instrument Serif", Georgia, serif;   /* the home hero headline only, as on Alpha */
+  /* The askakshay Pro Terminal (30 Nov 2026, the owner's call for all four sites; docs/family/DESIGN.md, values from
+     configs/terminal.json, held by the hub's tests/familyline.test.ts): dark, dense, calm, precise. One theme only. */
+  color-scheme: dark;
+  --paper: #0A0B0D; --card: #111317; --ink: #E8EAED; --ink-muted: #AEB4BD; --hairline: #23272D;
+  --brand: #B8EF43; --brand-ink: #0A0C05; --brand-text: #B8EF43; --up: #3DDC97; --down: #FF7A7A; --down-ink: #FF7A7A; --warn: #FFD166; --warn-ink: #FFD166; --halo: #B8EF43;
+  --font-display: "Rupee", "Inter Tight Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Rupee", "Inter Tight Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;   /* the serif is retired (Pro Terminal); kept as a name so no rule breaks */
   --font-ui: "Rupee", "Inter Tight Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "Rupee", "Inter Tight Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;   /* figures: the UI face with tabular numbers (global.css) */
+  --font-mono: "Rupee", "JetBrains Mono Variable", ui-monospace, monospace;   /* figures, dates, stamps, column labels */
   --r-card: 12px; --r-control: 6px; --r-full: 999px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
   --d1: 120ms; --d2: 200ms; --d3: 320ms; --d4: 420ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   /* The one type scale (20 Nov 2026). Nothing is set below 12px; every size in the CSS is one of these or a documented display clamp. Body and prose are Fira Sans; figures, dates, stamps and column labels are JetBrains Mono. */
   --fs-xs: 0.75rem; --fs-sm: 0.875rem; --fs-md: 1rem; --fs-lg: 1.125rem; --fs-xl: 1.25rem; --fs-2xl: 1.5rem; --fs-fig: 2rem; --fs-fig-xl: 2.5rem;
-  --icon-stroke: 1.5; --panel-2: #F0EFEB; --glow: transparent;
+  --icon-stroke: 1.5; --panel-2: #171A1F; --glow: transparent;
 }
 
 :root { --fs-page-title: clamp(1.75rem, 1.42rem + 1.35vw, 2.625rem); --fs-section-title: clamp(1.25rem, 1.1rem + .6vw, 1.625rem); }

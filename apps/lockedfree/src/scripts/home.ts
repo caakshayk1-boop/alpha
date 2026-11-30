@@ -29,11 +29,11 @@ addEventListener('rb-quotes', (ev) => {
   const putBack = (el: HTMLElement | null) => { if (el && el.dataset.ssr !== undefined) { el.textContent = el.dataset.ssr; el.className = el.dataset.ssrClass ?? ''; el.title = el.dataset.ssrTitle ?? ''; } };
   const near0 = document.querySelector<HTMLElement>('[data-home-price-basis]'), basis0 = document.querySelector<HTMLElement>('[data-pl-basis]');
   if (live) [pl, pn, near0, basis0].forEach(keep); else [pl, pn, near0, basis0].forEach(putBack);
-  if (pl && live) { pl.textContent = priced === calls.length ? inr(sum) : "—"; pl.className = 'big ' + (sum > 0 ? 'up' : sum < 0 ? 'down' : ''); pl.title = `${live} of ${calls.length} calls have a live price; the rest are at their last close`; }
+  if (pl && live) { pl.textContent = priced === calls.length ? inr(sum) : "—"; pl.className = 'big ' + (sum > 0 ? 'up' : sum < 0 ? 'down' : ''); pl.title = `${live} of ${calls.length} entries have a live price; the rest are at their last close`; }
   const near = document.querySelector<HTMLElement>('[data-home-price-basis]');
   if (near && live) near.textContent = `${live} delayed · ${calls.length-live} at ledger close ${pl?.dataset.closeDate}`;
-  if (pn && live) pn.textContent = `${up} · ${down}${live < calls.length ? ` · ${calls.length - live} at last close` : ''}`;
-  const basis = document.querySelector<HTMLElement>('[data-pl-basis]'); const times = calls.filter(c => usableQuote(m.get(c.s), pl?.dataset.closeDate)).map((c) => m.get(c.s)?.t).filter((t): t is number => t != null); if (basis && times.length) basis.textContent = `${live} of ${calls.length} calls have delayed quotes. Earliest print: ${quoteStamp(Math.min(...times))}. Latest print: ${quoteStamp(Math.max(...times))}.${live < calls.length ? ' Remaining calls use the dated ledger close; see Calls for each row’s basis.' : ' Entry dates and exit rules are on Calls.'}`;
+  if (pn && live) pn.textContent = `${up} · ${down} · ${calls.length - up - down}${live < calls.length ? ` · ${calls.length - live} at last close` : ''}`;
+  const basis = document.querySelector<HTMLElement>('[data-pl-basis]'); const times = calls.filter(c => usableQuote(m.get(c.s), pl?.dataset.closeDate)).map((c) => m.get(c.s)?.t).filter((t): t is number => t != null); if (basis && times.length) basis.textContent = `${live} of ${calls.length} entries have delayed quotes. Earliest print: ${quoteStamp(Math.min(...times))}. Latest print: ${quoteStamp(Math.max(...times))}.${live < calls.length ? ' Remaining entries use the dated ledger close; see Paper entries for each row’s basis.' : ' Entry dates and exit rules are on Entries.'}`;
   const board = document.querySelector<HTMLElement>('[data-board]');
   if (board && !reduce) { board.classList.toggle('scan', false); void board.offsetWidth; board.classList.toggle('scan', true); }
 });
