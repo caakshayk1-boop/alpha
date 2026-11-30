@@ -36,6 +36,7 @@ import { NamesBoard, NamesEmpty } from './todayboard.tsx';
 import { splitNews } from '../todayboard.ts';
 import { marketTakeaway } from '../takeaway.ts';
 import { SampleWalkthrough } from './samplewalk.tsx';
+import { RuleBoard } from './ruleboard.tsx';
 import { useNewsBoard } from '../news.ts';
 import { todayList } from '../newsview.ts';
 
@@ -94,6 +95,9 @@ export function Today() {
       <MarketStrip tiles={tiles} take={take ? take.text : null} takeLoading={scr.loading || pulse.loading} breadth={{ up: t.upPct, down: t.downPct, n: t.map.n }} live={pw === 'Live'} wordLabel={pw ?? 'Checking prices'} session={`${sess.label} · ${sess.detail}`} obsSec={pulse.obs} obsErr={pulse.err}
         flow={<FlowLine />} dataLine={<span className="mkt-data" data-datastatus data-fresh={pill?.tone ?? 'loading'}>{pill ? (pill.tone === 'stale' && pill.detail ? <details className="mkt-why"><summary>{pill.text}</summary><span className="small">{pill.detail}</span></details> : pill.text) : 'Checking how current the data is…'}</span>} />
 
+      {/* (1b) the rule board: each live rule's funnel at the last close, the ones that fired marked (Tripwire 7) */}
+      {scr.data && out && <RuleBoard runs={out.runs} day={day} />}
+
       {/* a new user: one action. Nothing here is a count of something that does not exist yet. */}
       {fresh && <section className="tsec card setup" aria-labelledby="t-setup" data-sec="setup">
         <h2 id="t-setup" className="sec">Start with one company</h2>
@@ -115,7 +119,7 @@ export function Today() {
         {/* (2b) picks from the last close */}
         {scr.loading && !scr.err && <div className="tsec picks-slot" aria-busy="true"><div className="sk ps-sk" /></div>}
         {scr.data && allPicks.length > 0 && <section className="tsec tpicks" aria-labelledby="t-picks" data-sec="picks">
-          <div className="row between sechead"><h2 id="t-picks" className="sec">Picks from the close of {dayWord(day)}</h2><a className="seclink" href="#/signals">All picks <span aria-hidden="true">→</span></a></div>
+          <div className="row between sechead"><h2 id="t-picks" className="sec">Paper entries from the close of {dayWord(day)}</h2><a className="seclink" href="#/signals">All entries <span aria-hidden="true">→</span></a></div>
           <div className="card list-card"><div className="list">{shownPicks.map((p) => { const row = rows.find((x) => x.sym === p.sym); const q = pickQ.data?.quotes[p.sym] ?? null; const lp = row ? livePrice(row, q) : null; const st = autoState(p);
             const o = auto.ledger.data?.ledger.outcomes[pickId(p.asOf, p.engine, p.sym)]; const x = targetPrices(p, false, o && (o.status === 'open' || o.status === 'closed') ? o.entry : null);
             return <a key={p.engine + p.sym} className="li pickrow" href={`#/c/${p.sym}`}>

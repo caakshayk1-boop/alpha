@@ -152,6 +152,6 @@ export function ThroughPills({ through }: { through: Through | null }) {
   const one = (what: string, l: Through['picks']) => <StatusPill key={what} tone={THROUGH_TONE[l.status] ?? 'amber'} icon={l.status === 'current' ? 'check' : 'clock'} title={l.behind ? `${l.behind} session${l.behind === 1 ? '' : 's'} behind the last finished NSE session` : undefined}>{l.day ? `${what} through ${l.word}` : `${what}: none yet`}</StatusPill>;
   return <div className="rec-through" data-through role="group" aria-label="How current the record is">
     {one('Entries', through.picks)}{one('Outcomes', through.outcomes)}
-    {!through.agree && through.lag ? <p className="rec-line" style={{ flexBasis: '100%' }}>Outcomes trail the picks by {through.lag} session{through.lag === 1 ? '' : 's'}. A position's price and any target it filled may be older than its pick.</p> : null}
+    {!through.agree && through.lag ? <p className="rec-line" style={{ flexBasis: '100%' }}>Outcomes trail the entries by {through.lag} session{through.lag === 1 ? '' : 's'}. A position's price and any target it filled may be older than its pick.</p> : null}
   </div>;
 }

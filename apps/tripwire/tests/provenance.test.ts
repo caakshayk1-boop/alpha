@@ -51,7 +51,7 @@ test('observations: voided picks and retired engines are out of every count; an 
 test('coverage: zero signals rows is explained as the gate being off and as a different file from the Picks; a ledger row says observations, not positions', () => {
   const z = signalsRowNote(0, { on: false, text: 'Signals gate: OFF — 1/4 checks' })!; assert.match(z, /not a failure/); assert.match(z, /Signals gate: OFF/); assert.match(z, /different file/); assert.equal(signalsRowNote(null, null), undefined);
   assert.match(signalsRowNote(3, null)!, /3 swing signals listed by the gate/);
-  const a = pick('2026-10-27', 'AAA'), c = pick('2026-10-28', 'AAA'); const n = ledgerRowNote(led([a, c], {}, { [c.id]: 'x' }))!; assert.match(n, /pick observations/); assert.match(n, /not positions/); assert.match(n, /1 more is kept in the file but left out of every total/);
+  const a = pick('2026-10-27', 'AAA'), c = pick('2026-10-28', 'AAA'); const n = ledgerRowNote(led([a, c], {}, { [c.id]: 'x' }))!; assert.match(n, /paper-entry observations/); assert.match(n, /not positions/); assert.match(n, /1 more is kept in the file but left out of every total/);
 });
 
 test('risk grade: named for what it counts, scoped in words, and an empty flag list never reads as "no risk"', () => {

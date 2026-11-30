@@ -59,7 +59,7 @@ export function RecordScreen({ anchor = null }: { anchor?: string | null }) {
   </section>;
   if (feed.loading && !l) return <Loading what="the record" />;
   if (!l || !fig || !sum) { const notStarted = feed.err === 'the first nightly run has not happened yet' || feed.err === 'not published';
-    return <><Empty title={notStarted ? 'The record has not started' : 'Position record unavailable'} action={<button className="btn" onClick={feed.retry}>Check again</button>}>{notStarted ? 'It starts with the first nightly run, which writes down every pick after each trading day. Nothing before that night counts.' : `The record could not be read (${feed.err ?? 'no data'}). This does not mean positions have exited or history has been erased.`}</Empty>{evidence}</>; }
+    return <><Empty title={notStarted ? 'The record has not started' : 'Position record unavailable'} action={<button className="btn" onClick={feed.retry}>Check again</button>}>{notStarted ? 'It starts with the first nightly run, which writes down every paper entry after each trading day. Nothing before that night counts.' : `The record could not be read (${feed.err ?? 'no data'}). This does not mean positions have exited or history has been erased.`}</Empty>{evidence}</>; }
   const through = throughOf(l, Date.now()); const g = gateLine(sig.data);
   const bookRow = (id: string): BookRow | undefined => book.rows.find((r) => r.p.id === id);
   const shown = all ? items : items.slice(0, SHOWN);
@@ -67,7 +67,7 @@ export function RecordScreen({ anchor = null }: { anchor?: string | null }) {
   return <div className="rec" data-record>
     {feed.err && <p className="note" role="status">{feed.err} <button className="btn sm" onClick={feed.retry}>Refresh record</button></p>}
     <section className="rec-hero" aria-labelledby="rec-h">
-      <SectionHeader id="rec-h" title="Forward record" description={`Every pick, every night since ${dayWord(fig.first)}, written down before anyone knew how it turned out, whether or not it was taken.`} />
+      <SectionHeader id="rec-h" title="Forward record" description={`Every paper entry, every night since ${dayWord(fig.first)}, written down before anyone knew how it turned out, whether or not it was taken.`} />
       {/* 12 Nov 2026 (Tripwire 2.0, 1.1): the headline counts RESOLVED OBSERVATIONS and says so; the book's own closures and the validation sample are separate lines below (ledgerview.ts) */}
       <p className="rec-big" data-record-headline><b className="num">{lv ? resolvedObservationCount(lv) : fig.closed}</b><span> resolved observations</span>{fig.totalR != null && <b className={`num rec-big-r ${fig.totalR > 0 ? 'up' : fig.totalR < 0 ? 'down' : ''}`}>{fmtR(fig.totalR)}</b>}</p>
       <p className="rec-line" data-record-scope>Includes repeated and not-taken signals: one engine naming one company on one night is one observation, so they overlap and are not independent trades.{lv ? <> The paper book itself has <b className="num" data-book-closed>{bookClosedCount(lv)}</b> closed position{bookClosedCount(lv) === 1 ? '' : 's'} ({lv.open} open).</> : null}</p>
@@ -108,7 +108,7 @@ export function RecordScreen({ anchor = null }: { anchor?: string | null }) {
       <div>{sum.engines.map((e) => { const d = ENGINES.find((x) => x.id === e.engine)!; const idle = l.days.filter((x) => (x.engines[e.engine]?.picked ?? 0) === 0).length; return <div key={e.engine} className="rec-eng">
         <div className="top"><b>{d.name}</b><span className="ds-pill num">{e.picks} picks</span></div>
         <div className="fig num">{e.closed} resolved observations · {e.open} open · {e.skipped} skipped · {e.pending} pending · total <b>{fmtR(e.closed ? e.totalR : null)}</b>{e.enough ? ` · average ${fmtR(e.avgR)}` : ''}</div>
-        <div className="sub">{d.retired ? `Retired ${dayWord(d.retired)}. Its record stays; it makes no new picks.` : `${idle} of ${l.days.length} night${l.days.length === 1 ? '' : 's'} with no pick.`}</div></div>; })}</div>
+        <div className="sub">{d.retired ? `Retired ${dayWord(d.retired)}. Its record stays; it makes no new picks.` : `${idle} of ${l.days.length} night${l.days.length === 1 ? '' : 's'} with no entry.`}</div></div>; })}</div>
     </section>
 
     {evidence}

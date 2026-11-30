@@ -86,7 +86,7 @@ function Picks() {
     <p className="pk-intro small dim">{total} paper {total === 1 ? 'entry' : 'entries'} from the close of <b>{dayWord(scr.data!.as_of)}</b>, long only. <b>These are paper entries a published rule produced.</b> No live buy or sell recommendation is made, no real money follows them, and no engine here has passed its tests yet. <a href="#/info?s=picks">How to read these paper entries</a></p>
     {behind && <p className="note" role="status" data-stale-banner>The next build is pending; these candidates are re-checked when it lands.</p>}
     {!holdingsReady && <p className="note" role="status">The position record is refreshing or unavailable. Candidate analysis remains visible; new manual entries wait until existing holdings can be checked.</p>}
-    {!auto.plan && total > 1 && <p className="note" role="status">The record could not be read, so the engine book cannot take these picks yet.</p>}
+    {!auto.plan && total > 1 && <p className="note" role="status">The record could not be read, so the engine book cannot take these entries yet.</p>}
     {out.runs.map((run) => { const def = ENGINES.find((e) => e.id === run.id)!; const fe = fwd?.engines.find((x) => x.engine === run.id); return <section key={run.id} id={`engine-${run.id}`} className="pk-eng" aria-label={def.name}>
       <header className="pk-head">
         <div className="pk-title"><h2>{def.name}</h2><span className="tag num">{run.picks.length}</span></div>

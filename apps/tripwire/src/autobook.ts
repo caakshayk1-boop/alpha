@@ -59,7 +59,7 @@ export function planAutoBook(l: Ledger, cfg: AutoCfg = DEFAULT_CFG): AutoPlan {
     for (const p of picks) {
       const no = (why: string) => { refused.push({ pick: p, why }); log.push({ day: night, kind: 'refused', sym: p.sym, engine: p.engine, id: p.id, text: `Not taken: ${p.sym} (${p.engine}). ${why}` }); };
       const gone = ENGINES.find((e) => e.id === p.engine && e.retired);
-      if (gone) { no(`${gone.name} is retired, and the picks it wrote before it was retired came from a rule bug.`); continue; }
+      if (gone) { no(`${gone.name} is retired, and the entries it wrote before it was retired came from a rule bug.`); continue; }
       const voidWhy = l.voided?.[p.id]; if (voidWhy) { no(`Voided in the record: ${voidWhy}`); continue; }
       const held = taken.filter((t) => holdsSlot(l.outcomes[t.pick.id], night));
       if (held.some((t) => t.pick.sym === p.sym)) { no('The same name is already held.'); continue; }

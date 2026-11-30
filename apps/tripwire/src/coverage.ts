@@ -14,5 +14,5 @@ export function ledgerRowNote(l: Ledger | null | undefined): string | undefined 
   if (!l) return undefined;
   const o = observationsOf(l, null);
   const left = l.picks.length - o.observations;
-  return `Rows are pick observations (one engine naming one company on one night), not positions. ${o.observations.toLocaleString('en-IN')} are counted and name ${o.names.toLocaleString('en-IN')} companies${left > 0 ? `; ${left} more ${left === 1 ? 'is' : 'are'} kept in the file but left out of every total (voided, or from a retired engine)` : ''}.`;
+  return `Rows are paper-entry observations (one engine naming one company on one night), not positions. ${o.observations.toLocaleString('en-IN')} are counted and name ${o.names.toLocaleString('en-IN')} companies${left > 0 ? `; ${left} more ${left === 1 ? 'is' : 'are'} kept in the file but left out of every total (voided, or from a retired engine)` : ''}.`;
 }

@@ -31,7 +31,7 @@ export function decisionOf(i: DecisionInput): Decision {
   // 1. why it surfaced
   const why = pick
     ? { text: `${engines.find((e) => e.id === pick.engine)?.name ?? pick.engine} picked it on the close of ${dayWord(pick.asOf)}: ${pick.why.slice(0, 3).join('; ') || 'it passed every rule'}.`, short: `${engines.find((e) => e.id === pick.engine)?.name ?? pick.engine} picked it on the close of ${dayWord(pick.asOf)}. The rules it passed are under Engine check.`, rank: `Rank ${pick.score} of 100${i.eligibleCount ? ` among ${i.eligibleCount} eligible names` : ''}. ${RANK_NOTE}` }
-    : passing.length ? { text: `It passes the ${passing.map((e) => e.name).join(' and ')} rules but did not make tonight's top five or was held back by the per-sector limit.`, short: `It passes the ${passing.map((e) => e.name).join(' and ')} rules but was not among tonight's picks.`, rank: passing[0].score != null ? `Rank ${Math.round(passing[0].score)} of 100. ${RANK_NOTE}` : null }
+    : passing.length ? { text: `It passes the ${passing.map((e) => e.name).join(' and ')} rules but did not make tonight's top five or was held back by the per-sector limit.`, short: `It passes the ${passing.map((e) => e.name).join(' and ')} rules but was not among tonight's paper entries.`, rank: passing[0].score != null ? `Rank ${Math.round(passing[0].score)} of 100. ${RANK_NOTE}` : null }
     : { text: engines.length ? 'No engine surfaced it tonight: it fails at least one rule of each. You are looking at it by choice, which is fine; the engines are not the only reason to study a company.' : 'Engine results load with the screen.', short: engines.length ? 'No engine surfaced it tonight. You are looking at it by choice.' : 'Engine results load with the screen.', rank: null };
   // 2. the strongest counterargument
   const c0 = cur.counters[0];
@@ -41,7 +41,7 @@ export function decisionOf(i: DecisionInput): Decision {
   const ids = pick ? [pick.engine] : passing.length ? passing.map((e) => e.id) : engines.map((e) => e.id);
   const chips = ids.map((id) => ({ id, name: engines.find((e) => e.id === id)?.name ?? id, word: i.evidence[id]?.word ?? '', state: i.evidence[id]?.state ?? 'untested' }));
   const experimental = chips.some((c) => c.state !== 'supported');
-  const evidence = { chips, experimental, text: chips.length ? `${chips.map((c) => `${c.name}: ${(c.word || 'loading').toLowerCase()}`).join('. ')}. ${experimental ? 'Treat every engine pick as an experiment. The forward record, not the back-test, is the judge.' : ''}`.trim() : '' };
+  const evidence = { chips, experimental, text: chips.length ? `${chips.map((c) => `${c.name}: ${(c.word || 'loading').toLowerCase()}`).join('. ')}. ${experimental ? 'Treat every paper entry as an experiment. The forward record, not the back-test, is the judge.' : ''}`.trim() : '' };
   // 4. data quality
   const q: QualityItem[] = [];
   q.push({ k: 'Price', v: i.livePriceLabel ?? `Close of ${dayWord(row.last_date)}`, warn: !i.livePriceLabel && !!row.last_date && i.today > (row.last_date ?? '') && days(row.last_date ?? i.today, i.today) > 4 });

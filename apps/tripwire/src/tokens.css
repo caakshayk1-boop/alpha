@@ -53,7 +53,7 @@
   --lime:var(--accent);--lime-d:var(--accent-press);--lime-bg:var(--accent-tint);
   --peach:var(--down);--peach-bg:var(--down-tint);
   --a2:var(--ink-2);--a3:var(--ink-2);--a4:var(--amber);--a5:var(--accent);--a6:var(--ink-2);--glow:transparent;
-  --sans:var(--font);--prose:var(--font);--mono:var(--code);   /* figures in JetBrains Mono (Pro Terminal) */
+  --sans:var(--font);--prose:var(--font);--mono:var(--font);   /* legacy alias of the one face; figures get Plex Mono by class in terminal7.css, never by this alias */
   --r:var(--radius-card);--r2:var(--radius-input);--rad-sm:6px;--rad-md:8px;--rad-lg:var(--radius-card);
   --fs-xs:var(--fs-label);--fs-sm:var(--fs-data);--fs-md:var(--fs-body);--fs-lg:var(--fs-h3);--fs-xl:var(--fs-h2);
   --lh-tight:1.2;--elev-1:0 1px 2px rgba(0,0,0,.4);--elev-2:var(--shadow-raised);

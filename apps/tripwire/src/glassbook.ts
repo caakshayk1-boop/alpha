@@ -87,7 +87,7 @@ export function sitOutLog(l: Ledger, plan: Pick<AutoPlan, 'taken'> & { refused?:
   for (const p of live) {
     if (taken.has(p.id)) { if (isResolved(p)) resolvedTaken++; continue; }
     if (!isResolved(p)) { stillRunning++; continue; }
-    const o = l.outcomes[p.id]; const w = why.get(p.id) ?? 'The book did not select this pick.';
+    const o = l.outcomes[p.id]; const w = why.get(p.id) ?? 'The book did not select this entry.';
     rows.push({ pickId: p.id, sym: p.sym, engine: p.engine, asOf: p.asOf, reason: why.has(p.id) ? reasonOf(w) : 'not-selected', why: w, r: o.r ?? null, exitDay: o.exitDay ?? null, ended: o.reason ?? null });
   }
   rows.sort((a, b) => b.asOf.localeCompare(a.asOf) || a.sym.localeCompare(b.sym) || a.engine.localeCompare(b.engine));

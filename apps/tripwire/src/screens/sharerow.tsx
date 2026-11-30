@@ -8,7 +8,7 @@ export function ShareRow({ sym }: { sym: string | null }) {
   const m = useJson<Manifest>('/share/manifest.json'); const [msg, setMsg] = useState('');
   const key = sym == null ? 'book' : encodeURIComponent(sym);
   if (!m.data?.cards?.some((c) => c.key === key)) return null;
-  const url = `${SITE}/share/${key}/`; const text = sym ? `${sym}: a paper pick on Tripwire, with its stop and targets. Paper only, not investment advice.` : 'The Tripwire paper book, every number traced to its events. Paper only, not investment advice.';
+  const url = `${SITE}/share/${key}/`; const text = sym ? `${sym}: a paper entry on Tripwire, with its stop and targets. Paper only, not investment advice.` : 'The Tripwire paper book, every number traced to its events. Paper only, not investment advice.';
   const copy = () => { try { navigator.clipboard.writeText(url).then(() => setMsg('Link copied'), () => setMsg('Could not copy; select the link instead')); } catch { setMsg('Could not copy; select the link instead'); } };
   return <div className="share-row" role="group" aria-label="Share this card" data-share>
     <span className="small mute">Share the card</span>
