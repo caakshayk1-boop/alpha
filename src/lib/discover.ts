@@ -49,6 +49,17 @@ export const FIELDS: Field[] = [
   { id: 'pe_pctile', label: 'P/E percentile in own history', short: 'P/E pctile', unit: '', basis: 'price', get: (r) => r.pe_pctile, fmt: (v) => `${Math.round(v)}` },
   { id: 'turnover_cr', label: 'Daily turnover (₹ cr)', short: 'Turnover', unit: ' cr', basis: 'price', get: (r) => r.turnover_cr, fmt: (v) => `${num(v, 1)} cr` },
 ];
+
+/** The columns, grouped the way they are read. Every field in FIELDS is in exactly one group (tests/query.test.ts). */
+export const COL_GROUPS: [string, string[]][] = [
+  ['Price and size', ['price', 'mcap_cr', 'turnover_cr']],
+  ['Valuation', ['pe', 'pb', 'div_yield', 'pe_pctile']],
+  ['Profitability and balance sheet', ['roce', 'roe', 'de', 'cfo_pat', 'piotroski']],
+  ['Growth', ['rev_cagr', 'eps_cagr']],
+  ['Price movement', ['r1d', 'r1w', 'r1m', 'r3m', 'r1y', 'rs3m', 'from_high', 'rsi']],
+  ['Scores', ['q', 'g', 'v', 'tech', 'comp']],
+];
+
 export const FIELD = new Map(FIELDS.map((f) => [f.id, f]));
 
 /** The heading's basis, in words (C05). `close` is the screen's price date; `built` the screen build date. */
@@ -99,7 +110,6 @@ export const FLAG_DEFS: Record<string, string> = {
   ahimsa: 'In NSE’s Nifty500 Ahimsa index, as recorded in the screen feed.',
   uptrend: 'Uptrend: price strictly above its 50-day and 200-day averages, and its 3-month return strictly ahead of the Nifty’s, at the latest close.',
   magic: 'Ranked 1 to 100 on the screen’s Magic Formula (ROCE rank plus earnings-yield rank). Lenders, utilities and companies under ₹1,000 crore are not ranked.',
-  signal: 'Appears in the engines’ signal feed at the latest close. A selection by a rule, not advice.',
 };
 
 /** The size class (C06): where it comes from, the date it was set, and how many classed names publish no market cap. The class

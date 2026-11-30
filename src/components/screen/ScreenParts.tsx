@@ -3,15 +3,16 @@
  *  bar, and the two drawers (filters, columns). The page owns the state; these only render it, so the chips, the count and
  *  the table always come from the same render (C02). */
 import Link from 'next/link';
-import { Fragment, useId, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { TickerLink } from '@/components/TickerLink';
 import { Chg } from '@/components/ui';
 import { eligibility } from '@/lib/coverage';
-import { FIELD, FIELDS, FLAG_DEFS, basisText, condLabel, type Cond, type Field } from '@/lib/discover';
+import { COL_GROUPS, FIELD, FIELDS, FLAG_DEFS, basisText, condLabel, type Cond, type Field } from '@/lib/discover';
 import { dash, num } from '@/lib/format';
 import { companyHref } from '@/lib/slug';
 import type { Row } from '@/lib/types';
 
+const plural2 = (n: number, one: string) => `${num(n)} ${one}${n === 1 ? '' : 's'}`;
 const has = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 export const MAX_PICK = 4;
 
@@ -103,8 +104,21 @@ export function ResultsTable({ rows, cols, sort, dir, onSort, picked, onPick, on
   const fields = cols.map((c) => FIELD.get(c)).filter((f): f is Field => !!f);
   const price = FIELD.get('price')!, comp = FIELD.get('comp')!;
   const basis = (f: Field) => basisText(f, close, built, live);
+  // how many columns sit past the right edge, said in words beside the table (design law v5: nothing hidden without a hint)
+  const wrap = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(0);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return undefined;
+    const count = () => { const edge = el.getBoundingClientRect().right; setPast([...el.querySelectorAll('thead th.d-only')].filter((th) => th.getBoundingClientRect().left + 8 > edge && (th as HTMLElement).offsetParent !== null).length); };
+    count();
+    el.addEventListener('scroll', count, { passive: true }); window.addEventListener('resize', count);
+    return () => { el.removeEventListener('scroll', count); window.removeEventListener('resize', count); };
+  }, [cols.length, rows.length]);
   return (
-    <div className="tbl-wrap dsc-wrap" tabIndex={0} role="region" aria-label="Results table (scrolls inside this box)">
+    <div className="dsc-tblbox" data-past={past || undefined}>
+    {past > 0 && <button type="button" className="dsc-past" onClick={() => wrap.current?.scrollBy({ left: wrap.current.clientWidth * 0.8, behavior: 'smooth' })}>{plural2(past, 'more column')} →</button>}
+    <div ref={wrap} className="tbl-wrap dsc-wrap" tabIndex={0} role="region" aria-label="Results table (scrolls inside this box)">
       <table className="tbl dsc-tbl">
         <thead>
           <tr>
@@ -147,6 +161,7 @@ export function ResultsTable({ rows, cols, sort, dir, onSort, picked, onPick, on
           {rows.length === 0 && <tr className="dsc-empty"><td colSpan={fields.length + 4}>{empty}</td></tr>}
         </tbody>
       </table>
+    </div>
     </div>
   );
 }
@@ -258,15 +273,19 @@ export function FilterEditor(p: {
     </div>
   );
 }
-export const FLAG_LABEL: Record<string, string> = { vetted: 'Vetted', ahimsa: 'In the Ahimsa 500', uptrend: 'In an uptrend', magic: 'Magic Formula top 100', signal: 'Carrying an engine signal' };
+export const FLAG_LABEL: Record<string, string> = { vetted: 'Vetted', ahimsa: 'In the Ahimsa 500', uptrend: 'In an uptrend', magic: 'Magic Formula top 100' };
 
 export function ColumnsEditor({ cols, toggle, reset }: { cols: string[]; toggle: (id: string) => void; reset: () => void }) {
   return (
     <div className="dsc-ed">
       <p className="dim">The table shows these on a wide screen. On a phone it shows the company, price and day, and the composite score; each row expands to the rest.</p>
+      {COL_GROUPS.map(([g, ids]) => (
+      <fieldset key={g} className="dsc-colg"><legend>{g}</legend>
       <ul className="dsc-flags dsc-colsl">
-        {FIELDS.map((f) => <li key={f.id}><label><input type="checkbox" checked={cols.includes(f.id)} onChange={() => toggle(f.id)} /><span><b>{f.label.replace(/ %$| \(₹ cr\)$/, '')}</b><span className="dim">{f.basis === 'statement' ? 'latest FY on file' : f.basis === 'score' ? 'screen score' : 'price-based'}</span></span></label></li>)}
+        {FIELDS.filter((f) => ids.includes(f.id)).map((f) => <li key={f.id}><label><input type="checkbox" checked={cols.includes(f.id)} onChange={() => toggle(f.id)} /><span><b>{f.label.replace(/ %$| \(₹ cr\)$/, '')}</b><span className="dim">{f.basis === 'statement' ? 'latest FY on file' : f.basis === 'score' ? 'screen score' : 'price-based'}</span></span></label></li>)}
       </ul>
+      </fieldset>
+      ))}
       <button type="button" className="act" onClick={reset}>Reset to the default columns</button>
       <p className="dim" style={{ marginTop: 12 }}>{num(cols.length)} of {num(FIELDS.length)} shown.</p>
     </div>

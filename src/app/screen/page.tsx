@@ -12,7 +12,7 @@ import { ColumnsEditor, CompareBar, FLAG_LABEL, FilterChips, FilterEditor, MAX_P
 import { PageHead } from '@/components/ui';
 import { buildCard } from '@/lib/card';
 import { csvProvenance, csvRow } from '@/lib/csv';
-import { useFeed, useSignals } from '@/lib/data';
+import { useFeed } from '@/lib/data';
 import { FIELD, FIELDS, FLAG_DEFS, chipText, condActive, condDef, condLabel, condTest, condsText, define, interpret, tierNote, type Cond } from '@/lib/discover';
 import { dateLabel, num } from '@/lib/format';
 import { useCards } from '@/lib/library';
@@ -27,7 +27,7 @@ const has = (n: unknown): n is number => typeof n === 'number' && Number.isFinit
 const DEFAULT_COLS = ['price', 'r1d', 'r1m', 'r1y', 'pe', 'roce', 'de', 'q', 'g', 'v', 'comp'];
 const EXAMPLES = ['large cap IT roce above 25 low debt', 'oversold pharma profitable', 'magic formula debt below 0.5 pe under 20', 'roe > 14 and debt_to_equity < 0.5'];
 
-type Flag = 'vetted' | 'ahimsa' | 'uptrend' | 'magic' | 'signal';
+type Flag = 'vetted' | 'ahimsa' | 'uptrend' | 'magic';   // 'signal' left with the Signals pages on 30 Nov 2026; old links ignore it
 /** Presets. The first six are the one row on the page; every preset is in the filter drawer. Each one's description is built
  *  from the conditions it applies (condsText), so the words cannot drift from the rule. */
 const LENSES: Lens[] = [
@@ -42,30 +42,27 @@ const LENSES: Lens[] = [
   { id: 'vetted', label: 'Vetted', conds: [], flags: ['vetted'] },
   { id: 'ahimsa', label: 'Ahimsa 500', conds: [], flags: ['ahimsa'] },
   { id: 'magic', label: 'Magic Formula top 100', conds: [], flags: ['magic'] },
-  { id: 'signal', label: 'Has an engine signal', conds: [], flags: ['signal'] },
 ];
 const lensText = (l: Lens) => [condsText(l.conds), ...(l.flags ?? []).map((f) => FLAG_DEFS[f])].filter(Boolean).join('. ');
 
 const PAGE = 60;
-const FLAGS: ReadonlySet<string> = new Set<Flag>(['vetted', 'ahimsa', 'uptrend', 'magic', 'signal']);
+const FLAGS: ReadonlySet<string> = new Set<Flag>(['vetted', 'ahimsa', 'uptrend', 'magic']);
 const LENS_IDS: ReadonlySet<string> = new Set(LENSES.map((l) => l.id));
 const TIERS: ReadonlySet<string> = new Set(['large', 'mid', 'small', 'micro']);
 const TIER_WORD: Record<string, string> = { large: 'Large cap', mid: 'Mid cap', small: 'Small cap', micro: 'Micro cap' };
 interface NlState { text: string; off: string[] }   // `off`: clauses the person switched off; nothing is ever switched off for them
 interface Saved { name: string; conds: Cond[]; flags: Flag[]; sector: string; tier: string; nl?: NlState }
 
-const flagTest = (f: string, sigSyms: Set<string>) => (r: Row): boolean => {
+const flagTest = (f: string) => (r: Row): boolean => {
   if (f === 'vetted') return r.vet?.s === 'cleared';
   if (f === 'ahimsa') return !!r.ahimsa;
   if (f === 'uptrend') return has(r.price) && has(r.sma50) && has(r.sma200) && r.price > r.sma50 && r.price > r.sma200 && has(r.rs3m) && r.rs3m > 0;
   if (f === 'magic') return has(r.mf?.rank) && (r.mf?.rank as number) <= 100;
-  if (f === 'signal') return sigSyms.has(r.sym);
   return true;
 };
 
 export default function Screen() {
   const s = useFeed('screen');
-  const eng = useSignals();
   const { add: addCard, ok: cardsOk } = useCards();
   const [peek, setPeek] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -121,7 +118,7 @@ export default function Screen() {
   }, [s.data, tv]);
   const liveCol = (c: string) => tv.live && (c === 'price' || c === 'r1d');
   const sectors = useMemo(() => Array.from(new Set((s.data?.rows ?? []).map((r) => r.sector).filter(Boolean))).sort(), [s.data]);
-  const sigSyms = useMemo(() => new Set((eng.data?.signals ?? []).map((x) => x.sym)), [eng.data]);
+  const sigSyms = useMemo(() => new Set<string>(), []);   // no signal marks since 30 Nov 2026
   const tiers = useMemo(() => tierNote(s.data?.rows ?? [], builtOn), [s.data, builtOn]);
 
   // C02: typing is deferred as ONE value. The chips, the count and the table all read the deferred text, so they change
@@ -142,9 +139,9 @@ export default function Screen() {
     if (sector) u.push({ id: 'sector', kind: 'sector', text: sector, def: `Sector: ${sector}, as the screen feed records it.`, test: (r) => r.sector === sector, drop: () => setSector(''), edit: () => setDrawer('filters') });
     if (tier) u.push({ id: 'tier', kind: 'tier', text: TIER_WORD[tier] ?? tier, def: tiers.text, test: (r) => r.tier === tier, drop: () => setTier(''), edit: () => setDrawer('filters') });
     conds.forEach((c, i) => { if (condActive(c)) u.push({ id: `c${i}`, kind: 'cond', text: condLabel(c), def: condDef(c), test: condTest(c), drop: () => { clearLens(); setConds((x) => x.filter((_, k) => k !== i)); }, edit: () => { setFocusCond(i); setDrawer('filters'); } }); });
-    for (const f of flags) u.push({ id: `f:${f}`, kind: 'flag', text: FLAG_LABEL[f] ?? f, def: FLAG_DEFS[f] ?? f, test: flagTest(f, sigSyms), drop: () => { clearLens(); setFlags((x) => x.filter((y) => y !== f)); }, edit: () => setDrawer('filters') });
+    for (const f of flags) u.push({ id: `f:${f}`, kind: 'flag', text: FLAG_LABEL[f] ?? f, def: FLAG_DEFS[f] ?? f, test: flagTest(f), drop: () => { clearLens(); setFlags((x) => x.filter((y) => y !== f)); }, edit: () => setDrawer('filters') });
     return u;
-  }, [reading, nl.off, findText, sector, tier, conds, flags, sigSyms, tiers.text]);
+  }, [reading, nl.off, findText, sector, tier, conds, flags, tiers.text]);
   const live = useMemo(() => units.filter((u) => !u.off), [units]);
 
   const rows = useMemo(() => {
@@ -206,6 +203,13 @@ export default function Screen() {
       </div>
     </div>
   );
+  // what the screen found, not only how many (design law v5 wave 2): medians over the matches that report each measure
+  const summary = useMemo(() => (rows.length < 3 ? [] : ['roce', 'de', 'pe'].flatMap((id) => {
+    const f = FIELD.get(id)!; const v = rows.map(f.get).filter((x): x is number => x !== null && Number.isFinite(x)).sort((a, b) => a - b);
+    if (v.length < 3) return [];
+    const m = v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+    return [{ id, label: f.short, text: f.fmt(m), n: v.length }];
+  })), [rows]);
   const watch = () => { const n = picked.length; if (addWatchAll(picked)) { setNote(`${n} added to your watchlist, saved in this browser.`); setPicked([]); } };
 
   return (
@@ -213,6 +217,7 @@ export default function Screen() {
       <PageHead method="screen" eyebrow={`Discover · ${s.data ? num(s.data.count) : 'Indian'} companies`} title="Find companies" em="that match your criteria." />
       <section className="wrap wide dsc">
         <div className="dsc-stamp"><DataStamp ids={['screen']} /></div>
+        <h2 className="dsc-step"><span className="num">1</span> Describe what you are looking for</h2>
         <form className="dsc-ask" role="search" onSubmit={(e) => e.preventDefault()}>
           <label htmlFor="nlq" className="sr">Ask in plain English or the query language</label>
           <svg className="dsc-ask-i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -221,6 +226,7 @@ export default function Screen() {
           <button type="button" className="act dsc-ask-more" onClick={() => setDrawer('filters')} aria-haspopup="dialog">Filters{live.filter((u) => u.kind !== 'nl').length ? <span className="dsc-n num">{live.filter((u) => u.kind !== 'nl').length}</span> : null}</button>
         </form>
 
+        <h2 className="dsc-step"><span className="num">2</span> Start from a preset, or narrow it down</h2>
         <div className="dsc-presets" role="group" aria-label="Presets">
           {LENSES.filter((l) => l.primary).map((l) => <button key={l.id} type="button" className="dsc-preset" aria-pressed={lens === l.id} title={lensText(l)} onClick={(e) => { applyLens(l); e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }}>{l.label}</button>)}
           <button type="button" className="dsc-preset more" onClick={() => setDrawer('filters')}>More presets</button>
@@ -238,9 +244,11 @@ export default function Screen() {
           </div>
         )}
 
+        <h2 className="dsc-step"><span className="num">3</span> Read the results</h2>
         <div className="dsc-res">
           <div className="dsc-res-l" aria-live="polite">
             <p className="dsc-count"><b className="num">{num(rows.length)}</b> match{rows.length === 1 ? '' : 'es'}{s.data ? ` of ${num(total)}` : ''}{busy && <span className="pill acc dsc-upd">Updating…</span>}</p>
+            {summary.length > 0 && <p className="dsc-sum">Medians across these matches: {summary.map((x, i) => <span key={x.id}>{i ? ' · ' : ''}{x.label} <b className="num">{x.text}</b>{x.n < rows.length && <span className="dim"> ({num(x.n)} report it)</span>}</span>)}</p>}
             <details className="universe-note">
               <summary>Which companies?</summary>
               <p>The universe is the {s.data ? num(total) : ''} NSE-listed companies in the screen as built on {builtOn ? dateLabel(builtOn) : 'its last build'}: today&apos;s listed names only, so companies that were delisted, merged or suspended are not in it and results describe survivors. A company with no value for a measure cannot pass a filter on it and is not counted as failing. {tiers.text}</p>

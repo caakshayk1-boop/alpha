@@ -9,7 +9,7 @@ import { SYSTEM_PROMPT, answerText, limitKey, buildUserMessage, factsFor, factsF
 import { Rum, validateBeacon } from './rum.js';
 import { marketRoute } from './market.js';
 import { Waitlist, waitlist } from './waitlist.js';
-import { readFamily } from './family.js';
+import { readFamily, readHub, useMirror } from './family.js';
 import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, factsForWatchlist, noIdentifiedCause, parseSuggestions, validateEntities, validateFiling, validateThesis } from './askalpha.js';
 
 export { Rum, Waitlist };
@@ -739,6 +739,16 @@ async function family(ctx) {
   return withHeaders(res);
 }
 
+// /api/hub: what Rulebook and Tripwire published at their last run (worker/family.js, docs/family/PLAN.md). Cached 5 minutes.
+async function hub(ctx) {
+  const key = new Request('https://alpha.askakshay.com/__hub_v1');
+  const hit = await caches.default.match(key);
+  if (hit) return withHeaders(hit);
+  const res = new Response(JSON.stringify(await readHub()), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120, s-maxage=300' } });
+  ctx.waitUntil(caches.default.put(key, res.clone()));
+  return withHeaders(res);
+}
+
 // /api/rum: POST one sampled speed beacon (see rum.js; no identifiers), GET the 7-day 75th percentiles per route.
 async function rum(request, env, url, ctx) {
   if (!env.RUM) return json({ ok: false, error: 'speed measurements are not configured' }, 503);
@@ -769,11 +779,18 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const host = (request.headers.get('host') || url.hostname).toLowerCase();
+    if (env.FAMILY_MIRROR) useMirror(env.FAMILY_MIRROR);   // local previews only (worker/family.js)
 
     // The three old sites are one site now.
     if (/^(signal|vision|gems)\./.test(host)) {
       return Response.redirect('https://alpha.askakshay.com/', 301);
     }
+
+    // Pages that left Alpha on 30 Nov 2026 (the owner's call: the hub keeps research and points to the tools that own the rest).
+    // IPOs fold into Markets; signals are Tripwire's rule triggers; the paper book is Rulebook's paper ledger.
+    const GONE = { '/ipo/': '/markets/', '/engines/': 'https://tripwire.askakshay.com/', '/trades/': 'https://lockedfree.askakshay.com/' };
+    const gone = GONE[url.pathname.replace(/\/?$/, '/')];
+    if (gone) return withHeaders(Response.redirect(gone.startsWith('/') ? `${url.origin}${gone}` : gone, 301));
 
     // Market data for the product sites (19 Nov 2026): Tripwire's price routes, ported verbatim (worker/market.js).
     if (url.pathname.startsWith('/v1/market/')) { const m = await marketRoute(request, url, ctx); if (m) return m; }
@@ -825,6 +842,9 @@ export default {
     }
     if (url.pathname === '/api/family' || url.pathname === '/api/family/') {
       return family(ctx);
+    }
+    if (url.pathname === '/api/hub' || url.pathname === '/api/hub/') {
+      return hub(ctx);
     }
     if (url.pathname === '/api/rum' || url.pathname === '/api/rum/') {
       return rum(request, env, url, ctx);

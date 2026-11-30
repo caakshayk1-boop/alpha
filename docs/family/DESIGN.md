@@ -56,6 +56,7 @@ is `src/app/revamp.css`, the last stylesheet, using existing tokens only.
 ## Where it lives
 
 - The four products: `configs/family.json`, the one list every site reads (display order; `what` is educational copy, what the tool does, never what it earned). Alpha imports it (`src/lib/familyList.ts`), Rulebook's components and launch gate import it, Tripwire bundles it and its footer check reads it, and ApexPro's `tools/build.mjs` writes its `index.html` bar and footer line from it (CI fails on drift).
+- Local previews: `node scripts/family-mirror.mjs` then `npx wrangler dev --local --var FAMILY_MIRROR:http://localhost:8799` (the sandbox cannot resolve the sibling sites; production never sets the variable).
 - Dates: Rulebook and Tripwire each publish `/data/freshness.json` (`{ schema, files: [{ id, asOf, cadence }] }`); the hub reads both with one parser.
 
 - Product list and the freshness line: `src/lib/family.ts` (one list for the Today block and the footer).

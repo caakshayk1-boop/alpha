@@ -41,3 +41,41 @@ test('a product that does not answer is "not reached" with no dates, never a gue
     assert.equal(none.products[0].datasets[0].asOf, null, 'an unread screen is null, not today');
   } finally { globalThis.fetch = real; }
 });
+
+import { parseTripwire, parseRulebook } from '../worker/family.js';
+test('hub: Tripwire\'s rule book reduces to the gate and the live setups; nothing invented', () => {
+  const gate = { date: '2026-11-27', on: false, passed: 2, checks: [{}, {}, {}, {}] };
+  const none = parseTripwire({ data_through: '2026-11-27', gate, signals: [] });
+  assert.deepEqual(none, { asOf: '2026-11-27', gate: { on: false, passed: 2, of: 4, date: '2026-11-27' }, count: 0, items: [], bySym: {} });
+  const some = parseTripwire({ data_through: '2026-11-27', gate: { ...gate, on: true }, signals: [
+    { sym: 'TCS', setup: 'Breakout', status: 'open', date: '2026-11-26' },
+    { sym: 'INFY', setup: 'Pullback', status: 'closed', date: '2026-11-20' },          // closed: not live
+    { sym: '<b>', setup: 'x', status: 'open', date: '2026-11-26' },                      // not a symbol
+    { sym: 'HDFCBANK', status: 'pending', date: 'nonsense' },
+  ] });
+  assert.equal(some.count, 2);
+  assert.deepEqual(some.items.map((s) => s.sym), ['TCS', 'HDFCBANK']);
+  assert.equal(some.bySym.HDFCBANK.date, null, 'a date that cannot be read stays null');
+  assert.equal(some.bySym.HDFCBANK.setup, null);
+  assert.equal(parseTripwire(null), null);
+  assert.equal(parseTripwire({ gate }), null, 'no signals list: unreadable, not empty');
+});
+test('hub: Rulebook\'s snapshot reduces to its screens and ledger date', () => {
+  const r = parseRulebook({ close: '2026-11-27', ledger: { date: '2026-11-27' }, screens: [{ id: 'piotroski', latestRun: '2026-11-27' }, { id: 'new-screen_v2', latestRun: null }] });
+  assert.deepEqual(r, { asOf: '2026-11-27', ledger: '2026-11-27', screens: [{ id: 'piotroski', label: 'Piotroski F-score', run: '2026-11-27' }, { id: 'new-screen_v2', label: 'New screen v2', run: null }] });
+  assert.equal(parseRulebook({ close: '2026-11-27' }), null);
+});
+
+import { useMirror } from '../worker/family.js';
+test('the local-preview mirror only ever takes a localhost origin, so production reads cannot be redirected', async () => {
+  const seen = []; const real = globalThis.fetch;
+  globalThis.fetch = async (u) => { seen.push(String(u)); return new Response('{}', { status: 502 }); };
+  try {
+    for (const bad of ['https://evil.example', 'http://localhost', 'http://10.0.0.1:80', 'javascript:1']) {
+      useMirror(bad); seen.length = 0; await readFamily(null);
+      assert.ok(seen.every((u) => u.startsWith('https://')), `${bad} is ignored`);
+    }
+    useMirror('http://localhost:8799'); seen.length = 0; await readFamily(null);
+    assert.ok(seen.length > 0 && seen.every((u) => u.startsWith('http://localhost:8799/')), 'a localhost origin mirrors every read');
+  } finally { useMirror(''); globalThis.fetch = real; }
+});

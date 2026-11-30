@@ -7,8 +7,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { readSnapshots } from '@/lib/review';
 import { ReviewButton } from '@/components/ReviewButton';
+import { InTools } from '@/components/InTools';
 import { Async, Bar, Chg, Flash, LazyMount, Notice, Rv, Said, Scorecard, SectionHead, Skel } from '@/components/ui';
-import { STATE_TEXT, STATE_TONE, STOP_TEXT, mark, markSource, money, noSessionDays, priceFor } from '@/lib/plan';
 import { AskAI, AskCompany, MetricPanel } from '@/components/Explain';
 import { GLOSSARY } from '@/lib/glossary';
 import StockChart from '@/components/StockChart';
@@ -17,12 +17,12 @@ import { BackToContext } from '@/components/TickerLink';
 import { Drawer, Overflow } from '@/components/company/Parts';
 import { EarningsQuality, NotesColumn, ResearchSummary, SixMetrics } from '@/components/company/Workspace';
 import { isLender } from '@/lib/sector';
-import { useSignals, useFeedWhen, useLive, usePx, useShard, type Shard } from '@/lib/data';
+import { useFeedWhen, useLive, usePx, useShard, type Shard } from '@/lib/data';
 import { priceLabel, priceView, sessionLabel } from '@/lib/price';
 import { useStoredList } from '@/lib/store';
 import { crore, dash, dateLabel, heat, num, pct, ratio, sayCrore } from '@/lib/format';
 import { ordinal } from '@/lib/status';
-import type { Row, Year } from '@/lib/types';
+import type { Row, Sig, Year } from '@/lib/types';
 
 const has = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -204,12 +204,11 @@ export function CompanyView({ sym, initial }: { sym: string; initial?: Shard | n
   const full = useFeedWhen('screen', !!sym && !!sh.error);      // the full screen only when there is no per-company shard
   const s = { loading: sh.loading || (!!sh.error && full.loading), error: sh.error ? full.error : null, count: sh.data?.count ?? full.data?.count };
   const pre = sh.data;
-  const eng = useSignals();
   const px = usePx(sym ? [sym] : []);
   const lv = useLive();
   const [watch, addWatch, removeWatch, , watchError] = useStoredList('alpha-watchlist');
   const [watchNote, setWatchNote] = useState('');
-  const TABS = ['overview', 'financials', 'valuation', 'ownership', 'events', 'notes', 'engines'] as const;
+  const TABS = ['overview', 'financials', 'valuation', 'ownership', 'events', 'notes'] as const;   // Signals left Alpha on 30 Nov 2026 (Tripwire carries rule triggers)
   type Tab = (typeof TABS)[number];
   const [tab, setTab] = useState<Tab>('overview');
   const [metric, setMetric] = useState<{ k: string; v: string } | null>(null);
@@ -222,7 +221,7 @@ export function CompanyView({ sym, initial }: { sym: string; initial?: Shard | n
     if ((TABS as readonly string[]).includes(t)) setTab(t);
   }, [sym]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (t: Tab) => { setTab(t); try { window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${t}`); } catch { /* history unavailable */ } };
-  const mySignals = useMemo(() => (eng.data?.signals ?? []).filter((x) => x.sym.toUpperCase() === sym), [eng.data, sym]);
+  const mySignals: Sig[] = [];   // Signals left Alpha on 30 Nov 2026: no paper plan is shown on a company page
   const r = useMemo(() => sh.data?.row ?? full.data?.rows.find((x) => x.sym.toUpperCase() === sym), [sh.data, full.data, sym]);
   // the saved review for this company, read from the store (and re-read when any page saves one), never assumed
   const [reviewedAt, setReviewedAt] = useState<string | null>(null);
@@ -241,7 +240,7 @@ export function CompanyView({ sym, initial }: { sym: string; initial?: Shard | n
   const thin = elig?.thin ?? false;
   const watching = watch.includes(r.sym);
   const toggleWatch = () => { const on = watching; if (on ? removeWatch(r.sym) : addWatch(r.sym)) setWatchNote(on ? 'Removed from your watchlist' : 'Watching: saved in this browser'); };
-  const tabOptions: (readonly [Tab, string])[] = [['overview', 'Overview'], ['financials', 'Financials'], ['valuation', 'Valuation'], ['ownership', 'Ownership'], ['events', 'Events'], ['notes', 'Notes'], ...(mySignals.length > 0 ? [['engines', `Signals (${mySignals.length})`] as const] : [])];
+  const tabOptions: (readonly [Tab, string])[] = [['overview', 'Overview'], ['financials', 'Financials'], ['valuation', 'Valuation'], ['ownership', 'Ownership'], ['events', 'Events'], ['notes', 'Notes']];
   const view: Tab = tabOptions.some(([k]) => k === tab) ? tab : 'overview';      // a link to #engines on a company with no signal falls back to Overview
   const explain = (k: string, v: string) => setMetric(metric?.k === k ? null : { k, v });
   const kv = (k: string, v: string, say?: string) => <Kv k={k} v={v} say={say} onPick={explain} on={metric?.k === k} />;
@@ -308,6 +307,7 @@ export function CompanyView({ sym, initial }: { sym: string; initial?: Shard | n
       <div className={`wrap co-body${view === 'notes' ? ' one' : ''}`}>
         <div className="co-main" role="tabpanel" aria-label={tabOptions.find(([k]) => k === view)?.[1]}>
           {view === 'overview' && (<>
+            <InTools sym={r.sym} />
             <section className="section2">
               <SectionHead eyebrow={`Scorecard · screen close ${closeOn}`} title="Where it ranks" />
               <Scorecard of={s.count} items={[{ label: 'Quality', value: r.q, tone: 'lav', note: 'ROCE, ROE, margins, debt and interest cover' }, { label: 'Growth', value: r.g, tone: 'mint', note: thin ? `Ranked on only ${r.fy_count ?? 'a few'} statement years: not a multi-year record` : 'Revenue, EBITDA and EPS growth' }, { label: 'Value', value: r.v, tone: 'lime', note: 'P/E and P/B against its own history; higher is cheaper' }, { label: 'Technical', value: r.tech, tone: 'peach', note: 'Trend, momentum, breakouts and volume (longer horizon than the chart’s key line)' }]} />
@@ -357,28 +357,6 @@ export function CompanyView({ sym, initial }: { sym: string; initial?: Shard | n
             <section className="section2"><SectionHead title="Latest exchange announcements" /><AskAI subject="filing" sym={r.sym} title={`Summarise ${r.sym}'s latest filings`} compact /><p className="dim" style={{ fontSize: 13, margin: '6px 0 0' }}>Read from the text of the company&apos;s own NSE announcements when you ask; nothing is recalled from memory.</p></section>
           </>)}
           {view === 'notes' && <section className="section2"><NotesColumn r={r} sigs={mySignals} /></section>}
-          {view === 'engines' && mySignals.length > 0 && (
-            <section className="section2">
-              <SectionHead eyebrow="Signals · Swing v2" title="This stock's plans" href="/engines/" cta="The rule book" />
-              <div className="grid g2">{mySignals.map((x) => {
-                // the same price rule and mark as the Trades page: the engines' close unless a live session is newer
-                const m = mark(x, priceFor(x, lv.snap, px.quotes[sym]), noSessionDays(lv.snap?.session, lv.snap ? Date.parse(lv.snap.fetchedAt) / 1000 : null));
-                return (
-                  <Rv key={x.id} className="panel spot">
-                    <div className="sig2-head">
-                      <div><div className="eyebrow">{x.setup} · signal {sessionLabel(x.date)}</div><span className={`tag ${STATE_TONE[m.state]}`}>{STATE_TEXT[m.state]}</span></div>
-                      <div className="sig2-now">{m.r !== null && <div className={`v num ${m.r >= 0 ? 'up' : 'down'}`}>{m.r > 0 ? '+' : m.r < 0 ? '−' : ''}{num(Math.abs(m.r), 2)}R</div>}<div className="dim num" style={{ fontSize: 12 }}>{x.status === 'closed' ? `closed ${sessionLabel(x.closed_date)}` : m.price !== null ? markSource(m) : ''}</div></div>
-                    </div>
-                    <div className="kv sig2-plan">
-                      <div><div className="k">{x.entry ? 'Entry' : 'Signal close'}</div><div className="v">{money(x.entry ?? x.ref_price)}</div></div>
-                      <div><div className="k">{STOP_TEXT[m.stopKind]}</div><div className="v">{money(m.stop)}</div></div>
-                      <div><div className="k">T1 · sell half</div><div className="v">{money(m.t1)}</div></div>
-                      <div><div className="k">T2 · the rest</div><div className="v">{money(m.t2)}</div></div>
-                    </div>
-                    <ul className="sig2-why">{x.why.map((w) => <li key={w}>{w}</li>)}</ul>
-                  </Rv>); })}</div>
-            </section>
-          )}
         </div>
         {view !== 'notes' && <aside className="co-aside" aria-label="Your notes on this company"><NotesColumn r={r} sigs={mySignals} /></aside>}
       </div>

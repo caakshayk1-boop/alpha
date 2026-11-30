@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Skel } from '@/components/ui';
-import { useFeed, useSignals } from '@/lib/data';
+import { useFeed } from '@/lib/data';
 import type { NewsItem } from '@/lib/types';
 import { dateLabel } from '@/lib/format';
 import { KIND_LABEL, NEWS_HOURS, MOVE_PCT, RESULTS_DAYS, VOLUME_X, evidenceFor, newestFirst, type Evidence } from '@/lib/evidence';
@@ -30,7 +30,6 @@ export function useEvidence(): EvidenceState {
   const [watch] = useStoredList('alpha-watchlist');
   const scr = useFeed('screen');
   const news = useFeed('news');
-  const eng = useSignals();
   const [snaps, setSnaps] = useState<Record<string, Snapshot>>({});
   useEffect(() => { const read = () => setSnaps(readSnapshots()); read(); window.addEventListener('alpha-reviewed', read); return () => window.removeEventListener('alpha-reviewed', read); }, []);
   const rows = scr.data?.rows;
@@ -44,9 +43,9 @@ export function useEvidence(): EvidenceState {
     const storiesBy = new Map<string, { story: NewsItem; basis: string }[]>();
     for (const story of news.data ?? []) for (const m of match(`${plainText(story.title)}. ${plainText(story.summary)}`).filter((x) => mine.has(x.sym))) storiesBy.set(m.sym, [...(storiesBy.get(m.sym) ?? []), { story, basis: m.basis }]);
     const now = Date.now(), today = istToday();
-    const byName = followed.map((r) => ({ sym: r.sym, name: r.name, items: evidenceFor({ sym: r.sym, row: r, snap: snaps[r.sym] ?? null, signals: eng.data?.signals ?? [], stories: storiesBy.get(r.sym) ?? [], todayIso: today, nowMs: now }) }));
+    const byName = followed.map((r) => ({ sym: r.sym, name: r.name, items: evidenceFor({ sym: r.sym, row: r, snap: snaps[r.sym] ?? null, signals: [],   /* paper setups left Alpha on 30 Nov 2026 */ stories: storiesBy.get(r.sym) ?? [], todayIso: today, nowMs: now }) }));
     return { watch, byName, total: byName.reduce((n, x) => n + x.items.length, 0), ready: !!rows, error: !rows && !!scr.error, asOf: rows?.[0]?.last_date ?? null, newsOk: !!news.data };
-  }, [watch, rows, news.data, eng.data, snaps, scr.error]);
+  }, [watch, rows, news.data, snaps, scr.error]);
   return state;
 }
 

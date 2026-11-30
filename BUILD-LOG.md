@@ -570,3 +570,27 @@ The owner shared a live audit of Alpha and asked for a new, modern design law us
 - **Verified:** hub 226 tests, types, design lint, build, budget, contrast 396 pairs. **Untouched:** data, APIs, scores, Rulebook, Tripwire, ApexPro.
 - **Baseline review (30 Nov):** the CI re-render showed the selected Desk tab's count as an empty ink blob: desk.css (and support.css, discover.css) load after design.css and won at equal specificity. Those component rules in design.css now start with `html `. Checked in the browser: the Desk count is white on ink; Funds and Calendar periods are the ink pill.
 - **Re-rendered baselines reviewed (30 Nov):** desk (the selected count is readable in both themes), screen (presets, ink-bar track, single-colour title), reads, company, today. The changes are the intended ones.
+
+## 2026-11-30 · Alpha design law v5, wave 2 (Discover)
+- **Changed:** Discover reads as three numbered steps (describe, narrow, read); a results line gives the medians of ROCE, debt/equity and P/E across the matches, with how many report each (nothing estimated); "N more columns →" sits beside the table while columns are past its right edge, and scrolls them in; Columns are grouped (price and size, valuation, profitability and balance sheet, growth, price movement, scores); Table/Cards uses the one segmented control.
+- **Already present, kept:** frozen company column, active-filter chips, Save this screen, CSV, the zero-result suggestion ("Drop X → N matches").
+- **Verified:** 227 tests (new: every column in exactly one group), types, design lint, build, budget (/screen/ 198.3 kB against 197.6 + 10%), browser check at 1341, 1024 and 390px.
+- **Untouched:** filters, scores, the URL state, stored keys.
+
+## 2026-11-30 · Alpha design law v5, wave 3 (the hub; IPOs, Signals and Paper trades leave)
+The owner asked for wave 3, a new look, and for Alpha to be the clean hub of the three tools, with the IPO section, Signals and Paper trades taken out. Reference images: a rolling GitHub star counter (taken as the signature moment) and a list of design skills (impeccable, taste and unslop, now installed in `.claude/skills/` with their licenses).
+- **Removed:** `/ipo/`, `/engines/` (Signals) and `/trades/` (Paper trades) with their components and stylesheet; the company page's Signals tab; Today's two signal cards; Discover's signal filter, preset and row marks; the paper-setup line in the evidence digest; their About sections and data-source rows; sitemap and budget entries. The data, engines and Worker APIs are untouched.
+- **Redirects (301, worker/index.js, `run_worker_first`):** `/ipo/` to `/markets/`, `/engines/` to tripwire.askakshay.com, `/trades/` to lockedfree.askakshay.com. Test: tests/worker.test.mjs.
+- **The hub band on Today:** "One desk, three tools", one ruled column per tool with what it is, when to go there (`HUB_USE`, Alpha's own copy; the shared family list is unchanged), its own data date from /api/family and one way in; Alpha's own line below.
+- **Signature moment:** the barometer's figure rolls into place with its dots, once per session; nothing under reduced motion or Off.
+- **Heat lab key:** seven labelled steps in the tiles' own colours instead of a two-ended bar.
+- **Unslop pass on the design layer:** headings 600 at most; tab counts are quiet text, not pills.
+- **Not changed:** the ideas ranking still counts an open engine setup as one minor input (methodology).
+- **Re-rendered baselines reviewed (30 Nov, waves 2 and 3):** screen (three steps, medians line, ink Table/Cards, wrapped presets; phone keeps the snapping strip), desk (counts as quiet text in both themes). The changes are the intended ones.
+
+## 2026-11-30 · The family plan, step 1: Alpha shows what the tools published
+The owner set the plan (`docs/family/PLAN.md`): Alpha is the hub and owns the screener and the company page; ApexPro merges into Alpha once its readers can carry their desk across; Rulebook and Tripwire keep one job each; notes live in Alpha's My Desk.
+- **Changed:** `/api/hub` (worker/family.js) reads Tripwire's rule book (`/data/signals.json`: the gate and the open or pending setups) and Rulebook's snapshot (`/data/snapshot.json`: screens run and the ledger's date), cached five minutes; a tool that does not answer says so. Today's tool columns carry a "Latest" block in words; company pages carry "In the tools" (Tripwire's setup on that company, or that there is none; Rulebook as a way in until it publishes per-company data).
+- **Verified:** 231 tests (new: the two readers, the wording), types, lint, design lint, contrast; browser at 1440, 1280 and 390px with the live files served to the page.
+- **Untouched:** the tools themselves; their files are read as published.
+- **Preview fix at the root (30 Nov):** local previews showed the tools as "not reached" because this sandbox's Worker cannot resolve the sibling sites (production reads them fine: /api/family live shows all four current to 27 Nov). `scripts/family-mirror.mjs` serves the tools' real published files on localhost and `wrangler dev --var FAMILY_MIRROR:http://localhost:8799` reads them; the Worker accepts only a localhost origin (test). Previews now show what production shows.

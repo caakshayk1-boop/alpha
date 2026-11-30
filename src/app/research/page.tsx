@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import SymbolPicker from '@/components/SymbolPicker';
 import { PageHead } from '@/components/ui';
-import { useFeed, useSignals } from '@/lib/data';
+import { useFeed } from '@/lib/data';
 import { dateLabel, num } from '@/lib/format';
 import { navigate } from '@/lib/nav';
 import { companyHref } from '@/lib/slug';
@@ -17,21 +17,15 @@ interface Recent { kind: string; label: string; sub: string; href?: string }
 export default function Research() {
   const router = useRouter();
   const reads = useFeed('weekly_reads');
-  const sig = useSignals();
   const [watch] = useStoredList('alpha-watchlist');
   const [recent, setRecent] = useState<Recent[]>([]);
   useEffect(() => { try { const r = JSON.parse(localStorage.getItem('alpha-recent') ?? '[]'); if (Array.isArray(r)) setRecent(r.filter((x: Recent) => x.kind === 'company' && x.href).slice(0, 6)); } catch { /* none */ } }, []);
   const ed = reads.data?.editions?.[0];
   const underReview = useMemo(() => (reads.data?.editions ?? []).flatMap((e) => e.studies).filter((s) => s.review?.status === 'under_review').length, [reads.data]);
-  const open = (sig.data?.signals ?? []).filter((s) => s.status === 'open').length;
-  const pending = (sig.data?.signals ?? []).filter((s) => s.status === 'pending').length;
-  const g = sig.data?.gate;
   const entries: { href: string; t: string; s: string; cta: string; tag?: string }[] = [
     { href: '/screen/', t: 'Screen', cta: 'Find companies', s: 'Every company on four separate scores, with the data each one rests on.' },
     { href: '/compare/', t: 'Compare', cta: 'Compare companies', s: 'Two to four companies on the same measures; “not comparable” where a measure does not apply.' },
     { href: '/reads/', t: 'Weekly case studies', cta: 'Read studies', s: ed ? `Week of ${dateLabel(ed.week)}: ${ed.studies.length} quantitative case ${ed.studies.length === 1 ? 'study' : 'studies'}, machine-written from the figures.` : reads.error ? 'The weekly studies did not load.' : 'Loading the latest edition…', tag: underReview > 0 ? `${underReview} under review, all editions` : undefined },
-    { href: '/engines/', t: 'Signals and method', cta: 'Inspect signal rules', s: sig.data ? `${sig.data.alertable ? 'Alerts on.' : 'Research only: the engine has not passed its holdout test.'} Market gate ${g?.on ? 'on' : 'off'} (${g?.passed ?? '—'} of 4 checks).` : sig.error ? 'The signal book did not load.' : 'Loading…', tag: 'Experimental' },
-    { href: '/trades/', t: 'Paper trades', cta: 'Open paper book', s: sig.data ? (open + pending === 0 ? 'No paper trade is open or pending.' : `${num(open)} open, ${num(pending)} pending, marked to the latest price. Paper only.`) : 'Loading…' },
     { href: '/tools/', t: 'Tools', cta: 'Open calculators', s: 'Position size, a plan’s arithmetic, a reverse DCF and a holdings X-ray. Arithmetic on your assumptions.' },
   ];
   return (

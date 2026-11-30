@@ -131,3 +131,10 @@ test('compare: no winner; a mark only for a defined, material difference; lender
   assert.match(lenderCaveat(bank('HDFCBANK', { q_conf: 0.2 })) ?? '', /do not apply to lenders and rests on 20% of its inputs/);
   assert.equal(lenderCaveat(it('TCS', {})), null);
 });
+
+test('every Discover column is in exactly one Columns group (design law v5, wave 2)', async () => {
+  const { COL_GROUPS, FIELDS } = await import('../src/lib/discover.ts');
+  const grouped = COL_GROUPS.flatMap(([, ids]) => ids);
+  assert.deepEqual([...grouped].sort(), FIELDS.map((f) => f.id).sort());
+  assert.equal(new Set(grouped).size, grouped.length, 'no column in two groups');
+});

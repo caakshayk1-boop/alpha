@@ -8,8 +8,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Chg, Flash, LazyMount, Skel } from '@/components/ui';
 import { FreshnessPill, useDatasetStatus } from '@/components/DataStamp';
 import { EvidenceDigest } from '@/components/EvidenceDigest';
+import { RollNum } from '@/components/RollNum';
 import { DotGauge } from '@/components/DotGauge';
-import { RulesToday } from '@/components/signals/RuleBoard';
 import { MarketClock } from '@/components/MarketClock';
 import { dayLabel, useToday } from '@/components/widgets/DayContext';
 import { IndexStrip } from '@/components/widgets/IndexStrip';
@@ -82,7 +82,7 @@ export function MarketRead({ part }: { part?: 'head' | 'baro' | 'breadth' } = {}
           <>
             <div className="mh-top">
               <DotGauge value={r.score} play={play}>
-                <b className="num dg-n">{r.score}</b>
+                <RollNum className="num dg-n" value={r.score} play={play} />
                 <span className="dg-u">of 100 · {r.band.t}</span>
               </DotGauge>
               <div className="mh-side">
@@ -248,48 +248,10 @@ function ComingBody() {
   );
 }
 
-/** 6. One row of previews, each a doorway to the page that owns the detail. */
+/** 6. The rotation preview, a doorway to the page that owns the detail (signals and paper trades left Alpha on 30 Nov 2026:
+ *  rule triggers are Tripwire's job and the paper ledger is Rulebook's). */
 export function Previews() {
-  return (
-    <>
-      <section className="card" aria-labelledby="rt-h" style={{ marginBottom: 'var(--sp-5, 24px)' }}>
-        <div className="card-h"><h2 id="rt-h">Signals by rule</h2><Link className="more" href="/engines/">All ten price and volume rules →</Link></div>
-        <RulesToday />
-        <p className="card-foot">How many liquid stocks matched each fixed price or volume rule at the last close. These are different from the nine research checks on company pages. Observations, not recommendations.</p>
-      </section>
-      <div className="grid-2 previews">
-        <SignalsStatus />
-        <RotationPreview />
-      </div>
-    </>
-  );
-}
-
-/** Signals in one card, with the reasons kept apart (H05): the market gate, the input data, the engine's validation and
- *  whether anything is published. An empty book leads with the reason and a research action, never a P&L call (H06). */
-function SignalsStatus() {
-  const eng = useSignals();
-  const { items } = useDatasetStatus();
-  const st = items.find((i) => i.id === 'engines');
-  const f = eng.data;
-  const open = (f?.signals ?? []).filter((x) => x.status === 'open').length, pending = (f?.signals ?? []).filter((x) => x.status === 'pending').length;
-  const lines: [string, string, 'ok' | 'warn' | 'bad'][] = f ? [
-    ['Market gate', f.gate.on ? `on: all 4 checks pass at the ${dateLabel(f.gate.date)} close` : `off: ${f.gate.passed} of 4 checks pass at the ${dateLabel(f.gate.date)} close`, f.gate.on ? 'ok' : 'bad'],
-    ['Input data', st ? (st.state === 'current' ? `current, through ${dateLabel(f.data_through)}` : `through ${dateLabel(f.data_through)}, ${st.lagSessions} session${st.lagSessions === 1 ? '' : 's'} behind`) : `through ${dateLabel(f.data_through)}`, st && st.state !== 'current' ? 'warn' : 'ok'],
-    ['Validation', f.alertable ? 'holdout passed: alerts may be sent' : 'holdout not passed: research only, alerts off', f.alertable ? 'ok' : 'warn'],
-    ['Paper book', open + pending ? `${num(open)} open, ${num(pending)} waiting to enter` : 'no open or pending paper trade', 'ok'],
-  ] : [];
-  return (
-    <section className="card" aria-labelledby="sig-h">
-      <div className="card-h"><h2 id="sig-h">Signals · Swing v2</h2><Link className="more" href="/engines/">Setups and method →</Link></div>
-      {!f ? (eng.error ? <p className="dim" style={{ margin: 0 }}>The signal book did not load.</p> : <Skel h={120} />) : (
-        <>
-          <ul className="rows">{lines.map(([k, t, tone]) => <li key={k} className="row kvrow"><span className="row-s">{k}</span><span><span className={`pill ${tone} nodot`} style={{ marginRight: 6 }}>{tone === 'ok' ? 'OK' : tone === 'warn' ? 'Note' : 'Off'}</span>{t}</span></li>)}</ul>
-          <p className="card-foot">{open + pending === 0 ? <>No new paper setups: {f.gate.on ? 'no stock passed every rule' : 'the market gate is off'}, assessed through {dateLabel(f.data_through)}. <Link className="link" href="/screen/">Review candidates on the screen</Link>.</> : <><Link className="link" href="/trades/">The paper book</Link>, marked to the latest price. Paper only, never a broker fill.</>}</p>
-        </>
-      )}
-    </section>
-  );
+  return <RotationPreview />;
 }
 
 /** Rotation in one line each way, with the week it describes (E09: a week in progress says so first). */
