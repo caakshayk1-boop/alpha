@@ -15,3 +15,15 @@ test('parseChart: India dates, gaps dropped not filled', () => {
 test('sector index symbols for the home board map to Yahoo tickers; unknown or malformed symbols are refused', () => {
   assert.equal(mod.yahooSymbol('NIFTYAUTO'), '^CNXAUTO'); assert.equal(mod.yahooSymbol('NIFTYREALTY'), '^CNXREALTY'); assert.equal(mod.yahooSymbol('INFY'), 'INFY.NS'); assert.equal(mod.yahooSymbol('bad symbol'), null);
 });
+
+test('Rulebook\'s stock pages and screener moved to Alpha: permanent redirects, symbols checked (30 Nov 2026)', async () => {
+  const src2 = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace("import { DurableObject } from 'cloudflare:workers';", 'class DurableObject {}');
+  const w = (await import('data:text/javascript;base64,' + Buffer.from(src2).toString('base64'))).default;
+  const env = { ASSETS: { fetch: async () => new Response('asset') } };
+  const go = async (p: string) => { const r = await w.fetch(new Request(`https://lockedfree.askakshay.com${p}`), env); return [r.status, r.headers.get('location')]; };
+  assert.deepEqual(await go('/stock/TCS/'), [301, 'https://alpha.askakshay.com/company/TCS/']);
+  assert.deepEqual(await go('/stock/M%26M/'), [301, 'https://alpha.askakshay.com/company/M_M/']);
+  assert.deepEqual(await go('/stock/%3Cscript%3E/'), [301, 'https://alpha.askakshay.com/screen/'], 'anything that is not a symbol goes to the screen');
+  assert.deepEqual(await go('/screener/?sector=Technology'), [301, 'https://alpha.askakshay.com/screen/?sector=Technology']);
+  assert.deepEqual(await go('/screener/'), [301, 'https://alpha.askakshay.com/screen/']);
+});

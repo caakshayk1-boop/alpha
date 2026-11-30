@@ -1,73 +1,74 @@
 ---
 name: Rulebook — The Paper Ledger, Alive
 colors:
-  paper: "#08090A"
-  card: "#101113"
-  ink: "#F0F0F0"
-  ink-muted: "#9EA3AB"
-  hairline: "#26282B"
+  paper: "#F7F6F3"
+  card: "#FFFFFF"
+  ink: "#121528"
+  ink-muted: "#3A3F50"
+  hairline: "#D8D7D3"
   brand: "#B8EF43"
   brand-ink: "#0A0C05"
-  up: "#3DDC97"
-  down: "#FF6B6B"
-  down-ink: "#FF8F8F"
-  warn: "#FFD166"
-  warn-ink: "#FFD166"
-  halo: "#B8EF43"
+  brand-text: "#456700"
+  up: "#08744A"
+  down: "#B4233A"
+  down-ink: "#B4233A"
+  warn: "#7A4D00"
+  warn-ink: "#7A4D00"
+  halo: "#456700"
 typography:
   display-xl:
-    fontFamily: Fira Sans
+    fontFamily: Instrument Serif
     fontSize: 3.5rem
     fontWeight: 560
     lineHeight: 1.04
   display-l:
-    fontFamily: Fira Sans
+    fontFamily: Inter Tight
     fontSize: 2.25rem
     fontWeight: 560
     lineHeight: 1.1
   display-m:
-    fontFamily: Fira Sans
+    fontFamily: Inter Tight
     fontSize: 1.5rem
     fontWeight: 600
     lineHeight: 1.2
   body:
-    fontFamily: Fira Sans
+    fontFamily: Inter Tight
     fontSize: 1rem
     fontWeight: 400
     lineHeight: 1.55
   body-s:
-    fontFamily: Fira Sans
+    fontFamily: Inter Tight
     fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.5
   lede:
-    fontFamily: Fira Sans
+    fontFamily: Inter Tight
     fontSize: 1.125rem
     fontWeight: 400
     lineHeight: 1.5
   display-xl-mobile:
-    fontFamily: Fira Sans
+    fontFamily: Inter Tight
     fontSize: 2.375rem
     fontWeight: 560
     lineHeight: 1.04
   label:
-    fontFamily: Fira Sans
+    fontFamily: Inter Tight
     fontSize: 0.75rem
     fontWeight: 560
     lineHeight: 1.3
     letterSpacing: 0.04em
   figure:
-    fontFamily: JetBrains Mono
+    fontFamily: Inter Tight
     fontSize: 0.9375rem
     fontWeight: 500
     lineHeight: 1.35
   figure-xl:
-    fontFamily: JetBrains Mono
+    fontFamily: Inter Tight
     fontSize: 2rem
     fontWeight: 500
     lineHeight: 1.1
   stamp:
-    fontFamily: JetBrains Mono
+    fontFamily: Inter Tight
     fontSize: 0.75rem
     fontWeight: 400
     lineHeight: 1.3
@@ -104,6 +105,10 @@ components:
 ---
 
 # Rulebook — design law
+
+> **30 Nov 2026, the family look:** Rulebook returns to its first idea, a printed ledger on light paper, now in the askakshay
+> family's tokens (the same paper, ink, Inter Tight and Instrument Serif as Alpha; `docs/family/DESIGN.md`). Lime stays the brand as a
+> fill with dark ink on it; as text it is `--brand-text`. The dark values below this note are history.
 
 Status: **draft for approval (Step 1).** Once approved, this file is law for every later step. Tokens live in one file, `src/styles/tokens.css`, generated from the front matter above by a build script; no component defines a root token. Changes to this file after approval need an ADR in `DECISIONS.md`.
 
