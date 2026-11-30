@@ -200,7 +200,9 @@ export default function MapPage() {
                       <button className="chip" aria-pressed={vsGroup} onClick={() => setVsGroup((v) => !v)} title="Colour each stock by how far it is from its own group's median">Outliers: vs own {grp.id === 'none' ? 'market' : grp.label.toLowerCase()}</button>
                     </div>
                   </details>
-                  <span className="legend">{m.id === 'pe' ? 'P/E above 25× ' : `−${m.max}${m.unit} `}<i />{m.id === 'pe' ? ' below 25×' : ` +${m.max}${m.unit}`}</span>
+                  {m.id === 'pe'
+                    ? <span className="legend">P/E above 25× <i /> below 25×</span>
+                    : <ol className="lg7" aria-label={`Colour key, ${m.unit === '%' ? 'percent' : m.unit || 'value'}`}>{[-1, -2 / 3, -1 / 3, 0, 1 / 3, 2 / 3, 1].map((k) => { const v = k * m.max, a = Math.abs(v); return <li key={k}><i style={{ background: colorFor(v, m.max) }} aria-hidden />{v > 0 ? '+' : v < 0 ? '−' : ''}{num(a, Number.isInteger(Math.round(a * 10) / 10) ? 0 : 1)}{k === 1 || k === -1 ? m.unit : ''}</li>; })}</ol>}
                 </div>
                 <p className="lv-metric" aria-live="polite"><b>{mLabel}</b>{isToday && day ? <> · whole market {day.source === 'live' ? 'live' : 'at the close'}: <span className="up">▲ {num(day.up)} up</span>, <span className="down">▼ {num(day.down)} down</span>, {num(day.flat)} unchanged, of {num(day.counted)} priced{day.stale ? `; ${num(day.stale)} with no trade this session left out` : ''}</> : null}</p>
               </div>

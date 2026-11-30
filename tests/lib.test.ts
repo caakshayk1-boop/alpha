@@ -786,10 +786,11 @@ test('engines v3 views: four views, research cards never live, empty and stale s
 test('engines v3 copy-lint: banned phrases are caught, and no engine copy, card or reason uses one', async () => {
   for (const bad of ['Guaranteed returns', 'a safe bottom', 'loss-protected', 'sure-shot pick', 'win probability 70%', 'probability of profit', 'risk-free']) assert.ok(copyViolations(bad).length > 0, bad);
   assert.deepEqual(copyViolations('Research and paper records only; alerts are off.'), []);
-  const { readFileSync } = await import('node:fs');
+  const { readFileSync, existsSync } = await import('node:fs');
   const text = ['src/lib/enginesV3.ts', 'src/components/EnginesV3.tsx', 'src/app/engines/page.tsx', 'engines/v3/nightly.py', 'engines/v3/publish.py',
     'src/lib/signalsView.ts', 'src/components/Gate.tsx', 'src/components/signals/SignalsWorkspace.tsx', 'src/components/signals/SetupCard.tsx',
     'src/components/signals/PaperRecord.tsx', 'src/components/signals/Method.tsx', 'src/components/signals/LagNotice.tsx']   // copy a reader can see; the rule files state the bans themselves
+    .filter((f) => existsSync(f))   // the Signals pages left Alpha on 30 Nov 2026; the engines' own copy is still checked
     .map((f) => readFileSync(f, 'utf8').replace(/\/\*\* Copy-lint[\s\S]*?\];/m, '')).join('\n');
   const vmText = JSON.stringify(viewModel(V3, new Date('2026-10-22T15:00:00Z')));
   assert.deepEqual(copyViolations(text + vmText), [], 'no banned phrase in engine copy');
@@ -872,12 +873,13 @@ import { AREAS, PAGES, SHORTCUTS, areaFor, pagesIn } from '../src/lib/routes.ts'
 test('§17: the route manifest is complete, every page has one area, and shortcuts are unique', () => {
   const hrefs = PAGES.map((p) => p.href);
   assert.equal(new Set(hrefs).size, hrefs.length);
-  for (const need of ['/', '/brief/', '/markets/', '/screen/', '/map/', '/rotation/', '/engines/', '/trades/', '/reads/', '/ipo/', '/funds/', '/tools/', '/news/', '/compare/', '/calendar/', '/watchlist/', '/journal/', '/about/', '/research/', '/desk/', '/privacy/']) assert.ok(hrefs.includes(need), need);
+  for (const need of ['/', '/brief/', '/markets/', '/screen/', '/map/', '/rotation/', '/reads/', '/funds/', '/tools/', '/news/', '/compare/', '/calendar/', '/watchlist/', '/journal/', '/about/', '/research/', '/desk/', '/privacy/']) assert.ok(hrefs.includes(need), need);
   for (const a of AREAS) assert.ok(pagesIn(a.id).some((p) => p.href === a.home), `${a.label} lists its own home`);
   assert.equal(new Set(SHORTCUTS.map((s) => s.keys)).size, SHORTCUTS.length);
   assert.equal(areaFor('/company/TCS/'), 'research');
   assert.equal(areaFor('/screen/?q=x'), 'discover');
   assert.equal(areaFor('/'), 'today');
+  for (const gone of ['/ipo/', '/engines/', '/trades/']) assert.ok(!hrefs.includes(gone), `${gone} left Alpha on 30 Nov 2026`);
 });
 
 import { csvCell } from '../src/lib/csv.ts';

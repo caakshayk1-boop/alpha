@@ -68,7 +68,7 @@ export default function Home() {
       <div className="section2"><MarketStrip /></div>
       <WorthInvestigating />
       <VisionToday />
-      <section className="wrap section2" aria-label="Signals and rotation"><Previews /></section>
+      <section className="wrap section2" aria-label="Sector rotation"><Previews /></section>
 
       <section className="wrap section2" aria-label="Alpha Pro">
         <div className="card tight pro-strip">

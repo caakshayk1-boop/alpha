@@ -44,3 +44,13 @@ test('an unknown company slice answers JSON 404, never the HTML not-found page',
     assert.deepEqual(await r.json(), { ok: false, error: 'unknown company' });
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('pages that left Alpha on 30 Nov 2026 redirect permanently to the page or product that owns them now', async () => {
+  const env = { ASSETS: { fetch: async () => new Response('asset') } };
+  const go = async (p) => { const r = await worker.fetch(new Request(`https://alpha.askakshay.com${p}`), env, { waitUntil() {} }); return [r.status, r.headers.get('location')]; };
+  assert.deepEqual(await go('/ipo/'), [301, 'https://alpha.askakshay.com/markets/']);
+  assert.deepEqual(await go('/ipo'), [301, 'https://alpha.askakshay.com/markets/']);
+  assert.deepEqual(await go('/engines/'), [301, 'https://tripwire.askakshay.com/']);
+  assert.deepEqual(await go('/trades/'), [301, 'https://lockedfree.askakshay.com/']);
+  assert.equal((await go('/markets/'))[0], 200, 'pages that stay are untouched');
+});

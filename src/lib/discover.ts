@@ -110,7 +110,6 @@ export const FLAG_DEFS: Record<string, string> = {
   ahimsa: 'In NSE’s Nifty500 Ahimsa index, as recorded in the screen feed.',
   uptrend: 'Uptrend: price strictly above its 50-day and 200-day averages, and its 3-month return strictly ahead of the Nifty’s, at the latest close.',
   magic: 'Ranked 1 to 100 on the screen’s Magic Formula (ROCE rank plus earnings-yield rank). Lenders, utilities and companies under ₹1,000 crore are not ranked.',
-  signal: 'Appears in the engines’ signal feed at the latest close. A selection by a rule, not advice.',
 };
 
 /** The size class (C06): where it comes from, the date it was set, and how many classed names publish no market cap. The class

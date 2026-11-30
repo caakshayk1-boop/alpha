@@ -775,6 +775,12 @@ export default {
       return Response.redirect('https://alpha.askakshay.com/', 301);
     }
 
+    // Pages that left Alpha on 30 Nov 2026 (the owner's call: the hub keeps research and points to the tools that own the rest).
+    // IPOs fold into Markets; signals are Tripwire's rule triggers; the paper book is Rulebook's paper ledger.
+    const GONE = { '/ipo/': '/markets/', '/engines/': 'https://tripwire.askakshay.com/', '/trades/': 'https://lockedfree.askakshay.com/' };
+    const gone = GONE[url.pathname.replace(/\/?$/, '/')];
+    if (gone) return withHeaders(Response.redirect(gone.startsWith('/') ? `${url.origin}${gone}` : gone, 301));
+
     // Market data for the product sites (19 Nov 2026): Tripwire's price routes, ported verbatim (worker/market.js).
     if (url.pathname.startsWith('/v1/market/')) { const m = await marketRoute(request, url, ctx); if (m) return m; }
 

@@ -6,9 +6,7 @@
  "/calendar/": 160,
  "/compare/": 175.2,
  "/desk/": 186,
- "/engines/": 175,
  "/funds/": 161.3,
- "/ipo/": 160,
  "/journal/": 186,
  "/map/": 163.3,
  "/markets/": 176.6,
@@ -21,7 +19,6 @@
  "/screen/": 197.6,
  "/status/": 156.3,
  "/tools/": 184.4,
- "/trades/": 175,
  "/watchlist/": 186,
  "/company/TCS/": 205.7
 }

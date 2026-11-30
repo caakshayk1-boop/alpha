@@ -31,3 +31,11 @@ export function familyLine(p: FamilyProduct | undefined, now: Date): FamilyLine 
     : `${worst.label}: ${describe(worst)}`;
   return { state: worst.state, text, detail };
 }
+
+/** When to leave Alpha for each tool (30 Nov 2026, the hub band on Today). Alpha's own copy, not the shared family list, so the
+ *  three tool sites are unaffected. Says what the tool is for, never what it earned (tests/familyline.test.ts). */
+export const HUB_USE: Record<Exclude<FamilyId, 'alpha'>, string> = {
+  rulebook: 'you want a rule written down before the result is known, and every outcome it produced on paper, losses included.',
+  tripwire: 'you want to know which published rules fired at the last close, and the case against each one.',
+  apexpro: 'you are reading one company in depth and want to keep your own sourced research trail.',
+};

@@ -12,7 +12,7 @@ import { ColumnsEditor, CompareBar, FLAG_LABEL, FilterChips, FilterEditor, MAX_P
 import { PageHead } from '@/components/ui';
 import { buildCard } from '@/lib/card';
 import { csvProvenance, csvRow } from '@/lib/csv';
-import { useFeed, useSignals } from '@/lib/data';
+import { useFeed } from '@/lib/data';
 import { FIELD, FIELDS, FLAG_DEFS, chipText, condActive, condDef, condLabel, condTest, condsText, define, interpret, tierNote, type Cond } from '@/lib/discover';
 import { dateLabel, num } from '@/lib/format';
 import { useCards } from '@/lib/library';
@@ -27,7 +27,7 @@ const has = (n: unknown): n is number => typeof n === 'number' && Number.isFinit
 const DEFAULT_COLS = ['price', 'r1d', 'r1m', 'r1y', 'pe', 'roce', 'de', 'q', 'g', 'v', 'comp'];
 const EXAMPLES = ['large cap IT roce above 25 low debt', 'oversold pharma profitable', 'magic formula debt below 0.5 pe under 20', 'roe > 14 and debt_to_equity < 0.5'];
 
-type Flag = 'vetted' | 'ahimsa' | 'uptrend' | 'magic' | 'signal';
+type Flag = 'vetted' | 'ahimsa' | 'uptrend' | 'magic';   // 'signal' left with the Signals pages on 30 Nov 2026; old links ignore it
 /** Presets. The first six are the one row on the page; every preset is in the filter drawer. Each one's description is built
  *  from the conditions it applies (condsText), so the words cannot drift from the rule. */
 const LENSES: Lens[] = [
@@ -42,30 +42,27 @@ const LENSES: Lens[] = [
   { id: 'vetted', label: 'Vetted', conds: [], flags: ['vetted'] },
   { id: 'ahimsa', label: 'Ahimsa 500', conds: [], flags: ['ahimsa'] },
   { id: 'magic', label: 'Magic Formula top 100', conds: [], flags: ['magic'] },
-  { id: 'signal', label: 'Has an engine signal', conds: [], flags: ['signal'] },
 ];
 const lensText = (l: Lens) => [condsText(l.conds), ...(l.flags ?? []).map((f) => FLAG_DEFS[f])].filter(Boolean).join('. ');
 
 const PAGE = 60;
-const FLAGS: ReadonlySet<string> = new Set<Flag>(['vetted', 'ahimsa', 'uptrend', 'magic', 'signal']);
+const FLAGS: ReadonlySet<string> = new Set<Flag>(['vetted', 'ahimsa', 'uptrend', 'magic']);
 const LENS_IDS: ReadonlySet<string> = new Set(LENSES.map((l) => l.id));
 const TIERS: ReadonlySet<string> = new Set(['large', 'mid', 'small', 'micro']);
 const TIER_WORD: Record<string, string> = { large: 'Large cap', mid: 'Mid cap', small: 'Small cap', micro: 'Micro cap' };
 interface NlState { text: string; off: string[] }   // `off`: clauses the person switched off; nothing is ever switched off for them
 interface Saved { name: string; conds: Cond[]; flags: Flag[]; sector: string; tier: string; nl?: NlState }
 
-const flagTest = (f: string, sigSyms: Set<string>) => (r: Row): boolean => {
+const flagTest = (f: string) => (r: Row): boolean => {
   if (f === 'vetted') return r.vet?.s === 'cleared';
   if (f === 'ahimsa') return !!r.ahimsa;
   if (f === 'uptrend') return has(r.price) && has(r.sma50) && has(r.sma200) && r.price > r.sma50 && r.price > r.sma200 && has(r.rs3m) && r.rs3m > 0;
   if (f === 'magic') return has(r.mf?.rank) && (r.mf?.rank as number) <= 100;
-  if (f === 'signal') return sigSyms.has(r.sym);
   return true;
 };
 
 export default function Screen() {
   const s = useFeed('screen');
-  const eng = useSignals();
   const { add: addCard, ok: cardsOk } = useCards();
   const [peek, setPeek] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -121,7 +118,7 @@ export default function Screen() {
   }, [s.data, tv]);
   const liveCol = (c: string) => tv.live && (c === 'price' || c === 'r1d');
   const sectors = useMemo(() => Array.from(new Set((s.data?.rows ?? []).map((r) => r.sector).filter(Boolean))).sort(), [s.data]);
-  const sigSyms = useMemo(() => new Set((eng.data?.signals ?? []).map((x) => x.sym)), [eng.data]);
+  const sigSyms = useMemo(() => new Set<string>(), []);   // no signal marks since 30 Nov 2026
   const tiers = useMemo(() => tierNote(s.data?.rows ?? [], builtOn), [s.data, builtOn]);
 
   // C02: typing is deferred as ONE value. The chips, the count and the table all read the deferred text, so they change
@@ -142,9 +139,9 @@ export default function Screen() {
     if (sector) u.push({ id: 'sector', kind: 'sector', text: sector, def: `Sector: ${sector}, as the screen feed records it.`, test: (r) => r.sector === sector, drop: () => setSector(''), edit: () => setDrawer('filters') });
     if (tier) u.push({ id: 'tier', kind: 'tier', text: TIER_WORD[tier] ?? tier, def: tiers.text, test: (r) => r.tier === tier, drop: () => setTier(''), edit: () => setDrawer('filters') });
     conds.forEach((c, i) => { if (condActive(c)) u.push({ id: `c${i}`, kind: 'cond', text: condLabel(c), def: condDef(c), test: condTest(c), drop: () => { clearLens(); setConds((x) => x.filter((_, k) => k !== i)); }, edit: () => { setFocusCond(i); setDrawer('filters'); } }); });
-    for (const f of flags) u.push({ id: `f:${f}`, kind: 'flag', text: FLAG_LABEL[f] ?? f, def: FLAG_DEFS[f] ?? f, test: flagTest(f, sigSyms), drop: () => { clearLens(); setFlags((x) => x.filter((y) => y !== f)); }, edit: () => setDrawer('filters') });
+    for (const f of flags) u.push({ id: `f:${f}`, kind: 'flag', text: FLAG_LABEL[f] ?? f, def: FLAG_DEFS[f] ?? f, test: flagTest(f), drop: () => { clearLens(); setFlags((x) => x.filter((y) => y !== f)); }, edit: () => setDrawer('filters') });
     return u;
-  }, [reading, nl.off, findText, sector, tier, conds, flags, sigSyms, tiers.text]);
+  }, [reading, nl.off, findText, sector, tier, conds, flags, tiers.text]);
   const live = useMemo(() => units.filter((u) => !u.off), [units]);
 
   const rows = useMemo(() => {

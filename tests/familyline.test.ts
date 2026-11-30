@@ -1,7 +1,7 @@
 // src/lib/family.ts: one line per product, judged by the hub's own status contract (lib/status.ts). Never a state it has not read.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FAMILY, familyLine } from '../src/lib/family.ts';
+import { FAMILY, HUB_USE, familyLine } from '../src/lib/family.ts';
 
 const SAT = new Date('2026-11-28T06:00:00Z');      // Saturday: the expected session is Friday 27 Nov
 const d = (label: string, asOf: string | null, cadence: 'daily' | 'weekly' = 'daily') => ({ label, asOf, cadence });
@@ -10,6 +10,8 @@ test('four products, Alpha first, every outside link on its own askakshay.com ho
   assert.deepEqual(FAMILY.map((m) => m.id), ['alpha', 'rulebook', 'tripwire', 'apexpro']);
   for (const m of FAMILY.slice(1)) assert.equal(m.href, `https://${m.host}/`);
   for (const m of FAMILY) assert.doesNotMatch(m.what, /return|profit|beat|guarantee|outperform|%/i, `${m.name} copy makes no return claim`);
+  for (const [id, use] of Object.entries(HUB_USE)) assert.doesNotMatch(use, /return|profit|beat|guarantee|outperform|%/i, `${id} hub copy makes no return claim`);
+  assert.deepEqual(Object.keys(HUB_USE).sort(), ['apexpro', 'rulebook', 'tripwire'], 'the hub band names every tool and only the tools');
 });
 
 test('current when every dataset describes the expected session', () => {

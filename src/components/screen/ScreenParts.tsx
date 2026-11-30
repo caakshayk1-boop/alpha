@@ -273,7 +273,7 @@ export function FilterEditor(p: {
     </div>
   );
 }
-export const FLAG_LABEL: Record<string, string> = { vetted: 'Vetted', ahimsa: 'In the Ahimsa 500', uptrend: 'In an uptrend', magic: 'Magic Formula top 100', signal: 'Carrying an engine signal' };
+export const FLAG_LABEL: Record<string, string> = { vetted: 'Vetted', ahimsa: 'In the Ahimsa 500', uptrend: 'In an uptrend', magic: 'Magic Formula top 100' };
 
 export function ColumnsEditor({ cols, toggle, reset }: { cols: string[]; toggle: (id: string) => void; reset: () => void }) {
   return (

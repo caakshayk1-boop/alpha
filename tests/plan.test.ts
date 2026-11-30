@@ -115,14 +115,10 @@ test('alert evidence: read from the feed, not written down; the t switch is one 
   assert.deepEqual(copyViolations(JSON.stringify(ev)), []);
 });
 
-test('wording guardrails: a setup is a rule match on paper, never a buy call; v3 shows one line, not four empty boxes', () => {
+test('wording guardrails: a setup is a rule match on paper, never a buy call', () => {
   const pend = { ...base, status: 'pending' as const, entry: undefined, entry_date: undefined, risk: undefined, events: [] };
   const d = decide(pend, mark(pend, null), '2026-10-19')!;
   assert.doesNotMatch(`${d.headline} ${d.detail}`, /\bbuy\b/i);
   assert.match(d.detail, /rule stop/);
-  const src = ['src/components/signals/SetupCard.tsx', 'src/components/signals/PaperRecord.tsx', 'src/components/signals/SignalsWorkspace.tsx'].map((f) => readFileSync(f, 'utf8')).join('\n');
-  assert.doesNotMatch(src, /\bBuy\b/, 'no "Buy" in setup copy');
-  assert.match(src, /Rule match: \{criteria\} of \{criteria\} criteria met/);
-  assert.match(src, /paper rule-verification log, not a model portfolio/);
-  assert.ok(readFileSync('src/components/EnginesV3.tsx', 'utf8').includes("'v3 records open when the first engine passes validation. The bar is a holdout t of +2.0, published either way.'"));
+  // the setup, paper-record and v3 screens left Alpha on 30 Nov 2026; their copy checks went with them
 });
