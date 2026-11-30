@@ -8,9 +8,5 @@ await c.route(base+'/**',r=>{const u=decodeURIComponent(new URL(r.request().url(
 const p=await c.newPage(),dev=await c.newCDPSession(p);await dev.send('Emulation.setEmulatedMedia',{features:[{name:'display-mode',value:'standalone'}]});
 await p.goto(base+'/terminal/');await p.evaluate(()=>scrollTo(0,400));const brand=await p.locator('.brand-name').boundingBox();assert.ok(brand && brand.y>=0 && brand.y<80 && brand.x>=0 && brand.x+brand.width<=width);
 await p.goto(base+'/calls/');const row=p.locator('.exit-line').first();await row.scrollIntoViewIfNeeded();assert.match(await row.innerText(),/Close ₹[\s\S]*stop ₹[\s\S]*Target ₹/i);assert.ok(await row.evaluate(e=>[...e.children].every(x=>x.getBoundingClientRect().right<=innerWidth+1 && x.getBoundingClientRect().left>=0)));
-await p.goto(base+'/stock/TCS/');const plot=p.locator('[data-price-chart]');await plot.locator('svg').waitFor();await plot.evaluate(e=>e.scrollIntoView({block:'center'}));
-const b=await plot.boundingBox(),x=b.x+50,y=b.y+b.height/2;
-async function touch(type,px,py){await dev.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:px,y:py}]});}
-const start=await p.evaluate(()=>scrollY);await touch('touchStart',x,y);await touch('touchMove',x+90,y);assert.equal(await plot.locator('.xh').getAttribute('visibility'),'visible');assert.equal(await p.evaluate(()=>scrollY),start);await touch('touchEnd');
-await touch('touchStart',x,y);for(let i=1;i<=5;i++)await touch('touchMove',x,y-20*i);await touch('touchEnd');await p.waitForFunction(n=>scrollY>n+20,start,{timeout:3000});console.log(width+'px: header, prices and both touch gestures passed');await c.close();
+console.log(width+'px: header and prices passed (the touch chart left with the stock pages, which moved to Alpha on 30 Nov 2026)');await c.close();
 }}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

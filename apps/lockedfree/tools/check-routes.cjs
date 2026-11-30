@@ -28,18 +28,7 @@ if(await exitRows.count()>1){
   await pg.locator('.exit-map summary').click();
   assert.equal(await pg.locator('.exit-line:visible').count(),await exitRows.count());
 }
-// Exercise a real rendered chart with deterministic bars, independently of quote availability.
-const bars=Array.from({length:45},(_,i)=>({t:new Date(Date.UTC(2026,8,1+i)).toISOString().slice(0,10),o:100+i,h:103+i,l:99+i,c:101+i,v:1000+i}));
-await pg.route('**/api/chart?*',route=>route.fulfill({json:{points:bars}}));
-await pg.goto('https://lockedfree.test/stock/TCS/');
-const plot=pg.locator('[data-price-chart]');await plot.locator('svg').waitFor();await plot.scrollIntoViewIfNeeded();await plot.hover();
-const before=await pg.evaluate(()=>scrollY), prior=await pg.locator('[data-r-sub]').textContent();
-await pg.mouse.wheel(0,-100);await pg.waitForFunction(text=>document.querySelector('[data-r-sub]').textContent!==text,prior);
-assert.equal(await pg.evaluate(()=>scrollY),before);assert.equal(await plot.locator('.xh line').count(),2);
-await plot.focus();await pg.keyboard.press('Home');assert.match(await pg.locator('[data-r-sub]').textContent(),/1 Sep 2026/);
-await pg.keyboard.press('End');assert.match(await pg.locator('[data-r-sub]').textContent(),/15 Oct 2026/);
-await pg.getByRole('link',{name:'Back to top'}).click();await pg.waitForFunction(()=>scrollY===0);
-await pg.unroute('**/api/chart?*');
+// The stock pages (and their price chart) and the screener moved to Alpha on 30 Nov 2026; their addresses redirect (tests/worker.test.ts).
 await pg.goto('https://lockedfree.test/about/');
 // 22 Nov 2026: the "% read · % left" counter was removed (decoration; at 420px and under it also hid the live-status pill). The thin progress bar stays, and so does the pill.
 assert.equal(await pg.locator('[data-read-position]').count(),0);
@@ -50,16 +39,12 @@ await pg.goto('https://lockedfree.test/');await pg.route('**/api/subscribe',r=>r
 const problems=[];
 for(const width of [320,375,768,1280]){
 await pg.setViewportSize({width,height:800});
-let pageSize;for(const p of ['/','/terminal/','/calls/','/screener/','/gate/','/plan/','/practice/','/about/','/privacy/','/terms/','/method/','/stock/360ONE/','/stock/M&M/']){
+let pageSize;for(const p of ['/','/terminal/','/calls/','/gate/','/plan/','/practice/','/about/','/privacy/','/terms/','/method/']){
  await pg.goto('https://lockedfree.test'+p);const w=await pg.evaluate(()=>document.documentElement.scrollWidth);
  if(p!=='/') {const h=pg.locator('main h1');assert.equal(await h.count(),1,p);const size=await h.evaluate(el=>getComputedStyle(el).fontSize);pageSize??=size;assert.equal(size,pageSize,`${p} at ${width}px`);}
  if(w>width+1)problems.push([width,p,w]);
 }
 }
-await pg.goto('https://lockedfree.test/screener/');
-await pg.locator('[data-next]').waitFor();const first=await pg.locator('[data-body] a').first().innerText();
-let n=0;while(await pg.locator('[data-next]').isVisible()){n+=await pg.locator('[data-body] tr').count();await pg.locator('[data-next]').click();}
-n+=await pg.locator('[data-body] tr').count();const expected=JSON.parse(fs.readFileSync('dist/data/universe.json')).rows.length;assert.equal(n,expected);const download=pg.waitForEvent('download');await pg.locator('[data-csv]').click();const csv=fs.readFileSync(await (await download).path(),'utf8');assert.equal(csv.split('\n').length,expected+1);
 await pg.goto('https://lockedfree.test/gate/');const gate=pg.getByRole('tab').first();await gate.focus();await pg.keyboard.press('End');assert.equal(await pg.locator(':focus').innerText(),'Rules');assert.ok(await pg.getByRole('tabpanel',{name:'Rules'}).isVisible());
 await pg.goto('https://lockedfree.test/calls/#record');assert.ok(await pg.locator('#tab-record').isVisible());
 await pg.goto('https://lockedfree.test/plan/');
@@ -72,10 +57,9 @@ await pg.clock.setFixedTime(new Date('2026-11-17T06:30:00Z'));
 const book={schema:'rulebook-book/1',rules:{accountSize:500000,riskPct:1,dailyLossLimit:100,maxTradesPerDay:3,ruleText:'Stop after a loss.',strictUntil:null,setOn:'2026-11-16'},trades:[]};await pg.evaluate(b=>localStorage.setItem('rulebook-book/1',JSON.stringify(b)),book);await pg.goto('https://lockedfree.test/gate/');
 const enter=pg.getByRole('button',{name:/Enter paper trade/});assert.ok(await enter.isDisabled());await pg.fill('#sym','TCS');await pg.selectOption('#setup','Breakout from a base');await pg.fill('#trigger','Close above entry');await pg.fill('#stop','90');await pg.fill('#target','130');await pg.fill('#entry','100');assert.equal(await pg.inputValue('#qty'),'500');await enter.click();await pg.fill('input[aria-label^="Exit price"]','85');await pg.getByRole('button',{name:'Close',exact:true}).click();await pg.getByRole('button',{name:/Skip/}).click();await pg.locator('.lock').waitFor();
 const backup=pg.waitForEvent('download');await pg.getByRole('button',{name:'Download my book'}).click();const file=await (await backup).path();await pg.evaluate(()=>localStorage.removeItem('rulebook-book/1'));await pg.reload();await pg.locator('input[type=file]').setInputFiles(file);await pg.locator('.lock').waitFor();await pg.clock.setFixedTime(new Date('2026-11-18T06:30:00Z'));await pg.reload();await pg.locator('#sym').waitFor();
-await pg.goto('https://lockedfree.test/stock/TCS/');for(const tab of await pg.getByRole('tab').all()){await tab.click();const panel=pg.locator('#'+await tab.getAttribute('aria-controls'));assert.ok(await panel.isVisible());assert.ok(await panel.getByRole('heading').first().isVisible());}
 await pg.goto('https://lockedfree.test/calls/');for(const tab of await pg.getByRole('tab').all()){await tab.click();assert.ok(await pg.locator('#'+await tab.getAttribute('aria-controls')).locator('h2').first().isVisible());}
 await pg.addInitScript(()=>{Storage.prototype.setItem=()=>{throw new Error('Storage disabled')};});await pg.goto('https://lockedfree.test/plan/');await pg.locator('#tb0').fill('12345');await pg.getByRole('alert').filter({hasText:'blocked storage'}).waitFor();const emergency=pg.waitForEvent('download');await pg.getByRole('button',{name:'Download my plan'}).click();assert.equal(JSON.parse(fs.readFileSync(await(await emergency).path())).plan.buckets[0].target,12345);
-const nojs=await b.newContext({javaScriptEnabled:false});await nojs.route('https://lockedfree.test/**',r=>r.request().resourceType()==='document'?r.fulfill({path:path.join(process.cwd(),'dist',decodeURIComponent(new URL(r.request().url()).pathname),'index.html')}):r.abort());const fallback=await nojs.newPage();await fallback.goto('https://lockedfree.test/screener/');assert.equal(await fallback.locator('[data-body] tr').count(),Math.min(25,expected));await nojs.close();
-console.log({widthProblems:problems,errors,pagination:n,csvLines:expected+1});assert.equal(errors.length,0);assert.equal(problems.length,0);
+const nojs=await b.newContext({javaScriptEnabled:false});await nojs.route('https://lockedfree.test/**',r=>r.request().resourceType()==='document'?r.fulfill({path:path.join(process.cwd(),'dist',decodeURIComponent(new URL(r.request().url()).pathname),'index.html')}):r.abort());const fallback=await nojs.newPage();await fallback.goto('https://lockedfree.test/calls/');assert.equal(await fallback.locator('main h1').count(),1);assert.ok(await fallback.locator('.exit-line, .sit').count()>0,'the calls page reads without script');await nojs.close();
+console.log({widthProblems:problems,errors});assert.equal(errors.length,0);assert.equal(problems.length,0);
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
