@@ -48,3 +48,21 @@ test('hub lines say what each tool published, and say so when they could not rea
   assert.deepEqual(rulebookLatest({ reached: true, data: { asOf: null, ledger: null, screens: [] } }), ['No screen run is published.', 'Paper ledger date not published.']);
   for (const s of [...t.lines, ...rulebookLatest(undefined)]) assert.doesNotMatch(s, /return|profit|beat|guarantee|outperform/i);
 });
+
+import { readFileSync as readTerm } from 'node:fs';
+const TERM = JSON.parse(readTerm(new URL('../configs/terminal.json', import.meta.url), 'utf8')) as { color: Record<string, string> };
+/** Each site's own token name for each shared colour; a site joins this list when it moves to the Pro Terminal system. */
+const SITES: [string, string, Record<string, string>][] = [
+  ['Alpha', 'src/app/terminal.css', { bg: '--bg', surface: '--panel', surface2: '--panel-2', line: '--line', line2: '--line-2', ink1: '--text', ink2: '--muted', ink3: '--dim', accent: '--accent', accentInk: '--accent-ink', up: '--up', down: '--down', warn: '--warn' }],
+  ['Rulebook', 'apps/lockedfree/src/styles/tokens.css', { bg: '--paper', surface: '--card', surface2: '--panel-2', line: '--hairline', ink1: '--ink', ink2: '--ink-muted', accent: '--brand', accentInk: '--brand-ink', up: '--up', down: '--down', warn: '--warn' }],
+];
+test('every site on the Pro Terminal system uses the shared colours exactly (configs/terminal.json)', () => {
+  for (const [site, file, map] of SITES) {
+    const css = readTerm(new URL(`../${file}`, import.meta.url), 'utf8');
+    for (const [k, v] of Object.entries(map)) {
+      const m = css.match(new RegExp(`${v}:\\s*(#[0-9A-Fa-f]{6})`));
+      assert.ok(m, `${site}: ${v} missing in ${file}`);
+      assert.equal(m![1].toUpperCase(), TERM.color[k].toUpperCase(), `${site}: ${v} drifted from terminal.json ${k}`);
+    }
+  }
+});

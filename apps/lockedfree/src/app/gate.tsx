@@ -90,7 +90,9 @@ function RulesView({ book, set }: { book: Book; set: (b: Book) => void }) {
     <div className="field"><label className="lbl" htmlFor="rt">Your rule, in your own words</label><textarea id="rt" value={f.text} onChange={(e) => k('text')(e.target.value)} placeholder="For example: Two losses in a day and I close the laptop." /><span className="hint">At least 10 characters. This is quoted back to you on the lock screen.</span></div>
     <Toggle label="Strict mode" checked={f.strict} onChange={(v) => setF((x) => ({ ...x, strict: v }))} hint="While strict mode is on, these rules can be tightened but not loosened. It is a self-commitment device in your browser. Clearing site data or using another device bypasses it." />
     {f.strict && <TextField id="until" type="date" label="Strict until" value={f.until} onChange={k('until')} />}
-    {msg && <p role="status" className="small">{msg}</p>}<button className="btn" disabled={!ok}>Save rules</button></form>);
+    {msg && <p role="status" className="small">{msg}</p>}
+    {!ok && <p className="small muted" id="rules-why">{!next ? 'Fill in every number above to save.' : next.ruleText.length < 10 ? `Write your rule in your own words above (at least 10 characters; ${next.ruleText.length} so far) to save. The other fields already hold sensible starting values.` : next.riskPct <= 0 || next.riskPct > 5 ? 'Risk per trade must be more than 0% and at most 5%.' : next.dailyLossLimit <= 0 ? 'The daily loss limit must be more than ₹0.' : 'At least one new trade a day is needed.'}</p>}
+    <button className="btn" disabled={!ok} aria-describedby={ok ? undefined : 'rules-why'}>Save rules</button></form>);
 }
 function Backup({ book, set }: { book: Book; set: (b: Book) => void }) {
   return (<div className="card"><h3>Your book is stored only in this browser</h3><p className="small muted">{storageWorks() ? 'Clearing site data removes it. Download a copy now and then.' : 'This browser blocked storage: nothing you enter will be kept. Download a copy before leaving.'}</p><div className="row"><button className="btn ghost" onClick={() => download(`rulebook-book-${today}.json`, book)}>Download my book</button>

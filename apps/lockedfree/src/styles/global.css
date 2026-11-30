@@ -1,5 +1,5 @@
 @import "@fontsource-variable/inter-tight/wght.css";
-@import "@fontsource/instrument-serif/latin-400.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 @import "./tokens.css";
 /* The rupee sign (U+20B9). Fira Sans's shipped "latin" subset has no ₹ and JetBrains Mono's subsets have none either, so every ₹ fell back to whatever the device had (an empty box where nothing has it).
    These two files hold ONLY that glyph, cut from Fira Sans (SIL OFL; renamed "Rupee"), about 600 bytes each; unicode-range keeps the family from touching any other character. */

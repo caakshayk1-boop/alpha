@@ -13,10 +13,10 @@ export function buildHub(L: Ledger, lists: Record<string, { name: string; symbol
   const live = L.picks.filter((p) => p.status === 'open' || p.status === 'pending').sort((a, b) => b.first_listed_run.localeCompare(a.first_listed_run));
   const bySym: Hub['bySym'] = {};
   const add = (sym: string, text: string, href: string) => { (bySym[sym] ??= []).push({ text, href }); };
-  for (const [, l] of Object.entries(lists)) for (const s of l.symbols) add(s, `In the ${l.name} screen${l.asOf ? ` at its ${dmy(l.asOf)} run` : ''}`, `${SITE}/screener/`);
-  for (const p of live) add(p.symbol, `Paper call ${p.status === 'open' ? 'open' : 'waiting to fill'}, listed by the ${name(p.screen_id)} screen on ${dmy(p.first_listed_run)}`, `${SITE}/call/${slug(p)}/`);
+  for (const [, l] of Object.entries(lists)) for (const s of l.symbols) add(s, `In the ${l.name} screen${l.asOf ? ` at its ${dmy(l.asOf)} run` : ''}`, `${SITE}/calls/#tab-screens`);
+  for (const p of live) add(p.symbol, `Paper entry ${p.status === 'open' ? 'open' : 'waiting to fill'}, listed by the ${name(p.screen_id)} screen on ${dmy(p.first_listed_run)}`, `${SITE}/call/${slug(p)}/`);
   const open = live.filter((p) => p.status === 'open').length, pending = live.length - open;
-  const headline = live.length === 0 ? 'No paper call is open or waiting to fill.' : `${open} paper ${open === 1 ? 'call' : 'calls'} open${pending ? `, ${pending} waiting to fill` : ''}.`;
+  const headline = live.length === 0 ? 'No paper entry is open or waiting to fill.' : `${open} paper ${open === 1 ? 'entry' : 'entries'} open${pending ? `, ${pending} waiting to fill` : ''}.`;
   return {
     schema: 'askakshay-hub/1', tool: 'rulebook', asOf: L.as_of, headline,
     items: live.slice(0, 5).map((p) => ({ sym: p.symbol, text: `${p.status === 'open' ? 'Open' : 'Waiting'} · ${name(p.screen_id)} screen`, asOf: p.first_listed_run, href: `${SITE}/call/${slug(p)}/` })),

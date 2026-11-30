@@ -14,7 +14,7 @@ test('the method text quotes the same universe and liquidity numbers the screens
   assert.ok(!/1,000 crore/.test(JSON.stringify(COMMON)));    // the feed's own Magic Formula table does exclude under ₹1,000 crore; that sentence in METHOD describes the feed, and the ₹5,000 crore floor is ours
 });
 test('the method text states the one-month cap and the engines\' own exits', () => {
-  assert.match(COMMON.mechanics, /no call is held longer than a month/); for (const r of Object.values(RULES)) assert.equal(r.max_months, 1);
+  assert.match(COMMON.mechanics, /no entry is held longer than a month/); for (const r of Object.values(RULES)) assert.equal(r.max_months, 1);
 });
 test('the notice is the last block of every page: it lives in the footer, after the content, with the SEBI wording (owner request, 20 Nov 2026)', () => {
   for (const f of ['src/pages/calls.astro', 'src/pages/terminal/index.astro']) /* the screener and stock pages moved to Alpha, 30 Nov 2026 */ assert.doesNotMatch(src(f), /<Disclaimer/, `${f} must not carry a top banner`);

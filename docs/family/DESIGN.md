@@ -1,77 +1,70 @@
-# The askakshay family: one design law (28 Nov 2026, updated 30 Nov)
+# The askakshay family: Pro Terminal, one design law (v3, 30 Nov 2026)
 
-> **30 Nov 2026, the new family look (owner's call):** every site moves to Alpha's light paper and ink, Inter Tight for everything you
-> read or click and Instrument Serif for the one lead headline, one tab style (a track and an ink bar) and one segmented look (the ink
-> pill); lime stays the brand as a fill with dark ink on it. Rulebook is done; Tripwire next; ApexPro merges into Alpha
-> (`docs/family/PLAN.md`). The dark table below records the 28 Nov state.
+**Direction: a modern trading terminal — dense, calm, precise.** Decided by the owner on 30 Nov 2026 for all four sites
+(Alpha, Rulebook, Tripwire; ApexPro merges into Alpha, `docs/family/PLAN.md`), from the owner's master prompt (Linear's keyboard
+and restraint, Koyfin and TradingView's data density, Vercel Geist's token discipline, Mercury and Stripe's calm ledgers). It
+replaces the light "daily paper" look of the same day. Values live once, in `configs/terminal.json`; each site maps them onto its
+own tokens and `tests/familyline.test.ts` fails when a site drifts.
 
-Alpha (alpha.askakshay.com) is the hub. Rulebook (lockedfree.), Tripwire (tripwire.) and ApexPro (apexpro.) are the tools.
-This file records what the four already share on the live sites, measured on 28 Nov 2026, so the next change starts from
-the shared base instead of a fifth palette. Each product keeps its own detailed DESIGN.md for its components; where one of those
-disagrees with this file on the shared base below, this file wins.
+Banned on every site (the generic-AI tells): hue gradients, glass, glows and blobs; grids of identical soft-shadow cards and cards
+inside cards; emoji as icons and icon tiles above headings; grey text on colour; centred hero templates; bounce or elastic easing
+and motion over 250ms or for decoration; off-scale spacing; placeholder English.
 
-## What is shared (measured, live)
+## Tokens (`configs/terminal.json`)
 
-| | Alpha | Rulebook | Tripwire | ApexPro |
-|---|---|---|---|---|
-| Canvas | graphite, `oklch(0.139 0.003 246)` ≈ `#08090A` | `#08090A` | `#08090A` | `#08090A` |
-| Text | `oklch(0.955 0 0)` ≈ `#F0F0F0` | `#F0F0F0` | `#F0F0F0` | `#F0F0F0` |
-| Brand / action | lime, `oklch(88.4% 0.20 126)` ≈ `#B8EF43` | `#B8EF43` | `#B8EF43` | `#B8EF43` |
-| Gains / losses | mint / coral-red, always with a sign and a number | same | same | same |
-| Caution / stale | amber | amber | amber | amber |
+| Role | Value | Rule |
+|---|---|---|
+| Background | `#0A0B0D` | the page |
+| Surface 1 / 2 | `#111317` / `#171A1F` | panels, table headers, inputs, hover |
+| Line 1 / 2 | `#23272D` / `#30353C` | hairlines; borders over shadows, always |
+| Ink 1 | `#E8EAED` | primary text, figures, the selected tab (16:1) |
+| Ink 2 | `#AEB4BD` | secondary text, unselected tabs (9:1) |
+| Ink 3 | `#8A919B` | captions and stamps only, nothing lighter (6:1) |
+| Accent | `#B8EF43` lime, with `#0A0C05` on it | brand, focus, selection and the primary action; never gain, rank or quality |
+| Up / down / caution | `#3DDC97` / `#FF7A7A` / `#FFD166` | data direction and data state only, always with a sign, an arrow or a word |
 
-So the family is already one palette. **Products are told apart by name, address and job, never by a second brand colour.**
-A per-product accent was considered and rejected: lime is the brand on all four, and green/red/amber already carry market
-and data-state meaning, so any fifth hue would either collide with a meaning or need explaining.
+Spacing on a 4pt grid: 4, 8, 12, 16, 24, 32, 48. Radii 6 (controls) and 8 (panels), nothing rounder except pills for status.
+Shadows almost never: depth comes from surface steps and hairlines.
 
-## Rules
+## Type
 
-1. **One canvas, one lime.** Lime marks brand, focus and the primary action only. It never encodes gain, rank or quality.
-2. **Structure is the ornament.** Rulebook, Tripwire and ApexPro keep the 27 Nov exposed grid (hairline rules, ruled cells,
-   dashed dividers). The hub uses tiles instead (see "The hub's own look" below). On every site: no glows, no gradients
-   behind data, borders before shadows.
-3. **No motion by default on the hub.** Since 28 Nov 2026 Alpha's Motion setting defaults to Off (`lib/prefs.ts`, set on `<html>`
-   before first paint): nothing loops, animates in or counts up. A reader can choose Reduced or As the device in Settings.
-   The family bar never moves on any site. Per-product motion rules (ApexPro Part D) stay with each product.
-4. **Every state in words.** A colour dot is never alone: the text beside it says current, N sessions behind, not reached, or
-   not published.
-5. **Freshness has one rule.** "Current" means the dataset describes the session that should already be published
-   (`expectedSession` in `src/lib/status.ts`, NSE holidays included). The hub's family block, /status/ and every data stamp use it.
-6. **Missing stays missing.** A product that does not answer is "not reached", a date that cannot be read is "no date".
-   Nothing is estimated or filled.
-7. **Educational copy, no return claims.** Product descriptions say what a tool does, never what it earned or will earn.
-   `tests/familyline.test.ts` fails on return words in the family copy.
-8. **Every product carries the family.** A bar above each site's own header names the four products in one order (Alpha,
-   Rulebook, Tripwire, ApexPro) and marks the current one with a lime underline; each footer repeats the four names.
-   Same shape everywhere: 36px links (44px on touch screens), the site's own tokens, no script, hidden in print.
-   Where it lives: Alpha `src/components/Shell.tsx`; Rulebook `src/components/FamilyBar.astro`; Tripwire
-   `src/components/FamilyBar.tsx` (top of the welcome screen; inside the app it sits in the desktop rail from 1100px and
-   is left out on phones, where Tripwire's budgets leave no room for it: above the page it breaks the first-screen limits (price
-   within 300px, Discover's first result within 440px), after the page it shifts during load; there the footer line carries the
-   four names); ApexPro `public/index.html`.
+- **Inter Tight** for everything you read or click: a grotesk with more character than Inter at the same density, and already
+  Alpha's face, so no new download on the hub. **JetBrains Mono** for figures, dates, stamps and column labels in tables.
+- Every number uses `font-variant-numeric: tabular-nums`. Scale: 11, 12, 13, 14, 16, 20, 24, 32. Data text 12 to 13px; body 14 to
+  16px; page titles 24 to 32px at weight 600. Weights 400 to 600, never heavier. Sentence case, no tracked capitals.
+- No serif. The broadsheet serif of the light paper is retired.
 
-## The hub's own look (Bento, 28 Nov 2026)
+## Layout
 
-The hub is the only one of the four that changed shape: every block is a tile (filled `--panel`, hairline border, 16px
-corners, 16px gutters), Today opens with one oversized statement, and the family is the frame. The 27 Nov exposed grid
-(rails, ruled cells, dashed dividers) is retired on the hub. Direction chosen with the ui-ux-pro-max skill ("Bento Box Grid"
-plus "Exaggerated Minimalism" for the statement); its suggested palette, fonts and scroll motion were not adopted. All of it
-is `src/app/revamp.css`, the last stylesheet, using existing tokens only.
+App shell: navigation (Alpha's top bar with grouped menus; a left rail is the next step for the tools), a context line (title,
+market status, as-of, actions), the content. Tables: sticky headers, right-aligned tabular numbers, a frozen first column where
+the table scrolls, rows 32 to 36px, hairline dividers, no zebra. No horizontal page scroll at 360 to 1920px. Phones: the bottom
+tab bar on app surfaces, always with room reserved for it.
+
+## Components (one of each, everywhere)
+
+Buttons (primary lime, secondary hairline, ghost); tabs (a track with an ink bar on the selected tab; unselected tabs readable at
+rest); segmented control (the selected option an ink-on-surface pill with a hairline); badges (quiet text or a status dot, not
+pills of colour); stat blocks; panels; empty states (one line and one action); error states (what happened and what to do);
+skeletons that match the final layout; the ⌘K command palette; dialogs fixed to the viewport with the close always visible.
+
+## Motion
+
+120ms for hover and state, 180ms for panels and dialogs, `cubic-bezier(0.25, 1, 0.5, 1)`, transform and opacity only. Nothing loops
+unless it is live. The device's reduce-motion setting and each site's Off setting remove it all.
+
+## Words
+
+The sites publish **paper entries**: simulations a published rule produced, never recommendations. "Call" and "pick" are retired
+from reader-facing copy (30 Nov 2026, the owner). One sentence carries the meaning everywhere it is needed: "These are paper
+entries a published rule produced. No live buy or sell recommendation is made, and no real money follows them."
 
 ## Where it lives
 
-- The four products: `configs/family.json`, the one list every site reads (display order; `what` is educational copy, what the tool does, never what it earned). Alpha imports it (`src/lib/familyList.ts`), Rulebook's components and launch gate import it, Tripwire bundles it and its footer check reads it, and ApexPro's `tools/build.mjs` writes its `index.html` bar and footer line from it (CI fails on drift).
-- Local previews: `node scripts/family-mirror.mjs` then `npx wrangler dev --local --var FAMILY_MIRROR:http://localhost:8799` (the sandbox cannot resolve the sibling sites; production never sets the variable).
-- Dates: Rulebook and Tripwire each publish `/data/freshness.json` (`{ schema, files: [{ id, asOf, cadence }] }`); the hub reads both with one parser.
+- Shared values: `configs/terminal.json`. The four products and their order: `configs/family.json`.
+- Alpha: dark default (`src/lib/prefs.ts`), terminal tokens in `src/app/design.css`. Rulebook: `apps/lockedfree/src/styles/tokens.css`
+  (mirrored in its `DESIGN.md` front matter) and `family-v5.css`. Tripwire: its token layer. ApexPro: until the merge, as is.
+- The hub contract (`/data/hub.json`, `/api/hub`), the family bar and the family dates: `docs/family/PLAN.md`, `worker/family.js`.
+- Local previews: `node scripts/family-mirror.mjs` then `npx wrangler dev --local --var FAMILY_MIRROR:http://localhost:8799`.
 
-- Product list and the freshness line: `src/lib/family.ts` (one list for the Today block and the footer).
-- Live data dates: `/api/family` (`worker/family.js`), read from each product's own published status, cached five minutes.
-- Styles: `.fam-*` and `.footer-family` at the end of `src/app/premium.css`, then `src/app/revamp.css` (tiles, the family bar,
-  the phone layout of the family tiles), tokens only.
-
-## Stale documents this supersedes on the shared base
-
-- `docs/alpha/DESIGN.md` §2 proposes warm sand with violet. The live hub has been graphite with lime since the 27 Nov exposed-grid
-  pass. Its component rules still apply; its colour primitives do not.
-- `DESIGN.md` at the repository root (ApexPro) names terminal amber as the accent. ApexPro moved to lime on 19 Nov
-  (`apps/apexpro/public/tokens.css`); amber is its caution colour. That file is ApexPro's to update under its own rules.
+Earlier versions of this file (28 Nov graphite, 30 Nov light paper) are in git history.

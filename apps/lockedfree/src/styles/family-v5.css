@@ -1,13 +1,14 @@
-/* The askakshay family look (30 Nov 2026, docs/family/DESIGN.md; Alpha's design law v5): loaded last by both layouts.
-   - Headings in the UI face at 600 at most (unslop: hierarchy from size and ink, not weight); the serif only for the home hero.
+/* The askakshay Pro Terminal (30 Nov 2026, docs/family/DESIGN.md; configs/terminal.json): loaded last by both layouts.
+   - Headings in the UI face at 600 at most (hierarchy from size and ink, not weight); figures in JetBrains Mono; no serif.
    - One tab style and one segmented look, as on Alpha: a track with an ink bar; the selected option an ink pill.
    - Quiet chrome: hairlines, no glows, no blobs, soft neutral shadows only. Every colour is a token (tests/design.test.ts). */
 h1, h2, h3, .display-xl { font-weight: 600; letter-spacing: -0.02em; font-variation-settings: normal; }
 main .page-intro h1, main .stk-head .t-title h1, .t-title h1 { font-weight: 600; }
 .stats .v, .brand { font-weight: 600; }
-.hero h1, .display-xl { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.015em; }
+.hero h1, .display-xl { font-family: var(--font-ui); font-weight: 600; letter-spacing: -0.03em; }
+.hero h1 em, .hero-h em { font-style: normal; }
 .lede, .page-intro p { color: var(--ink-muted); }
-:is(.card, .nowcard, .xr, dialog, .dlg, .cmdk .box, .wmenu) { box-shadow: 0 1px 2px rgba(18, 21, 40, .06), 0 8px 24px -16px rgba(18, 21, 40, .18); }
+:is(.card, .nowcard, .xr, dialog, .dlg, .cmdk .box, .wmenu) { box-shadow: none; border-color: var(--hairline); }   /* borders over shadows */
 .nowcard, .xr { background: var(--card); border-color: var(--hairline); }
 [data-glow]::before, [data-glow]::after { display: none; }
 .label.eyebrow { color: var(--brand-text); }
@@ -23,4 +24,11 @@ main .page-intro h1, main .stk-head .t-title h1, .t-title h1 { font-weight: 600;
 /* the hero line: a quiet label on paper; its dot does not pulse (nothing here is live) */
 .kicker { background: var(--card); color: var(--ink-muted); }
 .kicker i { animation: none; box-shadow: none; }
-.scrolled.top, .top.scrolled { box-shadow: 0 1px 0 var(--hairline), 0 6px 18px -12px rgba(18, 21, 40, .2); }
+.scrolled.top, .top.scrolled { box-shadow: 0 1px 0 var(--hairline); }
+
+/* figures in the data face, tabular */
+.fig, .stamp, .num, td.num, .stats .v, .t-table td { font-variant-numeric: tabular-nums; }
+.fig, .stamp, .num, .stats .v { font-family: var(--font-mono); letter-spacing: 0; }
+/* the one sentence every list of paper entries carries (docs/family/DESIGN.md, Words) */
+.paper-note { margin: 0 0 var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--hairline); border-left: 2px solid var(--brand); border-radius: 6px; background: var(--card); color: var(--ink-muted); font-size: var(--fs-sm); }
+.paper-note b { color: var(--ink); font-weight: 600; }

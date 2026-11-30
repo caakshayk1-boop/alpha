@@ -1,23 +1,23 @@
 ---
 name: Rulebook — The Paper Ledger, Alive
 colors:
-  paper: "#F7F6F3"
-  card: "#FFFFFF"
-  ink: "#121528"
-  ink-muted: "#3A3F50"
-  hairline: "#D8D7D3"
+  paper: "#0A0B0D"
+  card: "#111317"
+  ink: "#E8EAED"
+  ink-muted: "#AEB4BD"
+  hairline: "#23272D"
   brand: "#B8EF43"
   brand-ink: "#0A0C05"
-  brand-text: "#456700"
-  up: "#08744A"
-  down: "#B4233A"
-  down-ink: "#B4233A"
-  warn: "#7A4D00"
-  warn-ink: "#7A4D00"
-  halo: "#456700"
+  brand-text: "#B8EF43"
+  up: "#3DDC97"
+  down: "#FF7A7A"
+  down-ink: "#FF7A7A"
+  warn: "#FFD166"
+  warn-ink: "#FFD166"
+  halo: "#B8EF43"
 typography:
   display-xl:
-    fontFamily: Instrument Serif
+    fontFamily: Inter Tight
     fontSize: 3.5rem
     fontWeight: 560
     lineHeight: 1.04
@@ -58,17 +58,17 @@ typography:
     lineHeight: 1.3
     letterSpacing: 0.04em
   figure:
-    fontFamily: Inter Tight
+    fontFamily: JetBrains Mono
     fontSize: 0.9375rem
     fontWeight: 500
     lineHeight: 1.35
   figure-xl:
-    fontFamily: Inter Tight
+    fontFamily: JetBrains Mono
     fontSize: 2rem
     fontWeight: 500
     lineHeight: 1.1
   stamp:
-    fontFamily: Inter Tight
+    fontFamily: JetBrains Mono
     fontSize: 0.75rem
     fontWeight: 400
     lineHeight: 1.3
@@ -106,9 +106,9 @@ components:
 
 # Rulebook — design law
 
-> **30 Nov 2026, the family look:** Rulebook returns to its first idea, a printed ledger on light paper, now in the askakshay
-> family's tokens (the same paper, ink, Inter Tight and Instrument Serif as Alpha; `docs/family/DESIGN.md`). Lime stays the brand as a
-> fill with dark ink on it; as text it is `--brand-text`. The dark values below this note are history.
+> **30 Nov 2026, Pro Terminal (the owner's call for all four sites):** a modern trading terminal, dense, calm, precise
+> (`docs/family/DESIGN.md`, `configs/terminal.json`): near-black surfaces, three ink levels, one lime accent, Inter Tight for words and
+> JetBrains Mono for figures, borders over shadows. The light paper of the same morning is retired. Older values below are history.
 
 Status: **draft for approval (Step 1).** Once approved, this file is law for every later step. Tokens live in one file, `src/styles/tokens.css`, generated from the front matter above by a build script; no component defines a root token. Changes to this file after approval need an ADR in `DECISIONS.md`.
 
