@@ -18,15 +18,20 @@ const rule = (id: string) => RULES[id];
 <Base title="Rulebook" charts og="/og/default.png">
 <div class="home">
 <script type="application/json" id="bench-data" set:html={JSON.stringify(benchmarkLast())}></script>
-<div class="hero-wrap" data-glow data-hero><div class="wrap hero-grid"><div class="hero-copy">
-  <span class="kicker"><i></i>Rulebook · paper-only · every loss kept</span>
-  <h1 class="display-xl hero-h">Practise investing <em>without real money.</em></h1>
-  <p class="lede">Follow a stock from the day the rules choose it to the day it’s sold, and see exactly where they win and where they lose. Every loss stays on the record.</p>
-  <p class="page-context">Daily feed: {F ? dmy(F.asOf) : "unavailable"} · Ledger: {dmy(L.as_of)} · Quotes delayed and unofficial</p><div class="cta-row"><a class="btn mag" href="/calls/">Explore the paper portfolio <Icon name="arrow-up-right" size={18} /></a><a class="btn ghost" href="#rooms">Explore the sections →</a></div></div>
-  <aside class="nowcard" aria-label="Market now" data-tilt><div class="nc-h"><span class="mchip" data-market-chip data-short data-state="closed"><i></i><span data-market-text>NSE</span></span><span class="nc-t">Market now</span></div>
-    <div class="nc-b">{indices.map(([k, n]) => <div class="q" data-q={k} data-q-stamp="off"><span class="s">{n}</span><span class="p" data-q-px>—</span><span class="c" data-q-chg>—</span></div>)}</div>
-    <div class="nc-f"><span class="stamp" data-q-age>Delayed quotes unavailable until loaded</span></div></aside></div>
-  <div class="wrap"><div class="stats"><div><div class="v"><span data-count={F?.rows.length ?? 0}>{F?.rows.length ?? 0}</span></div><div class="l">Stocks tracked</div></div><div><div class="v"><span data-count={all?.n_open ?? 0}>{all?.n_open ?? 0}</span></div><div class="l">Open paper entries · max 30</div></div>{(all?.n_closed ?? 0) > 0 ? <div><div class="v"><span data-count={all?.n_closed ?? 0}>{all?.n_closed ?? 0}</span></div><div class="l">Closed paper trades</div></div> : <div><div class="v">{firstExit ? dmy(firstExit).slice(0, -5) : '—'}</div><div class="l">First exits due by</div></div>}<div><div class="v" data-track="home-asof">{F ? dmy(F.asOf).slice(0, -5) : '—'}<small>{F ? dmy(F.asOf).slice(-4) : ''}</small></div><div class="l">Data as of</div></div></div></div></div>
+<section class="rb8-cover" data-hero aria-labelledby="rb8-h"><div class="rb8-beams" aria-hidden="true"><i></i><i></i><i></i></div>
+  <ul class="rb8-ticker" aria-label="Delayed index quotes" tabindex="0">{indices.map(([k, n]) => <li data-q={k} data-q-stamp="off"><span class="n">{n}</span><span class="p" data-q-px>—</span><span class="c" data-q-chg>—</span></li>)}<li class="rb8-age"><span class="mchip" data-market-chip data-short data-state="closed"><i></i><span data-market-text>NSE</span></span><span class="stamp" data-q-age>Delayed quotes unavailable until loaded</span></li></ul>
+  <div class="rb8-in"><div class="rb8-copy">
+    <h1 id="rb8-h" class="rb8-h1"><span class="rb8-line"><span>Practise investing</span></span><span class="rb8-line"><span>without real money.</span></span></h1>
+    <p class="rb8-deck">A paper book run by written rules, with every loss kept on the record. Use the same rules yourself: set the entry, the stop and the most you will risk before a paper trade opens.</p>
+    <div class="rb8-act"><a class="rb8-btn pri" href="/gate/">Start in the Gate</a><a class="rb8-btn" href="/calls/">See the {all?.n_open ?? 0} open entries</a></div>
+  </div>
+  <aside class="rb8-book" aria-labelledby="rb8-book-h"><div class="rb8-b-top"><h2 id="rb8-book-h">The paper book</h2><p>Ledger of {dmy(L.as_of)}</p></div>
+    <div class="rb8-two"><div><b>{all?.n_open ?? 0}</b><span>open entries</span></div>{(all?.n_closed ?? 0) > 0 ? <div><b>{all?.n_closed ?? 0}</b><span>closed, losses included</span></div> : <div><b>{firstExit ? dmy(firstExit).slice(0, -5) : '—'}</b><span>first exits due by</span></div>}</div>
+    <div class="rb8-slots" role="img" aria-label={`${all?.n_open ?? 0} of a maximum ${MAX_OPEN} open entries`}>{Array.from({ length: MAX_OPEN }, (_, i) => <i class={i < (all?.n_open ?? 0) ? 'on' : ''}></i>)}</div>
+    <p class="rb8-note">{all?.n_open ?? 0} of the {MAX_OPEN} the rules allow at once.</p>
+    <p class="rb8-foot" data-track="home-asof">{F ? `${F.rows.length.toLocaleString('en-IN')} stocks tracked; daily feed as of ${dmy(F.asOf)}.` : 'The daily feed is unavailable for this build.'} Quotes delayed and unofficial.</p>
+  </aside></div>
+</section>
 
 <section class="sec" id="rooms"><div class="wrap"><div class="sec-k" data-r>Explore</div><h2 class="sec-h" data-r>Explore the market and the paper book.</h2><p class="sec-p" data-r>Start with the question you want to answer.</p>
 <div class="rooms">{rooms.map(([n, h, q, body, href, name], i) => <a class="room" href={href} data-r={String(i + 1)}><span class="no">{h}</span><span class="q" set:html={q}></span><p>{body}</p><span class="go">{name} <Icon name="arrow-up-right" size={16} /></span></a>)}</div></div></section>

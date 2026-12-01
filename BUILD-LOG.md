@@ -654,12 +654,63 @@ The owner approved the family blueprint (docs/family/BLUEPRINT.md) and asked to 
   - **Other changes:**
     - The light theme is the default; a stored choice is kept.
     - The page ground is cool paper.
-    - The lead stories, Barometer, market strip and deeper sections moved off Today; they remain on their own pages.
+    - Breadth and the Barometer stay on Today as their own chapter, because the decision ladder needs them.
+    - The lead stories, market strip and deeper sections moved off Today; they remain on their own pages.
     - `src/components/home/LeadStories.tsx` and `src/components/today/Family.tsx` were removed, since nothing else used them.
 - **Verified:**
   - Types, ESLint, design lint, 234 tests, contrast (396 pairs, 12 modes), the 1,020-page audit, the budget and the build.
+  - The accessibility gate and the integrity gate (45 of 45).
+  - CI's axe run caught the ticker as a scroll region without keyboard focus. It is now focusable with a visible ring, and so is Rulebook's.
   - Screenshots at 1440 (light and dark) and 390 against the local Worker, with production quotes stubbed. No page errors, no sideways scroll.
 - **Untouched:**
   - Endpoints, data, scores, rules and localStorage keys (`alpha-watchlist`, `alpha-theme` and the rest).
   - Tripwire and Rulebook (releases 2 and 3).
   - The sitemap changes (release 5).
+
+## 2026-12-01 · Tripwire 8 and Rulebook 8: the blueprint covers (releases 2 and 3 of 5)
+- **Changed (Tripwire):**
+  - Today opens on a night cover inset in the page, with slow light beams.
+  - The headline is what the rules wrote at the last close ("3 rules wrote 15 paper entries at Monday's close.").
+  - Beside it, each rule's funnel: passed and recorded, against the rule with the most passes.
+  - The rule board gains one column per rule, ranked. Each name shows its reference price, its written stop and the distance to that stop, and links to the company.
+  - The figures come from the same engine run as the board and the entries list.
+  - New tokens (`--night` and the beams) live in `tokens.css`; the styles are in `tw8.css`, last in `app.css`.
+- **Changed (Rulebook):**
+  - Home opens on the same night cover in Rulebook's hue:
+    - the delayed index quotes as a ticker;
+    - "Practise investing without real money." rising in two lines;
+    - "Start in the Gate" as the one action.
+  - Beside it, the paper book: open and closed entries, and the 30 slots the rules allow.
+  - The old hero, its market card and the stats row are replaced. Their figures live in the cover.
+  - `data-hero` is kept, so the market-fall plan still replaces the cover.
+- **Found by the browser suites and fixed:** the cover arrived after the engine run and pushed the page (CLS 0.677 on a throttled phone); it now keeps its full shape from the first paint (0.062). The cover's headline is an h2 under the page's one h1. Two Today order tests now expect the cover first.
+- **Deviation from the blueprint, stated:** Tripwire and Rulebook keep their dark, single-theme systems in this release.
+  - Rulebook's design tests forbid a second theme, and both sites hold their colours in token files that their tests check.
+  - Moving them to the blueprint's light paper is its own change, with its own contrast audit.
+  - The covers, motion, hues and layout follow the blueprint now.
+- **Verified:**
+  - Tripwire: types, token lint, 1,022 unit tests, build, budget, and the full browser check (re-run after the last edit).
+  - Rulebook: 168 tests, build, the demo, copy and launch gates, and the sitemap check.
+  - Screenshots at 1440 and 390: no page errors, no sideways scroll.
+- **Untouched:** rules, the ledger, picks and outcomes, endpoints and localStorage keys.
+
+## 2026-12-01 · Liveness and accuracy audit across the three sites
+The owner asked that every site be live, accurate and never stale. What was checked, what was wrong, and what changed:
+- **Rulebook was one session stale.** The paper ledger and edition were marked to 27 Nov while the 30 Nov close was out.
+  - Cause: GitHub started Monday's scheduled ledger run at 05:47 IST on Tuesday, and Yahoo had no 30 Nov bar yet.
+  - Fix: a 09:15 IST next-morning catch-up schedule in `lockedfree_ledger.yml`. A run with nothing new writes nothing.
+- **A mistake of mine, and its guard.** The catch-up run I dispatched by hand at 14:17 IST recorded 30 Nov correctly, but also recorded 1 Dec from mid-session bars (commit f16dc29).
+  - No pick opened or closed on those prices.
+  - Affected: the five 1 Dec book-day rows (equity marks). Marks and price files are rewritten each night.
+  - Guard: the ledger build now drops a bar that is still forming. That is today's bar before 16:30 IST, decided by `formingSession` in `src/lib/calendar.ts`, with tests in `tests/forming.test.ts`.
+  - The five rows are corrected from the settled close in a follow-up entry below.
+- **Alpha's Tripwire tile said "No company has an open or waiting setup"** while Tripwire's public ledger held 189 open entries.
+  - Cause: the hub read only Tripwire's separate Swing feed.
+  - Fix: `/api/hub` now also reads Tripwire's `/api/ledger` (`parseLedger` in `worker/family.js`, with a test). The tile shows what the three rules wrote at the last close and what is open; the Swing feed's gate is named as such.
+- **Not a bug: Rulebook's benchmark.** Its figure near 23,949 is the Nifty 500 (`^CRSLDX`), not the Nifty 50. My earlier note calling it a possible error was wrong.
+- **Checked and current:**
+  - Alpha's screen, Tripwire's screen, companies and rule triggers, and ApexPro's read of Alpha are all as of the 30 Nov close.
+  - Live quotes answer for 33 of 33 instruments.
+  - Tripwire's ledger was updated today, with every one of its 189 open entries marked to 30 Nov. None is past its holding period, and none sits below its stop without having closed.
+  - Tripwire's ledger checks and Rulebook's ledger tests pass.
+- **Not yet audited:** each rule's logic against its written method, line by line, and ApexPro's pages.

@@ -165,3 +165,7 @@ html[data-motion='off'] .a8-shape { transition: none; }
 
 /* the page ground: cool paper, never cream (the family design system) */
 :root[data-theme='light']:not([data-contrast='high']) { --bg: #F6F7F9; }
+.a8-ticker:focus-visible { outline: 3px solid var(--n-saffron); outline-offset: -3px; border-radius: 6px; }
+.a8-baro { display: grid; gap: 24px; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); align-items: start; }
+.a8-pad { padding: 20px 24px; }
+@media (max-width: 900px) { .a8-baro { grid-template-columns: minmax(0, 1fr); } }

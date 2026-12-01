@@ -6,6 +6,8 @@ import { rulebookLatest, tripwireLatest, type HubFeed } from '@/lib/family';
 import { useSummary } from '@/lib/data';
 import { num } from '@/lib/format';
 
+const short = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
 /** "Go deeper in the family" (Alpha 8, the family blueprint): one night tile per tool, its hue as a 3px rule and a shape that turns on
  *  hover. Each tile's figure and line come from what that tool published (/api/hub) or from Alpha's own summary; until /api/hub answers
  *  the tile says it is checking, and a tool that did not answer says so. The words and links are in the first paint. */
@@ -25,7 +27,12 @@ export function DeskTiles() {
   const rbLines = hub === 'failed' ? ['Rulebook’s latest could not be read just now.'] : rulebookLatest(feed?.rulebook);
   const rbHead = feed?.rulebook.hub?.headline ?? null;
   const twData = feed?.tripwire.data ?? null;
-  const twFig = twData ? `Market gate ${twData.gate.on ? 'on' : 'off'}` : 'The rule board';
+  const led = feed?.tripwire.ledger ?? null;
+  // what the three rules did at the last recorded close, from Tripwire's public ledger; the Swing feed's gate is a separate rule book, named as such
+  const twFig = led ? `${num(led.entries)} paper ${led.entries === 1 ? 'entry' : 'entries'}` : 'The rule board';
+  const twLines = led
+    ? [`${led.fired} of ${led.rules ?? led.fired} rules wrote entries at the ${led.asOf ? short(led.asOf) : 'last'} close${led.eligible ? `, from ${num(led.eligible)} eligible companies` : ''}.`, `${num(led.open)} open and ${num(led.pending)} awaiting the next session in the public ledger.`, ...(twData ? [`Swing feed: market gate ${twData.gate.on ? 'on' : 'off'}${twData.gate.passed != null && twData.gate.of != null ? `, ${twData.gate.passed} of ${twData.gate.of} checks` : ''}.`] : [])]
+    : tw.lines;
   return (
     <section className="wrap a8-chapter" aria-labelledby="a8-desk-h">
       <header className="a8-ch-h"><div><h2 id="a8-desk-h">Go deeper in the family</h2><p>Research starts here; the tool that owns the next question is one step away.</p></div></header>
@@ -33,7 +40,7 @@ export function DeskTiles() {
         <a className="a8-tile tw" href="https://tripwire.askakshay.com/">
           <span className="a8-shape" aria-hidden="true" />
           <span className="a8-tile-name">Tripwire</span>
-          <span className="a8-tile-body"><span className="a8-tile-fig">{twFig}</span><span className="a8-tile-p">{tw.lines.join(' ')}</span></span>
+          <span className="a8-tile-body"><span className="a8-tile-fig">{twFig}</span><span className="a8-tile-p">{twLines.join(' ')}</span></span>
           <span className="a8-tile-go">Open Tripwire</span>
         </a>
         <a className="a8-tile rb" href="https://lockedfree.askakshay.com/">

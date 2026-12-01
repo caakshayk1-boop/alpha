@@ -45,7 +45,8 @@ export interface HubSetup { sym: string; setup: string | null; status: 'open' | 
 export interface HubTripwire { asOf: string | null; gate: { on: boolean; passed: number | null; of: number | null; date: string | null }; count: number; items: HubSetup[]; bySym: Record<string, HubSetup> }
 export interface HubRulebook { asOf: string | null; ledger: string | null; screens: { id: string; label: string; run: string | null }[] }
 export interface HubFile { asOf: string | null; headline: string; items: { sym: string; text: string; asOf: string | null; href: string }[]; bySym: Record<string, { text: string; href: string }[]> }
-export interface HubFeed { ok: boolean; read_at: string; tripwire: { reached: boolean; data: HubTripwire | null }; rulebook: { reached: boolean; data: HubRulebook | null; hub?: HubFile | null } }
+export interface HubLedger { asOf: string | null; rules: number | null; fired: number; entries: number; eligible: number | null; open: number; pending: number; closed: number }
+export interface HubFeed { ok: boolean; read_at: string; tripwire: { reached: boolean; data: HubTripwire | null; ledger?: HubLedger | null }; rulebook: { reached: boolean; data: HubRulebook | null; hub?: HubFile | null } }
 
 const d = (iso: string | null) => (iso ? short(iso) : 'an unread date');
 /** Tripwire's latest, in words: the gate, then what is live. Pure. */

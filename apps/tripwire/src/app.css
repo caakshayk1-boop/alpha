@@ -44,3 +44,4 @@
 @import "./family.css";   /* 28 Nov 2026: the askakshay family bar, shared shape across the four sites */
 @import "./thesisform.css";   /* 28 Nov 2026: the thesis form, three questions first */
 @import "./pro7.css";   /* 30 Nov 2026: the new family system, last so it wins (docs/family/NEW-SITES.md) */
+@import "./tw8.css";   /* 1 Dec 2026: Tripwire 8, the approved family blueprint (cover, rule columns); last so it wins */

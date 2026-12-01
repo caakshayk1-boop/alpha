@@ -21,7 +21,7 @@ function Ticker() {
   const items = TICKER.map((id) => ({ id, q: byId.get(id) })).filter((x) => x.q && typeof x.q.price === 'number');
   if (!items.length) return <div className="a8-ticker" aria-hidden="true" />;
   return (
-    <ul className="a8-ticker" aria-label="Index, rupee and gold quotes">
+    <ul className="a8-ticker" aria-label="Index, rupee and gold quotes" tabIndex={0}>
       {items.map(({ id, q: x }) => (
         <li key={id}>
           <span className="a8-tk-n">{NAMES[id]}</span>
