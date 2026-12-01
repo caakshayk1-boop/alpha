@@ -718,3 +718,14 @@ The owner asked that every site be live, accurate and never stale. What was chec
   - `tools/check-routes.cjs` read the old hero. It now collapses whitespace in the two-line headline and asserts the cover's two actions: the Gate, then the open entries.
   - Both Chromium checks pass locally: routes, and mobile touch at 320 and 375.
   - The re-rendered Alpha baselines changed one capture by a few bytes. The Barometer chapter sits below the captured viewport.
+
+## 2026-12-01 · Rulebook ledger: the 1 Dec rows corrected from the settled close
+- **What was wrong:** my hand-dispatched run at 14:17 IST (f16dc29) recorded 2026-12-01 from mid-session bars, and the book is append-only.
+- **What changed:**
+  - The five 1 Dec book-day rows were removed, `as_of` was set back to 30 Nov, the bars were fetched after the close (17:47 IST), and the build was re-run with the forming-bar guard.
+  - Corrected: the Nifty 500 close is 24,248.80, not 24,238.25. Equity across all screens is ₹96,830.26, not ₹83,971.71.
+  - Magic Formula's maximum drawdown moves from −₹51,004.99 to −₹51,030.15.
+- **Unchanged:** every row on 30 Nov and earlier is identical, field by field. No pick, run or outcome changed, and no entry opened or closed on the intraday prices.
+- **Verified:** Rulebook's 169 tests pass.
+- **To make the fetch possible:** the session's network now allows Yahoo Finance's quote hosts.
+- **Still to check:** the 17:00 IST scheduled run had not fired by 17:46 IST. When it runs on main, it finds 1 Dec already recorded and writes marks only.

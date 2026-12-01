@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
  "as_of": "2026-12-01",
- "built_on": "2026-12-01T08:47:27.776Z",
+ "built_on": "2026-12-01T12:17:52.933Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -5628,52 +5628,52 @@
   {
    "date": "2026-12-01",
    "screen_id": "conservative-quality",
-   "equity": -9914.7,
+   "equity": -8451.15,
    "committed": 2301972.65,
    "realised": -859.28,
-   "unrealised": -9055.42,
+   "unrealised": -7591.87,
    "open_n": 5,
-   "benchmark_close": 24238.25
+   "benchmark_close": 24248.8
   },
   {
    "date": "2026-12-01",
    "screen_id": "magic-formula",
-   "equity": -48599.5,
+   "equity": -51030.15,
    "committed": 1648667.2,
    "realised": 0,
-   "unrealised": -48599.5,
+   "unrealised": -51030.15,
    "open_n": 5,
-   "benchmark_close": 24238.25
+   "benchmark_close": 24248.8
   },
   {
    "date": "2026-12-01",
    "screen_id": "piotroski",
-   "equity": 48509.4,
+   "equity": 47116.4,
    "committed": 1971128.25,
    "realised": 0,
-   "unrealised": 48509.4,
+   "unrealised": 47116.4,
    "open_n": 6,
-   "benchmark_close": 24238.25
+   "benchmark_close": 24248.8
   },
   {
    "date": "2026-12-01",
    "screen_id": "quality-momentum",
-   "equity": 93976.51,
+   "equity": 109195.16,
    "committed": 2627567.2,
    "realised": -18731.01,
-   "unrealised": 112707.52,
+   "unrealised": 127926.17,
    "open_n": 7,
-   "benchmark_close": 24238.25
+   "benchmark_close": 24248.8
   },
   {
    "date": "2026-12-01",
    "screen_id": "all",
-   "equity": 83971.71,
+   "equity": 96830.26,
    "committed": 8549335.3,
    "realised": -19590.29,
-   "unrealised": 103562,
+   "unrealised": 116420.55,
    "open_n": 23,
-   "benchmark_close": 24238.25
+   "benchmark_close": 24248.8
   }
  ],
  "aggregates": [
@@ -5703,7 +5703,7 @@
    "expectancy_r": null,
    "avg_win": null,
    "avg_loss": null,
-   "max_drawdown": -51004.99,
+   "max_drawdown": -51030.15,
    "longest_losing_streak": 0,
    "honesty": "n = 0 — too few to conclude anything"
   },
