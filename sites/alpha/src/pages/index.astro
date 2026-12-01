@@ -1,0 +1,122 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import Ticker from '../islands/Ticker.tsx';
+import Search from '../islands/Search.tsx';
+import NiftyReading from '../islands/NiftyReading.tsx';
+import YourNames from '../islands/YourNames.tsx';
+import { day, tripwireNight, rulebookBook } from '../lib/load.ts';
+import { num, pct, dir, longDate, shortDate, weekday, companyHref, g1 } from '../lib/format.ts';
+
+/* Today (the new Alpha, 1 Dec 2026; the approved family blueprint): the night cover with the live ticker and the day's result, what moved,
+   every company as one dot (server-drawn SVG, no script), the Nifty read plainly, the family's desks and your names. Every figure is
+   counted from the day's screen at build time; live quotes arrive in islands. */
+const [{ summary: s, field: f, movers: m }, tw, rb] = await Promise.all([day(), tripwireNight(), rulebookBook()]);
+const n = s.day.counted, rose = s.day.up >= s.day.down, lead = rose ? s.day.up : s.day.down;
+const secs = s.sectors.filter((x) => x.n >= 10 && x.median != null);
+const top = secs[0] ?? null, fell = secs.filter((x) => (x.median as number) < 0), low = secs.at(-1) ?? null;
+const head = !secs.length ? 'What moved at the close' : (top!.median as number) <= 0 ? (fell.length === secs.length ? 'Every sector fell' : `${top!.name} held up best`) : !fell.length ? `${top!.name} led; no sector fell` : fell.length === 1 ? `${top!.name} led; ${fell[0].name.toLowerCase()} alone slipped` : `${top!.name} led; ${fell.length} sectors fell`;
+const w = (v: number) => `${g1((v / n) * 100)}%`;
+const scale = Math.max(1, ...s.sectors.map((x) => Math.abs(x.median ?? 0)));
+
+/* the field: one row per sector (in median order), each company a dot at its day change, sized by market value */
+const LO = -6, HI = 6, W = 1000, RH = 44;
+const xOf = (v: number) => ((Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO)) * W;
+const caps = f.rows.map((r) => r[2]).filter((c): c is number => c != null).sort((a, b) => a - b);
+const capMax = caps.at(-1) ?? 1;
+const rad = (c: number | null) => (c == null ? 2 : 2 + Math.sqrt(c / capMax) * 9);
+const order = s.sectors.map((x) => x.name).filter((name) => f.sectors.includes(name));
+const rowsBy = order.map((name, ri) => {
+  const si = f.sectors.indexOf(name); const med = s.sectors.find((x) => x.name === name)!.median;
+  const dots = f.rows.filter((r) => r[1] === si && r[3] != null).map((r) => ({ sym: r[0], x: xOf(r[3] as number), y: ri * RH + RH / 2, r: rad(r[2]), d: dir(r[3]), ch: r[3] as number }));
+  return { name, med, y: ri * RH, dots, up: dots.filter((d) => d.ch > 0).length, down: dots.filter((d) => d.ch < 0).length };
+});
+const over = f.rows.filter((r) => r[3] != null && ((r[3] as number) < LO || (r[3] as number) > HI)).length;
+const H = Math.max(1, rowsBy.length) * RH;
+---
+<Shell title="Alpha" description="What happened in Indian stocks at the last close, which companies moved, and where to look deeper. Every figure sourced and dated." current="/">
+  <section class="cover" aria-labelledby="cover-h">
+    <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="wrap">
+      <Ticker client:load />
+      <div class="cover-grid">
+        <div class="cover-copy">
+          <h1 id="cover-h" class="cover-h1">
+            <span class="rise"><span>{num(lead)} of {num(n)} companies</span></span>
+            <span class="rise"><span>{rose ? 'rose' : 'fell'} at {weekday(s.as_of) ? `${weekday(s.as_of)}’s` : 'the'} close.</span></span>
+          </h1>
+          <p class="t-standfirst settle">
+            {top && (top.median as number) > 0 && <>{top.name} led with a median gain of {pct(top.median, 2, false)}. </>}
+            {fell.length === 1 ? <>{fell[0].name} {fell[0].name.endsWith('s') ? 'were' : 'was'} the only sector to slip. </> : low && (low.median as number) < 0 && low !== top ? <>{low.name} fell the most, at {pct(low.median, 2)}. </> : null}
+            Alpha is a research desk for Indian stocks: every figure has a source and a date, and nothing here is a buy or sell call.
+          </p>
+          <div class="settle"><Search variant="cover" count={s.count} client:idle /></div>
+        </div>
+        <aside class="closed settle" aria-labelledby="closed-h">
+          <div class="closed-top"><h2 id="closed-h" class="t-heading">How the {num(n)} closed</h2><p class="asof">Close of {shortDate(s.as_of)}</p></div>
+          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u" style={`width:${w(s.day.up)}`}></b><b class="f" style={`width:${w(s.day.flat)}`}></b><b class="d" style={`width:${w(s.day.down)}`}></b></div>
+          <dl class="three"><div><dt>rose</dt><dd class="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd>{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down">{num(s.day.down)}</dd></div></dl>
+          {s.above200.withHistory > 0 && <div class="a200"><p><span>Above their 200-day average</span><b>{num(s.above200.above)} of {num(s.above200.withHistory)}</b></p><div class="meter" aria-hidden="true"><b style={`width:${g1((s.above200.above / s.above200.withHistory) * 100)}%`}></b></div><p class="asof">{num(s.above200.withHistory)} have enough history for the average.</p></div>}
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <Chapter id="moved-h" title={head} sub={`Median day change by sector, close of ${longDate(s.as_of)}. Company moves from the same close.`} action={{ href: '/markets/', label: 'Open Markets' }}>
+    <div class="grid-3">
+      <section class="panel" aria-label="Sectors">
+        <header><h3 class="t-heading">Sectors</h3><span class="asof">Median, companies</span></header>
+        <ul class="rows secs" role="list">
+          {s.sectors.map((x) => { const v = x.median ?? 0; const wd = Math.min(1, Math.abs(v) / scale) * 50; return <li><span class="sec-n">{x.name} <small>{x.n}</small></span><span class="dbar" aria-hidden="true"><b class={dir(v)} style={`left:${v >= 0 ? 50 : 50 - wd}%;width:${g1(wd)}%`}></b></span><span class={`num ${dir(v)}`}>{pct(x.median, 2)}</span></li>; })}
+        </ul>
+      </section>
+      {[['Rose most', m.up, 'up'], ['Fell most', m.down, 'down']].map(([label, list, d]) => (
+        <section class="panel" aria-label={label as string}>
+          <header><h3 class="t-heading">{label}</h3><span class="asof">Worth ₹20,000 cr or more</span></header>
+          {(list as typeof m.up).length ? <ul class="rows" role="list">{(list as typeof m.up).map((x) => <li><a href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name}</small></a><span class={`num ${d}`}>{pct(x.ch, 1)}</span></li>)}</ul> : <p class="pad asof">No large company {d === 'up' ? 'rose' : 'fell'} at this close.</p>}
+        </section>
+      ))}
+    </div>
+  </Chapter>
+
+  <Chapter id="field-h" title="Every company, one dot" sub={`Each dot is one company’s day change on its sector’s row, sized by market value. The saffron mark is the sector’s median.${over ? ` ${over} beyond ±6% sit at the edges.` : ''}`}>
+    <figure class="panel field">
+      <div class="field-body">
+        <ol class="field-names" role="list">{rowsBy.map((r) => <li><span>{r.name}</span><span class={`num ${dir(r.med)}`}>{pct(r.med, 2)}</span></li>)}</ol>
+        <svg viewBox={`0 0 ${W} ${H + 24}`} class="field-svg" role="img" aria-label={`Day change of ${f.rows.length} companies by sector, close of ${longDate(f.as_of)}`}>
+          {[-6, -4, -2, 0, 2, 4, 6].map((t) => <g><line x1={g1(xOf(t))} x2={g1(xOf(t))} y1="0" y2={H} class={t === 0 ? 'zero' : 'grid'} /><text x={g1(xOf(t))} y={H + 18} class="tick">{t === 0 ? '0' : `${t > 0 ? '+' : '−'}${Math.abs(t)}%`}</text></g>)}
+          {rowsBy.map((r) => <g><line x1="0" x2={W} y1={r.y + RH} y2={r.y + RH} class="row-l" />{r.dots.map((d) => <a href={companyHref(d.sym)}><circle cx={g1(d.x)} cy={g1(d.y)} r={g1(d.r)} class={`dot ${d.d}`}><title>{d.sym}: {pct(d.ch, 2)}</title></circle></a>)}{r.med != null && <rect x={g1(xOf(r.med) - 1.5)} y={r.y + 8} width="3" height={RH - 16} rx="1.5" class="med" />}</g>)}
+        </svg>
+      </div>
+      <figcaption class="field-cap"><span><i class="k up"></i>rose</span><span><i class="k down"></i>fell</span><span>Day change at the close of {longDate(f.as_of)}. Select a dot to open the company.</span></figcaption>
+    </figure>
+  </Chapter>
+
+  <Chapter id="read-h" title="Nifty 50, read plainly" sub="The recent daily closes from live quotes, with the latest price as the last point.">
+    <NiftyReading client:visible />
+  </Chapter>
+
+  <Chapter id="desk-h" title="Go deeper in the family" sub="Research starts here; the tool that owns the next question is one step away.">
+    <div class="tiles">
+      <a class="tile" href="https://tripwire.askakshay.com/" style="--t: var(--hue-tripwire-n)">
+        <span class="shape" aria-hidden="true"></span><span class="name">Tripwire</span>
+        <span class="tile-body">{tw ? <><span class="fig">{num(tw.entries)} paper {tw.entries === 1 ? 'entry' : 'entries'}</span><p>{tw.fired} of {tw.rules} rules wrote entries at the {shortDate(tw.asOf)} close, from {num(tw.eligible)} eligible companies. {num(tw.open)} open and {num(tw.pending)} awaiting the next session in the public ledger.</p></> : <><span class="fig">The rule board</span><p>Tripwire’s ledger could not be read at this build.</p></>}</span>
+        <span class="go">Open Tripwire</span>
+      </a>
+      <a class="tile" href="https://lockedfree.askakshay.com/" style="--t: var(--hue-rulebook-n)">
+        <span class="shape round" aria-hidden="true"></span><span class="name">Rulebook</span>
+        <span class="tile-body"><span class="fig">{rb.headline ? rb.headline.replace(/\.$/, '') : 'The paper book'}</span><p>{rb.ledger ? `Paper ledger marked to ${shortDate(rb.ledger)}. ` : ''}Practise the same rules without money.</p></span>
+        <span class="go">Open Rulebook</span>
+      </a>
+      <a class="tile" href="/screen/" style="--t: var(--hue-alpha-n)">
+        <span class="shape square" aria-hidden="true"></span><span class="name">Alpha screen</span>
+        <span class="tile-body"><span class="fig">{num(s.count)} companies</span><p>Filter by sector, size, valuation and score; every figure carries its source date.</p></span>
+        <span class="go">Open the screen</span>
+      </a>
+    </div>
+  </Chapter>
+
+  <Chapter id="you-h" title="Your names" sub="The companies you follow, at the same close. Kept in this browser only.">
+    <YourNames client:visible />
+  </Chapter>
+</Shell>

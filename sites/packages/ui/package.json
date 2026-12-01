@@ -1,0 +1,7 @@
+{
+  "name": "@askakshay/ui",
+  "private": true,
+  "type": "module",
+  "exports": { "./tokens.css": "./src/tokens.css", "./base.css": "./src/base.css", "./components/*": "./src/components/*" },
+  "description": "The askakshay family design system (light paper, night covers, IBM Plex, saffron for the one action): tokens, base styles and shared components for Alpha, Tripwire and Rulebook."
+}

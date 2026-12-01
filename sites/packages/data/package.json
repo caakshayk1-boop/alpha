@@ -1,0 +1,7 @@
+{
+  "name": "@askakshay/data",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "description": "Typed feeds and the figures derived from them, computed once at build time. Every derived figure has a golden test against the code it replaces."
+}

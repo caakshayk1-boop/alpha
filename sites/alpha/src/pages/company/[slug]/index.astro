@@ -1,0 +1,101 @@
+---
+import Shell from '../../../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import PriceChart from '../../../islands/PriceChart.tsx';
+import Follow from '../../../islands/Follow.tsx';
+import { screen, detail, swot, tripwireBySym, type Year, type Swot } from '../../../lib/load.ts';
+import { num, pct, dir, longDate, symToSlug } from '../../../lib/format.ts';
+import type { ScreenRow } from '@askakshay/data';
+
+/* A company (the new Alpha; the approved board "Alpha · Company page"): the price with its averages, the trend read plainly, price change,
+   the business in figures and statements, strengths and risks, the score's parts, and the company in the family. Built for every company in
+   the day's screen at the same address as before (/company/<slug>/). A figure the sources do not carry is a dash, and a sentence that would
+   need it is left out. */
+export async function getStaticPaths() {
+  const [s, d, w, tw] = await Promise.all([screen(), detail(), swot(), tripwireBySym()]);
+  return s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw.get(row.sym) ?? null, asOf: s.breadth?.as_of ?? null, peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })) } }));
+}
+interface Props { row: ScreenRow; years: Year[]; sw: Swot | null; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; peers: { sym: string; name: string; comp: number; r1d: number | null }[] }
+const { row: r, years, sw, tw, asOf, peers } = Astro.props;
+const f = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const name = String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
+const over = (a: unknown) => (f(r.price) && f(a) && a > 0 ? (r.price / a - 1) * 100 : null);
+const o20 = over(r.sma20), o50 = over(r.sma50), o200 = over(r.sma200);
+const above = [o20, o50, o200].filter((v) => v != null);
+const allAbove = above.length === 3 && above.every((v) => (v as number) > 0), allBelow = above.length === 3 && above.every((v) => (v as number) < 0);
+const atHigh = f(r.from_high) && r.from_high === 0;
+const reading = above.length < 3 ? null : allAbove ? `Uptrend: above all three averages${atHigh ? ', at its 52-week high' : ''}.` : allBelow ? 'Downtrend: below all three averages.' : `Mixed: above ${above.filter((v) => (v as number) > 0).length} of its three averages.`;
+const changes = [['1 week', r.r1w], ['1 month', r.r1m], ['3 months', r.r3m], ['6 months', r.r6m], ['1 year', r.r1y]] as const;
+const figures = [
+  ['Price to earnings', f(r.pe) ? num(r.pe, 1) : '—', 'times earnings'], ['Price to book', f(r.pb) ? num(r.pb, 1) : '—', 'times book value'],
+  ['Return on capital', f(r.roce_med) ? `${num(r.roce_med, 1)}%` : '—', 'median across the statement years'], ['Return on equity', f(r.roe) ? `${num(r.roe, 1)}%` : '—', 'latest year'],
+  ['Debt to equity', f(r.de) ? num(r.de, 2) : '—', 'latest balance sheet'], ['Net margin', f(r.net_margin) ? `${num(r.net_margin, 1)}%` : '—', 'latest year'],
+  ['Revenue growth', f(r.rev_cagr) ? `${num(r.rev_cagr, 1)}%` : '—', 'a year, compounded'], ['Piotroski score', f(r.piotroski) ? `${num(r.piotroski)} of 9` : '—', 'nine accounting checks'],
+];
+const parts = [['Trend', r.tech], ['Quality', r.q], ['Growth', r.g], ['Value', r.v]] as const;
+const ENG: Record<string, string> = { MOM: 'Momentum', QLT: 'Quality', ST: 'Short-term', LVT: 'Low volatility' };
+const ys = years.slice(0, 5);
+const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Weaknesses', 'w'], ['Opportunities', 'o'], ['Threats', 't']];
+---
+<Shell title={`${name} (${r.sym})`} description={`${name} on NSE: price trend, figures, statements, strengths and risks, at the close of ${longDate(asOf)}.`} current="/screen/">
+  <section class="co-head">
+    <div class="wrap">
+      <nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/screen/">Companies</a><span aria-hidden="true">/</span><span>{r.sector ?? 'Unclassified'}</span></nav>
+      <div class="co-top">
+        <div class="co-id">
+          <h1 class="t-page co-name"><span class="rise"><span>{name}</span></span></h1>
+          <p class="t-small co-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, ${r.sector}` : ''}.{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
+        </div>
+        <div class="co-px">
+          <p><span class="t-figure">{f(r.price) ? `₹${num(r.price, 2)}` : '—'}</span>{f(r.r1d) && <span class={`num ${dir(r.r1d)}`}>{r.r1d > 0 ? '▲ ' : r.r1d < 0 ? '▼ ' : ''}{pct(r.r1d, 1)}</span>}</p>
+          <p class="asof">Close of {longDate(r.last_date ?? asOf)}{atHigh ? ', its 52-week high' : ''}.</p>
+        </div>
+      </div>
+      <div class="co-act"><Follow sym={r.sym} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
+    </div>
+  </section>
+
+  <section class="wrap co-chart" aria-label="Price">
+    <div class="co-grid">
+      <PriceChart sym={r.sym} sma200={f(r.sma200) ? r.sma200 : null} client:visible />
+      <aside class="panel pad read-card" aria-labelledby="read-h">
+        <h2 id="read-h" class="t-heading">The chart, read plainly</h2>
+        {reading ? <p class="read-lead">{reading}</p> : <p>The averages this reading needs are not all published for this company.</p>}
+        {reading && <p>The close of ₹{num(r.price, 2)} sat {[['20-day', o20], ['50-day', o50], ['200-day', o200]].map(([l, v], i) => `${i === 2 ? 'and ' : ''}${pct(Math.abs(v as number), 1, false)} ${(v as number) >= 0 ? 'above' : 'below'} the ${l} average`).join(', ')}.{f(r.rsi) ? ` RSI was ${num(r.rsi, 1)}.` : ''}</p>}
+        <p class="asof">Rule: the close against its 20, 50 and 200-day averages and its 52-week range, at the close of {longDate(asOf)}. A description of the trend, not a forecast.</p>
+      </aside>
+    </div>
+    <div class="panel chg" role="list" aria-label="Price change">{changes.map(([k, v]) => <div role="listitem"><span class="asof">{k}</span><span class={`num ${dir(v)}`}>{pct(v, 1)}</span></div>)}</div>
+  </section>
+
+  <Chapter id="fig-h" title="The business in figures" sub={`From the latest statements and the close of ${longDate(asOf)}.`}>
+    <div class="panel kv">{figures.map(([k, v, d]) => <div><span class="asof">{k}</span><span class="t-figure kv-v">{v}</span><span class="t-small">{d}</span></div>)}</div>
+    {r.risk_top && <div class="panel pad risk"><p><b>Risk flag:</b> {r.risk_top}.</p>{r.risk_lvl && <p class="asof">The screen grades this company’s risk as {String(r.risk_lvl).toLowerCase()}: a count of screen flags, not a safety rating.</p>}</div>}
+  </Chapter>
+
+  {ys.length > 0 && <Chapter id="st-h" title="Statements" sub={`The last ${ys.length} financial years, ₹ crore unless marked.`}>
+    <div class="panel table-box"><table class="tbl">
+      <thead><tr><th scope="col">Year</th>{ys.map((y) => <th scope="col" class="r">{y.fy}</th>)}</tr></thead>
+      <tbody>{([['Revenue', 'rev_cr', 0], ['Operating profit (EBIT)', 'ebit_cr', 0], ['Net profit', 'pat_cr', 0], ['EPS, ₹', 'eps', 2], ['Operating margin, %', 'ebit_margin', 1], ['Return on equity, %', 'roe', 1], ['Return on capital, %', 'roce', 1], ['Debt to equity', 'de', 2], ['Operating cash flow', 'cfo_cr', 0], ['Free cash flow', 'fcf_cr', 0]] as const).map(([l, k, dp]) => <tr><th scope="row">{l}</th>{ys.map((y) => <td class="r">{num(y[k], dp)}</td>)}</tr>)}</tbody>
+    </table></div>
+  </Chapter>}
+
+  {sw && <Chapter id="sw-h" title="Strengths and risks" sub="Each line is computed from the figures named beside it.">
+    <div class="grid-4">{swotGroups.map(([l, k]) => (sw[k]?.length ? <section class="panel" aria-label={l}><header><h3 class="t-heading">{l}</h3></header><ul class="rows" role="list">{sw[k]!.map((x) => <li class="sw"><span>{x.t}{x.k && <small class="asof">{x.k}</small>}</span></li>)}</ul></section> : null))}</div>
+  </Chapter>}
+
+  {f(r.comp) && <Chapter id="sc-h" title={`Score ${num(r.comp, 1)}`} sub="Alpha’s composite of four parts, each 0 to 100. A ranking aid for research, not a rating.">
+    <div class="grid-4">{parts.map(([k, v]) => <div class="panel pad part"><div class="part-h"><span class="t-heading">{k}</span><span class="t-figure part-v">{f(v) ? num(v, 1) : '—'}</span></div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div>
+  </Chapter>}
+
+  <Chapter id="fam-h" title="In the family">
+    <div class="tiles">
+      <a class="tile" href="https://tripwire.askakshay.com/" style="--t: var(--hue-tripwire-n)"><span class="shape" aria-hidden="true"></span><span class="name">Tripwire</span>
+        <span class="tile-body">{tw ? <><span class="fig">{ENG[tw.engine] ?? tw.engine} rule, {longDate(tw.asOf)}</span><p>Rank {tw.rank}, score {Math.round(tw.score)}; reference ₹{num(tw.ref, 2)}, written stop ₹{num(tw.stop, 2)}. Status in the public ledger: {tw.status}.</p></> : <><span class="fig">No rule has fired</span><p>None of Tripwire’s rules has recorded this company in its public ledger.</p></>}</span>
+        <span class="go">Open Tripwire</span></a>
+      <a class="tile" href="https://lockedfree.askakshay.com/gate/" style="--t: var(--hue-rulebook-n)"><span class="shape round" aria-hidden="true"></span><span class="name">Rulebook</span>
+        <span class="tile-body"><span class="fig">Try it on paper</span><p>Set the entry, the stop and your risk limit in the Gate before any paper trade opens.</p></span><span class="go">Open the Gate</span></a>
+      {peers.length > 0 && <section class="panel" aria-label={`Peers in ${r.sector}`}><header><h3 class="t-heading">Highest scores in {r.sector}</h3></header><ul class="rows" role="list">{peers.map((p) => <li><a href={`/company/${symToSlug(p.sym)}/`}><b>{p.sym}</b><small>{String(p.name).replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class="num">{num(p.comp, 1)}</span></li>)}</ul></section>}
+    </div>
+  </Chapter>
+</Shell>

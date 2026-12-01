@@ -1,0 +1,10 @@
+---
+interface Props { note: string; links: { href: string; label: string }[] }
+const { note, links } = Astro.props;
+---
+<footer class="foot">
+  <div class="wrap">
+    <p>{note}</p>
+    <nav aria-label="Footer">{links.map((l) => <a href={l.href}>{l.label}</a>)}</nav>
+  </div>
+</footer>

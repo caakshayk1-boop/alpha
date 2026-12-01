@@ -1,0 +1,12 @@
+---
+/** A chapter: its title (h2), one line on the source and date, an optional action; the rule under it draws as it scrolls in. */
+interface Props { id: string; title: string; sub?: string; action?: { href: string; label: string } }
+const { id, title, sub, action } = Astro.props;
+---
+<section class="wrap chapter" aria-labelledby={id}>
+  <header class="ch-h">
+    <div><h2 id={id} class="t-section">{title}</h2>{sub && <p class="asof">{sub}</p>}</div>
+    {action && <a class="btn" href={action.href}>{action.label}</a>}
+  </header>
+  <slot />
+</section>

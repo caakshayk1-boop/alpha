@@ -729,3 +729,54 @@ The owner asked that every site be live, accurate and never stale. What was chec
 - **Verified:** Rulebook's 169 tests pass.
 - **To make the fetch possible:** the session's network now allows Yahoo Finance's quote hosts.
 - **Still to check:** the 17:00 IST scheduled run had not fired by 17:46 IST. When it runs on main, it finds 1 Dec already recorded and writes marks only.
+
+## 2026-12-01 · The family rebuilt from scratch: foundation and the new Alpha's Today
+The owner chose to rebuild all three websites and the data layer from scratch:
+- the stack is Astro with React islands;
+- each site replaces its domain directly once its parity suite is green;
+- Alpha goes first.
+- **Changed:**
+  - **`sites/`, a new npm workspace.**
+    - Astro 7.4.12, @astrojs/react 7.1.9 and React 19.1.10, all published at least two weeks before use.
+    - IBM Plex via @fontsource 5.3.0.
+  - **`packages/data`: typed feeds and derived figures, computed once at build.**
+    - The derived figures are the summary, the field, the universe and the movers.
+    - Pages no longer parse the 2.5 MB screen.
+  - **`packages/ui`: the approved design system as code.**
+    - Tokens, base styles and the shared shell: family bar, header, footer and chapter.
+  - **`sites/alpha`: the new Alpha's shell and Today.**
+    - Today has the night cover with the live ticker, what moved, and the market field drawn as server-side SVG (994 company links, no script).
+    - It also has the Nifty reading, the desk tiles from Tripwire's ledger and Rulebook's book at build time, and your names. Your names read the unchanged `alpha-watchlist` key.
+    - Search loads the company list only when it first opens.
+    - `/universe.json`, `/field.json` and `/data/summary.json` are static files.
+- **Verified:**
+  - Golden parity: the new summary, field and universe equal the replaced code (worker `summarise`, `scripts/shard.mjs`) on the frozen snapshot and on today's live screen, field by field.
+  - Today renders at 1440 and 390 with production quotes stubbed: no script errors, no sideways scroll.
+- **Not yet:**
+  - The other 20 routes and the 997 company pages.
+  - The new API Worker, which needs golden parity with `/api/*`.
+  - Redirects, the test suites, and the deploy wiring.
+  - Nothing in `sites/` is deployed. The old Alpha stays live until the new one's parity is complete.
+
+## 2026-12-01 · ApexPro retired; the new Alpha's company pages
+- **Changed:**
+  - **ApexPro is retired**, on the owner's instruction "just retire". `apexpro.askakshay.com` answers every address with a 301 to Alpha. An old company link (`?s=SYM`) lands on that company's Alpha page.
+  - **`/sw.js` is now a kill switch.** It clears the installed app's caches, unregisters itself and reloads open tabs, so installed copies stop serving the old app.
+  - The deploy workflow tests the retirement and checks it live. The retired app's Worker is kept, unused, in `worker.retired-app.mjs`.
+  - **Data not migrated:** Desk data saved in a visitor's browser on the ApexPro address was not exported, by the owner's choice.
+  - **ApexPro's features move to the new Alpha:** score confidence with the source ladder, the Time Machine with RSI and divergence, the Desk's notes, review dates and checkpoints, and the sector heat map.
+  - **New Alpha's company pages.** There are 992 static pages at the unchanged `/company/<slug>/` addresses, each with:
+    - the price chart (custom SVG, from `/api/chart`) and the trend read plainly;
+    - price change, eight figures, up to five years of statements, and strengths and risks;
+    - the score's parts, and the company in the family, including its Tripwire rule from the public ledger and the top peers.
+  - **Follow** keeps the old `alpha-watchlist` key.
+  - The root `tsconfig.json` excludes `sites/`, which has its own configuration.
+- **Owner decisions recorded for the rebuild:**
+  - Rulebook's research becomes members-only, behind Cloudflare Access.
+  - Only Alpha shows the family's three sites. Tripwire and Rulebook show no links to the others.
+- **Verified:**
+  - ApexPro's retirement tests pass: the redirects, the company-link mapping, and the kill switch being served uncached.
+  - The new Alpha builds 995 pages in about 10 s.
+  - The company page renders at 1440 and 390: no errors, no sideways scroll.
+  - The root type-check, 235 tests and the design lint pass.
+- **Untouched:** the old Alpha, Tripwire and Rulebook stay live as they are.

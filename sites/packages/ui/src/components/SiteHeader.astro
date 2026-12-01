@@ -1,0 +1,14 @@
+---
+/** The site header: the wordmark in the site's hue, five sections, and the tools (search). The current section carries aria-current. */
+interface Props { name: string; home: string; nav: { href: string; label: string }[]; current?: string }
+const { name, home, nav, current } = Astro.props;
+---
+<header class="hdr">
+  <div class="wrap">
+    <a class="mark" href={home}><i></i>{name}</a>
+    <nav aria-label={name}>
+      {nav.map((n) => <a href={n.href} aria-current={n.href === current ? 'page' : undefined}>{n.label}</a>)}
+    </nav>
+    <div class="tools"><slot name="tools" /></div>
+  </div>
+</header>

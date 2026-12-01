@@ -1,0 +1,47 @@
+---
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans-condensed/700.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@askakshay/ui/tokens.css';
+import '@askakshay/ui/base.css';
+import '../styles/alpha.css';
+import FamilyBar from '@askakshay/ui/components/FamilyBar.astro';
+import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
+import Footer from '@askakshay/ui/components/Footer.astro';
+import Search from '../islands/Search.tsx';
+import { day } from '../lib/load.ts';
+import { longDate } from '../lib/format.ts';
+
+interface Props { title: string; description: string; current?: string }
+const { title, description, current } = Astro.props;
+const { summary } = await day();
+const NAV = [
+  { href: '/', label: 'Today' }, { href: '/markets/', label: 'Markets' }, { href: '/screen/', label: 'Companies' },
+  { href: '/research/', label: 'Research' }, { href: '/desk/', label: 'Desk' },
+];
+const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} · Alpha`;
+---
+<!doctype html>
+<html lang="en-IN" data-site="alpha">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#F6F7F9" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta property="og:title" content={full} /><meta property="og:description" content={description} /><meta property="og:type" content="website" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <FamilyBar site="alpha" state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
+    <SiteHeader name="Alpha" home="/" nav={NAV} current={current}>
+      <Search slot="tools" client:idle />
+    </SiteHeader>
+    <main id="main"><slot /></main>
+    <Footer note="Educational research on Indian stocks. Every figure has a source and a date; missing figures are shown as missing. Not investment advice and no recommendation to buy or sell." links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]} />
+  </body>
+</html>
