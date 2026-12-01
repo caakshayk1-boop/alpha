@@ -10,6 +10,7 @@ import { Family } from '@/components/today/Family';
 import { ComingUp, EvidenceOnNames, MarketRead, MarketStrip, Previews, WorthInvestigating, YourNames } from '@/components/today/Today';
 import { Hero } from '@/components/home/Hero';
 import { LeadStories } from '@/components/home/LeadStories';
+import { MarketField } from '@/components/home/MarketField';
 import { useStoredList } from '@/lib/store';
 
 /** Today, Alpha 7 (1 Dec 2026): the market field opens the page, the three desks (Alpha, Tripwire, Rulebook) follow it, then the
@@ -23,6 +24,10 @@ export default function Home() {
     <TodayProvider>
       <Hero />
       <LeadStories />
+      <section className="wrap a7-chapter" aria-labelledby="mf-h">
+        <header className="a7-chapter-h"><p className="a7-kicker">The market in one picture</p><h2 id="mf-h" className="a7-sec">Every company Alpha screens, where it closed</h2></header>
+        <MarketField />
+      </section>
       <Family />
       <div className="wrap fp a7-day">
         <header className="fp-lead a7-day-head"><h2 className="a7-sec">The day in detail</h2><MarketRead part="head" /></header>

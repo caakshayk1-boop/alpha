@@ -49,7 +49,7 @@ export function MarketField() {
   const stats = useMemo(() => {
     if (!feed) return null;
     const placed = feed.rows.filter((r) => r[3] != null);
-    const bySec = feed.sectors.map((name, i) => { const v = placed.filter((r) => r[1] === i).map((r) => r[3] as number).sort((a, b) => a - b); return { name, n: v.length, med: v.length ? v[Math.floor(v.length / 2)] : null }; });
+    const bySec = feed.sectors.map((name, i) => { const v = placed.filter((r) => r[1] === i).map((r) => r[3] as number).sort((a, b) => a - b); const h = Math.floor(v.length / 2); return { name, n: v.length, med: v.length ? (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) : null }; });   // the true median, as the summary feed computes it
     const order = bySec.map((s, i) => ({ ...s, i })).filter((s) => s.n > 0).sort((a, b) => (b.med ?? 0) - (a.med ?? 0));
     return { placed: placed.length, missing: feed.rows.length - placed.length, up: placed.filter((r) => (r[3] as number) > 0).length, down: placed.filter((r) => (r[3] as number) < 0).length, order };
   }, [feed]);
@@ -129,20 +129,25 @@ export function MarketField() {
         const mag = Math.min(1, Math.abs(d.ch) / 4);
         const col = Math.abs(d.ch) < 0.1 ? C.flat : d.ch > 0 ? C.up : C.down;
         const dim = secHover != null && secHover !== d.sec;
-        ctx.globalAlpha = (dim ? 0.12 : 0.35 + 0.6 * mag) * (animate ? Math.min(1, 0.25 + e) : 1);
+        ctx.globalAlpha = (dim ? 0.12 : 0.6 + 0.4 * mag) * (animate ? Math.min(1, 0.25 + e) : 1);
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
         if (followed.has(d.sym)) { ctx.globalAlpha = dim ? 0.3 : 1; ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, d.y, d.r + 2.5, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1; }
       }
       ctx.globalAlpha = 1;
       if (hover) { const d = hover.d; ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(d.x, d.y, d.r + 3, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1; }
-      if (busy) raf.current = requestAnimationFrame(draw);
+      if (busy && Number.isFinite(t0.current)) raf.current = requestAnimationFrame(draw);
     };
 
-    t0.current = performance.now();
-    raf.current = requestAnimationFrame(draw);
+    // the fan-out starts when the field scrolls into view (it sits below the cover), not at load where no one would see it
+    let io: IntersectionObserver | null = null;
+    if (animate) {
+      t0.current = Number.POSITIVE_INFINITY; draw(performance.now());   // first frame: every point waiting on the zero line, no loop
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io?.disconnect(); t0.current = performance.now(); raf.current = requestAnimationFrame(draw); } }, { threshold: 0.25 });
+      io.observe(el);
+    } else { t0.current = performance.now(); raf.current = requestAnimationFrame(draw); }
     const ro = new ResizeObserver(() => { L = build(); cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame((n) => { t0.current = n - 5000; draw(n); }); });
     ro.observe(el);
-    return () => { ro.disconnect(); cancelAnimationFrame(raf.current); };
+    return () => { ro.disconnect(); io?.disconnect(); cancelAnimationFrame(raf.current); };
   }, [feed, stats, followed, secHover, hover]);
 
   const pick = (e: React.PointerEvent<HTMLCanvasElement>) => {

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
+import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from 'next/font/google';
 import Shell from '@/components/Shell';
 import { PREFS_SCRIPT } from '@/lib/prefs';
 import './globals.css';
@@ -12,7 +12,8 @@ import './terminal.css';          // 30 Nov 2026 Pro Terminal (docs/family/DESIG
 import './alpha7.css';            // 1 Dec 2026 Alpha 7: the market field, the three desks, the motion layer; the last layer
 
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });   // figures (Alpha 7, docs/family/NEW-SITES.md)
-const ui = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-ui', display: 'swap' });   // words
+const ui = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-ui', display: 'swap' });   // words
+const display = IBM_Plex_Sans_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-display', display: 'swap' });   // the cover's headlines (Alpha 7.1)
 
 import { companiesPhrase } from '@/lib/universe';
 
@@ -39,7 +40,7 @@ const prefetchScript = `try{var L=location.pathname,u=[];if(L==='/')u=['/api/sum
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" data-theme="dark" data-accent="lime" data-motion="system" className={`${mono.variable} ${ui.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" data-theme="dark" data-accent="lime" data-motion="system" className={`${mono.variable} ${ui.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: prefetchScript }} />
