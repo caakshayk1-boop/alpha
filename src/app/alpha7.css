@@ -201,3 +201,28 @@ html:not([data-motion='off']) .ss-svg:not(.on) .ss-ring { opacity: 0; }
 /* a primary action that is on (Watching) reads as a selected step in both themes */
 .act.primary[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-fg); border-color: var(--sel-bg); }
 @media (max-width: 900px) { .a7-hero-top { grid-template-columns: minmax(0, 1fr); } .a7-sub, .a7-hero-act { grid-column: 1; } }
+
+/* ── the three lead stories: a magazine spread under the cover ─────────────────────────────────────────────────────── */
+.a7-leads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 40px; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line); }
+.a7-lead { position: relative; display: grid; align-content: start; gap: 8px; padding: 24px 28px 28px 0; }
+.a7-lead + .a7-lead { padding-left: 28px; border-left: 1px solid var(--line); }
+.a7-lead-k { margin: 0; font: 500 12px var(--f-mono); color: var(--dim); }
+.a7-lead-n { margin: 0; font: 500 clamp(40px, 4.6vw, 64px)/1 var(--f-mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--text); }
+.a7-lead-n.up { color: var(--up); } .a7-lead-n.down { color: var(--down); }
+.a7-lead-h { margin: 4px 0 0; font: 600 18px/1.35 var(--f-ui); letter-spacing: -0.01em; color: var(--text); text-wrap: balance; max-width: 30ch; }
+.a7-lead-s { margin: 0; font-size: 14px; color: var(--muted); max-width: 40ch; }
+.a7-lead-go { justify-self: start; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 220ms var(--a7-ease); padding-bottom: 2px; }
+.a7-lead-go::after { content: ' →'; }
+.a7-lead:hover .a7-lead-go, .a7-lead-go:focus-visible { background-size: 100% 1px; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='off']) .a7-lead { animation: a7-settle linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    html:not([data-motion='off']) .a7-lead:nth-child(2) { animation-range: entry 5% entry 55%; }
+    html:not([data-motion='off']) .a7-lead:nth-child(3) { animation-range: entry 10% entry 65%; }
+  }
+}
+@media (max-width: 900px) {
+  .a7-leads { grid-template-columns: minmax(0, 1fr); }
+  .a7-lead, .a7-lead + .a7-lead { padding: 20px 0; border-left: 0; }
+  .a7-lead + .a7-lead { border-top: 1px solid var(--line); }
+}
