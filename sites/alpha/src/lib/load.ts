@@ -19,3 +19,24 @@ export async function rulebookBook() {
   const [hub, fresh] = await Promise.all([json<{ headline?: string }>('https://lockedfree.askakshay.com/data/hub.json'), json<{ files?: { id: string; asOf: string }[] }>('https://lockedfree.askakshay.com/data/freshness.json')]);
   return { headline: hub?.headline ?? null, ledger: fresh?.files?.find((f) => f.id === 'ledger')?.asOf ?? null };
 }
+
+/* ── company pages: the statement history and the strengths and risks, read once per build, each company's slice handed to its page ── */
+import { parseFeed, FEEDS } from '@askakshay/data';
+export interface Year { fy: string; end: string; rev_cr: number | null; ebit_cr: number | null; pat_cr: number | null; eps: number | null; roe: number | null; roce: number | null; ebit_margin: number | null; de: number | null; cfo_cr: number | null; fcf_cr: number | null }
+export interface Swot { s?: { t: string; k?: string }[]; w?: { t: string; k?: string }[]; o?: { t: string; k?: string }[]; t?: { t: string; k?: string }[] }
+const big = async <T,>(name: keyof typeof FEEDS): Promise<T | null> => { try { const r = await fetch(FEEDS[name], { signal: AbortSignal.timeout(120000) }); return r.ok ? parseFeed<T>(await r.text()) : null; } catch { return null; } };
+let detailP: Promise<Record<string, { years?: Year[] }>> | null = null, swotP: Promise<Record<string, Swot>> | null = null;
+export const detail = () => (detailP ??= big<{ detail: Record<string, { years?: Year[] }> }>('screen-detail').then((j) => j?.detail ?? {}));
+export const swot = () => (swotP ??= big<{ swot: Record<string, Swot> }>('swot').then((j) => j?.swot ?? {}));
+
+/** Each company's latest Tripwire entry (rule, rank, score, reference, stop) and its status, from the public ledger. */
+let twP: Promise<Map<string, { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string }>> | null = null;
+export const tripwireBySym = () => (twP ??= (async () => {
+  const m = new Map<string, { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string }>();
+  try {
+    const r = await fetch('https://tripwire.askakshay.com/api/ledger', { signal: AbortSignal.timeout(30000) }); if (!r.ok) return m;
+    const L = (await r.json())?.ledger; if (L?.schema !== 'tripwire-ledger/1') return m;
+    for (const p of [...(L.picks ?? [])].sort((a: { asOf: string }, b: { asOf: string }) => a.asOf.localeCompare(b.asOf))) m.set(p.sym, { engine: p.engine, asOf: p.asOf, rank: p.rank, score: p.score, ref: p.ref, stop: p.stop, status: L.outcomes?.[p.id]?.status ?? 'pending' });
+  } catch { /* the ledger could not be read: the page says nothing about Tripwire rather than guess */ }
+  return m;
+})());

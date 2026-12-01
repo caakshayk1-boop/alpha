@@ -1,5 +1,10 @@
 # ApexPro — agent rules
 
+**ApexPro was retired on 1 Dec 2026 (the owner: "just retire").** apexpro.askakshay.com now redirects to Alpha and serves a
+service-worker kill switch (`apps/apexpro/worker.mjs`). Its chosen features are rebuilt in the new Alpha (`sites/alpha`): score
+confidence with the source ladder, the Time Machine with RSI and divergence, the Desk's notes, review dates and checkpoints, and the
+sector heat map. The rules below applied to the retired app and are kept for the record.
+
 These rules apply only to `apps/apexpro/`, `wrangler.apexpro.jsonc`, and the
 ApexPro Ultimatum documents at this root. Other products are out of scope.
 
