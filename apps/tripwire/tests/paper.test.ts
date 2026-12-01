@@ -104,3 +104,9 @@ test('voiding: a corrected night leaves the pick in the record, with the reason,
   assert.equal(planAutoBook(l).taken.length, 0); assert.match(planAutoBook(l).refused[0].why, /Voided in the record: rule bug/);
   assert.equal(applyCorrections(l, [{ engine: 'MOM', asOf: '2026-10-23', reason: 'again' }]), l, 'applying the same correction twice changes nothing');
 });
+test('voiding one company: a correction with a symbol voids only that pick of the night; the others keep counting', () => {
+  let l: Ledger = record(emptyLedger('x'), [run([{ sym: 'A', score: 90 }, { sym: 'B', score: 80 }])], '2026-10-23', 'n').ledger;
+  l = applyCorrections(l, [{ engine: 'MOM', asOf: '2026-10-23', sym: 'B', reason: 'split broke its levels' }]);
+  assert.equal(l.voided?.['2026-10-23|MOM|B'], 'split broke its levels'); assert.equal(l.voided?.['2026-10-23|MOM|A'], undefined);
+  assert.equal(applyCorrections(l, [{ engine: 'MOM', asOf: '2026-10-23', sym: 'B', reason: 'again' }]), l, 'applying it twice changes nothing');
+});

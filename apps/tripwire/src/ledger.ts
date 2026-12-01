@@ -16,7 +16,9 @@ export interface Ledger { schema: 'tripwire-ledger/1'; started: string; updated:
   transitions?: { id: string; at: string; from: string; to: string; reason: string }[];
   /** picks struck from the record, with the reason. A pick is never deleted or edited: it is voided in the open and left out of every total. */
   voided?: Record<string, string> }
-export interface Correction { engine: string; asOf: string; reason: string }
+/** A dated correction to the forward record. Without `sym` it voids every pick that engine wrote that night (a rule bug); with `sym`, only that
+ *  company's pick (a corporate action that broke its levels). It voids; it never edits a pick or an outcome. */
+export interface Correction { engine: string; asOf: string; sym?: string; reason: string }
 export const MIN_TRADES = 30;
 
 export const emptyLedger = (now: string, cost = 0.25): Ledger => ({ schema: 'tripwire-ledger/1', started: now.slice(0, 10), updated: now, cost, days: [], picks: [], outcomes: {} });
@@ -34,7 +36,7 @@ export function record(l: Ledger, runs: readonly Run[], asOf: string, now: strin
 /** Void the picks a correction names. Idempotent; nothing is removed, and the reason is kept beside the pick. */
 export function applyCorrections(l: Ledger, fixes: readonly Correction[]): Ledger {
   const voided = { ...(l.voided ?? {}) }; let added = false;
-  for (const f of fixes) for (const p of l.picks) if (p.engine === f.engine && p.asOf === f.asOf && !voided[p.id]) { voided[p.id] = f.reason; added = true; }
+  for (const f of fixes) for (const p of l.picks) if (p.engine === f.engine && p.asOf === f.asOf && (!f.sym || p.sym === f.sym) && !voided[p.id]) { voided[p.id] = f.reason; added = true; }
   return added ? { ...l, voided } : l;
 }
 /** The moment a pick could first be acted on: the close of its data day, 15:30 India time (10:00 UTC). */

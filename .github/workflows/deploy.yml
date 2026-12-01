@@ -4,6 +4,10 @@ on:
     workflows: [ci]
     types: [completed]
     branches: [main]
+  # 1 Dec 2026: the data repo (trading-dashboard) sends screen-published the moment the nightly screen lands, the same signal
+  # Tripwire rebuilds on. The schedule below stays as a catch-up: GitHub runs schedules hours late (30 Nov: 06:00 IST ran at 14:20).
+  repository_dispatch:
+    types: [screen-published]
   workflow_dispatch:
     inputs:
       ref:
@@ -27,7 +31,7 @@ concurrency:
 jobs:
   deploy:
     # Only after CI is green on main, by hand, or on the morning schedule (guarded by the green-CI step below).
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
