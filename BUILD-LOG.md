@@ -635,3 +635,31 @@ The owner asked for a top-tier, effects-rich Alpha first, then Tripwire and Rule
 - **Changed:** Alpha's home is a magazine cover: masthead rule (date, edition), the day's result in IBM Plex Sans Condensed revealed line by line, a standfirst from the summary, the lead stories as its lower half, the market field as its own chapter that fans out when scrolled to; saffron wins over any stored accent; stronger ink in light; the field's sector medians are true medians (they had shown the upper middle value: Real Estate +1.10% against the summary's +0.85%). The live price glow (Tripwire's halo values) on Alpha and Rulebook, the one sanctioned glow in docs/family/DESIGN.md. Tripwire's Book on desktop: one-line ledger rows, ladder words kept in the page, phones keep 44px targets. `apps/tripwire/src/corpaction.ts` (splits, bonuses, consolidations; whether a level is still on the bars' basis) and ledger check D. The family stack records TanStack Table and Lightweight Charts as measured and not adopted for Alpha.
 - **Verified:** Alpha 234 tests, lint, design lint, contrast (12 modes), audit, budget; Tripwire 1,022 unit tests, book 175, ledger4 98, scrollflow 20, tapsize 34; Rulebook 151; screenshots at 1440 (light and dark) and 390.
 - **Untouched:** data, scores, rules, endpoints, ledger picks and outcomes.
+
+## 2026-12-01 · Alpha 8: Today from the approved family blueprint
+The owner approved the family blueprint (docs/family/BLUEPRINT.md) and asked to deploy. This is release 1 of 5: Alpha Today.
+- **Changed:**
+  - **The cover.** Today opens on a night cover inset in the page margins:
+    - the live index, rupee and gold ticker (with the price glow);
+    - the day's result as the headline ("578 of 997 companies rose at Monday's close.");
+    - a standfirst built from the sector medians;
+    - one large search;
+    - "How the 997 closed" (rose, flat and fell, and the 200-day share).
+  - **The chapters below the cover:**
+    - What moved: sector medians, plus the companies worth ₹20,000 cr or more that rose and fell most.
+    - Every company as one dot (the market field).
+    - The Nifty read plainly: closes, a least-squares trend, the 52-week range and one sentence.
+    - Desk tiles for Tripwire, Rulebook and the screen, fed by `/api/hub`.
+    - Your desk.
+  - **Other changes:**
+    - The light theme is the default; a stored choice is kept.
+    - The page ground is cool paper.
+    - The lead stories, Barometer, market strip and deeper sections moved off Today; they remain on their own pages.
+    - `src/components/home/LeadStories.tsx` and `src/components/today/Family.tsx` were removed, since nothing else used them.
+- **Verified:**
+  - Types, ESLint, design lint, 234 tests, contrast (396 pairs, 12 modes), the 1,020-page audit, the budget and the build.
+  - Screenshots at 1440 (light and dark) and 390 against the local Worker, with production quotes stubbed. No page errors, no sideways scroll.
+- **Untouched:**
+  - Endpoints, data, scores, rules and localStorage keys (`alpha-watchlist`, `alpha-theme` and the rest).
+  - Tripwire and Rulebook (releases 2 and 3).
+  - The sitemap changes (release 5).

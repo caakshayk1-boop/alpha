@@ -1,0 +1,167 @@
+/* ═══ Alpha 8 (1 Dec 2026): the approved family blueprint (docs/family/BLUEPRINT.md; the askakshay Family design system) ═══════════
+   Today opens on a night cover inset inside the page margins (always dark, whatever the theme): the live ticker, the day's result in
+   IBM Plex Sans Condensed, one search, and how the companies closed. Below it, calm paper and dense, aligned panels. Motion is four
+   moments only: the cover's lines rise once a session, live prices glow on change (alpha7.css), a chapter's rule draws as it scrolls
+   in, and the saffron line on a page change (alpha7.css). The beams drift behind the cover text. Reduced motion and Motion off remove
+   all of it. Text sizes and colours meet 4.5:1 (scripts/contrast.mjs). */
+
+.a8-cover {
+  --n-bg: #0B1324; --n-ink: #F2F3F5; --n-2: #AEB4BD; --n-3: #8A919B; --n-line: rgba(242, 243, 245, 0.14); --n-up: #3DDC97; --n-down: #FF7A7A; --n-saffron: #F4B942;
+  position: relative; isolation: isolate; overflow: hidden; margin: 16px clamp(8px, 1.6vw, 24px) 0; border-radius: 10px; background: var(--n-bg); color: var(--n-ink);
+}
+.a8-in { position: relative; z-index: 1; }
+.a8-beams { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.a8-beams i { position: absolute; left: -20%; width: 140%; filter: blur(14px); animation: a8-drift 22s ease-in-out infinite alternate; }
+.a8-beams i:nth-child(1) { top: 18%; height: 40px; opacity: 0.18; transform: rotate(-9deg); background: linear-gradient(90deg, transparent, var(--n-saffron) 45%, transparent); }
+.a8-beams i:nth-child(2) { top: 58%; height: 28px; opacity: 0.14; transform: rotate(7deg); background: linear-gradient(90deg, transparent 10%, #6BCFEA 60%, transparent); animation-duration: 28s; }
+.a8-beams i:nth-child(3) { top: 86%; height: 20px; opacity: 0.12; transform: rotate(-4deg); background: linear-gradient(90deg, transparent 30%, var(--n-saffron) 70%, transparent); animation-duration: 34s; }
+@keyframes a8-drift { from { translate: -6% 0; } to { translate: 6% 0; } }
+
+.a8-ticker { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 49px; border-bottom: 1px solid var(--n-line); }
+.a8-ticker::-webkit-scrollbar { display: none; }
+.a8-ticker li { flex: none; display: flex; align-items: baseline; gap: 8px; padding: 14px 18px 14px 0; margin-right: 18px; font-size: 14px; line-height: 20px; border-right: 1px solid var(--n-line); white-space: nowrap; }
+.a8-ticker li:last-child { border-right: 0; }
+.a8-tk-n { color: var(--n-3); }
+.a8-tk-p { color: var(--n-ink); font-weight: 600; font-family: var(--f-ui); }
+.a8-cover .num.up, .a8-cover .up { color: var(--n-up); }
+.a8-cover .num.down, .a8-cover .down { color: var(--n-down); }
+.a8-cover .num.flat { color: var(--n-2); }
+.a8-cover .flash-up { --glow: var(--n-up); } .a8-cover .flash-down { --glow: var(--n-down); }
+
+.a8-grid { display: flex; flex-wrap: wrap; gap: 48px 64px; align-items: end; padding-block: 72px 64px; }
+.a8-copy { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.a8-h1 { margin: 0; font-family: var(--f-head); font-weight: 700; font-size: clamp(40px, 5.4vw, 80px); line-height: 0.96; letter-spacing: -0.03em; color: var(--n-ink); text-wrap: balance; }
+.a8-line { display: block; overflow: hidden; padding-bottom: 0.06em; }
+.a8-line > span { display: inline-block; }
+.a8-h1 .a8-big { font-family: var(--f-head); font-weight: 700; font-variant-numeric: tabular-nums; }
+.a8-h1 .roll-d { height: 1em; }
+.a8-deck { margin: 0; max-width: 62ch; font-size: 19px; line-height: 28px; color: var(--n-2); text-wrap: pretty; }
+.a8-search-row { display: flex; width: 100%; max-width: 640px; min-width: 0; }
+.a8-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 12px 0 16px; border: 0; border-radius: 10px; background: var(--n-ink); color: #3F4652;
+  font: 500 17px var(--f-ui); text-align: left; cursor: text; transition: box-shadow 120ms var(--a7-ease); }
+.a8-search span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a8-search kbd { font: 600 13px var(--f-ui); color: #1A1205; background: var(--n-saffron); border-radius: 4px; padding: 6px 12px; }
+.a8-search:hover { box-shadow: 0 0 0 3px rgba(244, 185, 66, 0.45); }
+.a8-search:focus-visible { outline: 3px solid var(--n-saffron); outline-offset: 3px; }
+
+.a8-closed { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: 24px; border: 1px solid var(--n-line); border-radius: 6px; background: rgba(11, 19, 36, 0.6); }
+.a8-closed-wait { min-height: 260px; }
+.a8-closed-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.a8-closed h2 { margin: 0; font: 600 18px/24px var(--f-ui); color: var(--n-ink); }
+.a8-asof { margin: 0; font-size: 13px; line-height: 18px; color: var(--n-3); }
+.a8-bar { display: flex; gap: 2px; height: 14px; border-radius: 2px; overflow: hidden; }
+.a8-bar b { display: block; height: 100%; }
+.a8-bar .u { background: var(--n-up); } .a8-bar .f { background: var(--n-3); } .a8-bar .d { background: var(--n-down); }
+.a8-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.a8-three div { display: flex; flex-direction: column-reverse; gap: 2px; }
+.a8-three dt { font-size: 13px; color: var(--n-3); }
+.a8-three dd { margin: 0; font: 700 40px/1 var(--f-head); letter-spacing: -0.03em; color: var(--n-ink); font-variant-numeric: tabular-nums; }
+.a8-three dd.u { color: var(--n-up); } .a8-three dd.d { color: var(--n-down); }
+.a8-200 { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; border-top: 1px solid var(--n-line); }
+.a8-200 p:first-child { margin: 0; display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--n-2); }
+.a8-200 p:first-child b { color: var(--n-ink); font-weight: 600; }
+.a8-meter { height: 6px; border-radius: 2px; background: var(--n-line); }
+.a8-meter b { display: block; height: 100%; border-radius: 2px; background: var(--n-saffron); }
+
+/* ── chapters: a title, a line on the source, and a rule that draws as the chapter scrolls in ─────────────────────────────── */
+.a8-chapter { margin-top: 64px; }
+.a8-ch-h { position: relative; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; padding-bottom: 20px; margin-bottom: 28px; }
+.a8-ch-h::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--text); transform-origin: left; }
+.a8-ch-h h2 { margin: 0; font-family: var(--f-head); font-weight: 700; font-size: clamp(26px, 3vw, 34px); line-height: 1.1; letter-spacing: -0.02em; color: var(--text); text-wrap: balance; }
+.a8-ch-h p { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--dim); max-width: 72ch; }
+.a8-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 4px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font-weight: 600; font-size: 15px; text-decoration: none; transition: background-color 120ms var(--a7-ease); }
+.a8-btn:hover { background: var(--panel-2); }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='off']) .a8-ch-h::after { animation: a8-draw linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; }
+  }
+}
+@keyframes a8-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ── panels and rows ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.a8-three-col { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; }
+.a8-panel { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.a8-panel > header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.a8-panel h3 { margin: 0; font: 600 18px/24px var(--f-ui); color: var(--text); }
+.a8-panel > header span { font-size: 13px; color: var(--dim); }
+.a8-rows { list-style: none; margin: 0; padding: 0; }
+.a8-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 52px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+.a8-rows li:last-child { border-bottom: 0; }
+.a8-rows a { display: flex; flex-direction: column; min-width: 0; color: var(--text); text-decoration: none; }
+.a8-rows a b { font-weight: 600; }
+.a8-rows a small { font-size: 13px; line-height: 18px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a8-rows a:hover b { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.a8-rows .num, .a8-cover .num { font-family: var(--f-ui); font-weight: 600; font-variant-numeric: tabular-nums; }
+.a8-secs li { grid-template-columns: minmax(0, 1fr) 96px 68px; min-height: 44px; padding-block: 8px; font-size: 14px; }
+.a8-secs .num { text-align: right; }
+.a8-sec-n { font-weight: 500; color: var(--text); }
+.a8-sec-n small { margin-left: 4px; color: var(--dim); font-weight: 400; }
+.a8-dbar { position: relative; height: 8px; }
+.a8-dbar::before { content: ''; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--line-2); }
+.a8-dbar b { position: absolute; top: 0; height: 100%; border-radius: 2px; }
+.a8-dbar b.up { background: var(--up); } .a8-dbar b.down { background: var(--down); } .a8-dbar b.flat { background: var(--dim); }
+.a8-none { margin: 0; padding: 20px; color: var(--muted); font-size: 14px; }
+
+/* ── the Nifty, read plainly ─────────────────────────────────────────────────────────────────────────────────────────── */
+.a8-read { display: flex; flex-wrap: wrap; gap: 32px; }
+.a8-read-fig { flex: 999 1 560px; min-width: 0; padding: 24px; }
+.a8-read-fig svg { display: block; width: 100%; height: 280px; overflow: visible; }
+.a8-close { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
+.a8-trend { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 6; }
+.a8-read-fig figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 13px; color: var(--dim); }
+.a8-read-fig figcaption span { display: inline-flex; align-items: center; gap: 8px; }
+.a8-read-fig figcaption i { display: block; width: 20px; }
+.k-close { height: 2px; background: var(--text); }
+.k-trend { border-top: 2px dashed var(--accent); }
+.a8-read-copy { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.a8-read-copy p { margin: 0; color: var(--muted); }
+.a8-read-copy .a8-read-lead { font-family: var(--f-head); font-weight: 700; font-size: 28px; line-height: 34px; letter-spacing: -0.02em; color: var(--text); text-wrap: balance; }
+.a8-read-copy .a8-asof { color: var(--dim); }
+.a8-range { display: flex; flex-direction: column; gap: 8px; }
+.a8-range > div:first-child { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); }
+.a8-range-bar { position: relative; height: 8px; border-radius: 2px; background: var(--panel-2); }
+.a8-range-bar b { position: absolute; top: -6px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: var(--text); }
+
+/* ── desk tiles: a night tile per tool, its hue as a 3px rule and a shape that turns on hover ───────────────────────────── */
+.a8-tiles > * { margin: 0; }
+.a8-tiles { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.a8-tile { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 36px; min-height: 280px; padding: 28px;
+  border-radius: 6px; border-top: 3px solid var(--t); background: #0B1324; color: #F2F3F5; text-decoration: none; transition: transform 180ms var(--a7-ease); }
+.a8-tile:hover { transform: translateY(-2px); }
+.a8-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.a8-shape { position: absolute; z-index: -1; right: -36px; bottom: -36px; width: 180px; height: 180px; border: 2px solid var(--t); opacity: 0.5; transform: rotate(45deg); transition: transform 600ms var(--a7-ease); }
+.a8-shape.round { border-radius: 50%; }
+.a8-shape.square { transform: rotate(0deg); }
+.a8-tile:hover .a8-shape { transform: rotate(135deg); }
+.a8-tile:hover .a8-shape.square { transform: rotate(90deg); }
+.a8-tile-name { font: 600 18px/24px var(--f-ui); color: var(--t); }
+.a8-tile-body { display: flex; flex-direction: column; gap: 12px; }
+.a8-tile-fig { font: 700 clamp(32px, 3.4vw, 44px)/1.05 var(--f-head); letter-spacing: -0.02em; color: #F2F3F5; }
+.a8-tile-p { color: #AEB4BD; max-width: 38ch; font-size: 15px; line-height: 22px; }
+.a8-tile-go { font-weight: 600; color: #F2F3F5; text-decoration: underline; text-decoration-color: var(--t); text-underline-offset: 5px; }
+
+/* ── your desk ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.a8-you { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; }
+
+/* ── the field under the new chapter title: its own labels already say what it is ────────────────────────────────────── */
+.a8-chapter .mf { border-radius: 6px; background: var(--panel); }
+
+@media (max-width: 640px) {
+  .a8-grid { padding-block: 48px 40px; gap: 32px; }
+  .a8-ticker li { padding-right: 14px; margin-right: 14px; }
+  .a8-search { font-size: 15px; }
+  .a8-search kbd { display: none; }
+  .a8-chapter { margin-top: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a8-beams i { animation: none; }
+  .a8-tile, .a8-shape, .a8-search { transition: none; }
+  .a8-tile:hover { transform: none; }
+}
+html[data-motion='off'] .a8-beams i, html[data-motion='reduced'] .a8-beams i { animation: none; }
+html[data-motion='off'] .a8-tile:hover { transform: none; }
+html[data-motion='off'] .a8-shape { transition: none; }
+.a8-tile.tw { --t: #6BCFEA; } .a8-tile.rb { --t: #8C95F0; } .a8-tile.al { --t: #F4B942; }
+
+/* the page ground: cool paper, never cream (the family design system) */
+:root[data-theme='light']:not([data-contrast='high']) { --bg: #F6F7F9; }

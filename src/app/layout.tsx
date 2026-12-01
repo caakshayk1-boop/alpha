@@ -9,7 +9,8 @@ import './revamp.css';            // 28 Nov 2026 Bento revamp (tiles, the family
 import './frontpage.css';         // 28 Nov 2026 the daily paper: Alpha's own broadsheet grid
 import './design.css';            // 30 Nov 2026 design law v5 (docs/alpha/DESIGN.md): one tab, one segmented control, type roles
 import './terminal.css';          // 30 Nov 2026 Pro Terminal (docs/family/DESIGN.md, configs/terminal.json): the family's dark system
-import './alpha7.css';            // 1 Dec 2026 Alpha 7: the market field, the three desks, the motion layer; the last layer
+import './alpha7.css';            // 1 Dec 2026 Alpha 7: the market field, the three desks, the motion layer
+import './alpha8.css';            // 1 Dec 2026 Alpha 8: the approved family blueprint (Today's cover, chapters, desk tiles); the last layer
 
 const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });   // figures (Alpha 7, docs/family/NEW-SITES.md)
 const ui = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-ui', display: 'swap' });   // words
@@ -40,7 +41,7 @@ const prefetchScript = `try{var L=location.pathname,u=[];if(L==='/')u=['/api/sum
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" data-theme="dark" data-accent="lime" data-motion="system" className={`${mono.variable} ${ui.variable} ${display.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" data-theme="light" data-accent="lime" data-motion="system" className={`${mono.variable} ${ui.variable} ${display.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: prefetchScript }} />

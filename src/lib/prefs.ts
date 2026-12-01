@@ -10,7 +10,7 @@
  *    contrast   system (follow the device's "more contrast" setting) | high (stronger text, lines and focus rings)
  *    shortcuts  on | off (single-key shortcuts; never active while typing) */
 export const PREFS = {
-  theme: { key: 'alpha-theme', attr: 'theme', values: ['light', 'dark'], base: 'dark' },
+  theme: { key: 'alpha-theme', attr: 'theme', values: ['light', 'dark'], base: 'light' },   // 1 Dec 2026 (Alpha 8, the approved blueprint): light by default; a stored choice is kept
   accent: { key: 'alpha-accent', attr: 'accent', values: ['violet', 'cyan', 'lime', 'coral'], base: 'lime' },
   motion: { key: 'alpha-motion', attr: 'motion', values: ['system', 'reduced', 'off'], base: 'system' },
   market: { key: 'alpha-market', attr: 'market', values: ['standard', 'cb'], base: 'standard' },
@@ -36,4 +36,4 @@ export function setPref(name: PrefName, value: string) {
 }
 
 /** The inline head script: the same rules, as a string, run before React. */
-export const PREFS_SCRIPT = `try{var d=document.documentElement,P=${JSON.stringify(Object.fromEntries(Object.entries(PREFS).map(([, p]) => [p.key, [p.attr, p.values, p.base]])))};for(var k in P){var v=localStorage.getItem(k),a=P[k];if(v&&a[1].indexOf(v)>=0&&(a[0]==='theme'||a[0]==='accent'||v!==a[2]))d.dataset[a[0]]=v}if(!d.dataset.theme)d.dataset.theme='dark';if(!d.dataset.accent)d.dataset.accent='lime';if(!d.dataset.motion)d.dataset.motion='system'}catch(e){document.documentElement.dataset.theme='dark';document.documentElement.dataset.accent='lime';document.documentElement.dataset.motion='system'}`;
+export const PREFS_SCRIPT = `try{var d=document.documentElement,P=${JSON.stringify(Object.fromEntries(Object.entries(PREFS).map(([, p]) => [p.key, [p.attr, p.values, p.base]])))};for(var k in P){var v=localStorage.getItem(k),a=P[k];if(v&&a[1].indexOf(v)>=0&&(a[0]==='theme'||a[0]==='accent'||v!==a[2]))d.dataset[a[0]]=v}if(!d.dataset.theme)d.dataset.theme='light';if(!d.dataset.accent)d.dataset.accent='lime';if(!d.dataset.motion)d.dataset.motion='system'}catch(e){document.documentElement.dataset.theme='light';document.documentElement.dataset.accent='lime';document.documentElement.dataset.motion='system'}`;
