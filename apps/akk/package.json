@@ -6,7 +6,9 @@
     "build": "node build.mjs",
     "dev": "vite --host 127.0.0.1 --port 8812",
     "check": "node tests/check.mjs",
-    "deploy": "npm run build && npx wrangler deploy --config ../../wrangler.akk.jsonc"
+    "check:browser": "node tests/browser.mjs",
+    "deploy": "npm run build && npx wrangler deploy --config ../../wrangler.akk.jsonc",
+    "refresh:activity": "node tools/activity.mjs"
   },
   "dependencies": {
     "@astryxdesign/cli": "0.7.16",
