@@ -1,0 +1,38 @@
+/* The askakshay family tokens (the approved design system "askakshay Family", 1 Dec 2026). The only place colours, type, space, radii and
+   motion are defined for the three sites. A site sets its own hue with data-site on <html>. Contrast: every text token meets 4.5:1 on
+   paper and on surface; on night, the -n tokens do. */
+:root {
+  color-scheme: light;
+  /* ground */
+  --paper: #F6F7F9; --surface: #FFFFFF; --surface-2: #EEF1F5; --line: #DDE2EA; --line-strong: #B9C1CD;
+  /* ink */
+  --ink: #0F1729; --ink-2: #3F4652; --ink-3: #5B6270;
+  /* the one action colour: a fill, the text on it, and its text form on paper */
+  --saffron: #E9A825; --saffron-ink: #1A1205; --saffron-text: #8A5200;
+  /* direction and data state: never decoration, always with a sign, an arrow or a word */
+  --up: #0A7D52; --down: #C2334A; --state: #0B6E8A;
+  /* night: covers and desk tiles */
+  --night: #0B1324; --night-ink: #F2F3F5; --night-2: #AEB4BD; --night-3: #8A919B; --night-line: rgba(242, 243, 245, 0.14);
+  --up-n: #3DDC97; --down-n: #FF7A7A; --saffron-n: #F4B942; --state-n: #6BCFEA;
+  /* site hues (fills and 24px+ type only) */
+  --hue-alpha: #E9A825; --hue-tripwire: #0E7FA3; --hue-rulebook: #4F5BD5;
+  --hue-alpha-n: #F4B942; --hue-tripwire-n: #6BCFEA; --hue-rulebook-n: #8C95F0;
+  /* type */
+  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --t-cover: clamp(2.5rem, 1.2rem + 5.2vw, 5.5rem);
+  --t-page: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
+  --t-section: clamp(1.625rem, 1.3rem + 1.1vw, 2.125rem);
+  --t-figure: clamp(2.5rem, 1.9rem + 2.2vw, 4rem);
+  --t-standfirst: 1.1875rem; --t-heading: 1.125rem; --t-body: 1rem; --t-small: 0.875rem; --t-label: 0.8125rem;
+  /* space and shape */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px; --s16: 64px;
+  --r-s: 4px; --r-m: 6px; --r-l: 10px;
+  --max: 1280px; --gutter: clamp(16px, 3vw, 32px);
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --d-fast: 120ms; --d-panel: 180ms; --d-glow: 600ms;
+  --hue: var(--hue-alpha); --hue-n: var(--hue-alpha-n);
+}
+:root[data-site="tripwire"] { --hue: var(--hue-tripwire); --hue-n: var(--hue-tripwire-n); }
+:root[data-site="rulebook"] { --hue: var(--hue-rulebook); --hue-n: var(--hue-rulebook-n); }

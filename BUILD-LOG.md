@@ -729,3 +729,31 @@ The owner asked that every site be live, accurate and never stale. What was chec
 - **Verified:** Rulebook's 169 tests pass.
 - **To make the fetch possible:** the session's network now allows Yahoo Finance's quote hosts.
 - **Still to check:** the 17:00 IST scheduled run had not fired by 17:46 IST. When it runs on main, it finds 1 Dec already recorded and writes marks only.
+
+## 2026-12-01 · The family rebuilt from scratch: foundation and the new Alpha's Today
+The owner chose to rebuild all three websites and the data layer from scratch:
+- the stack is Astro with React islands;
+- each site replaces its domain directly once its parity suite is green;
+- Alpha goes first.
+- **Changed:**
+  - **`sites/`, a new npm workspace.**
+    - Astro 7.4.12, @astrojs/react 7.1.9 and React 19.1.10, all published at least two weeks before use.
+    - IBM Plex via @fontsource 5.3.0.
+  - **`packages/data`: typed feeds and derived figures, computed once at build.**
+    - The derived figures are the summary, the field, the universe and the movers.
+    - Pages no longer parse the 2.5 MB screen.
+  - **`packages/ui`: the approved design system as code.**
+    - Tokens, base styles and the shared shell: family bar, header, footer and chapter.
+  - **`sites/alpha`: the new Alpha's shell and Today.**
+    - Today has the night cover with the live ticker, what moved, and the market field drawn as server-side SVG (994 company links, no script).
+    - It also has the Nifty reading, the desk tiles from Tripwire's ledger and Rulebook's book at build time, and your names. Your names read the unchanged `alpha-watchlist` key.
+    - Search loads the company list only when it first opens.
+    - `/universe.json`, `/field.json` and `/data/summary.json` are static files.
+- **Verified:**
+  - Golden parity: the new summary, field and universe equal the replaced code (worker `summarise`, `scripts/shard.mjs`) on the frozen snapshot and on today's live screen, field by field.
+  - Today renders at 1440 and 390 with production quotes stubbed: no script errors, no sideways scroll.
+- **Not yet:**
+  - The other 20 routes and the 997 company pages.
+  - The new API Worker, which needs golden parity with `/api/*`.
+  - Redirects, the test suites, and the deploy wiring.
+  - Nothing in `sites/` is deployed. The old Alpha stays live until the new one's parity is complete.

@@ -1,0 +1,18 @@
+---
+/** The family bar: which site you are on, the other two one step away, and one line of data state. */
+interface Props { site: 'alpha' | 'tripwire' | 'rulebook'; state: string; live?: boolean }
+const { site, state, live = false } = Astro.props;
+const SITES = [
+  { id: 'alpha', name: 'Alpha', href: 'https://alpha.askakshay.com/', c: 'var(--hue-alpha-n)' },
+  { id: 'tripwire', name: 'Tripwire', href: 'https://tripwire.askakshay.com/', c: 'var(--hue-tripwire-n)' },
+  { id: 'rulebook', name: 'Rulebook', href: 'https://lockedfree.askakshay.com/', c: 'var(--hue-rulebook-n)' },
+];
+---
+<div class="fbar">
+  <div class="wrap">
+    <nav aria-label="askakshay family">
+      {SITES.map((s) => <a href={s.href} aria-current={s.id === site ? 'true' : undefined} style={`--c: ${s.c}`}><i></i>{s.name}</a>)}
+    </nav>
+    <p class="state" data-live={live ? '' : undefined}><b></b><span>{state}</span></p>
+  </div>
+</div>

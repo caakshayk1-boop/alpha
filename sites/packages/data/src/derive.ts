@@ -1,0 +1,49 @@
+import type { Field, FieldRow, Screen, Summary, Universe, UniverseRow } from './types.ts';
+
+/** The rules every derived figure follows (they reproduce the code they replace, held by test/golden.test.ts):
+ *  - a figure counts only when it is a finite number; null, NaN and text are missing, never zero;
+ *  - medians are true medians (the mean of the two middle values for an even count);
+ *  - nothing is rounded except where the published file always rounded (field.json: cap 0 dp, change 2 dp). */
+export const SYM = /^[A-Za-z0-9&-]{1,20}$/;
+const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+export const median = (a: number[]): number | null => {
+  const s = [...a].sort((x, y) => x - y); const n = s.length;
+  return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null;
+};
+
+/** The day at the close: breadth, the 200-day share and sector medians, from the screen's own rows (was /api/summary). */
+export function summarise(screen: Screen): Summary {
+  const rows = screen.rows ?? [];
+  let above = 0, withHistory = 0, up = 0, down = 0, flat = 0;
+  const bySector = new Map<string, number[]>();
+  for (const r of rows) {
+    if (fin(r.price) && fin(r.sma200)) { withHistory++; if (r.price > r.sma200) above++; }
+    if (fin(r.r1d)) {
+      if (r.r1d > 0) up++; else if (r.r1d < 0) down++; else flat++;
+      if (typeof r.sector === 'string' && r.sector) bySector.set(r.sector, [...(bySector.get(r.sector) ?? []), r.r1d]);
+    }
+  }
+  const sectors = [...bySector.entries()].map(([name, a]) => ({ name, n: a.length, median: median(a) })).sort((a, b) => (b.median ?? 0) - (a.median ?? 0));
+  return { as_of: screen.breadth?.as_of ?? null, built_on: screen.built_on ?? null, count: rows.length, day: { up, down, flat, counted: up + down + flat }, above200: { above, withHistory }, sectors };
+}
+
+const round = (v: unknown, d: number): number | null => (fin(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
+
+/** Every company at the last close, one point each (was public/field.json). */
+export function field(screen: Screen): Field {
+  const sectors = [...new Set(screen.rows.map((r) => r.sector).filter((s): s is string => typeof s === 'string' && !!s))].sort();
+  const rows: FieldRow[] = screen.rows.filter((r) => SYM.test(r.sym) && r.sector).map((r) => [r.sym, sectors.indexOf(r.sector as string), round(r.mcap_cr, 0), round(r.r1d, 2)]);
+  return { built_on: screen.built_on ?? null, as_of: screen.breadth?.as_of ?? null, sectors, rows };
+}
+
+/** Every symbol with its sector, name, 200-day average and 52-week high, sorted (was public/universe.json). */
+export function universe(screen: Screen): Universe {
+  const rows: UniverseRow[] = screen.rows.filter((r) => SYM.test(r.sym)).map((r): UniverseRow => [r.sym, r.sector ?? '', r.name ?? r.sym, fin(r.sma200) ? r.sma200 : null, fin(r.high52) ? r.high52 : null]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  return { built_on: screen.built_on ?? null, built_at: screen.built_at ?? null, as_of: screen.breadth?.as_of ?? null, count: rows.length, rows };
+}
+
+/** The largest movers at the close among companies worth at least `minCap` crore. Ties keep the screen's order. */
+export function movers(screen: Screen, minCap = 20000, n = 6): { up: { sym: string; name: string; ch: number }[]; down: { sym: string; name: string; ch: number }[] } {
+  const big = screen.rows.filter((r) => SYM.test(r.sym) && fin(r.mcap_cr) && r.mcap_cr >= minCap && fin(r.r1d)).map((r) => ({ sym: r.sym, name: String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, ''), ch: r.r1d as number }));
+  return { up: [...big].sort((a, b) => b.ch - a.ch).filter((x) => x.ch > 0).slice(0, n), down: [...big].sort((a, b) => a.ch - b.ch).filter((x) => x.ch < 0).slice(0, n) };
+}
