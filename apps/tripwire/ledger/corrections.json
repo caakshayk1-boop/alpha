@@ -1,3 +1,13 @@
 [
-  { "engine": "LVT", "asOf": "2026-10-23", "reason": "Recorded under a rule bug: the risk grade (a number, 0 low, 1 medium, 2 high) was compared with the word HIGH, so low-risk names were rejected and high-risk names admitted. Fixed 26 Oct 2026; these picks are voided and the engine records afresh." }
+  {
+    "engine": "LVT",
+    "asOf": "2026-10-23",
+    "reason": "Recorded under a rule bug: the risk grade (a number, 0 low, 1 medium, 2 high) was compared with the word HIGH, so low-risk names were rejected and high-risk names admitted. Fixed 26 Oct 2026; these picks are voided and the engine records afresh."
+  },
+  {
+    "engine": "QLT",
+    "asOf": "2026-11-03",
+    "sym": "TECHM",
+    "reason": "Voided 1 Dec 2026: the price series halved after entry (a 1:1 bonus or split), and the recorded stop, targets and fill stayed on the old basis, so the stop sat above the price and the targets came out negative. The outcome cannot be judged on one basis; the pick is voided, not re-priced."
+  }
 ]

@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
     paths: ['apps/lockedfree/**', 'wrangler.lockedfree.jsonc', '.github/workflows/lockedfree.yml']
+  # 1 Dec 2026: rebuild the moment the nightly screen lands (the data repo's screen-published, as Tripwire does). On 1 Dec the only
+  # morning build ran six minutes before the screen published and the schedule ran hours late, so Rulebook showed 27 Nov all morning.
+  repository_dispatch:
+    types: [screen-published]
   workflow_run:
     workflows: [lockedfree-ledger, lockedfree-screens, lockedfree-edition]
     types: [completed]
