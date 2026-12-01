@@ -8,10 +8,10 @@ The owner's shortlist of nine open-source projects, decided site by site against
 | shadcn/ui | Patterns | all | The anatomy of tabs, dialog, ⌘K and data table, rebuilt on our tokens (it ships Tailwind classes) |
 | shadcn-admin | Reference | Alpha (ApexPro merge) | Layout of a workspace: sidebar, global search, desk |
 | Tremor | Patterns | Tripwire Book, Alpha Desk, Rulebook | Stat tiles that state one figure, its unit and its as-of |
-| TanStack Table | Adopt | Alpha screen and ledgers | The 20 to 24 column screener: column choice, sticky first column, sorting, virtual rows for 992 companies |
-| Lightweight Charts | Adopt | Alpha company chart (Rulebook has it) | One price chart with proper scales, crosshair and the attribution TradingView requires |
+| TanStack Table | Measured, not adopted | Alpha screen | Alpha's table already has column choice, a sticky first column, sorting, an edge hint and paging; revisit only for thousands of rows at once |
+| Lightweight Charts | Kept on Rulebook; not added to Alpha | Rulebook | Alpha's company page is 209 kB gz against a 206 kB baseline and the library adds about 45 kB; revisit only for indicators, lazy-loaded |
 | KLineChart | Not used | | One chart library per job |
 | Apache ECharts | Not now | | Weight; the Heat lab and market field are already custom |
 | OpenBB | Reference | Alpha (ApexPro merge) | Providers kept apart from views |
 
-Order of work: Alpha (screen on TanStack Table, company chart on Lightweight Charts, menus and dialogs on Base UI), then Tripwire, then Rulebook. Each site's step ships as its own PR with its gates green.
+Order of work: Alpha (the magazine home), then Tripwire (rule board, Book, and a corporate-action adjustment module that later becomes a PyPI package), then Rulebook. Libraries come in only where a rebuilt component has a measured need. Each site's step ships as its own PR with its gates green.

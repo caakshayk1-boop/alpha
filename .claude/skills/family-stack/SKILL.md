@@ -8,7 +8,7 @@ description: Which libraries and design skills to use on the askakshay sites (Al
 Decided 1 Dec 2026 for the owner. The full reasoning and the audit fixes each choice serves are in `docs/family/STACK.md`.
 
 ## Before adding anything
-- A library is added to a site only when a component that needs it is being rebuilt, never "for later".
+- A library is added to a site only when a component that needs it is being rebuilt AND it solves a measured problem (budget, bug, missing behaviour), never "for later" and never to replace working code.
 - Every site keeps its own CSS tokens (`configs/terminal.json`, held by `tests/familyline.test.ts`). Nothing that brings a second styling system (Tailwind class components) is copied in as code.
 - Budgets hold: Alpha `/` about 188 kB gz (`npm run budget`), Tripwire `npm run tripwire:budget`. A library that breaks a budget is lazy-loaded on its page or not used.
 - ApexPro: vanilla ES modules only, no frameworks or CDN scripts (AGENTS.md). It is merging into Alpha; build new things in Alpha.
@@ -17,8 +17,14 @@ Decided 1 Dec 2026 for the owner. The full reasoning and the audit fixes each ch
 | Job | Library | Where |
 |---|---|---|
 | Tabs, dialogs, menus, popovers, tooltips (focus, Escape, keyboard) | **Base UI** (`@base-ui/react`, from the Radix team) | Alpha, Tripwire; Rulebook already has it. One primitives library family-wide, not Radix as well. |
-| Screener and ledger tables (sort, filter, columns, virtual rows) | **TanStack Table** (headless) | Alpha's screen and any ledger table; styled with our tokens |
-| Price charts (candles, line, area) | **TradingView Lightweight Charts** | Alpha company chart; Rulebook already has it. Show TradingView's attribution on the page. |
+| Price charts on Rulebook | **TradingView Lightweight Charts** (already there) | Keep TradingView's attribution on the page |
+
+## Measured and not adopted (1 Dec 2026), until a concrete need appears
+- **TanStack Table** in Alpha's screen: the table already sorts, keeps the company column and header sticky, lets the reader choose
+  columns, says how many sit past the edge, expands rows on a phone and pages 60 at a time. Adopt it only if a table must hold
+  thousands of rows at once (then with virtual rows), not to replace working code.
+- **Lightweight Charts** on Alpha's company page: the page is 209 kB gz against a 206 kB baseline (`npm run budget`, 10% allowance);
+  the library adds about 45 kB. Adopt it only if company pages need indicators the custom chart cannot draw, and lazy-load it.
 | Motion choreography | **GSAP** (already in Alpha and Rulebook) and CSS | Respect reduced motion and each site's Motion setting |
 
 ## Use as patterns only (read, do not install)
