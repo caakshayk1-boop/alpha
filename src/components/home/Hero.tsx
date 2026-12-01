@@ -42,7 +42,7 @@ export function Hero() {
         <div className="a7-hero-copy">
           <p className="a7-asof">{d?.as_of ? <>Close of {dateLabel(d.as_of)} · NSE</> : <span className="skel" style={{ display: 'inline-block', width: 180, height: 12 }} />}</p>
           <h1 id="a7-h" className="a7-h1">
-            {lead != null && n != null ? <><span className="a7-w"><RollNum value={num(lead)} play={play} className="a7-big" /></span> <span className="a7-w">of {num(n)} companies</span> <span className="a7-w a7-em">{rose ? 'rose.' : 'fell.'}</span></>
+            {lead != null && n != null ? <><span className="a7-w"><RollNum value={num(lead)} play={play} className="a7-big" /></span> <span className="a7-w">of</span> <span className="a7-w">{num(n)}</span> <span className="a7-w">companies</span> <span className="a7-w a7-em">{rose ? 'rose.' : 'fell.'}</span></>
               : <span className="a7-w">Indian markets, one company at a time.</span>}
           </h1>
           <p className="a7-sub"><b>Alpha is a research desk for Indian stocks.</b> Every point below is a company Alpha screens, placed by how it moved at the close. Point at one to read it, open it to see its page; the rings are the names you follow.</p>

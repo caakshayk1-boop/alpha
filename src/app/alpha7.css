@@ -188,3 +188,16 @@ html:not([data-motion='off']) .ss-svg:not(.on) .ss-ring { opacity: 0; }
 
 /* the light theme's saffron: deep enough to carry text and a white label on paper (contrast held by scripts/contrast.mjs) */
 :root:not([data-theme='dark']):not([data-contrast='high']) { --accent: #8A5200; --accent-2: #754600; --accent-ink: #FFFFFF; --accent-soft: #FBEFD6; }
+
+/* the headline spans the width; the line under it and the search share the row below (any figure length, one or two lines) */
+.a7-hero-top { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); }
+.a7-hero-copy { display: contents; }
+.a7-asof, .a7-h1 { grid-column: 1 / -1; }
+.a7-h1 { max-width: none; }
+.a7-sub { grid-column: 1; margin-top: 0; }
+.a7-hero-act { grid-column: 2; align-self: start; }
+@media (max-width: 900px) { .a7-sub, .a7-hero-act { grid-column: 1; } }
+.a7-asof { margin-bottom: -10px; }
+/* a primary action that is on (Watching) reads as a selected step in both themes */
+.act.primary[aria-pressed='true'] { background: var(--sel-bg); color: var(--sel-fg); border-color: var(--sel-bg); }
+@media (max-width: 900px) { .a7-hero-top { grid-template-columns: minmax(0, 1fr); } .a7-sub, .a7-hero-act { grid-column: 1; } }
