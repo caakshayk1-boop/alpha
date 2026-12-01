@@ -4,11 +4,12 @@
  *  a symbol whose newest bar was missing simply kept its old outcome. These checks turn that into a red run with one line per fault.
  *
  *  Everything here is pure: the caller supplies the ledger, the clock and (for check c) the bars it replayed. */
+import { levelBasis } from './corpaction.ts';
 import { lastFinishedSession, nextSession, sessionsBetween } from './calendar.ts';
 import { rebase, type Bar, type Paper } from './tracker.ts';
 import { takenAtFor, type Ledger } from './ledger.ts';
 
-export interface Violation { check: 'a' | 'b' | 'c'; id: string; message: string }
+export interface Violation { check: 'a' | 'b' | 'c' | 'd'; id: string; message: string }
 const istDay = (t: number) => new Date((t + 19800) * 1000).toISOString().slice(0, 10);
 const live = (l: Ledger) => l.picks.filter((p) => !l.voided?.[p.id]);
 
@@ -69,8 +70,22 @@ export function checkFinalsAgainstBars(l: Ledger, bars: Record<string, readonly 
   return out;
 }
 
+/** Check D (1 Dec 2026, the TECHM case): an open pick whose levels sit on a price basis the bars have left. The bars were not re-quoted after
+ *  a split or bonus, so its stop and targets now compare against prices on another basis. It fails loudly so the pick is voided (corrections.json,
+ *  with `sym`) the same night, before a false stop or target is recorded. */
+export function checkBasis(l: Ledger, bars: Record<string, readonly Bar[] | null>): Violation[] {
+  const out: Violation[] = [];
+  for (const p of live(l)) {
+    const o = l.outcomes[p.id]; const b = bars[p.sym];
+    if (!b || !b.length || o?.final) continue;
+    const x = levelBasis(b, p.asOf, p.ref);
+    if (x.state === 'broken') { const k = x.breaks[0]; out.push({ check: 'd', id: p.id, message: `${p.id}: the price basis changed on ${k.day} (${k.label}, ${k.move}% overnight) and the bars were not re-quoted, so its stop ${p.stop} and targets are on the old basis. Void it in apps/tripwire/ledger/corrections.json with "sym": "${p.sym}".` }); }
+  }
+  return out;
+}
+
 export function runChecks(l: Ledger, bars: Record<string, readonly Bar[] | null>, nowMs: number): Violation[] {
-  return [...checkStagesAgree(l), ...checkMarksCurrent(l, nowMs), ...checkFinalsAgainstBars(l, bars)];
+  return [...checkStagesAgree(l), ...checkMarksCurrent(l, nowMs), ...checkFinalsAgainstBars(l, bars), ...checkBasis(l, bars)];
 }
 /** One log line per fault, ready for a CI log. */
 export const formatViolations = (vs: readonly Violation[]): string[] => vs.map((v) => `CHECK ${v.check.toUpperCase()} FAILED: ${v.message}`);
