@@ -20,8 +20,8 @@ jobs:
           curl -fsSI --max-time 20 "$B/" | grep -qi "strict-transport-security"
           curl -fsSI --max-time 20 "$B/" | grep -qi "content-security-policy"
           curl -fsS --max-time 20 "$B/api/health" | grep -q '"ok":true'
-          curl -fsS --max-time 20 "$B/calls/" | grep -q "Open calls"
-          curl -fsS --max-time 20 "$B/stock/TCS/" | grep -q "Tata Consultancy"
+          curl -fsS --max-time 20 "$B/calls/" | grep -q "Paper entries"   # 30 Nov 2026: calls are paper entries in reader copy
+          curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "$B/stock/TCS/" | grep -q '^301 https://alpha.askakshay.com/company/TCS/'   # company pages live on Alpha since #159
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$B/no-such-page/"); [ "$code" = "404" ]
           # freshness: the daily data date on the terminal must be within 4 days (covers a weekend and one holiday)
           d=$(curl -fsS --max-time 20 "$B/terminal/" | grep -o 'daily data as of [0-9]* [A-Za-z]* 20[0-9][0-9]' | head -1 | sed 's/daily data as of //')
