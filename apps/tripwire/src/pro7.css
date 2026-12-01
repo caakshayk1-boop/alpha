@@ -96,42 +96,6 @@ html.fx .tripline[data-sweep]::after { animation: p7-sweep 800ms var(--ease) bot
 .rb-table tbody th a, .rb-name, .rb-line { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 639px) { .rb-table thead th:first-child { width: auto; } .rb-line { display: none; } }
 
-/* ── the Book's positions as a ledger (Tripwire 7, step 2): on a wide screen each position is one row, its level ladder a
-      compact track between the name and the P&L; a click opens the full card in place. Phones keep the card. ─────────── */
-@media (min-width: 1024px) {
-  .bk-board { border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); overflow: hidden; }
-  .bk-board > [role=listitem] + [role=listitem] .pcard { border-top: 1px solid var(--line); }
-  .bk-board .pcard { margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr); }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) { position: relative; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) > .pc-head { grid-template-columns: minmax(200px, 26%) minmax(0, 1fr) minmax(150px, 18%); align-items: center; gap: var(--sp-3); padding: var(--sp-2) calc(var(--sp-4) + var(--icon) + var(--sp-2)) var(--sp-2) var(--sp-4); }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .pr-id { grid-column: 1; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .pr-pnl { grid-column: 3; display: grid; text-align: right; justify-items: end; }
-  .bk-board .pc-head .pc-chev { position: absolute; right: var(--sp-4); top: 50%; bottom: auto; transform: translateY(-50%); }
-  .bk-board .pc-head[aria-expanded=true] .pc-chev { top: var(--sp-4); transform: rotate(180deg); }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .pr-sub { display: block; line-height: 1.35; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl-marker .tip { display: none; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl-mk-track { position: absolute; inset: 0; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl-mk-track { display: none; }   /* the fill already ends at the price now */
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl-marker .dot { width: 10px; height: 10px; }
-  /* the ladder sits over the head's middle column; clicks pass through to the row */
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) > .tl { position: absolute; top: 50%; transform: translateY(-50%); left: calc(var(--sp-4) + max(200px, 26%) + var(--sp-3)); right: calc(var(--sp-4) + var(--icon) + var(--sp-2) + max(150px, 18%) + var(--sp-3)); padding: 0; pointer-events: none; --rowh: 0px; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl > :not(.tl-vis) { display: none; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl-vis { height: 24px; margin: 0; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) :is(.tl-rule, .tl-fill, .tl-ratchet) { top: 9px; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl-tick { top: 2px; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl-tick::before { display: none; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .tl-tick .lab { display: none; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .pc-sym { font-size: var(--fs-body); line-height: 1.3; }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .pc-big { font-size: var(--fs-body); }
-  .bk-board .pcard:has(> .pc-head[aria-expanded=false]) .pr-sub { font-size: var(--fs-label); }
-  .bk-board .pcard:hover { background: var(--surface-2); }
-  .bk-board .pcard { transition: background-color 120ms var(--ease); }
-  .bk-board.ds-stagger > * { animation: none; }
-}
-
-/* filters above the Book: quiet toggles with a count, the pressed one ink on a raised step */
-.bk-filters .bk-chip { border-radius: var(--radius-input); min-height: 36px; padding: 0 var(--sp-3); background: transparent; border: 1px solid var(--line); color: var(--ink-2); font-weight: 500; box-shadow: none; }
-.bk-filters .bk-chip[aria-pressed=true] { background: var(--surface-3); color: var(--ink); border-color: var(--line-2); }
-.bk-filters .bk-chip .num { color: var(--ink-3); margin-left: var(--sp-1); }
-.bk-filters .bk-chip[aria-pressed=true] .num { color: var(--ink-2); }
+/* the Book's rows and filters are redesigned in the Tripwire phase (docs/family/NEW-SITES.md), with their own tests */
 .bk-err { margin-bottom: var(--sp-4); }
+
