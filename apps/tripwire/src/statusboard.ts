@@ -76,7 +76,7 @@ export function alertsOf(i: { files: readonly FileVerdict[]; gate: GateLine | nu
   for (const c of i.checks) if (c.ok === false) a.push({ id: `check-${c.id}`, level: 'attention', text: c.line });
   if (i.risk) { const capped = i.risk.bySector.filter((s) => s.atCap); if (capped.length) a.push({ id: 'sector-cap', level: 'note', text: `${capped.length === 1 ? '1 sector holds' : `${capped.length} sectors hold`} the book's per-sector limit of ${SECTOR_CAP} positions: ${capped.map((s) => s.sector).join(', ')}.` }); }
   if (i.gate) a.push({ id: 'gate', level: 'note', text: i.gate.text });
-  if (i.voided > 0) a.push({ id: 'voided', level: 'note', text: `${i.voided} pick${i.voided === 1 ? ' is' : 's are'} voided, with the reason on the Record page, and counted in no total.` });
+  if (i.voided > 0) a.push({ id: 'voided', level: 'note', text: `${i.voided} paper ${i.voided === 1 ? 'entry is' : 'entries are'} voided, with the reason on the Record page, and counted in no total.` });
   return a.sort((x, y) => (x.level === y.level ? 0 : x.level === 'attention' ? -1 : 1));
 }
 

@@ -69,7 +69,7 @@ export function Privacy() {
         <ul>
           <li><b>Yahoo Finance</b> for prices, charts, index levels, gold, silver, oil, currencies and Bitcoin. This is an unofficial source: it can be late, throttle or change without notice.</li>
           <li><b>Google News and Bing News</b> (their public news searches) for company headlines, searched with the company's name; and the press-release feeds of the <b>Reserve Bank of India</b> and <b>SEBI</b>. A scheduled job on GitHub reads these every 15 to 30 minutes and publishes one snapshot.</li>
-          <li><b>GitHub</b> (raw.githubusercontent.com): the server reads the published news snapshot and status, the forward record of rule picks (the ledger), the factor sheet and the RSI sheet. These are the project's own files.</li>
+          <li><b>GitHub</b> (raw.githubusercontent.com): the server reads the published news snapshot and status, the forward record of rule entries (the ledger), the factor sheet and the RSI sheet. These are the project's own files.</li>
         </ul>
         <p>The screen of companies and the company pages are static files published with the app. They are built daily from Yahoo Finance bars and annual statements.</p>
         <p>When you tap a headline, the publisher's own site opens and sees your visit under its own policy, outside Tripwire's control. Tripwire sends no referrer, so the site is not told which page you came from.</p>

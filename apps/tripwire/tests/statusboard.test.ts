@@ -49,7 +49,7 @@ test('alerts: stale and missing feeds, gaps and failed checks come before notes;
   const nightly = nightlyHealth(led([], {}, ['2026-11-03', '2026-11-06']), Date.parse('2026-11-09T05:00:00Z'));
   const a = alertsOf({ files: [fv('screen', 'current', 0, '2026-11-06'), fv('rsi', 'stale', 2, '2026-11-04'), fv('factors', 'missing', null, null)], gate: { on: false, passed: 1, total: 4, text: 'Signals gate: OFF — 1/4 checks', short: '', holdout: null, checks: [], pill: 'Market cautious', plain: '' }, voided: 2, nightly, checks: [{ id: 'x', ok: false, line: 'drift' }, { id: 'y', ok: null, line: 'unknown' }], risk: null });
   assert.deepEqual(a.map((x) => x.id), ['feed-rsi', 'feed-factors', 'nights-missing', 'check-x', 'gate', 'voided']);
-  assert.equal(a[0].level, 'attention'); assert.equal(a.at(-1)!.level, 'note'); assert.match(a[0].text, /2 sessions behind/); assert.match(a[5].text, /2 picks are voided/);
+  assert.equal(a[0].level, 'attention'); assert.equal(a.at(-1)!.level, 'note'); assert.match(a[0].text, /2 sessions behind/); assert.match(a[5].text, /2 paper entries are voided/);
 });
 test('the facts file carries paper:true, the as-of days and nulls for what it was not given', () => {
   const f = statusFacts({ as_of: '2026-11-13', built_at: 'x', rows: [1, 2, 3] }, { data_through: '2026-11-13', gate: { on: false, passed: 1, checks: [1, 2, 3, 4] } }, '2026-11-16T00:00:00Z');

@@ -28,8 +28,8 @@ export function tripsOf(syms: readonly string[], rows: readonly Row[], screenAsO
     } else if (t && !o) return { sym, name, state: 'tripped entry', asOf: t.pick.asOf, why: `${t.pick.engine} pick written at the close of ${dayWord(t.pick.asOf)}; awaiting its entry at the next open.` };
     if (row && num(row.price) && num(row.sma200)) {
       const tr = trendOf(row).trend;
-      if (tr === 'mixed' && row.price > row.sma200) return { sym, name, state: 'in base', asOf: screenAsOf, why: 'Sideways trend and the price is above its 200-day average. No pick has fired.' };
-      return { sym, name, state: 'no signal', asOf: screenAsOf, why: 'No pick has fired and the trend is not a sideways rest above the 200-day average.' };
+      if (tr === 'mixed' && row.price > row.sma200) return { sym, name, state: 'in base', asOf: screenAsOf, why: 'Sideways trend and the price is above its 200-day average. No entry has fired.' };
+      return { sym, name, state: 'no signal', asOf: screenAsOf, why: 'No entry has fired and the trend is not a sideways rest above the 200-day average.' };
     }
     return { sym, name, state: 'no signal', asOf: screenAsOf, why: row ? 'The figures to judge it are missing on the last screen.' : 'Not in the last screen.' };
   });

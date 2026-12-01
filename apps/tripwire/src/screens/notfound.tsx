@@ -16,7 +16,7 @@ export function NotFound({ asked, company, total }: { asked: string; company?: b
         : <>There is no page at <b className="nf-asked" data-asked>{asked}</b>. The link may be old or mistyped.</>}
     </EmptyState>
     <nav className="card" aria-label="Places to go" style={{ marginTop: 'var(--sp-4)' }}><div className="list">
-      <a className="li" href="#/today"><span className="grow">Today<span className="small dim" style={{ display: 'block' }}>The market read and the last close's picks</span></span></a>
+      <a className="li" href="#/today"><span className="grow">Today<span className="small dim" style={{ display: 'block' }}>The market read and the last close's paper entries</span></span></a>
       <a className="li" href="#/discover"><span className="grow">Discover<span className="small dim" style={{ display: 'block' }}>Filter the screen of listed companies</span></span></a>
       <a className="li" href="#/more"><span className="grow">More<span className="small dim" style={{ display: 'block' }}>Data, methodology, help, settings, privacy and terms</span></span></a>
     </div></nav>

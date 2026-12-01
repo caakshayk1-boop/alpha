@@ -1,5 +1,6 @@
 'use client';
 
+import { SectorStrip } from '@/components/home/SectorStrip';
 import { fixCopy } from '@/lib/copyfix';
 import { eligibility } from '@/lib/coverage';
 import { RangeBar } from '@/components/Peek';
@@ -289,6 +290,7 @@ export function CompanyView({ sym, initial }: { sym: string; initial?: Shard | n
       })()}
 
       <section className="wrap co-open"><ResearchSummary r={r} sigs={mySignals} /></section>
+      <section className="wrap a7-peer" aria-label="Its sector at the close"><SectorStrip sym={r.sym} sector={r.sector} /></section>
       <CaseBlock r={r} sigs={mySignals} years={years} />
       <section className="wrap section2" aria-label="Price chart">
         <div className="card"><StockChart sym={r.sym} plans={plansOpen.map((x) => ({ sl: x.stop_now ?? x.sl, entry: x.entry ?? x.ref_price, targets: [x.t1 ?? x.t1_plan, x.t2 ?? x.t2_plan], label: `Swing ${x.setup}` }))} /><div style={{ marginTop: 12 }}><ExternalLinks sym={r.sym} /></div></div>

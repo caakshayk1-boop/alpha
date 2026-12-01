@@ -15,7 +15,7 @@ export function LedgerLine() {
   const run = gateRun(s?.gate_history), sum = l ? summarizeLedger(l).all : null;
   return <p className="lp-ledger small" data-ledger-line aria-live="polite">
     {!l || !sum ? (f.loading ? 'Reading the public ledger…' : <>The public ledger could not be read just now. <a href="#/edition">Open the daily edition</a>.</>)
-      : <>The public record: <b className="num">{l.days.length}</b> nightly editions · <b className="num">{sum.picks}</b> observations · <b className="num">{sum.closed}</b> closed paper positions{sum.closed > 0 ? <> ({sum.totalR > 0 ? '+' : sum.totalR < 0 ? '−' : ''}{Math.abs(sum.totalR).toFixed(2)}R in total)</> : null}{s ? <>, swing gate <b>{s.gate.on ? 'on' : 'off'}</b>{run && !s.gate.on && run.offStreak > 0 ? <> for <b className="num">{run.offStreak}</b> published days (gate history since {dayWord(run.first)})</> : null}</> : null}. An observation is a recorded pick, not a distinct position. <a href="#/edition">Read tonight’s edition</a></>}
+      : <>The public record: <b className="num">{l.days.length}</b> nightly editions · <b className="num">{sum.picks}</b> observations · <b className="num">{sum.closed}</b> closed paper positions{sum.closed > 0 ? <> ({sum.totalR > 0 ? '+' : sum.totalR < 0 ? '−' : ''}{Math.abs(sum.totalR).toFixed(2)}R in total)</> : null}{s ? <>, swing gate <b>{s.gate.on ? 'on' : 'off'}</b>{run && !s.gate.on && run.offStreak > 0 ? <> for <b className="num">{run.offStreak}</b> published days (gate history since {dayWord(run.first)})</> : null}</> : null}. An observation is a recorded paper entry, not a distinct position. <a href="#/edition">Read tonight’s edition</a></>}
   </p>;
 }
 
@@ -73,7 +73,7 @@ export function EditionPage({ day }: { day?: string | null }) {
     </section>
 
     <section aria-labelledby="ed-picks"><h2 id="ed-picks">What was recorded</h2>
-      {e.picks.length === 0 ? <p>No pick was recorded on this night.</p> : <ul className="ed-picks">{e.picks.map((p) => <li key={p.id}><a href={`#/glass?pick=${encodeURIComponent(p.id)}`}><b>{p.sym}</b> <small className="dim">{p.engine} · stop <span className="num">{p.stop}</span></small></a>{e.newNames.some((n) => n.id === p.id) ? <span className="chip sm">new name</span> : null}</li>)}</ul>}
+      {e.picks.length === 0 ? <p>No paper entry was recorded on this night.</p> : <ul className="ed-picks">{e.picks.map((p) => <li key={p.id}><a href={`#/glass?pick=${encodeURIComponent(p.id)}`}><b>{p.sym}</b> <small className="dim">{p.engine} · stop <span className="num">{p.stop}</span></small></a>{e.newNames.some((n) => n.id === p.id) ? <span className="chip sm">new name</span> : null}</li>)}</ul>}
       <p className="small dim">Each name opens its timeline in the Glass Book, from signal to exit.</p>
     </section>
 

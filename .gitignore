@@ -12,6 +12,7 @@ public/c/
 .dev.vars*
 public/sitemap-companies.xml
 public/universe.json
+public/field.json
 .claude/*
 !.claude/commands/
 !.claude/skills/

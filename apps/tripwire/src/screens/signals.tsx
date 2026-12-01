@@ -27,7 +27,7 @@ import { summarizeLedger, MIN_TRADES } from '../ledger.ts';
 import { bookView, type BookView } from '../bookview.ts';
 import { dayWord, inr } from '../fmt.ts';
 
-const VIEWS: { id: BookView; label: string }[] = [{ id: 'positions', label: 'Positions' }, { id: 'picks', label: 'Picks' }, { id: 'record', label: 'Record' }];
+const VIEWS: { id: BookView; label: string }[] = [{ id: 'positions', label: 'Positions' }, { id: 'picks', label: 'Entries' }, { id: 'record', label: 'Record' }];
 /** The Book (11 Nov 2026, revamp v2): three views where there were five. Positions is the one paper book (the engine's and yours, each row labelled), Picks the rules that fired at the last
  *  close, Record the closed outcomes with the evidence and method inside it. Every older address still opens: ?v=tracker and ?v=auto land on Positions, ?v=evidence on Record's evidence
  *  section (bookview.ts). The address is not rewritten, so the tab bar's memory of where this tab was left keeps working for an old link too. */
@@ -83,16 +83,16 @@ function Picks() {
   const state = (p: Pick) => { if (!auto.plan) return { k: 'no' as const, text: 'Position record unavailable' }; const t = auto.plan.taken.some((x) => x.pick.sym === p.sym && x.pick.engine === p.engine && x.pick.asOf === p.asOf); if (t) return { k: 'in' as const, text: 'In the engine book' }; const r = auto.plan.refused.find((x) => x.pick.sym === p.sym && x.pick.engine === p.engine && x.pick.asOf === p.asOf); return { k: 'no' as const, text: r ? `Not taken: ${r.why}` : 'Device shortlist · nightly entries use published settings' }; };
   const total = out.runs.reduce((a, r) => a + r.picks.length, 0);
   return <div className="pk">
-    <p className="pk-intro small dim">{total} pick{total === 1 ? '' : 's'} from the close of <b>{dayWord(scr.data!.as_of)}</b>. Long only, paper entries. <a href="#/info?s=picks">How to read these picks</a></p>
+    <p className="pk-intro small dim">{total} paper {total === 1 ? 'entry' : 'entries'} from the close of <b>{dayWord(scr.data!.as_of)}</b>, long only. <b>These are paper entries a published rule produced.</b> No live buy or sell recommendation is made, no real money follows them, and no engine here has passed its tests yet. <a href="#/info?s=picks">How to read these paper entries</a></p>
     {behind && <p className="note" role="status" data-stale-banner>The next build is pending; these candidates are re-checked when it lands.</p>}
     {!holdingsReady && <p className="note" role="status">The position record is refreshing or unavailable. Candidate analysis remains visible; new manual entries wait until existing holdings can be checked.</p>}
-    {!auto.plan && total > 1 && <p className="note" role="status">The record could not be read, so the engine book cannot take these picks yet.</p>}
+    {!auto.plan && total > 1 && <p className="note" role="status">The record could not be read, so the engine book cannot take these entries yet.</p>}
     {out.runs.map((run) => { const def = ENGINES.find((e) => e.id === run.id)!; const fe = fwd?.engines.find((x) => x.engine === run.id); return <section key={run.id} id={`engine-${run.id}`} className="pk-eng" aria-label={def.name}>
       <header className="pk-head">
         <div className="pk-title"><h2>{def.name}</h2><span className="tag num">{run.picks.length}</span></div>
-        <div className="pk-meta"><span className="tag pk-exp">Experimental</span><EvidenceChip id={def.id} /><span className="small num dim" data-sample>{fe ? `${fe.closed} of ${MIN_TRADES} observations resolved in the record` : 'record unavailable'}</span></div>
+        <div className="pk-meta"><span className="tag pk-exp">Experimental</span><EvidenceChip id={def.id} /><span className="small num dim" data-sample>{fe ? (fe.closed >= MIN_TRADES ? `${fe.closed} observations resolved in the record (${MIN_TRADES} needed for a verdict)` : `${fe.closed} of the ${MIN_TRADES} resolved observations needed for a verdict`) : 'record unavailable'}</span></div>
         <p className="small dim pk-line">{def.line} · {run.minimum}/3 models must agree · up to {def.horizon} sessions</p>
-        <details className="ev"><summary>How it picks<span className="chev">▾</span></summary><div className="body"><p className="small mute" style={{ marginTop: 0 }}>{def.theory}</p><ol style={{ margin: 0, paddingLeft: 20 }}>{def.how.map((h) => <li key={h} style={{ marginBottom: 6 }}>{h}</li>)}</ol>
+        <details className="ev"><summary>How it chooses<span className="chev">▾</span></summary><div className="body"><p className="small mute" style={{ marginTop: 0 }}>{def.theory}</p><ol style={{ margin: 0, paddingLeft: 20 }}>{def.how.map((h) => <li key={h} style={{ marginBottom: 6 }}>{h}</li>)}</ol>
           <p className="small dim" style={{ marginBottom: 0 }}>Universe: {run.funnel.universe} · eligible: {run.funnel.eligible} · filters and agreement passed: {run.funnel.passed} · selected: {run.funnel.picked}. Stop ceiling: {def.maxStopPct}%. Original factor evidence excludes the confirmation layer.</p></div></details>
       </header>
       {run.picks.length ? run.picks.map((p) => { const row = scr.data!.rows.find((x) => x.sym === p.sym); const st = state(p); const fx = pickFacts(p.engine, row); return <article key={p.sym} className="card pickcard" data-pick={p.sym}>
@@ -117,7 +117,7 @@ function Picks() {
     </details>
     <details className="more signal-method"><summary>Legacy market context · separate from engine votes</summary><GatePanel /><p className="small dim">The legacy 2-of-4 checklist and statistical alert gate belong to the earlier Swing feed. They do not close positions or block these engines.</p></details>
     <details className="more signal-method"><summary>Observation counts and paper-book rules</summary><ObservationNote parts={['observed', 'positions']} className="small dim" />
-      <p className="small dim" style={{ margin: '0 0 6px' }}>Published nightly picks enter the shared paper book within its 50-position (30 before the 3 Nov night) and four-per-sector limits. Tickets: ₹25,000 for Momentum and Short-Term; ₹50,000 for Quality. Your device settings can produce a different shortlist. <a href="#/signals?v=positions">See the positions</a> · <a href="#/signals?v=evidence">Review the evidence</a></p>
+      <p className="small dim" style={{ margin: '0 0 6px' }}>Published nightly paper entries enter the shared paper book within its 50-position (30 before the 3 Nov night) and four-per-sector limits. Tickets: ₹25,000 for Momentum and Short-Term; ₹50,000 for Quality. Your device settings can produce a different shortlist. <a href="#/signals?v=positions">See the positions</a> · <a href="#/signals?v=evidence">Review the evidence</a></p>
     </details>
   </div>;
 }

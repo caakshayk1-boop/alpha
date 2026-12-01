@@ -22,7 +22,7 @@ export const INFO_SECTIONS: { id: string; title: string }[] = [
   { id: 'pnl', title: 'P&L and definitions' },
   { id: 'book', title: 'How the paper book works' },
   { id: 'markets', title: 'Markets' },
-  { id: 'picks', title: 'How to read these picks' },
+  { id: 'picks', title: 'How to read these paper entries' },
   { id: 'record', title: 'How to read the Record' },
   { id: 'method', title: 'Methodology and evidence' },
   { id: 'legal', title: 'Disclaimers, privacy and contact' },
@@ -55,7 +55,7 @@ export function Info({ section }: { section?: string | null }) {
       <div className="card small info-body">
         <p><b>How a trade is followed.</b> Entry: the open of the first session after it was taken, plus {SLIPPAGE_PCT}% slippage; skipped if it opens more than {GAP_SKIP_PCT}% above the signal close or at the stop. Exit: the stop (a gap exits at the open; a bar spanning the stop counts as stopped), a profit-booking level, or the close of the last session of the horizon. Costs {DEFAULT_COST}% round trip plus {SLIPPAGE_PCT}% slippage each side. Real fills differ.</p>
         <p><b>The engine book.</b> Every pick the active engines write into the nightly record is taken the same night, best score first, with fixed limits: at most {DEFAULT_CFG.maxOpen} positions at a time (30 for nights before 3 Nov 2026, so no earlier night is re-planned) and at most {inr0(DEFAULT_CFG.ticket)} in any one (quantity = ticket ÷ signal close, rounded down). Rules are versioned by the night of the pick. Book-1, nights before 27 Oct 2026: the full ticket for every pick. Book-2, from the 27 Oct night: the ticket is scaled by the engine's back-test standing on that day (Momentum, not supported by the back-test, a quarter; Quality, on forward test, as it cannot be back-tested, a half) and no more than four positions run in one sector. Results are kept in R, which does not depend on ticket size. A pick is refused, and the log says why, if the name is already held, one share costs more than its ticket, its sector is full, or {DEFAULT_CFG.maxOpen} positions are running. It is built from the record, not from anything you press, and it does not choose between engines.</p>
-        <p><b>Yours.</b> A pick you add is followed with the same rules at the size the position sizer gives it. A pick the engine book already holds is not added twice. Picks are written into the record each night after the market closes; nothing is real money.</p>
+        <p><b>Yours.</b> An entry you add is followed with the same rules at the size the position sizer gives it. An entry the engine book already holds is not added twice. Paper entries are written into the record each night after the market closes; nothing is real money.</p>
         <p>The order of the positions list is nearest its stop first, then nearest a profit-booking level.</p>
       </div>
     </Fold>
@@ -72,9 +72,9 @@ export function Info({ section }: { section?: string | null }) {
       </div>
     </Fold>
 
-    <Fold id="picks" anchor="info-picks" title="How to read these picks" summary="Rank, signal close, T1 and T2, eligibility." open={section === 'picks'}>
+    <Fold id="picks" anchor="info-picks" title="How to read these paper entries" summary="Rank, signal close, T1 and T2, eligibility." open={section === 'picks'}>
       <div className="card small info-body">
-        <p>Ranked by each engine's own rank among eligible names. "→" is the live price against the signal close. The paper book skips an entry that opens more than {GAP_SKIP_PCT}% above that close. T1 and T2 are the profit-booking prices: "at signal close" for a pick that has not entered yet (the fill sets the booked levels), "from the fill" once it has; "(ref)" means reference only, not traded. The figures on the second line are the ones this pick's own engine ranked it on. Eligibility rule version in force today: {rulesFor('9999')}.</p>
+        <p>Ranked by each engine's own rank among eligible names. "→" is the live price against the signal close. The paper book skips an entry that opens more than {GAP_SKIP_PCT}% above that close. T1 and T2 are the profit-booking prices: "at signal close" for an entry that has not filled yet (the fill sets the booked levels), "from the fill" once it has; "(ref)" means reference only, not traded. The figures on the second line are the ones this entry's own engine ranked it on. Eligibility rule version in force today: {rulesFor('9999')}.</p>
         <p>Picks are long only. A paper entry fills at the next session's open, never at the signal close, and is skipped if that open is more than {GAP_SKIP_PCT}% above it. Levels on a pick are worked from the signal close; the fill sets the booked ones.</p>
         <p>Experimental: a rank is not a chance of winning. Paper only.</p>
       </div>

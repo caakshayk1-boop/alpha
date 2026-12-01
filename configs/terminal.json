@@ -1,6 +1,6 @@
 {
   "name": "askakshay Pro Terminal",
-  "decided": "2026-11-30, the owner: every askakshay site on one dark terminal system (docs/family/DESIGN.md)",
+  "decided": "2026-11-30, the owner: every askakshay site on one dark terminal system; saffron replaces lime as the family colour (docs/family/NEW-SITES.md)",
   "color": {
     "bg": "#0A0B0D",
     "surface": "#111317",
@@ -10,15 +10,42 @@
     "ink1": "#E8EAED",
     "ink2": "#AEB4BD",
     "ink3": "#8A919B",
-    "accent": "#B8EF43",
-    "accentInk": "#0A0C05",
+    "accent": "#F4B942",
+    "accentInk": "#1A1205",
     "up": "#3DDC97",
     "down": "#FF7A7A",
-    "warn": "#FFD166"
+    "warn": "#6BCFEA"
   },
-  "font": { "ui": "Inter Tight", "data": "JetBrains Mono" },
-  "type": [11, 12, 13, 14, 16, 20, 24, 32],
-  "space": [4, 8, 12, 16, 24, 32, 48],
-  "radius": { "s": 6, "m": 8 },
-  "motion": { "fast": 120, "base": 180, "ease": "cubic-bezier(0.25, 1, 0.5, 1)" }
+  "font": {
+    "ui": "IBM Plex Sans",
+    "data": "IBM Plex Mono"
+  },
+  "type": [
+    11,
+    12,
+    13,
+    14,
+    16,
+    20,
+    24,
+    32
+  ],
+  "space": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48
+  ],
+  "radius": {
+    "s": 6,
+    "m": 8
+  },
+  "motion": {
+    "fast": 120,
+    "base": 180,
+    "ease": "cubic-bezier(0.25, 1, 0.5, 1)"
+  }
 }

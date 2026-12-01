@@ -40,7 +40,7 @@ test('observations: the same company named on several nights and by two engines 
   assert.equal(o.observations, 5); assert.equal(o.names, 2); assert.equal(o.repeats, 3); assert.equal(o.nights, 3); assert.deepEqual(o.top, [{ sym: 'LAU', n: 4 }]);
   assert.equal(o.closedObservations, 2); assert.equal(o.closedNames, 1, 'two closed outcomes, one company');
   assert.ok(o.positions <= o.names + 2 && o.positions < o.observations, 'the book holds a name once at a time'); assert.equal(o.notTaken, o.observations - o.positions);
-  const t = observationLines(o); assert.match(t.observed, /5 pick observations over 3 nights name 2 companies/); assert.match(t.observed, /3 observations are repeats/); assert.match(t.observed, /LAU 4 times/);
+  const t = observationLines(o); assert.match(t.observed, /5 entry observations over 3 nights name 2 companies/); assert.match(t.observed, /3 observations are repeats/); assert.match(t.observed, /LAU 4 times/);
   assert.match(t.outcomes, /2 closed outcomes cover 1 company/); assert.match(t.outcomes, /not independent trials/); assert.match(t.positions!, /independent ones/); assert.equal(observationLines(o, false).positions, null);
 });
 test('observations: voided picks and retired engines are out of every count; an empty record says nothing repeats', () => {
@@ -51,7 +51,7 @@ test('observations: voided picks and retired engines are out of every count; an 
 test('coverage: zero signals rows is explained as the gate being off and as a different file from the Picks; a ledger row says observations, not positions', () => {
   const z = signalsRowNote(0, { on: false, text: 'Signals gate: OFF — 1/4 checks' })!; assert.match(z, /not a failure/); assert.match(z, /Signals gate: OFF/); assert.match(z, /different file/); assert.equal(signalsRowNote(null, null), undefined);
   assert.match(signalsRowNote(3, null)!, /3 swing signals listed by the gate/);
-  const a = pick('2026-10-27', 'AAA'), c = pick('2026-10-28', 'AAA'); const n = ledgerRowNote(led([a, c], {}, { [c.id]: 'x' }))!; assert.match(n, /pick observations/); assert.match(n, /not positions/); assert.match(n, /1 more is kept in the file but left out of every total/);
+  const a = pick('2026-10-27', 'AAA'), c = pick('2026-10-28', 'AAA'); const n = ledgerRowNote(led([a, c], {}, { [c.id]: 'x' }))!; assert.match(n, /paper-entry observations/); assert.match(n, /not positions/); assert.match(n, /1 more is kept in the file but left out of every total/);
 });
 
 test('risk grade: named for what it counts, scoped in words, and an empty flag list never reads as "no risk"', () => {

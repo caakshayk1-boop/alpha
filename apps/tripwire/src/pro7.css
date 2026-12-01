@@ -1,0 +1,101 @@
+/* ═══ Tripwire 7: the new family system, last in the cascade (30 Nov 2026) ═════════════════════════════════════════════════
+   docs/family/NEW-SITES.md: one dark terminal for the askakshay family, saffron the one accent, IBM Plex Sans for words and IBM Plex Mono
+   for figures only. This layer sets the shared components once so every page reads the same: type, buttons, tabs, chips, panels, the
+   toast, the shell's context bar. Tokens only (tools/lint-tokens.mjs). Motion: 120 to 180 ms, transform and opacity, nothing loops. */
+
+/* ── type: words in the sans, figures in the mono, never the other way round ─────────────────────────────────────────── */
+body, button, input, select, textarea { font-family: var(--font); }
+.num { font-variant-numeric: tabular-nums; }   /* a container marked .num keeps the sans; only leaf figures take the mono */
+:is(td, dd, b, strong, output).num, span.num:not(:has(*)), .pc-big, .pc-mid, .g-num, .l4-big, .bigpnl, .co-price, .mk-px, .bix, .br-ch,
+.cue-move, .c-last, .c-ycur, .c-ylab, .px b, .mt-v, .dc-t, .svi-ba, .rb-n, .rb-table td.num {
+  font-family: var(--code); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: 0;
+}
+.mt-k, .mkt-tiles .mt-c, .mkt-tiles, .rb-none { font-family: var(--font); font-weight: 500; }
+.pc-big, .l4-big, .bigpnl, .co-price { font-weight: 500; letter-spacing: -0.01em; }
+h1, h2, h3, .sec { font-family: var(--font); font-weight: 600; letter-spacing: -0.01em; }
+.trust-page .k, .gate-hero .k, .ed-head .k, .fn-head { font-family: var(--font); font-weight: 500; color: var(--ink-2); }
+
+/* ── controls: one height, one radius, no glow, the accent only on the one primary action ─────────────────────────────── */
+.btn { border-radius: var(--radius-input); font-family: var(--font); font-weight: 500; letter-spacing: 0; box-shadow: none; }
+.btn.pri, .btn.pri[disabled] { border-radius: var(--radius-input); box-shadow: none; font-weight: 600; }
+.btn:hover { background: var(--surface-3); }
+.btn.pri:hover { background: var(--accent-press); border-color: var(--accent-press); }
+.icon-btn { border-radius: var(--radius-input); background: transparent; border-color: var(--line-2); }
+.icon-btn:hover { background: var(--surface-2); }
+.btn, .icon-btn, .chip, .seg button, .mini-seg button, .tabs a { transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease); }
+:is(.btn, .icon-btn, .chip, .seg button, .mini-seg button, .tabs a, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* status chips: quiet text with a dot, never an outlined pill of colour */
+.br-chip, .chip.state, .pill-state { border-radius: var(--radius-input); background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); font-weight: 500; }
+.br-chip.accent { color: var(--ink); border-color: var(--line-2); box-shadow: inset 2px 0 0 var(--accent); }
+
+/* segmented control: a compact track, the selected option ink on a raised step, sized to its labels */
+.seg { display: inline-grid; width: auto; max-width: 100%; padding: 2px; gap: 2px; border-radius: var(--radius-input); background: var(--surface); border: 1px solid var(--line); }
+.seg button { padding: 0 var(--sp-4); border-radius: var(--sp-1); font-weight: 500; font-size: var(--fs-data); color: var(--ink-2); }
+.seg button[aria-selected=true], .seg button[aria-checked=true] { color: var(--ink); background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-2); }
+.seg .pill, .seg::before { display: none; }
+@media (min-width: 1024px) and (pointer: fine) { .seg button { min-height: 36px; } }
+
+/* ── surfaces: steps and hairlines; a panel never holds a stack of cards ───────────────────────────────────────────────── */
+.card { border-radius: var(--radius-card); box-shadow: none; background-image: none; }
+.card .card { background: transparent; border-color: var(--line); }
+
+/* ── the toast: a dark slip under the context bar, never a white pill over it ──────────────────────────────────────────── */
+.toast {
+  top: calc(env(safe-area-inset-top) + 60px); width: max-content; max-width: min(640px, calc(100% - 32px)); background: var(--surface-2); color: var(--ink); border: 1px solid var(--line-2);
+  border-radius: var(--radius-input); box-shadow: none; font-weight: 500; font-size: var(--fs-data); padding: var(--sp-2) var(--sp-4);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+html.fx .toast { animation: p7-slip 180ms var(--ease) both; }
+@keyframes p7-slip { from { opacity: 0; transform: translate(-50%, -4px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ── the shell: the rail is the navigation, the context bar says where and as of when ─────────────────────────────────── */
+@media (min-width: 1024px) {
+  .tabs a[aria-current=page] { background: var(--surface-2); color: var(--ink); box-shadow: inset 2px 0 0 var(--accent); border: 0; }
+  .tabs a { border: 0; }
+  .tabs a:hover { background: var(--surface); color: var(--ink); }
+}
+
+/* ── the trip line: Today's signature moment, once a session (NEW-SITES.md §4). A saffron hairline sweeps the board's
+      top edge left to right in 500 ms, then the fired counts settle. Off with Effects off or reduced motion. ────────────── */
+.tripline { position: relative; }
+.tripline::after { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--accent); transform-origin: left center; transform: scaleX(0); opacity: 0; pointer-events: none; }
+html.fx .tripline[data-sweep]::after { animation: p7-sweep 800ms var(--ease) both; }
+@keyframes p7-sweep { 0% { transform: scaleX(0); opacity: 1; } 62% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tripline::after, html.fx .toast { animation: none !important; } }
+
+/* ── the rule board (screens/ruleboard.tsx) ──────────────────────────────────────────────────────────────────────────── */
+.ruleboard { border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); padding: var(--sp-4) 0 var(--sp-2); }
+.rb-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-4); padding: 0 var(--sp-4) var(--sp-3); }
+.rb-head .sec { margin: 0; font-size: var(--fs-h3); }
+.rb-sum { font-size: var(--fs-data); color: var(--ink-2); }
+.rb-table { width: 100%; border-collapse: collapse; font-size: var(--fs-data); }
+.rb-table th, .rb-table td { padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: middle; }
+.rb-table thead th { border-top: 0; padding-top: 0; font-size: var(--fs-label); color: var(--ink-3); font-weight: 500; }
+.rb-table .r { text-align: right; }
+.rb-table tbody th a { display: grid; gap: 2px; color: var(--ink-2); text-decoration: none; min-height: var(--hit); align-content: center; }
+.rb-table tbody th a:hover .rb-name { color: var(--accent); }
+.rb-name { font-weight: 600; color: var(--ink-2); transition: color 120ms var(--ease); }
+.rb-line { font-size: var(--fs-label); color: var(--ink-3); }
+.rb-table tbody td { color: var(--ink-2); }
+.rb-table tr[data-fired] th { box-shadow: inset 2px 0 0 var(--accent); }
+.rb-table tr[data-fired] .rb-name, .rb-table tr[data-fired] .rb-n { color: var(--ink); }
+.rb-n { font-weight: 600; }
+.rb-none { font-family: var(--font); color: var(--ink-3); font-weight: 400; }
+@media (max-width: 639px) {
+  .rb-table thead th:nth-child(2), .rb-table td:nth-child(2), .rb-table thead th:nth-child(3), .rb-table td:nth-child(3) { display: none; }
+  .rb-table th, .rb-table td { padding: var(--sp-2) var(--sp-3); }
+}
+
+/* state words in the Book's header: quiet text with a cyan dot, not an outlined pill */
+.l4-status .l4-st.warn { border: 0; border-radius: 0; padding: 0; font-weight: 500; color: var(--ink-2); gap: var(--sp-2); }
+.l4-status .l4-st.warn::before { content: ''; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--amber); flex: none; }
+/* the board at large text or on a narrow phone: the table keeps to the column and the rule's one-line description gives way first */
+.rb-table { table-layout: fixed; }
+.rb-table thead th:first-child { width: 48%; }
+.rb-table tbody th a, .rb-name, .rb-line { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 639px) { .rb-table thead th:first-child { width: auto; } .rb-line { display: none; } }
+
+/* the Book's rows and filters are redesigned in the Tripwire phase (docs/family/NEW-SITES.md), with their own tests */
+.bk-err { margin-bottom: var(--sp-4); }
+

@@ -40,7 +40,7 @@ const saved = (pg) => pg.evaluate(() => JSON.parse(localStorage.getItem('tripwir
   ok((await saved(pg)).follows.includes('GCSL') && (await pg.locator('.decision .nextstep').innerText()).includes('Write a thesis'), 'followed from saved state; the primary action moves to writing a thesis');
   await pg.getByRole('button', { name: 'Write a thesis' }).first().click(); await pg.waitForSelector('textarea#t-thesis');
   ok(/Without this you cannot tell a bad day from being wrong/.test(await text(pg)), 'a thesis without an invalidation is warned about');
-  await pg.fill('#t-thesis', 'Momentum with a tiny base; revenue 13 to 66 crore in three years'); await pg.fill('#t-invalidation', 'Close below 675'); await pg.fill('#t-date', '2026-11-30');
+  await pg.fill('#t-thesis', 'Momentum with a tiny base; revenue 13 to 66 crore in three years'); await pg.fill('#t-invalidation', 'Close below 675'); await pg.fill('#t-date', new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10));   /* a review date always in the future: a fixed '2026-11-30' made the review fall due on that day and the next step read Review, not Create a paper plan */
   await pg.getByRole('button', { name: 'Save thesis' }).click(); await pg.waitForTimeout(400);
   ok((await saved(pg)).entries.length === 1 && /Create a paper plan/.test(await pg.locator('.decision .nextstep').innerText()), 'thesis saved with its invalidation and review date; the primary action moves to a paper plan');
   ok(await pg.locator('.decision').filter({ hasText: /close below (₹)?\d/i }).waitFor({ timeout: 8000 }).then(() => true, () => false), 'invalidation is shown in the summary');

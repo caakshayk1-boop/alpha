@@ -29,7 +29,7 @@ test('F4 a price at or below the stop is said plainly', () => {
   const L = whyLines({ ...base, row: { ...row, price: 160 } }); assert.match(L.at(-1)!.text, /at or below the stop/);
 });
 test('F4 no pick: says which rules pass, writes no values or stop, invents no reason', () => {
-  const L = whyLines({ ...base, pick: null }); assert.deepEqual(L.map((x) => x.id), ['rule', 'ranks']); assert.match(L[0].text, /^Momentum passes for ABC on the last screen\. No pick has been written/);
+  const L = whyLines({ ...base, pick: null }); assert.deepEqual(L.map((x) => x.id), ['rule', 'ranks']); assert.match(L[0].text, /^Momentum passes for ABC on the last screen\. No paper entry has been written/);
   assert.match(whyLines({ ...base, pick: null, engines: [{ id: 'MOM', name: 'Momentum', pass: false }] })[0].text, /No engine rule passes/);
 });
 test('F4 engines not computed yet and no pick → nothing to say, nothing invented', () => { assert.deepEqual(whyLines({ ...base, pick: null, engines: null, factors: null }), []); });

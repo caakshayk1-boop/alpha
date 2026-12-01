@@ -43,7 +43,7 @@ const pl = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en
 export function observationLines(o: Observations, hasPlan = true): { observed: string; positions: string | null; outcomes: string } {
   const rep = o.repeats > 0 ? ` ${pl(o.repeats, 'observation is a repeat', 'observations are repeats')} of a company already named earlier${o.top.length ? ` (${o.top.map((t) => `${t.sym} ${t.n} times`).join(', ')})` : ''}.` : ' None repeats a company.';
   return {
-    observed: `${pl(o.observations, 'pick observation')} over ${pl(o.nights, 'night')} name ${pl(o.names, 'company', 'companies')}.${rep} An observation is one engine naming one company on one night; a repeat is another look at the same setup, not a new independent bet.`,
+    observed: `${pl(o.observations, 'entry observation')} over ${pl(o.nights, 'night')} name ${pl(o.names, 'company', 'companies')}.${rep} An observation is one engine naming one company on one night; a repeat is another look at the same setup, not a new independent bet.`,
     positions: hasPlan ? `The paper book holds a company once at a time, so its ${pl(o.positions, 'position')} are the independent ones; the other ${o.notTaken.toLocaleString('en-IN')} observations were not taken as positions (a company already held, a full book, a sector limit, or a share price above the ticket).` : null,
     outcomes: `Closed outcomes are counted per observation: ${pl(o.closedObservations, 'closed outcome')} cover ${pl(o.closedNames, 'company', 'companies')}. Two outcomes on the same company can overlap in time, so they are not independent trials.`,
   };

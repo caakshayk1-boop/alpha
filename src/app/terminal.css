@@ -17,15 +17,15 @@
   --panel: #111317; --panel-2: #171A1F; --panel-3: #1E2228;
   --line: #23272D; --line-2: #30353C; --control-line: #4A505A;
   --text: #E8EAED; --muted: #AEB4BD; --dim: #8A919B;
-  --up: #3DDC97; --down: #FF7A7A; --warn: #FFD166;
+  --up: #3DDC97; --down: #FF7A7A; --warn: #6BCFEA;
   --up-soft: rgba(61, 220, 151, 0.12); --down-soft: rgba(255, 122, 122, 0.12);
   --up-fill: #1F9D6A; --down-fill: #D9535F;
-  --sel-bg: #E8EAED; --sel-fg: #0A0B0D;
+  --sel-bg: #2A2F36; --sel-fg: #E8EAED;   /* Alpha 7: the selected option is a raised step, not a white block */
   --ink: #171A1F; --ink-2: #1E2228; --ink-text: #E8EAED; --ink-dim: #AEB4BD;
   --shadow: none; --glow: transparent;
 }
-:root[data-theme='dark'][data-accent='lime']:not([data-contrast='high']) {
-  --accent: #B8EF43; --accent-2: #C9F27A; --accent-ink: #0A0C05; --accent-soft: #1F2913;
+:root[data-theme='dark']:not([data-contrast='high']) {
+  --accent: #F4B942; --accent-2: #F7C969; --accent-ink: #1A1205; --accent-soft: #2A2111;   /* saffron, the family colour since 30 Nov 2026 */
 }
 html[data-theme='dark'], html[data-theme='dark'] body { background: var(--bg); color: var(--text); }
 

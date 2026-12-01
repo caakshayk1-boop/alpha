@@ -28,7 +28,7 @@ const expand = async (pg, sym = 'TCS') => { const r = pg.locator(`[data-board-ro
 {
   const { ctx, pg, errs } = await open(GUEST); await pg.waitForSelector('[data-sec="setup"]'); const t = await text(pg);
   const secs = await pg.$$eval('[data-sec]', (n) => n.map((x) => x.getAttribute('data-sec')));
-  ok(secs.join() === 'brief,setup,sample', `a new user sees the market brief, then the setup card, then the labelled sample walkthrough, nothing else (got ${secs.join(', ')})`);
+  ok(secs.join() === 'brief,rules,setup,sample', `a new user sees the market brief, the rule board, then the setup card, then the labelled sample walkthrough, nothing else (got ${secs.join(', ')})`);
   ok(await pg.getByRole('button', { name: 'Find a company' }).count() === 1, 'exactly one setup action: Find a company');
   // 11 Nov 2026 (revamp v2): the data day is said once, in the collapsed "Data status" line at the foot (the header pill and the banner carry the headline); the brief keeps the price time in IST
   // 13 Nov 2026 (v6 home): the "Data status" accordion moved to Info; the strip's one basis line carries the prices' time (IST) and the data day
@@ -36,7 +36,7 @@ const expand = async (pg, sym = 'TCS') => { const r = pg.locator(`[data-board-ro
   ok(/Market now/i.test(t) && /Data through (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ \w+/.test(await pg.locator('.mkt-data').innerText()) && /IST/.test(await pg.locator('[data-brief]').innerText()) && !(await pg.locator('.t-status, details.tfoot').count()), 'Today states its data day and its times in IST, once, in the Market now basis line (no Data status accordion)');
   // 17 Nov 2026: the record strip's one-line explanation of how the record is built ("... ledger → paper book") is intended copy, not a Paper book panel; it is excluded here and checked for as a strip.
   const tBody = await pg.evaluate(() => { const hid = [...document.querySelectorAll('.trust-strip')]; hid.forEach((e) => { e.style.display = 'none'; }); const out = document.body.innerText; hid.forEach((e) => { e.style.display = ''; }); return out; });
-  ok(!/Following\s*0|Since your last visit|Due for review|Paper book|Picks from the close|Your path|\b0 of 4\b/i.test(tBody.replace(/\s+/g, ' ')), 'no zero-count panel, no path card, no empty section');
+  ok(!/Following\s*0|Since your last visit|Due for review|Paper book|Paper entries from the close|Your path|\b0 of 4\b/i.test(tBody.replace(/\s+/g, ' ')), 'no zero-count panel, no path card, no empty section');
   ok(!(await pg.locator('.guest, .journey').count()), 'the old guest card and path card are gone');
   await pg.getByRole('button', { name: 'Find a company' }).click(); await pg.waitForSelector('[role=dialog] input'); ok(true, 'Find a company opens the search sheet'); await pg.keyboard.press('Escape');
   ok(!(await pg.locator('.trendmap').count()) && !(await pg.locator('.strip .tile').count()), 'the trend map and the commodity grid are not on Today');
@@ -47,7 +47,7 @@ const expand = async (pg, sym = 'TCS') => { const r = pg.locator(`[data-board-ro
 /* ---- 1b. a returning user: the market takeaway first (Phase 4, 1 Nov 2026), then changes and reviews, then the news (one heading), picks ---- */
 {
   const { ctx, pg } = await open(WITH); await pg.waitForSelector('.nw-row'); const secs = await pg.$$eval('[data-sec]', (n) => n.map((x) => x.getAttribute('data-sec')));
-  ok(secs.indexOf('brief') === 0 && secs.indexOf('changes') === 1 && secs.indexOf('news') > secs.indexOf('changes') && secs.indexOf('picks') === 2 && secs[secs.length - 1] === 'news', `returning order (v6): Market now (brief), your names, picks, paper book, news (got ${secs.join(', ')})`);
+  ok(secs.indexOf('brief') === 0 && secs.indexOf('rules') === 1 && secs.indexOf('changes') === 2 && secs.indexOf('news') > secs.indexOf('changes') && secs.indexOf('picks') === 3 && secs[secs.length - 1] === 'news', `returning order (v7): Market now (brief), the rule board, your names, picks, paper book, news (got ${secs.join(', ')})`);
   // 11 Nov 2026 (revamp v2): Today's news block is "Market news" (company stories sit on their own board rows)
   ok((await pg.getByRole('heading', { name: 'Market news' }).count()) === 1, 'the news block has one "Market news" heading, not two');
   ok(!(await pg.locator('.journey, [data-sec="setup"]').count()), 'no path card and no setup card for a returning user'); await ctx.close();

@@ -32,6 +32,9 @@ function Latest({ id, hub }: { id: string; hub: HubFeed | null | 'failed' }) {
   return <div className="hub-latest"><p className="hub-k">Latest</p>{lines.map((l) => <p key={l}>{l}</p>)}</div>;
 }
 
+/** the edge light follows the pointer along a panel (alpha7.css); nothing happens on touch */
+const spot = (e: React.PointerEvent<HTMLElement>) => { if (e.pointerType !== 'mouse') return; const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`); };
+
 export function Family() {
   const [feed, setFeed] = useState<FamilyFeed | null>(null);
   const [failed, setFailed] = useState(false);
@@ -64,7 +67,7 @@ export function Family() {
       </div>
       <ul className="hub-grid">
         {tools.map((m) => (
-          <li key={m.id} className="hub-tool">
+          <li key={m.id} className="hub-tool" onPointerMove={spot}>
             <h3 className="hub-name">{m.name}</h3>
             <p className="hub-host">{m.host}</p>
             <p className="hub-what">{m.what}</p>

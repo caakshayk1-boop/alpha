@@ -64,14 +64,14 @@ ok(/Open|closed|Pre-open|No live|holiday/i.test(await pg.locator('[data-session]
 ok(await pg.locator('.rangebar').count() === 0 && /liquid stocks, \d+% are in an uptrend/.test(await pg.locator('[data-breadth] [role=img]').getAttribute('aria-label')), 'Today gives the breadth in one compact meter; the trend map itself is on the Markets page');
 ok(!/market gate|conditions pass|What is not met/i.test(await text()), 'Today shows no gate or engine-selection wording');
 ok(/Gold \$2,650\.50/.test(await pg.locator('[data-tile=GOLD]').innerText().then((s) => s.replace(/\s+/g, ' '))) && /Brent/.test(await pg.locator('[data-tile=BRENT]').innerText()) && /USD/.test(await pg.locator('[data-tile=USDINR]').innerText()), 'Today keeps gold, Brent and the rupee as tiles in the Market now strip');
-ok(/Start with one company/.test(await text()) && !/Market news|What matters now|Picks from the close/.test(await text()), 'a new user\'s Today is the setup card and the brief: no news, picks or book until they have something of their own');
+ok(/Start with one company/.test(await text()) && !/Market news|What matters now|Paper entries from the close/.test(await text()), 'a new user\'s Today is the setup card and the brief: no news, picks or book until they have something of their own');
 await pg.goto(base + '/#/c/HDFCBANK'); await pg.waitForSelector('.fab-row'); await pg.locator('.fab-row button[aria-pressed]').click(); await pg.waitForTimeout(300);   // one explicit follow makes this a returning user
 await pg.goto(base + '/#/today'); await pg.waitForSelector('.mkt-tiles');
 await pg.waitForSelector('.nw-row'); ok(/Market news/.test(await text()) && /RBI keeps repo rate unchanged/.test(await text()) && !/Sensex ends higher/.test(await text()) && /Checked (?:\w{3} \d{1,2} \w{3} )?\d\d:\d\d IST/.test(await text()) && /Policy|Results/.test(await pg.locator('.nw-row').first().innerText()), 'Today shows What matters now with verified events, their tags, and when the news was last checked (IST)');
 ok(!/delayed/i.test(await text()), 'no price on Today is described as delayed');
 // 13 Nov 2026 (v6 home): "How to read these picks" moved to the Info section; Today keeps the one-line caveat and the rule version
 ok(!(await pg.getByText('How to read these picks').count()) && await pg.locator('a[href="#/info"]').count() >= 1, 'Today carries a link to About these numbers (Info) and no long picks explainer');
-ok(/Picks from the close of/i.test(await text()) && /rule version elig-\d/i.test(await text()) && (await pg.locator('.pickrow').count()) === 3, 'Today ranks the night\'s picks, three first (11 Nov 2026: was five; All picks opens Book), each with its status (no duplicate buttons: the auto book takes them)');
+ok(/Paper entries from the close of/i.test(await text()) && /rule version elig-\d/i.test(await text()) && (await pg.locator('.pickrow').count()) === 3, 'Today ranks the night\'s picks, three first (11 Nov 2026: was five; All picks opens Book), each with its status (no duplicate buttons: the auto book takes them)');
 T.stock = () => quote(100, 102); await pg.waitForTimeout(3100); await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));   // the market may be shut by the real clock: coming back to the page asks once more
 await pg.waitForSelector('.pickrow svg', { timeout: 20000 }); T.stock = null;
 ok(true, 'each pick draws its own live line once its quotes arrive');
@@ -118,8 +118,8 @@ await pg.goto(base + '/#/lab'); await pg.reload(); await pg.getByRole('button', 
 ok(/Strategy Lab/.test(await text()) && /closes only/.test(await text()), 'the Lab opens on a price history and says it is closes only');
 await pg.getByRole('button', { name: 'Run the test' }).click(); await pg.locator('.verdict .word2').waitFor({ timeout: 60000 });
 const w1 = (await pg.locator('.verdict .word2').innerText()).toLowerCase();
-ok(['supported', 'beats random picks, not holding', 'worked then stopped', 'not supported', 'too few trades'].includes(w1) && /Different rules tried on this device: 1/.test(await text()) && /The t needed is 2/.test(await text()), 'a run ends in one of five plain verdicts and counts the rule as the first tried');
-ok(await pg.locator('.stbl tbody tr').count() === 4 && /Random picks/.test(await text()) && await pg.locator('.chart svg path').count() >= 2, 'the result shows all, before and since 2023 side by side, and the book against holding every name equally');
+ok(['supported', 'beats random selections, not holding', 'worked then stopped', 'not supported', 'too few trades'].includes(w1) && /Different rules tried on this device: 1/.test(await text()) && /The t needed is 2/.test(await text()), 'a run ends in one of five plain verdicts and counts the rule as the first tried');
+ok(await pg.locator('.stbl tbody tr').count() === 4 && /Random selections/.test(await text()) && await pg.locator('.chart svg path').count() >= 2, 'the result shows all, before and since 2023 side by side, and the book against holding every name equally');
 await pg.getByRole('button', { name: 'Run the test' }).click(); await pg.getByRole('button', { name: /Testing/ }).waitFor({ timeout: 5000 }).catch(() => {}); await pg.getByRole('button', { name: 'Run the test' }).waitFor({ timeout: 60000 });
 ok(/Different rules tried on this device: 1/.test(await text()), 'the same rule again is not a new variant');
 await pg.getByRole('group', { name: 'Stop distance' }).getByRole('button', { name: '5', exact: true }).click(); await pg.getByRole('button', { name: 'Run the test' }).click(); await pg.locator('.verdict .word2').waitFor({ timeout: 60000 });
@@ -296,7 +296,7 @@ ok((await pg.locator('section.pk-eng').count()) === 3, 'signals shows the three 
 ok(!/E[1-6]\b|Blocked: data|Alerts are off|lifecycle/i.test(await text()), 'no engine-selection or lifecycle chooser remains');
 ok(/Momentum/i.test(await text()) && /Quality at a fair price/i.test(await text()) && !/Steady uptrend/i.test(await pg.locator('section[aria-label]').first().innerText()) && !(await pg.locator('section[aria-label]').allInnerTexts()).some((x) => /Steady uptrend/i.test(x)), 'the engines are named and the retired one makes no picks');
 const firstPick = await pg.locator('section[aria-label] a .sym').first().innerText().then((s) => s.replace(/^\d+\.\s*/, ''));
-await pg.locator('section[aria-label]').first().getByText('How it picks').click();
+await pg.locator('section[aria-label]').first().getByText('How it chooses').click();
 ok(/Universe: \d+ · eligible: \d+/.test(await text()), 'each engine explains its funnel and its minimum agreement');
 await pg.locator('section[aria-label]').first().getByText('Why it qualified').first().click();
 ok(/Close above the 200-day/.test(await text()), 'each pick lists the criteria it passed');
@@ -369,7 +369,7 @@ await pg.reload(); await pg.waitForSelector('[data-record-headline]', { timeout:
 ok(/9\s*resolved observations/.test(await pg.locator('[data-record-headline]').innerText()), 'the record counts closed trades against the 30 needed');   // 11 Nov 2026: one headline, "9 of 30 closed"
 /* 12 Nov 2026: the gate counts qualifying lifecycles (ledgerview.ts), still 30 */
 ok(/withheld until 30 qualifying lifecycles close/.test(await text()) && !/Average R \+|\d+% won/.test(await text()), 'average R and win rate are withheld below thirty trades');
-ok(/1 of 1 night with no pick/.test(await text()), 'a night with no pick for an engine is counted');
+ok(/1 of 1 night with no entry/.test(await text()), 'a night with no entry for an engine is counted');
 // 15 Nov 2026 (v6 polish): the definitions moved from a "How to read this" fold on the Record to #/info?s=record; the Record keeps one line that opens them
 ok(await pg.locator('[data-rec-def] a[href="#/info?s=record"]').count() === 1 && !/nothing before the first night counts/i.test(await text()), 'the Record keeps one line linking to How to read the Record, and the definitions are not repeated on it');
 await pg.locator('[data-rec-def] a').click(); await pg.waitForSelector('#info-record');

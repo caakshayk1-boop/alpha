@@ -54,6 +54,7 @@ const TERM = JSON.parse(readTerm(new URL('../configs/terminal.json', import.meta
 /** Each site's own token name for each shared colour; a site joins this list when it moves to the Pro Terminal system. */
 const SITES: [string, string, Record<string, string>][] = [
   ['Alpha', 'src/app/terminal.css', { bg: '--bg', surface: '--panel', surface2: '--panel-2', line: '--line', line2: '--line-2', ink1: '--text', ink2: '--muted', ink3: '--dim', accent: '--accent', accentInk: '--accent-ink', up: '--up', down: '--down', warn: '--warn' }],
+  ['Tripwire', 'apps/tripwire/src/tokens.css', { bg: '--bg', surface: '--surface', surface2: '--surface-2', line: '--line', line2: '--line-2', ink1: '--ink', ink2: '--ink-2', ink3: '--ink-3', accent: '--accent', accentInk: '--on-accent', up: '--up', down: '--down', warn: '--amber' }],
   ['Rulebook', 'apps/lockedfree/src/styles/tokens.css', { bg: '--paper', surface: '--card', surface2: '--panel-2', line: '--hairline', ink1: '--ink', ink2: '--ink-muted', accent: '--brand', accentInk: '--brand-ink', up: '--up', down: '--down', warn: '--warn' }],
 ];
 test('every site on the Pro Terminal system uses the shared colours exactly (configs/terminal.json)', () => {

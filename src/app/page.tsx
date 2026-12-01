@@ -7,64 +7,34 @@ import { Rv } from '@/components/ui';
 import { VisionToday } from '@/components/widgets/VisionBoard';
 import { TodayProgress } from '@/components/today/Progress';
 import { Family } from '@/components/today/Family';
-import { ComingUp, EvidenceOnNames, Masthead, MarketRead, MarketStrip, Previews, WorthInvestigating, YourNames } from '@/components/today/Today';
-import { useSummary } from '@/lib/data';
-import { num } from '@/lib/format';
+import { ComingUp, EvidenceOnNames, MarketRead, MarketStrip, Previews, WorthInvestigating, YourNames } from '@/components/today/Today';
+import { Hero } from '@/components/home/Hero';
 import { useStoredList } from '@/lib/store';
 
-/** The front-page search (28 Nov 2026): the one action most visits start with, beside the lead story instead of behind an icon.
- *  It opens the site's own search (the same dialog as ⌘K); the count is the screen's own, or no number at all. */
-function FrontSearch() {
-  const sum = useSummary();
-  const n = sum.data?.count ?? null;
-  return (
-    <div className="fp-find-box">
-      <h2 className="fp-kicker">Find a company</h2>
-      <button type="button" className="fp-search" onClick={() => window.dispatchEvent(new Event('alpha:search'))} aria-keyshortcuts="/">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-        <span>{n ? `Search ${num(n)} companies by name or symbol` : 'Search companies by name or symbol'}</span>
-        <kbd aria-hidden>/</kbd>
-      </button>
-      <nav className="fp-paths" aria-label="Start from">
-        <Link href="/screen/">Screen</Link><Link href="/brief/">The brief</Link><Link href="/markets/">Markets</Link><Link href="/compare/">Compare</Link>
-      </nav>
-    </div>
-  );
-}
-
-/** Today, as the front page of a daily paper (28 Nov 2026): one twelve-column grid. The lead story is the market read, the
- *  search sits beside it, the Barometer and the day's breadth below it, your names and what is due down the right-hand column;
- *  then the family, the market strip and the deeper sections. Every block is placed by the grid, nothing floats. */
+/** Today, Alpha 7 (1 Dec 2026): the market field opens the page, the three desks (Alpha, Tripwire, Rulebook) follow it, then the
+ *  day in detail: the Barometer and breadth beside your names and what is due, the market strip and the deeper sections. */
 export default function Home() {
   // the retired since-your-last-visit panel left a snapshot in browsers that saw it; Privacy no longer lists the key, so it goes
   useEffect(() => { try { localStorage.removeItem('alpha-last-visit'); } catch { /* storage blocked */ } }, []);
-  // one clear action for a new visitor (build brief, phase 1): with nothing followed, the evidence digest and the daily progress
-  // would each repeat "Find a company"; they appear once a company is followed
   const [watch] = useStoredList('alpha-watchlist');
   const following = watch.length > 0;
   return (
     <TodayProvider>
-      <Masthead />
-      <div className="wrap fp">
-        <header className="fp-lead">
-          <MarketRead part="head" />
-          <p className="fp-standfirst"><b>Alpha is a research desk for Indian stocks.</b> Find companies worth reading about, follow the ones you own or like, and see exactly what changed each day, with sources. Evidence, never buy or sell calls.</p>
-        </header>
-        <aside className="fp-find" aria-label="Find and follow">
-          <FrontSearch />
-          <Rv><YourNames /></Rv>
-        </aside>
+      <Hero />
+      <Family />
+      <div className="wrap fp a7-day">
+        <header className="fp-lead a7-day-head"><h2 className="a7-sec">The day in detail</h2><MarketRead part="head" /></header>
         <div className="fp-baro">
           <MarketRead part="baro" />
-          <MarketRead part="breadth" />
         </div>
-        <aside className="fp-side" aria-label="Your desk">
+        <aside className="fp-side" aria-label="Breadth and your desk">
+          <MarketRead part="breadth" />
+          <Rv><YourNames /></Rv>
           {following && <Rv><EvidenceOnNames /></Rv>}
           <Rv><ComingUp /></Rv>
           <Rv><TodayProgress quietWhenEmpty /></Rv>   {/* keeps journal reviews that come due and the blocked-storage notice (Codex review on #152) */}
         </aside>
       </div>
-      <Family />
       <div className="section2"><MarketStrip /></div>
       <WorthInvestigating />
       <VisionToday />

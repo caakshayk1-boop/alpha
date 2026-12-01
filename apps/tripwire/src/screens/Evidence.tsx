@@ -20,7 +20,7 @@ export function Evidence() {
   return <>
     <div className="card glass"><div className="k">What the history says</div>
       <p className="lead" style={{ marginTop: 6 }}>{headline ?? <span className="sk" style={{ display: 'inline-block', height: 20, width: '80%' }} />}</p>
-      <p className="small dim" style={{ margin: '8px 0 0' }}>Tripwire tests its own ideas in public, with the rules written down before the result was known, and shows you the result either way. The picks you see are experiments. The forward record (Record tab) is the real test, because it cannot be fitted to the past.</p></div>
+      <p className="small dim" style={{ margin: '8px 0 0' }}>Tripwire tests its own ideas in public, with the rules written down before the result was known, and shows you the result either way. The paper entries you see are experiments. The forward record (Record tab) is the real test, because it cannot be fitted to the past.</p></div>
     <Head>Engines, back-tested as built</Head>
     {ACTIVE.map((e) => { const ev = engineEvidence(e.id, bt.data, bt.loading); const per = bt.data?.engines?.[e.id]?.periods;
       return <div key={e.id} className="card"><div className="row between"><b>{e.name}{e.retired ? ' (retired)' : ''}</b>{ev.state === 'loading' ? <span className="sk" style={{ display: 'inline-block', height: 18, width: 90 }} /> : <span className={`tag ${ev.tone === 'bad' ? 'peach' : ev.tone === 'ok' ? 'lime' : ''}`}>{ev.short}</span>}</div>

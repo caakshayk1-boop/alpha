@@ -6,15 +6,15 @@ colors:
   ink: "#E8EAED"
   ink-muted: "#AEB4BD"
   hairline: "#23272D"
-  brand: "#B8EF43"
-  brand-ink: "#0A0C05"
-  brand-text: "#B8EF43"
+  brand: "#F4B942"
+  brand-ink: "#1A1205"
+  brand-text: "#F4B942"
   up: "#3DDC97"
   down: "#FF7A7A"
   down-ink: "#FF7A7A"
-  warn: "#FFD166"
-  warn-ink: "#FFD166"
-  halo: "#B8EF43"
+  warn: "#6BCFEA"
+  warn-ink: "#6BCFEA"
+  halo: "#F4B942"
 typography:
   display-xl:
     fontFamily: Inter Tight

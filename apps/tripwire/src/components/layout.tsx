@@ -59,6 +59,6 @@ export function GatePanel() {
     <p className="gp-plain">{g.plain}</p>
     <ul className="gp-list">{g.checks.map((c) => <li key={c.rule} className={c.ok ? 'ok' : 'no'}><span className="gp-mark" aria-hidden="true"><Icon n={c.ok ? 'check' : 'x'} /></span><span className="gp-rule">{c.rule}<span className="sr">{c.ok ? ': holds' : ': does not hold'}</span></span>{c.value && <b className="gp-val num">{c.value}</b>}</li>)}</ul>
     {g.holdout && <p className="small dim" style={{ margin: '8px 0 0' }}>Statistical validation is separate: the holdout month-clustered t is {g.holdout.t < 0 ? '−' : ''}{Math.abs(g.holdout.t).toFixed(2)} and needs +{g.holdout.needs.toFixed(1)}.</p>}
-    <p className="small mute" style={{ margin: '8px 0 0' }}>These checks describe the published market snapshot. The factor engines' paper picks and statistical validation are separate. Each rule's results are under Evidence.</p>
+    <p className="small mute" style={{ margin: '8px 0 0' }}>These checks describe the published market snapshot. The factor engines' paper entries and statistical validation are separate. Each rule's results are under Evidence.</p>
   </section>;
 }

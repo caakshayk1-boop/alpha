@@ -15,6 +15,6 @@ export function HowVideo() {
       <source src="/media/how-it-works.mp4" type="video/mp4" />
     </video>
     <figcaption className="small mute">16 seconds, no sound. <details className="how-video-tx"><summary>Read it instead</summary>
-      <p>One line, six stops, each leaving a dated record: Close (NSE session ends), Screen (every liquid name, scored), Rules (one written definition each), Picks (what fired, with the evidence), Paper book (positions, exits, costs), Ledger (append-only, dated). Public rules, evidence for and against, costs counted. Paper only. Not advice.</p></details></figcaption>
+      <p>One line, six stops, each leaving a dated record: Close (NSE session ends), Screen (every liquid name, scored), Rules (one written definition each), Paper entries (what fired, with the evidence), Paper book (positions, exits, costs), Ledger (append-only, dated). Public rules, evidence for and against, costs counted. Paper only. Not advice.</p></details></figcaption>
   </figure>;
 }

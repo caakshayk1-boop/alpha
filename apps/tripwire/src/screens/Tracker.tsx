@@ -43,7 +43,7 @@ export function TradeCard({ r, cost, expanded, onToggle, onHide, live, outcome, 
   const bs = resultBasis(p, done || v.status === 'skipped', outcome); const tone: Tone = done ? ((v.r ?? 0) > 0 ? 'up' : (v.r ?? 0) < 0 ? 'down' : 'neutral') : 'neutral';
   const held = isOpen ? `Session ${v.sessions} of ${p.horizon}` : done ? `Held ${v.sessions} session${v.sessions === 1 ? '' : 's'}` : v.status === 'skipped' ? 'Never entered' : null;
   return <PositionCard id={p.id} sym={p.sym} name={row?.name} closed={done} expanded={expanded} onToggle={onToggle} ladder={ladder}
-    chips={<>{owner && <span className={`own-chip ${owner}`} title={owner === 'engine' ? 'Taken by the engine book from the nightly record' : 'Taken by you from a pick'}>{owner === 'engine' ? 'Engine' : 'You'}</span>}<Pill>{shortEngine(p.engine)}</Pill></>} near={near}
+    chips={<>{owner && <span className={`own-chip ${owner}`} title={owner === 'engine' ? 'Taken by the engine book from the nightly record' : 'Taken by you from a paper entry'}>{owner === 'engine' ? 'Engine' : 'You'}</span>}<Pill>{shortEngine(p.engine)}</Pill></>} near={near}
     held={held}
     tags={<><Pill>{styleDef(styleOf(p.horizon)).label}</Pill>{bs.basis !== 'as-filed' && <Pill>{bs.short}</Pill>}{row && <TrendTag r={row} />}</>}
     status={{ label: `${W[v.status]}${v.dataNote ? ' · recorded state' : ''}${r.provisional ? ' · provisional' : ''}`, tone }} entry={v.entry ?? null}

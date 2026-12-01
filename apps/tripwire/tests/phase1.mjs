@@ -63,7 +63,7 @@ const open = async (route, at, o = {}) => {
   await pg.waitForSelector('[data-fresh-table]'); await pg.locator('details.fold').evaluateAll((d) => d.forEach((x) => { x.open = true; })); await pg.waitForSelector('[data-observations]', { timeout: 15000 }); const row = await pg.locator('[data-file="signals"]').innerText(); const obs = await pg.locator('[data-observations]').first().innerText();
   ok(/0 rows is not a failure/.test(row) && /gate is ON/.test(row) && /different file/.test(row), 'Data: the Signals file with 0 rows says why, and that Picks are a different file');
   const flat = obs.replace(/\s+/g, ' ');
-  ok(/4 pick observations over 2 nights name 2 companies/.test(flat) && /2 observations are repeats/.test(flat), 'Data: observations are counted as observations and the repeats are named');
+  ok(/4 entry observations over 2 nights name 2 companies/.test(flat) && /2 observations are repeats/.test(flat), 'Data: observations are counted as observations and the repeats are named');
   ok(/independent ones/.test(flat) && /not independent trials/.test(flat), 'Data: positions and outcomes are explained apart from observations'); await ctx.close();
 }
 

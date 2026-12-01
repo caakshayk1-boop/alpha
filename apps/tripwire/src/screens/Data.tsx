@@ -78,7 +78,7 @@ export function DataPage({ embedded = false }: { embedded?: boolean } = {}) {
       <tr><th scope="row" style={{ textAlign: 'left' }}>All</th><td className="num" style={{ textAlign: 'right' }}><b>{N(u.total)}</b></td></tr></tbody></table></div>
     </Fold>
 
-    <Fold id="waterfall" title={`From ${N(u.total)} to the ${N(u.engineEligible)} the engines may pick from`} summary={`${N(u.engineEligible)} of ${N(u.total)} pass every eligibility step; the table shows how many each step removes.`}>
+    <Fold id="waterfall" title={`From ${N(u.total)} to the ${N(u.engineEligible)} the engines may choose from`} summary={`${N(u.engineEligible)} of ${N(u.total)} pass every eligibility step; the table shows how many each step removes.`}>
     <div className="card" style={{ padding: '2px 14px' }}><table className="tbl" style={{ width: '100%' }}><caption className="sr">Engine eligibility, step by step</caption><thead><tr><th scope="col" style={{ textAlign: 'left' }}>Step</th><th scope="col" style={{ textAlign: 'right' }}>Removed</th><th scope="col" style={{ textAlign: 'right' }}>Left</th></tr></thead><tbody>
       <tr><td>Companies in the screen</td><td /><td className="num" style={{ textAlign: 'right' }}>{N(u.total)}</td></tr>
       {u.waterfall.map((w) => <tr key={w.id}><td>{w.label}</td><td className="num" style={{ textAlign: 'right' }}>{w.removed ? `−${N(w.removed)}` : '0'}</td><td className="num" style={{ textAlign: 'right' }}>{N(w.left)}</td></tr>)}</tbody></table>
@@ -95,8 +95,8 @@ export function DataPage({ embedded = false }: { embedded?: boolean } = {}) {
       <p className="small dim" style={{ margin: '8px 0 10px' }}>{N(u.liquid - u.liquidWithAverages)} liquid names have no 200-day average yet (recent listings), so the trend map counts {N(u.liquidWithAverages)}, not {N(u.liquid)}.</p></div>
     </Fold>
 
-    <Fold id="observations" title={'Observations and positions'} summary='A pick is an observation; the paper book holds a company once at a time. The Signals gate file and the Picks are different files.'>
-    <div className="card" style={{ padding: '10px 14px' }}><ObservationNote className="small" /><p className="small mute" style={{ margin: '8px 0 0' }}>The Signals gate file and the engines' Picks are different files: the gate file can hold no rows while the engines still record picks (see the table of files above).</p></div>
+    <Fold id="observations" title={'Observations and positions'} summary='A paper entry is an observation; the paper book holds a company once at a time. The Signals gate file and the paper entries are different files.'>
+    <div className="card" style={{ padding: '10px 14px' }}><ObservationNote className="small" /><p className="small mute" style={{ margin: '8px 0 0' }}>The Signals gate file and the engines' paper entries are different files: the gate file can hold no rows while the engines still record paper entries (see the table of files above).</p></div>
     </Fold>
 
     <Fold id="trendgap" title={'Why the trend map counts fewer names than the screen'} summary='Where the difference sits, sector by sector.'>
@@ -112,7 +112,7 @@ export function DataPage({ embedded = false }: { embedded?: boolean } = {}) {
 
     <Fold id="gaps" title={'Three gaps between the written spec and the code'} summary='Where the written spec and the code disagreed, and which version resolved each.'>
     {u.conflicts.map((c) => <details key={c.id} className="ev"><summary><b>{c.id}</b> · {c.title}<span className="tag lime num" style={{ marginLeft: 'auto' }}>{c.resolvedIn}</span><span className="chev">▾</span></summary><div className="body"><p style={{ margin: '0 0 6px' }}><b>Written:</b> {c.spec}</p><p style={{ margin: '0 0 6px' }}><b>In the data:</b> {c.actual}</p><p style={{ margin: 0 }}><b>Resolution:</b> {c.decision} <span className="mute">It removes {N(c.count)} names the old rule admitted.</span></p></div></details>)}
-    <p className="small mute">A rule change alters every percentile rank and every pick that follows, so it is a dated version, never an edit. Thresholds are the spec's own, fixed before the counts were read; they are not tuned and not claimed to be better.</p>
+    <p className="small mute">A rule change alters every percentile rank and every paper entry that follows, so it is a dated version, never an edit. Thresholds are the spec's own, fixed before the counts were read; they are not tuned and not claimed to be better.</p>
     </Fold>
 
     <Fold id="runs" title={'Back-test runs, and why a result changed'} summary='Which run produced each research result, what it ran on, and what changed since the previous run.'>
