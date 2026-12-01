@@ -20,7 +20,7 @@
   --up: #3DDC97; --down: #FF7A7A; --warn: #6BCFEA;
   --up-soft: rgba(61, 220, 151, 0.12); --down-soft: rgba(255, 122, 122, 0.12);
   --up-fill: #1F9D6A; --down-fill: #D9535F;
-  --sel-bg: #E8EAED; --sel-fg: #0A0B0D;
+  --sel-bg: #2A2F36; --sel-fg: #E8EAED;   /* Alpha 7: the selected option is a raised step, not a white block */
   --ink: #171A1F; --ink-2: #1E2228; --ink-text: #E8EAED; --ink-dim: #AEB4BD;
   --shadow: none; --glow: transparent;
 }

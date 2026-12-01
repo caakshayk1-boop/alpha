@@ -12,8 +12,12 @@ import { dateLabel, num, pct } from '@/lib/format';
  *  Data: /field.json (scripts/shard.mjs), [symbol, sector index, market cap in crore, day change %]. A company without a day
  *  change is not placed, and the count of those is said under the field. */
 
-type FieldFeed = { as_of: string | null; sectors: string[]; rows: [string, number, number | null, number | null][] };
+export type FieldFeed = { as_of: string | null; sectors: string[]; rows: [string, number, number | null, number | null][] };
 type Dot = { sym: string; sec: number; cap: number | null; ch: number; x: number; y: number; r: number; x0: number; delay: number };
+
+/** one request per page for /field.json, shared by the home field and the company page's sector strip */
+let fieldP: Promise<FieldFeed> | null = null;
+export const loadField = () => (fieldP ??= fetch('/field.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<FieldFeed>; }).catch((e) => { fieldP = null; throw e; }));
 
 const LIMIT = 6;   // ±6% spans the row; larger moves sit at the edge and say their real figure on hover
 const sk = 'alpha:field-seen';
@@ -38,8 +42,7 @@ export function MarketField() {
 
   useEffect(() => {
     let live = true;
-    fetch('/field.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then((j: FieldFeed) => { if (live) setFeed(j); }).catch(() => { if (live) setErr(true); });
+    loadField().then((j) => { if (live) setFeed(j); }).catch(() => { if (live) setErr(true); });
     return () => { live = false; };
   }, []);
 

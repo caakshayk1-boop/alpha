@@ -123,3 +123,65 @@ html[data-motion='off'] .hub-tool:hover { transform: none; }
   .fp.a7-day { grid-template-columns: minmax(0, 1fr); }
   .fp.a7-day .fp-side { grid-column: 1; grid-row: auto; padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* ═══ every page (Alpha 7, step 2) ════════════════════════════════════════════════════════════════════════════════════ */
+/* the page header: the eyebrow in mono, a large title, and a hairline that draws from the left once the page arrives */
+.page-head { position: relative; padding-bottom: 20px; margin-bottom: 8px; }
+.page-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--accent) 0 64px, var(--line) 64px); transform-origin: left; }
+html:not([data-motion='off']) .page-head::after { animation: a7-draw 700ms var(--a7-ease) both 120ms; }
+@keyframes a7-draw { from { transform: scaleX(0); } }
+.page-head .eyebrow { font: 500 12px var(--f-mono); color: var(--dim); letter-spacing: 0; }
+.page-head .eyebrow b { color: var(--accent); font-size: 8px; vertical-align: 2px; }
+.page-head h1.disp, .page-head.compact h1 { font: 600 clamp(28px, 3.2vw, 44px)/1.08 var(--f-ui); letter-spacing: -0.03em; text-wrap: balance; }
+.page-head h1 em { font-style: normal; color: var(--muted); }
+html:not([data-motion='off']) .page-head h1 { animation: a7-rise 600ms var(--a7-ease) both; }
+@keyframes a7-rise { from { transform: translateY(10px); } }
+
+/* filters and presets: quiet toggles on a 6px radius; the chosen one is a raised step with ink, never a fill of colour */
+.chip { border-radius: 6px; font-weight: 500; }
+.chip[aria-pressed='true'], .chip.on { background: var(--sel-bg); color: var(--text); border-color: var(--line-2); }
+.tabrow > .chip.on { background: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
+
+/* the case and the countercase: two columns divided by a rule, each headed by a dot of its colour; no coloured rails */
+.case-grid { gap: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.case-col, .case-col.for, .case-col.against { border: 0; border-radius: 0; background: transparent; padding: 18px 20px; }
+.case-col.against { border-left: 1px solid var(--line); }
+.case-col > .eyebrow { display: flex; align-items: center; gap: 8px; font: 600 13px var(--f-ui); color: var(--text); }
+.case-col > .eyebrow::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--up); }
+.case-col.against > .eyebrow::before { background: var(--down); }
+@media (max-width: 760px) { .case-col.against { border-left: 0; border-top: 1px solid var(--line); } }
+/* Source and Explain read as quiet text links with a dotted underline */
+.cite { border: 0; min-width: 0; height: auto; padding: 0 2px; background: transparent; color: var(--dim); font: 500 12px var(--f-ui); text-decoration: underline dotted; text-underline-offset: 3px; }
+.cite:hover, .cite[aria-expanded='true'] { color: var(--accent); }
+
+/* the company's place in its sector */
+.a7-peer { margin-top: 20px; }
+.ss { margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 14px 16px 10px; }
+.ss-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 13px; color: var(--muted); }
+.ss-k { color: var(--text); font-weight: 600; }
+.ss-cap .num { font-family: var(--f-mono); } .ss-cap .up { color: var(--up); } .ss-cap .down { color: var(--down); }
+.ss-svg { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible; }
+.ss-grid { stroke: var(--line); stroke-dasharray: 2 4; }
+.ss-zero { stroke: var(--line-2); }
+.ss-med { stroke: var(--muted); stroke-width: 2; }
+.ss-d { opacity: 0.75; transition: transform 900ms var(--a7-ease), opacity 600ms; }
+.ss-d.up { fill: var(--up); } .ss-d.down { fill: var(--down); } .ss-d.flat { fill: var(--dim); }
+.ss-d.me { fill: var(--accent); opacity: 1; }
+.ss-ring { fill: none; stroke: var(--accent); stroke-width: 2; }
+.ss-t { fill: var(--dim); font: 11px var(--f-mono); text-anchor: middle; }
+html:not([data-motion='off']) .ss-svg:not(.on) .ss-d { transform: translateX(var(--dx)); opacity: 0; }
+html:not([data-motion='off']) .ss-svg:not(.on) .ss-ring { opacity: 0; }
+.ss-ring { transition: opacity 300ms 700ms; }
+.ss-foot { margin: 6px 0 0; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .page-head::after, .page-head h1 { animation: none !important; } .ss-d, .ss-ring { transition: none; } .ss-svg .ss-d { transform: none !important; opacity: 0.75 !important; } .ss-svg .ss-d.me { opacity: 1 !important; } .ss-svg .ss-ring { opacity: 1 !important; } }
+
+/* the one primary action on a page is saffron, never a white block */
+.act.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.act.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+.act.primary[aria-pressed='true'] { background: var(--sel-bg); color: var(--text); border-color: var(--line-2); }
+.act { border-radius: 6px; transition: background-color 120ms var(--a7-ease), border-color 120ms var(--a7-ease), color 120ms var(--a7-ease); }
+/* the Screen's presets: the same quiet toggles as every filter */
+.dsc-preset { border-radius: 6px; }
+.dsc-preset[aria-pressed='true'], .dsc-preset.on { background: var(--sel-bg); color: var(--text); border-color: var(--line-2); }
+.sp-chip[aria-pressed='true'], .lvl-ladder li.here, .cmpx-slot.on .cmpx-i { background: var(--sel-bg); color: var(--text); border-color: var(--line-2); }
+.desk-steps li.done .desk-step-n, .dsc-n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
