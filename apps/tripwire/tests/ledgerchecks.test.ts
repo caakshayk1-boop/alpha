@@ -98,3 +98,12 @@ test('(a) a quiet night is not a fault: when every live pick is final there is n
 test('sessionLag: a date later than the last finished session is unreadable, never 0', () => {
   assert.equal(sessionLag('2026-12-31', FRI_MORNING), null); assert.equal(sessionLag('2026-10-29', FRI_MORNING), 0);
 });
+test('check d: an open pick whose bars halved after it was recorded (not re-quoted) fails with the fix in the message; once voided it is quiet', async () => {
+  const { checkBasis } = await import('../src/ledgerchecks.ts');
+  const t = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 1000 - 19800 + 33300;
+  const pick = { id: '2026-11-03|QLT|TECHM', sym: 'TECHM', engine: 'QLT', asOf: '2026-11-03', ref: 1789.1, stop: 1637.21, horizon: 60, score: 80, why: [] };
+  const bars = { TECHM: [{ t: t('2026-11-03'), o: 1780, h: 1795, l: 1775, c: 1789.1 }, { t: t('2026-11-30'), o: 898, h: 955, l: 890, c: 950 }] };
+  const l = { schema: 'tripwire-ledger/1', started: '2026-10-25', updated: 'x', cost: 0.25, days: [], picks: [pick], outcomes: { [pick.id]: { status: 'open', final: false } } } as never;
+  const v = checkBasis(l, bars); assert.equal(v.length, 1); assert.equal(v[0].check, 'd'); assert.match(v[0].message, /corrections\.json/);
+  assert.equal(checkBasis({ ...(l as object), voided: { [pick.id]: 'split' } } as never, bars).length, 0);
+});

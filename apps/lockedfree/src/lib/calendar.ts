@@ -13,3 +13,10 @@ export const covered = (d: string) => d <= CAL.through && d >= '2026-01-01';
 export function isSession(d: string): boolean { const w = new Date(ms(d)).getUTCDay(); return w !== 0 && w !== 6 && !HOLIDAYS[d]; }
 export function nextSession(d: string): string { let m = ms(d); do { m += 86400000; } while (!isSession(iso(m))); return iso(m); }
 export function prevSession(d: string): string { let m = ms(d); do { m -= 86400000; } while (!isSession(iso(m))); return iso(m); }
+/** The IST session date whose daily bar is still forming at `nowMs`: today's date, on a session day, before 16:30 IST (the close is 15:30;
+ *  the extra hour lets the provider settle the bar). Otherwise null. A ledger must never be marked to a forming bar: on 1 Dec 2026 a
+ *  run started at 14:17 IST recorded that day from mid-session prices, and the book is append-only. Pure (clock passed in). */
+export function formingSession(nowMs: number): string | null {
+  const ist = new Date(nowMs + 5.5 * 3600000); const day = ist.toISOString().slice(0, 10);
+  return isSession(day) && ist.getUTCHours() * 60 + ist.getUTCMinutes() < 16 * 60 + 30 ? day : null;
+}

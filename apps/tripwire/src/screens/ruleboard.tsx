@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { SIGNAL_ENGINES } from '../quant.ts';
-import { dayWord } from '../fmt.ts';
+import { dayWord, inr0 } from '../fmt.ts';
 
 type Funnel = { universe: number; eligible: number; passed: number; picked: number };
-type RunLike = { id: string; funnel: Funnel };
+type PickLike = { sym: string; sector?: string | null; ref: number; stop: number; stopPct: number; score: number; rank: number };
+type RunLike = { id: string; funnel: Funnel; picks?: PickLike[] };
 
 /** The rule board (Tripwire 7, 30 Nov 2026; docs/family/NEW-SITES.md §4): the live rules as one board, each with its funnel at the last close,
  *  screened → eligible → passed → entered. A rule that wrote a paper entry is marked; one that wrote none says so in words, never as an empty
@@ -30,5 +31,15 @@ export function RuleBoard({ runs, day }: { runs: RunLike[]; day: string | null }
           <td className="r num rb-n">{on ? f.picked : <span className="rb-none">none</span>}</td>
         </tr>; })}</tbody>
     </table>
+    {/* the board (Tripwire 8, the family blueprint): one column per rule, its entries ranked, each with its reference price, written stop and distance to it */}
+    {rows.some((x) => (x.r!.picks ?? []).length > 0) && <div className="rb-cols">{rows.map(({ e, r }) => { const ps = [...(r!.picks ?? [])].sort((a, b) => a.rank - b.rank);
+      return <section key={e.id} className="rb-col" aria-label={e.name}>
+        <header><h3>{e.name}</h3><p>{e.line}</p></header>
+        {ps.length ? <ol>{ps.map((p) => <li key={p.sym}><a href={`#/c/${p.sym}`}>
+          <span className="rb-rk" aria-hidden="true">{p.rank}</span>
+          <span className="rb-who"><b>{p.sym}</b><span>{p.sector ? `${p.sector}, ` : ''}score {Math.round(p.score)}</span></span>
+          <span className="rb-lv"><b className="num">{inr0(p.ref)}</b><span className="num">stop {inr0(p.stop)}, −{Math.abs(p.stopPct).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%</span></span>
+        </a></li>)}</ol> : <p className="rb-none">No entry at this close.</p>}
+      </section>; })}</div>}
   </section>;
 }

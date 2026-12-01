@@ -6,7 +6,7 @@ and restraint, Koyfin and TradingView's data density, Vercel Geist's token disci
 replaces the light "daily paper" look of the same day. Values live once, in `configs/terminal.json`; each site maps them onto its
 own tokens and `tests/familyline.test.ts` fails when a site drifts.
 
-Banned on every site (the generic-AI tells): hue gradients, glass, glows and blobs; grids of identical soft-shadow cards and cards
+Banned on every site (the generic-AI tells): hue gradients, glass, glows and blobs (one exception, below: the live price glow); grids of identical soft-shadow cards and cards
 inside cards; emoji as icons and icon tiles above headings; grey text on colour; centred hero templates; bounce or elastic easing
 and motion over 250ms or for decoration; off-scale spacing; placeholder English.
 
@@ -53,6 +53,11 @@ skeletons that match the final layout; the ⌘K command palette; dialogs fixed t
 
 120ms for hover and state, 180ms for panels and dialogs, `cubic-bezier(0.25, 1, 0.5, 1)`, transform and opacity only. Nothing loops
 unless it is live. The device's reduce-motion setting and each site's Off setting remove it all.
+
+**The live price glow (1 Dec 2026, the owner).** The one sanctioned glow, on all three sites: when a live price changes, a halo in the
+move's colour (26% tint, 10px blur) rises behind the figure and fades in 600 ms. Same values everywhere (Tripwire `--halo-*` tokens,
+Alpha `.flash`, Rulebook `.flash-up`/`.flash-dn` on `[data-q-px]`). Never on first paint, never on anything that is not a live price, off
+with reduced motion and each site's Motion setting.
 
 ## Words
 

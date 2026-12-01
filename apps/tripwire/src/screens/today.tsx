@@ -37,6 +37,7 @@ import { splitNews } from '../todayboard.ts';
 import { marketTakeaway } from '../takeaway.ts';
 import { SampleWalkthrough } from './samplewalk.tsx';
 import { RuleBoard } from './ruleboard.tsx';
+import { TodayCover } from './todaycover.tsx';
 import { useNewsBoard } from '../news.ts';
 import { todayList } from '../newsview.ts';
 
@@ -90,6 +91,10 @@ export function Today() {
       <CaptureModule source="tripwire-today" />
       {/* targets hit in the last completed session: only when there are some */}
       {auto.hits.length > 0 && <HitCard hits={auto.hits} id="t-hits" />}
+
+      {/* the cover (Tripwire 8, the approved family blueprint): what the rules wrote at the last close and each rule's funnel. Like the hero
+          line it is not a numbered section: the first-visit line and a target hit stay above it, and the market brief stays the first section. */}
+      {!scr.err && <TodayCover runs={scr.data && out ? out.runs : null} day={day} />}
 
       {/* (1) Market now: six tiles, the one-sentence read, the breadth meter, and the basis said once */}
       <MarketStrip tiles={tiles} take={take ? take.text : null} takeLoading={scr.loading || pulse.loading} breadth={{ up: t.upPct, down: t.downPct, n: t.map.n }} live={pw === 'Live'} wordLabel={pw ?? 'Checking prices'} session={`${sess.label} · ${sess.detail}`} obsSec={pulse.obs} obsErr={pulse.err}

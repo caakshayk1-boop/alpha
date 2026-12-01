@@ -14,8 +14,8 @@ await c.route('https://lockedfree.test/**',async route=>{
 const pg=await c.newPage();pg.setDefaultTimeout(6500);const errors=[];pg.on('pageerror',e=>errors.push(e.message));
 // Confirm the short first read and keyboard access to the underlying figures.
 await pg.goto('https://lockedfree.test/');
-assert.match(await pg.locator('h1').innerText(),/Practise investing without real money/i);
-assert.equal(await pg.locator('.hero-copy .cta-row a').first().getAttribute('href'),'/calls/');
+assert.match((await pg.locator('h1').innerText()).replace(/\s+/g, ' '),/Practise investing without real money/i);   // the cover sets the promise on two lines (Rulebook 8)
+assert.deepEqual(await pg.locator('.rb8-act a').evaluateAll((as)=>as.map((a)=>a.getAttribute('href'))),['/gate/','/calls/']);   // the cover (Rulebook 8): start in the Gate, then the open entries
 await pg.goto('https://lockedfree.test/terminal/');
 const signals=pg.locator('.today-group').first();
 assert.ok(!await signals.locator('[data-widget="leaders"]').isVisible());

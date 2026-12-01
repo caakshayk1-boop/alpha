@@ -78,6 +78,28 @@ export function parseTripwire(j) {
   };
 }
 
+/** Tripwire's public ledger (its /api/ledger, tripwire-ledger/1): the latest recorded night (how many rules wrote entries, how many entries,
+ *  from how many eligible companies) and how many entries are open or awaiting confirmation now. This is what the three rules did; the
+ *  Swing feed (/data/signals.json) is a separate rule book with its own gate. Counts that cannot be read are null, never zero. Pure. */
+export function parseLedger(j) {
+  const L = j && typeof j === 'object' && j.ledger ? j.ledger : j;
+  if (!L || L.schema !== 'tripwire-ledger/1' || !Array.isArray(L.days) || !L.days.length || !L.outcomes || typeof L.outcomes !== 'object') return null;
+  const last = [...L.days].sort((a, b) => String(a.asOf).localeCompare(String(b.asOf))).at(-1);
+  const eng = Object.values(last.engines ?? {}).filter((e) => e && Number.isInteger(e.picked));
+  const outs = Object.values(L.outcomes);
+  const count = (st) => outs.filter((o) => o && o.status === st).length;
+  return {
+    asOf: day(last.asOf),
+    rules: eng.length || null,
+    fired: eng.filter((e) => e.picked > 0).length,
+    entries: eng.reduce((a, e) => a + e.picked, 0),
+    eligible: eng.length ? Math.max(...eng.map((e) => (Number.isInteger(e.eligible) ? e.eligible : 0))) || null : null,
+    open: count('open'),
+    pending: count('pending'),
+    closed: count('closed'),
+  };
+}
+
 /** Rulebook's snapshot (its /data/snapshot.json): which screens ran on which close, and the ledger's date. Pure. */
 export function parseRulebook(j) {
   if (!j || typeof j !== 'object' || !Array.isArray(j.screens)) return null;
@@ -106,12 +128,13 @@ export function parseHubFile(j, tool) {
 }
 
 export async function readHub() {
-  const [tw, rb, rbh] = await Promise.all([
+  const [tw, rb, rbh, twl] = await Promise.all([
     get('https://tripwire.askakshay.com/data/signals.json'),
     get('https://lockedfree.askakshay.com/data/snapshot.json'),
     get('https://lockedfree.askakshay.com/data/hub.json'),
+    get('https://tripwire.askakshay.com/api/ledger', 8000),
   ]);
   const read = async (r, parse) => (r?.ok ? parse(await r.json().catch(() => null)) : null);
-  const [t, b, bh] = await Promise.all([read(tw, parseTripwire), read(rb, parseRulebook), read(rbh, (j) => parseHubFile(j, 'rulebook'))]);
-  return { ok: true, read_at: new Date().toISOString(), tripwire: { reached: !!tw?.ok, data: t }, rulebook: { reached: !!rb?.ok, data: b, hub: bh } };
+  const [t, b, bh, l] = await Promise.all([read(tw, parseTripwire), read(rb, parseRulebook), read(rbh, (j) => parseHubFile(j, 'rulebook')), read(twl, parseLedger)]);
+  return { ok: true, read_at: new Date().toISOString(), tripwire: { reached: !!tw?.ok, data: t, ledger: l }, rulebook: { reached: !!rb?.ok, data: b, hub: bh } };
 }

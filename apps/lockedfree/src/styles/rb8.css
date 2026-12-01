@@ -1,0 +1,46 @@
+/* Rulebook 8 (1 Dec 2026): the cover from the approved family blueprint (docs/family/BLUEPRINT.md in the hub). A night slab inset in the
+   page with slow light beams in Rulebook's hue: the delayed index quotes, the promise in two lines that rise once, the paper book beside it
+   (open and closed entries, the 30 slots the rules allow). Motion off with reduced motion. Sizes and faces are tokens (design.test.ts). */
+.rb8-cover { --night: #0B1324; --hue: #8C95F0; --nline: rgba(242, 243, 245, 0.14);
+  position: relative; isolation: isolate; overflow: hidden; margin: var(--s4) clamp(8px, 1.6vw, 24px) 0; border-radius: 10px; border: 1px solid var(--hairline); background: var(--night); color: var(--ink); }
+.rb8-beams { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.rb8-beams i { position: absolute; left: -20%; width: 140%; filter: blur(14px); animation: rb8-drift 24s ease-in-out infinite alternate; }
+.rb8-beams i:nth-child(1) { top: 18%; height: 40px; opacity: 0.2; transform: rotate(-9deg); background: linear-gradient(90deg, transparent, var(--hue) 45%, transparent); }
+.rb8-beams i:nth-child(2) { top: 60%; height: 26px; opacity: 0.16; transform: rotate(7deg); background: linear-gradient(90deg, transparent 10%, var(--hue) 60%, transparent); animation-duration: 30s; }
+.rb8-beams i:nth-child(3) { top: 88%; height: 20px; opacity: 0.12; transform: rotate(-4deg); background: linear-gradient(90deg, transparent 30%, var(--brand) 70%, transparent); animation-duration: 36s; }
+@keyframes rb8-drift { from { translate: -6% 0; } to { translate: 6% 0; } }
+.rb8-ticker { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0 clamp(20px, 4vw, 48px); display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--nline); }
+.rb8-ticker::-webkit-scrollbar { display: none; }
+.rb8-ticker li { flex: none; display: flex; align-items: baseline; gap: var(--s2); padding: 14px 18px 14px 0; margin-right: 18px; border-right: 1px solid var(--nline); font-size: var(--fs-sm); white-space: nowrap; }
+.rb8-ticker li:last-of-type { border-right: 0; }
+.rb8-ticker .n { color: var(--ink-muted); }
+.rb8-ticker .p { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rb8-ticker .c { font-variant-numeric: tabular-nums; }
+.rb8-age { margin-left: auto; color: var(--ink-muted); }
+.rb8-in { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 40px 56px; align-items: end; padding: 64px clamp(20px, 4vw, 48px) 48px; }
+.rb8-copy { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: var(--s5); }
+.rb8-h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(2.5rem, 1.6rem + 4vw, 5rem); line-height: 0.96; letter-spacing: -0.035em; text-wrap: balance; }
+.rb8-line { display: block; overflow: hidden; padding-bottom: 0.06em; }
+.rb8-line > span { display: inline-block; animation: rb8-rise 900ms var(--ease-out) both; }
+.rb8-line:nth-child(2) > span { animation-delay: 90ms; }
+@keyframes rb8-rise { from { transform: translateY(105%); } }
+.rb8-deck { margin: 0; max-width: 60ch; font-size: var(--fs-lg); line-height: 1.6; color: var(--ink-muted); }
+.rb8-act { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.rb8-btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 4px; border: 1px solid var(--nline); color: var(--ink); font-weight: 600; text-decoration: none; transition: background-color var(--d1) var(--ease-out); }
+.rb8-btn:hover { background: rgba(242, 243, 245, 0.06); }
+.rb8-btn.pri { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.rb8-book { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--s4); padding: var(--s5); border: 1px solid var(--nline); border-radius: 6px; background: rgba(11, 19, 36, 0.6); }
+.rb8-b-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); }
+.rb8-b-top h2 { white-space: nowrap; }
+.rb8-b-top h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+.rb8-b-top p, .rb8-note, .rb8-foot { margin: 0; font-size: var(--fs-sm); color: var(--ink-muted); }
+.rb8-foot { padding-top: var(--s3); border-top: 1px solid var(--nline); }
+.rb8-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+.rb8-two div { display: flex; flex-direction: column; gap: 2px; }
+.rb8-two b { font-family: var(--font-display); font-size: clamp(2.25rem, 1.8rem + 1.5vw, 3rem); line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.rb8-two span { font-size: var(--fs-sm); color: var(--ink-muted); }
+.rb8-slots { display: flex; gap: 3px; }
+.rb8-slots i { flex: 1; height: 14px; border-radius: 2px; background: var(--nline); }
+.rb8-slots i.on { background: var(--hue); }
+@media (prefers-reduced-motion: reduce) { .rb8-beams i, .rb8-line > span { animation: none; } }
+.rb8-ticker:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }

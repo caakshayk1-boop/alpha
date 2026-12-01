@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildCatchUp, emptyLedger, validate, assertAppendOnly, type Ledger, type RunIn } from '../src/lib/ledger.ts';
-import { isSession, covered } from '../src/lib/calendar.ts';
+import { isSession, covered, formingSession } from '../src/lib/calendar.ts';
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'ledger');
 const read = <T,>(f: string): T | null => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), 'utf8')) : null);
 const fail = (m: string): never => { console.error('LEDGER NOT WRITTEN: ' + m); process.exit(1); };
@@ -13,6 +13,9 @@ const fail = (m: string): never => { console.error('LEDGER NOT WRITTEN: ' + m); 
 const prev = read<Ledger>('ledger.json') ?? emptyLedger();
 const raw = read<{ benchmark: Record<string, number>; bars: Record<string, Record<string, { o: number; h: number; l: number; c: number }>>; missing: string[]; fetched_at: string }>('bars.json');
 if (!raw) fail('ledger/bars.json is missing; run tools/fetch_bars.py first');
+// a bar for a session still trading is not a close: drop it (and every name's bar for that day) before anything is recorded
+const forming = formingSession(Date.now());
+if (forming && raw!.benchmark[forming] !== undefined) { console.log(`dropping ${forming}: its bars are still forming (before 16:30 IST)`); delete raw!.benchmark[forming]; for (const b of Object.values(raw!.bars)) delete b[forming]; }
 const asOf = Object.keys(raw!.benchmark).sort().pop()!;
 if (!covered(asOf)) fail(`the exchange calendar does not cover ${asOf}; refresh src/lib/calendar.ts`);
 if (!isSession(asOf)) fail(`${asOf} is not an NSE session by our calendar but the benchmark traded: check the calendar`);

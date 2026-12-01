@@ -32,3 +32,15 @@ main .page-intro h1, main .stk-head .t-title h1, .t-title h1 { font-weight: 600;
 /* the one sentence every list of paper entries carries (docs/family/DESIGN.md, Words) */
 .paper-note { margin: 0 0 var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--hairline); border-left: 2px solid var(--brand); border-radius: 6px; background: var(--card); color: var(--ink-muted); font-size: var(--fs-sm); }
 .paper-note b { color: var(--ink); font-weight: 600; }
+
+/* The live price glow (1 Dec 2026, the owner): the family's one sanctioned glow, on the same hooks live.ts already sets (flash-up, flash-dn).
+   A soft halo in the move's colour behind the changed price, fading in 600 ms, identical to Tripwire's halo and Alpha's. live.ts already
+   skips it under reduced motion; the media query below is the second guard. The figure itself never moves. */
+[data-q-px] { position: relative; isolation: isolate; }
+.flash-up, .flash-dn { animation: none !important; background: none !important; }
+.flash-up::after, .flash-dn::after { content: ''; position: absolute; inset: -2px -5px; border-radius: 8px; z-index: -1; pointer-events: none; opacity: 0;
+  background: color-mix(in srgb, var(--glow) 26%, transparent); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--glow) 26%, transparent);
+  animation: fam-glow 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.flash-up { --glow: var(--up); } .flash-dn { --glow: var(--down); }
+@keyframes fam-glow { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flash-up::after, .flash-dn::after { animation: none; } }

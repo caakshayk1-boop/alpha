@@ -42,7 +42,7 @@ test('a product that does not answer is "not reached" with no dates, never a gue
   } finally { globalThis.fetch = real; }
 });
 
-import { parseTripwire, parseRulebook } from '../worker/family.js';
+import { parseTripwire, parseRulebook, parseLedger } from '../worker/family.js';
 test('hub: Tripwire\'s rule book reduces to the gate and the live setups; nothing invented', () => {
   const gate = { date: '2026-11-27', on: false, passed: 2, checks: [{}, {}, {}, {}] };
   const none = parseTripwire({ data_through: '2026-11-27', gate, signals: [] });
@@ -90,4 +90,16 @@ test('hub files: only the shared shape, only askakshay links, only symbols; anyt
   assert.equal(ok.bySym.TCS.length, 1);
   assert.equal(parseHubFile({ schema: 'askakshay-hub/1', tool: 'tripwire', headline: 'x' }, 'rulebook'), null, 'a file must name the tool it came from');
   assert.equal(parseHubFile({ schema: 'other', tool: 'rulebook', headline: 'x' }, 'rulebook'), null);
+});
+
+test('the hub reads what Tripwire\'s three rules wrote from its public ledger, not from the Swing feed', () => {
+  const ledger = { schema: 'tripwire-ledger/1', days: [
+    { asOf: '2026-11-27', engines: { MOM: { eligible: 450, passed: 30, picked: 5 } } },
+    { asOf: '2026-11-30', engines: { MOM: { eligible: 459, passed: 39, picked: 5 }, QLT: { eligible: 459, passed: 19, picked: 5 }, ST: { eligible: 459, passed: 39, picked: 0 } } },
+  ], outcomes: { a: { status: 'open' }, b: { status: 'open' }, c: { status: 'pending' }, d: { status: 'closed' }, e: { status: 'void' } } };
+  const l = parseLedger({ ok: true, ledger });
+  assert.deepEqual(l, { asOf: '2026-11-30', rules: 3, fired: 2, entries: 10, eligible: 459, open: 2, pending: 1, closed: 1 });
+  assert.equal(parseLedger(null), null);
+  assert.equal(parseLedger({ ledger: { schema: 'other' } }), null, 'another schema is unreadable, not empty');
+  assert.equal(parseLedger({ ledger: { ...ledger, days: [] } }), null, 'no recorded night: unreadable, not zero');
 });

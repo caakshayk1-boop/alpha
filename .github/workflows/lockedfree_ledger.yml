@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '30 11 * * 1-5'      # 17:00 IST, after the 15:30 close and Yahoo's daily bars settle
+    - cron: '45 3 * * 2-6'       # 09:15 IST next morning, a catch-up: on 1 Dec GitHub started Monday's run at 05:47 IST and Yahoo had no 30 Nov bar yet, so the book stayed on 27 Nov. A run with nothing new writes nothing.
 concurrency:
   group: lockedfree-ledger
   cancel-in-progress: false

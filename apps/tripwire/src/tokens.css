@@ -46,6 +46,8 @@
   /* motion (used only under html.fx, see motion.css) */
   --dur-1:160ms;--dur-2:240ms;--dur-3:360ms;--ease:cubic-bezier(.22,1,.36,1);
   --hit:44px;
+  /* the family cover (Tripwire 8, 1 Dec 2026; docs/family/BLUEPRINT.md): a night slab, its ink, and the light beams behind it */
+  --night:#0B1324;--night-line:rgba(242,243,245,.14);--night-ink:#F2F3F5;--night-2:#AEB4BD;--night-3:#8A919B;--beam-saffron:#F4B942;--beam-cyan:#6BCFEA;--hue-tripwire:#6BCFEA;
 
   /* ---- legacy aliases: same names as before, new values ---- */
   --bg2:var(--bg-2);--s1:var(--surface);--s2:var(--surface-2);--s3:var(--surface-3);--line2:var(--line-2);

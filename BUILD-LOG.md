@@ -630,3 +630,102 @@ The owner asked for a top-tier, effects-rich Alpha first, then Tripwire and Rule
 - **Verified:** Tripwire 1,018 unit tests (new: voiding one company), Alpha 234, ApexPro 30; workflow conditions read for the new trigger (the deploy's tested-code guard applies to it).
 - **Untouched:** every pick and outcome (voiding marks, never edits); scores, rules and endpoints. Retired sites: none is read at runtime; the data repos `trading-dashboard` and `signal` (its institutional job) stay live and must not be archived.
 - **Re-rendered baselines reviewed (1 Dec, lead stories):** three Today captures moved by a few hundred bytes (the stories sit below the first viewport); the change is the intended one.
+
+## 2026-12-01 · Alpha 7.1 cover, the live price glow everywhere, Tripwire Book rows, corporate-action check
+- **Changed:** Alpha's home is a magazine cover: masthead rule (date, edition), the day's result in IBM Plex Sans Condensed revealed line by line, a standfirst from the summary, the lead stories as its lower half, the market field as its own chapter that fans out when scrolled to; saffron wins over any stored accent; stronger ink in light; the field's sector medians are true medians (they had shown the upper middle value: Real Estate +1.10% against the summary's +0.85%). The live price glow (Tripwire's halo values) on Alpha and Rulebook, the one sanctioned glow in docs/family/DESIGN.md. Tripwire's Book on desktop: one-line ledger rows, ladder words kept in the page, phones keep 44px targets. `apps/tripwire/src/corpaction.ts` (splits, bonuses, consolidations; whether a level is still on the bars' basis) and ledger check D. The family stack records TanStack Table and Lightweight Charts as measured and not adopted for Alpha.
+- **Verified:** Alpha 234 tests, lint, design lint, contrast (12 modes), audit, budget; Tripwire 1,022 unit tests, book 175, ledger4 98, scrollflow 20, tapsize 34; Rulebook 151; screenshots at 1440 (light and dark) and 390.
+- **Untouched:** data, scores, rules, endpoints, ledger picks and outcomes.
+
+## 2026-12-01 · Alpha 8: Today from the approved family blueprint
+The owner approved the family blueprint (docs/family/BLUEPRINT.md) and asked to deploy. This is release 1 of 5: Alpha Today.
+- **Changed:**
+  - **The cover.** Today opens on a night cover inset in the page margins:
+    - the live index, rupee and gold ticker (with the price glow);
+    - the day's result as the headline ("578 of 997 companies rose at Monday's close.");
+    - a standfirst built from the sector medians;
+    - one large search;
+    - "How the 997 closed" (rose, flat and fell, and the 200-day share).
+  - **The chapters below the cover:**
+    - What moved: sector medians, plus the companies worth ₹20,000 cr or more that rose and fell most.
+    - Every company as one dot (the market field).
+    - The Nifty read plainly: closes, a least-squares trend, the 52-week range and one sentence.
+    - Desk tiles for Tripwire, Rulebook and the screen, fed by `/api/hub`.
+    - Your desk.
+  - **Other changes:**
+    - The light theme is the default; a stored choice is kept.
+    - The page ground is cool paper.
+    - Breadth and the Barometer stay on Today as their own chapter, because the decision ladder needs them.
+    - The lead stories, market strip and deeper sections moved off Today; they remain on their own pages.
+    - `src/components/home/LeadStories.tsx` and `src/components/today/Family.tsx` were removed, since nothing else used them.
+- **Verified:**
+  - Types, ESLint, design lint, 234 tests, contrast (396 pairs, 12 modes), the 1,020-page audit, the budget and the build.
+  - The accessibility gate and the integrity gate (45 of 45).
+  - CI's axe run caught the ticker as a scroll region without keyboard focus. It is now focusable with a visible ring, and so is Rulebook's.
+  - Screenshots at 1440 (light and dark) and 390 against the local Worker, with production quotes stubbed. No page errors, no sideways scroll.
+- **Untouched:**
+  - Endpoints, data, scores, rules and localStorage keys (`alpha-watchlist`, `alpha-theme` and the rest).
+  - Tripwire and Rulebook (releases 2 and 3).
+  - The sitemap changes (release 5).
+
+## 2026-12-01 · Tripwire 8 and Rulebook 8: the blueprint covers (releases 2 and 3 of 5)
+- **Changed (Tripwire):**
+  - Today opens on a night cover inset in the page, with slow light beams.
+  - The headline is what the rules wrote at the last close ("3 rules wrote 15 paper entries at Monday's close.").
+  - Beside it, each rule's funnel: passed and recorded, against the rule with the most passes.
+  - The rule board gains one column per rule, ranked. Each name shows its reference price, its written stop and the distance to that stop, and links to the company.
+  - The figures come from the same engine run as the board and the entries list.
+  - New tokens (`--night` and the beams) live in `tokens.css`; the styles are in `tw8.css`, last in `app.css`.
+- **Changed (Rulebook):**
+  - Home opens on the same night cover in Rulebook's hue:
+    - the delayed index quotes as a ticker;
+    - "Practise investing without real money." rising in two lines;
+    - "Start in the Gate" as the one action.
+  - Beside it, the paper book: open and closed entries, and the 30 slots the rules allow.
+  - The old hero, its market card and the stats row are replaced. Their figures live in the cover.
+  - `data-hero` is kept, so the market-fall plan still replaces the cover.
+- **Found by the browser suites and fixed:** the cover arrived after the engine run and pushed the page (CLS 0.677 on a throttled phone); it now keeps its full shape from the first paint (0.062). The cover's headline is an h2 under the page's one h1. Two Today order tests now expect the cover first.
+- **Deviation from the blueprint, stated:** Tripwire and Rulebook keep their dark, single-theme systems in this release.
+  - Rulebook's design tests forbid a second theme, and both sites hold their colours in token files that their tests check.
+  - Moving them to the blueprint's light paper is its own change, with its own contrast audit.
+  - The covers, motion, hues and layout follow the blueprint now.
+- **Verified:**
+  - Tripwire: types, token lint, 1,022 unit tests, build, budget, and the full browser check (re-run after the last edit).
+  - Rulebook: 168 tests, build, the demo, copy and launch gates, and the sitemap check.
+  - Screenshots at 1440 and 390: no page errors, no sideways scroll.
+- **Untouched:** rules, the ledger, picks and outcomes, endpoints and localStorage keys.
+
+## 2026-12-01 · Liveness and accuracy audit across the three sites
+The owner asked that every site be live, accurate and never stale. What was checked, what was wrong, and what changed:
+- **Rulebook was one session stale.** The paper ledger and edition were marked to 27 Nov while the 30 Nov close was out.
+  - Cause: GitHub started Monday's scheduled ledger run at 05:47 IST on Tuesday, and Yahoo had no 30 Nov bar yet.
+  - Fix: a 09:15 IST next-morning catch-up schedule in `lockedfree_ledger.yml`. A run with nothing new writes nothing.
+- **A mistake of mine, and its guard.** The catch-up run I dispatched by hand at 14:17 IST recorded 30 Nov correctly, but also recorded 1 Dec from mid-session bars (commit f16dc29).
+  - No pick opened or closed on those prices.
+  - Affected: the five 1 Dec book-day rows (equity marks). Marks and price files are rewritten each night.
+  - Guard: the ledger build now drops a bar that is still forming. That is today's bar before 16:30 IST, decided by `formingSession` in `src/lib/calendar.ts`, with tests in `tests/forming.test.ts`.
+  - The five rows are corrected from the settled close in a follow-up entry below.
+- **Alpha's Tripwire tile said "No company has an open or waiting setup"** while Tripwire's public ledger held 189 open entries.
+  - Cause: the hub read only Tripwire's separate Swing feed.
+  - Fix: `/api/hub` now also reads Tripwire's `/api/ledger` (`parseLedger` in `worker/family.js`, with a test). The tile shows what the three rules wrote at the last close and what is open; the Swing feed's gate is named as such.
+- **Not a bug: Rulebook's benchmark.** Its figure near 23,949 is the Nifty 500 (`^CRSLDX`), not the Nifty 50. My earlier note calling it a possible error was wrong.
+- **Checked and current:**
+  - Alpha's screen, Tripwire's screen, companies and rule triggers, and ApexPro's read of Alpha are all as of the 30 Nov close.
+  - Live quotes answer for 33 of 33 instruments.
+  - Tripwire's ledger was updated today, with every one of its 189 open entries marked to 30 Nov. None is past its holding period, and none sits below its stop without having closed.
+  - Tripwire's ledger checks and Rulebook's ledger tests pass.
+- **Not yet audited:** each rule's logic against its written method, line by line, and ApexPro's pages.
+- **CI follow-up (1 Dec, Rulebook route check):**
+  - `tools/check-routes.cjs` read the old hero. It now collapses whitespace in the two-line headline and asserts the cover's two actions: the Gate, then the open entries.
+  - Both Chromium checks pass locally: routes, and mobile touch at 320 and 375.
+  - The re-rendered Alpha baselines changed one capture by a few bytes. The Barometer chapter sits below the captured viewport.
+
+## 2026-12-01 · Rulebook ledger: the 1 Dec rows corrected from the settled close
+- **What was wrong:** my hand-dispatched run at 14:17 IST (f16dc29) recorded 2026-12-01 from mid-session bars, and the book is append-only.
+- **What changed:**
+  - The five 1 Dec book-day rows were removed, `as_of` was set back to 30 Nov, the bars were fetched after the close (17:47 IST), and the build was re-run with the forming-bar guard.
+  - Corrected: the Nifty 500 close is 24,248.80, not 24,238.25. Equity across all screens is ₹96,830.26, not ₹83,971.71.
+  - Magic Formula's maximum drawdown moves from −₹51,004.99 to −₹51,030.15.
+- **Unchanged:** every row on 30 Nov and earlier is identical, field by field. No pick, run or outcome changed, and no entry opened or closed on the intraday prices.
+- **Verified:** Rulebook's 169 tests pass.
+- **To make the fetch possible:** the session's network now allows Yahoo Finance's quote hosts.
+- **Still to check:** the 17:00 IST scheduled run had not fired by 17:46 IST. When it runs on main, it finds 1 Dec already recorded and writes marks only.
