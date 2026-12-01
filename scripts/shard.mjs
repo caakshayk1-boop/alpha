@@ -61,6 +61,13 @@ async function main() {
   const uni = screen.rows.filter((r) => SYM.test(r.sym)).map((r) => [r.sym, r.sector ?? '', r.name ?? r.sym, Number.isFinite(r.sma200) ? r.sma200 : null, Number.isFinite(r.high52) ? r.high52 : null]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   writeFileSync('public/universe.json', JSON.stringify({ built_on: screen.built_on, built_at: screen.built_at ?? null, as_of: screen.breadth?.as_of ?? null, count: uni.length, rows: uni }));
   console.log(`shard: universe.json with ${uni.length} symbols`);
+  // 1 Dec 2026: the home page's market field, one point per company at the last close: [symbol, sector index, market cap in crore, day change %].
+  // A figure the screen does not carry is null and the field leaves that company out of its position, never guesses it.
+  const fsec = [...new Set(screen.rows.map((r) => r.sector).filter(Boolean))].sort();
+  const fnum = (v, d) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
+  const frows = screen.rows.filter((r) => SYM.test(r.sym) && r.sector).map((r) => [r.sym, fsec.indexOf(r.sector), fnum(r.mcap_cr, 0), fnum(r.r1d, 2)]);
+  writeFileSync('public/field.json', JSON.stringify({ built_on: screen.built_on, as_of: screen.breadth?.as_of ?? null, sectors: fsec, rows: frows }));
+  console.log(`shard: field.json with ${frows.length} companies`);
   // One URL per company page (app/company/[slug]), dated with the screen build those pages were rendered from.
   const slug = (sym) => sym.replace(/&/g, '_');
   const urls = readdirSync('public/c').filter((f) => f.endsWith('.json')).map((f) => `<url><loc>https://alpha.askakshay.com/company/${slug(f.slice(0, -5))}/</loc><lastmod>${screen.built_on}</lastmod></url>`);

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter_Tight, JetBrains_Mono } from 'next/font/google';
+import { IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import Shell from '@/components/Shell';
 import { PREFS_SCRIPT } from '@/lib/prefs';
 import './globals.css';
@@ -8,10 +8,11 @@ import './premium.css';           // design system v4: tokens and type
 import './revamp.css';            // 28 Nov 2026 Bento revamp (tiles, the family frame)
 import './frontpage.css';         // 28 Nov 2026 the daily paper: Alpha's own broadsheet grid
 import './design.css';            // 30 Nov 2026 design law v5 (docs/alpha/DESIGN.md): one tab, one segmented control, type roles
-import './terminal.css';          // 30 Nov 2026 Pro Terminal (docs/family/DESIGN.md, configs/terminal.json): the family's dark system; the last layer
+import './terminal.css';          // 30 Nov 2026 Pro Terminal (docs/family/DESIGN.md, configs/terminal.json): the family's dark system
+import './alpha7.css';            // 1 Dec 2026 Alpha 7: the market field, the three desks, the motion layer; the last layer
 
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-mono', display: 'swap' });   // figures (Pro Terminal, docs/family/DESIGN.md)
-const ui = Inter_Tight({ subsets: ['latin'], variable: '--font-ui', display: 'swap' });
+const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });   // figures (Alpha 7, docs/family/NEW-SITES.md)
+const ui = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-ui', display: 'swap' });   // words
 
 import { companiesPhrase } from '@/lib/universe';
 

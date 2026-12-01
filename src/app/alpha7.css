@@ -1,0 +1,125 @@
+/* ═══ Alpha 7 (1 Dec 2026) ═══════════════════════════════════════════════════════════════════════════════════════════════
+   The hub of the askakshay family, rebuilt around one idea: open on the market itself. The market field (every screened company
+   as a point), the three desks as instrument panels, the day in detail below. Saffron is the family colour; IBM Plex Sans for
+   words, IBM Plex Mono for figures. Motion: one orchestrated entrance per session (the headline rises, the figure rolls, the
+   field fans out from the zero line), a saffron line across the top on every page change, sections that settle as they enter
+   the viewport, a light that follows the cursor along the panels' edges. All of it off with reduced motion or Motion off. */
+
+:root {
+  --f-ui: var(--font-ui), 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --f-display: var(--f-ui);
+  --f-mono: var(--font-mono), 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --a7-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+body { font-family: var(--f-ui); }
+
+/* ── the opening ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.a7-hero { position: relative; padding-block: 28px 8px; isolation: isolate; }
+.a7-hero::before { content: ''; position: absolute; inset: 0 0 auto; height: 100%; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--panel) 70%, transparent), transparent 70%); }
+.a7-hero-top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 24px 48px; align-items: end; }
+.a7-asof { font: 500 12px/1 var(--f-mono); color: var(--dim); margin: 0 0 14px; letter-spacing: 0; }
+.a7-h1 { margin: 0; font-family: var(--f-ui); font-weight: 600; font-size: clamp(36px, 5.4vw, 76px); line-height: 1.02; letter-spacing: -0.035em; color: var(--text); text-wrap: balance; }
+.a7-w { display: inline-block; }
+.a7-h1 .a7-big { font-family: var(--f-ui); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.a7-h1 .roll-d { height: 1em; }
+.a7-em { color: var(--accent); }
+.a7-sub { margin: 16px 0 0; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.a7-sub b { color: var(--text); font-weight: 600; }
+.a7-hero-act { display: grid; gap: 12px; }
+.a7-search { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 16px; border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--line-2); color: var(--muted); font: 500 15px var(--f-ui); text-align: left; cursor: text;
+  transition: border-color 140ms var(--a7-ease), background-color 140ms var(--a7-ease); }
+.a7-search span { flex: 1; }
+.a7-search kbd { font: 500 12px var(--f-mono); color: var(--dim); border: 1px solid var(--line-2); border-radius: 4px; padding: 1px 6px; }
+.a7-search:hover { border-color: var(--accent); background: var(--panel-2); color: var(--text); }
+.a7-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.a7-paths { display: flex; flex-wrap: wrap; gap: 6px; }
+.a7-paths a { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; transition: color 120ms, border-color 120ms, background-color 120ms; }
+.a7-paths a:hover { color: var(--text); border-color: var(--line-2); background: var(--panel); }
+.a7-field { margin-top: 28px; }
+@media (max-width: 900px) { .a7-hero-top { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── the market field ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.mf { margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 14px 0 10px; }
+.mf-plot { position: relative; }
+.mf-cv { display: block; width: 100%; touch-action: pan-y; }
+.mf-rows { position: absolute; left: 0; top: 0; width: 212px; margin: 0; padding: 0; list-style: none; }
+.mf-rows li { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 14px 0 16px; font-size: 13px; color: var(--muted); cursor: default; transition: color 120ms; }
+.mf-rows li[data-on], .mf-rows li:hover { color: var(--text); }
+.mf-sec { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-med { font: 500 12px var(--f-mono); font-variant-numeric: tabular-nums; color: var(--dim); }
+.mf-med.up { color: var(--up); } .mf-med.down { color: var(--down); }
+.mf-tip { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 14px)); pointer-events: none; display: grid; grid-template-columns: auto auto; gap: 2px 12px;
+  padding: 8px 10px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line-2); font-size: 12px; color: var(--muted); white-space: nowrap;
+  animation: a7-tip 120ms var(--a7-ease) both; }
+.mf-tip b { color: var(--text); font-weight: 600; }
+.mf-tip .num { font-family: var(--f-mono); text-align: right; }
+.mf-tip .up { color: var(--up); } .mf-tip .down { color: var(--down); }
+@keyframes a7-tip { from { opacity: 0; transform: translate(-50%, calc(-100% - 8px)); } }
+.mf-cap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 12px 16px 2px; font-size: 12px; color: var(--dim); }
+.mf-cap span { display: inline-flex; align-items: center; gap: 6px; }
+.mf-k { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.mf-k.up { background: var(--up); } .mf-k.down { background: var(--down); }
+.mf-k.ring { border: 1.5px solid var(--accent); }
+.mf-wait { height: 470px; display: grid; }
+.mf-sk { margin: 16px; border-radius: 6px; background: linear-gradient(90deg, var(--panel) 0 40%, var(--panel-2) 50%, var(--panel) 60% 100%); background-size: 300% 100%; animation: a7-sk 1.4s linear infinite; }
+@keyframes a7-sk { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.mf-note { color: var(--muted); font-size: 14px; }
+@media (max-width: 639px) { .mf-rows { display: none; } .mf-wait { height: 420px; } }
+
+/* ── the three desks ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+.hub { padding-block: 56px 8px; }
+.hub-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px 48px; align-items: end; margin-bottom: 24px; }
+.hub-h { font: 600 clamp(26px, 2.6vw, 36px)/1.1 var(--f-ui); letter-spacing: -0.025em; margin: 0; }
+.hub-sub { margin: 0; color: var(--muted); max-width: 62ch; }
+@media (max-width: 900px) { .hub-head { grid-template-columns: minmax(0, 1fr); } }
+.hub-grid { gap: 12px; }
+.hub-tool { position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 20px; overflow: hidden; isolation: isolate;
+  transition: border-color 160ms var(--a7-ease), transform 220ms var(--a7-ease); }
+.hub-tool::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 200ms;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), var(--accent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.hub-tool:hover::before { opacity: 0.9; }
+.hub-tool:hover { transform: translateY(-2px); }
+.hub-name { font: 600 22px/1.2 var(--f-ui); letter-spacing: -0.02em; margin: 0; }
+.hub-host { font: 400 12px var(--f-mono); color: var(--dim); margin: 2px 0 12px; }
+.hub-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 9px 14px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 14px; text-decoration: none; transition: background-color 120ms; }
+.hub-go:hover { background: var(--accent-2); }
+.hub-latest { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* ── the day in detail ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.a7-day { margin-top: 48px; }
+.a7-sec { font: 600 clamp(22px, 2vw, 28px)/1.15 var(--f-ui); letter-spacing: -0.02em; margin: 0 0 8px; }
+
+/* ── page change: a saffron line runs across the top, the page settles 8px ───────────────────────────────────────────── */
+.a7-routebar { position: fixed; z-index: 90; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 2px; background: var(--accent); transform-origin: left center; transform: scaleX(0); opacity: 0; pointer-events: none; }
+
+/* ── sections settle as they enter (scroll-driven where the browser supports it; static otherwise) ───────────────────── */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='off']) :is(.hub, .a7-day, .section2) { animation: a7-settle linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+    @keyframes a7-settle { from { transform: translateY(28px); } to { transform: none; } }   /* position only: text keeps full contrast at every scroll point */
+  }
+}
+@media (prefers-reduced-motion: reduce) { .mf-tip, .mf-sk { animation: none; } .hub-tool, .hub-tool::before { transition: none; } .hub-tool:hover { transform: none; } }
+html[data-motion='off'] .hub-tool:hover { transform: none; }
+
+/* ── the header: the family colour on the mark, a saffron line that slides to the section you are in ─────────────────── */
+.brand-mark { background: transparent; border: 1px solid var(--line-2); }
+.brand-mark i { background: var(--accent); }
+.topbar .nav { background: transparent; border: 0; box-shadow: none; }
+.topbar .nav .ink-pill { top: auto; bottom: -13px; height: 2px; border-radius: 1px; background: var(--accent); box-shadow: none; }
+.topbar .nav a[aria-current='page'], .topbar .nav .navgroup > a[aria-current='page'], .topbar .nav button[aria-current='page'] { color: var(--text); background: transparent; box-shadow: none; }
+.topbar .nav a, .topbar .nav button { border-radius: 6px; }
+.topbar .nav a:hover, .topbar .nav button:hover { background: var(--panel); color: var(--text); }
+
+/* ── the day in detail: the read and the Barometer on the left, your desk down the right, one rule between them ─────── */
+.fp.a7-day { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); column-gap: 40px; row-gap: 0; }
+.fp.a7-day .fp-lead { grid-column: 1; grid-row: 1; border-right: 0; padding: 0 0 16px; }
+.fp.a7-day .fp-baro { grid-column: 1; grid-row: 2; border-right: 0; padding-right: 0; }
+.fp.a7-day .fp-side { grid-column: 2; grid-row: 1 / span 2; padding-left: 24px; border-left: 1px solid var(--line); border-top: 0; align-self: stretch; }
+@media (max-width: 900px) {
+  .fp.a7-day { grid-template-columns: minmax(0, 1fr); }
+  .fp.a7-day .fp-side { grid-column: 1; grid-row: auto; padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+}
