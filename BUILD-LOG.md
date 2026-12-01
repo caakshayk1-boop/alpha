@@ -714,3 +714,7 @@ The owner asked that every site be live, accurate and never stale. What was chec
   - Tripwire's ledger was updated today, with every one of its 189 open entries marked to 30 Nov. None is past its holding period, and none sits below its stop without having closed.
   - Tripwire's ledger checks and Rulebook's ledger tests pass.
 - **Not yet audited:** each rule's logic against its written method, line by line, and ApexPro's pages.
+- **CI follow-up (1 Dec, Rulebook route check):**
+  - `tools/check-routes.cjs` read the old hero. It now collapses whitespace in the two-line headline and asserts the cover's two actions: the Gate, then the open entries.
+  - Both Chromium checks pass locally: routes, and mobile touch at 320 and 375.
+  - The re-rendered Alpha baselines changed one capture by a few bytes. The Barometer chapter sits below the captured viewport.
