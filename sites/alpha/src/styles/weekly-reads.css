@@ -1,0 +1,30 @@
+.weekly-reads { padding-block: var(--s8) var(--s16); display: grid; gap: var(--s6); min-width: 0; }
+.weekly-head { display: grid; gap: var(--s2); }
+.weekly-head .t-standfirst { max-width: 58ch; }
+.weekly-changes, .weekly-history { padding-top: var(--s3); border-top: 2px solid var(--ink); }
+.weekly-changes { display: grid; gap: var(--s3); background: var(--surface); padding: var(--s4); }
+.weekly-changes ul, .weekly-edition ul, .weekly-review-list, .weekly-log { display: grid; gap: var(--s2); padding: 0; }
+.weekly-changes li { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: var(--s1) var(--s3); padding-block: var(--s2); border-top: 1px solid var(--line); }
+.weekly-changes li a { font-weight: 600; }
+.weekly-edition ul, .weekly-review-list { grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); margin-top: var(--s2); }
+.weekly-edition li a, .weekly-review-list li { display: grid; gap: var(--s1); background: var(--surface); border: 1px solid var(--line); padding: var(--s3); text-underline-offset: 3px; }
+.weekly-edition li small, .weekly-review-list li small { color: var(--ink-3); }
+.weekly-study, .weekly-history, .weekly-details { scroll-margin-top: 5.5rem; }
+.weekly-study { display: grid; gap: var(--s2); }
+.weekly-study .weekly-study-title { display: flex; flex-wrap: wrap; align-items: start; gap: var(--s2); justify-content: space-between; border: 0; padding: 0; }
+.weekly-status { border: 1px solid var(--line-strong); border-radius: var(--r-s); padding: var(--s1) var(--s2); color: var(--ink-2); font-size: var(--t-label); }
+.weekly-hold { border-color: var(--saffron-text); color: var(--saffron-text); }
+.weekly-correction { border-left: 2px solid var(--hue); padding-left: var(--s2); color: var(--ink-2); }
+.weekly-lead, .weekly-study .prose, .weekly-archive .prose { max-width: 72ch; }
+.weekly-jumps { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: center; }
+.weekly-jumps a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 3px; font-weight: 600; }
+.weekly-details { padding-block: var(--s1); }
+.weekly-details summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
+.weekly-details ul { padding-left: var(--s4); }
+.weekly-details ul, .weekly-details .prose, .weekly-log { margin-top: var(--s2); }
+.weekly-study .prose h4 { font-size: var(--t-heading); margin-bottom: var(--s2); }
+.weekly-details .prose, .weekly-changes li, .weekly-log li { overflow-wrap: anywhere; }
+.weekly-archive { margin-block: var(--s2); padding-inline: var(--s3); }
+.weekly-log li { padding: var(--s3); border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-s); }
+.weekly-log li > * + * { margin-top: var(--s1); }
+@media (max-width: 475px) { .weekly-changes li { grid-template-columns: minmax(0,1fr); } }
