@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {buildNewsDesk,eventSnapshot,focusStories,newsPeriod,type DeskItem,type RawItem,type DeskEvent} from '../lib/news-desk.ts';
+import {buildNewsDesk,eventSnapshot,focusStories,isEventOverdue,newsPeriod,type DeskItem,type RawItem,type DeskEvent} from '../lib/news-desk.ts';
 
 const published=(n:number)=>new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(n)+' IST';
 async function read(path:string) {
@@ -44,11 +44,11 @@ export default function NewsDesk({initial,buildAt}:{initial:RawItem[];buildAt:nu
   const focus=useMemo(()=>focusStories(rows,now),[rows,now]);
   const topics=[...new Set(rows.map(r=>r.topic))].sort();
   const term=q.trim().toLowerCase();
-  const available=rows.filter(r=>(mode==='all'||(mode==='fresh'?newsPeriod(r,now)==='fresh':newsPeriod(r,now)!=='older'))&&(!topic||r.topic===topic)&&(!term||[r.title,r.source,...r.symbols].some(t=>t.toLowerCase().includes(term))));
+  const available=rows.filter(r=>(mode==='all'||(mode==='fresh'?newsPeriod(r,now)==='fresh':newsPeriod(r,now)!=='older'))&&(!topic||r.topic===topic)&&(!term||[r.title,r.source,...r.symbols,...r.related.map(x=>x.source)].some(t=>t.toLowerCase().includes(term))));
   return <div className="newsdesk">
     <p className="asof newsdesk-provenance" role="status">
-      {rows.length>0?`Newest available story: ${published(rows[0].timestamp)}.`:'No dated stories available.'}
-      {structured?.at?` Structured feed last refreshed: ${published(structured.at)}${structured.overdue||now-structured.at>2*3600000?' (overdue)':''}.`:''}
+      {rows.length>0?`Newest listed story: ${published(rows[0].timestamp)}.`:'No dated stories available.'}
+      {structured?.at?` Structured feed last refreshed: ${published(structured.at)}${isEventOverdue(structured,now)?' (overdue)':''}.`:''}
       {failed.length?` Could not refresh the ${failed.join(' or ')}. Showing dated stories still available.`:!checked?' Showing the published snapshot while the feeds refresh.':''}
     </p>
     <section className="newsdesk-focus" aria-labelledby="news-focus"><h2 id="news-focus" className="t-heading">Worth a closer look</h2>

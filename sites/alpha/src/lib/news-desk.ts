@@ -16,7 +16,7 @@ const PROMO=/\b(?:stocks? to (?:buy|sell)|(?:buy|sell) (?:or sell|recommendation
 const safeText=(v:unknown,n:number)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
 export type RawItem=Record<string,unknown>;
 export type DeskItem={ id:string; title:string; link:string; source:string; timestamp:number; topic:string; cue:string|null; symbols:string[]; primary:boolean; promo:boolean; related:{link:string;source:string}[] };
-export type DeskEvent={ at:number|null; items:RawItem[]; overdue:boolean };
+export type DeskEvent={ at:number|null; items:RawItem[]; next:number|null; healthy:boolean };
 function date(v:unknown) { return typeof v==='string' && /(?:Z|[+-]\d{2}:\d{2})$/i.test(v) ? Date.parse(v) : NaN; }
 export function newsUrl(v:unknown) {
   if(typeof v!=='string' || v.length>1800) return '';
@@ -27,7 +27,11 @@ export function eventSnapshot(input:unknown, now:number):DeskEvent|null {
   if(!raw(input)||input.schema!=='tripwire-news/1'||!Array.isArray(input.events))return null;
   const checked=date(input.lastSuccessfulAt), next=date(input.nextScheduledAt);
   const at=Number.isFinite(checked)&&checked<=now ? checked : null;
-  return {at,items:input.events.slice(0,250).filter(raw),overdue:input.status!=='ok'||at===null||(Number.isFinite(next)?now>next+30*60000:now-at>2*3600000)};
+  return {at,items:input.events.slice(0,250).filter(raw),next:at!==null&&Number.isFinite(next)&&next>=at?next:null,healthy:input.status==='ok'};
+}
+export function isEventOverdue(event:DeskEvent,now:number) {
+  return !event.healthy||event.at===null||
+    (event.next!==null?now>event.next+30*60000:now-event.at>2*3600000);
 }
 function story(r:RawItem,now:number):DeskItem|null {
   const structured=typeof r.eventClusterId==='string', title=safeText(r.headline??r.title,280);
@@ -44,14 +48,21 @@ export function buildNewsDesk(wire:unknown, events:DeskEvent|null, now:number) {
   const rows=[...(Array.isArray(wire)?wire.slice(0,80).filter(raw):[]),...(events?.items??[])];
   const all=rows.flatMap(x=>{const item=story(x,now);return item?[item]:[];})
     .sort((a,b)=>b.timestamp-a.timestamp||Number(!!b.cue)-Number(!!a.cue));
-  const list:DeskItem[]=[], byId=new Set<string>(), byLink=new Set<string>(), byTitle=new Map<string,number[]>();
-  for(const x of all){
-    const t=compact(x.title);
-    const seen=byId.has(x.id)||byLink.has(x.link)||(byTitle.get(t)??[]).some(h=>Math.abs(h-x.timestamp)<2*DAY);
-    byId.add(x.id);byLink.add(x.link);byTitle.set(t,[...(byTitle.get(t)??[]),x.timestamp]);
-    if(!seen)list.push(x);
+  const groups:{item:DeskItem; title:string}[][]=[];
+  for(const item of all){
+    const title=compact(item.title);
+    const group=groups.find(g=>g.some(x=>x.item.id===item.id||x.item.link===item.link||
+      (x.title===title&&Math.abs(x.item.timestamp-item.timestamp)<2*DAY)));
+    if(group)group.push({item,title});else groups.push([{item,title}]);
   }
-  return list;
+  return groups.map(g=>{
+    const [main,...duplicates]=g.map(x=>x.item).sort((a,b)=>
+      Number(b.primary)-Number(a.primary)||Number(!!b.cue)-Number(!!a.cue)||b.timestamp-a.timestamp);
+    const known=new Set([main.link]);
+    const related=[...main.related,...duplicates.flatMap(x=>[{link:x.link,source:x.source},...x.related])]
+      .filter(x=>{if(known.has(x.link))return false;known.add(x.link);return true;}).slice(0,3);
+    return {...main,related};
+  }).sort((a,b)=>b.timestamp-a.timestamp||a.title.localeCompare(b.title));
 }
 export function newsPeriod(row:DeskItem,now:number) {
   const age=now-row.timestamp;

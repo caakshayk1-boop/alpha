@@ -3,7 +3,7 @@ const origin='https://alpha.test',dist=path.join(__dirname,'..','dist');
 const now=new Date('2026-12-02T11:55:00Z');
 const pub=(h)=>new Date(now.getTime()-h*3600000).toISOString();
 const wire=[{title:'Old test headline',source:'Yesterday Wire',published:pub(96),link:'https://example.org/old'},
-  {title:'Newer company announcement',source:'Wire',published:pub(2),link:'https://example.org/new?utm_medium=1'}];
+  {title:'Newer company announcement',source:'Wire',published:pub(1),link:'https://example.org/wire?utm_medium=1'}];
 const event={schema:'tripwire-news/1',status:'ok',lastSuccessfulAt:pub(4),nextScheduledAt:pub(3),events:[{
   eventClusterId:'verified-event',headline:'Newer company announcement',sourceTitle:'Exchange',canonicalUrl:'https://example.org/new',
   eventType:'Filing',sourceTier:'primary',publishedAt:pub(2),entities:[{sym:'TCS',confidence:.95}]
@@ -16,14 +16,17 @@ const event={schema:'tripwire-news/1',status:'ok',lastSuccessfulAt:pub(4),nextSc
    p.on('pageerror',e=>errs.push(e.message));await p.clock.setFixedTime(now);
    await p.route(origin+'/**',r=>{const u=new URL(r.request().url()),n=u.pathname;
     if(n==='/data/news.json'){gets++;return r.fulfill({status:fail?502:200,json:fail?{}:wire});}
-    if(n==='/data/news-events.json')return r.fulfill({status:fail?502:200,json:fail?{}:event});
+    if(n==='/data/news-events.json')return r.fulfill({status:fail?502:200,json:fail?{}:width===390?{...event,nextScheduledAt:pub(-1)}:event});
     if(n.startsWith('/api/'))return r.fulfill({status:503,json:{}});
     const f=path.join(dist,n,n.endsWith('/')?'index.html':'');return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404,body:''});
    });
    await p.goto(origin+'/news/');
    const f=p.locator('.newsdesk-focus'), w=p.locator('section[aria-labelledby=news-wire]');
    await f.getByText('Newer company announcement',{exact:true}).waitFor();
-   assert.match(await p.locator('.newsdesk-provenance').innerText(),/overdue/);
+   const provenance=await p.locator('.newsdesk-provenance').innerText();
+   if(width===390)assert.doesNotMatch(provenance,/overdue/);else assert.match(provenance,/overdue/);
+   assert.equal(await f.locator('time').getAttribute('datetime'),pub(2));
+   assert.equal(await f.getByRole('link',{name:'Wire',exact:true}).getAttribute('href'),'https://example.org/wire');
    assert.match(await f.innerText(),/original exchange filing/);
    assert.equal(await w.getByText('Newer company announcement',{exact:true}).count(),1);
    assert.equal(await w.getByText('Old test headline',{exact:true}).count(),0);
