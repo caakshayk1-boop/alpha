@@ -54,8 +54,8 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
           <p class="t-small co-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, ${r.sector}` : ''}.{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
         </div>
         <div class="co-px">
-          <p><span class="t-figure">{f(r.price) ? `₹${num(r.price, 2)}` : '—'}</span>{f(r.r1d) && <span class={`num ${dir(r.r1d)}`}>{r.r1d > 0 ? '▲ ' : r.r1d < 0 ? '▼ ' : ''}{pct(r.r1d, 1)}</span>}</p>
-          <p class="asof">Close of {longDate(r.last_date ?? asOf)}{atHigh ? ', its 52-week high' : ''}.</p>
+          <p><span class="t-figure" data-lp={r.sym}>{f(r.price) ? `₹${num(r.price, 2)}` : '—'}</span><span class={`num ${dir(r.r1d)}`} data-lc={r.sym} data-arrow data-dp="2">{f(r.r1d) ? `${r.r1d > 0 ? '▲ ' : r.r1d < 0 ? '▼ ' : ''}${pct(r.r1d, 1)}` : ''}</span></p>
+          <p class="asof" data-live-stamp>Close of {longDate(r.last_date ?? asOf)}{atHigh ? ', its 52-week high' : ''}.</p>
         </div>
       </div>
       <div class="co-act"><Follow sym={r.sym} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>

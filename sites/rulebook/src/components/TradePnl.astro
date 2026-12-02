@@ -1,0 +1,19 @@
+---
+import PaperPnl from '@askakshay/ui/components/PaperPnl.astro';
+import { paperPnl } from '../lib/paper-pnl.ts';
+const model = paperPnl();
+---
+<PaperPnl {...model} openHref="/calls/#open-h" closedHref="/record/#ct-h"
+  openBasis="Unrealised on remaining shares, after their recorded buy charges. Future sell charges aren’t included."
+  closedBasis="Booked on paper after the recorded buy and sell charges. Only fully closed trades count here." />
+<script>
+  import { bindPnl } from '@askakshay/ui/components/paper-pnl.mjs';
+  import { evaluate, type Fill } from '@rb/accounting.ts';
+  type Input = { fills: Fill[]; stop: number | null; mark: number | null; entryDay: string | null };
+  bindPnl((row: Input, q: { px: number; t: number }) => {
+    // Rulebook normally enters at the listing close. Never mark a same-day pre-entry print.
+    const quoteDay = new Date((q.t + 19800) * 1000).toISOString().slice(0, 10);
+    if (row.entryDay === quoteDay || !row.fills.length || row.stop == null || !row.mark || Math.abs(q.px / row.mark - 1) > 0.25) return null;
+    return evaluate(row.fills, row.stop, q.px).unrealised;
+  });
+</script>

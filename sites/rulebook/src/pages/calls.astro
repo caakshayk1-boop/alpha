@@ -1,4 +1,5 @@
 ---
+import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { ledger, markFn, prices } from '@rb/data.ts';
@@ -24,7 +25,7 @@ const bars: [string, number][] = risk ? [['Invested at entry cost', risk.deploye
 ---
 <Shell title="Paper entries" description="The open paper book: every entry a published screen produced, marked at the ledger close and to delayed prices while NSE is open. Simulated, not advice." current="/calls/">
   <section class="wrap page-head"><h1 class="t-page">Paper entries</h1>
-    <p class="t-standfirst">{open.length} entries are open, each produced by a published screen and sized by fixed rules. Figures are at the ledger close of {dmy(L.as_of)}; while NSE is open, Last and the results follow delayed prices. Simulated, not real returns, and not a recommendation to anyone.</p></section>
+    <p class="t-standfirst">{open.length} entries are open, each produced by a published screen and sized by fixed rules. Figures are at the ledger close of {dmy(L.as_of)}; a current-session delayed quote updates Last and the simulated results only in its own row. Simulated, not real returns, and not a recommendation to anyone.</p></section>
 
   {book && <div class="wrap acct" role="list" aria-label="The paper account">
     <div role="listitem"><span class="asof">Open</span><b>{book.open} of {MAX_OPEN}</b></div>
@@ -33,6 +34,8 @@ const bars: [string, number][] = risk ? [['Invested at entry cost', risk.deploye
     <div role="listitem"><span class="asof">Charges paid</span><b>{rs(book.charges)}</b></div>
     <div role="listitem"><span class="asof">Lost if every stop is hit</span><b class="down">{risk ? rs(risk.riskAtStops) : '—'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
   </div>}
+
+  <TradePnl />
 
   <section class="wrap chapter-lite" aria-labelledby="open-h">
     <h2 id="open-h" class="t-section">Open entries</h2>
@@ -61,6 +64,5 @@ const bars: [string, number][] = risk ? [['Invested at entry cost', risk.deploye
     <div class="panel"><ul class="rows" role="list">{SCREENS.map((s) => <li class="rule-li"><span><b>{s.name}</b><small>{ruleText(s.id)}</small></span></li>)}</ul></div>
     <p class="asof note">If one session touches both the stop and the target, the stop is assumed to have come first: daily prices cannot show the order inside a day. Each entry is {rs(TICKET)} in whole shares, filled at the listing day’s close; see the <a href="/method/#price-basis">price basis</a>.</p>
   </Chapter>
-  <script src="../scripts/entries-live.ts"></script>
   <script src="../scripts/hash-moves.ts"></script>
 </Shell>

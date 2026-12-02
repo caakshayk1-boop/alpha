@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { subscribeLive, phaseNote, type LiveState } from './live.ts';
+import ScreenPrice from './ScreenPrice.tsx';
 
 /** The screen: every company, filtered by sector and size, sorted by any column, 50 to a page. Filters live in the URL (?sector=&size=&sort=)
  *  so a screen can be shared; the last one used is kept in "alpha-screen-saved" (the old Alpha's key). Missing figures sort last and show a dash. */
@@ -30,13 +32,17 @@ export default function Screener() {
     if (!data) return; const u = new URLSearchParams(); if (sector) u.set('sector', sector); if (size) u.set('size', size); if (sort !== 'comp') u.set('sort', sort);
     history.replaceState(null, '', `${location.pathname}${u.toString() ? `?${u}` : ''}`); setPage(0);
   }, [sector, size, sort, data]);
+  // the live market (live.ts): while NSE trades, Price and Day follow the delayed quotes and the Day sort uses them; otherwise the close stands
+  const [live, setLive] = useState<LiveState | null>(null);
+  useEffect(() => { if (!data) return undefined; const off = subscribeLive(setLive, data.as_of); return () => { off(); }; }, [data]);
+  const base = useMemo(() => (data && live?.fresh ? data.rows.map((r) => { const q = live.quotes.get(r[0]); if (!q) return r; const c = [...r] as Row; c[4] = q.px; c[5] = q.pct; return c; }) : data?.rows ?? []), [data, live]);
   const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => r[2]).filter((s): s is string => !!s))].sort(), [data]);
   const col = COLS.find((c) => c.k === sort) ?? COLS[0];
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return (data?.rows ?? []).filter((r) => (!sector || r[2] === sector) && (!size || r[3] === size) && (!t || r[0].toLowerCase().includes(t) || r[1].toLowerCase().includes(t)))
+    return base.filter((r) => (!sector || r[2] === sector) && (!size || r[3] === size) && (!t || r[0].toLowerCase().includes(t) || r[1].toLowerCase().includes(t)))
       .sort((a, b) => (b[col.i] == null ? -1 : 0) - (a[col.i] == null ? -1 : 0) || ((b[col.i] as number) ?? 0) - ((a[col.i] as number) ?? 0));
-  }, [data, sector, size, q, col]);
+  }, [base, sector, size, q, col]);
   if (err) return <div className="panel pad"><p>The screen could not be loaded. Check the connection and reload the page.</p></div>;
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE); const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   return (
@@ -48,12 +54,12 @@ export default function Screener() {
         <button type="button" className="btn" onClick={() => { try { localStorage.setItem('alpha-screen-saved', JSON.stringify({ sector, size, sort })); } catch { /* storage blocked */ } }}>Keep this screen</button>
       </aside>
       <section className="panel results" aria-label="Results">
-        <header><p aria-live="polite"><b className="num">{data ? rows.length.toLocaleString('en-IN') : '…'}</b> companies, sorted by {col.label.toLowerCase()}</p><span className="asof">{data?.as_of ? `Close of ${new Date(`${data.as_of}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}` : ''}</span></header>
+        <header><p aria-live="polite"><b className="num">{data ? rows.length.toLocaleString('en-IN') : '…'}</b> companies, sorted by {col.label.toLowerCase()}</p><span className="asof">{live?.fresh ? `Quoted rows: delayed prices. ${phaseNote(live.phase)} Other prices and data: dated screen.` : data?.as_of ? `Screen snapshot: ${data.as_of}.` : ''}</span></header>
         <div className="table-box" tabIndex={0}><table className="tbl">
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => setSort(c.k)}>{c.label}</button></th>)}</tr></thead>
           <tbody>{!data ? <tr><td colSpan={9} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
             <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a></th>
-            <td className="sec">{r[2] ?? '—'}</td><td className="r">{r[4] == null ? '—' : r[4].toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td className="sec">{r[2] ?? '—'}</td><td className="r"><ScreenPrice price={r[4]} quote={live?.quotes.get(r[0])} close={data.as_of} /></td>
             {COLS.map((c) => { const v = r[c.i] as number | null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? '—' : c.fmt(v)}</td>; })}</tr>)}
           </tbody>
         </table></div>

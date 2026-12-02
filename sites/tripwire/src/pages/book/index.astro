@@ -1,4 +1,5 @@
 ---
+import TradePnl from '../../components/TradePnl.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw } from '../../lib/load.ts';
@@ -7,7 +8,7 @@ import { SECTOR_CAP, TICKET } from '@tw/autobook.ts';
 import { longDate, shortDate, px, pct, r, dir, n0 } from '../../lib/fmt.ts';
 /* The book: the paper positions the rules' entries became, from the ledger view (buildLedgerView) and the auto book (planAutoBook). Each
    open position with its entry, its last recorded mark, its result so far in R and the written exits; those taken and awaiting the open;
-   and the most recent exits. A mark is the ledger's nightly close, never a live price. */
+   and the most recent exits. Ledger marks are nightly closes. The delayed quote is a separately labelled display. */
 const { L, lv, plan } = tw();
 type O = { status: string; entry?: number; entryDay?: string; mark?: number; markDay?: string; pct?: number; r?: number; sessions?: number; t1Hit?: boolean; exit?: number; exitDay?: string; reason?: string; niftyPct?: number };
 const out = L.outcomes as Record<string, O>;
@@ -23,7 +24,7 @@ const sumR = open.every((y) => typeof y.o.r === 'number') ? open.reduce((a, y) =
 ---
 <Shell title="The book" description="Tripwire's paper book: every open position with its entry, last mark, result in R and written exits, those awaiting entry, and the latest exits." current="/book/">
   <section class="wrap page-head"><h1 class="t-page">The paper book</h1>
-    <p class="t-standfirst">{lv.open} positions are open, {upN} ahead and {dnN} behind at the ledger’s last mark of {longDate(L.updated)}. Each was a rule’s entry, taken at the next session’s open and sized from a {px(TICKET).replace('.00', '')} rupee ticket. Marks are nightly closes; nothing here is a live price.</p></section>
+    <p class="t-standfirst">{lv.open} positions are open, {upN} ahead and {dnN} behind at the ledger’s last mark of {longDate(L.updated)}. Each was a rule’s entry, taken at the next session’s open and sized from a {px(TICKET).replace('.00', '')} rupee ticket. Marks and results use the nightly ledger. Delayed quotes appear separately when the feed has a trade from the current session.</p></section>
 
   <div class="wrap acct" role="list" aria-label="The book">
     <div role="listitem"><span class="asof">Open</span><b>{lv.open}</b></div>
@@ -33,14 +34,17 @@ const sumR = open.every((y) => typeof y.o.r === 'number') ? open.reduce((a, y) =
     <div role="listitem"><span class="asof">Closed so far</span><b>{lv.closed}</b></div>
   </div>
 
+  <TradePnl />
+
   <section class="wrap chapter-lite" aria-labelledby="op-h">
     <h2 id="op-h" class="t-section">Open positions</h2>
     {open.length === 0 ? <div class="panel pad"><p>Nothing is open. The book is in cash.</p></div> :
     <div class="panel table-box" tabindex="0"><table class="tbl bk">
       <caption class="sr">Open paper positions at the ledger’s last mark</caption>
       <thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Entered</th><th scope="col" class="r">Shares</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Mark ₹</th><th scope="col" class="r">Change</th><th scope="col" class="r">Result</th><th scope="col" class="r">Stop ₹</th><th scope="col">Held</th><th scope="col">First target</th></tr></thead>
-      <tbody>{open.map(({ p, o }) => <tr><th scope="row">{p.sym}<small>{p.sector ?? 'Unclassified'}</small></th><td>{name(p.engine)}</td><td>{shortDate(o.entryDay)}</td><td class="r">{n0(qtyOf.get(p.id))}</td><td class="r">{px(o.entry)}</td><td class="r">{px(o.mark)}<small>{shortDate(o.markDay)}</small></td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class={`r ${dir(o.r)}`}><b>{r(o.r)}</b></td><td class="r">{px(p.stop)}</td><td>{o.sessions ?? '—'} of {p.horizon}</td><td>{o.t1Hit ? 'Reached' : 'Not yet'}</td></tr>)}</tbody>
+      <tbody>{open.map(({ p, o }) => <tr><th scope="row">{p.sym}<small>{p.sector ?? 'Unclassified'}</small></th><td>{name(p.engine)}</td><td>{shortDate(o.entryDay)}</td><td class="r">{n0(qtyOf.get(p.id))}</td><td class="r">{px(o.entry)}</td><td class="r" data-quote-symbol={p.sym} data-quote-close={o.markDay ?? ''}>{px(o.mark)}<small>{shortDate(o.markDay)}</small><span data-delayed-price hidden><span data-quote-figure></span><small data-quote-at></small></span></td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class={`r ${dir(o.r)}`}><b>{r(o.r)}</b></td><td class="r">{px(p.stop)}</td><td>{o.sessions ?? '—'} of {p.horizon}</td><td>{o.t1Hit ? 'Reached' : 'Not yet'}</td></tr>)}</tbody>
     </table></div>}
+    <p class="asof note" data-quote-summary="Marks are from the nightly ledger. No official intraday close is inferred.">Marks are from the nightly ledger. No official intraday close is inferred.</p>
     <p class="asof note">Result is the change since entry in units of the risk to the written stop. Change is the price alone, before costs. The book holds at most {SECTOR_CAP} positions in one sector.</p>
   </section>
 
