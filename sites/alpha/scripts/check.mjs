@@ -24,6 +24,8 @@ for (const pg of pages) {
     if (!existsSync(file(u)) && !existsSync(file(u + '/'))) fail.push(`${rel} links to ${u}, which is not built`);
   }
 }
+// The CSP allows fonts and images from 'self' only: an inlined data: URL in the built CSS would be blocked in production.
+for (const n of readdirSync(join(dist, '_astro'))) if (n.endsWith('.css') && /url\(\s*["']?data:/.test(readFileSync(join(dist, '_astro', n), 'utf8'))) fail.push(`_astro/${n} inlines a data: URL, which the CSP blocks`);
 const uniq = [...new Set(fail)];
 console.log(`${pages.length} pages, ${links} internal links checked`);
 if (uniq.length) { console.error(uniq.slice(0, 40).join('\n')); console.error(`${uniq.length} problems`); process.exit(1); }
