@@ -1,7 +1,7 @@
 // Data status: how many sessions behind each source is, against the last finished session, worked out now in the browser (Tripwire's calendar).
 import { lastFinishedSession, sessionsBetween } from '@tw/calendar.ts';
 const last = lastFinishedSession(Date.now());
-for (const tr of document.querySelectorAll<HTMLTableRowElement>('tr[data-asof]')) {
+for (const tr of document.querySelectorAll<HTMLElement>('.status-row[data-asof]')) {
   const cell = tr.querySelector<HTMLElement>('[data-state]'); const d = tr.dataset.asof; if (!cell) continue;
   if (!d) { cell.textContent = 'Not available'; continue; }
   if (d > last) { cell.textContent = 'Ahead of the last finished session'; tr.dataset.state = 'warn'; continue; }

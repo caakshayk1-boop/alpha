@@ -29,11 +29,19 @@ let pageSize;for(const p of ['/','/terminal/','/calls/','/screens/','/record/','
  await pg.goto('https://lockedfree.test'+p);const w=await pg.evaluate(()=>document.documentElement.scrollWidth);
  if(p!=='/') {const h=pg.locator('main h1');assert.equal(await h.count(),1,p);const size=await h.evaluate(el=>getComputedStyle(el).fontSize);pageSize??=size;assert.equal(size,pageSize,`${p} at ${width}px`);}
  if(w>width+1)problems.push([width,p,w]);
+ if(p==='/status/') assert.ok(await pg.locator('.status-table').evaluate(el=>el.scrollWidth<=el.clientWidth+1), `status clips at ${width}px`);
 }
 }
 await pg.goto('https://lockedfree.test/gate/');const gate=pg.getByRole('tab').first();await gate.focus();await pg.keyboard.press('End');assert.equal(await pg.locator(':focus').innerText(),'Rules');assert.ok(await pg.getByRole('tabpanel',{name:'Rules'}).isVisible());
+await pg.goto('https://lockedfree.test/calls/');
+assert.ok(await pg.getByRole('heading',{name:'How the account balances'}).isVisible());
+assert.ok(await pg.getByText('Open shares at dated market value',{exact:false}).isVisible());
 await pg.goto('https://lockedfree.test/calls/#record');await pg.waitForURL('**/record/');assert.equal(await pg.locator('main h1').innerText(),'The public record');
+assert.match(await pg.locator('.eq-k').innerText(), /Worst drawdown/);
+assert.match(await pg.locator('.eq-k').innerText(), /Current drawdown/);
 await pg.goto('https://lockedfree.test/plan/');
+assert.ok(await pg.getByRole('button',{name:'Next',exact:true}).isDisabled());
+assert.match(await pg.locator('#plan-next-hint').innerText(),/Choose a goal/);
 for(let step=0;step<5;step++){await pg.getByRole('radio').first().click();await pg.getByRole('button',{name:'Next',exact:true}).click();}
 const list=await pg.locator('#plan-data').textContent();const chosen=Object.entries(JSON.parse(list)).find(([,x])=>x.symbols.length);if(chosen)await pg.locator('#scr').selectOption(chosen[0]);
 await pg.getByRole('button',{name:'Finish'}).click();await pg.getByRole('heading',{name:'Your plan',exact:true}).waitFor();

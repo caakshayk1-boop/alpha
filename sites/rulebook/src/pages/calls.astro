@@ -1,6 +1,7 @@
 ---
 import TradePnl from '../components/TradePnl.astro';
 import { paperPnl } from '../lib/paper-pnl.ts';
+import { reconcileAccount } from '../lib/record-trust.ts';
 import { ledgerOpenMark } from '@rb/paper-mark.ts';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
@@ -18,27 +19,45 @@ import { rs, rsSigned, pct, px, dir, n0 } from '../lib/fmt.ts';
 const L = ledger(), mark = markFn(), F = feedAvailable() ? loadFeed() : null;
 const rows = tradeRows(L, mark), book = bookState(L, mark);
 const open = rows.filter((t) => t.status === 'open' || t.status === 'pending').sort((a, b) => (b.gross_pct ?? -1e9) - (a.gross_pct ?? -1e9));
-const inputs = new Map(paperPnl().inputs.map((x) => [x.id, x]));
+const datedMarks = paperPnl().inputs, inputs = new Map(datedMarks.map((x) => [x.id, x]));
+const bridge = reconcileAccount(L, datedMarks);
 const slugs = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, c.slug]));
 const sector = (s: string) => F?.bySym.get(s)?.sector ?? 'Unclassified';
 const risk = bookRisk(L, sector);
 const name = (id: string) => SCREENS.find((s) => s.id === id)?.name ?? id;
 const bySec = Object.entries(open.reduce<Record<string, number>>((a, t) => ((a[sector(t.symbol)] = (a[sector(t.symbol)] ?? 0) + 1), a), {})).sort((a, b) => b[1] - a[1]);
-const bars: [string, number][] = risk ? [['Invested at entry cost', risk.deployedPct], ['Lost if every stop is hit', risk.riskPct], ...(risk.topSector ? [[`${risk.topSector.name}, the largest sector`, risk.topSector.pct] as [string, number]] : [])] : [];
+const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedPct], ['Loss at original stops', risk.riskPct], ...(risk.topSector ? [[`${risk.topSector.name}, the largest sector`, risk.topSector.pct] as [string, number]] : [])] : [];
 ---
 <Shell title="Paper entries" description="The open paper book: every entry a published screen produced, marked at the ledger close and to delayed prices while NSE is open. Simulated, not advice." current="/calls/">
   <section class="wrap page-head"><h1 class="t-page">Paper entries</h1>
-    <p class="t-standfirst">{book?.open ?? 0} positions are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A delayed quote appears separately and updates the open result only when its price basis passes the check. Simulated, not real returns, and not a recommendation to anyone.</p></section>
+    <p class="t-standfirst">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A delayed quote appears separately and updates the open result only when its price basis passes the check. Simulated, not real returns, and not a recommendation to anyone.</p></section>
 
   {book && <div class="wrap acct" role="list" aria-label="The paper account">
     <div role="listitem"><span class="asof">Open</span><b>{book.open} of {MAX_OPEN}</b></div>
-    <div role="listitem"><span class="asof">Invested</span><b>{rs(book.deployed)}</b><small>of {rs(book.capital)}</small></div>
+    <div role="listitem"><span class="asof">Open cost basis</span><b>{rs(bridge?.openCost)}</b><small>Remaining shares at their buy prices</small></div>
     <div role="listitem"><span class="asof">Cash after charges</span><b>{rs(book.cash)}</b></div>
-    <div role="listitem"><span class="asof">Charges paid</span><b>{rs(book.charges)}</b></div>
-    <div role="listitem"><span class="asof">Lost if every stop is hit</span><b class="down">{risk ? rs(risk.riskAtStops) : '—'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
+    <div role="listitem"><span class="asof">Recorded charges</span><b>{rs(book.charges)}</b><small>Already included in cash and P&amp;L</small></div>
+    <div role="listitem"><span class="asof">Loss at original stops</span><b class="down">{risk ? rs(risk.riskAtStops) : '—'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
   </div>}
 
   <TradePnl />
+
+  {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the delayed P&L above.`}>
+    <div class="panel pad account-bridge" data-reconcile={bridge.status}>
+      <dl>
+        <div><dt>Cash after charges</dt><dd>{rs(bridge.cash, 2)}</dd></div>
+        <div><dt>+ Open shares at dated market value</dt><dd>{rs(bridge.markedValue, 2)}</dd></div>
+        <div class="bridge-total"><dt>= Marked account equity</dt><dd>{rs(bridge.equity, 2)}</dd></div>
+      </dl>
+      <dl>
+        <div><dt>Starting capital</dt><dd>{rs(bridge.start, 2)}</dd></div>
+        <div><dt>+ Booked net results</dt><dd>{rsSigned(bridge.bookedNet, 2)}</dd></div>
+        <div><dt>+ Open net result at the ledger close</dt><dd>{rsSigned(bridge.openNet, 2)}</dd></div>
+        <div class="bridge-total"><dt>= Filed account equity</dt><dd>{rs(bridge.filedEquity, 2)}</dd></div>
+      </dl>
+      <p class="asof">{bridge.status === 'tied' ? 'Both calculations agree, down to the paisa.' : bridge.status === 'missing' ? `Not fully reconciled: ${bridge.covered} of ${bridge.open} open entries have a mark for this ledger close, and an exact-date filed total is required.` : `Review needed: the displayed equity difference is ${rsSigned(bridge.diff, 2)}, or a filed net or count did not match.`} The open cost basis is not another asset. Charges are already in cash and the net results; do not add them separately.</p>
+    </div>
+  </Chapter>}
 
   <section class="wrap chapter-lite" aria-labelledby="open-h">
     <h2 id="open-h" class="t-section">Open entries</h2>

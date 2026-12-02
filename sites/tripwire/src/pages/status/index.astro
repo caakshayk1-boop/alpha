@@ -2,7 +2,7 @@
 import Shell from '../../layouts/Shell.astro';
 import { tw, signals, universe, screenForStatus } from '../../lib/load.ts';
 import { screenCoverage } from '../../lib/screen-coverage.ts';
-import { longDate } from '../../lib/fmt.ts';
+import { longDate, timestampIst } from '../../lib/fmt.ts';
 /* Data status: each source behind these pages and the market day it describes. Dates are written at build; how many sessions behind each is,
    is worked out in the browser against today's session (scripts/status.ts), so the verdict is never frozen at build time. */
 const { L, markCoverage } = tw(); const s = signals(); const u = universe();
@@ -22,9 +22,16 @@ const rows = [
 ---
 <Shell title="Data status" description="Whether each source behind Tripwire describes the session it should." >
   <section class="wrap page-head"><h1 class="t-page">Data status</h1><p class="t-standfirst">Each source behind these pages and the market day it describes. A daily file is current when its date matches the last finished session. A current file can still contain rows with earlier prices.</p></section>
-  <div class="wrap prose-col"><div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Describes</th><th scope="col">State</th><th scope="col">What it is</th></tr></thead>
-    <tbody>{rows.map(([n, d, w, partial]) => <tr data-asof={d ?? ''} data-partial={partial || undefined}><th scope="row">{n}</th><td>{d ? longDate(d) : 'not available'}</td><td data-state>Compared when this page loads</td><td>{w}</td></tr>)}</tbody></table></div>
-    <p class="asof">Ledger file last updated {L.updated}. That timestamp is not a market date.</p>
+  <div class="wrap status-page">
+    <ul class="status-grid" role="list" aria-label="Data sources">
+      {rows.map(([n, d, w, partial]) => <li class="panel pad status-row" data-asof={d ?? ''} data-partial={partial || undefined}>
+        <h2 class="t-heading">{n}</h2>
+        <p class="asof">Market date: {d ? <time datetime={d}>{longDate(d)}</time> : 'not available'}</p>
+        <p data-state>{d ? 'Compared when this page loads' : 'Not available'}</p>
+        <p>{w}</p>
+      </li>)}
+    </ul>
+    <p class="asof">Ledger file update: {timestampIst(L.updated) ? <time datetime={L.updated}>{timestampIst(L.updated)}</time> : 'not available'}. This is not a market date.</p>
     <p class="asof">Weekends and exchange holidays are not sessions and never count as behind. Without scripts the dates are still correct as of the last build.</p></div>
   <script src="../../scripts/status.ts"></script>
 </Shell>

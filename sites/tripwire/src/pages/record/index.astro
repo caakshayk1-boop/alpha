@@ -6,13 +6,14 @@ import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw, signals } from '../../lib/load.ts';
 import { ENGINES } from '@tw/quant.ts';
+import { markedPriceChange } from '../../lib/book-provenance.ts';
 import { longDate, shortDate, px, pct, r, dir, n0, g1 } from '../../lib/fmt.ts';
 /* The public record (the Glass Book): the scoreboard, every closed position as a bar in R in exit order with the running total, the spread
    of results, each rule's line, every closed position, the sit-out log (observations the book did not take and what they did), skips,
    voids and corrections. All from scoreboard() and sitOutLog() over the nightly ledger; nothing is recounted here. */
 const { L, lv, sb, so, corrections } = tw();
 const gateFeed = signals();
-type O = { entry?: number; exit?: number; entryDay?: string; exitDay?: string; reason?: string; pct?: number; r?: number; skipReason?: string; niftyPct?: number };
+type O = { entry?: number; exit?: number; entryDay?: string; reason?: string; pct?: number | null; skipReason?: string; t1Hit?: boolean; t1Day?: string; t1Px?: number };
 const out = L.outcomes as Record<string, O & { status: string }>;
 const pickOf = new Map(L.picks.map((p) => [p.id, p]));
 const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
@@ -62,9 +63,9 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
 
   <EngineScorecards />
 
-  <Chapter id="closed" title="Every closed position" sub={`${closed.length} so far, newest exit first. The archived swing gate is shown for the signal date only; it does not say why a position was selected.`}>
-    {closed.length === 0 ? <p>None yet.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Exit ₹</th><th scope="col" class="r">Change</th><th scope="col" class="r">Nifty, same days</th><th scope="col">Why it ended</th><th scope="col" class="r">Net result</th></tr></thead>
-      <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; return <tr><th scope="row">{x.sym}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{px(o.entry)}</td><td class="r">{px(o.exit)}</td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class="r">{pct(o.niftyPct, 1)}</td><td>{o.reason ?? '—'}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>; })}</tbody></table></div>}
+  <Chapter id="closed" title="Every closed position" sub={`${closed.length} so far, newest exit first. Final-leg price move compares the entry with the last exit only. Modelled net includes all recorded exits and costs. Archived gate tags describe the signal date, not why the book selected a position.`}>
+    {closed.length === 0 ? <p>None yet.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Final exit ₹</th><th scope="col" class="r">Final-leg price move</th><th scope="col">Why it ended</th><th scope="col" class="r">Modelled net %</th><th scope="col" class="r">Modelled net R</th></tr></thead>
+      <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <tr><th scope="row">{x.sym}{reentry && <small>Re-entry</small>}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{px(o.entry)}</td><td class="r">{px(o.exit)}</td><td class={`r ${dir(move)}`}>{pct(move, 1)}</td><td>{o.reason ?? '—'}{o.t1Hit === true && <small>Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>; })}</tbody></table></div>}
   </Chapter>
 
   <Chapter id="sitout" title="Passed but not taken" sub={`${so.rows.length} observations the book left out, each with its reason and what it did next. Shown so the record cannot hide the ones that would have helped.`}>
@@ -73,9 +74,10 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
   </Chapter>
 
   <Chapter id="voids" title="Skips, voids and corrections">
+    <p class="asof note">The gap check uses the unrounded opening price. A displayed 2.0% could be just over the limit. <a href="/method/#entries">How entry is checked</a>.</p>
     <div class="grid-2">
       <section class="panel" aria-labelledby="sk-h"><header><h3 id="sk-h" class="t-heading">Skipped at the open</h3><span class="asof">{skipped.length}</span></header><ul class="rows" role="list">{skipped.map(({ p, why }) => <li><span><b>{p!.sym}</b><small>{name(p!.engine)}, {shortDate(p!.asOf)}: {why}</small></span></li>)}</ul></section>
-      <section class="panel" aria-labelledby="vd-h"><header><h3 id="vd-h" class="t-heading">Voided</h3><span class="asof">{voided.length}</span></header><ul class="rows" role="list">{voided.map(([id, why]) => <li><span><b>{id.split('|')[2]}</b><small>{name(id.split('|')[1])}, {shortDate(id.split('|')[0])}: {why}</small></span></li>)}</ul></section>
+      <section class="panel record-voids" aria-labelledby="vd-h"><header><h3 id="vd-h" class="t-heading">Voided</h3><span class="asof">{voided.length}</span></header><ul class="rows" role="list">{voided.map(([id, why]) => <li><span><b>{id.split('|')[2]}</b><small>{name(id.split('|')[1])}, {shortDate(id.split('|')[0])}: {why}</small></span></li>)}</ul></section>
     </div>
     {corr.length > 0 && <div class="panel pad note"><h3 class="t-heading">Corrections</h3><ul>{corr.map((c) => <li><b>{name(c.engine)}{c.sym ? `, ${c.sym}` : ''}, {longDate(c.asOf)}.</b> {c.reason}</li>)}</ul></div>}
   </Chapter>

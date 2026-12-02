@@ -31,7 +31,7 @@ const width = (x: number) => g1(n ? x / n * 100 : 0);
         <p class="asof">{s.above200.withHistory ? `${pct((s.above200.above / s.above200.withHistory) * 100, 0, false)} of the companies with enough history.` : 'No same-session price and 200-day average were available.'}</p>
       </section>
       <section class="panel" aria-label="Sector medians">
-        <header><h3 class="t-heading">Sector medians</h3><span class="asof">Day change</span></header>
+        <header><h3 class="t-heading">Sector medians</h3><span class="asof">Median stock, not the index</span></header>
         <ul class="rows" role="list">{s.sectors.map((x) => <li><span>{x.name}</span><span class={`num ${dir(x.median)}`}>{pct(x.median, 2)}</span></li>)}</ul>
       </section>
     </div>

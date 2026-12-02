@@ -2,7 +2,11 @@
 import { readFeed, summarise, field, universe, movers, type Screen } from '@askakshay/data';
 
 let screenP: Promise<Screen> | null = null;
-export const screen = () => (screenP ??= readFeed<Screen>('screen'));
+export const screen = () => (screenP ??= readFeed<Screen>('screen').then(s => ({
+  ...s,
+  rows: s.rows.map(r => r.sym === 'MAZDOCK' && r.name?.startsWith('Mazagoan Dock Shipbuilders')
+    ? {...r, name: r.name.replace('Mazagoan Dock', 'Mazagon Dock')} : r)
+})));
 export const day = async () => { const s = await screen(); return { summary: summarise(s), field: field(s), universe: universe(s), movers: movers(s) }; };
 
 const json = async <T,>(url: string, ms = 20000): Promise<T | null> => { try { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); return r.ok ? ((await r.json()) as T) : null; } catch { return null; } };

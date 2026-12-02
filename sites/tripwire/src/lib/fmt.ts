@@ -11,3 +11,10 @@ export const dir = (v: unknown) => (fin(v) ? (v > 0 ? 'up' : v < 0 ? 'down' : 'f
 export const g1 = (v: number) => String(Math.round(v * 10) / 10);
 
 export const markDates = (first: string | null, last: string | null) => !first ? 'No dated marks' : first === last ? longDate(first) : `${longDate(first)} to ${longDate(last)}`;
+
+const clockIst = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export function timestampIst(iso: string | null | undefined) {
+  if (!iso || !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(iso)) return null;
+  const date = new Date(iso);
+  return Number.isFinite(date.getTime()) ? clockIst.format(date) + ' IST' : null;
+}

@@ -1,17 +1,10 @@
 ---
 import Shell from '../../layouts/Shell.astro';
-import Waitlist from '../../islands/Waitlist.tsx';
 ---
-<Shell title="Alpha Pro" description="Alpha Pro is coming: same-session data, change alerts, full history and exports. Join the waitlist." current="/">
-  <section class="wrap page-head"><h1 class="t-page">Alpha Pro, coming soon</h1><p class="t-standfirst">Free Alpha gives you the insight: the screens, the evidence, the methods beside the numbers. Pro will sell the one thing a free screener can’t: time.</p></section>
-  <div class="wrap grid-2">
-    <section class="panel pad" aria-labelledby="inc-h"><h2 id="inc-h" class="t-heading">What Pro will include</h2><ul class="pro-l">
-      <li><b>Same-session data.</b> Free Alpha runs one session behind. Pro won’t wait.</li>
-      <li><b>Change alerts.</b> Your followed companies, saved screens and results dates: told when something moves, not when you remember to check.</li>
-      <li><b>Full history and exports.</b> Every screen result and record, downloadable as CSV.</li>
-      <li><b>Research memos.</b> A company page as a sourced PDF memo, with its snapshot date, limits and sources on the cover.</li>
-      <li><b>Room to work.</b> Five lists and a change inbox for what moved since you saved a question.</li></ul></section>
-    <section class="panel pad" aria-labelledby="nev-h"><h2 id="nev-h" class="t-heading">What Pro will never include</h2><p>Buy or sell calls, tips or “pro picks”. Signals stay free, on paper and labelled experimental. Pro is better tools, not advice.</p></section>
-  </div>
-  <section class="wrap chapter-lite" aria-labelledby="join-h"><div class="panel pad"><h2 id="join-h" class="t-heading">Join the waitlist</h2><p>Founding members get launch pricing first and a say in what gets built. One email when it opens, nothing else.</p><Waitlist client:idle /><p class="asof">We store your email, when and where you joined, and nothing else; it is never sold and is deleted the moment you unsubscribe. <a href="/privacy/#waitlist">Privacy</a>. Alpha is information and education only, not investment advice.</p></div></section>
+<Shell title="Alpha Pro" description="Alpha Pro is not open. There is no signup or payment on this page.">
+  <section class="wrap page-head"><h1 class="t-page">Alpha Pro is not open</h1><p class="t-standfirst">There’s no waitlist, signup or payment here. The public screen, studies and market tools are open to use now.</p></section>
+  <section class="wrap grid-2" aria-label="Alpha now and what is being explored">
+    <div class="panel pad"><h2 class="t-heading">Use Alpha now</h2><p>Compare companies, read the sources and check the date behind each price.</p><a class="btn" href="/screen/">Open the public screen</a></div>
+    <div class="panel pad"><h2 class="t-heading">What we’re considering</h2><p>Longer history, exports and change alerts. These are ideas, not features you can sign up for today. Alpha is research, not tips or buy and sell calls.</p></div>
+  </section>
 </Shell>
