@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const src=readFileSync(new URL('../worker.js',import.meta.url),'utf8').replace("import { DurableObject } from 'cloudflare:workers';",'class DurableObject {}');
+const src=readFileSync(new URL('../worker.js',import.meta.url),'utf8').replace("from './members.js'", `from '${new URL('../members.js', import.meta.url).href}'`).replace("import { DurableObject } from 'cloudflare:workers';",'class DurableObject {}');
 const worker=(await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))).default;
 test('only explicit delivery consent with configured provider can request double opt-in',async t=>{
   let requests=0;const mock=t.mock.method(globalThis,'fetch',async(_url:string,init:RequestInit)=>{requests++;assert.deepEqual(JSON.parse(String(init.body)).includeListIds,[7]);return new Response(null,{status:201})});

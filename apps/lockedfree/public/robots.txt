@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /terminal/
+Disallow: /editions/
 Sitemap: https://lockedfree.askakshay.com/sitemap.xml

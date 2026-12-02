@@ -54,9 +54,11 @@ export class Subscribers extends DurableObject {
   restore(rows) { let n = 0; for (const r of rows) { this.ctx.storage.sql.exec('INSERT OR IGNORE INTO subs (email, consent, at) VALUES (?, ?, ?)', r.email, r.consent, r.at); n++; } return n; }
   remove(email) { this.ctx.storage.sql.exec('DELETE FROM subs WHERE email = ?', email); this.ctx.storage.sql.exec('DELETE FROM doi WHERE email = ?', email); return true; }
 }
+import { isMembersPath, membersGate } from './members.js';
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (isMembersPath(url.pathname)) { const shut = await membersGate(req, env); if (shut) return shut; const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); h.set('cache-control', 'private, no-store'); h.set('x-robots-tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); }
     // Alpha owns the screener and the company page for the askakshay family (owner's decision, 30 Nov 2026, docs/family/PLAN.md):
     // Rulebook's old addresses go there permanently, so bookmarks and shared links keep working.
     const stock = url.pathname.match(/^\/stock\/([^/]{1,40})\/?$/);

@@ -68,7 +68,9 @@ jobs:
           curl -fsSI https://lockedfree.askakshay.com/ | grep -qi "content-security-policy"
           curl -fsS https://lockedfree.askakshay.com/api/health | grep -q '"ok":true'
           curl -fsS https://lockedfree.askakshay.com/ | grep -q 'href="/terminal/"'
-          curl -fsS https://lockedfree.askakshay.com/terminal/ | grep -q "Terminal"
+          ! curl -fsS https://lockedfree.askakshay.com/ | grep -q 'alpha.askakshay.com'   # Rulebook links to no other site (owner, 1 Dec 2026)
+          # research is members-only (apps/lockedfree/members.js): without a Cloudflare Access token it answers 403 with the members page
+          test "$(curl -sS -o /tmp/members.html -w '%{http_code}' https://lockedfree.askakshay.com/terminal/)" = 403 && grep -q "for members" /tmp/members.html
           curl -sSI https://lockedfree.askakshay.com/stock/TCS/ | tr -d "\r" | grep -qi "^location: https://alpha.askakshay.com/company/TCS/"   # stock pages moved to Alpha (30 Nov 2026)
           curl -fsS https://lockedfree.askakshay.com/data/universe.json | grep -q '"cols"'
 
