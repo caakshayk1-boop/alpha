@@ -6,7 +6,7 @@ const DIST=path.join(__dirname,'..','dist');
 (async()=>{
 const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined});
 try {
-const c=await b.newContext({reducedMotion:'reduce',serviceWorkers:'block'});
+const c=await b.newContext({reducedMotion:'reduce',locale:'en-IN',serviceWorkers:'block'});
 await c.route('https://lockedfree.test/**',async route=>{
  const p=decodeURIComponent(new URL(route.request().url()).pathname);
  if(p.startsWith('/api/'))return route.fulfill({status:503,body:'{}'});

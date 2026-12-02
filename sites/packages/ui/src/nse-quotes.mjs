@@ -53,7 +53,7 @@ export async function jsonQuote(url) {
 export async function siteQuotes(site, symbols) {
   const size = site === 'tripwire' ? 30 : 40;
   const field = site === 'tripwire' ? '/api/intraday' : '/api/quotes';
-  const valid = [...new Set(symbols)].filter(s => typeof s === 'string' && /^[A-Z0-9&.-]{1,24}$/.test(s)).sort();
+  const valid = [...new Set(symbols)].filter(s => typeof s === 'string' && /^[A-Z0-9&-]{1,20}$/.test(s)).sort();
   const promises = [];
   for (let i = 0; i < valid.length; i += size) promises.push(jsonQuote(field + '?s=' + encodeURIComponent(valid.slice(i, i + size).join(','))));
   const parts = await Promise.all(promises);

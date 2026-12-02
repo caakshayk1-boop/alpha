@@ -1,4 +1,5 @@
 ---
+import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { ledger, markFn, prices } from '@rb/data.ts';
@@ -33,6 +34,8 @@ const bars: [string, number][] = risk ? [['Invested at entry cost', risk.deploye
     <div role="listitem"><span class="asof">Charges paid</span><b>{rs(book.charges)}</b></div>
     <div role="listitem"><span class="asof">Lost if every stop is hit</span><b class="down">{risk ? rs(risk.riskAtStops) : '—'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
   </div>}
+
+  <TradePnl />
 
   <section class="wrap chapter-lite" aria-labelledby="open-h">
     <h2 id="open-h" class="t-section">Open entries</h2>

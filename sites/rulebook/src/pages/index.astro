@@ -1,4 +1,5 @@
 ---
+import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { ledger, markFn } from '@rb/data.ts';
@@ -62,6 +63,8 @@ const steps: [string, string][] = [
       <div role="listitem"><span class="asof">Closed so far</span><b>{all?.n_closed ?? 0}</b></div>
     </div>
   </section>
+
+  <TradePnl />
 
   <Chapter id="how-h" title="From a rule to an entry" sub="The same six steps for every entry in the book. Nothing is chosen by hand outside them.">
     <ol class="steps">{steps.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}</ol>

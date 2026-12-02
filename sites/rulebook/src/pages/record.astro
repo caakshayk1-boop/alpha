@@ -1,4 +1,5 @@
 ---
+import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { ledger, markFn, prices } from '@rb/data.ts';
@@ -24,6 +25,8 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
 <Shell title="The public record" description="Rulebook's paper record: the account against the Nifty 500, the scoreboard by screen, and every closed trade and void. Nothing can be deleted. Simulated." current="/record/">
   <section class="wrap page-head"><h1 class="t-page">The public record</h1>
     <p class="t-standfirst">{started ? `${pts.length} sessions since ${dmy(pts[0]?.date)}. ${cs.n} entries have closed${small(cs.n)}.` : 'The record has not started.'} Wins, losses and voids are all kept; a night adds rows and never rewrites old ones. Simulated, not real returns.</p></section>
+
+  <TradePnl />
 
   <section class="wrap" aria-labelledby="eq-h">
     <figure class="panel pad eq">

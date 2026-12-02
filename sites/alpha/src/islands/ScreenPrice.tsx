@@ -10,4 +10,3 @@ export default function ScreenPrice({ price, quote, close }: { price: number | n
   return <><span ref={ref}>{price == null ? '—' : price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
     {quote ? <small className="asof">Delayed · {quoteStamp(quote.t)}</small> : price != null && close ? <small className="asof">Screen · {close}</small> : null}</>;
 }
-
