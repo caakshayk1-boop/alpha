@@ -41,7 +41,7 @@ const H = Math.max(1, rowsBy.length) * RH;
       <Ticker client:load />
       <div class="cover-grid">
         <div class="cover-copy">
-          <h1 id="cover-h" class="cover-h1">
+          <h1 id="cover-h" class="cover-h1" data-live-h1>
             <span class="rise"><span>{num(lead)} of {num(n)} companies</span></span>
             <span class="rise"><span>{rose ? 'rose' : 'fell'} at {weekday(s.as_of) ? `${weekday(s.as_of)}’s` : 'the'} close.</span></span>
           </h1>
@@ -52,10 +52,10 @@ const H = Math.max(1, rowsBy.length) * RH;
           </p>
           <div class="settle"><Search variant="cover" count={s.count} client:idle /></div>
         </div>
-        <aside class="closed settle" aria-labelledby="closed-h">
-          <div class="closed-top"><h2 id="closed-h" class="t-heading">How the {num(n)} closed</h2><p class="asof">Close of {shortDate(s.as_of)}</p></div>
-          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u" style={`width:${w(s.day.up)}`}></b><b class="f" style={`width:${w(s.day.flat)}`}></b><b class="d" style={`width:${w(s.day.down)}`}></b></div>
-          <dl class="three"><div><dt>rose</dt><dd class="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd>{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down">{num(s.day.down)}</dd></div></dl>
+        <aside class="closed settle" aria-labelledby="closed-h" data-live-today>
+          <div class="closed-top"><h2 id="closed-h" class="t-heading">How the {num(n)} closed</h2><p class="asof" data-live-stamp>Close of {shortDate(s.as_of)}</p></div>
+          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u" data-live-bar="u" style={`width:${w(s.day.up)}`}></b><b class="f" data-live-bar="f" style={`width:${w(s.day.flat)}`}></b><b class="d" data-live-bar="d" style={`width:${w(s.day.down)}`}></b></div>
+          <dl class="three"><div><dt>rose</dt><dd class="up" data-live="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd data-live="flat">{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down" data-live="down">{num(s.day.down)}</dd></div></dl>
           {s.above200.withHistory > 0 && <div class="a200"><p><span>Above their 200-day average</span><b>{num(s.above200.above)} of {num(s.above200.withHistory)}</b></p><div class="meter" aria-hidden="true"><b style={`width:${g1((s.above200.above / s.above200.withHistory) * 100)}%`}></b></div><p class="asof">{num(s.above200.withHistory)} have enough history for the average.</p></div>}
         </aside>
       </div>
@@ -65,15 +65,15 @@ const H = Math.max(1, rowsBy.length) * RH;
   <Chapter id="moved-h" title={head} sub={`Median day change by sector, close of ${longDate(s.as_of)}. Company moves from the same close.`} action={{ href: '/markets/', label: 'Open Markets' }}>
     <div class="grid-3">
       <section class="panel" aria-label="Sectors">
-        <header><h3 class="t-heading">Sectors</h3><span class="asof">Median, companies</span></header>
+        <header><h3 class="t-heading">Sectors</h3><span class="asof" data-live-stamp>Median, close of {shortDate(s.as_of)}</span></header>
         <ul class="rows secs" role="list">
-          {s.sectors.map((x) => { const v = x.median ?? 0; const wd = Math.min(1, Math.abs(v) / scale) * 50; return <li><span class="sec-n">{x.name} <small>{x.n}</small></span><span class="dbar" aria-hidden="true"><b class={dir(v)} style={`left:${v >= 0 ? 50 : 50 - wd}%;width:${g1(wd)}%`}></b></span><span class={`num ${dir(v)}`}>{pct(x.median, 2)}</span></li>; })}
+          {s.sectors.map((x) => { const v = x.median ?? 0; const wd = Math.min(1, Math.abs(v) / scale) * 50; return <li><span class="sec-n">{x.name} <small>{x.n}</small></span><span class="dbar" aria-hidden="true"><b class={dir(v)} style={`left:${v >= 0 ? 50 : 50 - wd}%;width:${g1(wd)}%`}></b></span><span class={`num ${dir(v)}`} data-live-sec={x.name}>{pct(x.median, 2)}</span></li>; })}
         </ul>
       </section>
       {[['Rose most', m.up, 'up'], ['Fell most', m.down, 'down']].map(([label, list, d]) => (
         <section class="panel" aria-label={label as string}>
           <header><h3 class="t-heading">{label}</h3><span class="asof">Worth ₹20,000 cr or more</span></header>
-          {(list as typeof m.up).length ? <ul class="rows" role="list">{(list as typeof m.up).map((x) => <li><a href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name}</small></a><span class={`num ${d}`}>{pct(x.ch, 1)}</span></li>)}</ul> : <p class="pad asof">No large company {d === 'up' ? 'rose' : 'fell'} at this close.</p>}
+          {(list as typeof m.up).length ? <ul class="rows" role="list" data-live-movers={d as string}>{(list as typeof m.up).map((x) => <li><a href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name}</small></a><span class={`num ${d}`}>{pct(x.ch, 1)}</span></li>)}</ul> : <p class="pad asof">No large company {d === 'up' ? 'rose' : 'fell'} at this close.</p>}
         </section>
       ))}
     </div>

@@ -13,6 +13,6 @@ const SITES = [
     <nav aria-label="askakshay family">
       {SITES.map((s) => <a href={s.href} aria-current={s.id === site ? 'true' : undefined} style={`--c: ${s.c}`}><i></i>{s.name}</a>)}
     </nav>
-    <p class="state" data-live={live ? '' : undefined}><b></b><span>{state}</span></p>
+    <p class="state" data-live={live ? "" : undefined}><b></b><span data-state-text>{state}</span></p>
   </div>
 </div>

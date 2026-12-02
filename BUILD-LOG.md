@@ -870,3 +870,20 @@ The owner chose to rebuild all three websites and the data layer from scratch:
   - axe reports no serious or critical issues on 12 routes at 1440 and 390, after two contrast fixes.
   - The Tripwire unit tests (1,022) are unchanged and pass.
 - **Untouched:** the rules, the ledger and its nightly job, the Worker and its API, the data step.
+
+## 2026-12-02 · Alpha goes live during market hours
+- **Owner report:** "prices are not live, no live glow, everything shows as of 30 Nov".
+- **Causes:**
+  - The new Alpha showed the screen's close everywhere. Only six index quotes in the ticker were live, polled each minute against a 5-minute cache, so they rarely moved or glowed. The old Alpha laid the Worker's `/api/live` (about 990 quotes, cached 60 s) over the day's figures; the rebuild had dropped that.
+  - Separately, the upstream nightly screen for the 1 Dec close has not been published. Its latest build is 1 Dec 13:37 IST, describing 30 Nov, so fundamentals and closes rightly stay dated 30 Nov.
+- **Changed:**
+  - `islands/live.ts` is one live store per page. It pulls `/api/live` on load and every 60 s while NSE is open and the tab is visible. It keeps only quotes from a session newer than the screen's close, so a stale quote never makes an old figure look new.
+  - `scripts/live-page.ts` applies the store to marked elements:
+    - prices glow once in their direction when they change, and day changes update;
+    - a stamp reads "Live HH:MM IST, delayed", including in the top bar;
+    - on Today, the headline, rose, flat and fell counts, the bar, sector medians and the Rose most and Fell most lists are recomputed once at least 60% of the universe is priced.
+  - The screen's Price and Day columns (and the Day sort), Your names, and the company header follow the live quotes. Columns that need statements stay at the close and say so.
+- **Verified:**
+  - Against the live market at 09:58 IST: Today read "637 of 990 companies are down so far today", with live counts, medians and movers; TCS showed ₹2,550.50, ▼ −2.84%; the screen sorted by live day change. No page errors.
+  - The build, the audit and the tests pass.
+- **Not fixed here:** the late upstream screen, which is in the data repository, not this one.
