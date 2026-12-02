@@ -33,6 +33,7 @@ const FEEDS = {
   swot: `${RAW}/swot.json`,
   'data-health': `${RAW}/data-health.json`,
   institutional: `${SIGNAL_RAW}/institutional.json`,
+  fiidii: 'https://tripwire.askakshay.com/api/fiidii',
 };
 
 const SECURITY_HEADERS = {
@@ -813,6 +814,7 @@ export default {
         const own = await env.ASSETS.fetch(request);
         if (own.status === 200) return withHeaders(new Response(own.body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } }));
       }
+      if (name === 'fiidii' && request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
       return feed(name);
     }
     const cm = url.pathname.match(/^\/c\/([A-Za-z0-9&-]{1,20})\.json$/);

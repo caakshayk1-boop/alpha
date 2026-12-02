@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { companyHref, longDate, num, pct } from '../lib/format.ts';
-import { DEFAULT_FILTERS, HEAT_BANDS, filterHeat, heatMoves, heatTone, PER_PAGE, type Filters, type HeatRow, type HeatBand, type HeatView, type Movement, type Source } from '../lib/heat-map.ts';
+import { DEFAULT_FILTERS, filterHeat, heatMoves, heatTone, PER_PAGE, type Filters, type HeatRow, type HeatBand, type HeatView, type Movement, type Source } from '../lib/heat-map.ts';
 import { istTime, phaseNote, quoteStamp, subscribeLive, type LiveState } from './live.ts';
 import HeatControls from './HeatControls.tsx';
+import { DEFAULT_MAP_VIEW, parseMapLocation, parseSavedMapView, SAVED_MAP_VIEW_KEY, stringifyMapView, type MapPreferences } from '../lib/heat-view.ts';
 import HeatInspector, { INSPECTOR_ID } from './HeatInspector.tsx';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
 
@@ -10,8 +11,6 @@ const moveWord = (n:number) => n>0 ? 'up' : n<0 ? 'down' : 'unchanged';
 const time = (t:number|null) => t == null ? null : <time dateTime={new Date(t*1000).toISOString()}>{istTime(t)}</time>;
 const dateWord = (asOf:string|null) => asOf ? longDate(asOf) : 'date unavailable';
 const mapStateKey = 'alphaMap';
-const allowed = <T extends string>(value:unknown, choices:readonly T[], fallback:T):T =>
-  choices.includes(value as T) ? value as T : fallback;
 
 
 function MoveFigure({move, basis}: {move:number;basis:string|null}) {
@@ -33,33 +32,58 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   const [feed,setFeed]=useState<{state:LiveState;now:number}|null>(null), [page,setPage]=useState(0), [view,setView]=useState<HeatView>('compact');
   const [selected,setSelected]=useState<string|null>(null), [restored,setRestored]=useState(false);
   const opener=useRef<HTMLAnchorElement|null>(null), resultsTitle=useRef<HTMLHeadingElement>(null), returnFocus=useRef(false);
+  const [hasSaved,setHasSaved]=useState(false), [savedStatus,setSavedStatus]=useState('');
   const bySymbol=useMemo(()=>new Map(rows.map(row=>[row[0],row])),[rows]);
+  const sectors=useMemo(()=>[...new Set(rows.map(r=>r[2]))].sort(),[rows]);
+  const applyView=({filters,source,view}:MapPreferences, page=0)=>{
+    setFilters(filters);setSource(source);setView(view);setPage(page);
+    if(source==='close')setFeed(null);
+  };
   useEffect(()=>{
-    const saved=window.history.state?.[mapStateKey];
-    if(saved?.filters) {
-      const f=saved.filters;
-      setFilters({
-        q:typeof f.q==='string'?f.q.slice(0,60):'',
-        sector:typeof f.sector==='string'&&rows.some(row=>row[2]===f.sector)?f.sector:'',
-        size:allowed(f.size,['','large','mid','small','micro','unknown'],''),
-        direction:allowed(f.direction,['','up','down','flat'],''),
-        floor:allowed(f.floor,['0','1','2','3','5'],'0'),
-        order:allowed(f.order,['cap','swing','up','down'],'cap'),
-        bands:Array.isArray(f.bands)?HEAT_BANDS.filter(([band])=>f.bands.includes(band)).map(([band])=>band):[],
-      });
-      setSource(allowed(saved.source,['auto','live','close'],'auto'));
-      setView(allowed(saved.view,['compact','tiles','list'],'compact'));
-      setPage(Number.isInteger(saved.page)&&saved.page>0?saved.page:0);
-      setSelected(typeof saved.selected==='string'&&bySymbol.has(saved.selected)?saved.selected:null);
-    }
+    const entry=parseMapLocation(window.location.search,window.history.state?.[mapStateKey],sectors);
+    let saved:MapPreferences|null=null;
+    try { saved=parseSavedMapView(window.localStorage.getItem(SAVED_MAP_VIEW_KEY),sectors); }
+    catch { /* The map works without storage. */ }
+    setHasSaved(!!saved);
+    if(entry){
+      applyView(entry.prefs,entry.page);
+      setSelected(typeof entry.selected==='string'&&bySymbol.has(entry.selected)?entry.selected:null);
+    }else if(saved)applyView(saved);
     setRestored(true);
-  },[rows,bySymbol]);
+    const storageChanged=(e:StorageEvent)=>{
+      if(e.key===SAVED_MAP_VIEW_KEY||e.key===null){
+        setHasSaved(!!parseSavedMapView(e.newValue,sectors));
+        setSavedStatus('');
+      }
+    };
+    window.addEventListener('storage',storageChanged);
+    return ()=>window.removeEventListener('storage',storageChanged);
+  },[bySymbol,sectors]);
   useEffect(()=>{
     if(!restored)return;
     const history=window.history;
-    try { history.replaceState({...history.state,[mapStateKey]:{filters,source,view,page,selected}},''); }
+    try { history.replaceState({...history.state,[mapStateKey]:{search:window.location.search,filters,source,view,page,selected}},''); }
     catch { /* Optional: the inspector still works if the browser disallows history updates. */ }
   },[restored,filters,source,view,page,selected]);
+  const saveView=()=>{
+    try {
+      window.localStorage.setItem(SAVED_MAP_VIEW_KEY,stringifyMapView({filters,source,view}));
+      setHasSaved(true);setSavedStatus('View saved in this browser.');
+    } catch {setSavedStatus('Could not save this view in this browser.');}
+  };
+  const restoreView=()=>{
+    try {
+      const saved=parseSavedMapView(window.localStorage.getItem(SAVED_MAP_VIEW_KEY),sectors);
+      if(saved){applyView(saved);setSavedStatus('Saved view restored.');}
+      else {setHasSaved(false);setSavedStatus('No saved view found.');}
+    } catch {setSavedStatus('Could not read the saved view in this browser.');}
+  };
+  const clearView=()=>{
+    try {
+      window.localStorage.removeItem(SAVED_MAP_VIEW_KEY);
+      setHasSaved(false);setSavedStatus('Saved view cleared. Current filters are unchanged.');
+    } catch {setSavedStatus('Could not clear the saved view in this browser.');}
+  };
   const inspect=(e:MouseEvent<HTMLAnchorElement>,sym:string)=>{
     if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||
       typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return;
@@ -80,9 +104,8 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   },[asOf,source]);
   const change=<K extends keyof Filters>(k:K,v:Filters[K])=>{setFilters(f=>({...f,[k]:v}));setPage(0);};
   const choose=(v:Source)=>{if(v==='close')setFeed(null);setSource(v);setPage(0);};
-  const reset=()=>{setFilters(DEFAULT_FILTERS);setSource('auto');setView('compact');setPage(0);};
+  const reset=()=>applyView(DEFAULT_MAP_VIEW);
   const data=useMemo(()=>heatMoves(rows,asOf,feed?.state??null,feed?.now??0,source),[rows,asOf,feed,source]);
-  const sectors=useMemo(()=>[...new Set(rows.map(r=>r[2]))].sort(),[rows]);
   const top=useMemo(()=>Math.max(1,...rows.map(r=>r[4])),[rows]);
   const filtered=useMemo(()=>filterHeat(data.rows,filters),[data.rows,filters]);
   const compact=view==='compact',list=view==='list';
@@ -121,7 +144,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   const inspectedMove=inspection?data.rows.find(x=>x.row[0]===selected):undefined;
   const listLabel=data.view==='live' ? 'Current session, delayed' : 'Last published close '+dateWord(asOf);
   return <section className="hm wrap" aria-label="Sector map explorer">
-    <HeatControls filters={filters} source={source} sectors={sectors} view={view} counts={counts} change={change} selectSource={choose} selectView={v=>{setView(v);setPage(0);}} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v,bands:[]}));setPage(0);}}/>
+    <HeatControls savedStatus={savedStatus} hasSaved={hasSaved} onSave={saveView} onRestore={restoreView} onClear={clearView} filters={filters} source={source} sectors={sectors} view={view} counts={counts} change={change} selectSource={choose} selectView={v=>{setView(v);setPage(0);}} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v,bands:[]}));setPage(0);}}/>
     <p className="hm-provenance asof" role="status" data-heat-source={data.view}>{caption}</p>
     <nav className="hm-context" aria-label="Market time horizons"><a href="/rotation/">Compare weekly sector rotation</a><span className="asof">4- and 13-week returns versus the Nifty 50</span></nav>
     <p className="asof hm-method">Compact tiles use equal size. Larger tiles use published market value; reported prices are not exchange-confirmed closes. A delayed trade must be from this NSE session and no more than 30 minutes old. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>

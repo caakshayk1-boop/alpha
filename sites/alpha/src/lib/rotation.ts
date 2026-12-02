@@ -86,6 +86,24 @@ export function phase(p: RotationPoint): string {
   if (a === 0 || b === 0) return 'Even on one or both spans';
   return a > 0 ? (b > 0 ? 'Ahead on both' : '13w ahead, 4w behind') : (b > 0 ? '13w behind, 4w ahead' : 'Behind on both');
 }
+/** A split between two horizons doesn't establish a week-to-week change. Directional words require
+ * the prior Friday's comparable 4-week gap to move in the same direction at displayed precision. */
+export function rotationReading(model:Rotation, frameIndex:number, group:number) {
+  const frame=model.frames[frameIndex], p=frame?.points[group];
+  if(!p)return {label:'Not comparable',clue:'No date-aligned returns for both spans.'};
+  const state=phaseKey(p);
+  if(state==='ahead')return {label:'Leading',clue:'Ahead of Nifty 50 on both spans.'};
+  if(state==='behind')return {label:'Lagging',clue:'Behind Nifty 50 on both spans.'};
+  if(state==='flat')return {label:'Even on a span',clue:'At least one gap rounds to zero.'};
+  const shortAhead=one(p[0])>0;
+  const horizons=shortAhead?'4w ahead, 13w behind.':'4w behind, 13w ahead.';
+  const priorFrame=model.frames[frameIndex+1];
+  const prior=priorFrame?.date===weekBefore(frame.date,1)?priorFrame.points[group]:null;
+  const delta=prior?one(one(p[0])-one(prior[0])):0;
+  if(shortAhead&&delta>0)return {label:'Improving',clue:horizons+' 4w gap gained '+pp(delta).slice(1)+' vs prior week.'};
+  if(!shortAhead&&delta<0)return {label:'Weakening',clue:horizons+' 4w gap lost '+pp(delta).slice(1)+' vs prior week.'};
+  return {label:'Mixed horizons',clue:horizons};
+}
 export const tone = (p: RotationPoint) => one(p[0]) > 0 ? 'up' : one(p[0]) < 0 ? 'down' : 'flat';
 export const sourceName = (g: RotationGroup) => g.source === 'nse' ? 'NSE index' : g.source === 'alpha' ? `Alpha group · ${g.size} screened ${g.size === 1 ? 'name' : 'names'}` : 'Source type not declared';
 export function ordered(model: Rotation, frame: RotationFrame, order: string) {

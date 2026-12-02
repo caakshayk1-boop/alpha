@@ -1,3 +1,4 @@
+import { useRef, type KeyboardEvent } from 'react';
 import { HEAT_BANDS, type Filters, type HeatBand, type HeatView, type Source } from '../lib/heat-map.ts';
 
 interface Props {
@@ -10,6 +11,11 @@ interface Props {
   selectSource: (s:Source)=>void;
   selectView: (v:HeatView)=>void;
   reset: ()=>void;
+  hasSaved: boolean;
+  savedStatus: string;
+  onSave: ()=>void;
+  onRestore: ()=>void;
+  onClear: ()=>void;
   applyPreset: (p: Pick<Filters, 'direction'|'floor'|'order'|'size'>)=>void;
 }
 const sizes=[['','All sizes'],['large','Large cap'],['mid','Mid cap'],['small','Small cap'],['micro','Micro cap'],['unknown','Size unavailable']];
@@ -18,8 +24,16 @@ const presets = [
   {label:'Large-cap leaders', values:{direction:'up',floor:'0',order:'up',size:'large'}},
   {label:'Large-cap laggards', values:{direction:'down',floor:'0',order:'down',size:'large'}},
 ];
-export default function HeatControls({filters,source,sectors,view,counts,change,selectSource,selectView,reset,applyPreset}:Props) {
-  return <fieldset className="panel pad hm-controls">
+export default function HeatControls({filters,source,sectors,view,counts,change,selectSource,selectView,reset,hasSaved,savedStatus,onSave,onRestore,onClear,applyPreset}:Props) {
+  const search=useRef<HTMLInputElement>(null);
+  const shortcut=(e:KeyboardEvent<HTMLFieldSetElement>)=>{
+    const target=e.target;
+    if(e.key!=='/'||e.defaultPrevented||e.repeat||e.nativeEvent.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||
+      !(target instanceof HTMLElement)||target.closest('input,textarea,select,[role="textbox"],[role="combobox"],[contenteditable]'))return;
+    e.preventDefault();
+    search.current?.focus();
+  };
+  return <fieldset className="panel pad hm-controls" onKeyDown={shortcut}>
     <legend>Filter the sector map</legend>
     <div className="hm-actions hm-presets" aria-label="Quick views" role="group">
       {presets.map(({label,values})=><button key={label} type="button" className="btn"
@@ -35,7 +49,7 @@ export default function HeatControls({filters,source,sectors,view,counts,change,
       </button>)}</div>
     </div>
     <div className="hm-fields hm-primary">
-      <label>Company name or ticker<input maxLength={60} type="search" className="input" value={filters.q} placeholder="Search companies" onChange={e=>change('q',e.target.value)}/></label>
+      <label>Company name or ticker<input ref={search} aria-keyshortcuts="/" aria-describedby="hm-search-shortcut" maxLength={60} type="search" className="input" value={filters.q} placeholder="Search companies" onChange={e=>change('q',e.target.value)}/></label>
       <label><span id="hm-source-label">Price basis</span><select aria-labelledby="hm-source-label" className="input" value={source} onChange={e=>selectSource(e.target.value as Source)}>
         <option value="auto">Auto: delayed when available</option><option value="live">Current session only</option><option value="close">Last published close</option>
       </select></label>
@@ -45,6 +59,15 @@ export default function HeatControls({filters,source,sectors,view,counts,change,
         <button type="button" className="btn" aria-pressed={view==='list'} onClick={()=>selectView('list')}>List</button>
         <button type="button" className="btn" onClick={reset}>Reset</button>
       </div>
+    </div>
+    <div className="hm-saved">
+      <p id="hm-search-shortcut" className="asof">Press <kbd>/</kbd> from a map filter button to jump to company search.</p>
+      <div className="hm-actions" role="group" aria-label="Saved map view">
+        <button type="button" className="btn" onClick={onSave}>Save current view</button>
+        <button type="button" className="btn" disabled={!hasSaved} onClick={onRestore}>Restore saved view</button>
+        <button type="button" className="btn" disabled={!hasSaved} onClick={onClear}>Clear saved view</button>
+      </div>
+      <p role="status" className="asof">{savedStatus}</p>
     </div>
     <details className="hm-extra"><summary>More filters</summary><div className="hm-fields">
       <label><span id="hm-sector-label">Sector</span><select aria-labelledby="hm-sector-label" className="input" value={filters.sector} onChange={e=>change('sector',e.target.value)}>

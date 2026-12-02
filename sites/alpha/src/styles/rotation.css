@@ -9,7 +9,6 @@
 .rotation-presets button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .rotation-controls label { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); max-width: 100%; min-width: 0; color: var(--ink-2); font-size: var(--t-small); }
 .rotation-controls select { width: 100%; max-width: 100%; min-width: 0; min-height: 44px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-s); padding: 0 var(--s3); font: 500 var(--t-body)/1.25 var(--font-sans); }
-.rotation-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(255px, .82fr); gap: var(--s4); align-items: stretch; }
 .rotation-map { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); padding: clamp(12px, 2vw, 24px); }
 .rotation-map svg { display: block; width: 100%; }
 .rotation-y-label, .rotation-x-label { display: flex; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; color: var(--ink-3); font-size: var(--t-label); }
@@ -38,7 +37,7 @@
 .rotation-bench p { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--s3); border-bottom: 1px solid var(--night-line); padding-block: var(--s1); }
 .rotation-bench b { justify-self: end; font-variant-numeric: tabular-nums; }
 .rotation-bench small { grid-column: 1 / -1; }
-.rotation-list { margin-top: var(--s12); }
+.rotation-board { margin-top: var(--s8); }
 .rotation-table th:first-child { width: 43%; }
 .rotation-table tbody th { white-space: normal; min-width: 8.25rem; overflow-wrap: anywhere; }
 .rotation-table tr[hidden] { display: none; }
@@ -48,7 +47,7 @@
 .rotation-method summary { cursor: pointer; min-height: 44px; font-weight: 600; }
 .rotation-empty p { margin-block: var(--s2); }
 @media (max-width: 750px) {
-  .rotation-intro, .rotation-grid { grid-template-columns: minmax(0, 1fr); }
+  .rotation-intro { grid-template-columns: minmax(0, 1fr); }
   .rotation-intro > p { max-width: none; }
   .rotation-controls label { flex: 1 1 135px; }
 }
@@ -75,3 +74,22 @@
 
 .rotation-map-link { display:flex; flex-wrap:wrap; align-items:baseline; gap:.35rem .65rem; margin-block-start:var(--s2); }
 .rotation-map-link a { text-underline-offset:.2em; }
+
+.rotation-board-head a { padding-block:var(--s2); }
+.rotation-rank-note { margin:0; }
+.rotation-focus { max-inline-size:760px; }
+.rotation-focus h3 { scroll-margin-block-start:var(--s12); }
+.rotation-focus .r-reading-clue { display:block; font-size:var(--t-small); color:var(--night-2); }
+.rotation-table tbody td[data-r-position] { min-inline-size:11rem; }
+.rotation-table td[data-r-position] small,.rotation-table .r-position-compact small { line-height:1.3; }
+.rotation-table .r-inspect:not([hidden]) {
+  display:block; min-block-size:44px; width:100%; padding:0; text-align:start; color:var(--ink);
+  font:inherit; font-weight:650; background:none; border:0; cursor:pointer; text-decoration:underline;
+  text-underline-offset:.15em; overflow-wrap:anywhere;
+}
+.rotation-table .r-inspect[aria-pressed="true"] { text-decoration-thickness:2px; }
+.rotation-chart { scroll-margin-block-start:var(--s8); display:block; border:1px solid var(--line); border-radius:var(--r-m); background:var(--surface); }
+.rotation-chart > summary { min-block-size:44px; padding:var(--s3); cursor:pointer; font-weight:650; }
+.rotation-chart:not([open]) .r-chart-close,.rotation-chart[open] .r-chart-open { display:none; }
+.rotation-chart-body { display:grid; gap:var(--s2); padding:var(--s3); padding-top:0; }
+.rotation-chart-body .rotation-map { margin:0; max-inline-size:760px; }

@@ -42,7 +42,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <a class="skip" href="#main">Skip to content</a>
     <FamilyBar site="alpha" state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
     <SiteHeader name="Alpha" home="/" nav={NAV} current={current}>
-      <Fragment slot="tools"><Search client:idle /><TerminalToggle /></Fragment>
+      <Fragment slot="tools"><Search client:idle shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} /><TerminalToggle /></Fragment>
     </SiteHeader>
     <main id="main"><slot /></main>
     <script src="../scripts/live-page.ts"></script>

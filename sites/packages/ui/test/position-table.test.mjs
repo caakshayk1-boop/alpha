@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { comparePositionValues, openNetPercent, setPositionSort } from '../src/components/position-table.mjs';
+import { comparePositionValues, openNetPercent, setPositionSort, parsePositionView, positionSearchShortcut } from '../src/components/position-table.mjs';
 test('numbers, negatives and zero sort numerically, with missing after every value', () => {
   const list=['7','-2','','0','101',undefined,'NaN'];
   assert.deepEqual([...list].sort((a,b)=>comparePositionValues(a,b,true,'ascending')), ['-2','0','7','101','','NaN',undefined]);
@@ -23,4 +23,23 @@ test('sort keys follow the raw displayed value, including restoration to missing
   setPositionSort(cell, NaN); assert.equal(cell.dataset.posSort, '');
   setPositionSort(cell, null); assert.equal(cell.dataset.posSort, '');
   setPositionSort(cell, '2026-12-02'); assert.equal(cell.dataset.posSort, '2026-12-02');
+});
+
+test('saved view validates its version, result, method, and actual sortable column', () => {
+  const valid = { version: 1, query: 'TCS', method: 'Momentum', result: 'flat', column: 'netAmount', direction: 'ascending' };
+  const parse = (value) => parsePositionView(JSON.stringify(value), ['Momentum'], ['netAmount']);
+  const { version, ...choice } = valid;
+  assert.deepEqual(parse(valid), choice);
+  assert.deepEqual(parse({...valid, query:'x'.repeat(250), method:'Old', result:'sold', column:'gone'}), {query:'x'.repeat(120), method:'', result:'', column:'', direction:''});
+  assert.equal(parse({...valid, version:2}), null);
+  assert.equal(parsePositionView('broken', [], []), null);
+  assert.equal(parse({...valid, query:'x'.repeat(3000)}), null);
+});
+test('slash shortcut leaves native and custom editing, modifiers, and handled events alone', () => {
+  assert.equal(positionSearchShortcut({key:'/'}), true);
+  for (const field of ['ctrlKey','metaKey','altKey','shiftKey','repeat','isComposing','defaultPrevented'])
+    assert.equal(positionSearchShortcut({key:'/', [field]:true}), false);
+  assert.equal(positionSearchShortcut({key:'/', composedPath:()=>[{isContentEditable:true}]}), false);
+  assert.equal(positionSearchShortcut({key:'/', target:{closest:()=>({})}}), false);
+  assert.equal(positionSearchShortcut({key:'f'}), false);
 });

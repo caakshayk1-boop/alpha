@@ -21,11 +21,40 @@ export function setPositionSort(cell, value) {
   if (cell.dataset.posSort !== next) cell.dataset.posSort = next;
 }
 
+const VIEW_VERSION = 1;
+export const POSITION_QUERY_LIMIT = 120;
+const RESULTS = ['', 'up', 'down', 'flat', 'unknown'];
+
+/** Only known UI choices are restored; obsolete options safely fall back to defaults. */
+export function parsePositionView(text, methods, columns) {
+  if (typeof text !== 'string' || text.length > 2048) return null;
+  let data;
+  try { data = JSON.parse(text); } catch { return null; }
+  if (!data || typeof data !== 'object' || Array.isArray(data) || data.version !== VIEW_VERSION) return null;
+  const sort = columns.includes(data.column) && ['ascending', 'descending'].includes(data.direction);
+  return {
+    query: typeof data.query === 'string' ? data.query.slice(0, POSITION_QUERY_LIMIT) : '',
+    method: methods.includes(data.method) ? data.method : '',
+    result: RESULTS.includes(data.result) ? data.result : '',
+    column: sort ? data.column : '',
+    direction: sort ? data.direction : '',
+  };
+}
+
+export function positionSearchShortcut(event) {
+  if (event.key !== '/' || event.defaultPrevented || event.repeat || event.isComposing
+      || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+  const path = event.composedPath?.() ?? [event.target];
+  return !path.some(el => el?.isContentEditable || el?.closest?.('input, select, textarea, [role="textbox"], [role="combobox"], [role="spinbutton"], [role="listbox"]'));
+}
+
 export function initPositionTables(scope = document) {
   for (const view of scope.querySelectorAll('[data-position-view]:not([data-position-ready])')) {
     const table = view.querySelector('[data-position-table]'), body = table?.tBodies[0];
     const bar = view.querySelector('[data-pos-controls]'), search = view.querySelector('[data-pos-search]');
     const methods = view.querySelector('[data-pos-method]'), results = view.querySelector('[data-pos-result]'), reset = view.querySelector('[data-pos-clear]');
+    const save = view.querySelector('[data-pos-save]'), clear = view.querySelector('[data-pos-forget]'), feedback = view.querySelector('[data-pos-note]');
+    const storageKey = view.dataset.positionViewKey;
     const status = view.querySelector('[data-pos-count]'), empty = view.querySelector('[data-pos-empty]');
     if (!body || !bar || !search || !methods || !results || !reset || !status || !empty) continue;
 
@@ -39,7 +68,53 @@ export function initPositionTables(scope = document) {
     for (const value of entries) { const opt = document.createElement('option'); opt.value = value; opt.textContent = value; methods.append(opt); }
     methods.disabled = entries.length <= 1;
     let column = '', type = '', direction = '';
-    let activeSort = false;
+    let activeSort = false, store = null;
+    if (save && clear && feedback && storageKey) {
+      try {
+        store = window.localStorage;
+        const raw = store.getItem(storageKey);
+        const value = parsePositionView(raw, entries, buttons.map(b => b.dataset.posHead));
+        const saved = raw != null; clear.disabled = !saved;
+        if (value) {
+          search.value = value.query; methods.value = value.method; results.value = value.result;
+          column = value.column; direction = value.direction;
+          type = buttons.find(b => b.dataset.posHead === column)?.dataset.posType ?? '';
+          feedback.textContent = 'Saved view loaded from this browser.';
+        } else if (saved) {
+          feedback.textContent = 'Saved view not recognized. Clear it or save a new one.';
+        }
+      } catch { store = null; }
+      save.addEventListener('click', () => {
+        try {
+          if (!store) throw new Error();
+          store.setItem(storageKey, JSON.stringify({ version: VIEW_VERSION, query: search.value.slice(0, POSITION_QUERY_LIMIT), method: methods.value, result: results.value, column, direction }));
+          clear.disabled = false;
+          feedback.textContent = 'View saved in this browser.';
+        } catch { feedback.textContent = 'Could not save this view. Your current filters still work.'; }
+      });
+      clear.addEventListener('click', () => {
+        try {
+          if (!store) throw new Error();
+          store.removeItem(storageKey);
+          clear.disabled = true; save.focus();
+          feedback.textContent = 'Saved view cleared. The current view is unchanged.';
+        } catch { feedback.textContent = 'Could not clear the saved view. Your current filters are unchanged.'; }
+      });
+    }
+    search.maxLength = POSITION_QUERY_LIMIT;
+    search.setAttribute('aria-keyshortcuts', '/');
+    document.addEventListener('keydown', event => {
+      if (!positionSearchShortcut(event) || bar.hidden) return;
+      event.preventDefault();
+      search.focus();
+    });
+    function announceSort() {
+      for (const button of buttons) {
+        const heading = button.closest('th');
+        if (column && button.dataset.posHead === column) heading?.setAttribute('aria-sort', direction);
+        else heading?.removeAttribute('aria-sort');
+      }
+    }
     function apply(reorder = true) {
       const query = search.value.trim().normalize('NFKC').toLocaleLowerCase('en').split(/\s+/).filter(Boolean);
       let count = 0;
@@ -69,8 +144,7 @@ export function initPositionTables(scope = document) {
         const key = button.dataset.posHead;
         direction = column === key ? (direction === 'ascending' ? 'descending' : 'ascending') : (button.dataset.posType === 'number' ? 'descending' : 'ascending');
         column = key; type = button.dataset.posType ?? '';
-        for (const b of buttons) b.closest('th')?.removeAttribute('aria-sort');
-        button.closest('th')?.setAttribute('aria-sort', direction);
+        announceSort();
         apply();
       });
     }
@@ -78,8 +152,9 @@ export function initPositionTables(scope = document) {
     methods.addEventListener('change', () => apply(false));
     results.addEventListener('change', () => apply(false));
     reset.addEventListener('click', () => {
-      search.value = ''; methods.value = ''; results.value = ''; column = '';
-      for (const b of buttons) b.closest('th')?.removeAttribute('aria-sort');
+      search.value = ''; methods.value = ''; results.value = ''; column = ''; direction = '';
+      announceSort();
+      if (feedback) feedback.textContent = clear && !clear.disabled ? 'Current view reset. Your saved view is unchanged.' : '';
       apply();
       search.focus();
     });
@@ -88,7 +163,8 @@ export function initPositionTables(scope = document) {
       activeSort = true;
       requestAnimationFrame(() => { activeSort = false; if (column || results.value) apply(!!column); });
     }).observe(body, { subtree: true, attributes: true, attributeFilter: ['data-pos-sort'] });
-    apply(false);
+    announceSort();
+    apply(!!column);
     view.dataset.positionReady = '';
     bar.hidden = false;
   }

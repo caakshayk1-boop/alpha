@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type PointerEvent } from 'react';
 import { averageAt, chartBars, rsiAt, type ChartFeed, type Period } from '../lib/chart-periods.ts';
 import '../styles/price-chart.css';
+import CompanyPriceStrip, { type PriceFacts } from './CompanyPriceStrip.tsx';
 
 const periods=[['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']] as const;
 const WINDOWS:Record<Period,readonly number[]>={daily:[30,60,120],weekly:[13,26,52],monthly:[6,12,24]};
@@ -10,7 +11,7 @@ const day=(v:number)=>new Date(v*1000).toLocaleDateString('en-IN',{day:'numeric'
 const mini=(v:number)=>new Date(v*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'});
 const pct=(v:number)=>`${v<0?'−':v>0?'+':''}${Math.abs(v).toFixed(2)}%`;
 
-export default function PriceChart({sym,snapshotDay}:{sym:string;snapshotDay:string|null}){
+export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotDay:string|null;facts?:PriceFacts}){
   const [period, setPeriod]=useState<Period>('daily'), [count,setCount]=useState(60);
   const [kind,setKind]=useState<'line'|'candles'>('line'), [average,setAverage]=useState(false), [ma200,setMa200]=useState(false), [showRsi,setShowRsi]=useState(false);
   const [data,setData]=useState<ChartFeed|null>(null), [error,setError]=useState(false), [retry,setRetry]=useState(0);
@@ -54,7 +55,9 @@ export default function PriceChart({sym,snapshotDay}:{sym:string;snapshotDay:str
     if(rect.width>0)setSelected(Math.max(0,Math.min(bars.length-1,Math.floor((e.clientX-rect.left)/rect.width*bars.length))));
   };
   const ry=(v:number)=>82-v*.82;
-  return <figure className="panel alpha-price" aria-label={`Price history for ${sym}`}>
+  return <>
+    {facts && <CompanyPriceStrip sym={sym} facts={facts} snapshotDay={snapshotDay} chart={data} loadError={error} />}
+    <figure className="panel alpha-price" aria-label={`Price history for ${sym}`}>
     <header className="ap-head">
       <div><p className="ap-label">Historical price · NSE</p><h2 className="t-heading">Price history</h2></div>
       {last&&<div className="ap-last"><strong>{fmt(last.close)}</strong><span className="asof">Last included · {day(last.t)}</span></div>}
@@ -106,5 +109,5 @@ export default function PriceChart({sym,snapshotDay}:{sym:string;snapshotDay:str
       {average&&!ma.some(v=>v!=null)&&<p className="asof">At least 20 dated {units} are needed for the average.</p>}
     </>}
     <figcaption className="asof">Yahoo Finance historical bars, not an official NSE closing feed. Weekly and monthly bars use completed daily prices through the last date shown; the latest period may still be in progress.</figcaption>
-  </figure>;
+  </figure></>;
 }
