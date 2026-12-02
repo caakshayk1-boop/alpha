@@ -24,7 +24,7 @@ const NAV = [
 const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} · Alpha`;
 ---
 <!doctype html>
-<html lang="en-IN" data-site="alpha">
+<html lang="en-IN" data-site="alpha" data-asof={summary.as_of ?? undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -42,6 +42,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
       <Search slot="tools" client:idle />
     </SiteHeader>
     <main id="main"><slot /></main>
+    <script src="../scripts/live-page.ts"></script>
     <Footer note="Educational research on Indian stocks. Every figure has a source and a date; missing figures are shown as missing. Not investment advice and no recommendation to buy or sell." links={[{ href: '/about/', label: 'Method and sources' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]} />
   </body>
 </html>
