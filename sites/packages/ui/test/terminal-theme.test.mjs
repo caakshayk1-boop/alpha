@@ -27,7 +27,7 @@ test('clean origins start in light mode; toggle persists both states and ARIA mi
   assert.equal(first.attr['aria-pressed'], 'false');
   first.click();
   assert.equal(first.dataset.theme, 'terminal');
-  assert.equal(first.attr['meta:content'], '#0B1220');
+  assert.equal(first.attr['meta:content'], '#0D0D11');
   assert.equal(store.get(key), 'terminal');
   const restored = page(store);
   assert.equal(restored.dataset.theme, 'terminal', 'restored before DOM is ready');
@@ -66,4 +66,16 @@ test('Terminal text/state tokens pass 4.5:1; button border and focus/token accen
     }
     assert.ok(contrast(colors[bg], colors['line-strong']) >= 3, 'border on ' + bg);
   }
+});
+
+const tokens = readFileSync(new URL('../src/tokens.css', import.meta.url), 'utf8');
+const editorial = Object.fromEntries([...tokens.matchAll(/--editorial-([\w-]+):\s*(#[\da-f]{6})\b/gi)].map(m => [m[1], m[2]]));
+test('editorial red remains legible on both reading and Terminal surfaces', () => {
+  assert.ok(contrast(editorial.ember, editorial.ink) >= 4.5);
+  assert.ok(contrast(editorial['ember-hot'], editorial.ink) >= 4.5);
+  for (const lightSurface of ['#FFFFFF', '#F6F7F9', '#EEF1F5']) {
+    assert.ok(contrast(editorial['red-print'], lightSurface) >= 4.5);
+  }
+  assert.ok(contrast(editorial.ember, editorial.night) >= 3);
+  assert.ok(contrast(editorial['ember-hot'], colors.surface) >= 4.5);
 });
