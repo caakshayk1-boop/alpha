@@ -9,10 +9,14 @@
   --ink: #0F1729; --ink-2: #3F4652; --ink-3: #5B6270;
   /* the one action colour: a fill, the text on it, and its text form on paper */
   --saffron: #E9A825; --saffron-ink: #1A1205; --saffron-text: #8A5200;
+  /* Editorial identity, never a quote, warning, or directional state. */
+  --editorial-ember: #FF4965; --editorial-ember-hot: #FF7890; --editorial-ink: #19080D;
+  --editorial-red-print: #B7193A; --editorial-night: #101014; --editorial-edge: #502832;
+  --editorial-halo: 0 0 12px rgb(255 73 101 / 0.29);
   /* direction and data state: never decoration, always with a sign, an arrow or a word */
   --up: #0A7D52; --down: #C2334A; --state: #0B6E8A;
   /* night: covers and desk tiles */
-  --night: #0B1324; --night-ink: #F2F3F5; --night-2: #AEB4BD; --night-3: #8A919B; --night-line: rgba(242, 243, 245, 0.14);
+  --night: var(--editorial-night); --night-ink: #F2F3F5; --night-2: #AEB4BD; --night-3: #8A919B; --night-line: rgba(242, 243, 245, 0.14);
   --up-n: #3DDC97; --down-n: #FF7A7A; --saffron-n: #F4B942; --state-n: #6BCFEA;
   /* site hues (fills and 24px+ type only) */
   --hue-alpha: #E9A825; --hue-tripwire: #0E7FA3; --hue-rulebook: #4F5BD5;
