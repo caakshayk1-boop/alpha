@@ -1,0 +1,9 @@
+.engine-scorecards { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr)); }
+.engine-card { min-width: 0; border-top: 3px solid var(--hue); }
+.engine-card dl { display: grid; gap: var(--s2); margin: 0; }
+.engine-card dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3); border-top: 1px solid var(--line); padding-top: var(--s2); }
+.engine-card dt { font-size: var(--t-small); color: var(--ink-2); }
+.engine-card dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.engine-card small { display: block; color: var(--ink-3); font-size: var(--t-label); font-weight: 400; }
+/* The Record jumps to headings beneath the sticky site navigation. */
+#lines, #closed { scroll-margin-top: 5rem; }
