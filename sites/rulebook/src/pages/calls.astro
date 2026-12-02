@@ -44,12 +44,12 @@ const bars: [string, number][] = risk ? [['Invested at entry cost', risk.deploye
     <h2 id="open-h" class="t-section">Open entries</h2>
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
     <div class="panel table-box" tabindex="0" role="region" aria-label="Open paper positions, horizontally scrollable"><table class="tbl ent">
-      <caption class="sr">Open paper entries at the ledger close of {dmy(L.as_of)}; price change before charges unless labelled</caption>
-      <thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">In</th><th scope="col" class="r">Shares left</th><th scope="col" class="r">Avg entry ₹</th><th scope="col" class="r">Marks ₹</th><th scope="col" class="r">Change</th><th scope="col" class="r">Before charges ₹</th><th scope="col" class="r">After buy charges ₹</th><th scope="col" class="r">Stop ₹</th><th scope="col" class="r">Target ₹</th><th scope="col">Out by</th></tr></thead>
+      <caption class="sr">Open paper entries. A usable delayed quote appears above the dated ledger mark. Price change is before charges unless labelled.</caption>
+      <thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">In</th><th scope="col" class="r">Shares left</th><th scope="col" class="r">Avg entry ₹</th><th scope="col" class="r">Price marks ₹</th><th scope="col" class="r">Change</th><th scope="col" class="r">Before charges ₹</th><th scope="col" class="r">After buy charges ₹</th><th scope="col" class="r">Stop ₹</th><th scope="col" class="r">Target ₹</th><th scope="col">Out by</th></tr></thead>
       <tbody>{open.map((t) => { const input = inputs.get(t.id); const marked = input ? ledgerOpenMark(input) : null; return <tr data-live={input?.sym} data-pnl-id={input?.id}>
         <th scope="row">{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}<small>{sector(t.symbol)}</small></th>
         <td>{name(t.screen_id)}</td><td>{t.entry ? dmy(t.entry) : 'pending'}</td><td class="r">{n0(marked?.qty)}</td><td class="r">{px(marked?.avgEntry)}</td>
-        <td class="r" data-c="last"><span>{px(input?.mark)}</span>{input?.mark && <small>Ledger · {input.markDay ? dmy(input.markDay) : 'date not verified'}</small>}
+        <td class="r" data-c="last"><span data-entry-ledger><span>{px(input?.mark)}</span>{input?.mark && <small>Ledger · {input.markDay ? dmy(input.markDay) : 'date not verified'}</small>}</span>
           {input && <span data-entry-quote hidden><span data-entry-figure></span><small data-entry-at></small><small data-entry-basis hidden></small></span>}</td>
         <td class={`r ${dir(marked?.grossPct)}`} data-c="gpct">{pct(marked?.grossPct, 2)}</td><td class={`r ${dir(marked?.gross)}`} data-c="gross">{rsSigned(marked?.gross, 2)}</td><td class={`r ${dir(marked?.net)}`} data-c="net">{rsSigned(marked?.net, 2)}</td>
         <td class="r">{px(t.stop)}</td><td class="r">{px(t.target)}</td><td>{t.exit_by ? dmy(t.exit_by) : '—'}</td></tr>; })}</tbody>

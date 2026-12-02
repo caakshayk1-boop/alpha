@@ -5,33 +5,36 @@ import Ticker from '../islands/Ticker.tsx';
 import Search from '../islands/Search.tsx';
 import NiftyReading from '../islands/NiftyReading.tsx';
 import YourNames from '../islands/YourNames.tsx';
-import { day, tripwireNight, rulebookBook } from '../lib/load.ts';
+import { day, screen, tripwireNight, rulebookBook } from '../lib/load.ts';
+import { priceDay } from '@askakshay/data';
 import { num, pct, dir, longDate, shortDate, weekday, companyHref, g1 } from '../lib/format.ts';
 
-/* Today (the new Alpha, 1 Dec 2026; the approved family blueprint): the night cover with the live ticker and the day's result, what moved,
-   every company as one dot (server-drawn SVG, no script), the Nifty read plainly, the family's desks and your names. Every figure is
-   counted from the day's screen at build time; live quotes arrive in islands. */
-const [{ summary: s, field: f, movers: m }, tw, rb] = await Promise.all([day(), tripwireNight(), rulebookBook()]);
+/* Today: delayed prices in the live panels, with a separately labelled sector participation summary at the published close. */
+const [{ summary: s, movers: m }, raw, tw, rb] = await Promise.all([day(), screen(), tripwireNight(), rulebookBook()]);
 const n = s.day.counted, rose = s.day.up >= s.day.down, lead = rose ? s.day.up : s.day.down;
 const secs = s.sectors.filter((x) => x.n >= 10 && x.median != null);
 const top = secs[0] ?? null, fell = secs.filter((x) => (x.median as number) < 0), low = secs.at(-1) ?? null;
 const w = (v: number) => `${g1(n ? (v / n) * 100 : 0)}%`;
 const scale = Math.max(1, ...s.sectors.map((x) => Math.abs(x.median ?? 0)));
 
-/* the field: one row per sector (in median order), each company a dot at its day change, sized by market value */
-const LO = -6, HI = 6, W = 1000, RH = 44;
-const xOf = (v: number) => ((Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO)) * W;
-const caps = f.rows.map((r) => r[2]).filter((c): c is number => c != null).sort((a, b) => a - b);
-const capMax = caps.at(-1) ?? 1;
-const rad = (c: number | null) => (c == null ? 2 : 2 + Math.sqrt(c / capMax) * 9);
-const order = s.sectors.map((x) => x.name).filter((name) => f.sectors.includes(name));
-const rowsBy = order.map((name, ri) => {
-  const si = f.sectors.indexOf(name); const med = s.sectors.find((x) => x.name === name)!.median;
-  const dots = f.rows.filter((r) => r[1] === si && r[3] != null).map((r) => ({ sym: r[0], x: xOf(r[3] as number), y: ri * RH + RH / 2, r: rad(r[2]), d: dir(r[3]), ch: r[3] as number }));
-  return { name, med, y: ri * RH, dots, up: dots.filter((d) => d.ch > 0).length, down: dots.filter((d) => d.ch < 0).length };
-});
-const over = f.rows.filter((r) => r[3] != null && ((r[3] as number) < LO || (r[3] as number) > HI)).length;
-const H = Math.max(1, rowsBy.length) * RH;
+/* Measured means the price change is actually from the named session. Do not classify rounded chart data. */
+const groups = new Map<string, { sector:string; total:number; up:number; flat:number; down:number }>();
+for (const r of raw.rows) {
+  const sector = typeof r.sector === 'string' ? r.sector.trim() : '';
+  if (!sector) continue;
+  const group = groups.get(sector) ?? {sector,total:0,up:0,flat:0,down:0};
+  group.total++;
+  if (s.as_of && priceDay(r.last_date) === s.as_of && r.stale !== true && typeof r.r1d === 'number' && Number.isFinite(r.r1d)) {
+    if (r.r1d > 0) group.up++; else if (r.r1d < 0) group.down++; else group.flat++;
+  }
+  groups.set(sector,group);
+}
+const participation = [...groups.values()].map(x => ({...x, measured:x.up+x.flat+x.down}))
+  .filter(x=>x.measured>0).sort((a,b)=>b.measured-a.measured || a.sector.localeCompare(b.sector));
+const shown = participation.slice(0,6), more = participation.slice(6);
+const sectorCoverage = participation.reduce((n,x)=>n+x.measured,0);
+const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
+
 ---
 <Shell title="Alpha" description="What happened in Indian stocks at the last close, which companies moved, and where to look deeper. Every figure sourced and dated." current="/">
   <section class="cover" aria-labelledby="cover-h">
@@ -79,17 +82,21 @@ const H = Math.max(1, rowsBy.length) * RH;
     </div>
   </Chapter>
 
-  <Chapter id="field-h" title="One dot per dated move" action={{ href: '/map/', label: 'Filter the heatmap' }} sub={`Each dot is a dated company move on its sector’s row, sized by market value. The saffron mark is the sector’s median.${over ? ` ${over} beyond ±6% sit at the edges.` : ''}`}>
-    <figure class="panel field">
-      <div class="field-body">
-        <ol class="field-names" role="list">{rowsBy.map((r) => <li><span>{r.name}</span><span class={`num ${dir(r.med)}`}>{pct(r.med, 2)}</span></li>)}</ol>
-        <svg viewBox={`0 0 ${W} ${H + 24}`} class="field-svg" role="group" aria-label={`Day change of ${rowsBy.reduce((n,r)=>n+r.dots.length,0)} companies by sector, close of ${longDate(f.as_of)}`}>
-          {[-6, -4, -2, 0, 2, 4, 6].map((t) => <g><line x1={g1(xOf(t))} x2={g1(xOf(t))} y1="0" y2={H} class={t === 0 ? 'zero' : 'grid'} /><text x={g1(xOf(t))} y={H + 18} class="tick">{t === 0 ? '0' : `${t > 0 ? '+' : '−'}${Math.abs(t)}%`}</text></g>)}
-          {rowsBy.map((r) => <g><line x1="0" x2={W} y1={r.y + RH} y2={r.y + RH} class="row-l" />{r.dots.map((d) => <a href={companyHref(d.sym)}><circle cx={g1(d.x)} cy={g1(d.y)} r={g1(d.r)} class={`dot ${d.d}`}><title>{d.sym}: {pct(d.ch, 2)}</title></circle></a>)}{r.med != null && <rect x={g1(xOf(r.med) - 1.5)} y={r.y + 8} width="3" height={RH - 16} rx="1.5" class="med" />}</g>)}
-        </svg>
-      </div>
-      <figcaption class="field-cap"><span><i class="k up"></i>rose</span><span><i class="k down"></i>fell</span><span>Day change at the close of {longDate(f.as_of)}. Select a dot to open the company.</span></figcaption>
-    </figure>
+  <Chapter id="field-h" title="How each sector moved" action={{ href: '/map/', label: 'Explore the heatmap' }} sub="Count the companies that rose, held steady or fell. A sector median tells you the typical move; this shows how widespread it was.">
+    <div class="panel pad sector-participation">
+      <p class="asof sp-basis"><b>Published close only</b>{s.as_of ? ` · ${longDate(s.as_of)}` : ' · Date not available'}. {num(sectorCoverage)} of {num(totalWithSector)} sector-classified companies have a matching, dated move.</p>
+      {participation.length ? <>
+        {[shown,more].map((items,i)=>{
+          const cards = <ul class="sp-grid" role="list" aria-label={i===0?'Largest measured samples':'More sectors'}>{items.map(g=><li class="sp-item">
+            <div class="sp-head"><h3 class="t-heading">{g.sector}</h3><span class="asof">{num(g.measured)} of {num(g.total)} measured</span></div>
+            <div class="sp-bar" aria-hidden="true"><span class="sp-up" style={`flex-grow:${g.up}`}></span><span class="sp-flat" style={`flex-grow:${g.flat}`}></span><span class="sp-down" style={`flex-grow:${g.down}`}></span></div>
+            <dl class="sp-counts"><div><dt>Rose</dt><dd class="up">{num(g.up)}</dd></div><div><dt>Flat</dt><dd>{num(g.flat)}</dd></div><div><dt>Fell</dt><dd class="down">{num(g.down)}</dd></div></dl>
+          </li>)}</ul>;
+          return i === 0 ? cards : items.length ? <details class="sp-more"><summary>Show {num(items.length)} more {items.length===1?'sector':'sectors'}</summary>{cards}</details> : null;
+        })}
+        <p class="asof sp-legend">Each measured company counts once, regardless of size. Older, undated and missing moves are excluded. The heatmap offers filters and current-session quotes when available.</p>
+      </> : <p>No sector currently has a move dated to this published close. Use the heatmap to check for delayed quotes during the NSE session.</p>}
+    </div>
   </Chapter>
 
   <Chapter id="read-h" title="Nifty 50, read plainly" sub="The recent daily closes from live quotes, with the latest price as the last point.">

@@ -14,6 +14,7 @@ const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-live][d
   const cells = ['gross', 'gpct', 'net'].map((k) => tr.querySelector<HTMLElement>(`[data-c="${k}"]`)!);
   const saved = cells.map((el) => ({ className: el.className, text: el.textContent ?? '' }));
   return [{ tr, source, cells, saved, lastPrice: null as number | null, lastNet: null as number | null, lastSession: null as string | null,
+    ledger: tr.querySelector<HTMLElement>('[data-entry-ledger]')!,
     quote: tr.querySelector<HTMLElement>('[data-entry-quote]')!,
     price: tr.querySelector<HTMLElement>('[data-entry-figure]')!,
     time: tr.querySelector<HTMLElement>('[data-entry-at]')!,
@@ -27,18 +28,22 @@ attachTradeQuotes('rulebook', ({ quotes, phase, session }: {
   let count = 0, seen = 0;
   for (const row of rows) {
     const q = phase === 'closed' ? null : quotes.get(row.tr.dataset.live!) ?? null;
-    const m = q && phase === 'continuous' ? delayedOpenMark(row.source, q, session) : null;
+    const expired = !!q && Date.now() - q.t * 1000 > 1800000;
+    const m = q && !expired && phase === 'continuous' ? delayedOpenMark(row.source, q, session) : null;
     row.quote.hidden = !q;
+    // Keep display and screen-reader order aligned. A rejected print must not lead.
+    const first = m ? row.quote : row.ledger, second = m ? row.ledger : row.quote;
+    if (second.previousElementSibling !== first) second.before(first);
     if (q) {
       seen++;
       row.price.textContent = px(q.px); row.time.textContent = 'Delayed · ' + quoteStamp(q.t);
       row.basis.hidden = !!m;
-      row.basis.textContent = phase === 'auction' ? 'Auction quote. Not used for P&L.' : 'Quote not used for P&L.';
-      if (row.lastSession === session) glowPrice(row.price, row.lastPrice, q.px);
+      row.basis.textContent = phase === 'auction' ? 'Auction quote. Not used for P&L.' : expired ? 'Quote older than 30 minutes. Not used for P&L.' : 'Quote not used for P&L.';
+      if (m && row.lastSession === session) glowPrice(row.price, row.lastPrice, q.px);
       else clearPriceGlow(row.price);
     }
     if (!q) clearPriceGlow(row.price);
-    row.lastPrice = q?.px ?? null;
+    row.lastPrice = m && q ? q.px : null;
     row.tr.classList.toggle('is-live', !!m);
     const values = m ? [m.gross, m.grossPct, m.net] : null;
     row.cells.forEach((el, i) => {
@@ -59,8 +64,9 @@ attachTradeQuotes('rulebook', ({ quotes, phase, session }: {
     if (m) count++;
   }
   if (stamp && rows.length) {
-    const text = phase === 'closed' ? baseline : seen
-      ? `${count} of ${rows.length} rows use delayed marks for open P&L. Other rows keep their dated ledger values. ${phaseNote(phase)}`
+    const text = phase === 'closed' ? baseline : count === rows.length
+      ? `All ${count} open rows use delayed quotes for P&L. Their dated ledger marks are shown below each quote. ${phaseNote(phase)}`
+      : seen ? `${count} of ${rows.length} rows use delayed quotes for P&L. Other rows keep their dated ledger values. ${phaseNote(phase)}`
       : 'No current delayed quotes for these entries. Every row shows its dated ledger mark.';
     if (stamp.textContent !== text) stamp.textContent = text;
   }

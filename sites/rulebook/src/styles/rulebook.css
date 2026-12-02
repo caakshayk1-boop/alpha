@@ -60,7 +60,11 @@
 .tbl th small, .tbl td small { display: block; font-weight: 400; font-size: var(--t-label); color: var(--ink-3); }
 .tbl th a { color: var(--ink); text-decoration-color: var(--hue); text-underline-offset: 3px; }
 .tbl tr.is-live td[data-c] { background: color-mix(in srgb, var(--hue) 6%, transparent); }
-.tbl [data-entry-quote]:not([hidden]) { display: block; margin-top: var(--s1); }
+.tbl [data-entry-ledger], .tbl [data-entry-quote]:not([hidden]) { display: block; }
+.tbl [data-entry-ledger] + [data-entry-quote]:not([hidden]),
+.tbl [data-entry-quote]:not([hidden]) + [data-entry-ledger] { margin-block-start: var(--s1); }
+.tbl tr.is-live [data-entry-figure] { font-weight: 700; }
+.tbl tr.is-live [data-entry-ledger] > span { color: var(--ink-3); font-weight: 400; }
 .tbl [data-entry-basis][hidden] { display: none; }
 .tbl tr.tot th, .tbl tr.tot td { font-weight: 700; border-top: 2px solid var(--line-strong); }
 details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2); }

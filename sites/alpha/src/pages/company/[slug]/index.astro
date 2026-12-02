@@ -26,12 +26,7 @@ const conf = ([['Quality', ev.q_conf], ['Growth', ev.g_conf], ['Value', ev.v_con
 const lad = ev.lad && f(ev.lad.e) && f(ev.lad.s) && ev.lad.e > ev.lad.s ? ev.lad : null;
 const vetFor = ev.vet?.c?.for ?? [], vetAgainst = ev.vet?.c?.against ?? [];
 const name = String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
-const over = (a: unknown) => (f(r.price) && f(a) && a > 0 ? (r.price / a - 1) * 100 : null);
-const o20 = over(r.sma20), o50 = over(r.sma50), o200 = over(r.sma200);
-const above = [o20, o50, o200].filter((v) => v != null);
-const allAbove = above.length === 3 && above.every((v) => (v as number) > 0), allBelow = above.length === 3 && above.every((v) => (v as number) < 0);
 const atHigh = f(r.from_high) && r.from_high === 0;
-const reading = above.length < 3 ? null : allAbove ? `Uptrend: above all three averages${atHigh ? ', at its 52-week high' : ''}.` : allBelow ? 'Downtrend: below all three averages.' : `Mixed: above ${above.filter((v) => (v as number) > 0).length} of its three averages.`;
 const changes = [['1 week', r.r1w], ['1 month', r.r1m], ['3 months', r.r3m], ['6 months', r.r6m], ['1 year', r.r1y]] as const;
 const figures = [
   ['Price to earnings', f(r.pe) ? num(r.pe, 1) : '—', 'times earnings'], ['Price to book', f(r.pb) ? num(r.pb, 1) : '—', 'times book value'],
@@ -63,15 +58,7 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
   </section>
 
   <section class="wrap co-chart" aria-label="Price">
-    <div class="co-grid">
-      <PriceChart sym={r.sym} snapshotDay={asOf ?? null} sma200={f(r.sma200) ? r.sma200 : null} client:visible />
-      <aside class="panel pad read-card" aria-labelledby="read-h">
-        <h2 id="read-h" class="t-heading">The chart, read plainly</h2>
-        {reading ? <p class="read-lead">{reading}</p> : <p>The averages this reading needs are not all published for this company.</p>}
-        {reading && <p>The close of ₹{num(r.price, 2)} sat {[['20-day', o20], ['50-day', o50], ['200-day', o200]].map(([l, v], i) => `${i === 2 ? 'and ' : ''}${pct(Math.abs(v as number), 1, false)} ${(v as number) >= 0 ? 'above' : 'below'} the ${l} average`).join(', ')}.{f(r.rsi) ? ` RSI was ${num(r.rsi, 1)}.` : ''}</p>}
-        <p class="asof">Rule: the close against its 20, 50 and 200-day averages and its 52-week range, at the close of {longDate(asOf)}. A description of the trend, not a forecast.</p>
-      </aside>
-    </div>
+    <PriceChart sym={r.sym} snapshotDay={asOf ?? null} client:visible />
     <div class="panel chg" role="list" aria-label="Price change">{changes.map(([k, v]) => <div role="listitem"><span class="asof">{k}</span><span class={`num ${dir(v)}`}>{pct(v, 1)}</span></div>)}</div>
   </section>
 
