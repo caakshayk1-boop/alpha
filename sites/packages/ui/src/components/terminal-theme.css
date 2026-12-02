@@ -24,6 +24,14 @@
 @media (max-width: 650px) {
   .terminal-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .terminal-toggle { padding: 0 8px; }
+  /* Give navigation its own scroll lane instead of clipping it between tools. */
+  .hdr .wrap { flex-wrap: wrap; gap: 0 var(--s3); min-height: 0; }
+  .hdr .mark { min-height: 48px; display: inline-flex; align-items: center; }
+  .hdr .tools { margin-inline-start: auto; }
+  .hdr nav { flex: 1 0 100%; order: 3; scrollbar-width: thin; }
+  .hdr nav::-webkit-scrollbar { display: block; height: 3px; }
+  .hdr nav a { min-height: 42px; }
+  :root[data-theme="terminal"] .acct > :last-child:nth-child(odd) { grid-column: 1/-1; }
 }
 
 /* Values are intentionally separate from the shared light/cover tokens. Keep night covers readable in either mode. */
