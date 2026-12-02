@@ -34,6 +34,9 @@ export function quoteStamp(t) {
 export const QUOTE_EVENT = 'askakshay:quotes';
 export const phaseNote = phase => phase === 'auction' ? 'Closing auction window; not the official close.' : 'Delayed and unofficial.';
 const effects = new WeakMap();
+export const EQUITY_REFRESH_MS = 30_000;
+export const PAPER_QUOTE_REFRESH_MS = 20_000;
+export const PRICE_PULSE_MS = 1850;
 export function clearPriceGlow(el) {
   window.clearTimeout(effects.get(el));
   effects.delete(el);
@@ -47,7 +50,7 @@ export function glowPrice(el, prior, next) {
   delete el.dataset.dir;
   void el.offsetWidth; // restart the same-direction halo on a new print
   el.dataset.dir = next > prior ? 'up' : 'down';
-  effects.set(el, window.setTimeout(() => { delete el.dataset.dir; effects.delete(el); }, 650));
+  effects.set(el, window.setTimeout(() => { delete el.dataset.dir; effects.delete(el); }, PRICE_PULSE_MS));
 }
 export async function jsonQuote(url) {
   try {

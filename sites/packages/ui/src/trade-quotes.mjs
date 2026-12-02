@@ -1,4 +1,4 @@
-import { glowPrice, phaseNote, quoteChannel, quoteStamp, QUOTE_EVENT, siteQuotes } from './nse-quotes.mjs';
+import { clearPriceGlow, glowPrice, PAPER_QUOTE_REFRESH_MS, phaseNote, quoteChannel, quoteStamp, QUOTE_EVENT, siteQuotes } from './nse-quotes.mjs';
 
 export function attachTradeQuotes(site, paint) {
   const prices = [...document.querySelectorAll('[data-quote-symbol]')];
@@ -7,7 +7,7 @@ export function attachTradeQuotes(site, paint) {
   for (const row of tradeRows) symbols.push(row.dataset.live);
   if (!symbols.length) return;
   const last = new WeakMap();
-  const subscribe = quoteChannel(() => siteQuotes(site, symbols), 30000);
+  const subscribe = quoteChannel(() => siteQuotes(site, symbols), PAPER_QUOTE_REFRESH_MS);
   subscribe(state => {
     for (const el of prices) {
       const q = state.quotes.get(el.dataset.quoteSymbol);
@@ -15,7 +15,7 @@ export function attachTradeQuotes(site, paint) {
       const out = el.querySelector('[data-delayed-price]'), figure = out?.querySelector('[data-quote-figure]'), at = out?.querySelector('[data-quote-at]');
       if (!figure || !at) continue;
       out.hidden = !quote;
-      if (!quote) { last.delete(figure); continue; }
+      if (!quote) { last.delete(figure); clearPriceGlow(figure); continue; }
       figure.textContent = '₹' + quote.px.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
       at.textContent = 'Delayed · ' + quoteStamp(quote.t);
       glowPrice(figure, last.get(figure), quote.px);

@@ -31,7 +31,7 @@
   --r-s: 4px; --r-m: 6px; --r-l: 10px;
   --max: 1280px; --gutter: clamp(16px, 3vw, 32px);
   /* motion */
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --d-fast: 120ms; --d-panel: 180ms; --d-glow: 600ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --d-fast: 120ms; --d-panel: 180ms; --d-glow: 1800ms;
   --hue: var(--hue-alpha); --hue-n: var(--hue-alpha-n);
 }
 :root[data-site="tripwire"] { --hue: var(--hue-tripwire); --hue-n: var(--hue-tripwire-n); }

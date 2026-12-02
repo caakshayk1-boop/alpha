@@ -8,6 +8,7 @@
 import { SYSTEM_PROMPT, answerText, limitKey, buildUserMessage, factsFor, factsForMarket, factsForSignal, parseClaims, validateClaims, validateQuestion } from './explain.js';
 import { Rum, validateBeacon } from './rum.js';
 import { marketRoute } from './market.js';
+import { equityQuoteCache } from './quote-cache.js';
 import { Waitlist, waitlist } from './waitlist.js';
 import { readFamily, readHub, useMirror } from './family.js';
 import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, factsForWatchlist, noIdentifiedCause, parseSuggestions, validateEntities, validateFiling, validateThesis } from './askalpha.js';
@@ -201,13 +202,15 @@ async function summary(ctx) {
 // /api/live?part=0|1  →  { ok, part, parts, fetched_at, count, quotes: { SYM: [price, previousClose, lastTradeEpochS] } }
 // Yahoo's batch endpoint answers 20 symbols per call (more returns nothing), so 990 symbols are 50 calls. Each half is 25 calls
 // plus one asset read, inside the 50-subrequest limit of any Workers plan. The universe is public/universe.json (built with
-// the deploy). A symbol Yahoo does not price is absent, never zero. Cached 60 s while trades are fresh, 10 minutes otherwise.
+// the deploy). A symbol Yahoo does not price is absent, never zero. Active sessions retain a 60 s edge cache; off-hours responses can last up to 10 minutes and cannot be reused at the open.
 const LIVE_PARTS = 2;
 async function live(url, env, ctx) {
   const part = Number(url.searchParams.get('part'));
   if (!Number.isInteger(part) || part < 0 || part >= LIVE_PARTS) return json({ ok: false, error: 'part must be 0 or 1' }, 400);
   const cache = caches.default;
-  const key = new Request(`https://alpha.askakshay.com/__live_v1/${part}`);
+  const now = Date.now();
+  const phase = equityQuoteCache(now);
+  const key = new Request(`https://alpha.askakshay.com/__live_v2/${phase.key}/${part}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
   try {
@@ -232,8 +235,8 @@ async function live(url, env, ctx) {
       } catch { /* this batch is absent, never zero */ }
     }));
     const newest = Math.max(0, ...Object.values(quotes).map((q) => q[2]));
-    const fresh = Date.now() / 1000 - newest < 30 * 60;
-    const res = json({ ok: Object.keys(quotes).length > 0, part, parts: LIVE_PARTS, fetched_at: new Date().toISOString(), requested: syms.length, count: Object.keys(quotes).length, quotes }, 200, `public, max-age=${fresh ? 30 : 300}, s-maxage=${fresh ? 60 : 600}`);
+    const policy = equityQuoteCache(Date.now(), newest);
+    const res = json({ ok: Object.keys(quotes).length > 0, part, parts: LIVE_PARTS, fetched_at: new Date().toISOString(), requested: syms.length, count: Object.keys(quotes).length, quotes }, 200, `public, max-age=${policy.browserSeconds}, s-maxage=${policy.edgeSeconds}`);
     if (Object.keys(quotes).length) ctx.waitUntil(cache.put(key, res.clone()));
     return res;
   } catch (e) {
