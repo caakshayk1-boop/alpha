@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRotation, ordered, pp, phase, trail } from '../src/lib/rotation.ts';
+import { buildRotation, explainRotation, ordered, pp, phase, quickRotationGroup, trail } from '../src/lib/rotation.ts';
 
 const date = (n) => new Date(Date.UTC(2026, 6, 3 + n * 7)).toISOString().slice(0, 10);
 const feed = () => {
@@ -52,4 +52,17 @@ test('trail draws only contiguous weekly marks, and displayed zero gets neutral 
   assert.deepEqual(trail(m,0,0).map(r=>r.date),[date(20)]);
   assert.equal(pp(-0.02), '0.0 pp');
   assert.equal(phase([0.02,0.14,0,0]),'Even on one or both spans');
+});
+
+test('plain reading distinguishes positive price changes from underperformance', () => {
+  assert.equal(explainRotation([-10.6, -1.2, 0.5, 4.7], 11.1),
+    'Over 4 weeks, this group rose 0.5% while the Nifty 50 rose 11.1%. Over 13 weeks, it finished 1.2 percentage points behind the Nifty 50.');
+  assert.match(explainRotation([0, 3.2, 0, 3.2], 0), /was roughly flat.*finished 3.2 percentage points ahead/);
+  assert.match(explainRotation(null, 11.1), /no like-for-like comparison/);
+});
+test('quick picks find a comparable leader or actual mixed spans without inventing one', () => {
+  const model = buildRotation(feed(), '2026-12-01'), frame = model.frames[0];
+  assert.equal(quickRotationGroup(model, frame, 'leader'), 0);
+  assert.equal(quickRotationGroup(model, frame, 'mixed'), null);
+  assert.equal(quickRotationGroup(model, { ...frame, points: [null,[4,-3,0,0],[3,5,0,0]] }, 'mixed'), 1);
 });

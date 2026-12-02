@@ -106,3 +106,27 @@ export function trail(model: Rotation, frameIndex: number, group: number) {
   }
   return values.reverse();
 }
+
+/** Plain-language reading of the already computed comparison; no new window or price calculation. */
+export function explainRotation(point: RotationPoint | null | undefined, benchmark4: number) {
+  if (!point) return 'There is no like-for-like comparison for this group this week. Choose another group or week.';
+  const movement = (value: number) => {
+    const v = one(value);
+    return v === 0 ? 'was roughly flat' : `${v > 0 ? 'rose' : 'fell'} ${pricePct(Math.abs(v)).replace('+', '')}`;
+  };
+  const against = (value: number) => {
+    const v = one(value);
+    const gap = `${Math.abs(v).toFixed(1)} percentage ${Math.abs(v) === 1 ? 'point' : 'points'}`;
+    return v === 0 ? 'was roughly even with the Nifty 50' : `finished ${gap} ${v > 0 ? 'ahead of' : 'behind'} the Nifty 50`;
+  };
+  return `Over 4 weeks, this group ${movement(point[2])} while the Nifty 50 ${movement(benchmark4)}. Over 13 weeks, it ${against(point[1])}.`;
+}
+
+export function quickRotationGroup(model: Rotation, frame: RotationFrame | undefined, view: 'leader' | 'mixed'): number | null {
+  if (!frame) return null;
+  const choice = ordered(model, frame, view === 'leader' ? 'short' : 'gap').find(i => {
+    const p = frame.points[i];
+    return p && (view === 'leader' ? one(p[0]) > 0 : phaseKey(p) === 'split');
+  });
+  return choice ?? null;
+}

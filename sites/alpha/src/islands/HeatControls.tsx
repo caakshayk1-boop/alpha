@@ -1,13 +1,14 @@
-import type { Filters, Source } from '../lib/heat-map.ts';
+import { HEAT_BANDS, type Filters, type HeatBand, type HeatView, type Source } from '../lib/heat-map.ts';
 
 interface Props {
   filters: Filters;
   source: Source;
   sectors: string[];
-  list: boolean;
+  view: HeatView;
+  counts: Partial<Record<HeatBand,number>>;
   change: <K extends keyof Filters>(k:K,v:Filters[K])=>void;
   selectSource: (s:Source)=>void;
-  selectList: (v:boolean)=>void;
+  selectView: (v:HeatView)=>void;
   reset: ()=>void;
   applyPreset: (p: Pick<Filters, 'direction'|'floor'|'order'|'size'>)=>void;
 }
@@ -17,7 +18,7 @@ const presets = [
   {label:'Large-cap leaders', values:{direction:'up',floor:'0',order:'up',size:'large'}},
   {label:'Large-cap laggards', values:{direction:'down',floor:'0',order:'down',size:'large'}},
 ];
-export default function HeatControls({filters,source,sectors,list,change,selectSource,selectList,reset,applyPreset}:Props) {
+export default function HeatControls({filters,source,sectors,view,counts,change,selectSource,selectView,reset,applyPreset}:Props) {
   return <fieldset className="panel pad hm-controls">
     <legend>Filter the sector map</legend>
     <div className="hm-actions hm-presets" aria-label="Quick views" role="group">
@@ -25,8 +26,27 @@ export default function HeatControls({filters,source,sectors,list,change,selectS
         aria-pressed={Object.entries(values).every(([k,v])=>filters[k as keyof Filters]===v)}
         onClick={()=>applyPreset(values)}>{label}</button>)}
     </div>
-    <div className="hm-fields">
+    <div className="hm-bands" role="group" aria-label="Move bands">
+      <span className="hm-band-label">Filter by move band</span>
+      <div className="hm-band-row"><button className="btn" type="button" aria-pressed={!filters.bands.length} onClick={()=>change('bands',[])}>All bands</button>
+      {HEAT_BANDS.map(([key,label])=><button key={key} type="button" className="btn hm-band"
+        aria-pressed={filters.bands.includes(key)} onClick={()=>change('bands',filters.bands.includes(key)?filters.bands.filter(x=>x!==key):[...filters.bands,key])}>
+        <span className={`hm-band-swatch ${key}`} aria-hidden="true"/><span>{label}</span><small aria-hidden="true">{counts[key]??0}</small>
+      </button>)}</div>
+    </div>
+    <div className="hm-fields hm-primary">
       <label>Company name or ticker<input maxLength={60} type="search" className="input" value={filters.q} placeholder="Search companies" onChange={e=>change('q',e.target.value)}/></label>
+      <label><span id="hm-source-label">Price basis</span><select aria-labelledby="hm-source-label" className="input" value={source} onChange={e=>selectSource(e.target.value as Source)}>
+        <option value="auto">Auto: delayed when available</option><option value="live">Current session only</option><option value="close">Last published close</option>
+      </select></label>
+      <div className="hm-actions">
+        <button type="button" className="btn" aria-pressed={view==='compact'} onClick={()=>selectView('compact')}>Compact all</button>
+        <button type="button" className="btn" aria-pressed={view==='tiles'} onClick={()=>selectView('tiles')}>Larger tiles</button>
+        <button type="button" className="btn" aria-pressed={view==='list'} onClick={()=>selectView('list')}>List</button>
+        <button type="button" className="btn" onClick={reset}>Reset</button>
+      </div>
+    </div>
+    <details className="hm-extra"><summary>More filters</summary><div className="hm-fields">
       <label><span id="hm-sector-label">Sector</span><select aria-labelledby="hm-sector-label" className="input" value={filters.sector} onChange={e=>change('sector',e.target.value)}>
         <option value="">All sectors</option>{sectors.map(s=><option key={s}>{s}</option>)}
       </select></label>
@@ -40,16 +60,8 @@ export default function HeatControls({filters,source,sectors,list,change,selectS
         {[0,1,2,3,5].map(x=><option key={x} value={x}>{x ? x+'% or more' : 'Any size move'}</option>)}
       </select></label>
       <label><span id="hm-order-label">Order</span><select aria-labelledby="hm-order-label" className="input" value={filters.order} onChange={e=>change('order',e.target.value)}>
-        <option value="cap">Largest companies</option><option value="swing">Biggest moves</option><option value="up">Highest change first</option><option value="down">Lowest change first</option>
+        <option value="cap">Largest first</option><option value="swing">Biggest moves</option><option value="up">Highest change first</option><option value="down">Lowest change first</option>
       </select></label>
-      <label><span id="hm-source-label">Price basis</span><select aria-labelledby="hm-source-label" className="input" value={source} onChange={e=>selectSource(e.target.value as Source)}>
-        <option value="auto">Auto: delayed when available</option><option value="live">Current session only</option><option value="close">Last published close</option>
-      </select></label>
-      <div className="hm-actions">
-        <button type="button" className="btn" aria-pressed={!list} onClick={()=>selectList(false)}>Tiles</button>
-        <button type="button" className="btn" aria-pressed={list} onClick={()=>selectList(true)}>List</button>
-        <button type="button" className="btn" onClick={reset}>Reset</button>
-      </div>
-    </div>
+    </div></details>
   </fieldset>;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { companyHref, longDate, num, pct } from '../lib/format.ts';
-import { DEFAULT_FILTERS, filterHeat, heatMoves, heatTone, PER_PAGE, type Filters, type HeatRow, type Movement, type Source } from '../lib/heat-map.ts';
+import { DEFAULT_FILTERS, filterHeat, heatMoves, heatTone, PER_PAGE, type Filters, type HeatRow, type HeatBand, type HeatView, type Movement, type Source } from '../lib/heat-map.ts';
 import { istTime, phaseNote, quoteStamp, subscribeLive, type LiveState } from './live.ts';
 import HeatControls from './HeatControls.tsx';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
@@ -25,20 +25,28 @@ function MoveFigure({move, basis}: {move:number;basis:string|null}) {
 
 export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:number;asOf:string|null}) {
   const [filters,setFilters]=useState<Filters>(DEFAULT_FILTERS), [source,setSource]=useState<Source>('auto');
-  const [feed,setFeed]=useState<{state:LiveState;now:number}|null>(null), [page,setPage]=useState(0), [list,setList]=useState(false);
+  const [feed,setFeed]=useState<{state:LiveState;now:number}|null>(null), [page,setPage]=useState(0), [view,setView]=useState<HeatView>('compact');
   useEffect(()=>{
     if(source==='close') return;
     return subscribeLive(state=>setFeed({state,now:Date.now()}), asOf);
   },[asOf,source]);
   const change=<K extends keyof Filters>(k:K,v:Filters[K])=>{setFilters(f=>({...f,[k]:v}));setPage(0);};
   const choose=(v:Source)=>{if(v==='close')setFeed(null);setSource(v);setPage(0);};
-  const reset=()=>{setFilters(DEFAULT_FILTERS);setSource('auto');setList(false);setPage(0);};
+  const reset=()=>{setFilters(DEFAULT_FILTERS);setSource('auto');setView('compact');setPage(0);};
   const data=useMemo(()=>heatMoves(rows,asOf,feed?.state??null,feed?.now??0,source),[rows,asOf,feed,source]);
   const sectors=useMemo(()=>[...new Set(rows.map(r=>r[2]))].sort(),[rows]);
   const top=useMemo(()=>Math.max(1,...rows.map(r=>r[4])),[rows]);
   const filtered=useMemo(()=>filterHeat(data.rows,filters),[data.rows,filters]);
-  const pages=Math.max(1,Math.ceil(filtered.length/PER_PAGE)), here=Math.min(page,pages-1);
-  const visible=filtered.slice(here*PER_PAGE,(here+1)*PER_PAGE);
+  const compact=view==='compact',list=view==='list';
+  const counts=useMemo(()=>{
+    const totals:Partial<Record<HeatBand,number>>={};
+    for(const item of filterHeat(data.rows,{...filters,bands:[]})){
+      const band=heatTone(item.move); totals[band]=(totals[band]??0)+1;
+    }
+    return totals;
+  },[data.rows,filters]);
+  const pages=compact?1:Math.max(1,Math.ceil(filtered.length/PER_PAGE)), here=Math.min(page,pages-1);
+  const visible=compact?filtered:filtered.slice(here*PER_PAGE,(here+1)*PER_PAGE);
   const groups=new Map<string,Movement[]>();
   for(const x of visible){
     const label=x.row[2], a=groups.get(label)??[];
@@ -52,13 +60,22 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
     : 'No current-session map outside the scheduled market window. Choose Last published close for the snapshot.';
   else caption=`Last published close · ${dateWord(asOf)} · ${num(data.closeCount)} of ${num(data.eligible)} map-eligible stocks with a matching move.${source==='auto'&&inSession?' Current delayed coverage is unavailable; no earlier quotes were mixed in.':''}`;
   const activeBasis=data.view==='live' ? feed?.state.session ?? null : null;
+  const stampByMinute=useMemo(()=>{
+    const labels=new Map<number,string>();
+    for(const x of data.rows) if(x.t!=null){
+      const minute=Math.floor(x.t/60); if(!labels.has(minute))labels.set(minute,quoteStamp(x.t));
+    }
+    return labels;
+  },[data.rows]);
+  const quoteLabel=(t:number)=>stampByMinute.get(Math.floor(t/60))??'time unavailable';
+  const closeDate=dateWord(asOf);
   const listLabel=data.view==='live' ? 'Current session, delayed' : 'Last published close '+dateWord(asOf);
   return <section className="hm wrap" aria-label="Sector map explorer">
-    <HeatControls filters={filters} source={source} sectors={sectors} list={list} change={change} selectSource={choose} selectList={setList} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v}));setPage(0);}}/>
+    <HeatControls filters={filters} source={source} sectors={sectors} view={view} counts={counts} change={change} selectSource={choose} selectView={v=>{setView(v);setPage(0);}} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v,bands:[]}));setPage(0);}}/>
     <p className="hm-provenance asof" role="status" data-heat-source={data.view}>{caption}</p>
-    <p className="asof hm-method">The map uses the latest published market value for tile size; reported prices are not exchange-confirmed closes. A delayed trade must be from this NSE session and no more than 30 minutes old. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>
+    <p className="asof hm-method">Compact tiles use equal size. Larger tiles use published market value; reported prices are not exchange-confirmed closes. A delayed trade must be from this NSE session and no more than 30 minutes old. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>
     <section id="heat-results" aria-labelledby="hm-h" className="hm-results">
-      <header className="hm-toolbar"><h2 id="hm-h" className="t-heading">Map results</h2><p className="asof" role="status">{num(filtered.length)} match{filtered.length===1?'':'es'}{visible.length ? ` · showing ${num(here*PER_PAGE+1)}–${num(here*PER_PAGE+visible.length)}` : ''}</p></header>
+      <header className="hm-toolbar"><h2 id="hm-h" className="t-heading">Map results</h2><p className="asof" role="status">{num(filtered.length)} match{filtered.length===1?'':'es'}{visible.length ? compact ? ' · all on this page' : ` · showing ${num(here*PER_PAGE+1)}–${num(here*PER_PAGE+visible.length)}` : ''}</p></header>
       {!visible.length
         ? <p className="panel pad">{data.rows.length?'No companies match these filters. Try a different search, sector or price move.':'No moves are available on the selected price basis.'}</p>
         : list
@@ -66,18 +83,21 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
             <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Change</th><th scope="col">Date or quote time</th></tr></thead>
             <tbody>{visible.map(({row:[sym,name,sector],move,t})=><tr key={sym}><th scope="row"><a href={companyHref(sym)}><b>{sym}</b></a><small>{name}</small></th><td>{sector}</td><td className={`r ${moveWord(move)}`}><MoveFigure move={move} basis={activeBasis}/></td><td>{time(t) ?? dateWord(asOf)}</td></tr>)}</tbody>
           </table></div>
-          : <div className="hm-groups">{[...groups].map(([sector,items])=>
-            <section className="panel pad hm-sector" key={sector} aria-label={sector}>
+          : <>{compact&&groups.size>1&&<nav className="hm-sector-jumps" aria-label="Jump to sector">{[...groups.keys()].map((name,i)=>
+            <a key={name} href={`#hm-sector-${i}`}>{name}</a>)}</nav>}
+          <div className={`hm-groups ${compact?'hm-compact':''}`}>{[...groups].map(([sector,items],i)=>
+            <section className="panel pad hm-sector" key={sector} id={`hm-sector-${i}`} aria-label={sector}>
               <h3 className="t-heading">{sector}</h3><div className="hm-tiles">
                 {items.map(({row:[sym,name,, ,cap],move,t})=><a className={`ht hm-tile ${heatTone(move)}`} key={sym} href={companyHref(sym)}
-                  style={{inlineSize: `min(100%, ${Math.round(108+112*Math.sqrt(cap/top))}px)`}}
-                  aria-label={`${name}, ${sym}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?'last published close '+dateWord(asOf):'delayed '+quoteStamp(t)}`}>
-                  <b>{sym}</b><MoveFigure move={move} basis={activeBasis}/>{time(t)}
+                  style={compact?undefined:{inlineSize: `min(100%, ${Math.round(108+112*Math.sqrt(cap/top))}px)`}}
+                  title={compact?`${sym} · ${pct(move,2)} · ${t==null?closeDate:quoteLabel(t)}`:undefined}
+                  aria-label={`${name}, ${sym}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?'last published close '+closeDate:'delayed '+quoteLabel(t)}`}>
+                  <b>{sym}</b><MoveFigure move={move} basis={activeBasis}/>{!compact&&time(t)}
                 </a>)}
               </div>
-            </section>)}</div>}
+            </section>)}</div></>}
       {pages>1 && <nav className="hm-pages" aria-label="Map pages"><button type="button" className="btn" disabled={here===0} onClick={()=>setPage(here-1)}>Previous</button><span className="asof">Page {here+1} of {pages}</span><button type="button" className="btn" disabled={here>=pages-1} onClick={()=>setPage(here+1)}>Next</button></nav>}
     </section>
-    <noscript><p className="asof">JavaScript is required to update prices or filter the map. The first group of dated results is shown above.</p></noscript>
+    <noscript><p className="asof">JavaScript is required to update prices or filter the map. The dated tiles are shown above.</p></noscript>
   </section>;
 }

@@ -62,3 +62,13 @@
 @media (max-width: 420px) {
   .rotation-x-label strong { order: -1; flex-basis: 100%; }
 }
+
+.rotation-quick:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.rotation-quick .btn { padding-inline: var(--s3); }
+.rotation-quick .btn:disabled { opacity: .65; cursor: default; }
+.rotation-explain { border-left: 2px solid var(--hue-n); padding-left: var(--s3); }
+.rotation-explain h4 { color: var(--night-ink); }
+.rotation-explain p { color: var(--night-2); font-size: var(--t-small); }
+@media (max-width: 385px) {
+  .rotation-quick > .asof { flex-basis: 100%; }
+}

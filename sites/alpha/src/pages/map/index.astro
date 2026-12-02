@@ -13,8 +13,7 @@ const rows=heatRows(s.rows,asOf);
 <Shell title="Sector map" description="See delayed NSE stock moves or a dated close by sector, company size and direction. Compare coverage and open companies for context." current="/markets/">
   <section class="wrap page-head">
     <h1 class="t-page">Sector map</h1>
-    <p class="t-standfirst">See where moves are concentrated, then open a company to see what supports them. Tile size follows published market value. Colour and signs show direction, not a recommendation.</p>
-    <p class="heat-key" aria-label="Price change legend"><span class="d3">−3% or less</span><span class="d2">−1% to −3%</span><span class="d1">Below zero</span><span class="z">Unchanged</span><span class="u1">Above zero</span><span class="u2">+1% to +3%</span><span class="u3">+3% or more</span></p>
+    <p class="t-standfirst">See where moves are concentrated, then open a company to see what supports them. Start with compact tiles, then filter or switch to a detailed list. Colour and signs show direction, not a recommendation.</p>
   </section>
   <HeatMap rows={rows} screened={s.rows.length} asOf={asOf} client:load />
 </Shell>
