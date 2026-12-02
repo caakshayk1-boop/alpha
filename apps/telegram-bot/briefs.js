@@ -2,7 +2,8 @@
 // Pure functions (no Cloudflare imports) so node --test runs them. Rule: a missing value is "n/a", never zero, never guessed.
 // Each brief says what CHANGED since the previous brief; sites with no change collapse into one line.
 import { esc, SOURCES } from './commands.js';
-import { rank, localParts } from './news.js';
+import { rank } from './news.js';
+import { loadIndexArchives, weeklyBreadth, day, marketRows, marketState, moneyFlows, paperRulebook, paperTripwire, reportSessions } from './scorecard.js';
 
 export const TZ = 'Asia/Kuala_Lumpur';
 export const SLOTS = [
@@ -15,10 +16,9 @@ export const LINKS = [
   ['Tripwire', 'https://tripwire.askakshay.com'],
   ['Alpha', 'https://alpha.askakshay.com'],
   ['Rulebook', 'https://lockedfree.askakshay.com'],
-  ['ApexPro', 'https://apexpro.askakshay.com'],
 ];
-const IST = 'Asia/Kolkata';
-const MAX_NEWS = 5;
+const LABELS = {NIFTY:'Nifty',BANKNIFTY:'Bank Nifty',VIX:'India VIX'};
+const istTime = t => new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t*1000));
 
 const WINDOW_MIN = 60;
 /** The cron fires every 5 minutes. A slot is due (Mon-Fri, or Saturday for the weekly review) for 60 minutes from its start, so a failed first send is retried on the next ticks.
@@ -35,18 +35,13 @@ export function dueSlot(nowMs, tz = TZ, slots = SLOTS) {
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const fmt = (v, d = 2) => (isNum(v) ? v.toLocaleString('en-IN', { maximumFractionDigits: d }) : 'n/a');
-const pctOf = (px, prev) => (isNum(px) && isNum(prev) && prev !== 0 ? ((px - prev) / prev) * 100 : null);
 const sgn = (p) => (p === null ? 'n/a' : `${p >= 0 ? '+' : ''}${p.toFixed(2)}%`);
 
 /** Raw feeds in, small comparable state out. Any feed may be null (source down); its part stays null. */
 export function digestFeeds(f, nowMs = Date.now()) {
   const st = { market: null, hub: null, tw: null, lf: null, apex: null, flows: null };
-  const q = f.pulse && f.pulse.quotes;
-  if (q) {
-    const one = (k) => (q[k] ? { px: q[k].px, prev: q[k].prev, pct: pctOf(q[k].px, q[k].prev) } : null);
-    const pt = q.NIFTY && isNum(q.NIFTY.pt) ? localParts(q.NIFTY.pt * 1000, IST).date : null;
-    st.market = { nifty: one('NIFTY'), bank: one('BANKNIFTY'), vix: one('VIX'), lastDate: pt, todayIst: localParts(nowMs, IST).date };
-  }
+  const expected = reportSessions(nowMs).last;
+  if (f.pulse || Object.keys(f.indexArchives || {}).length) st.market = marketState(f.pulse,f.indexArchives,nowMs);
   const s = f.signals;
   if (s) {
     const g = s.gate || {};
@@ -54,58 +49,27 @@ export function digestFeeds(f, nowMs = Date.now()) {
     st.hub = {
       gateOn: g.on === true ? true : g.on === false ? false : null,
       passed: isNum(g.passed) ? g.passed : null, total: Array.isArray(g.checks) ? g.checks.length : null,
-      dataThrough: s.data_through || null,
+      dataThrough: day(s.data_through) ? s.data_through : null,
+      gateDay: day(g.date) ? g.date : null,
+      fresh: s.data_through === expected && g.date === expected && typeof g.on === 'boolean' && Array.isArray(s.signals),
       syms: list.map((x) => String(x.sym || x.symbol || x.s || '').toUpperCase()).filter(Boolean),
       record: s.record || {}, alertable: s.alertable === true, why: typeof s.alert_why === 'string' ? s.alert_why : null,
     };
   }
-  const l = f.ledger && f.ledger.ledger;
-  if (l && Array.isArray(l.days) && l.days.length) {
-    const last = l.days[l.days.length - 1];
-    const open = Object.entries(l.outcomes || {}).filter(([, o]) => o && o.status === 'open');
-    const moves = open.map(([, o]) => o.pct).filter(isNum);
-    st.tw = {
-      lastDay: last.asOf || null,
-      picked: Object.values(last.engines || {}).reduce((a, e) => a + (isNum(e.picked) ? e.picked : 0), 0),
-      open: open.length,
-      avgPct: moves.length ? moves.reduce((a, b) => a + b, 0) / moves.length : null,
-      openSyms: open.map(([k]) => String(k.split('|')[2] || '').toUpperCase()).filter(Boolean),
-    };
-  }
-  const r = f.rulebook;
-  if (r && Array.isArray(r.aggregates)) {
-    const days = (r.book_days || []).filter((b) => b.screen_id === 'all');
-    const book = days.reduce((a, b) => (!a || b.date >= a.date ? b : a), null);
-    st.lf = {
-      asOf: r.as_of || null,
-      open: r.aggregates.reduce((a, x) => a + (isNum(x.n_open) ? x.n_open : 0), 0),
-      closed: r.aggregates.reduce((a, x) => a + (isNum(x.n_closed) ? x.n_closed : 0), 0),
-      equity: book && isNum(book.equity) ? book.equity : null,
-      unreal: book && isNum(book.unrealised) ? book.unrealised : null,
-    };
-  }
+  st.tw = paperTripwire(f.ledger);
+  st.lf = paperRulebook(f.rulebook);
   const hp = f.hubPulse;
-  const sec = hp && (Array.isArray(hp.sectors_day) && hp.sectors_day.length ? hp.sectors_day : Array.isArray(hp.sectors) ? hp.sectors : []).filter((x) => x && isNum(x.median));
-  if (hp && sec.length) {
-    const sorted = [...sec].sort((a, b) => b.median - a.median);
-    const b = hp.breadth || {};
-    st.apex = {
-      builtOn: hp.built_on || null,
-      lead: { name: sorted[0].name, median: sorted[0].median },
-      lag: { name: sorted[sorted.length - 1].name, median: sorted[sorted.length - 1].median },
-      up: isNum(b.up) ? b.up : null, down: isNum(b.down) ? b.down : null, counted: isNum(b.counted) ? b.counted : null,
-    };
+  const stamp = hp?.as_of ?? hp?.built_on;
+  const sec = Array.isArray(hp?.sectors_day) ? hp.sectors_day.filter(x=>typeof x?.name==='string'&&isNum(x.median)) : [];
+  if (day(stamp) && stamp <= expected && sec.length) {
+    const sorted = [...sec].sort((a,b)=>b.median-a.median);
+    st.apex = {builtOn:stamp,lead:sorted[0],lag:sorted.at(-1)};
   }
-  const fl = {};
-  const rows = f.fiidii && Array.isArray(f.fiidii.rows) ? f.fiidii.rows : [];
-  const last = rows[rows.length - 1];
-  if (last && last.fii && last.dii) fl.fii = { date: last.date, fii: last.fii.net, dii: last.dii.net };
-  const b = f.breadth;
-  if (b && isNum(b.up) && isNum(b.down)) fl.breadth = { asOf: b.as_of, up: b.up, down: b.down, mixed: b.mixed, n: b.n };
+  const fl = {fii:moneyFlows(f.fiidii,expected,f.nseFlows),breadth:weeklyBreadth(hp,expected)};
   const mq = f.macro && f.macro.quotes;
   if (mq) {
     const labels = [['BRENT', 'Brent', 2], ['GOLD', 'Gold', 1], ['BTC', 'BTC', 0], ['USDMYR', 'USD/MYR', 3]];
-    fl.macro = labels.filter(([k]) => mq[k] && isNum(mq[k].px)).map(([k, label, d]) => ({ label, px: mq[k].px, d, pct: pctOf(mq[k].px, mq[k].prev), live: mq[k].live === true }));
+    fl.macro = labels.filter(([k]) => mq[k] && isNum(mq[k].px)).map(([k, label, d]) => ({ label, px: mq[k].px, d, pct: null, date: isNum(mq[k].pt) && mq[k].pt > 0 && mq[k].pt*1000 <= nowMs ? new Date(mq[k].pt*1000).toISOString().slice(0,10) : null }));
   }
   if (fl.fii || fl.breadth || (fl.macro && fl.macro.length)) st.flows = fl;
   return st;
@@ -114,8 +78,8 @@ export function digestFeeds(f, nowMs = Date.now()) {
 /** What gets stored between briefs: just enough to say what changed. */
 export function snapshot(st, nowMs = Date.now()) {
   return {
-    at: nowMs,
-    hub: st.hub && { gateOn: st.hub.gateOn, dataThrough: st.hub.dataThrough, syms: st.hub.syms },
+    schema: 2, at: nowMs,
+    hub: st.hub && { gateOn: st.hub.gateOn, fresh: st.hub.fresh, dataThrough: st.hub.dataThrough, syms: st.hub.syms },
     tw: st.tw && { lastDay: st.tw.lastDay, open: st.tw.open },
     lf: st.lf && { asOf: st.lf.asOf, open: st.lf.open, closed: st.lf.closed },
     apex: st.apex && { lead: st.apex.lead.name, builtOn: st.apex.builtOn },
@@ -126,9 +90,9 @@ const onOff = (v) => (v === true ? 'ON' : v === false ? 'OFF' : 'n/a');
 
 /** Plain-language changes per site since the previous snapshot. Returns null for "no previous brief". */
 export function changes(prev, st) {
-  if (!prev) return null;
-  const out = { Alpha: [], Tripwire: [], Rulebook: [], ApexPro: [] };
-  if (prev.hub && st.hub) {
+  if (!prev || prev.schema !== 2) return null;
+  const out = { Alpha: [], Tripwire: [], Rulebook: [], 'Alpha sector data': [] };
+  if (prev.hub?.fresh && st.hub?.fresh) {
     if (prev.hub.gateOn !== st.hub.gateOn) out.Alpha.push(`Gate flipped ${onOff(prev.hub.gateOn)} → ${onOff(st.hub.gateOn)}`);
     const added = st.hub.syms.filter((x) => !prev.hub.syms.includes(x));
     const gone = prev.hub.syms.filter((x) => !st.hub.syms.includes(x));
@@ -137,21 +101,21 @@ export function changes(prev, st) {
     if (prev.hub.dataThrough !== st.hub.dataThrough) out.Alpha.push(`New session data through ${esc(st.hub.dataThrough || 'n/a')}`);
   }
   if (prev.tw && st.tw) {
-    if (prev.tw.lastDay !== st.tw.lastDay) out.Tripwire.push(`New ledger day ${esc(st.tw.lastDay || 'n/a')}: ${st.tw.picked} picked`);
-    if (prev.tw.open !== st.tw.open) out.Tripwire.push(`Open paper picks ${prev.tw.open} → ${st.tw.open}`);
+    if (prev.tw.lastDay !== st.tw.lastDay) out.Tripwire.push(`New ledger day ${esc(st.tw.lastDay || 'n/a')}`);
+    if (prev.tw.open !== st.tw.open) out.Tripwire.push(`Open paper positions ${prev.tw.open} → ${st.tw.open}`);
   }
   if (prev.lf && st.lf) {
     if (prev.lf.asOf !== st.lf.asOf) out.Rulebook.push(`Ledger updated to ${esc(st.lf.asOf || 'n/a')}`);
     if (prev.lf.open !== st.lf.open || prev.lf.closed !== st.lf.closed) out.Rulebook.push(`Open ${prev.lf.open} → ${st.lf.open}, closed ${prev.lf.closed} → ${st.lf.closed}`);
   }
-  if (prev.apex && st.apex && prev.apex.lead !== st.apex.lead.name) out.ApexPro.push(`Sector heat leader: ${esc(prev.apex.lead || 'n/a')} → ${esc(st.apex.lead.name)}`);
+  if (prev.apex && st.apex && prev.apex.lead !== st.apex.lead.name) out['Alpha sector data'].push(`Sector heat leader: ${esc(prev.apex.lead || 'n/a')} → ${esc(st.apex.lead.name)}`);
   return out;
 }
 
 /** Stories scored by significance, with a bonus when a named company is in your Alpha signals (+0.3) or Tripwire's open paper picks (+0.1).
  *  At most 2 stories per company, so one busy stock cannot fill the whole list. */
 export function pickCandidates(events, nowMs, st) {
-  const sig = new Set(st.hub ? st.hub.syms : []);
+  const sig = new Set(st.hub?.fresh ? st.hub.syms : []);
   const picks = new Set(st.tw ? st.tw.openSyms : []);
   const syms = (e) => (Array.isArray(e.entities) ? e.entities.map((x) => String((x && x.sym) || '').toUpperCase()).filter(Boolean) : []);
   const scored = rank(events, nowMs).map((e, i) => {
@@ -176,50 +140,55 @@ export const newsLines = (items) => items.map((e, i) => {
   return `${i + 1}. ${e.mine ? '★ ' : ''}${u ? `<a href="${u}">${h}</a>` : h} <i>(${esc(e.sourceTitle || 'source n/a')})</i>`;
 });
 
-function verdict(st) {
-  const h = st.hub;
-  const parts = [];
-  parts.push(h ? `Gate ${onOff(h.gateOn)}` : 'Alpha n/a');
-  if (h) parts.push(h.syms.length ? `${h.syms.length} signal${h.syms.length > 1 ? 's' : ''}` : 'no signals');
-  if (st.market && st.market.nifty) parts.push(`Nifty ${sgn(st.market.nifty.pct)}`);
-  if (st.market && st.market.vix && isNum(st.market.vix.px)) parts.push(`VIX ${fmt(st.market.vix.px, 1)}`);
+function verdict(st, slot) {
+  const h=st.hub, rows=marketRows(st.market,slot);
+  const parts=[h?.fresh ? `Gate ${onOff(h.gateOn)} · ${h.syms.length ? h.syms.length+' signal'+(h.syms.length===1?'':'s') : 'no signals'}`
+    : h?.gateDay ? `Alpha gate ${onOff(h.gateOn)} on ${h.gateDay} (not current)` : 'Alpha gate unavailable'];
+  const n=rows.find(x=>x.k==='NIFTY'), v=rows.find(x=>x.k==='VIX');
+  if (n?.pct != null) parts.push(`Nifty ${sgn(n.pct)}`);
+  if (isNum(v?.px)) parts.push(`VIX ${fmt(v.px,2)}`);
   return parts.join(' · ');
 }
-
-/** Tripwire's price feed carries the time of its last tick. If that is not today (India), there was no trading yet, or a holiday. */
-const tradedToday = (m) => !!(m && m.lastDate && m.lastDate === m.todayIst);
-
-function marketBlock(st, slotId) {
-  const m = st.market;
-  if (!m || !m.nifty) return '<b>Market</b>\nn/a (Tripwire price feed unavailable)';
-  const row = (label, x, d) => (x ? `${label}: ${fmt(x.px, d)} (${sgn(x.pct)})` : `${label}: n/a`);
-  const body = `${row('Nifty', m.nifty, 0)}\n${row('Bank Nifty', m.bank, 0)}\n${row('VIX', m.vix, 2)}`;
-  if (slotId === 'morning') return `<b>Last close</b> (${esc(m.lastDate || 'date n/a')}, Tripwire delayed feed)\n${body}`;
-  if (!tradedToday(m)) return `<b>Market</b>\nNo trading data for today yet (holiday, or the delayed feed has not caught up). Last tick: ${esc(m.lastDate || 'n/a')}.\n${body}`;
-  return `<b>${slotId === 'open' ? 'Market so far' : 'Market close'}</b> (Tripwire delayed feed)\n${body}`;
+const tradedToday = m => !!(m && (Object.values(m.quotes).some(x=>x.date===m.today) || Object.keys(m.archives[m.today]||{}).length));
+function marketBlock(st, slot) {
+  const rows=marketRows(st.market,slot);
+  const label=slot==='open' ? 'Market so far' : 'Market close check';
+  if (!rows.some(x=>isNum(x.px))) return `<b>${label}</b>\nNo ${slot==='open'?'trading':'closing'} data${rows[0]?.date?' for '+rows[0].date:''}; no change calculated.`;
+  return `<b>${label} · ${rows[0].date} IST</b>\n`+rows.map(x=>{
+    if (!isNum(x.px)) return LABELS[x.k]+': unavailable';
+    const basis=x.official ? 'NSE published close' : `delayed print ${istTime(x.timestamp)} IST`;
+    return `${LABELS[x.k]}: ${fmt(x.px,2)} · ${x.pct===null?'prior close unavailable':sgn(x.pct)} · ${basis}`;
+  }).join('\n');
 }
 
 function slotBlock(slotId, st) {
   const h = st.hub;
   const lines = [];
-  if (slotId === 'morning' && h) {
+  if (slotId === 'morning' && h?.fresh) {
     lines.push(`Gate ${onOff(h.gateOn)}${h.passed !== null && h.total !== null ? ` (${h.passed} of ${h.total} rules pass)` : ''}, data through ${esc(h.dataThrough || 'n/a')}.`);
     if (!h.alertable && h.why) lines.push(`<i>Hub alerts are off. ${esc(h.why.replace(/^Alerts off:\s*/i, '').replace(/^./, (c) => c.toUpperCase()))}</i>`);
   }
   if (slotId === 'close') {
     const fl = st.flows;
-    if (fl && fl.fii) lines.push(`FII net ${fmt(fl.fii.fii, 0)} · DII net ${fmt(fl.fii.dii, 0)} (NSE provisional, ${esc(fl.fii.date || 'date n/a')}; as published, unit not stated)`);
-    if (fl && fl.breadth) lines.push(`Breadth (${esc(fl.breadth.asOf || 'date n/a')}): ${fmt(fl.breadth.up, 0)} up, ${fmt(fl.breadth.down, 0)} down, ${fmt(fl.breadth.mixed, 0)} mixed of ${fmt(fl.breadth.n, 0)}`);
-    if (fl && fl.macro && fl.macro.length) lines.push(fl.macro.map((x) => `${x.label} ${fmt(x.px, x.d)} (${sgn(x.pct)}${x.live ? '' : ', not live'})`).join(' · '));
-    if (st.tw) lines.push(`Tripwire paper picks: ${st.tw.open} open, average move since entry ${sgn(st.tw.avgPct)} (ledger day ${esc(st.tw.lastDay || 'n/a')}).`);
-    if (st.lf) lines.push(`Rulebook paper book: ${st.lf.open} open, ${st.lf.closed} closed, equity ${fmt(st.lf.equity, 0)}, unrealised ${fmt(st.lf.unreal, 0)} (as of ${esc(st.lf.asOf || 'n/a')}).`);
-    if (h) lines.push(`Alpha record: ${fmt(h.record.closed, 0)} closed, ${fmt(h.record.wins, 0)} wins, ${fmt(h.record.total_r)} R total.`);
+    if (fl?.fii?.stale) lines.push(`NSE provisional flows: latest available ${fl.fii.date}; older amounts omitted.`);
+    else if (fl?.fii) lines.push(`NSE provisional flows (${fl.fii.date}, ₹ crore): FII ${fmt(fl.fii.fii)} · DII ${fmt(fl.fii.dii)}`);
+    if (fl?.breadth) lines.push(`Alpha weekly-return breadth (${fl.breadth.date}): ${fmt(fl.breadth.up,0)} up, ${fmt(fl.breadth.down,0)} down, ${fmt(fl.breadth.counted-fl.breadth.up-fl.breadth.down,0)} flat of ${fmt(fl.breadth.counted,0)}.`);
+    const macro = (fl?.macro || []).filter(x=>x.date).map(x=>`${x.label} ${fmt(x.px,x.d)} (${x.date} UTC, delayed)`);
+    if (macro.length) lines.push(macro.join(' · '));
+    if (st.tw) lines.push(`Tripwire selected paper book (${st.tw.lastDay}): ${st.tw.open} open · ${st.tw.awaiting} awaiting · ${st.tw.closed} closed${st.tw.openR===null?'':` · open net ${fmt(st.tw.openR)}R (${st.tw.marks.join(' to ')})`}.`);
+    else lines.push('Tripwire selected paper book: unavailable.');
+    if (st.lf) lines.push(`Rulebook paper account (${st.lf.asOf}): ${st.lf.open} open · ${st.lf.closed} closed. ${st.lf.equity===null?'Equity not verified.':`Equity ₹${fmt(st.lf.equity)}.`} ${st.lf.gain===null?'':`Total P&L ₹${fmt(st.lf.gain)} · open P&L ₹${fmt(st.lf.unreal)}.`}`);
+    else lines.push('Rulebook paper account: unavailable.');
+    const r=h?.record;
+    if (!h?.fresh || !Number.isInteger(r?.closed) || r.closed < 0) lines.push(`Alpha Swing Registry: no current record${h?.dataThrough?' (data through '+h.dataThrough+')':''}.`);
+    else if (!r.closed) lines.push(`Alpha Swing Registry (${h.dataThrough}): no closed positions yet.`);
+    else lines.push(`Alpha Swing Registry (${h.dataThrough}): ${r.closed} closed, ${fmt(r.wins,0)} wins, ${fmt(r.total_r)}R net.`);
   }
-  if (st.apex) lines.push(`Sector heat (${esc(st.apex.builtOn || 'date n/a')}): lead ${esc(st.apex.lead.name)} ${sgn(st.apex.lead.median)}, lag ${esc(st.apex.lag.name)} ${sgn(st.apex.lag.median)}; ${fmt(st.apex.up, 0)} up, ${fmt(st.apex.down, 0)} down of ${fmt(st.apex.counted, 0)}.`);
+  if (st.apex) lines.push(`Alpha large/mid-cap sector daily medians (${st.apex.builtOn}): lead ${esc(st.apex.lead.name)} ${sgn(st.apex.lead.median)}, lag ${esc(st.apex.lag.name)} ${sgn(st.apex.lag.median)}.`);
   return lines.join('\n');
 }
 
-const SITE_KEYS = { Alpha: 'hub', Tripwire: 'tw', Rulebook: 'lf', ApexPro: 'apex' };
+const SITE_KEYS = { Alpha: 'hub', Tripwire: 'tw', Rulebook: 'lf', 'Alpha sector data': 'apex' };
 
 /** Build the message. news = already chosen stories (max 5). prev = previous snapshot or null. Returns { text, buttons }. */
 export function compose(slot, st, prev, news, nowMs = Date.now()) {
@@ -236,9 +205,9 @@ function build(slot, st, prev, news, nowMs) {
   const down = Object.entries(SITE_KEYS).filter(([, k]) => !st[k]).map(([n]) => n);
   const anyChange = ch && Object.values(ch).some((a) => a.length);
   const marketOpen = tradedToday(st.market);
-  const head = `<b>${esc(slot.title)} · ${esc(when)} MYT</b>\n${esc(verdict(st))}`;
+  const head = `<b>${esc(slot.title)} · sent ${esc(when)} MYT</b>\n${esc(verdict(st,slot.id))}`;
   // Quiet day: nothing changed, no trading today and no news left to send. One line, no ping-worthy noise.
-  if (ch && !anyChange && !down.length && !news.length && slot.id !== 'morning' && !marketOpen) {
+  if (ch && !anyChange && !down.length && !news.length && slot.id === 'open' && !marketOpen) {
     return { text: `${head}\nNo changes since the last brief. No trading data for today.`, buttons: LINKS };
   }
   const out = [head, '', marketBlock(st, slot.id)];
@@ -248,29 +217,30 @@ function build(slot, st, prev, news, nowMs) {
     const lines = [];
     const quiet = [];
     for (const [name, arr] of Object.entries(ch)) {
-      if (down.includes(name)) continue;
+      if (down.includes(name) || (name==='Alpha'&&!st.hub?.fresh)) continue;
       if (arr.length) lines.push(...arr.map((x) => `• <b>${name}</b>: ${x}`)); else quiet.push(name);
     }
     out.push('', '<b>Since the last brief</b>');
     if (lines.length) out.push(...lines);
     out.push(quiet.length ? `No change: ${quiet.join(', ')}` : '');
   } else {
-    out.push('', '<i>First brief: nothing earlier to compare with, so this is the full state.</i>');
+    out.push('', '<i>First comparable brief: figures from older versions are not used for change comparisons.</i>');
   }
   if (down.length) out.push(`<i>Source unavailable: ${down.join(', ')}</i>`);
-  if (news.length) out.push('', `<b>News (${news.length})</b> ★ = a company in your signals or Tripwire's open picks`, ...newsLines(news));
+  if (news.length) out.push('', `<b>News (${news.length})</b> ★ = a company in current Alpha signals or Tripwire's selected open book`, ...newsLines(news));
   out.push('', '<i>Paper research, educational, not advice.</i>');
   return { text: out.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n'), buttons: LINKS };
 }
 
 /** Fetch every feed the brief needs. A failed feed is null, never a throw: one dead site must not cancel the brief. */
-export async function gather(deps, slotId) {
+export async function gather(deps, slotId, now = Date.now()) {
   const get = async (u) => { try { return await deps.getJSON(u); } catch { return null; } };
   const close = slotId === 'close';
   const TW = 'https://tripwire.askakshay.com/api/';
-  const [pulse, signals, ledger, rulebook, hubPulse, news, fiidii, breadth, macro] = await Promise.all([
+  const archiveTask = slotId === 'weekly' ? {} : loadIndexArchives(deps.getText,now);
+  const [pulse, signals, ledger, rulebook, hubPulse, news, fiidii, macro, indexArchives, nseFlows] = await Promise.all([
     get(SOURCES.pulse), get(SOURCES.signals), get(SOURCES.ledger), get(SOURCES.rulebook), get(SOURCES.hubPulse), slotId === 'weekly' ? null : get(deps.newsUrl),
-    close ? get(TW + 'fiidii') : null, close ? get(TW + 'breadth') : null, close ? get(TW + 'macro') : null,
+    close ? get(TW + 'fiidii') : null, close ? get(TW + 'macro') : null, archiveTask, close ? get('https://www.nseindia.com/api/fiidiiTradeReact') : null,
   ]);
-  return { feeds: { pulse, signals, ledger, rulebook, hubPulse, fiidii, breadth, macro }, events: news && Array.isArray(news.events) ? news.events : [] };
+  return { feeds: { pulse, signals, ledger, rulebook, hubPulse, fiidii, macro, indexArchives, nseFlows }, events: news && Array.isArray(news.events) ? news.events : [] };
 }

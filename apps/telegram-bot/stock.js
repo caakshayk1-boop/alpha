@@ -1,6 +1,7 @@
 // /stock SYMBOL: one full brief built from what Tripwire publishes for a stock (price, daily bars, RSI, its paper-ledger picks, news),
 // plus a one-line fundamentals row from the Alpha hub. Pure functions; a missing value is "n/a", never zero.
 import { esc, SYMBOL, SOURCES } from './commands.js';
+import {previousStockClose,safeStockTick,day} from './scorecard.js';
 import { NEWS_URL } from './news.js';
 import { newsLines } from './briefs.js';
 import { localParts } from './news.js';
@@ -61,21 +62,22 @@ function ledgerLines(ledger, sym) {
 export function storiesFor(events, sym, nowMs) {
   const seen = new Set();
   return (Array.isArray(events) ? events : [])
-    .filter((e) => e && e.headline && Date.parse(e.publishedAt) > nowMs - 7 * 864e5 && Array.isArray(e.entities) && e.entities.some((x) => x && String(x.sym).toUpperCase() === sym))
+    .filter((e) => e && e.headline && Date.parse(e.publishedAt) > nowMs - 7 * 864e5 && Date.parse(e.publishedAt) <= nowMs && Array.isArray(e.entities) && e.entities.some((x) => x && String(x.sym).toUpperCase() === sym))
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
     .filter((e) => { const k = e.headline.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); if (seen.has(k)) return false; seen.add(k); return true; })
     .slice(0, 3);
 }
 
 export function composeStock(sym, f, nowMs = Date.now()) {
-  const q = f.tick && f.tick.quotes && f.tick.quotes[sym];
+  const q = safeStockTick(f.tick?.quotes?.[sym],nowMs);
   const bars = f.bars && f.bars.bars && f.bars.bars[sym];
   const row = f.company && f.company.row;
   const rsi = f.rsi && f.rsi.rows && f.rsi.rows[sym];
   if (!q && !bars && !row) return null;
   const name = (row && row.name) || (f.events || []).flatMap((e) => e.entities || []).find((x) => x && String(x.sym).toUpperCase() === sym)?.name || sym;
   const out = [`<b>${esc(sym)}</b>${name !== sym ? ` · ${esc(name)}` : ''}`];
-  if (q) out.push(`Price ${n(q.px)} (${sgn(chg(q.px, q.prev))} vs ${n(q.prev)}) · ${q.live ? 'live' : 'not live'} · last tick ${esc(when(q.pt))}`);
+  const reference=q ? previousStockClose(bars,q.date) : null;
+  if (q) out.push(`Price ${n(q.px)} · ${reference===null?'prior close unavailable':sgn(chg(q.px,reference))+' vs '+n(reference)} · delayed print ${esc(when(q.stamp))}`);
   else out.push('Price n/a (Tripwire price feed has no quote for this symbol)');
   const t = trend(bars);
   const v = trendVerdict(t);
@@ -85,9 +87,9 @@ export function composeStock(sym, f, nowMs = Date.now()) {
     out.push(`Last ${t.sessions} sessions: low ${n(t.lo)} · high ${n(t.hi)} · now ${sgn(t.fromHigh)} from the high`);
     out.push(`1 week ${sgn(t.w1)} · 1 month ${sgn(t.m1)} · 20-day avg ${n(t.sma20)} (${t.sma20 === null ? 'n/a' : t.last >= t.sma20 ? 'above' : 'below'}) · 50-day avg ${n(t.sma50)} (${t.sma50 === null ? 'n/a' : t.last >= t.sma50 ? 'above' : 'below'})`);
   }
-  out.push(Array.isArray(rsi) ? `RSI 14: daily ${n(rsi[0], 1)} · weekly ${n(rsi[1], 1)} · monthly ${n(rsi[2], 1)}` : 'RSI 14: n/a');
+  out.push(Array.isArray(rsi) && day(f.rsi.as_of) ? `RSI 14 (${f.rsi.as_of}): daily ${n(rsi[0], 1)} · weekly ${n(rsi[1], 1)} · monthly ${n(rsi[2], 1)}` : 'RSI 14: n/a');
   const lg = ledgerLines(f.ledger, sym);
-  out.push('', '<b>Tripwire paper ledger</b>');
+  out.push('', '<b>Tripwire engine observations (not necessarily selected trades)</b>');
   if (lg === null) out.push('n/a (ledger unavailable)'); else if (!lg.length) out.push('Not picked by any Tripwire engine yet.'); else out.push(...lg);
   const st = storiesFor(f.events, sym, nowMs);
   out.push('', '<b>News, last 7 days</b>');

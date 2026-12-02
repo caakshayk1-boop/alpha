@@ -3,6 +3,8 @@
 import { esc } from './commands.js';
 import { localParts } from './news.js';
 import { TZ } from './briefs.js';
+import {day,previousStockClose,reportSessions,safeStockTick} from './scorecard.js';
+import {marketOpenNow,prevSession} from '../tripwire/src/calendar.ts';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const n = (v, d = 2) => (isNum(v) ? v.toLocaleString('en-IN', { maximumFractionDigits: d }) : 'n/a');
@@ -14,11 +16,10 @@ export const RSI_HI = 70;
 export const RSI_LO = 30;
 
 const minutes = (nowMs) => { const p = localParts(nowMs, TZ); return p.hour * 60 + p.minute; };
-const weekday = (nowMs) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short' }).format(new Date(nowMs));
 /** 23:00 to 07:30 Malaysia time: alerts wait for the morning. */
 export const isQuiet = (nowMs) => { const m = minutes(nowMs); return m >= 23 * 60 || m < 7 * 60 + 30; };
 /** Indian cash market: 09:15-15:30 IST is 11:45-18:00 Malaysia time, Mon-Fri. Price alerts only run inside it. */
-export const isMarketHours = (nowMs) => { const d = weekday(nowMs); const m = minutes(nowMs); return d !== 'Sat' && d !== 'Sun' && m >= 11 * 60 + 45 && m < 18 * 60; };
+export const isMarketHours = marketOpenNow;
 
 /** Tripwire ledger -> a small comparable snapshot. */
 export function ledgerSnap(ledger) {
@@ -26,47 +27,53 @@ export function ledgerSnap(ledger) {
   if (!l || !Array.isArray(l.picks)) return null;
   const out = {};
   for (const [id, o] of Object.entries(l.outcomes || {})) out[id] = [o && o.status, o && o.t1Hit ? 1 : 0];
-  return { ids: l.picks.map((p) => p.id), out };
+  const through = (l.days || []).filter(x=>day(x?.asOf)).map(x=>x.asOf).sort().at(-1) ?? null;
+  return {version:2,through,updated:Date.parse(l.updated || '') || null,ids:[...new Set(l.picks.map(p=>p.id).filter(Boolean))],out};
 }
 
-export function ledgerAlerts(prev, ledger) {
-  const snap = ledgerSnap(ledger);
-  if (!snap || !prev) return { lines: [], snap };
+export function ledgerAlerts(prev, ledger, now) {
+  const snap=ledgerSnap(ledger);
+  if (!snap || !snap.through || !snap.updated || (Number.isFinite(now) && (snap.updated>now || snap.through>reportSessions(now).last || snap.through<prevSession(reportSessions(now).last))))
+    return {lines:[],snap:null};
+  if (!prev || prev.version!==2) return {lines:[],snap};
+  if ((prev.through && snap.through<prev.through)||snap.updated<=prev.updated) return {lines:[],snap:null};
   const l = ledger.ledger;
   const byId = new Map(l.picks.map((p) => [p.id, p]));
   const known = new Set(prev.ids);
   const lines = [];
-  const fresh = l.picks.filter((p) => !known.has(p.id));
-  if (fresh.length && fresh.length <= 4) for (const p of fresh) lines.push(`Tripwire new pick: <b>${esc(p.sym)}</b> (${esc(p.engine)} rank ${n(p.rank, 0)}, score ${n(p.score, 0)})`);
+  const emitted=new Set();
+  const fresh = l.picks.filter(p=>p?.asOf===snap.through&&!known.has(p.id)&&!emitted.has(p.id)&&emitted.add(p.id));
+  if (fresh.length && fresh.length <= 4) for (const p of fresh) lines.push(`Tripwire new engine observation: <b>${esc(p.sym)}</b> (${esc(p.engine)} rank ${n(p.rank, 0)}, score ${n(p.score, 0)})`);
   else if (fresh.length) {
     const by = {};
     for (const p of fresh) by[p.engine] = (by[p.engine] || 0) + 1;
     const top = fresh.filter((p) => p.rank === 1).map((p) => esc(p.sym)).slice(0, 3);
-    lines.push(`Tripwire ${fresh.length} new picks (${Object.entries(by).map(([k, v]) => `${esc(k)} ${v}`).join(', ')})${top.length ? `; rank 1: ${top.join(', ')}` : ''}`);
+    lines.push(`Tripwire ${fresh.length} new engine observations (${Object.entries(by).map(([k, v]) => `${esc(k)} ${v}`).join(', ')})${top.length ? `; rank 1: ${top.join(', ')}` : ''}`);
   }
   for (const [id, o] of Object.entries(l.outcomes || {})) {
     const pv = prev.out[id];
     if (!pv || !o) continue;
     const p = byId.get(id);
     const name = p ? `<b>${esc(p.sym)}</b> (${esc(p.engine)}, picked ${esc(p.asOf)})` : esc(id);
-    if (o.status === 'closed' && pv[0] !== 'closed') lines.push(`Tripwire closed: ${name} · ${esc(o.reason || 'n/a')} · ${sgn(o.pct)} · ${n(o.r, 1)} R`);
-    else if (o.status === 'open' && o.t1Hit && !pv[1]) lines.push(`Tripwire target 1 hit: ${name} · ${sgn(o.pct)} since entry ${n(o.entry)} · ${n(o.r, 1)} R${p && isNum(p.stop) ? ` · stop ${n(p.stop)}` : ''}`);
+    if (o.status === 'closed' && pv[0] !== 'closed') lines.push(`Tripwire observation closed: ${name} · ${esc(o.reason || 'n/a')} · ${sgn(o.pct)} · ${n(o.r, 1)} R`);
+    else if (o.status === 'open' && o.t1Hit && !pv[1]) lines.push(`Tripwire observation target 1 hit: ${name} · ${sgn(o.pct)} since entry ${n(o.entry)} · ${n(o.r, 1)} R${p && isNum(p.stop) ? ` · stop ${n(p.stop)}` : ''}`);
   }
   return { lines, snap };
 }
 
-export function gateSnap(signals) {
-  if (!signals || !signals.gate) return null;
-  const list = Array.isArray(signals.signals) ? signals.signals : [];
-  return { on: signals.gate.on === true ? true : signals.gate.on === false ? false : null, syms: list.map((x) => String(x.sym || x.symbol || x.s || '').toUpperCase()).filter(Boolean) };
+export function gateSnap(signals,now) {
+  const g=signals?.gate, expected=reportSessions(now).last;
+  if (typeof g?.on!=='boolean'||!day(g.date)||g.date!==expected||signals.data_through!==expected||!Array.isArray(signals.signals)) return null;
+  return {date:g.date,on:g.on,syms:[...new Set(signals.signals.map(x=>String(x?.sym||x?.symbol||x?.s||'').toUpperCase()).filter(Boolean))]};
 }
-
-export function gateAlerts(prev, signals) {
-  const snap = gateSnap(signals);
-  if (!snap || !prev) return { lines: [], snap };
+export function gateAlerts(prev, signals, now=Date.now()) {
+  const snap=gateSnap(signals,now);
+  if (!snap) return {lines:[],snap:null};
+  if (!day(prev?.date)) return {lines:[],snap};
+  if (snap.date<=prev.date) return {lines:[],snap:null};
   const lines = [];
   const word = (v) => (v === true ? 'ON' : v === false ? 'OFF' : 'n/a');
-  if (prev.on !== snap.on) lines.push(`Alpha gate flipped ${word(prev.on)} → ${word(snap.on)}`);
+  if (prev.on !== snap.on) lines.push(`Alpha gate flipped ${word(prev.on)} → ${word(snap.on)} (${snap.date})`);
   const added = snap.syms.filter((x) => !prev.syms.includes(x));
   const gone = prev.syms.filter((x) => !snap.syms.includes(x));
   if (added.length) lines.push(`Alpha new signal: ${added.map(esc).join(', ')}`);
@@ -76,40 +83,41 @@ export function gateAlerts(prev, signals) {
 }
 
 /** Watchlist: price move, RSI crossing, new stories. State in/out is plain data so the Worker can store it. */
-export function watchAlerts({ watch, tick, rsi, events, alerted = {}, wrsi = {}, nowMs, market }) {
+export function watchAlerts({ watch, tick, bars, rsi, events, sentNews = [], capacity = 8, alerted = {}, wrsi = {}, nowMs, market }) {
   const lines = [];
   const nextAlerted = { ...alerted };
   const nextRsi = { ...wrsi };
-  const day = localParts(nowMs, TZ).date;
+  const {today:session,last:finished}=reportSessions(nowMs);
+  const newsSeen=new Set(sentNews);
   const newsIds = [];
   for (const w of watch) {
     const sym = w.sym;
-    const q = tick && tick.quotes && tick.quotes[sym];
-    if (market && q && q.live === true && isNum(q.px) && isNum(q.prev) && q.prev !== 0) {
-      const p = ((q.px - q.prev) / q.prev) * 100;
-      const key = `mv:${sym}:${day}:${p > 0 ? 'u' : 'd'}`;
-      if (Math.abs(p) >= MOVE_PCT && !nextAlerted[key]) { lines.push(`Watch: <b>${esc(sym)}</b> ${sgn(p)} vs previous close (${n(q.px)})`); nextAlerted[key] = nowMs; }
+    const q=safeStockTick(tick?.quotes?.[sym],nowMs);
+    const reference=q && q.date===session && nowMs-q.stamp*1000<=25*60000 ? previousStockClose(bars?.bars?.[sym],session) : null;
+    if (market && q && reference!==null && lines.length<capacity) {
+      const p=(q.px/reference-1)*100, key=`mv:${sym}:${session}:${p>0?'u':'d'}`;
+      if (Math.abs(p)>=MOVE_PCT&&!nextAlerted[key]) { lines.push(`Watch: <b>${esc(sym)}</b> ${sgn(p)} vs dated prior close (${n(q.px)}, delayed)`);nextAlerted[key]=nowMs; }
     }
-    const r = rsi && rsi.rows && rsi.rows[sym];
-    if (market && Array.isArray(r) && isNum(r[0])) {
-      const was = nextRsi[sym];
-      if (isNum(was)) {
-        if (was < RSI_HI && r[0] >= RSI_HI) lines.push(`Watch: <b>${esc(sym)}</b> daily RSI 14 crossed above ${RSI_HI} (${n(r[0], 1)})`);
-        if (was > RSI_LO && r[0] <= RSI_LO) lines.push(`Watch: <b>${esc(sym)}</b> daily RSI 14 crossed below ${RSI_LO} (${n(r[0], 1)})`);
-      }
-      nextRsi[sym] = r[0];
+    const v=rsi?.rows?.[sym]?.[0], was=nextRsi[sym], date=rsi?.as_of;
+    if (market&&date===finished&&isNum(v)&&v>=0&&v<=100&&(!was?.day||was.day<date)) {
+      const key=`rsi:${sym}:${date}`;
+      const crossing=typeof was?.value==='number'&&was.day===prevSession(date) ?
+        (was.value<RSI_HI&&v>=RSI_HI?'above '+RSI_HI:was.value>RSI_LO&&v<=RSI_LO?'below '+RSI_LO:null):null;
+      if (crossing&&!nextAlerted[key]&&lines.length>=capacity) continue;
+      if (crossing&&!nextAlerted[key]) {lines.push(`Watch: <b>${esc(sym)}</b> daily RSI 14 crossed ${crossing} (${n(v,1)}, ${date})`);nextAlerted[key]=nowMs;}
+      nextRsi[sym]={day:date,value:v};
     }
   }
-  const bySym = new Map(watch.map((w) => [w.sym, w]));
-  let stories = 0;
-  for (const e of Array.isArray(events) ? events : []) {
-    const key = `ev:${e && e.eventClusterId}`;
-    if (!e || !e.headline || nextAlerted[key] || !Array.isArray(e.entities)) continue;
-    const hit = e.entities.map((x) => bySym.get(String((x && x.sym) || '').toUpperCase())).find(Boolean);
-    if (!hit || !(Date.parse(e.publishedAt) >= hit.since)) continue;
-    nextAlerted[key] = nowMs;
-    newsIds.push(e.eventClusterId);
-    if (stories++ < 5) lines.push(`Watch news on <b>${esc(hit.sym)}</b>: ${esc(e.headline)} <i>(${esc(e.sourceTitle || 'source n/a')})</i>`);
+  const bySym=new Map(watch.map(w=>[w.sym,w]));
+  for (const e of Array.isArray(events)?events:[]) {
+    if (lines.length>=capacity||newsIds.length>=5) break;
+    if (typeof e?.eventClusterId!=='string'||!e.eventClusterId||typeof e.headline!=='string'||!Array.isArray(e.entities)) continue;
+    const key=`ev:${e.eventClusterId}`, published=Date.parse(e.publishedAt);
+    if (nextAlerted[key]||newsSeen.has(e.eventClusterId)||!Number.isFinite(published)||published>nowMs||published<nowMs-7*864e5) continue;
+    const hit=e.entities.map(x=>bySym.get(String(x?.sym||'').toUpperCase())).find(w=>w&&published>=w.since);
+    if (!hit) continue;
+    nextAlerted[key]=nowMs;newsIds.push(e.eventClusterId);
+    lines.push(`Watch news on <b>${esc(hit.sym)}</b>: ${esc(e.headline.slice(0,220))} <i>(${esc((e.sourceTitle||'source n/a').slice(0,80))})</i>`);
   }
   for (const k of Object.keys(nextAlerted)) if (nextAlerted[k] < nowMs - 14 * 864e5) delete nextAlerted[k];
   return { lines, alerted: nextAlerted, wrsi: nextRsi, newsIds };
