@@ -1,5 +1,5 @@
 import { longDate } from '../lib/format.ts';
-import { explainRotation, fits, ordered, phase, phaseKey, pp, pricePct, quickRotationGroup, sourceName, tone, trail, usable, xy, type Rotation, type RotationPoint } from '../lib/rotation.ts';
+import { explainRotation, fits, ordered, phase, phaseKey, pp, pricePct, quickRotationGroup, rotationReading, sourceName, tone, trail, usable, xy, type Rotation, type RotationPoint } from '../lib/rotation.ts';
 
 for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]')) {
   let model: Rotation;
@@ -13,11 +13,21 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
   const quick = root.querySelectorAll<HTMLButtonElement>('[data-r-focus-quick]');
   const quickView = (b: HTMLButtonElement) => b.dataset.rFocusQuick === 'mixed' ? 'mixed' : 'leader';
   const scale = get<HTMLSelectElement>('[data-rotation-scale]');
+  const chart = get<HTMLDetailsElement>('[data-r-chart]');
+  const focusHeading = get<HTMLHeadingElement>('[data-r-name]');
+  const focusPanel = get('[id="rotation-focus"]');
+  const inspect = root.querySelectorAll<HTMLButtonElement>('[data-r-inspect]');
   const body = get('[data-r-body]');
   if (!week || !group || !filter || !sort || !phaseFilter || !gap || !body) continue;
   for (const ctr of root.querySelectorAll<HTMLElement>('[data-rotation-controls]')) ctr.hidden = false;
+  for (const name of root.querySelectorAll<HTMLElement>('[data-r-name-static]')) name.hidden=true;
 
   const text = (selector: string, value: string) => { const el = get(selector); if (el) el.textContent = value; };
+  const writeReading=(element:ParentNode,reading:ReturnType<typeof rotationReading>)=>{
+    const label=element.querySelector('[data-r-reading-label]'),clue=element.querySelector('[data-r-reading-clue]');
+    if(label)label.textContent=reading.label;
+    if(clue)clue.textContent=reading.clue;
+  };
   const dots = root.querySelectorAll<SVGCircleElement>('[data-r-dot]');
   const steps = root.querySelectorAll<SVGCircleElement>('[data-r-step]');
   const ring = root.querySelector<SVGCircleElement>('[data-r-highlight]');
@@ -60,7 +70,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
     line?.setAttribute('points', coords.map(p => p.join(',')).join(' '));
     for (const step of steps) axisPoint(step, coords[Number(step.dataset.rStep)]);
     if (ring) axisPoint(ring, coords.at(-1));
-    if (moved && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (moved && chart?.open && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       for (const el of [ring, line]) el?.animate?.([{ opacity: .35 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
     }
     text('[data-r-name]', focused.name);
@@ -69,6 +79,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
     text('[data-r-rel13]', point ? pp(point[1]) : '—');
     text('[data-r-phase]', point ? phase(point) : 'Not comparable for this week.');
     text('[data-r-explain]', explainRotation(point,frame.n4));
+    if(focusPanel)writeReading(focusPanel,rotationReading(model,frameIndex,id));
+    for(const button of inspect)button.setAttribute('aria-pressed',String(Number(button.dataset.rInspect)===id));
     for (const b of quick) b.disabled = quickRotationGroup(model,frame,quickView(b)) === null;
     text('[data-r-history]', point && !fits(point, span) ? 'Selected group is outside this map scale. Choose All values to plot it.' : visibleRoute.map(r => longDate(r.date)).join(' → '));
     text('[data-r-n4]', pricePct(frame.n4));
@@ -88,10 +100,10 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
       row.hidden = !sourceOK || !phaseOK || !gapOK;
       if (!row.hidden) shown++;
       cell(row, '4', p, 0); cell(row, '13', p, 1);
-      for (const pos of row.querySelectorAll('[data-r-position],[data-r-position-compact]')) pos.textContent = p ? phase(p) : 'Not comparable';
+      for (const reading of row.querySelectorAll('[data-r-reading]')) writeReading(reading,rotationReading(model,frameIndex,i));
       body.append(row);
     }
-    text('[data-r-count]', shown ? `${shown} ${shown === 1 ? 'group' : 'groups'} shown. Groups without both date-aligned returns are not plotted.` : 'No groups match these filters. Select All groups to reset.');
+    text('[data-r-count]', shown ? `${shown} ${shown === 1 ? 'group' : 'groups'} shown. Groups without both date-aligned returns have dashes.` : 'No groups match these filters. Select All groups to reset.');
     const selectedBlurb = point ? `${pp(point[0])} over 4 weeks, ${pp(point[1])} over 13 weeks` : 'not comparable';
     text('[data-r-update]', `${focused.name}: ${selectedBlurb}. Week ending ${longDate(frame.date)}. ${shown} groups shown.`);
   };
@@ -103,6 +115,11 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
     const point = frame?.points[id];
     if(scale && point && !fits(point,model.coreLimit)) scale.value = 'all';
     update(true);
+  });
+  for(const button of inspect)button.addEventListener('click',()=>{
+    group.value=button.dataset.rInspect??group.value;
+    update(true);
+    focusHeading?.focus();
   });
   scale?.addEventListener('change', () => update(true));
   for (const el of [week, group]) el.addEventListener('change', () => update(true));

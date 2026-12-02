@@ -58,7 +58,7 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
   </section>
 
   <section class="wrap co-chart" aria-label="Price">
-    <PriceChart sym={r.sym} snapshotDay={asOf ?? null} client:visible />
+    <PriceChart sym={r.sym} snapshotDay={asOf ?? null} facts={{price:r.price, high:r.high52, low:r.low52, ma200:r.sma200, asOf:r.last_date}} client:visible />
     <div class="panel chg" role="list" aria-label="Price change">{changes.map(([k, v]) => <div role="listitem"><span class="asof">{k}</span><span class={`num ${dir(v)}`}>{pct(v, 1)}</span></div>)}</div>
   </section>
 

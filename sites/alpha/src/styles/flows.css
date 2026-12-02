@@ -1,0 +1,48 @@
+.flows-page { max-inline-size: 64rem; }
+.flows-back { display: inline-flex; margin-block-end: var(--s4); font-weight: 600; }
+.flows-kicker, .flows-unit { color: var(--ink-3); font-family: var(--font-mono); font-size: .75rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.flows-page > .flows-kicker { margin: 0 0 .25rem; }
+.flows-page .t-standfirst { margin-block-end: var(--s6); }
+.flows-panel { overflow: visible; }
+.flows-panel .flows-top { align-items: center; border-block-end: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; justify-content: space-between; padding: clamp(1rem, 3vw, 1.8rem); }
+.flows-top .flows-kicker { margin: 0 0 .3rem; }
+.flows-top h2 { margin: 0; }
+.flows-content { padding: clamp(1rem, 3vw, 1.8rem); }
+.flows-periods { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .2rem; border: 1px solid var(--line); border-radius: .65rem; }
+.flows-periods button { appearance: none; background: transparent; border: 1px solid transparent; border-radius: .45rem; color: var(--ink); font: inherit; font-size: .875rem; font-weight: 600; min-block-size: 44px; padding-inline: .7rem; }
+.flows-periods button[aria-pressed="true"] { border-color: var(--line); background: var(--surface-2); color: var(--saffron-text); text-decoration: underline; text-underline-offset: .2em; }
+.flows-periods button:focus-visible, .flows-details summary:focus-visible, .flows-back:focus-visible { outline: 2px solid var(--saffron-text); outline-offset: 3px; }
+.flows-meta h3, .flows-meta p { margin: 0 0 .3rem; }
+.flows-unit { margin-inline-start: .3rem; white-space: nowrap; }
+.flows-notice { border-inline-start: .2rem solid var(--saffron-text); padding-inline-start: .65rem; margin-block: .9rem; font-size: .9rem; }
+.flows-scale { color: var(--ink-3); display: grid; grid-template-columns: 1fr 1fr 1fr; font-size: .75rem; gap: .15rem; margin-block: 1.1rem .15rem; }
+.flows-scale span:nth-child(2) { text-align: center; }
+.flows-scale span:last-child { text-align: right; }
+.flows-bars { margin: 0; }
+.flows-bar-row { border-block-start: 1px solid var(--line); padding-block: .7rem; }
+.flows-bar-row dt { font-size: .85rem; font-weight: 700; margin-block-end: .35rem; }
+.flows-bar-row dd { display: grid; grid-template-columns: minmax(7.1rem, 1fr) minmax(0, 5fr) minmax(4.5rem, 1fr); align-items: center; gap: .45rem; margin: 0; }
+.flows-number { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.flows-direction { color: var(--ink-3); font-size: .75rem; text-align: right; }
+.flows-track { display: block; block-size: 1rem; position: relative; background: var(--surface-2); border: 1px solid var(--line); border-radius: .25rem; }
+.flows-track::before { content: ''; inline-size: 1px; block-size: 100%; position: absolute; inset-inline-start: 50%; background: var(--ink); z-index: 1; }
+.flows-track b { position: absolute; block-size: calc(100% - .3rem); inset-block-start: .15rem; }
+.flows-track .sold { inset-inline-end: 50%; background: var(--down); border-radius: .2rem 0 0 .2rem; }
+.flows-track .bought { inset-inline-start: 50%; background: var(--up); border-radius: 0 .2rem .2rem 0; }
+.flows-details { border-block-start: 1px solid var(--line); margin-block-start: .7rem; padding-block-start: .7rem; }
+.flows-details summary { min-block-size: 44px; padding-block: .6rem; width: fit-content; font-weight: 650; cursor: pointer; }
+.flows-details p { margin-block: .15rem .9rem; }
+.flows-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.flows-table :is(th, td) { border-block-end: 1px solid var(--line); padding: .5rem .12rem; text-align: end; }
+.flows-table tr > :first-child { text-align: start; }
+.flows-table caption { margin-block: .5rem; text-align: start; }
+.flows-source { margin-block-start: var(--s6); }
+.flows-source :is(p, ul) { max-inline-size: 72ch; }
+.flows-source ul { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; list-style: none; padding: 0; }
+.flows-source a { text-decoration: underline; text-underline-offset: .16em; }
+@media (max-width: 480px) {
+  .flows-periods { width: 100%; }
+  .flows-bar-row dd { grid-template-columns: minmax(0, 1fr) minmax(4.5rem, auto); }
+  .flows-track { grid-column: 1 / -1; grid-row: 2; }
+  .flows-direction { grid-column: 2; grid-row: 1; }
+}

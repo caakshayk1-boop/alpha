@@ -17,7 +17,7 @@ const setup = async (b, config) => {
   return c;
 };
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE} : {});
   try {
     const c = await setup(browser, {reducedMotion:'reduce'});
     const pg = await c.newPage();
@@ -26,6 +26,8 @@ const setup = async (b, config) => {
       await pg.setViewportSize({width:w,height:840});
       assert.equal((await pg.goto(base+'/rotation/')).status(),200);
       assert.equal(await pg.locator('main h1').count(),1);
+      assert.equal(await pg.locator('[data-r-chart] svg').isVisible(),false);
+      assert.equal(await pg.getByRole('heading',{name:'Sector rankings'}).isVisible(),true);
       assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),w+'px overflow');
     }
     await pg.setViewportSize({width:390,height:850});
@@ -37,6 +39,21 @@ const setup = async (b, config) => {
     const week = pg.locator('[data-rotation-week]');
     const group = pg.locator('[data-rotation-group]');
     const visible = pg.locator('[data-r-row]:not([hidden])');
+    const chart=pg.locator('[data-r-chart]');
+    const show=chart.locator('summary');
+    assert.equal(await chart.locator('svg').isVisible(),false);
+    const initial=await visible.evaluateAll(els=>els.map(el=>Number(el.dataset.rRow)));
+    const values=initial.map(i=>model.frames[0].points[i]?.[0]??-Infinity);
+    assert.deepEqual(values,[...values].sort((a,b)=>b-a));
+    const rowButton=visible.nth(1).locator('[data-r-inspect]');
+    const id=Number(await rowButton.getAttribute('data-r-inspect'));
+    await rowButton.focus(); await rowButton.press('Enter');
+    assert.equal(await pg.locator('[data-r-name]').evaluate(el=>el===document.activeElement),true);
+    assert.equal(await pg.locator('[data-r-name]').innerText(),model.groups[id].name);
+    assert.equal(await rowButton.getAttribute('aria-pressed'),'true');
+    assert.equal(await chart.locator('svg').isVisible(),false);
+    await show.focus(); await show.press('Enter');
+    await chart.locator('svg').waitFor();
     await week.waitFor();
     const priorDate = await week.inputValue();
     const priorBenchmark = await pg.locator('[data-r-n4]').innerText();
@@ -92,6 +109,10 @@ const setup = async (b, config) => {
         assert.match(await pg.locator('[data-r-scale-caption]').innerText(),/All comparable groups fit/);
       }
     }
+    await chart.getByText('Hide quadrant chart').click();
+    assert.equal(await chart.locator('svg').isVisible(),false);
+    assert.equal(await pg.getByRole('link',{name:'Chart option'}).getAttribute('href'),'#rotation-quadrant');
+    assert.equal(await pg.getByRole('link',{name:'Open the daily sector map'}).getAttribute('href'),'/map/');
     assert.deepEqual(errors,[]);
 
     if (process.env.ROTATION_SCREENSHOTS === '1') {
@@ -112,6 +133,9 @@ const setup = async (b, config) => {
     assert.equal(await fallback.locator('[data-r-row]').count(),model.groups.length);
     assert.equal(await fallback.locator('[data-rotation-week]').isVisible(),false);
     assert.match(await fallback.locator('[data-r-explain]').innerText(),/Nifty 50/);
+    assert.equal(await fallback.locator('[data-r-chart] svg').isVisible(),false);
+    await fallback.locator('[data-r-chart] summary').click();
+    assert.equal(await fallback.locator('[data-r-chart] svg').isVisible(),true);
     assert.equal(await fallback.locator('[data-r-focus-quick=leader]').isVisible(),false);
     assert.match(await fallback.locator('[data-rotation-coverage]').innerText(),new RegExp(dateLabel(model.frames[0].date)));
 

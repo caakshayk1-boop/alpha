@@ -2,12 +2,13 @@
 import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
+import SessionBrief from '@askakshay/ui/components/SessionBrief.astro';
 import { ledger, markFn } from '@rb/data.ts';
 import { agg, dmy, tradeRows, bookState, heroSeries, recordStarted } from '@rb/view.ts';
 import { SCREENS } from '@rb/screens.ts';
 import { MAX_OPEN, SECTOR_CAP, TICKET } from '@rb/book.ts';
 import { ruleText } from '@rb/exitrules.ts';
-import { rs, rsSigned, pct, dir, lines, g1, n0 } from '../lib/fmt.ts';
+import { rs, pct, dir, lines, g1, n0 } from '../lib/fmt.ts';
 /* Home (the new Rulebook, 2 Dec 2026). The cover is the record itself: the paper account's return against the Nifty 500 drawn over ruled
    ledger lines, with the book's state beside it. Then the path from a rule to an entry, the four screens, the open book and the two
    practice tools. Every figure is the ledger's; a missing one is a dash and the sentence that needs it is left out. */
@@ -20,8 +21,6 @@ const vals = pts.flatMap((p) => [p.ret, p.bench]).filter((v): v is number => v !
 const lo = Math.min(0, ...vals) - 0.5, hi = Math.max(0, ...vals) + 0.5;
 const yOf = (v: number) => H - ((v - lo) / (hi - lo)) * H;
 const runs = SCREENS.map((s) => L.runs.filter((r) => r.screen_id === s.id).pop());
-const up = open.filter((t) => (t.gross ?? 0) > 0).length, down = open.filter((t) => (t.gross ?? 0) < 0).length;
-const openPl = open.every((t) => t.gross != null) ? open.reduce((a, t) => a + (t.gross as number), 0) : null;
 const best = [...open].filter((t) => t.gross_pct != null).sort((a, b) => (b.gross_pct as number) - (a.gross_pct as number));
 const steps: [string, string][] = [
   ['A rule runs', `Four published screens test every stock in the universe on Friday’s close. If nothing passes, nothing is bought.`],
@@ -55,12 +54,16 @@ const steps: [string, string][] = [
         <figcaption id="cv-cap" class="asof">Cumulative return on the ₹1 crore paper account after charges, and the Nifty 500 price index from the first record day. n = {all?.n_closed ?? 0} closed{(all?.n_closed ?? 0) < 30 ? ', too few to conclude anything' : ''}. Simulated, not real returns.</figcaption>
       </figure>
     </div>
-    <div class="wrap cv-strip" role="list">
-      <div role="listitem"><span class="asof">Open entries</span><b>{book?.open ?? open.length} of {MAX_OPEN}</b></div>
-      <div role="listitem"><span class="asof">Invested</span><b>{book ? `${Math.round((book.deployed / book.capital) * 100)}%` : '—'}</b></div>
-      <div role="listitem"><span class="asof">Open, before charges</span><b class={dir(openPl)}>{rsSigned(openPl)}</b></div>
-      <div role="listitem"><span class="asof">Up, down</span><b>{up}, {down}</b></div>
-      <div role="listitem"><span class="asof">Closed so far</span><b>{all?.n_closed ?? 0}</b></div>
+    <div class="wrap">
+      <SessionBrief edition="account" id="rulebook-session" title="Paper account at the close"
+        basis={L.as_of ? `Last published ledger · ${dmy(L.as_of)}` : 'Published ledger date unavailable'}
+        note="Cash means the balance after paper fills and recorded charges. Account counts are from the public ledger; delayed open P&L below is a separate estimate."
+        metrics={[
+          {label: 'Cash left', value: L.as_of ? rs(book?.cash) : '—', detail: 'After fills and charges'},
+          {label: 'Open entries', value: L.as_of && book ? `${n0(book.open)} / ${n0(MAX_OPEN)}` : '—', detail: 'Open / capacity'},
+          {label: 'Closed entries', value: L.as_of ? n0(all?.n_closed) : '—', detail: 'Since the record started'},
+          {label: 'Open entry cost', value: L.as_of ? rs(book?.deployed) : '—', detail: 'Booked cost, not market value'},
+        ]} action={{href:'/calls/',label:'See the open entries'}} />
     </div>
   </section>
 

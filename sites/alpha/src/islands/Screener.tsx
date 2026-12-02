@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { subscribeLive, phaseNote, type LiveState } from './live.ts';
+import { subscribeScreenQuotes, type LiveState } from './live.ts';
 import ScreenPrice from './ScreenPrice.tsx';
+import {moreRecentScreenPrice} from '../lib/screener-price.ts';
 
 /** The screen: every company, filtered by sector and size, sorted by any column, 50 to a page. Filters live in the URL (?sector=&size=&sort=)
  *  so a screen can be shared; the last one used is kept in "alpha-screen-saved" (the old Alpha's key). Missing figures sort last and show a dash. */
@@ -26,16 +27,32 @@ export default function Screener() {
     const u = new URLSearchParams(location.search); let saved: Record<string, string> = {};
     try { saved = JSON.parse(localStorage.getItem('alpha-screen-saved') ?? '{}') ?? {}; if (Array.isArray(saved)) saved = {}; } catch { saved = {}; }
     setSector(u.get('sector') ?? saved.sector ?? ''); setSize(u.get('size') ?? saved.size ?? ''); setSort(u.get('sort') ?? saved.sort ?? 'comp');
-    fetch('/data/screen-lite.json').then((r) => r.json()).then(setData).catch(() => setErr(true));
+    fetch('/data/screen-lite.json').then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(!d||!Array.isArray(d.rows))throw new Error('Invalid screen');return d;}).then(setData).catch(()=>setErr(true));
   }, []);
   useEffect(() => {
     if (!data) return; const u = new URLSearchParams(); if (sector) u.set('sector', sector); if (size) u.set('size', size); if (sort !== 'comp') u.set('sort', sort);
     history.replaceState(null, '', `${location.pathname}${u.toString() ? `?${u}` : ''}`); setPage(0);
   }, [sector, size, sort, data]);
-  // the live market (live.ts): while NSE trades, Price and Day follow the delayed quotes and the Day sort uses them; otherwise the close stands
-  const [live, setLive] = useState<LiveState | null>(null);
-  useEffect(() => { if (!data) return undefined; const off = subscribeLive(setLive, data.as_of); return () => { off(); }; }, [data]);
-  const base = useMemo(() => (data && live?.fresh ? data.rows.map((r) => { const q = live.quotes.get(r[0]); if (!q) return r; const c = [...r] as Row; c[4] = q.px; c[5] = q.pct; return c; }) : data?.rows ?? []), [data, live]);
+  const [live,setLive]=useState<LiveState|null>(null);
+  const [publishedOnly,setPublishedOnly]=useState(false);
+  useEffect(()=>{if(data?.rows?.length)return subscribeScreenQuotes(setLive);},[data]);
+  const quotes=useMemo(()=>{
+    const newer=new Map<string,ReturnType<typeof moreRecentScreenPrice>>();
+    if (publishedOnly || !data || !live?.fresh || live.phase==='auction') return newer;
+    for (const row of data.rows) {
+      const q=moreRecentScreenPrice(live.quotes.get(row[0]),row[4],row[11],live.markSession);
+      if (q) newer.set(row[0],q);
+    }
+    return newer;
+  },[data,live,publishedOnly]);
+  const base=useMemo(()=>data?.rows.map(row=>{
+    if (!quotes.size) return row;
+    const q=quotes.get(row[0]);
+    const r=[...row] as Row;
+    // Don't rank an older day's move against the delayed session.
+    r[5]=q?.pct??null;
+    return r;
+  })??[],[data,quotes]);
   const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => r[2]).filter((s): s is string => !!s))].sort(), [data]);
   const col = COLS.find((c) => c.k === sort) ?? COLS[0];
   const rows = useMemo(() => {
@@ -51,15 +68,16 @@ export default function Screener() {
         <div className="fgroup"><label htmlFor="f-q" className="t-heading">Find</label><input id="f-q" className="input" value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="Name or symbol" /></div>
         <div className="fgroup"><h2 className="t-heading">Sector</h2><div className="chips">{['', ...sectors].map((s) => <button key={s || 'all'} type="button" className="chip" aria-pressed={sector === s} onClick={() => setSector(s)}>{s || 'All sectors'}</button>)}</div></div>
         <div className="fgroup"><h2 className="t-heading">Size</h2><div className="chips">{SIZES.map(([v, l]) => <button key={l} type="button" className="chip" aria-pressed={size === v} onClick={() => setSize(v)}>{l}</button>)}</div><p className="asof">Sizes are the screen’s own market-value tiers; a company without one appears only under All sizes.</p></div>
+        <label className="asof"><input type="checkbox" checked={publishedOnly} onChange={e=>setPublishedOnly(e.target.checked)} /> Published screen prices only</label>
         <button type="button" className="btn" onClick={() => { try { localStorage.setItem('alpha-screen-saved', JSON.stringify({ sector, size, sort })); } catch { /* storage blocked */ } }}>Keep this screen</button>
       </aside>
       <section className="panel results" aria-label="Results">
-        <header><p aria-live="polite"><b className="num">{data ? rows.length.toLocaleString('en-IN') : '…'}</b> companies, sorted by {col.label.toLowerCase()}</p><span className="asof">{live?.fresh ? `Quoted rows: delayed prices. ${phaseNote(live.phase)} Other prices and data: dated screen.` : data?.as_of ? `Screen snapshot: ${data.as_of}.` : ''}</span></header>
+        <header><p aria-live="polite"><b className="num">{data ? rows.length.toLocaleString('en-IN') : '…'}</b> companies, sorted by {col.label.toLowerCase()}</p><span className="asof">{data?.as_of ? `Published screen: ${data.as_of}.` : ''}{quotes.size > 0 ? ` Showing ${quotes.size.toLocaleString('en-IN')} newer ${live?.phase==='closed'?'delayed last trades':'delayed quotes'}. Day change uses the previous session’s dated screen price or shows a dash.` : ''}</span></header>
         <div className="table-box" tabIndex={0}><table className="tbl">
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => setSort(c.k)}>{c.label}</button></th>)}</tr></thead>
           <tbody>{!data ? <tr><td colSpan={9} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
             <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a></th>
-            <td className="sec">{r[2] ?? '—'}</td><td className="r"><ScreenPrice price={r[4]} quote={live?.quotes.get(r[0])} close={r[11]} /></td>
+            <td className="sec">{r[2] ?? '—'}</td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} afterHours={live?.phase==='closed'} /></td>
             {COLS.map((c) => { const v = r[c.i] as number | null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? '—' : c.fmt(v)}</td>; })}</tr>)}
           </tbody>
         </table></div>

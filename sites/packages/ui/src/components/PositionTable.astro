@@ -1,9 +1,9 @@
 ---
 import './position-table.css';
-interface Props { caption: string; methodLabel: string; tableClass?: string }
-const { caption, methodLabel, tableClass } = Astro.props;
+interface Props { caption: string; methodLabel: string; tableClass?: string; viewKey: string }
+const { caption, methodLabel, tableClass, viewKey } = Astro.props;
 ---
-<div class="positions-view" data-position-view>
+<div class="positions-view" data-position-view data-position-view-key={`askakshay.paper-book.${viewKey}`}>
   <div class="panel pos-tools" data-pos-controls hidden>
     <label>Find a position<input data-pos-search type="search" placeholder="Stock, company or sector" autocomplete="off" /></label>
     <label>{methodLabel}<select data-pos-method><option value="">All methods</option></select></label>
@@ -13,6 +13,12 @@ const { caption, methodLabel, tableClass } = Astro.props;
     </select></label>
     <button type="button" class="btn" data-pos-clear disabled>Reset</button>
     <p class="asof" data-pos-count role="status"></p>
+    <div class="pos-view-tools">
+      <button type="button" class="btn" data-pos-save>Save view</button>
+      <button type="button" class="btn" data-pos-forget disabled>Clear saved</button>
+      <p class="pos-view-help asof">Saved views stay in this browser. Press <kbd>/</kbd> to find a position.</p>
+      <p class="pos-view-message asof" data-pos-note role="status"></p>
+    </div>
   </div>
   <p class="panel pad" data-pos-empty hidden>No positions match. Change or reset the filters.</p>
   <div class="panel table-box pos-scroll" tabindex="0" role="region" aria-label="Open paper positions, horizontally scrollable">

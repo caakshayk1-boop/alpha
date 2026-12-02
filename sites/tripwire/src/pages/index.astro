@@ -2,6 +2,7 @@
 import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
+import SessionBrief from '@askakshay/ui/components/SessionBrief.astro';
 import { tw, lastDay, backtest, screenForStatus } from '../lib/load.ts';
 import { engineEvidence } from '@tw/evidence.ts';
 import { screenCoverage } from '../lib/screen-coverage.ts';
@@ -16,7 +17,8 @@ const bt = backtest(); const screen = screenCoverage(screenForStatus());
 const picks = d ? L.picks.filter((p) => p.asOf === d.asOf) : [];
 const rows = SIGNAL_ENGINES.map((e) => ({ e, f: d?.engines?.[e.id] ?? null, ps: picks.filter((p) => p.engine === e.id).sort((a, b) => a.rank - b.rank) }));
 const fired = rows.filter((x) => (x.f?.picked ?? 0) > 0).length;
-const entered = rows.reduce((a, x) => a + (x.f?.picked ?? 0), 0);
+const observed = rows.reduce((a, x) => a + (x.f?.picked ?? 0), 0);
+const selected = d ? lv.lifecycles.filter(position => position.asOf === d.asOf).length : null;
 const stopPct = (p: { ref: number; stop: number }) => ((p.ref - p.stop) / p.ref) * 100;
 const statusOf = (id: string) => (L.outcomes as Record<string, { status: string }>)[id]?.status ?? 'pending';
 ---
@@ -24,18 +26,22 @@ const statusOf = (id: string) => (L.outcomes as Record<string, { status: string 
   <section class="cover tw-cover" aria-labelledby="cv-h">
     <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap cv">
-      <p class="t-label">At the close of {longDate(d?.asOf)}</p>
-      <h1 id="cv-h" class="t-page"><span class="rise"><span>{fired === 0 ? 'No rule fired.' : `${fired} ${fired === 1 ? 'rule' : 'rules'} fired.`}</span></span><span class="rise"><span>{entered === 0 ? 'No new entries tonight.' : `${entered} paper ${entered === 1 ? 'entry' : 'entries'} written.`}</span></span></h1>
+      <p class="t-label">{d ? `Latest published night · close of ${longDate(d.asOf)}` : 'No published night available'}</p>
+      <h1 id="cv-h" class="t-page"><span class="rise"><span>{!d ? 'Nightly rules lab.' : fired === 0 ? 'No rule fired.' : `${fired} ${fired === 1 ? 'rule' : 'rules'} fired.`}</span></span><span class="rise"><span>{!d ? 'The night is not recorded yet.' : observed === 0 ? 'No observations at that close.' : `${observed} rule ${observed === 1 ? 'observation' : 'observations'} written.`}</span></span></h1>
       <p class="t-standfirst">Tripwire is the nightly rules lab: {SIGNAL_ENGINES.length} published swing rules, tested in public and judged in R (the original risk on each position). Paper only.</p>
       <div class="cv-act"><a class="btn primary" href="#board">See what fired</a><a class="btn ghost-n" href="/record/">Read the record</a></div>
     </div>
     <p class="wrap home-sample">{sb.sampleLine}</p>
-    <div class="wrap cv-strip" role="list" aria-label="Paper record">
-      <div role="listitem"><span class="asof">Open in the book</span><b>{lv.open}</b></div>
-      <div role="listitem"><span class="asof">Taken, awaiting entry</span><b>{lv.awaiting}</b></div>
-      <div role="listitem"><span class="asof">Closed</span><b>{lv.closed}</b><small>of {sb.needed} the sample needs</small></div>
-      <div role="listitem"><span class="asof">Total, closed</span><b class={dir(sb.totalR)}>{r(sb.totalR)}</b></div>
-      <div role="listitem"><span class="asof">Average per trade</span><b class={dir(sb.expectancy)}>{r(sb.expectancy)}</b></div>
+    <div class="wrap">
+      <SessionBrief edition="rules" id="tripwire-session" title="Signals to paper book"
+        basis={d ? `Last published night · ${longDate(d.asOf)} close` : 'Published night unavailable'}
+        note="A rule observation is not an entry. A name selected by the paper book still has to qualify at the next open. Counts here do not use delayed quotes."
+        metrics={[
+          {label: 'Observations', value: d ? n0(observed) : '—', detail: 'Across rules; names can repeat'},
+          {label: 'Rules that fired', value: d ? `${n0(fired)} / ${n0(rows.length)}` : '—', detail: 'Published rule run'},
+          {label: 'Book selections', value: n0(selected), detail: 'Same night, not fills'},
+          {label: 'Paper book', value: d ? `${n0(lv.open)} open` : '—', detail: d ? `${n0(lv.awaiting)} awaiting · ${n0(lv.closed)} closed (all nights)` : undefined},
+        ]} action={{href:'/book/',label:'Open the paper book'}} />
     </div>
   </section>
 
@@ -49,9 +55,9 @@ const statusOf = (id: string) => (L.outcomes as Record<string, { status: string 
 
   <section class="wrap chapter-lite" id="board" aria-labelledby="rb-h">
     <h2 id="rb-h" class="t-section">The rule board</h2>
-    <p class="asof">Each rule’s funnel at the close of {longDate(d?.asOf)}: the names it could consider, those that passed every test, and those written as paper entries.</p>
+    <p class="asof">Each rule’s funnel at the close of {longDate(d?.asOf)}: the names it could consider, those that passed every test, and observations written before book selection.</p>
     <div class="panel table-box" tabindex="0"><table class="tbl rb">
-      <thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Entered</th><th scope="col">Holds for</th></tr></thead>
+      <thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Observed</th><th scope="col">Holds for</th></tr></thead>
       <tbody>{rows.map(({ e, f }) => <tr class={(f?.picked ?? 0) > 0 ? 'fired' : ''}><th scope="row"><a href={`/rules/#${e.id}`}>{e.name}</a><small>{e.line}</small></th><td class="r">{eligibleLabel(f?.eligible, d?.asOf, screen)}</td><td class="r">{n0(f?.passed)}</td><td class="r">{f?.picked ? <b>{f.picked}</b> : 'none'}</td><td>up to {e.horizon} sessions</td></tr>)}</tbody>
     </table></div>
   </section>

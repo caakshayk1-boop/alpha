@@ -1,17 +1,22 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
-import { day, feed } from '../../lib/load.ts';
+import { day, feed, screen } from '../../lib/load.ts';
+import DailyEdition from '../../components/DailyEdition.astro';
+import { dailyEdition } from '../../lib/daily-edition.ts';
+import { lastFinishedSession } from '../../../../../apps/tripwire/src/calendar.ts';
 import { num, pct, dir, longDate, companyHref, g1 } from '../../lib/format.ts';
 /* The brief: the market's state in one page. The Barometer (five measured parts, 0 to 100), the regime (volatility and trend), breadth,
    sector leaders and the week's breakouts; every block dated by its own feed. A feed that could not be read is said so in its place. */
 type Baro = { today: { score: number; band: { t: string }; parts: { key: string; label: string; score: number; weight: number; detail: string }[]; nifty_date?: string } };
 type Regime = { today: { t: string; d: string; vol_ann_pct: number; vol_pctile: number; drawdown_pct: number; above_200dma: boolean; date: string } };
 type Pulse = { built_on: string; sectors_day: { name: string; n: number; median: number; up: number; top: { sym: string; name: string; r1d: number }[] }[]; breakouts: { sym: string; name: string; sector: string; price: number; r1m: number; rsi: number }[] };
-const [{ summary: s }, b, r, p] = await Promise.all([day(), feed<Baro>('barometer'), feed<Regime>('regime'), feed<Pulse>('pulse')]);
+const [{ summary: s }, b, r, p, sourceScreen] = await Promise.all([day(), feed<Baro>('barometer'), feed<Regime>('regime'), feed<Pulse>('pulse'),screen()]);
+const edition = dailyEdition(sourceScreen,lastFinishedSession());
 ---
-<Shell title="The brief" description="The Indian market's state in one page: the Barometer, the volatility regime, breadth, sector leaders and the week's breakouts." current="/">
+<Shell title="Daily edition and market brief" description="Daily research from Alpha’s dated Indian equities screen: one trend finding, emerging rebounds with company evidence, coverage, and the full market brief." current="/">
   <section class="wrap page-head"><h1 class="t-page">The brief</h1><p class="t-standfirst">The market’s state in one page, each block dated by its source. A description of conditions, never a forecast or a call.</p></section>
+  <DailyEdition {edition} />
   <div class="wrap grid-3">
     <section class="panel pad brief-b" aria-labelledby="baro-h">
       <h2 id="baro-h" class="t-heading">The Barometer</h2>

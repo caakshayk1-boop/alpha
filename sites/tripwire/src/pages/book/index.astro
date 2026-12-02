@@ -46,7 +46,7 @@ const sumR = open.length > 0 && open.every((y) => Number.isFinite(y.o.r)) ? open
   <section class="wrap chapter-lite" aria-labelledby="op-h">
     <h2 id="op-h" class="t-section">Open positions</h2>
     {open.length === 0 ? <div class="panel pad"><p>Nothing is open. The book is in cash.</p></div> :
-    <PositionTable caption="Open paper positions with delayed quotes where available and separate dated ledger marks" methodLabel="Rule" tableClass="bk">
+    <PositionTable caption="Open paper positions with delayed quotes where available and separate dated ledger marks" methodLabel="Rule" tableClass="bk" viewKey="tripwire">
       <thead><tr><PositionHead field="symbol">Stock</PositionHead><PositionHead field="engine">Method</PositionHead><PositionHead field="entered">Entry date</PositionHead>
         <PositionHead field="qty" numeric>Shares open</PositionHead><PositionHead field="entry" numeric>Entry ₹</PositionHead><PositionHead field="last" numeric>Last price ₹</PositionHead>
         <PositionHead field="priceMove" numeric>Price move %</PositionHead><PositionHead field="netAmount" numeric>Net P&amp;L ₹</PositionHead><PositionHead field="netPercent" numeric>Net P&amp;L %</PositionHead><PositionHead field="stop" numeric>Stop ₹</PositionHead>

@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
  *  arrows move; Enter opens the company; Escape closes. A real dialog: focus moves in, is held, and returns to the button. */
 type Row = [string, string, string, number | null, number | null];
 const slug = (s: string) => s.toUpperCase().replace(/&/g, '_');
-export default function Search({ variant = 'header', count }: { variant?: 'header' | 'cover'; count?: number }) {
+export default function Search({ variant = 'header', count, shortcut = true }: { variant?: 'header' | 'cover'; count?: number; shortcut?: boolean }) {
   const [open, setOpen] = useState(false); const [rows, setRows] = useState<Row[] | null>(null); const [q, setQ] = useState(''); const [i, setI] = useState(0); const [err, setErr] = useState(false);
   // The main page mounts both variants as separate islands. Namespace each accessibility target.
   const prefix = `alpha-search-${variant}`;
   const optionId = (symbol: string) => `${prefix}-option-${symbol}`;
   const btn = useRef<HTMLButtonElement>(null); const input = useRef<HTMLInputElement>(null); const dlg = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable && variant === 'header') { e.preventDefault(); setOpen(true); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [variant]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable && variant === 'header' && shortcut) { e.preventDefault(); setOpen(true); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [variant,shortcut]);
   useEffect(() => {
     const d = dlg.current; if (!d) return;
     if (open && !d.open) { d.showModal(); window.setTimeout(() => input.current?.focus(), 0); }
