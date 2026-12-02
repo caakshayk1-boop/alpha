@@ -1,45 +1,35 @@
-// Saturday weekly review: last 7 days of Tripwire's paper ledger, Rulebook's paper book and Alpha's gate and record.
+// Saturday review: the same selected Tripwire book and consolidated Rulebook as the close scorecard.
 import { esc } from './commands.js';
 import { localParts } from './news.js';
-import { TZ, LINKS } from './briefs.js';
+import { TZ, LINKS, digestFeeds } from './briefs.js';
+import { number, day } from './scorecard.js';
 
-const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
-const n = (v, d = 2) => (isNum(v) ? v.toLocaleString('en-IN', { maximumFractionDigits: d }) : 'n/a');
-const sgn = (p) => (isNum(p) ? `${p >= 0 ? '+' : ''}${p.toFixed(2)}%` : 'n/a');
-const dayMinus = (date, k) => new Date(Date.parse(date + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
-
-export function composeWeekly(f, nowMs) {
-  const today = localParts(nowMs, TZ).date;
-  const from = dayMinus(today, 7);
-  const out = [`<b>Weekly review · ${esc(today)} MYT</b>`, `<i>Window: ${esc(from)} to ${esc(today)}. Paper books only.</i>`, ''];
-  const l = f.ledger && f.ledger.ledger;
-  out.push('<b>Tripwire (paper ledger)</b>');
-  if (l && Array.isArray(l.picks)) {
-    const oc = Object.entries(l.outcomes || {}).filter(([, o]) => o);
-    const open = oc.filter(([, o]) => o.status === 'open');
-    const moves = open.map(([, o]) => o.pct).filter(isNum);
-    const closedWk = oc.filter(([, o]) => o.status === 'closed' && o.exitDay >= from);
-    const wins = closedWk.filter(([, o]) => isNum(o.r) && o.r > 0).length;
-    const rSum = closedWk.map(([, o]) => o.r).filter(isNum).reduce((a, b) => a + b, 0);
-    const picksWk = l.picks.filter((p) => p.asOf >= from).length;
-    out.push(`${picksWk} new picks this week · ${open.length} open (average move since entry ${sgn(moves.length ? moves.reduce((a, b) => a + b, 0) / moves.length : null)}, target 1 hit on ${open.filter(([, o]) => o.t1Hit).length})`);
-    out.push(`${closedWk.length} closed this week: ${wins} winners · ${n(rSum, 1)} R in total${closedWk.length ? ` (${[...new Set(closedWk.map(([, o]) => esc(o.reason || 'n/a')))].join(', ')})` : ''}`);
-  } else out.push('n/a (ledger unavailable)');
-  out.push('', '<b>Rulebook (paper book)</b>');
-  const r = f.rulebook;
-  if (r && Array.isArray(r.aggregates)) {
-    const days = (r.book_days || []).filter((b) => b.screen_id === 'all').sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    const now = days[days.length - 1];
-    const then = [...days].reverse().find((b) => b.date <= from) || days[0];
-    const d = now && then && isNum(now.equity) && isNum(then.equity) && now.date !== then.date ? now.equity - then.equity : null;
-    out.push(`${r.aggregates.reduce((a, x) => a + (isNum(x.n_open) ? x.n_open : 0), 0)} open · ${r.aggregates.reduce((a, x) => a + (isNum(x.n_closed) ? x.n_closed : 0), 0)} closed · equity ${n(now && now.equity, 0)} (${isNum(d) ? `${d >= 0 ? '+' : ''}${n(d, 0)} since ${esc(then.date)}` : 'no earlier day to compare'}) · as of ${esc(r.as_of || 'n/a')}`);
-  } else out.push('n/a (ledger unavailable)');
-  out.push('', '<b>Alpha (hub)</b>');
-  const s = f.signals;
-  if (s && s.gate) {
-    const hist = (Array.isArray(s.gate_history) ? s.gate_history : []).slice(-5);
-    out.push(`Gate ${s.gate.on === true ? 'ON' : s.gate.on === false ? 'OFF' : 'n/a'} now · ON on ${hist.filter((x) => x.on === true).length} of the last ${hist.length} sessions · record ${n(s.record && s.record.closed, 0)} closed, ${n(s.record && s.record.wins, 0)} wins, ${n(s.record && s.record.total_r)} R`);
-  } else out.push('n/a (hub unavailable)');
-  out.push('', '<i>Educational, not advice.</i>');
-  return { text: out.join('\n'), buttons: LINKS };
+const n = (v,d=2) => number(v) ? v.toLocaleString('en-IN',{maximumFractionDigits:d}) : 'n/a';
+const minus = (date,k) => new Date(Date.parse(date+'T00:00:00Z')-k*864e5).toISOString().slice(0,10);
+export function composeWeekly(f, now) {
+  const today=localParts(now,TZ).date, from=minus(today,7);
+  const {tw,lf,hub}=digestFeeds(f,now);
+  const out=[`<b>Weekly review · ${today} MYT</b>`,`<i>Window: ${from} to ${today}. Paper books only.</i>`,'','<b>Tripwire selected paper book</b>'];
+  if (tw) {
+    const inWindow = d => day(d) && d >= from && d <= tw.lastDay;
+    const closed=tw.positions.filter(p=>p.state==='closed'&&inWindow(p.exitDay));
+    const chosen=tw.positions.filter(p=>inWindow(p.asOf)).length;
+    const rr=closed.map(p=>p.r).filter(number);
+    out.push(`Through ${tw.lastDay}: ${chosen} selected in this window · ${tw.open} open · ${tw.awaiting} awaiting.`);
+    out.push(`${closed.length} closed in this window${closed.length && closed.length===rr.length ? `: ${rr.filter(x=>x>0).length} winners · ${n(rr.reduce((a,b)=>a+b,0))}R net` : ''}.`);
+  } else out.push('n/a (selected ledger unavailable)');
+  out.push('','<b>Rulebook paper account</b>');
+  if (lf) {
+    const earlier=(f.rulebook.book_days||[]).filter(b=>b?.screen_id==='all'&&day(b.date)&&b.date<=from&&number(b.equity)).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+    const diff=number(lf.gain)&&earlier&&earlier.date!==lf.asOf ? lf.gain-earlier.equity:null;
+    out.push(`${lf.asOf}: ${lf.open} open · ${lf.closed} closed · equity ₹${n(lf.equity)} · total P&L ₹${n(lf.gain)}${number(diff)?` (change ₹${n(diff)} since ${earlier.date})`:' (no earlier day to compare)'}.`);
+  } else out.push('n/a (consolidated ledger unavailable)');
+  out.push('','<b>Alpha Swing Registry</b>');
+  if (hub?.fresh) {
+    const hist=(Array.isArray(f.signals.gate_history)?f.signals.gate_history:[]).filter(x=>day(x?.d)&&x.d<=hub.gateDay).slice(-5);
+    out.push(`Gate ${hub.gateOn?'ON':'OFF'} · ${hub.gateDay}${hist.length?` · ON on ${hist.filter(x=>x.on===true).length} of the last ${hist.length} published sessions`:''}.`);
+    if (Number.isInteger(hub.record.closed)&&hub.record.closed>=0) out.push(hub.record.closed?`Record: ${hub.record.closed} closed, ${n(hub.record.wins,0)} wins, ${n(hub.record.total_r)}R net.`:'No closed positions yet.');
+  } else out.push(`n/a (no current record${hub?.dataThrough?', data through '+esc(hub.dataThrough):''}).`);
+  out.push('','<i>Educational, not advice.</i>');
+  return {text:out.join('\n'),buttons:LINKS};
 }

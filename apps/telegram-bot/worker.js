@@ -16,6 +16,12 @@ async function getJSON(url) {
   return r.json();
 }
 
+async function getArchiveText(url) {
+  const r = await fetch(url,{headers:{accept:'text/csv,*/*','user-agent':UA},signal:AbortSignal.timeout(7000),redirect:'error'});
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.text();
+}
+
 export async function send(env, chatId, text, buttons) {
   const reply_markup = buttons && buttons.length ? { inline_keyboard: [buttons.map(([label, url]) => ({ text: label, url }))] } : undefined;
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
@@ -74,7 +80,7 @@ export default {
     const st = storeApi(env);
     const extra = await handleExtra(msg.text, { getJSON, watch: { list: async () => (await st.kvGet('watch')) || [], set: (v) => st.kvPut('watch', v) }, remind: { list: async () => (await st.kvGet('remind')) || [], set: (v) => st.kvPut('remind', v) } });
     if (extra !== null) { await send(env, msg.chat.id, extra); return new Response('ok'); }
-    const reply = await handle(msg.text, { getJSON, notes: notesApi(env), stockBrief });
+    const reply = await handle(msg.text, { getJSON, getText: getArchiveText, notes: notesApi(env), stockBrief });
     if (reply) await send(env, msg.chat.id, reply);
     return new Response('ok');
   },
@@ -119,23 +125,25 @@ export async function runAlerts(env, now) {
   const fetchNews = watch.length && new Date(now).getUTCMinutes() % 15 === 0;
   const TW = 'https://tripwire.askakshay.com/api/';
   const syms = watch.map((w) => encodeURIComponent(w.sym)).join(',');
-  const [ledger, signals, tick, rsi, news] = await Promise.all([
+  const [ledger, signals, tick, rsi, news, bars] = await Promise.all([
     get(SOURCES.ledger), get(SOURCES.signals),
-    watch.length && market ? get(`${TW}tick?s=${syms}`) : null, watch.length && market ? get(`${TW}rsi`) : null, fetchNews ? get(NEWS_URL) : null,
+    watch.length && market ? get(`${TW}tick?s=${syms}`) : null, watch.length && market ? get(`${TW}rsi`) : null, fetchNews ? get(NEWS_URL) : null, watch.length && market ? get(`${TW}bars?s=${syms}`) : null,
   ]);
   const prevA = await store.kvGet('asnap');
   const prevG = await store.kvGet('gsnap');
-  const L = ledgerAlerts(prevA, ledger);
-  const G = gateAlerts(prevG, signals);
-  const W = watch.length ? watchAlerts({ watch, tick, rsi, events: news && news.events, alerted: (await store.kvGet('alerted')) || {}, wrsi: (await store.kvGet('wrsi')) || {}, nowMs: now, market }) : null;
+  const L = ledgerAlerts(prevA, ledger, now);
+  const G = gateAlerts(prevG, signals, now);
+  const possible = fetchNews && Array.isArray(news?.events) ? news.events.filter(x=>typeof x?.eventClusterId==='string') : [];
+  const unseen = possible.length ? new Set(await store.pick(possible.map(x=>x.eventClusterId), possible.length)) : new Set();
+  const W = watch.length ? watchAlerts({ watch, tick, bars, rsi, events: possible.filter(x=>unseen.has(x.eventClusterId)), capacity:Math.max(0,8-L.lines.length-G.lines.length), alerted: (await store.kvGet('alerted')) || {}, wrsi: (await store.kvGet('wrsi')) || {}, nowMs: now, market }) : null;
   const lines = [...L.lines, ...G.lines, ...(W ? W.lines : [])];
   if (lines.length) {
     if (!(await send(env, env.OWNER_CHAT_ID, alertMessage(lines, now)))) return 'send failed';
     await store.kvPut('alog', [...recent, now]);
     if (W && W.newsIds.length) await store.mark(W.newsIds);
   }
-  if (L.snap && (!prevA || L.lines.length)) await store.kvPut('asnap', L.snap);
-  if (G.snap && (!prevG || G.lines.length)) await store.kvPut('gsnap', G.snap);
+  if (L.snap) await store.kvPut('asnap', L.snap);
+  if (G.snap) await store.kvPut('gsnap', G.snap);
   if (W && (W.lines.length || market)) { await store.kvPut('alerted', W.alerted); await store.kvPut('wrsi', W.wrsi); }
   return `alerts ${lines.length}`;
 }
@@ -145,8 +153,8 @@ export async function runBrief(env, slot, key) {
   const store = storeApi(env);
   if (key && !(await store.claim(key))) return 'already sent';
   try {
-    const { feeds, events } = await gather({ getJSON, newsUrl: NEWS_URL }, slot.id);
     const now = Date.now();
+    const { feeds, events } = await gather({ getJSON, getText: getArchiveText, newsUrl: NEWS_URL }, slot.id, now);
     if (slot.id === 'weekly') {
       const w = composeWeekly(feeds, now);
       if (!(await send(env, env.OWNER_CHAT_ID, w.text, w.buttons))) throw new Error('send failed');

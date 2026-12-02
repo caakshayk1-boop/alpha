@@ -6,9 +6,9 @@ import { handle } from '../commands.js';
 const NOW = Date.parse('2026-11-19T10:00:00Z');
 const closes = Array.from({ length: 60 }, (_, i) => 100 + i); // 100..159
 const FEEDS = {
-  'https://tripwire.askakshay.com/api/tick?s=INFY': { quotes: { INFY: { px: 160, prev: 158, pt: 1795082100, live: false } } },
-  'https://tripwire.askakshay.com/api/bars?s=INFY': { bars: { INFY: { c: closes, h: closes.map((x) => x + 2), l: closes.map((x) => x - 2) } } },
-  'https://tripwire.askakshay.com/api/rsi': { rows: { INFY: [44.1, 47.1, 43.1] } },
+  'https://tripwire.askakshay.com/api/tick?s=INFY': { quotes: { INFY: { px: 160, prev: 158, pt:Date.parse('2026-11-19T09:55:00Z')/1000, live: false } } },
+  'https://tripwire.askakshay.com/api/bars?s=INFY': { bars: { INFY: { t:closes.map((_,i)=> i===58?Date.parse('2026-11-18T03:45:00Z')/1000:i===59?Date.parse('2026-11-19T03:45:00Z')/1000:null), c: closes, h: closes.map((x) => x + 2), l: closes.map((x) => x - 2) } } },
+  'https://tripwire.askakshay.com/api/rsi': {as_of:'2026-11-18', rows: { INFY: [44.1, 47.1, 43.1] } },
   'https://tripwire.askakshay.com/api/ledger': { ledger: { picks: [
     { id: 'a', engine: 'MOM', sym: 'INFY', asOf: '2026-11-01', rank: 2, score: 90, stop: 140 },
     { id: 'b', engine: 'QLT', sym: 'INFY', asOf: '2026-11-10', rank: 1, score: 80, stop: 150 },
@@ -37,9 +37,9 @@ test('trend: range, returns and averages come only from the bars given', () => {
 test('a full brief: price, trend, RSI, the stock\'s own picks newest first, de-duplicated recent news', async () => {
   const t = await stockBrief(deps(), 'infy', NOW);
   assert.match(t, /^<b>INFY<\/b> · Infosys Ltd\./);
-  assert.match(t, /Price 160 \(\+1\.27% vs 158\) · not live · last tick 2026-11-19 15:25 IST/);
+  assert.match(t, /Price 160 · \+1\.27% vs 158 · delayed print 2026-11-19 15:25 IST/);
   assert.match(t, /Last 60 sessions: low 98 · high 161/);
-  assert.match(t, /RSI 14: daily 44\.1 · weekly 47\.1 · monthly 43\.1/);
+  assert.match(t, /RSI 14 \(2026-11-18\): daily 44\.1 · weekly 47\.1 · monthly 43\.1/);
   const qlt = t.indexOf('QLT · picked 2026-11-10');
   const mom = t.indexOf('MOM · picked 2026-11-01');
   assert.ok(qlt > 0 && mom > qlt, 'newest pick first');
@@ -73,7 +73,7 @@ test('a hub fundamentals line is added when the hub answers', async () => {
 
 test('/stock through the command handler uses the brief when it is wired in', async () => {
   const d = { ...deps(), stockBrief };
-  assert.match(await handle('/stock infy', d), /Tripwire paper ledger/);
+  assert.match(await handle('/stock infy', d), /Tripwire engine observations/);
   assert.match(await handle('/stock', d), /^Usage: \/stock SYMBOL/);
 });
 

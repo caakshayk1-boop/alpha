@@ -2,6 +2,8 @@
 // deps = { getJSON(url) -> parsed JSON or throws, notes: { add(text), list(), del(n) } }
 // Rule: a missing value is shown as "n/a", never as zero and never guessed.
 
+import {loadIndexArchives,marketState,marketRows,paperRulebook,paperTripwire,reportSessions} from './scorecard.js';
+
 export const SOURCES = {
   pulse: 'https://tripwire.askakshay.com/api/pulse',
   ledger: 'https://tripwire.askakshay.com/api/ledger',
@@ -14,7 +16,6 @@ export const SOURCES = {
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const num = (v, d = 2) => (typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('en-IN', { maximumFractionDigits: d }) : 'n/a');
-const pct = (px, prev) => (typeof px === 'number' && typeof prev === 'number' && prev !== 0 ? `${px >= prev ? '+' : ''}${(((px - prev) / prev) * 100).toFixed(2)}%` : 'n/a');
 export const SYMBOL = /^[A-Z0-9][A-Z0-9&.\-]{0,24}$/;
 
 export const HELP = [
@@ -35,47 +36,42 @@ export const HELP = [
 ].join('\n');
 
 export async function pulse(deps) {
-  const d = await deps.getJSON(SOURCES.pulse);
-  const q = d.quotes || {};
-  const line = (k, label) => (q[k] ? `${label}: ${num(q[k].px)} (${pct(q[k].px, q[k].prev)})${q[k].live ? '' : ' · not live'}` : `${label}: n/a`);
-  return `<b>Market pulse</b>\n${line('NIFTY', 'Nifty')}\n${line('BANKNIFTY', 'Bank Nifty')}\n${line('VIX', 'VIX')}\n<i>Source: Tripwire, delayed. ${esc(d.fetched_at || '')}</i>`;
+  const now=deps.now ? deps.now() : Date.now();
+  const [d, archives]=await Promise.all([deps.getJSON(SOURCES.pulse).catch(()=>null),loadIndexArchives(deps.getText,now)]);
+  const hour=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(now));
+  const session=reportSessions(now);
+  const results=marketRows(marketState(d,archives,now),session.active&&hour>='09:15'&&hour<'16:00'?'open':'close');
+  const labels={NIFTY:'Nifty',BANKNIFTY:'Bank Nifty',VIX:'India VIX'};
+  if (!results.some(r=>r.px!==null)) return '<b>Market pulse</b>\nPrice source unavailable for '+results[0].date+'.';
+  return '<b>Market pulse · '+results[0].date+' IST</b>\n'+results.map(r=>r.px===null?`${labels[r.k]}: unavailable`:`${labels[r.k]}: ${num(r.px)} · ${r.pct==null?'prior close unavailable':(r.pct>=0?'+':'')+r.pct.toFixed(2)+'%'} · ${r.official?'NSE published close':'delayed print'}`).join('\n');
 }
 
 export async function signals(deps) {
-  const d = await deps.getJSON(SOURCES.signals);
-  const g = d.gate || {};
-  const list = Array.isArray(d.signals) ? d.signals : [];
-  const names = list.slice(0, 5).map((s) => esc(s.sym || s.symbol || s.s || '?'));
-  const rec = d.record || {};
-  return [
-    '<b>Alphavision signals</b>',
-    `Gate: ${g.on === true ? 'ON' : g.on === false ? 'OFF' : 'n/a'} (${esc(g.date || 'n/a')}, data through ${esc(d.data_through || 'n/a')})`,
-    list.length ? `Open signals (${list.length}): ${names.join(', ')}${list.length > 5 ? ', …' : ''}` : 'Open signals: none',
-    `Record: ${num(rec.closed, 0)} closed, ${num(rec.wins, 0)} wins, ${num(rec.total_r)} R total`,
-    '<i>Educational research, not advice.</i>',
-  ].join('\n');
+  const d=await deps.getJSON(SOURCES.signals);
+  const now=deps.now ? deps.now() : Date.now(), expected=reportSessions(now).last;
+  const g=d?.gate || {}, r=d?.record || {};
+  const level=g.on===true?'ON':g.on===false?'OFF':'unavailable';
+  const dated=`Gate: ${level} · ${esc(g.date || 'date unavailable')}`;
+  if (g.date!==expected||d?.data_through!==expected||!Array.isArray(d.signals)||typeof g.on!=='boolean') return '<b>Alpha Swing Registry</b>\n'+dated+' (not current)\nNo current signal or record data.';
+  const names=d.signals.slice(0,5).map(s=>esc(s?.sym||s?.symbol||s?.s||'?'));
+  return ['<b>Alpha Swing Registry</b>',dated,names.length?`Open signals (${d.signals.length}): ${names.join(', ')}`:'Open signals: none',
+    Number.isInteger(r.closed)&&r.closed>=0 ? r.closed===0?'Record: no closed positions yet.':`Record: ${num(r.closed,0)} closed, ${num(r.wins,0)} wins, ${num(r.total_r)} R net.`:'Record unavailable.',
+    '<i>Educational research, not advice.</i>'].join('\n');
 }
 
 export async function tripwire(deps) {
-  const d = await deps.getJSON(SOURCES.ledger);
-  const days = d && d.ledger && Array.isArray(d.ledger.days) ? d.ledger.days : [];
-  if (!days.length) return '<b>Tripwire ledger</b>\nNo days recorded.';
-  const last = days[days.length - 1];
-  const eng = Object.entries(last.engines || {}).map(([k, v]) => `${esc(k)}: picked ${num(v.picked, 0)} of ${num(v.passed, 0)} passed`);
-  return `<b>Tripwire ledger</b>\nSince ${esc(d.ledger.started || 'n/a')} · ${days.length} days · last day ${esc(last.asOf)}\n${eng.join('\n')}\n<i>Updated ${esc(d.ledger.updated || 'n/a')}</i>`;
+  const d=await deps.getJSON(SOURCES.ledger), b=paperTripwire(d);
+  if (!b) return '<b>Tripwire selected paper book</b>\nNo usable ledger is published yet.';
+  return `<b>Tripwire selected paper book · ${b.lastDay}</b>\n${b.open} open · ${b.awaiting} awaiting · ${b.closed} closed${b.openR===null?'':` · open ${num(b.openR)}R net (${b.marks.join(' to ')})`}.`;
 }
 
 export async function rulebook(deps) {
   let d;
-  try { d = await deps.getJSON(SOURCES.rulebook); } catch { return '<b>Rulebook (lockedfree)</b>\nLedger not published yet.'; }
-  const names = Object.fromEntries((d.screens || []).map((s) => [s.id, s.name]));
-  const book = {};
-  for (const b of d.book_days || []) if (!book[b.screen_id] || b.date >= book[b.screen_id].date) book[b.screen_id] = b;
-  const rows = (d.aggregates || []).map((a) => {
-    const b = book[a.screen_id];
-    return `${esc(names[a.screen_id] || a.screen_id)}: ${num(a.n_open, 0)} open, ${num(a.n_closed, 0)} closed, win rate ${a.win_rate == null ? 'n/a' : num(a.win_rate * 100, 0) + '%'}, equity ${b ? num(b.equity, 0) : 'n/a'}`;
-  });
-  return `<b>Rulebook (lockedfree)</b>\nAs of ${esc(d.as_of || 'n/a')}\n${rows.join('\n') || 'No screens yet.'}\n<i>Paper book, educational.</i>`;
+  try { d=await deps.getJSON(SOURCES.rulebook); } catch { return '<b>Rulebook paper account</b>\nLedger not published yet.'; }
+  const b=paperRulebook(d);
+  if (!b) return '<b>Rulebook paper account</b>\nUsable ledger not published yet.';
+  const amounts=b.equity===null?'Equity not verified.':`Equity ₹${num(b.equity)} · Total P&L ₹${num(b.gain)} · Open P&L ₹${num(b.unreal)}.`;
+  return `<b>Rulebook paper account · ${b.asOf}</b>\n${b.open} open · ${b.closed} closed.\n${amounts}\n<i>Simulated, not advice.</i>`;
 }
 
 export async function stock(deps, arg) {

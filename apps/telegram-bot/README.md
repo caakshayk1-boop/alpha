@@ -1,6 +1,6 @@
 # Telegram bot (owner only)
 
-One free Cloudflare Worker (`askakshay-telegram`). It answers only your chat, reads the feeds the four sites already publish, keeps your notes, the stories already sent and the last brief's snapshot in a Durable Object, and sends **three briefs a weekday in Malaysia time**. It places no orders.
+One free Cloudflare Worker (`askakshay-telegram`). It answers only your chat, reads the feeds the active sites already publish, keeps your notes, the stories already sent and the last brief's snapshot in a Durable Object, and sends **three briefs a weekday in Malaysia time**. It places no orders.
 
 ## The three briefs (Mon-Fri, Malaysia time)
 
@@ -11,14 +11,15 @@ One free Cloudflare Worker (`askakshay-telegram`). It answers only your chat, re
 | Close scorecard | 18:30 | 16:00, 30 min after the 15:30 close | Close, money flow (below), Tripwire paper picks, Rulebook paper book, Alpha record |
 | Weekly review | Saturday 09:00 | | Last 7 days: Tripwire picks and closes (winners, R, reasons), Rulebook equity change, Alpha gate days and record |
 
-Each brief starts with a one-line verdict (for example `Gate OFF · no signals · Nifty +0.50% · VIX 16.1`), then **what changed since the previous brief** per site. Sites with no change collapse into `No change: Rulebook, ApexPro`. Then up to 5 new stories, then link buttons to the four sites.
+The header is the send time, not a claim that every source updated. Each line shows its own date. Current gates and comparable book snapshots are summarized; a stale gate is named but does not say “no signals.” Then up to five new stories and the three active site links.
 
 | Site | Read from | Shown |
 |---|---|---|
 | Alpha (hub) | `alpha.askakshay.com/signals.json` | gate, open signals, record, whether hub alerts are on |
-| Tripwire | `tripwire.askakshay.com/api/pulse`, `/api/ledger`, `/api/news` | index quotes, ledger day, open paper picks and their average move |
-| Rulebook (lockedfree) | `ledger.json` on `main` in GitHub | paper book: open, closed, equity |
-| ApexPro | hub `data/pulse.json` (ApexPro has no feed of its own) | sector heat leader and laggard, breadth |
+| Indices | [NSE daily files](https://nsearchives.nseindia.com/content/indices/ind_close_all_01122026.csv) and Tripwire delayed pulse | NSE published close when available, otherwise a dated delayed print; a move needs the exact prior NSE session close |
+| Tripwire | `tripwire.askakshay.com/api/ledger`, `/api/news` | selected engine book: open, awaiting, closed, and modelled open R where covered |
+| Rulebook (lockedfree) | `ledger.json` on `main` in GitHub | unique open and closed positions; equity = seed + reconciled total P&L |
+| Alpha market data | hub `data/pulse.json` | one breadth (weekly returns) and separate large-/mid-cap daily sector medians |
 
 - **Holidays and quiet days:** the Tripwire feed carries the time of its last tick. If that is not today (India), the brief says there is no trading data yet. A quiet day with nothing changed is one line.
 - **News:** from Tripwire's `/api/news`, at most 5 per brief, never a story twice (14-day memory). A story about a company in your Alpha signals or Tripwire's open picks is ranked up and marked ★. At most 2 stories per company. Links longer than 300 characters are dropped (the headline stays) so a message never breaks Telegram's limit.
@@ -48,13 +49,13 @@ The Worker wakes every 5 minutes (one cron, `*/5 * * * *`). Each tick: a brief i
 
 | Alert | Fires when |
 |---|---|
-| Tripwire ledger | a new pick, target 1 hit, or a pick closed (with the reason, % and R). A day of more than 4 new picks is one summary line. |
+| Tripwire ledger | a new engine observation, Target 1 hit or resolved observation (with the reason, % and R). These are research observations, not selected paper trades. A large observation batch is summarized. |
 | Alpha | the gate flips, or a signal opens or closes. Adds a note when the hub says its own alerts are off. |
-| Watchlist (`/watch INFY TCS`, max 15) | a move of 3% or more from the previous close, or daily RSI 14 crossing 70 or 30 (both only Mon-Fri 11:45-18:00 Malaysia time, live quotes only, once a day), or a new story naming the stock published after you added it (checked every 15 minutes, never a repeat). |
+| Watchlist (`/watch INFY TCS`, max 15) | a move of 3% or more from the previous close, or daily RSI 14 crossing 70 or 30 (exchange sessions only; price uses a fresh delayed print and a dated previous close; RSI compares two consecutive completed sessions), or a new story naming the stock published after you added it (checked every 15 minutes, never a repeat). |
 
 `/unwatch SYMBOL`, `/watchlist`. Reminders: `/remind 18:00 text`, `/remind tomorrow 08:30 text`, `/remind 2026-11-25 09:00 text` (Malaysia time; a time already past today means tomorrow), `/reminders`, `/unremind N`. A reminder stays queued if Telegram refuses it.
 
-**Money flow** in the 18:30 brief: FII and DII net (NSE provisional, with its date; the feed does not state a unit, so the numbers are shown as published), market breadth, and Brent, Gold, BTC and USD/MYR with their change.
+**Money flow** in the 18:30 brief: NSE provisional combined FII/FPI and DII net, in ₹ crore, only when both amounts are dated to the expected NSE session. An older source contributes its date, not its amounts. The macro line shows delayed levels with source dates, not percentages based on unverified reference prices.
 
 Times come from `NEWS_TZ` in `wrangler.telegram.jsonc` (`Asia/Kuala_Lumpur`). The slots themselves (08:00, 12:00, 18:30) are in `briefs.js`.
 
@@ -121,6 +122,10 @@ You should see `"ok":true`.
 ```bash
 node --test apps/telegram-bot/tests/*.test.mjs
 ```
+
+## Preview without sending
+
+Run `node apps/telegram-bot/preview-close.mjs feeds.json 2026-12-02T10:30:00Z`. The JSON object may contain `pulse`, `signals`, `ledger` (Tripwire's wrapped response), `rulebook`, `hubPulse`, `fiidii`, `nseFlows`, and `indexArchives` (an object keyed by NSE session with NIFTY/BANKNIFTY/VIX closing values), or `indexCsv` (session → raw NSE CSV). This reads only the local file, writes a preview to stdout, and never calls Telegram or changes the comparison cache.
 
 ## Not done on purpose
 

@@ -44,6 +44,8 @@ jobs:
         run: npm run lint:design
       - name: Unit tests (data status, breadth, Research Card, screen parser)
         run: npm test
+      - name: Telegram scorecard, commands and alerts (offline; never sends)
+        run: node --experimental-strip-types --test apps/telegram-bot/tests/*.test.mjs
       # next/font downloads the faces at build time, so this step needs the network.
       - run: npm run build
       - name: Audit links, feeds and endpoints

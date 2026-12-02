@@ -12,10 +12,11 @@ const FEEDS = {};
 const resetFeeds = () => {
   for (const k of Object.keys(FEEDS)) delete FEEDS[k];
   Object.assign(FEEDS, {
-    [T + 'ledger']: { ledger: { picks: [{ id: 'a', sym: 'TCS', engine: 'MOM', rank: 1, score: 90, asOf: '2026-11-10', stop: 100 }], outcomes: { a: { status: 'open', t1Hit: false, pct: 2, entry: 100, r: 0.2 } } } },
-    'https://alpha.askakshay.com/signals.json': { gate: { on: false, checks: [] }, signals: [], record: {} },
-    [T + 'tick?s=INFY']: { quotes: { INFY: { px: 96, prev: 100, live: true } } },
-    [T + 'rsi']: { rows: { INFY: [50, 50, 50] } },
+    [T + 'ledger']: { ledger: { days:[{asOf:'2026-11-18'}],updated:'2026-11-19T04:55:00Z',picks: [{ id: 'a', sym: 'TCS', engine: 'MOM', rank: 1, score: 90, asOf: '2026-11-10', stop: 100 }], outcomes: { a: { status: 'open', t1Hit: false, pct: 2, entry: 100, r: 0.2 } } } },
+    'https://alpha.askakshay.com/signals.json': { gate: { date:'2026-11-18',on: false, checks: [] }, data_through:'2026-11-18',signals: [], record: {} },
+    [T + 'tick?s=INFY']: { quotes: { INFY: { px: 96, prev: 150, pt:Date.parse('2026-11-19T05:00:00Z')/1000,live: true } } },
+    [T + 'bars?s=INFY']:{bars:{INFY:{t:[Date.parse('2026-11-18T03:45:00Z')/1000],c:[100]}}},
+    [T + 'rsi']: { as_of:'2026-11-18',rows: { INFY: [50, 50, 50] } },
     [T + 'news']: { events: [] },
   });
 };
@@ -29,7 +30,7 @@ globalThis.fetch = async (url, init) => {
 const mk = () => { const n = fakeNotes(); return { n, env: { BOT_TOKEN: 't', OWNER_CHAT_ID: '42', WEBHOOK_SECRET: 's', NOTES: n.binding } }; };
 const tick = async (env, iso) => { const jobs = []; await worker.scheduled({ scheduledTime: Date.parse(iso) }, env, { waitUntil: (p) => jobs.push(p) }); await Promise.all(jobs); };
 const cmd = (env, text) => worker.fetch(new Request('https://x/telegram', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': 's' }, body: JSON.stringify({ message: { chat: { id: 42 }, text } }) }), env);
-const hit = () => { FEEDS[T + 'ledger'].ledger.outcomes.a = { status: 'open', t1Hit: true, pct: 9, entry: 100, r: 1.2 }; };
+const hit = () => { FEEDS[T+'ledger'].ledger.updated='2026-11-19T05:08:00Z'; FEEDS[T + 'ledger'].ledger.outcomes.a = { status: 'open', t1Hit: true, pct: 9, entry: 100, r: 1.2 }; };
 
 test('first check records a baseline; a change then sends one alert; the same change never twice', async () => {
   resetFeeds(); sent.length = 0;
@@ -89,7 +90,7 @@ test('/watch then a 4% drop inside market hours alerts; the same move is not rep
   await tick(env, '2026-11-19T05:05:00Z');
   const alerts = sent.filter((m) => /Alerts \(/.test(m.text));
   assert.equal(alerts.length, 1);
-  assert.match(alerts[0].text, /INFY<\/b> -4\.00% vs previous close \(96\)/);
+  assert.match(alerts[0].text, /INFY<\/b> -4\.00% vs dated prior close \(96, delayed\)/);
   await tick(env, '2026-11-19T05:10:00Z');
   assert.equal(sent.filter((m) => /Alerts \(/.test(m.text)).length, 1);
 });
