@@ -45,15 +45,9 @@ The header is the send time, not a claim that every source updated. Each line sh
 
 ## Alerts between the briefs
 
-The Worker wakes every 5 minutes (one cron, `*/5 * * * *`). Each tick: a brief if one is due, reminders that are due, then alert checks. All alerts of one check go out as one message; at most 6 alert messages an hour; **quiet 23:00 to 07:30 Malaysia time** (held, then sent at 07:30). The first check only records a baseline and says nothing. Snapshots are saved after the message goes out, so a failed send is retried.
+The worker checks its schedule every five minutes. The 03:00 MYT operations report runs once daily through Saturday, 5 December 2026. It reports the expected market date, working sources, and what to check for unavailable or stale data. The retry window ends at 04:00 MYT. Automatic routine gate/engine pings are off; market briefs, explicit watchlist alerts and personal reminders retain their existing schedules. Quiet hours still apply to watchlist alerts, not the 03:00 operations report. No raw watch candidates enter the operations report.
 
-| Alert | Fires when |
-|---|---|
-| Tripwire ledger | a new engine observation, Target 1 hit or resolved observation (with the reason, % and R). These are research observations, not selected paper trades. A large observation batch is summarized. |
-| Alpha | the gate flips, or a signal opens or closes. Adds a note when the hub says its own alerts are off. |
-| Watchlist (`/watch INFY TCS`, max 15) | a move of 3% or more from the previous close, or daily RSI 14 crossing 70 or 30 (exchange sessions only; price uses a fresh delayed print and a dated previous close; RSI compares two consecutive completed sessions), or a new story naming the stock published after you added it (checked every 15 minutes, never a repeat). |
-
-`/unwatch SYMBOL`, `/watchlist`. Reminders: `/remind 18:00 text`, `/remind tomorrow 08:30 text`, `/remind 2026-11-25 09:00 text` (Malaysia time; a time already past today means tomorrow), `/reminders`, `/unremind N`. A reminder stays queued if Telegram refuses it.
+`/watch SYMBOL` makes explicit user-selected price and RSI alerts. Delayed prices must have a fresh current-session print and a dated previous-session reference; RSI readings must cross across consecutive completed sessions. `/remind` creates an independent reminder.
 
 **Money flow** in the 18:30 brief: NSE provisional combined FII/FPI and DII net, in ₹ crore, only when both amounts are dated to the expected NSE session. An older source contributes its date, not its amounts. The macro line shows delayed levels with source dates, not percentages based on unverified reference prices.
 

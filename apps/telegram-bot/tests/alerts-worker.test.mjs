@@ -32,52 +32,29 @@ const tick = async (env, iso) => { const jobs = []; await worker.scheduled({ sch
 const cmd = (env, text) => worker.fetch(new Request('https://x/telegram', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': 's' }, body: JSON.stringify({ message: { chat: { id: 42 }, text } }) }), env);
 const hit = () => { FEEDS[T+'ledger'].ledger.updated='2026-11-19T05:08:00Z'; FEEDS[T + 'ledger'].ledger.outcomes.a = { status: 'open', t1Hit: true, pct: 9, entry: 100, r: 1.2 }; };
 
-test('first check records a baseline; a change then sends one alert; the same change never twice', async () => {
-  resetFeeds(); sent.length = 0;
-  const { env } = mk();
-  await tick(env, '2026-11-19T05:05:00Z'); // Thu 13:05 MYT, not a brief slot
-  assert.equal(sent.length, 0, 'baseline is silent');
-  hit();
-  await tick(env, '2026-11-19T05:10:00Z');
-  assert.equal(sent.length, 1);
-  assert.match(sent[0].text, /Alerts \(1\)/);
-  assert.match(sent[0].text, /target 1 hit: <b>TCS<\/b>/);
-  await tick(env, '2026-11-19T05:15:00Z');
-  assert.equal(sent.length, 1);
+test('routine paper target updates no longer send automatic messages',async()=>{
+ resetFeeds();sent.length=0;const {env}=mk();
+ await tick(env,'2026-11-19T05:05:00Z');hit();await tick(env,'2026-11-19T05:10:00Z');
+ assert.equal(sent.length,0);
 });
-test('quiet hours hold alerts until 07:30 Malaysia time', async () => {
-  resetFeeds(); sent.length = 0;
-  const { env } = mk();
-  await tick(env, '2026-11-19T14:00:00Z'); // 22:00 MYT baseline
-  hit();
-  await tick(env, '2026-11-19T16:00:00Z'); // 00:00 MYT quiet
-  assert.equal(sent.length, 0);
-  await tick(env, '2026-11-19T23:30:00Z'); // 07:30 MYT
-  assert.equal(sent.length, 1);
+test('03:00 MYT operations sends one useful report only, stops after Saturday',async()=>{
+ resetFeeds();sent.length=0;const {env}=mk();
+ const slot='2026-12-02T19:00:00Z';
+ await tick(env,'2026-12-02T18:55:00Z');assert.equal(sent.length,0);
+ await tick(env,slot);assert.equal(sent.length,1);
+ assert.match(sent[0].text,/Operations check · 2026-12-03 03:00 MYT/);
+ assert.match(sent[0].text,/Needs attention/);
+ assert.match(sent[0].text,/Expected NSE session: 2026-12-02/);
+ assert.doesNotMatch(sent[0].text,/gate|signal|paper pick/i);
+ await tick(env,'2026-12-02T19:05:00Z');assert.equal(sent.length,1);
+ await tick(env,'2026-12-04T19:00:00Z');assert.equal(sent.length,2,'Saturday report');
+ await tick(env,'2026-12-05T19:00:00Z');assert.equal(sent.length,2,'Sunday off');
+ await tick(env,'2026-12-06T19:00:00Z');assert.equal(sent.length,2,'trial completed');
 });
-test('a failed send keeps the change so the next check retries it', async () => {
-  resetFeeds(); sent.length = 0;
-  const { env } = mk();
-  await tick(env, '2026-11-19T05:05:00Z');
-  hit();
-  telegramOk = false;
-  await tick(env, '2026-11-19T05:10:00Z');
-  telegramOk = true;
-  assert.equal(sent.length, 0);
-  await tick(env, '2026-11-19T05:15:00Z');
-  assert.equal(sent.length, 1);
-});
-test('no more than 6 alert messages an hour', async () => {
-  resetFeeds(); sent.length = 0;
-  const { env, n } = mk();
-  await tick(env, '2026-11-19T05:05:00Z');
-  const now = Date.parse('2026-11-19T05:10:00Z');
-  n.mem.set('kv:alog', Array.from({ length: 6 }, (_, i) => now - i * 6e4));
-  hit();
-  await tick(env, '2026-11-19T05:10:00Z');
-  assert.equal(sent.length, 0);
-  await tick(env, '2026-11-19T06:15:00Z');
-  assert.equal(sent.length, 1, 'allowed again once the hour has passed, and the change was not lost');
+test('a failed operations send is retried within the same clock window',async()=>{
+ resetFeeds();sent.length=0;const {env}=mk();
+ telegramOk=false;await tick(env,'2026-12-02T19:00:00Z');telegramOk=true;assert.equal(sent.length,0);
+ await tick(env,'2026-12-02T19:05:00Z');assert.equal(sent.length,1);
 });
 test('/watch then a 4% drop inside market hours alerts; the same move is not repeated', async () => {
   resetFeeds(); sent.length = 0;

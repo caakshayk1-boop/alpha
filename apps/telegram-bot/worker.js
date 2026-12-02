@@ -4,9 +4,11 @@ import { handle, digest, SOURCES, esc } from './commands.js';
 import { stockBrief } from './stock.js';
 import { handleExtra, dueReminders } from './extras.js';
 import { composeWeekly } from './weekly.js';
-import { isQuiet, isMarketHours, ledgerAlerts, gateAlerts, watchAlerts, alertMessage, MAX_ALERT_MSGS_PER_HOUR } from './alerts.js';
+import { isQuiet, isMarketHours, watchAlerts, alertMessage, MAX_ALERT_MSGS_PER_HOUR } from './alerts.js';
 import { NEWS_URL, rank, format } from './news.js';
 import { SLOTS, TZ, dueSlot, gather, digestFeeds, snapshot, pickCandidates, compose } from './briefs.js';
+
+import {opsSlot,getOpsInputs,composeOps} from './ops.js';
 
 const UA = 'askakshay-telegram-bot';
 
@@ -94,6 +96,8 @@ export default {
 
 /** One cron tick. Each part is isolated: a failure in one never stops the others. */
 export async function runTick(env, now) {
+  const ops=opsSlot(now,env.OPS_UNTIL);
+  if (ops) await runOps(env,now,ops).catch(()=>null);
   const due = dueSlot(now, env.NEWS_TZ || TZ);
   if (due) await runBrief(env, due.slot, due.key).catch(() => 'failed');
   await runReminders(env, now).catch(() => 'failed');
@@ -112,40 +116,41 @@ export async function runReminders(env, now) {
   return `sent ${due.length - kept.length}`;
 }
 
-/** Alerts between briefs: Tripwire ledger events, Alpha gate flips and the watchlist. Quiet 23:00-07:30 MYT; at most 6 alert messages an hour, one message per check.
- *  The first run only records a baseline. Snapshots are saved only after the message went out, so a failed send is retried. */
+export async function runOps(env,now,slot) {
+  const store=storeApi(env);
+  if (!(await store.claim(slot.key))) return 'already sent';
+  try {
+    const data=await getOpsInputs(getJSON);
+    if (!(await send(env,env.OWNER_CHAT_ID,composeOps(data,now)))) throw new Error('send failed');
+    return 'sent';
+  } catch { await store.release(slot.key); return 'failed'; }
+}
+
+/** Owner-selected watchlist only. Routine gate and engine events belong in briefs, not push alerts. */
 export async function runAlerts(env, now) {
   if (isQuiet(now)) return 'quiet';
-  const store = storeApi(env);
-  const recent = ((await store.kvGet('alog')) || []).filter((t) => t > now - 36e5);
-  if (recent.length >= MAX_ALERT_MSGS_PER_HOUR) return 'rate limit';
-  const get = async (u) => { try { return await getJSON(u); } catch { return null; } };
-  const watch = (await store.kvGet('watch')) || [];
-  const market = isMarketHours(now);
-  const fetchNews = watch.length && new Date(now).getUTCMinutes() % 15 === 0;
-  const TW = 'https://tripwire.askakshay.com/api/';
-  const syms = watch.map((w) => encodeURIComponent(w.sym)).join(',');
-  const [ledger, signals, tick, rsi, news, bars] = await Promise.all([
-    get(SOURCES.ledger), get(SOURCES.signals),
-    watch.length && market ? get(`${TW}tick?s=${syms}`) : null, watch.length && market ? get(`${TW}rsi`) : null, fetchNews ? get(NEWS_URL) : null, watch.length && market ? get(`${TW}bars?s=${syms}`) : null,
+  const store=storeApi(env);
+  const watch=(await store.kvGet('watch'))||[];
+  if (!watch.length) return 'no watch list';
+  const recent=((await store.kvGet('alog'))||[]).filter(t=>t>now-36e5);
+  if (recent.length>=MAX_ALERT_MSGS_PER_HOUR) return 'rate limit';
+  const get=async u=>{try{return await getJSON(u);}catch{return null;}};
+  const market=isMarketHours(now), fetchNews=new Date(now).getUTCMinutes()%15===0;
+  const TW='https://tripwire.askakshay.com/api/', syms=watch.map(w=>encodeURIComponent(w.sym)).join(',');
+  const [tick,rsi,news,bars]=await Promise.all([
+    market?get(`${TW}tick?s=${syms}`):null,market?get(TW+'rsi'):null,
+    fetchNews?get(NEWS_URL):null,market?get(`${TW}bars?s=${syms}`):null,
   ]);
-  const prevA = await store.kvGet('asnap');
-  const prevG = await store.kvGet('gsnap');
-  const L = ledgerAlerts(prevA, ledger, now);
-  const G = gateAlerts(prevG, signals, now);
-  const possible = fetchNews && Array.isArray(news?.events) ? news.events.filter(x=>typeof x?.eventClusterId==='string') : [];
-  const unseen = possible.length ? new Set(await store.pick(possible.map(x=>x.eventClusterId), possible.length)) : new Set();
-  const W = watch.length ? watchAlerts({ watch, tick, bars, rsi, events: possible.filter(x=>unseen.has(x.eventClusterId)), capacity:Math.max(0,8-L.lines.length-G.lines.length), alerted: (await store.kvGet('alerted')) || {}, wrsi: (await store.kvGet('wrsi')) || {}, nowMs: now, market }) : null;
-  const lines = [...L.lines, ...G.lines, ...(W ? W.lines : [])];
-  if (lines.length) {
-    if (!(await send(env, env.OWNER_CHAT_ID, alertMessage(lines, now)))) return 'send failed';
-    await store.kvPut('alog', [...recent, now]);
-    if (W && W.newsIds.length) await store.mark(W.newsIds);
+  const possible=fetchNews&&Array.isArray(news?.events)?news.events.filter(x=>typeof x?.eventClusterId==='string'):[];
+  const unseen=possible.length?new Set(await store.pick(possible.map(x=>x.eventClusterId),possible.length)):new Set();
+  const W=watchAlerts({watch,tick,bars,rsi,events:possible.filter(x=>unseen.has(x.eventClusterId)),alerted:(await store.kvGet('alerted'))||{},wrsi:(await store.kvGet('wrsi'))||{},nowMs:now,market});
+  if (W.lines.length) {
+    if (!(await send(env,env.OWNER_CHAT_ID,alertMessage(W.lines,now)))) return 'send failed';
+    await store.kvPut('alog',[...recent,now]);
+    if (W.newsIds.length) await store.mark(W.newsIds);
   }
-  if (L.snap) await store.kvPut('asnap', L.snap);
-  if (G.snap) await store.kvPut('gsnap', G.snap);
-  if (W && (W.lines.length || market)) { await store.kvPut('alerted', W.alerted); await store.kvPut('wrsi', W.wrsi); }
-  return `alerts ${lines.length}`;
+  if (W.lines.length||market) {await store.kvPut('alerted',W.alerted);await store.kvPut('wrsi',W.wrsi);}
+  return `alerts ${W.lines.length}`;
 }
 
 /** One brief. key = the scheduled slot (claimed so it sends once, and the snapshot is saved); key null = on demand (no claim, snapshot untouched, news still marked sent so it never repeats). */
