@@ -1,3 +1,5 @@
+import { clearPriceGlow, glowPrice } from '../nse-quotes.mjs';
+
 // A presentation-layer summary: models supply dated marks and amounts from the trade ledger, never from private browser state.
 const date = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + 'T00:00:00Z'));
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -30,10 +32,10 @@ const quoteRange = (session, earliest, latest) =>
 export function pnlCoverage(state, rows, mark, now) {
   const count = rows.length;
   if (!count || state?.phase !== 'continuous' || !date(state.session) || !(state.quotes instanceof Map))
-    return { count, covered: 0, value: null, range: null, active: false };
+    return { count, covered: 0, value: null, range: null, basis: null, active: false };
   let earliest = Infinity, latest = 0;
-  const values = [];
-  for (const row of rows) {
+  const values = [], included = [];
+  for (const [index, row] of rows.entries()) {
     const q = state.quotes.get(row.sym);
     if (!q || !num(q.t) || !(q.t > 0) || !num(q.px) || !(q.px > 0) ||
         (num(now) && (q.t * 1000 > now || now - q.t * 1000 > 1800000))) continue;
@@ -46,9 +48,11 @@ export function pnlCoverage(state, rows, mark, now) {
     earliest = Math.min(earliest, q.t);
     latest = Math.max(latest, q.t);
     values.push(value);
+    included.push(index);
   }
   return { count, covered: values.length, active: true,
     value: values.length ? totalOf(values) : null,
+    basis: values.length ? state.session + ':' + included.join(',') : null,
     range: values.length ? quoteRange(state.session, earliest, latest) : null };
 }
 
@@ -66,7 +70,7 @@ export function bindPnl(mark) {
     const note = el.querySelector('[data-paper-estimate-note]');
     const payload = el.querySelector('[data-paper-pnl-input]');
     if (!value || !label || !note || !payload) return [];
-    try { return [{ value, label, note, rows: JSON.parse(payload.getAttribute('data-paper-pnl-input')) }]; }
+    try { return [{ value, label, note, rows: JSON.parse(payload.getAttribute('data-paper-pnl-input')), basis: null, previous: null }]; }
     catch { return []; }
   });
   if (!widgets.length) return;
@@ -79,6 +83,10 @@ export function bindPnl(mark) {
       const partial = c.covered > 0 && c.covered < c.count;
       write(widget.label, partial ? 'Delayed estimate · partial' : 'Delayed estimate');
       write(widget.value, money(c.value));
+      if (c.basis && c.basis === widget.basis) glowPrice(widget.value, widget.previous, c.value);
+      else clearPriceGlow(widget.value);
+      widget.basis = c.basis;
+      widget.previous = c.value;
       write(widget.note, c.covered ? `${c.covered} of ${c.count} positions · ${c.range}.${partial ? ' Covered positions only, not the book total.' : ' All open positions covered.'}`
         : c.active ? `0 of ${c.count} positions can be repriced with current quotes and usable fills.`
         : 'Paused outside continuous NSE trading. The dated ledger value above still applies.');

@@ -40,10 +40,11 @@ test('live revaluation is dated, paise-accurate, and only shown with full same-s
 test('a covered subtotal is separate from the dated ledger and drops expired or unrepresentable marks', () => {
   const now = stamp('2026-12-02T10:54:00')*1000;
   const c = pnlCoverage(state, open, (r, q) => r.sym === 'A' ? mark(r,q) : null, now);
-  assert.deepEqual(c, { count:2, covered:1, active:true, value:3.1, range:'2 Dec 2026, 10:45 IST' });
+  assert.deepEqual(c, { count:2, covered:1, active:true, value:3.1, basis:'2026-12-02:0', range:'2 Dec 2026, 10:45 IST' });
   const later = pnlCoverage(state, open, mark, stamp('2026-12-02T11:20:00')*1000);
   assert.equal(later.covered,1);
   assert.equal(later.value,-1);
+  assert.equal(later.basis,'2026-12-02:1');
   assert.equal(pnlCoverage({ ...state, phase:'auction' }, open, mark, now).value,null);
   assert.equal(pnlCoverage(state, open, mark, stamp('2026-12-02T10:44:00')*1000).value,null);
 });

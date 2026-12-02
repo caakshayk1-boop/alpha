@@ -34,6 +34,11 @@ export function quoteStamp(t) {
 export const QUOTE_EVENT = 'askakshay:quotes';
 export const phaseNote = phase => phase === 'auction' ? 'Closing auction window; not the official close.' : 'Delayed and unofficial.';
 const effects = new WeakMap();
+export function clearPriceGlow(el) {
+  window.clearTimeout(effects.get(el));
+  effects.delete(el);
+  delete el.dataset.dir;
+}
 export function glowPrice(el, prior, next) {
   if (![prior, next].every(Number.isFinite) || prior === next
     || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;

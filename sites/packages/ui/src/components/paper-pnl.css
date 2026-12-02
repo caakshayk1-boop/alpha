@@ -12,6 +12,6 @@
 .paper-pnl-ledger-label { font-weight: 650; }
 .paper-estimate { min-width: 0; display: grid; gap: var(--s1); margin-block-start: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface-2); }
 .paper-estimate-label { font-weight: 650; font-size: var(--t-small); }
-.paper-estimate-value { font: 700 1.375rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.paper-estimate-value { width: fit-content; max-width: 100%; font: 700 1.375rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .paper-estimate-value[data-tone="up"] { color: var(--up); }
 .paper-estimate-value[data-tone="down"] { color: var(--down); }

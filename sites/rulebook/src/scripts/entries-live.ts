@@ -1,6 +1,6 @@
 // One quote source for the marks table and aggregate. Keep the dated ledger mark visible beside delayed prints.
 import { delayedOpenMark } from '@rb/paper-mark.ts';
-import { glowPrice, phaseNote, quoteStamp } from '@askakshay/ui/nse-quotes';
+import { clearPriceGlow, glowPrice, phaseNote, quoteStamp } from '@askakshay/ui/nse-quotes';
 import { attachTradeQuotes } from '@askakshay/ui/trade-quotes';
 import { dir, pct, px, rsSigned } from '../lib/fmt.ts';
 type RowInput = Parameters<typeof delayedOpenMark>[0] & { id: string };
@@ -13,7 +13,7 @@ const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-live][d
   if (!source) return [];
   const cells = ['gross', 'gpct', 'net'].map((k) => tr.querySelector<HTMLElement>(`[data-c="${k}"]`)!);
   const saved = cells.map((el) => ({ className: el.className, text: el.textContent ?? '' }));
-  return [{ tr, source, cells, saved, lastPrice: null as number | null,
+  return [{ tr, source, cells, saved, lastPrice: null as number | null, lastNet: null as number | null, lastSession: null as string | null,
     quote: tr.querySelector<HTMLElement>('[data-entry-quote]')!,
     price: tr.querySelector<HTMLElement>('[data-entry-figure]')!,
     time: tr.querySelector<HTMLElement>('[data-entry-at]')!,
@@ -34,18 +34,28 @@ attachTradeQuotes('rulebook', ({ quotes, phase, session }: {
       row.price.textContent = px(q.px); row.time.textContent = 'Delayed · ' + quoteStamp(q.t);
       row.basis.hidden = !!m;
       row.basis.textContent = phase === 'auction' ? 'Auction quote. Not used for P&L.' : 'Quote not used for P&L.';
-      if (m) glowPrice(row.price, row.lastPrice, q.px);
+      if (row.lastSession === session) glowPrice(row.price, row.lastPrice, q.px);
+      else clearPriceGlow(row.price);
     }
-    row.lastPrice = m && q ? q.px : null;
+    if (!q) clearPriceGlow(row.price);
+    row.lastPrice = q?.px ?? null;
     row.tr.classList.toggle('is-live', !!m);
     const values = m ? [m.gross, m.grossPct, m.net] : null;
     row.cells.forEach((el, i) => {
+      const glowing = el.classList.contains('glow');
       el.className = row.saved[i].className;
+      if (glowing) el.classList.add('glow');
       const v = values?.[i];
-      if (v == null) { el.textContent = row.saved[i].text; return; }
+      if (v == null) { clearPriceGlow(el); el.textContent = row.saved[i].text; return; }
       el.classList.remove('up', 'down', 'flat'); el.classList.add(dir(v));
       el.textContent = i === 1 ? pct(v, 2) : rsSigned(v, 2);
+      if (i === 2) {
+        if (row.lastSession === session) glowPrice(el, row.lastNet, v);
+        else clearPriceGlow(el);
+      }
     });
+    row.lastNet = m?.net ?? null;
+    row.lastSession = q ? session : null;
     if (m) count++;
   }
   if (stamp && rows.length) {

@@ -1,12 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { companyHref, longDate, num, pct } from '../lib/format.ts';
 import { DEFAULT_FILTERS, filterHeat, heatMoves, heatTone, PER_PAGE, type Filters, type HeatRow, type Movement, type Source } from '../lib/heat-map.ts';
 import { istTime, phaseNote, quoteStamp, subscribeLive, type LiveState } from './live.ts';
 import HeatControls from './HeatControls.tsx';
+import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
 
 const moveWord = (n:number) => n>0 ? 'up' : n<0 ? 'down' : 'unchanged';
 const time = (t:number|null) => t == null ? null : <time dateTime={new Date(t*1000).toISOString()}>{istTime(t)}</time>;
 const dateWord = (asOf:string|null) => asOf ? longDate(asOf) : 'date unavailable';
+
+function MoveFigure({move, basis}: {move:number;basis:string|null}) {
+  const el=useRef<HTMLSpanElement>(null);
+  const prior=useRef<{basis:string|null;move:number;text:string}|null>(null);
+  const text=pct(move,2);
+  useEffect(()=>{
+    const target=el.current;
+    if(!target)return;
+    if(!basis || prior.current?.basis!==basis)clearPriceGlow(target);
+    else if(prior.current.text!==text)glowPrice(target,prior.current.move,move);
+    prior.current={basis,move,text};
+  },[basis,move,text]);
+  return <span ref={el} data-heat-move>{text}</span>;
+}
 
 export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:number;asOf:string|null}) {
   const [filters,setFilters]=useState<Filters>(DEFAULT_FILTERS), [source,setSource]=useState<Source>('auto');
@@ -36,6 +51,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
     : inSession ? 'No usable current-session delayed quotes yet. Choose Last published close to see the snapshot.'
     : 'No current-session map outside the scheduled market window. Choose Last published close for the snapshot.';
   else caption=`Last published close · ${dateWord(asOf)} · ${num(data.closeCount)} of ${num(data.eligible)} map-eligible stocks with a matching move.${source==='auto'&&inSession?' Current delayed coverage is unavailable; no earlier quotes were mixed in.':''}`;
+  const activeBasis=data.view==='live' ? feed?.state.session ?? null : null;
   const listLabel=data.view==='live' ? 'Current session, delayed' : 'Last published close '+dateWord(asOf);
   return <section className="hm wrap" aria-label="Sector map explorer">
     <HeatControls filters={filters} source={source} sectors={sectors} list={list} change={change} selectSource={choose} selectList={setList} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v}));setPage(0);}}/>
@@ -48,7 +64,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
         : list
           ? <div className="panel table-box" tabIndex={0}><table className="tbl hm-list" aria-label={listLabel}>
             <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Change</th><th scope="col">Date or quote time</th></tr></thead>
-            <tbody>{visible.map(({row:[sym,name,sector],move,t})=><tr key={sym}><th scope="row"><a href={companyHref(sym)}><b>{sym}</b></a><small>{name}</small></th><td>{sector}</td><td className={`r ${moveWord(move)}`}>{pct(move,2)}</td><td>{time(t) ?? dateWord(asOf)}</td></tr>)}</tbody>
+            <tbody>{visible.map(({row:[sym,name,sector],move,t})=><tr key={sym}><th scope="row"><a href={companyHref(sym)}><b>{sym}</b></a><small>{name}</small></th><td>{sector}</td><td className={`r ${moveWord(move)}`}><MoveFigure move={move} basis={activeBasis}/></td><td>{time(t) ?? dateWord(asOf)}</td></tr>)}</tbody>
           </table></div>
           : <div className="hm-groups">{[...groups].map(([sector,items])=>
             <section className="panel pad hm-sector" key={sector} aria-label={sector}>
@@ -56,7 +72,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
                 {items.map(({row:[sym,name,, ,cap],move,t})=><a className={`ht hm-tile ${heatTone(move)}`} key={sym} href={companyHref(sym)}
                   style={{inlineSize: `min(100%, ${Math.round(108+112*Math.sqrt(cap/top))}px)`}}
                   aria-label={`${name}, ${sym}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?'last published close '+dateWord(asOf):'delayed '+quoteStamp(t)}`}>
-                  <b>{sym}</b><span>{pct(move,2)}</span>{time(t)}
+                  <b>{sym}</b><MoveFigure move={move} basis={activeBasis}/>{time(t)}
                 </a>)}
               </div>
             </section>)}</div>}
