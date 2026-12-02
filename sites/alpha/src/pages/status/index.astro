@@ -13,7 +13,7 @@ const when = (iso?: string) => { if (!iso) return '—'; const d = new Date(iso)
 ---
 <Shell title="Data status" description="Whether each dataset behind Alpha is current, as its health check reports it." current="/research/">
   <section class="wrap page-head"><h1 class="t-page">Data status</h1><p class="t-standfirst">{!ds.length ? 'The health report could not be read for this build, so no dataset can be called current here.' : bad.length ? `${bad.length} of ${ds.length} datasets are not reported healthy: ${bad.map((d) => `${d.dataset} (${String(d.status).toLowerCase()})`).join(', ')}.` : `All ${ds.length} datasets are reported healthy.`} Read at build time{h?.generated_at ? `; the report was written ${when(h.generated_at)}` : ''}.</p></section>
-  {ds.length > 0 && <div class="wrap"><div class="panel table-box"><table class="tbl">
+  {ds.length > 0 && <div class="wrap"><div class="panel table-box" tabindex="0"><table class="tbl">
     <thead><tr><th scope="col">Dataset</th><th scope="col">Status</th><th scope="col">Last good update</th><th scope="col" class="r">Records</th><th scope="col">Source</th></tr></thead>
     <tbody>{ds.map((d) => <tr><th scope="row">{d.dataset}</th><td><span class={`st ${tone(d.status)}`}>{d.status ?? '—'}</span></td><td>{when(d.last_successful_update)}</td><td class="r">{typeof d.record_count === 'number' ? `${num(d.record_count)}${typeof d.expected_records === 'number' ? ` of ${num(d.expected_records)}` : ''}` : '—'}</td><td class="asof">{d.source ?? '—'}</td></tr>)}</tbody>
   </table></div><p class="asof note">Status is the health check’s own word. Expected counts are the check’s targets, not a promise of coverage.</p></div>}

@@ -36,7 +36,7 @@ const [{ summary: s }, b, r, p] = await Promise.all([day(), feed<Baro>('baromete
     <div class="grid-4">{p.sectors_day.slice(0, 8).map((x) => <section class="panel" aria-label={x.name}><header><h3 class="t-heading">{x.name}</h3><span class={`num ${dir(x.median)}`}>{pct(x.median, 1)}</span></header><ul class="rows" role="list">{x.top.slice(0, 3).map((t) => <li><a href={companyHref(t.sym)}><b>{t.sym}</b><small>{t.name.replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class={`num ${dir(t.r1d)}`}>{pct(t.r1d, 1)}</span></li>)}</ul><footer class="asof">{x.up} of {x.n} rose</footer></section>)}</div>
   </Chapter>}
   {p && p.breakouts.length > 0 && <Chapter id="bo-h" title="Breakouts" sub="The companies the pulse feed lists as breakouts, with the month’s change and RSI beside them. An observation, not a recommendation.">
-    <div class="panel table-box"><table class="tbl"><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" class="r">Price ₹</th><th scope="col" class="r">1 month</th><th scope="col" class="r">RSI</th></tr></thead>
+    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" class="r">Price ₹</th><th scope="col" class="r">1 month</th><th scope="col" class="r">RSI</th></tr></thead>
     <tbody>{p.breakouts.map((x) => <tr><th scope="row"><a class="co" href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name.replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a></th><td class="sec">{x.sector}</td><td class="r">{num(x.price, 2)}</td><td class={`r ${dir(x.r1m)}`}>{pct(x.r1m, 1)}</td><td class="r">{num(x.rsi, 1)}</td></tr>)}</tbody></table></div>
   </Chapter>}
 </Shell>

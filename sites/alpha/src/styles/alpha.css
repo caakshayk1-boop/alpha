@@ -275,3 +275,4 @@
 .about { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); align-items: start; }
 .about section { scroll-margin-top: var(--s16); } .about p { margin: var(--s2) 0 0; line-height: 1.6; color: var(--ink-2); }
 .ev-lad { grid-column: 1 / -1; }
+.table-box:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

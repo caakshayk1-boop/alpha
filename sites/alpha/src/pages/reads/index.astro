@@ -27,6 +27,6 @@ const nm = (s: string) => s.replace(/\s+(Ltd\.?|Limited)$/i, '');
   </div>}
   {eds.length > 1 && <section class="wrap chapter-lite"><h2 class="t-heading">Earlier editions</h2><p class="asof">{eds.slice(1).map((e) => `${longDate(e.week)} (${e.studies.length})`).join('; ')}. Earlier studies are kept by the feed; this page shows the latest edition.</p></section>}
   <section class="wrap chapter-lite" id="corrections" aria-labelledby="cx-h"><h2 id="cx-h" class="t-heading">Corrections log</h2>
-    {cx.length ? <div class="panel table-box"><table class="tbl"><thead><tr><th scope="col">Logged</th><th scope="col">Study</th><th scope="col">Issue</th><th scope="col">Action</th></tr></thead><tbody>{cx.map((c) => <tr><td>{longDate(c.date)}</td><th scope="row">{c.sym}, week of {longDate(c.week)}</th><td>{c.issue}</td><td>{c.action}</td></tr>)}</tbody></table></div> : <p>No corrections are logged.</p>}
+    {cx.length ? <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Logged</th><th scope="col">Study</th><th scope="col">Issue</th><th scope="col">Action</th></tr></thead><tbody>{cx.map((c) => <tr><td>{longDate(c.date)}</td><th scope="row">{c.sym}, week of {longDate(c.week)}</th><td>{c.issue}</td><td>{c.action}</td></tr>)}</tbody></table></div> : <p>No corrections are logged.</p>}
   </section>
 </Shell>

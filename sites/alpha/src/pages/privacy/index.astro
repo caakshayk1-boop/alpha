@@ -12,7 +12,7 @@ const KEPT: [string, string][] = [
   <div class="wrap prose-col">
     <h2 class="t-heading">Kept in this browser only</h2>
     <p>These records live in this browser’s local storage and are never uploaded. Clearing this site’s data deletes them; export a backup from the <a href="/desk/#backup">Desk</a> to keep a copy.</p>
-    <div class="panel table-box"><table class="tbl"><thead><tr><th scope="col">What</th><th scope="col">Storage key</th></tr></thead><tbody>{KEPT.map(([w, k]) => <tr><td>{w}</td><td class="asof">{k}</td></tr>)}</tbody></table></div>
+    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">What</th><th scope="col">Storage key</th></tr></thead><tbody>{KEPT.map(([w, k]) => <tr><td>{w}</td><td class="asof">{k}</td></tr>)}</tbody></table></div>
     <h2 class="t-heading" id="waitlist">The one exception: the Pro waitlist</h2>
     <p>If you join the <a href="/pro/">Pro waitlist</a>, Alpha stores on its own server (a Cloudflare Durable Object) your email address, when you joined, the page you joined from, the address of the page that linked you there, whether you confirmed, and a random token for the confirm and unsubscribe links. It is used for two emails only: the confirmation and one email when Pro opens. It is never sold or shared. Mail is sent through Zoho ZeptoMail from the askakshay.com domain. The unsubscribe link deletes your address at once.</p>
     <h2 class="t-heading">What is sent, and to whom</h2>

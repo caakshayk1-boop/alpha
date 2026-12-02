@@ -36,7 +36,7 @@ export default function MarketsBoard() {
       </div>
       <section className="chapter" aria-labelledby="sec-h">
         <header className="ch-h"><div><h2 id="sec-h" className="t-section">Sector indices</h2><p className="asof">Sorted by today’s change. The 20-session column compares the latest price with the close 20 sessions back.</p></div></header>
-        <div className="panel table-box"><table className="tbl">
+        <div className="panel table-box" tabIndex={0}><table className="tbl">
           <thead><tr><th scope="col">Index</th><th scope="col" className="hide-s">Last 20 sessions</th><th scope="col" className="r">Today</th><th scope="col" className="r hide-s">20 sessions</th><th scope="col" className="r">Price</th></tr></thead>
           <tbody>{sectors.map((q) => { const s = q.series ?? []; const p20 = s.length > 1 ? (s[s.length - 1] / s[0] - 1) * 100 : null; return (
             <tr key={q.id}><th scope="row" className="tname">{q.name}</th>

@@ -780,3 +780,26 @@ The owner chose to rebuild all three websites and the data layer from scratch:
   - The company page renders at 1440 and 390: no errors, no sideways scroll.
   - The root type-check, 235 tests and the design lint pass.
 - **Untouched:** the old Alpha, Tripwire and Rulebook stay live as they are.
+
+## 2026-12-02 · The new Alpha replaces alpha.askakshay.com
+- **Changed:**
+  - **Every remaining page, rebuilt:** brief, results calendar, sector map, news, research, weekly studies (with the corrections log), funds, rotation, compare, tools, the Pro waitlist, method and sources, data status, privacy, a `/company/` finder and a 404 page. `/watchlist/` and `/journal/` forward to the Desk's tabs; `/method/`, `/magic/` and `/discover/` redirect.
+  - **ApexPro's four features are in:**
+    - Company pages show the screen's verdict, its vet checks for and against, each score's confidence, and the reference levels with their basis.
+    - The chart has RSI(14), divergence marks named in words, and the Time Machine (wind the chart back to any session; it states the move since).
+    - The sector map sizes tiles by market value and colours them by the day's change.
+    - The Desk's notes, review dates and checkpoints shipped earlier.
+  - **Deploy:** `wrangler.jsonc` serves `sites/alpha/dist`. The Worker is unchanged except for `/data/*`, where a name that is not an upstream feed is served from the build (summary, screen-lite, compare). `deploy.yml` builds and audits the new site. CI gains a `sites` job: parity tests, build, audit.
+  - **Postbuild:** it copies the nightly data files that other sites and bots read (signals, rotation, engines, `c/`, `v1/`, `og/`), writes the sitemap, and stamps `build.json` with the commit, so the rollback guard keeps working.
+  - **`/sw.js` is a kill switch** for the old offline shell.
+- **Verified:**
+  - 1,014 pages are built.
+  - The new audit passes: every required page is present, all 24,176 internal links resolve, and no page shows NaN, undefined or null.
+  - axe reports no serious or critical issues on 20 routes at 1440 and 390. Scrollable tables were made focusable; Today's dot field became a group.
+  - Unit tests pass: 10, with 1 skipped (the live golden run).
+  - No page scrolls sideways at either width.
+- **Known limits:**
+  - Rotation uses plain 13- and 4-week returns against the Nifty, not the old RS-Ratio/RS-Momentum.
+  - Funds lists what the feed carries, in the feed's order.
+  - The old Alpha's colour-contrast and visual-regression suites still test the old app, not this one.
+- **Untouched:** the API routes and their logic, every localStorage key, Tripwire and Rulebook. The old Next.js app stays in `src/` until it is removed in a later change.

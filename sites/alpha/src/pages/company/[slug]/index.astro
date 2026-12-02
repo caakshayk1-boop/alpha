@@ -81,7 +81,7 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
   </Chapter>
 
   {ys.length > 0 && <Chapter id="st-h" title="Statements" sub={`The last ${ys.length} financial years, ₹ crore unless marked.`}>
-    <div class="panel table-box"><table class="tbl">
+    <div class="panel table-box" tabindex="0"><table class="tbl">
       <thead><tr><th scope="col">Year</th>{ys.map((y) => <th scope="col" class="r">{y.fy}</th>)}</tr></thead>
       <tbody>{([['Revenue', 'rev_cr', 0], ['Operating profit (EBIT)', 'ebit_cr', 0], ['Net profit', 'pat_cr', 0], ['EPS, ₹', 'eps', 2], ['Operating margin, %', 'ebit_margin', 1], ['Return on equity, %', 'roe', 1], ['Return on capital, %', 'roce', 1], ['Debt to equity', 'de', 2], ['Operating cash flow', 'cfo_cr', 0], ['Free cash flow', 'fcf_cr', 0]] as const).map(([l, k, dp]) => <tr><th scope="row">{l}</th>{ys.map((y) => <td class="r">{num(y[k], dp)}</td>)}</tr>)}</tbody>
     </table></div>
@@ -101,7 +101,7 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
       {ev.vet?.s && <div class="panel pad ev-vet"><p class="ev-c"><b>Vet {ev.vet.s}</b>{f(ev.vet.p) && f(ev.vet.n) && <span>{ev.vet.p} of {ev.vet.n} checks passed</span>}</p>{ev.vet.w && <p>{ev.vet.w}</p>}
         {(vetFor.length > 0 || vetAgainst.length > 0) && <div class="ev-fa">{vetFor.length > 0 && <div><h3 class="t-small">For</h3><ul>{vetFor.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}{vetAgainst.length > 0 && <div><h3 class="t-small">Against</h3><ul>{vetAgainst.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}</div>}</div>}
       <div class="panel pad ev-conf"><h3 class="t-heading">Score confidence</h3><ul class="kvl">{conf.map(([k, v]) => <li><span>{k}</span><span class="num">{f(v) ? `${Math.round(v * 100)}%` : 'not published'}</span></li>)}</ul><p class="asof">The share of each score’s inputs the sources supplied. Below 100%, the score rests on fewer figures than it is built for.{ev.has_stmts === false ? ' The source marks annual statements as unavailable.' : ''}</p></div>
-      {lad && <div class="panel pad ev-lad"><h3 class="t-heading">Reference levels</h3><div class="table-box"><table class="tbl"><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">R</th><th scope="col">Why there</th></tr></thead><tbody>
+      {lad && <div class="panel pad ev-lad"><h3 class="t-heading">Reference levels</h3><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">R</th><th scope="col">Why there</th></tr></thead><tbody>
         <tr><th scope="row">Stop</th><td class="r">₹{num(lad.s, 2)}</td><td class="r">−1.0</td><td>Risk per share ₹{num((lad.e as number) - (lad.s as number), 2)}</td></tr>
         <tr><th scope="row">Entry</th><td class="r">₹{num(lad.e, 2)}</td><td class="r">0</td><td>The reference price</td></tr>
         {(lad.t ?? []).map((t, i) => <tr><th scope="row">Level {i + 1}</th><td class="r">₹{num(t[0], 2)}</td><td class="r">{num(t[1], 1)}</td><td>{basis[t[3]] ?? 'basis not published'}</td></tr>)}

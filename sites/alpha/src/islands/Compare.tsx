@@ -29,7 +29,7 @@ export default function Compare() {
         {list.length > 0 && <p className="cmp-chips">{list.map((s) => <button key={s} type="button" className="chip" onClick={() => save(list.filter((x) => x !== s))} aria-label={`Remove ${s}`}>{s} ✕</button>)}</p>}
       </div>
       {cos.length < 2 ? <p className="panel pad">{d ? 'Add at least two companies to compare them.' : 'Loading the companies…'}</p> :
-        <div className="panel table-box"><table className="tbl cmp-t">
+        <div className="panel table-box" tabIndex={0}><table className="tbl cmp-t">
           <thead><tr><th scope="col">Measure</th>{cos.map((c) => <th key={c[0] as string} scope="col" className="r"><a href={`/company/${slug(c[0] as string)}/`}>{c[0]}</a><small className="asof">{c[2] ?? ''}</small></th>)}</tr></thead>
           <tbody>{ROWS.map(([k, l, dp, better]) => { const vals = cos.map((c) => c[idx[k]] as number | null); const ok = vals.filter((v): v is number => typeof v === 'number'); const best = better && ok.length > 1 ? (better === 'hi' ? Math.max(...ok) : Math.min(...ok)) : null; return <tr key={k}><th scope="row">{l}</th>{vals.map((v, i) => <td key={i} className={`r${best != null && v === best ? ' best' : ''}`}>{fmt(v, dp)}</td>)}</tr>; })}</tbody>
         </table><p className="asof pad-x">Close of {d?.as_of ?? '—'}. Bold marks the higher return on capital, equity, margin and Piotroski, and the lower debt; other rows have no single better direction.</p></div>}

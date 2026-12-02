@@ -87,13 +87,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # 2 Dec 2026: alpha.askakshay.com serves the new Alpha (sites/alpha). The Worker (worker/index.js) is unchanged and still answers
+      # /api/*, /data/*, /c/* and the old redirects; wrangler.jsonc points its static assets at sites/alpha/dist.
       - run: npm ci
-      - run: npm run build
-      # The same audit CI runs, on the artifact that ships: links, feeds, endpoints, and the company-universe parity check.
+        working-directory: sites
+      - run: npm run build -w alpha
+        working-directory: sites
+      # The same audit CI runs, on the artifact that ships: every page present, every internal link resolves, no broken text.
       - name: Audit the artifact
-        run: node scripts/audit.mjs
+        run: npm run check -w alpha
+        working-directory: sites
       - name: Release identity
-        run: cat out/build.json
+        run: cat sites/alpha/dist/build.json
+      - name: Wrangler
+        run: npm ci
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

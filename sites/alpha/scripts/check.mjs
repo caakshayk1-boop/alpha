@@ -1,0 +1,30 @@
+// The built site's own audit (run after `npm run build`): every page the old Alpha had still answers, every internal link and asset in
+// every page resolves to a built file, and no page shows NaN, undefined, null or [object Object] as text. Exit 1 on any failure.
+import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+const dist = new URL('../dist/', import.meta.url).pathname;
+const fail = [];
+const must = ['/', '/brief/', '/markets/', '/screen/', '/company/', '/company/TCS/', '/map/', '/rotation/', '/reads/', '/funds/', '/news/', '/tools/', '/compare/', '/calendar/', '/watchlist/', '/journal/', '/about/', '/desk/', '/research/', '/pro/', '/status/', '/privacy/', '/404.html', '/sw.js', '/build.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
+const file = (p) => { const f = join(dist, decodeURIComponent(p)); return p.endsWith('/') ? join(f, 'index.html') : f; };
+for (const p of must) if (!existsSync(file(p))) fail.push(`missing ${p}`);
+const redirects = readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/)[0]);
+const pages = [];
+const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.html')) pages.push(p); } };
+walk(dist);
+let links = 0;
+for (const pg of pages) {
+  const html = readFileSync(pg, 'utf8');
+  const rel = pg.slice(dist.length - 1);
+  const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
+  const bad = text.match(/\b(NaN|undefined|\[object Object\])\b|>\s*null\s*</);
+  if (bad) fail.push(`${rel} shows "${bad[0]}"`);
+  for (const m of html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) {
+    const u = m[1]; links++;
+    if (u.startsWith('/api/') || u.startsWith('/cdn-cgi/') || redirects.includes(u)) continue;
+    if (!existsSync(file(u)) && !existsSync(file(u + '/'))) fail.push(`${rel} links to ${u}, which is not built`);
+  }
+}
+const uniq = [...new Set(fail)];
+console.log(`${pages.length} pages, ${links} internal links checked`);
+if (uniq.length) { console.error(uniq.slice(0, 40).join('\n')); console.error(`${uniq.length} problems`); process.exit(1); }
+console.log('check: all pages present, every internal link resolves, no broken text');

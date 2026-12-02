@@ -12,6 +12,6 @@ const pages = [];
 const walk = (d, base = '') => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) { if (!['_astro', 'c', 'v1', 'og', 'icons', 'data', 'watchlist', 'journal'].includes(n)) walk(p, `${base}${n}/`); } else if (n === 'index.html') pages.push(base); } };
 walk(dist);
 writeFileSync(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.sort().map((p) => `<url><loc>https://alpha.askakshay.com/${p}</loc></url>`).join('\n')}\n</urlset>\n`);
-let commit = process.env.GITHUB_SHA ?? ''; try { commit ||= execSync('git rev-parse HEAD', { cwd: repo }).toString().trim(); } catch { /* not a checkout */ }
+let commit = ''; try { commit = execSync('git rev-parse HEAD', { cwd: repo }).toString().trim(); } catch { commit = process.env.GITHUB_SHA ?? ''; }
 writeFileSync(join(dist, 'build.json'), JSON.stringify({ commit, built_at: new Date().toISOString(), site: 'alpha', generation: 'astro-2026-12', pages: pages.length }) + '\n');
 console.log(`postbuild: ${pages.length} pages in the sitemap, build ${commit.slice(0, 7) || 'unknown'}`);

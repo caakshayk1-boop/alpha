@@ -83,7 +83,7 @@ const H = Math.max(1, rowsBy.length) * RH;
     <figure class="panel field">
       <div class="field-body">
         <ol class="field-names" role="list">{rowsBy.map((r) => <li><span>{r.name}</span><span class={`num ${dir(r.med)}`}>{pct(r.med, 2)}</span></li>)}</ol>
-        <svg viewBox={`0 0 ${W} ${H + 24}`} class="field-svg" role="img" aria-label={`Day change of ${f.rows.length} companies by sector, close of ${longDate(f.as_of)}`}>
+        <svg viewBox={`0 0 ${W} ${H + 24}`} class="field-svg" role="group" aria-label={`Day change of ${f.rows.length} companies by sector, close of ${longDate(f.as_of)}`}>
           {[-6, -4, -2, 0, 2, 4, 6].map((t) => <g><line x1={g1(xOf(t))} x2={g1(xOf(t))} y1="0" y2={H} class={t === 0 ? 'zero' : 'grid'} /><text x={g1(xOf(t))} y={H + 18} class="tick">{t === 0 ? '0' : `${t > 0 ? '+' : '−'}${Math.abs(t)}%`}</text></g>)}
           {rowsBy.map((r) => <g><line x1="0" x2={W} y1={r.y + RH} y2={r.y + RH} class="row-l" />{r.dots.map((d) => <a href={companyHref(d.sym)}><circle cx={g1(d.x)} cy={g1(d.y)} r={g1(d.r)} class={`dot ${d.d}`}><title>{d.sym}: {pct(d.ch, 2)}</title></circle></a>)}{r.med != null && <rect x={g1(xOf(r.med) - 1.5)} y={r.y + 8} width="3" height={RH - 16} rx="1.5" class="med" />}</g>)}
         </svg>
