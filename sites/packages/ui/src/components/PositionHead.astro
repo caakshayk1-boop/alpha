@@ -1,0 +1,5 @@
+---
+interface Props { field: string; numeric?: boolean }
+const { field, numeric = false } = Astro.props;
+---
+<th scope="col" class={numeric ? 'r' : undefined}><button class="pos-head" type="button" disabled data-pos-head={field} data-pos-type={numeric ? 'number' : 'text'}><slot /></button></th>

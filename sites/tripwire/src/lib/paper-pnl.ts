@@ -18,7 +18,7 @@ export function paperPnl() {
     const markDay = o?.markDay ?? null;
     const hasMark = Number.isFinite(prior?.mark) && prior!.mark! > 0;
     return { day: hasMark ? markDay : null, value: hasMark ? prior?.pnl ?? null : null,
-      input: { sym: p.sym, markDay, entryDay: o?.entryDay ?? null, cost: L.cost,
+      input: { id: p.pickId, sym: p.sym, markDay, entryDay: o?.entryDay ?? null, cost: L.cost,
         paper: paper ? { qty: paper.qty, stop: paper.stop } : null,
         prior: hasPartialBasis && prior ? { status: prior.status, entry: prior.entry, mark: prior.mark, r: prior.r, ladder: prior.ladder ? { qtyLeft: prior.ladder.qtyLeft, booked: prior.ladder.booked } : null } : null } };
   });

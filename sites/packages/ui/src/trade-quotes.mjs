@@ -7,10 +7,13 @@ export function attachTradeQuotes(site, paint) {
   for (const row of tradeRows) symbols.push(row.dataset.live);
   if (!symbols.length) return;
   const last = new WeakMap();
-  const subscribe = quoteChannel(() => siteQuotes(site, symbols), PAPER_QUOTE_REFRESH_MS);
+  const closePreview = !!document.querySelector('[data-paper-pnl-live]');
+  const subscribe = quoteChannel(() => siteQuotes(site, symbols), PAPER_QUOTE_REFRESH_MS, {closePreview});
   subscribe(state => {
     for (const el of prices) {
-      const q = state.quotes.get(el.dataset.quoteSymbol);
+      // Position rows use only the mark accepted by the same calculation as the total.
+      if (el.closest('[data-pos-row]')) continue;
+      const q = state.phase === 'closed' ? null : state.quotes.get(el.dataset.quoteSymbol);
       const quote = q && (!el.dataset.quoteClose || state.session > el.dataset.quoteClose) ? q : null;
       const out = el.querySelector('[data-delayed-price]'), figure = out?.querySelector('[data-quote-figure]'), at = out?.querySelector('[data-quote-at]');
       if (!figure || !at) continue;
@@ -28,6 +31,7 @@ export function attachTradeQuotes(site, paint) {
         : state.quotes.size ? 'Where shown, delayed prices are unofficial and are not the ledger marks.'
         : 'No delayed quotes available; dated ledger marks are shown.';
     }
+    if (closePreview) window.__paperQuoteState = state;
     document.dispatchEvent(new CustomEvent(QUOTE_EVENT, { detail: state }));
   });
 }

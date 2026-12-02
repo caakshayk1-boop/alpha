@@ -1,0 +1,89 @@
+/* The reading defaults stay unchanged. These overrides apply only after an explicit, local choice. */
+.terminal-toggle[hidden] { display: none; }
+.terminal-toggle {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-s);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 var(--t-label)/1 var(--font-sans);
+  cursor: pointer;
+}
+.terminal-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.terminal-toggle:hover { background: var(--surface-2); }
+.terminal-toggle[aria-pressed="true"] { border-color: var(--saffron); color: var(--saffron-text); }
+.hdr nav { min-width: 0; }
+.hdr .tools { flex: none; align-items: center; }
+@media (max-width: 650px) {
+  .terminal-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .terminal-toggle { padding: 0 8px; }
+}
+
+/* Values are intentionally separate from the shared light/cover tokens. Keep night covers readable in either mode. */
+:root[data-theme="terminal"] {
+  color-scheme: dark;
+  --paper: #0B1220;
+  --surface: #121D2F;
+  --surface-2: #1B2A41;
+  --line: #314159;
+  --line-strong: #6D819B;
+  --ink: #F1F5F9;
+  --ink-2: #C8D4E1;
+  --ink-3: #A4B5CA;
+  --saffron: #F4B942;
+  --saffron-text: #F4B942;
+  --up: #55DFA8;
+  --down: #FF9B9D;
+  --state: #76D5EE;
+  --hue: var(--hue-n);
+  --night-2: #C4D1E0;
+  --night-3: #A4B5CA;
+}
+:root[data-theme="terminal"] .hdr { background: var(--surface); }
+:root[data-theme="terminal"] .hdr nav a[aria-current] { box-shadow: inset 0 -3px 0 var(--hue-n); }
+:root[data-theme="terminal"] .skip,
+:root[data-theme="terminal"] .btn.dark,
+:root[data-theme="terminal"] .chip[aria-pressed="true"],
+:root[data-theme="terminal"] .chip[aria-checked="true"],
+:root[data-theme="terminal"] .st.closed,
+:root[data-theme="terminal"] .st-pill.closed { color: #0B1220; background: #DCE8F5; }
+:root[data-theme="terminal"] .app .btn,
+:root[data-theme="terminal"] .dlg .btn { color: #0B1220; background: var(--hue-n); border-color: var(--hue-n); }
+:root[data-theme="terminal"] .app .btn:hover,
+:root[data-theme="terminal"] .dlg .btn:hover { background: #DCE8F5; }
+:root[data-theme="terminal"] .app .btn.ghost,
+:root[data-theme="terminal"] .dlg .btn.ghost { color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
+:root[data-theme="terminal"] .due { color: var(--saffron-text); background: #3B2B13; }
+:root[data-theme="terminal"] .st.open,
+:root[data-theme="terminal"] .st-pill.open { color: var(--hue-n); }
+:root[data-theme="terminal"] .evw.unsupported,
+:root[data-theme="terminal"] .evw.mixed { color: var(--down); }
+/* Preserve ink on the light, fixed data-area fills of the heat map. */
+:root[data-theme="terminal"] .u1,
+:root[data-theme="terminal"] .d1 { color: #172236; }
+:root[data-theme="terminal"] :is(.num, .tbl td.r, .t-figure) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.025em;
+}
+:root[data-theme="terminal"] :is(.asof, .t-label, .fbar .state, .strip .wrap > span:last-child) {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+:root[data-theme="terminal"] .tbl td { padding-block: 9px; }
+@media (prefers-reduced-motion: reduce) {
+  .terminal-toggle,
+  :root[data-theme="terminal"] .terminal-toggle * { transition: none !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  .terminal-toggle[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+}

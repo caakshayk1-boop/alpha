@@ -28,20 +28,35 @@ const fmt = (t) => new Date((t + 19800) * 1000).toISOString().slice(11, 16);
 const quoteRange = (session, earliest, latest) =>
   `${dayLabel(session)}, ${fmt(earliest)}${fmt(earliest) === fmt(latest) ? '' : `–${fmt(latest)}`} IST`;
 
-/** A delayed estimate for the covered slice only. Never fill gaps with ledger marks or project a book total. */
+// All row and widget values share this gate. Closed is a last-trade estimate,
+// and a published mark of that date always wins. Auction prints never reprice.
+export function paperQuoteFor(state, row, now) {
+  const session = state?.markSession ?? state?.session;
+  const closed = state?.phase === 'closed' && date(state?.markSession);
+  if ((!closed && state?.phase !== 'continuous') || !date(session) || !(state.quotes instanceof Map)) return null;
+  const q = state.quotes.get(row.sym);
+  if (!q || !num(q.t) || !(q.t > 0) || !num(q.px) || !(q.px > 0) ||
+      (num(now) && (q.t * 1000 > now || (!closed && now - q.t * 1000 > 1800000)))) return null;
+  const india = new Date((q.t + 19800) * 1000);
+  if (!num(india.getTime()) || india.toISOString().slice(0, 10) !== session || !date(row.entryDay) ||
+      row.entryDay > session || (date(row.markDay) && row.markDay >= session)) return null;
+  const minute = india.getUTCHours() * 60 + india.getUTCMinutes();
+  const closeLimit = session >= '2026-12-07' ? 945 : 930;
+  if (closed ? (minute < 900 || minute > closeLimit) : (minute < 555 || minute >= 930)) return null;
+  return q;
+}
+
+/** A repriced subtotal is diagnostic only; the UI never shows it as the book total. */
 export function pnlCoverage(state, rows, mark, now) {
   const count = rows.length;
-  if (!count || state?.phase !== 'continuous' || !date(state.session) || !(state.quotes instanceof Map))
+  const session = state?.markSession ?? state?.session;
+  if (!count || (state?.phase !== 'continuous' && !(state?.phase === 'closed' && date(state?.markSession))) || !date(session) || !(state.quotes instanceof Map))
     return { count, covered: 0, value: null, range: null, basis: null, active: false };
   let earliest = Infinity, latest = 0;
   const values = [], included = [];
   for (const [index, row] of rows.entries()) {
-    const q = state.quotes.get(row.sym);
-    if (!q || !num(q.t) || !(q.t > 0) || !num(q.px) || !(q.px > 0) ||
-        (num(now) && (q.t * 1000 > now || now - q.t * 1000 > 1800000))) continue;
-    const india = new Date((q.t + 19800) * 1000);
-    if (!num(india.getTime()) || india.toISOString().slice(0, 10) !== state.session || !date(row.entryDay) ||
-        row.entryDay > state.session || (date(row.markDay) && row.markDay >= state.session)) continue;
+    const q = paperQuoteFor(state, row, now);
+    if (!q) continue;
     let value;
     try { value = mark(row, q); } catch { continue; }
     if (!num(value)) continue;
@@ -52,8 +67,8 @@ export function pnlCoverage(state, rows, mark, now) {
   }
   return { count, covered: values.length, active: true,
     value: values.length ? totalOf(values) : null,
-    basis: values.length ? state.session + ':' + included.join(',') : null,
-    range: values.length ? quoteRange(state.session, earliest, latest) : null };
+    basis: values.length ? session + ':' + included.join(',') : null,
+    range: values.length ? quoteRange(session, earliest, latest) : null };
 }
 
 export function livePnl(state, rows, mark) {
@@ -62,6 +77,8 @@ export function livePnl(state, rows, mark) {
     ? { value: c.value, note: `${c.count} of ${c.count} open · Delayed quotes · ${c.range}` }
     : null;
 }
+
+export const completeEstimate = coverage => coverage.covered > 0 && coverage.covered === coverage.count ? coverage.value : null;
 
 export function bindPnl(mark) {
   const widgets = [...document.querySelectorAll('[data-paper-pnl-live]')].flatMap((el) => {
@@ -80,19 +97,24 @@ export function bindPnl(mark) {
     if (!latest) return;
     for (const widget of widgets) {
       const c = pnlCoverage(latest, widget.rows, mark, Date.now());
-      const partial = c.covered > 0 && c.covered < c.count;
-      write(widget.label, partial ? 'Delayed estimate · partial' : 'Delayed estimate');
-      write(widget.value, money(c.value));
-      if (c.basis && c.basis === widget.basis) glowPrice(widget.value, widget.previous, c.value);
+      const full = c.covered > 0 && c.covered === c.count;
+      const closed = latest.phase === 'closed';
+      const label = closed ? 'Last-trade estimate · market closed' : 'Delayed estimate';
+      const key = full ? latest.phase + ':' + c.basis : null;
+      const value = completeEstimate(c);
+      write(widget.label, label);
+      write(widget.value, money(value));
+      if (key && key === widget.basis) glowPrice(widget.value, widget.previous, value);
       else clearPriceGlow(widget.value);
-      widget.basis = c.basis;
-      widget.previous = c.value;
-      write(widget.note, c.covered ? `${c.covered} of ${c.count} positions · ${c.range}.${partial ? ' Covered positions only, not the book total.' : ' All open positions covered.'}`
-        : c.active ? `0 of ${c.count} positions can be repriced with current quotes and usable fills.`
-        : 'Paused outside continuous NSE trading. The dated ledger value above still applies.');
-      widget.value.setAttribute('data-tone', tone(c.value));
+      widget.basis = key;
+      widget.previous = value;
+      write(widget.note, full ? `${c.count} of ${c.count} positions · ${c.range}. ${closed ? 'Last trades, not the published close.' : 'Delayed and unofficial.'}`
+        : c.active ? `${c.covered} of ${c.count} positions have comparable ${closed ? 'last trades' : 'delayed quotes'}. Estimate withheld; use the dated ledger value above.`
+        : 'No repricing in this market phase. The dated ledger value above still applies.');
+      widget.value.setAttribute('data-tone', tone(value));
     }
   };
   document.addEventListener('askakshay:quotes', (e) => { latest = e.detail; paint(); });
+  if (window.__paperQuoteState) { latest = window.__paperQuoteState; paint(); }
   window.setInterval(paint, 30000);
 }

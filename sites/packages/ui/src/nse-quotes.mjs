@@ -1,4 +1,4 @@
-import { istClock, isTradingDay } from '../../../../apps/tripwire/src/calendar.ts';
+import { istClock, isTradingDay, prevSession } from '../../../../apps/tripwire/src/calendar.ts';
 
 // NSE cash equities: continuous trading ends at 15:30. The Dec 7 schedule includes
 // matching through 15:45 for eligible names only; without an eligibility or official
@@ -10,16 +10,26 @@ export function quoteClock(now = Date.now()) {
     : mins < 930 ? 'continuous' : session >= '2026-12-07' && mins < 945 ? 'auction' : 'closed';
   return {session, phase};
 }
-export function selectQuotes(raw, now = Date.now()) {
+// An opt-in paper-book view can retrieve the last delayed trade near the latest
+// session's close. This is never an official or published closing price.
+export function paperQuoteSession(now = Date.now()) {
+  const {day, mins} = istClock(now);
+  return isTradingDay(day) && mins >= 555 ? day : prevSession(day);
+}
+export function selectQuotes(raw, now = Date.now(), {closePreview = false} = {}) {
   const {session, phase} = quoteClock(now);
   const quotes = new Map();
-  if (phase === 'closed') return quotes;
+  if (phase === 'closed' && !closePreview) return quotes;
+  const desired = phase === 'closed' ? paperQuoteSession(now) : session;
   for (const [sym, row] of raw) {
     if (!Array.isArray(row) || typeof sym !== 'string') continue;
     const [px, prev, t] = row;
     if (![px, t].every(Number.isFinite) || px <= 0 || t <= 0 || t * 1000 > now) continue;
     const {day, mins} = istClock(t * 1000);
-    if (day !== session || mins < 555 || mins >= 945) continue;
+    const closeLimit = desired >= '2026-12-07' ? 945 : 930;
+    if (day !== desired || mins < (phase === 'closed' ? 900 : 555) || mins > closeLimit
+      || (closePreview && phase !== 'closed' && now - t * 1000 > 1800000)) continue;
+    if ((quotes.get(sym)?.t ?? -1) > t) continue;
     const prior = Number.isFinite(prev) && prev > 0 ? prev : null;
     quotes.set(sym, {px, prev: prior, t, pct: prior === null ? null : (px / prior - 1) * 100});
   }
@@ -71,34 +81,53 @@ export async function siteQuotes(site, symbols) {
 }
 // Re-evaluate on the clock even if the last request failed, the market just closed,
 // or the device returned to the tab. Only a fresh request can populate a new session.
-export function quoteChannel(fetchQuotes, interval) {
+export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {}) {
   const listeners = new Set();
-  let raw = [], attempt = -Infinity, pending = false, timer, stamp = '', state;
+  let raw = new Map(), attempt = -Infinity, pending = false, timer, stamp = '', state, lastSuccessfulClose = null;
   function publish(force = false) {
     const now = Date.now(), clock = quoteClock(now), key = clock.session + ':' + clock.phase;
-    if (!force && key === stamp) return;
-    if (key !== stamp && clock.session !== state?.session) raw = [];
+    const same = key === stamp;
+    if (!force && same && !closePreview) return;
+    const markSession = closePreview ? paperQuoteSession(now) : clock.session;
+    if (markSession !== state?.markSession) raw.clear();
+    if (key !== stamp) attempt = -Infinity;
     stamp = key;
-    const quotes = selectQuotes(raw, now);
+    const quotes = selectQuotes(raw, now, {closePreview});
+    if (!force && same && quotes.size === state?.quotes.size
+      && [...quotes].every(([symbol, q]) => { const p = state.quotes.get(symbol); return p?.t === q.t && p.px === q.px && p.prev === q.prev; })) return;
     const at = [...quotes.values()].reduce((n, q) => Math.max(n, q.t), 0) || null;
-    state = {...clock, quotes, at, fresh: quotes.size > 0, open: clock.phase === 'continuous'};
+    state = {...clock, markSession, quotes, at, fresh: quotes.size > 0, open: clock.phase === 'continuous'};
     for (const listener of listeners) listener(state);
   }
   async function tick() {
     publish();
-    if (document.visibilityState === 'hidden' || state.phase === 'closed'
-      || pending || Date.now() - attempt < interval) return;
+    const closed = state.phase === 'closed';
+    if (document.visibilityState === 'hidden' || (closed && !closePreview)
+      || pending || Date.now() - attempt < (closed ? 120000 : interval)
+      || (closed && lastSuccessfulClose === state.markSession && Date.now() - attempt < 600000)) return;
     pending = true;
     attempt = Date.now();
-    const session = state.session;
-    try { const result = await fetchQuotes(); raw = quoteClock().session === session ? result : []; }
-    catch { raw = []; }
+    const session = state.markSession;
+    try {
+      const result = await fetchQuotes();
+      if ((closePreview ? paperQuoteSession() : quoteClock().session) === session) {
+        if (!closePreview) raw.clear();
+        // Keep accepted observations through partial vendor responses. Later
+        // checks apply quote age and never roll a symbol backwards in time.
+        for (const [symbol, q] of result) {
+          if (Array.isArray(q) && Number.isFinite(q[0]) && q[0] > 0 && Number.isFinite(q[2])
+            && q[2] > 0 && q[2] * 1000 <= Date.now() && istClock(q[2]*1000).day === session
+            && (!(raw.get(symbol)) || q[2] >= raw.get(symbol)[2])) raw.set(symbol, q);
+        }
+        if (closed && result.length) lastSuccessfulClose = session;
+      }
+    } catch { if (!closePreview) raw.clear(); }
     finally { pending = false; publish(true); }
   }
   return function subscribe(listener) {
     listeners.add(listener);
     if (listeners.size === 1) {
-      attempt = -Infinity; stamp = ''; raw = [];
+      attempt = -Infinity; stamp = ''; raw.clear(); lastSuccessfulClose = null;
       timer = window.setInterval(tick, 3000);
       document.addEventListener('visibilitychange', tick);
       tick();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pnlSummary, ledgerNote, livePnl, pnlCoverage, money, tone } from '../src/components/paper-pnl.mjs';
+import { pnlSummary, ledgerNote, livePnl, pnlCoverage, money, tone, completeEstimate } from '../src/components/paper-pnl.mjs';
 const stamp = (s) => Date.parse(s + '+05:30') / 1000;
 const rowA = { sym: 'A', entryDay: '2026-11-24', markDay: '2026-11-30' };
 const rowB = { sym: 'B', entryDay: '2026-11-25', markDay: '2026-12-01' };
@@ -47,4 +47,25 @@ test('a covered subtotal is separate from the dated ledger and drops expired or 
   assert.equal(later.basis,'2026-12-02:1');
   assert.equal(pnlCoverage({ ...state, phase:'auction' }, open, mark, now).value,null);
   assert.equal(pnlCoverage(state, open, mark, stamp('2026-12-02T10:44:00')*1000).value,null);
+});
+
+test('closed book uses same-session near-close prints until the dated ledger catches up', () => {
+  const close = { phase:'closed', session:'2026-12-03', markSession:'2026-12-02',
+    quotes: new Map([['A', {px:138, t:stamp('2026-12-02T15:29:00')}], ['B',{px:90,t:stamp('2026-12-02T15:28:00')}]]) };
+  const now = stamp('2026-12-03T08:01:00')*1000;
+  assert.equal(pnlCoverage(close,open,mark,now).value,18);
+  assert.equal(pnlCoverage(close,[{...rowA,markDay:'2026-12-02'},rowB],mark,now).covered,1);
+  assert.equal(pnlCoverage({...close,quotes:new Map([['A',{px:138,t:stamp('2026-12-02T14:29:00')}]])},open,mark,now).covered,0);
+  assert.equal(pnlCoverage({...close,phase:'auction'},open,mark,now).covered,0);
+});
+
+
+test('losing coverage never displays the remaining negative subtotal as the whole book', () => {
+  const sameBasis = {...state, quotes: new Map([['A', {...a, px: 48000}], ['B', {...b, px: 9000}]])};
+  const values = (row) => row.sym === 'A' ? 58000 : -20000;
+  assert.equal(completeEstimate(pnlCoverage(sameBasis,open,values)),38000);
+  sameBasis.quotes.delete('A');
+  const c = pnlCoverage(sameBasis,open,values);
+  assert.equal(c.value,-20000);
+  assert.equal(completeEstimate(c),null);
 });

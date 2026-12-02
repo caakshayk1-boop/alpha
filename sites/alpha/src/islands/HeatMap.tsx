@@ -1,13 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { companyHref, longDate, num, pct } from '../lib/format.ts';
-import { DEFAULT_FILTERS, filterHeat, heatMoves, heatTone, PER_PAGE, type Filters, type HeatRow, type HeatBand, type HeatView, type Movement, type Source } from '../lib/heat-map.ts';
+import { DEFAULT_FILTERS, HEAT_BANDS, filterHeat, heatMoves, heatTone, PER_PAGE, type Filters, type HeatRow, type HeatBand, type HeatView, type Movement, type Source } from '../lib/heat-map.ts';
 import { istTime, phaseNote, quoteStamp, subscribeLive, type LiveState } from './live.ts';
 import HeatControls from './HeatControls.tsx';
+import HeatInspector, { INSPECTOR_ID } from './HeatInspector.tsx';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
 
 const moveWord = (n:number) => n>0 ? 'up' : n<0 ? 'down' : 'unchanged';
 const time = (t:number|null) => t == null ? null : <time dateTime={new Date(t*1000).toISOString()}>{istTime(t)}</time>;
 const dateWord = (asOf:string|null) => asOf ? longDate(asOf) : 'date unavailable';
+const mapStateKey = 'alphaMap';
+const allowed = <T extends string>(value:unknown, choices:readonly T[], fallback:T):T =>
+  choices.includes(value as T) ? value as T : fallback;
+
 
 function MoveFigure({move, basis}: {move:number;basis:string|null}) {
   const el=useRef<HTMLSpanElement>(null);
@@ -26,6 +31,49 @@ function MoveFigure({move, basis}: {move:number;basis:string|null}) {
 export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:number;asOf:string|null}) {
   const [filters,setFilters]=useState<Filters>(DEFAULT_FILTERS), [source,setSource]=useState<Source>('auto');
   const [feed,setFeed]=useState<{state:LiveState;now:number}|null>(null), [page,setPage]=useState(0), [view,setView]=useState<HeatView>('compact');
+  const [selected,setSelected]=useState<string|null>(null), [restored,setRestored]=useState(false);
+  const opener=useRef<HTMLAnchorElement|null>(null), resultsTitle=useRef<HTMLHeadingElement>(null), returnFocus=useRef(false);
+  const bySymbol=useMemo(()=>new Map(rows.map(row=>[row[0],row])),[rows]);
+  useEffect(()=>{
+    const saved=window.history.state?.[mapStateKey];
+    if(saved?.filters) {
+      const f=saved.filters;
+      setFilters({
+        q:typeof f.q==='string'?f.q.slice(0,60):'',
+        sector:typeof f.sector==='string'&&rows.some(row=>row[2]===f.sector)?f.sector:'',
+        size:allowed(f.size,['','large','mid','small','micro','unknown'],''),
+        direction:allowed(f.direction,['','up','down','flat'],''),
+        floor:allowed(f.floor,['0','1','2','3','5'],'0'),
+        order:allowed(f.order,['cap','swing','up','down'],'cap'),
+        bands:Array.isArray(f.bands)?HEAT_BANDS.filter(([band])=>f.bands.includes(band)).map(([band])=>band):[],
+      });
+      setSource(allowed(saved.source,['auto','live','close'],'auto'));
+      setView(allowed(saved.view,['compact','tiles','list'],'compact'));
+      setPage(Number.isInteger(saved.page)&&saved.page>0?saved.page:0);
+      setSelected(typeof saved.selected==='string'&&bySymbol.has(saved.selected)?saved.selected:null);
+    }
+    setRestored(true);
+  },[rows,bySymbol]);
+  useEffect(()=>{
+    if(!restored)return;
+    const history=window.history;
+    try { history.replaceState({...history.state,[mapStateKey]:{filters,source,view,page,selected}},''); }
+    catch { /* Optional: the inspector still works if the browser disallows history updates. */ }
+  },[restored,filters,source,view,page,selected]);
+  const inspect=(e:MouseEvent<HTMLAnchorElement>,sym:string)=>{
+    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||
+      typeof HTMLDialogElement==='undefined'||!HTMLDialogElement.prototype.showModal)return;
+    e.preventDefault();
+    opener.current=e.currentTarget;
+    setSelected(sym);
+  };
+  const closeInspector=()=>{returnFocus.current=true;setSelected(null);};
+  useLayoutEffect(()=>{
+    if(selected||!returnFocus.current)return;
+    returnFocus.current=false;
+    const target=opener.current?.isConnected?opener.current:resultsTitle.current;
+    target?.focus({preventScroll:true});
+  },[selected]);
   useEffect(()=>{
     if(source==='close') return;
     return subscribeLive(state=>setFeed({state,now:Date.now()}), asOf);
@@ -69,19 +117,23 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   },[data.rows]);
   const quoteLabel=(t:number)=>stampByMinute.get(Math.floor(t/60))??'time unavailable';
   const closeDate=dateWord(asOf);
+  const inspection=selected?bySymbol.get(selected):undefined;
+  const inspectedMove=inspection?data.rows.find(x=>x.row[0]===selected):undefined;
   const listLabel=data.view==='live' ? 'Current session, delayed' : 'Last published close '+dateWord(asOf);
   return <section className="hm wrap" aria-label="Sector map explorer">
     <HeatControls filters={filters} source={source} sectors={sectors} view={view} counts={counts} change={change} selectSource={choose} selectView={v=>{setView(v);setPage(0);}} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v,bands:[]}));setPage(0);}}/>
     <p className="hm-provenance asof" role="status" data-heat-source={data.view}>{caption}</p>
+    <nav className="hm-context" aria-label="Market time horizons"><a href="/rotation/">Compare weekly sector rotation</a><span className="asof">4- and 13-week returns versus the Nifty 50</span></nav>
     <p className="asof hm-method">Compact tiles use equal size. Larger tiles use published market value; reported prices are not exchange-confirmed closes. A delayed trade must be from this NSE session and no more than 30 minutes old. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>
+    <div className={`hm-inspection-layout ${inspection?'hm-has-inspector':''}`}>
     <section id="heat-results" aria-labelledby="hm-h" className="hm-results">
-      <header className="hm-toolbar"><h2 id="hm-h" className="t-heading">Map results</h2><p className="asof" role="status">{num(filtered.length)} match{filtered.length===1?'':'es'}{visible.length ? compact ? ' · all on this page' : ` · showing ${num(here*PER_PAGE+1)}–${num(here*PER_PAGE+visible.length)}` : ''}</p></header>
+      <header className="hm-toolbar"><h2 id="hm-h" ref={resultsTitle} tabIndex={-1} className="t-heading">Map results</h2><p className="asof" role="status">{num(filtered.length)} match{filtered.length===1?'':'es'}{visible.length ? compact ? ' · all on this page' : ` · showing ${num(here*PER_PAGE+1)}–${num(here*PER_PAGE+visible.length)}` : ''}</p></header>
       {!visible.length
         ? <p className="panel pad">{data.rows.length?'No companies match these filters. Try a different search, sector or price move.':'No moves are available on the selected price basis.'}</p>
         : list
           ? <div className="panel table-box" tabIndex={0}><table className="tbl hm-list" aria-label={listLabel}>
             <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Change</th><th scope="col">Date or quote time</th></tr></thead>
-            <tbody>{visible.map(({row:[sym,name,sector],move,t})=><tr key={sym}><th scope="row"><a href={companyHref(sym)}><b>{sym}</b></a><small>{name}</small></th><td>{sector}</td><td className={`r ${moveWord(move)}`}><MoveFigure move={move} basis={activeBasis}/></td><td>{time(t) ?? dateWord(asOf)}</td></tr>)}</tbody>
+            <tbody>{visible.map(({row:[sym,name,sector],move,t})=><tr key={sym}><th scope="row"><a href={companyHref(sym)} onClick={e=>inspect(e,sym)} aria-haspopup="dialog" aria-expanded={selected===sym} aria-controls={inspection?INSPECTOR_ID:undefined}><b>{sym}</b></a><small>{name}</small></th><td>{sector}</td><td className={`r ${moveWord(move)}`}><MoveFigure move={move} basis={activeBasis}/></td><td>{time(t) ?? dateWord(asOf)}</td></tr>)}</tbody>
           </table></div>
           : <>{compact&&groups.size>1&&<nav className="hm-sector-jumps" aria-label="Jump to sector">{[...groups.keys()].map((name,i)=>
             <a key={name} href={`#hm-sector-${i}`}>{name}</a>)}</nav>}
@@ -89,6 +141,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
             <section className="panel pad hm-sector" key={sector} id={`hm-sector-${i}`} aria-label={sector}>
               <h3 className="t-heading">{sector}</h3><div className="hm-tiles">
                 {items.map(({row:[sym,name,, ,cap],move,t})=><a className={`ht hm-tile ${heatTone(move)}`} key={sym} href={companyHref(sym)}
+                  onClick={e=>inspect(e,sym)} aria-haspopup="dialog" aria-expanded={selected===sym} aria-controls={inspection?INSPECTOR_ID:undefined}
                   style={compact?undefined:{inlineSize: `min(100%, ${Math.round(108+112*Math.sqrt(cap/top))}px)`}}
                   title={compact?`${sym} · ${pct(move,2)} · ${t==null?closeDate:quoteLabel(t)}`:undefined}
                   aria-label={`${name}, ${sym}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?'last published close '+closeDate:'delayed '+quoteLabel(t)}`}>
@@ -98,6 +151,9 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
             </section>)}</div></>}
       {pages>1 && <nav className="hm-pages" aria-label="Map pages"><button type="button" className="btn" disabled={here===0} onClick={()=>setPage(here-1)}>Previous</button><span className="asof">Page {here+1} of {pages}</span><button type="button" className="btn" disabled={here>=pages-1} onClick={()=>setPage(here+1)}>Next</button></nav>}
     </section>
+    {inspection&&<HeatInspector row={inspection} movement={inspectedMove} view={data.view} asOf={asOf}
+      outsideFilters={!filtered.some(x=>x.row[0]===selected)} onClose={closeInspector}/>}
+    </div>
     <noscript><p className="asof">JavaScript is required to update prices or filter the map. The dated tiles are shown above.</p></noscript>
   </section>;
 }

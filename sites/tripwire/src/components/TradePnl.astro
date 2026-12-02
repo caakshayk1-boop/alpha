@@ -8,12 +8,7 @@ const model = paperPnl();
   closedBasis="Booked on paper after modelled costs and slippage. Rounded ledger returns can make rupee totals approximate." />
 <script>
   import { bindPnl } from '@askakshay/ui/components/paper-pnl.mjs';
-  import { markOpen } from '@tw/positionstate.ts';
-  import type { Paper, View } from '@tw/tracker.ts';
-  type Input = { paper: Pick<Paper, 'qty' | 'stop'> | null; prior: View | null; cost: number };
-  bindPnl((row: Input, q: { px: number; t: number }) => {
-    if (!row.prior || !row.paper || !Number.isFinite(row.cost)) return null;
-    const view = markOpen(row.prior, row.paper as Paper, q, row.cost);
-    return view !== row.prior && view.markKind === 'live' ? view.pnl : null;
-  });
+  import { bindBookMarks, repriceTripwire } from '../scripts/book-marks.ts';
+  bindPnl((row: Parameters<typeof repriceTripwire>[0], q: Parameters<typeof repriceTripwire>[1]) => repriceTripwire(row, q)?.pnl ?? null);
+  bindBookMarks();
 </script>

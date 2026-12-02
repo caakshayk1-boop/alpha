@@ -1,0 +1,29 @@
+---
+import './position-table.css';
+interface Props { caption: string; methodLabel: string; tableClass?: string }
+const { caption, methodLabel, tableClass } = Astro.props;
+---
+<div class="positions-view" data-position-view>
+  <div class="panel pos-tools" data-pos-controls hidden>
+    <label>Find a position<input data-pos-search type="search" placeholder="Stock, company or sector" autocomplete="off" /></label>
+    <label>{methodLabel}<select data-pos-method><option value="">All methods</option></select></label>
+    <label>Net P&amp;L<select data-pos-result>
+      <option value="">All results</option><option value="up">Positive</option><option value="down">Negative</option>
+      <option value="flat">Flat</option><option value="unknown">Unavailable</option>
+    </select></label>
+    <button type="button" class="btn" data-pos-clear disabled>Reset</button>
+    <p class="asof" data-pos-count role="status"></p>
+  </div>
+  <p class="panel pad" data-pos-empty hidden>No positions match. Change or reset the filters.</p>
+  <div class="panel table-box pos-scroll" tabindex="0" role="region" aria-label="Open paper positions, horizontally scrollable">
+    <table class:list={['tbl', 'pos-table', tableClass]} data-position-table>
+      <caption class="sr">{caption}</caption>
+      <slot />
+    </table>
+  </div>
+  <p class="asof pos-hint">Scroll for more columns. In Last price, ↑ and ↓ compare with the previous market close when known, not with the entry price.</p>
+</div>
+<script>
+  import { initPositionTables } from './position-table.mjs';
+  initPositionTables();
+</script>

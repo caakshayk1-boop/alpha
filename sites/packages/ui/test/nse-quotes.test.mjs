@@ -89,3 +89,15 @@ test('visible equity and paper books poll more often, but flash only real compar
     else globalThis.window=saved;
   }
 });
+
+test('paper-only close preview accepts recent last trades, never a midday or old-session quote', () => {
+  const day = '2026-12-02';
+  const raw = [quote('A',day,'15:29',120), quote('A',day,'15:25',111),
+    quote('MID',day,'13:55'), quote('OLD','2026-12-01','15:29'), quote('LATE',day,'15:31')];
+  const eligible = selectQuotes(raw,m(day,'16:42'),{closePreview:true});
+  assert.deepEqual([...eligible.keys()], ['A']);
+  assert.equal(eligible.get('A').px, 120, 'out-of-order batch cannot move the mark backwards');
+  assert.equal(selectQuotes(raw,m(day,'16:42')).size,0);
+  assert.equal(selectQuotes(raw,m('2026-12-03','09:05'),{closePreview:true}).get('A').px,120);
+  assert.equal(selectQuotes(raw,m('2026-12-03','09:35'),{closePreview:true}).size,0);
+});
