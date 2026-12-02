@@ -1,6 +1,7 @@
 ---
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
+import SessionBrief from '@askakshay/ui/components/SessionBrief.astro';
 import Ticker from '../islands/Ticker.tsx';
 import Search from '../islands/Search.tsx';
 import NiftyReading from '../islands/NiftyReading.tsx';
@@ -13,6 +14,12 @@ import { num, pct, dir, longDate, shortDate, weekday, companyHref, g1 } from '..
 const [{ summary: s, movers: m }, raw, tw, rb] = await Promise.all([day(), screen(), tripwireNight(), rulebookBook()]);
 const n = s.day.counted, rose = s.day.up >= s.day.down, lead = rose ? s.day.up : s.day.down;
 const secs = s.sectors.filter((x) => x.n >= 10 && x.median != null);
+const screenSymbols = [...new Set(raw.rows.map(row => row.sym).filter(sym => typeof sym === 'string' && /^[A-Z0-9&-]{1,20}$/.test(sym)))];
+const closeMover = (side: 'up' | 'down') => {
+  const row = m[side][0];
+  return row ? { label: side === 'up' ? 'Large-cap rise' : 'Large-cap fall', value: row.sym, detail: pct(row.ch, 1), tone: side, href: companyHref(row.sym) }
+    : { label: side === 'up' ? 'Large-cap rise' : 'Large-cap fall', value: '—', detail: 'None in the dated sample' };
+};
 const top = secs[0] ?? null, fell = secs.filter((x) => (x.median as number) < 0), low = secs.at(-1) ?? null;
 const w = (v: number) => `${g1(n ? (v / n) * 100 : 0)}%`;
 const scale = Math.max(1, ...s.sectors.map((x) => Math.abs(x.median ?? 0)));
@@ -43,7 +50,8 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
       <Ticker client:load />
       <div class="cover-grid">
         <div class="cover-copy">
-          <h1 id="cover-h" class="cover-h1"1>
+          {s.as_of && <p class="t-label">Published close · {longDate(s.as_of)}</p>}
+          <h1 id="cover-h" class="cover-h1">
             <span class="rise"><span>{n ? `${num(lead)} of ${num(n)} companies` : 'No dated market breadth'}</span></span>
             <span class="rise"><span>{n ? `${rose ? 'rose' : 'fell'} at ${weekday(s.as_of) ? `${weekday(s.as_of)}’s` : 'the'} close.` : 'for this close.'}</span></span>
           </h1>
@@ -57,13 +65,73 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
         </div>
         <aside class="closed settle" aria-labelledby="closed-h">
           <div class="closed-top"><h2 id="closed-h" class="t-heading">{n ? `How ${num(n)} companies closed` : 'No matching dated moves'}</h2><p class="asof">{n ? `Close of ${shortDate(s.as_of)} · ${num(n)} of ${num(s.count)} screened companies had a dated move` : 'No matching dated moves'}</p></div>
-          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u"="u" style={`width:${w(s.day.up)}`}></b><b class="f"="f" style={`width:${w(s.day.flat)}`}></b><b class="d"="d" style={`width:${w(s.day.down)}`}></b></div>
-          <dl class="three" aria-label="Dated moves only"><div><dt>rose</dt><dd class="up"="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd="flat">{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down"="down">{num(s.day.down)}</dd></div></dl>
+          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u" style={`width:${w(s.day.up)}`}></b><b class="f" style={`width:${w(s.day.flat)}`}></b><b class="d" style={`width:${w(s.day.down)}`}></b></div>
+          <dl class="three" aria-label="Dated moves only"><div><dt>rose</dt><dd class="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd>{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down">{num(s.day.down)}</dd></div></dl>
           {s.above200.withHistory > 0 && <div class="a200"><p><span>Above their 200-day average</span><b>{num(s.above200.above)} of {num(s.above200.withHistory)}</b></p><div class="meter" aria-hidden="true"><b style={`width:${g1((s.above200.above / s.above200.withHistory) * 100)}%`}></b></div><p class="asof">At the {shortDate(s.as_of)} close; {num(s.above200.withHistory)} have a dated price and an average.</p></div>}
         </aside>
       </div>
+      <div data-hero-universe={screenSymbols.join(',')} data-hero-close={s.as_of ?? undefined}>
+        <SessionBrief edition="market" id="alpha-session" title="Session monitor"
+          basis={s.as_of ? `Last published close · ${longDate(s.as_of)}` : 'Published close unavailable'}
+          note="Dated screen moves only. During the NSE session, fresh delayed quotes appear here separately from the published close above."
+          metrics={[
+            {label: 'Screen coverage', value: s.as_of && n ? `${num(n)} / ${num(s.count)}` : '—', detail: 'Matching dated moves'},
+            closeMover('up'), closeMover('down'),
+            {label: 'Rose / fell', value: n ? `${num(s.day.up)} / ${num(s.day.down)}` : '—', detail: n ? `${num(s.day.flat)} unchanged` : undefined},
+          ]} action={{href:'/markets/',label:'Open Markets'}} />
+      </div>
     </div>
   </section>
+  <script>
+    import { subscribeLive, quoteStamp, phaseNote } from '../islands/live.ts';
+    import { heroSession } from '../lib/hero-session.ts';
+    import { num, pct, companyHref } from '../lib/format.ts';
+    const owner = document.querySelector<HTMLElement>('[data-hero-universe]');
+    const card = document.getElementById('alpha-session');
+    if (owner && card) {
+      const allowed = new Set((owner.dataset.heroUniverse ?? '').split(',').filter(Boolean));
+      const close = owner.dataset.heroClose ?? null;
+      const groups = [...card.querySelectorAll<HTMLElement>('[data-session-metric]')];
+      const basis = card.querySelector<HTMLElement>('[data-session-basis]')!;
+      const note = card.querySelector<HTMLElement>('[data-session-note]')!;
+      // Keep the server-rendered dated basis intact and restore it exactly after a failure or the close.
+      const originals = groups.map(el => [...el.childNodes].map(n => n.cloneNode(true)));
+      const originalBasis = basis.textContent, originalNote = note.textContent;
+      let showingDelayed = false;
+      function renderRow(i: number, label: string, value: string, detail: string, tone?: 'up'|'down', href?: string) {
+        const row = groups[i], term = row.querySelector('dt')!, amount = row.querySelector('dd')!;
+        const description = row.querySelector<HTMLElement>('.metric-detail')!;
+        term.textContent = label;
+        const elementName = href ? 'a' : 'span';
+        let figure = amount.firstElementChild;
+        if (figure?.localName !== elementName) {
+          figure = document.createElement(elementName);
+          amount.replaceChildren(figure);
+        }
+        if (href) figure.setAttribute('href', href);
+        figure.textContent = value;
+        amount.classList.toggle('up', tone === 'up'); amount.classList.toggle('down', tone === 'down');
+        description.textContent = detail;
+        description.removeAttribute('aria-hidden');
+      }
+      subscribeLive((state) => {
+        const snapshot = heroSession(state, allowed, close, Date.now());
+        if (!snapshot) {
+          if (showingDelayed) groups.forEach((el, i) => el.replaceChildren(...originals[i].map(n => n.cloneNode(true))));
+          basis.textContent = originalBasis; note.textContent = originalNote; showingDelayed = false;
+          return;
+        }
+        showingDelayed = true;
+        basis.textContent = `Delayed session · ${quoteStamp(snapshot.newest)} latest`;
+        note.textContent = `${phaseNote(state.phase)} Measures only the names with an accepted delayed move in the published screen. Not the closing screen.`;
+        renderRow(0, 'Delayed coverage', `${num(snapshot.measured)} / ${num(allowed.size)}`, 'Screened names with a usable move');
+        for (const [i, label, row, tone] of [[1,'Largest delayed rise',snapshot.high,'up'],[2,'Largest delayed fall',snapshot.low,'down']] as const) {
+          renderRow(i, label, row?.symbol ?? '—', row ? `${pct(row.move,1)} · ${quoteStamp(row.time)}` : 'None in the delayed sample', row ? tone : undefined, row ? companyHref(row.symbol) : undefined);
+        }
+        renderRow(3, 'Rose / fell', `${num(snapshot.up)} / ${num(snapshot.down)}`, `${num(snapshot.measured - snapshot.up - snapshot.down)} unchanged`);
+      }, close);
+    }
+  </script>
 
   <Chapter id="moved-h" title="Sectors and movers" sub={`Sector medians and large-company moves. Dated close snapshot: ${longDate(s.as_of)}, ${num(n)} of ${num(s.count)} screened companies with a matching move.`} action={{ href: '/markets/', label: 'Open Markets' }}>
     <div class="grid-3">

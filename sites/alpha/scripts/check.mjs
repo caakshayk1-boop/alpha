@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const dist = new URL('../dist/', import.meta.url).pathname;
 const fail = [];
-const must = ['/', '/brief/', '/markets/', '/screen/', '/company/', '/company/TCS/', '/map/', '/rotation/', '/reads/', '/funds/', '/news/', '/tools/', '/compare/', '/calendar/', '/watchlist/', '/journal/', '/about/', '/desk/', '/research/', '/pro/', '/status/', '/privacy/', '/404.html', '/sw.js', '/build.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
+const must = ['/', '/brief/', '/markets/', '/flows/', '/screen/', '/company/', '/company/TCS/', '/map/', '/rotation/', '/reads/', '/funds/', '/news/', '/tools/', '/compare/', '/calendar/', '/watchlist/', '/journal/', '/about/', '/desk/', '/research/', '/pro/', '/status/', '/privacy/', '/404.html', '/sw.js', '/build.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
 const file = (p) => { const f = join(dist, decodeURIComponent(p)); return p.endsWith('/') ? join(f, 'index.html') : f; };
 for (const p of must) if (!existsSync(file(p))) fail.push(`missing ${p}`);
 const redirects = readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/)[0]);

@@ -1,0 +1,80 @@
+---
+import { EDITION_RULES, dailyEdition } from '../lib/daily-edition.ts';
+import { companyHref, longDate, num, pct } from '../lib/format.ts';
+
+interface Props { edition: ReturnType<typeof dailyEdition> }
+const { edition } = Astro.props;
+const { asOf, waitingFor, coverage, aligned, emergingCount, watch } = edition;
+const share=coverage.eligible?num(aligned/coverage.eligible*100,1)+'%':null;
+const watchSummary=emergingCount ? num(emergingCount)+' matched the early-rebound rule. ' +
+  (watch.length===emergingCount?'All are shown below.':'Showing the '+num(watch.length)+' with the highest one-month returns.')
+  : 'None matched the early-rebound rule this session.';
+---
+<section class="wrap daily-edition" id="daily-edition" aria-labelledby="daily-edition-title">
+  <header class="edition-head">
+    <p class="asof">Daily research · Indian equities</p>
+    <h2 class="t-section" id="daily-edition-title">Alpha Daily Edition</h2>
+    {asOf ? <p class="edition-date">Published screen for <time datetime={asOf}>{longDate(asOf)}</time>.
+      {waitingFor && <span class="asof"> At build time, the screen for <time datetime={waitingFor}>{longDate(waitingFor)}</time> was not yet available.</span>}</p>
+      : <p class="edition-date">No verified session date is available for this edition.</p>}
+  </header>
+  {!asOf ? <div class="panel pad"><p>No shortlist is shown until the published price date is verified.</p></div>
+    : coverage.eligible===0 ? <div class="panel pad"><p>No companies had all the required data for this session. No finding or shortlist is shown.</p></div>
+    : <>
+      <article class="panel pad edition-finding" data-edition-finding>
+        <p class="asof">Strongest finding</p>
+        <h3 class="t-heading">{num(aligned)} of {num(coverage.eligible)} eligible companies showed aligned price trends</h3>
+        <p><strong>{share}</strong> passed all four trend checks: the close above its 50-day average, the 50-day above the 200-day, and positive returns over both one and three months.</p>
+      </article>
+      <div class="edition-shortlist">
+        <h3 class="t-heading">Emerging candidates</h3>
+        <p>{watchSummary} These prices rebounded over a week and a month but still did not clear their 200-day averages.</p>
+        {watch.length>0 && <ul class="edition-cards" role="list">{watch.map(c=>
+          <li class="panel pad edition-card" data-edition-symbol={c.sym}>
+            <h4 class="t-heading">{c.sym}</h4>
+            <p>{c.name}{c.sector ? <small class="asof">{c.sector}</small> : null}</p>
+            <dl class="kvl">
+              <dt>1 week</dt><dd>{pct(c.week,1)}</dd>
+              <dt>1 month</dt><dd>{pct(c.month,1)}</dd>
+              <dt>3 months</dt><dd>{pct(c.threeMonths,1)}</dd>
+              <dt>Screen price</dt><dd>₹{num(c.price,2)}</dd>
+              <dt>50-day average</dt><dd>₹{num(c.sma50,2)}</dd>
+              <dt>200-day average</dt><dd>₹{num(c.sma200,2)}</dd>
+            </dl>
+            <a class="btn" href={companyHref(c.sym)} aria-label={'Company evidence for '+c.sym}>Company evidence</a>
+          </li>)}</ul>}
+      </div>
+    </>}
+  <details class="panel pad edition-method">
+    <summary>Data and selection rules</summary>
+    <p><strong>Coverage:</strong> {num(coverage.screened)} screen rows{asOf
+      ? '; '+num(coverage.eligible)+' qualified. Excluded once in this order: '+num(coverage.ambiguous)+' ambiguous or invalid tickers, '+num(coverage.date)+' stale or unmatched prices, '+num(coverage.liquidity)+' without the screen’s liquidity flag and '+num(coverage.metrics)+' without all valid metrics.'
+      : '. No eligibility checks ran without a verified date.'}</p>
+    <dl class="edition-rules">
+      <div><dt>Coverage rules</dt><dd>{EDITION_RULES.eligibility}</dd></div>
+      <div><dt>Aligned trend</dt><dd>{EDITION_RULES.aligned}</dd></div>
+      <div><dt>Early rebound</dt><dd>{EDITION_RULES.emerging}</dd></div>
+      <div><dt>Shortlist order</dt><dd>{EDITION_RULES.order}</dd></div>
+    </dl>
+    <p>These are price-only readings of this screen, not fresh filing events or proof that the setup first appeared today. Check corporate actions and the underlying company evidence before interpreting moves. No trade calls or targets.</p>
+    <a href="/data/screen.json">Published screen data</a> · <a href="/about/">Alpha’s methodology</a>
+  </details>
+</section>
+<style>
+  .daily-edition { display:grid; gap:var(--s3); margin-block:0 var(--s8); scroll-margin-top:6rem; }
+  .edition-head,.edition-finding,.edition-shortlist,.edition-card { display:grid; gap:var(--s1); }
+  .edition-head p,.edition-finding p,.edition-shortlist p,.edition-card p { margin:0; }
+  .edition-date,.edition-finding h3 { overflow-wrap:anywhere; }
+  .edition-date span { display:inline-block; }
+  .edition-cards { list-style:none; margin:var(--s2) 0 0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s3); }
+  .edition-card { min-width:0; gap:var(--s2); align-content:start; }
+  .edition-card small { display:block; }
+  .edition-card .btn { justify-self:start; }
+  .edition-card .kvl { margin:0; }
+  .edition-method summary { min-block-size:44px; align-content:center; cursor:pointer; font-weight:600; }
+  .edition-method p { margin-block:var(--s2); }
+  .edition-rules { display:grid; gap:var(--s2); margin-block:var(--s3); }
+  .edition-rules dt { font-weight:600; }
+  .edition-rules dd { margin:0; }
+  @media(max-width:720px) { .edition-cards { grid-template-columns:1fr; } }
+</style>

@@ -50,3 +50,7 @@
 
 /* Keep the local halo visible inside compact tiles. Only the move is animated. */
 .hm-compact .hm-tile.ht [data-heat-move].glow[data-dir] { overflow: visible; }
+
+.hm-saved { margin-block-start:var(--s2); display:grid; gap:var(--s2); }
+.hm-saved p { margin:0; }
+.hm-saved [role="status"]:empty { position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%); overflow:hidden; }

@@ -1,13 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { glowPrice } from '@askakshay/ui/nse-quotes';
+import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
 import { quoteStamp, type Live } from './live.ts';
 import { longDate } from '../lib/format.ts';
-export default function ScreenPrice({ price, quote, close }: { price: number | null; quote?: Live; close?: string | null }) {
-  const ref = useRef<HTMLSpanElement>(null), last = useRef<number | null>(null);
+export default function ScreenPrice({ price, quote, close, afterHours=false }: { price: number | null; quote?: Live; close?: string | null; afterHours?:boolean }) {
+  const ref = useRef<HTMLSpanElement>(null), last = useRef<{px:number; basis:string}|null>(null);
+  const basis=quote ? (afterHours?'last:':'delay:')+quoteStamp(quote.t).split(',')[0] : '';
   useEffect(() => {
-    if (quote && ref.current) glowPrice(ref.current, last.current, quote.px);
-    last.current = quote?.px ?? null;
-  }, [quote?.px]);
-  return <><span ref={ref} data-price-pulse>{price == null ? '—' : price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-    {quote ? <small className="asof">Delayed · {quoteStamp(quote.t)}</small> : price != null ? <small className="asof">{close ? `Screen price · ${longDate(close)}` : "Screen price · date not published"}</small> : null}</>;
+    if (ref.current) {
+      if (quote && last.current?.basis===basis) glowPrice(ref.current,last.current.px,quote.px);
+      else clearPriceGlow(ref.current);
+    }
+    last.current=quote?{px:quote.px,basis}:null;
+  }, [quote?.px,basis]);
+  const px=quote?.px??price;
+  return <><span ref={ref} data-price-pulse data-price-basis={quote?(afterHours?'last-trade':'delayed'):'published'}>{px == null ? '—' : px.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+    {quote ? <small className="asof">{afterHours?'Delayed last trade':'Delayed'} · {quoteStamp(quote.t)}</small> : price != null ? <small className="asof">{close ? `Published screen · ${longDate(close)}` : "Screen price · date not published"}</small> : null}</>;
 }

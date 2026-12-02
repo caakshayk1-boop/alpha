@@ -6,7 +6,7 @@
     "dev": "astro dev --port 4321",
     "build": "astro build && node scripts/postbuild.mjs",
     "preview": "astro preview",
-    "check": "node --experimental-strip-types --test scripts/rotation.test.mjs && node scripts/check.mjs"
+    "check": "node --experimental-strip-types --test scripts/rotation.test.mjs scripts/flows.test.mjs && node scripts/check.mjs"
   },
   "dependencies": {
     "@askakshay/data": "*",

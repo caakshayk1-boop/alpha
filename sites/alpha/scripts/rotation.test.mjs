@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRotation, explainRotation, ordered, pp, phase, quickRotationGroup, trail } from '../src/lib/rotation.ts';
+import { buildRotation, explainRotation, ordered, pp, phase, quickRotationGroup, rotationReading, trail } from '../src/lib/rotation.ts';
 
 const date = (n) => new Date(Date.UTC(2026, 6, 3 + n * 7)).toISOString().slice(0, 10);
 const feed = () => {
@@ -65,4 +65,21 @@ test('quick picks find a comparable leader or actual mixed spans without inventi
   assert.equal(quickRotationGroup(model, frame, 'leader'), 0);
   assert.equal(quickRotationGroup(model, frame, 'mixed'), null);
   assert.equal(quickRotationGroup(model, { ...frame, points: [null,[4,-3,0,0],[3,5,0,0]] }, 'mixed'), 1);
+});
+
+
+test('a plain-language directional clue only uses the immediately prior comparable Friday',()=>{
+  const base=buildRotation(feed(),'2026-12-01');
+  const m={...base,frames:[
+    {...base.frames[0],points:[[4,-3,0,0],[-4,3,0,0],[5,2,0,0],[-2,-3,0,0],[0.02,1,0,0],null]},
+    {...base.frames[1],points:[[1,-1,0,0],[-2,1,0,0],null,null,null,null]},
+  ]};
+  const read=i=>rotationReading(m,0,i);
+  assert.deepEqual([0,1,2,3,4,5].map(i=>read(i).label),['Improving','Weakening','Leading','Lagging','Even on a span','Not comparable']);
+  assert.match(read(0).clue,/gained 3.0 pp vs prior week/);
+  assert.match(read(1).clue,/lost 2.0 pp vs prior week/);
+  assert.equal(rotationReading({...m,frames:[m.frames[0],{...m.frames[1],date:base.frames[2].date}]},0,0).label,'Mixed horizons');
+  assert.equal(rotationReading({...m,frames:[m.frames[0]]},0,0).label,'Mixed horizons');
+  assert.equal(rotationReading({...m,frames:[m.frames[0],{...m.frames[1],points:[[4.02,-3,0,0],[-5,3,0,0]]}]},0,0).label,'Mixed horizons');
+  assert.equal(rotationReading({...m,frames:[m.frames[0],{...m.frames[1],points:[[4.02,-3,0,0],[-5,3,0,0]]}]},0,1).label,'Mixed horizons');
 });

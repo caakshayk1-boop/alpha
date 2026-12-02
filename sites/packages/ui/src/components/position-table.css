@@ -31,5 +31,11 @@
   .pos-tools { grid-template-columns: minmax(0, 1fr) auto; padding: var(--s3); }
   .pos-tools label { grid-column: 1/-1; }
   .pos-tools [data-pos-count] { grid-row: 4; grid-column: 1; }
-  .pos-tools button { grid-row: 4; grid-column: 2; }
+  .pos-tools > [data-pos-clear] { grid-row: 4; grid-column: 2; }
 }
+
+.pos-view-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; border-top: 1px solid var(--line); padding-top: var(--s3); }
+.pos-view-help, .pos-view-message { margin: 0; }
+.pos-view-message { flex-basis: 100%; }
+.pos-view-message:empty { position: absolute; }
+@media (max-width: 720px) { .pos-view-help { flex-basis: 100%; } }
