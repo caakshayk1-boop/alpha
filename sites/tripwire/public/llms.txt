@@ -1,0 +1,11 @@
+# Tripwire
+
+> Published rules that fire at the close of the Indian market (NSE), a paper book of the entries they write, and a public record of every result. Paper only; not investment advice.
+
+- [Today](https://tripwire.askakshay.com/): what the rules wrote at the last close, with each rule's funnel and entries.
+- [The rules](https://tripwire.askakshay.com/rules/): eligibility, each rule's tests, stops, holding periods and exits.
+- [The book](https://tripwire.askakshay.com/book/): open paper positions, marked at the nightly close.
+- [The record](https://tripwire.askakshay.com/record/): every closed position in R, each rule's line, and the observations the book left out.
+- [Daily editions](https://tripwire.askakshay.com/edition/): each ledger night as a dated page.
+- [Method](https://tripwire.askakshay.com/method/): evidence for each rule, the ledger, entries, exits and limits.
+- Data: /api/ledger (the nightly ledger), /data/signals.json, /data/screen.json, /data/freshness.json.

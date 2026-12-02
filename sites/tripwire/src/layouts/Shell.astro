@@ -1,0 +1,49 @@
+---
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans-condensed/700.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@askakshay/ui/tokens.css';
+import '@askakshay/ui/base.css';
+import '../styles/tripwire.css';
+import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
+import { lastDay } from '../lib/load.ts';
+import { longDate } from '../lib/fmt.ts';
+/* The new Tripwire's shell (2 Dec 2026). Tripwire stands alone: no links to the other askakshay sites (owner, 1 Dec 2026). The strip carries
+   the one date every page depends on, the last close the rules ran on. The CSP allows no inline script; nothing here needs one. */
+interface Props { title: string; description: string; current?: string; noindex?: boolean }
+const { title, description, current, noindex = false } = Astro.props;
+const d = lastDay();
+const NAV = [{ href: '/', label: 'Today' }, { href: '/rules/', label: 'Rules' }, { href: '/book/', label: 'Book' }, { href: '/record/', label: 'Record' }, { href: '/edition/', label: 'Edition' }, { href: '/desk/', label: 'Desk' }];
+const full = title === 'Tripwire' ? 'Tripwire: rules that fire at the close, on paper' : `${title} · Tripwire`;
+const url = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en-IN" data-site="tripwire">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#F6F7F9" />
+    <link rel="canonical" href={url} />
+    <meta name="robots" content={noindex ? 'noindex' : 'index,follow'} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:title" content={full} /><meta property="og:description" content={description} /><meta property="og:type" content="website" /><meta property="og:url" content={url} /><meta property="og:image" content={new URL('/og.png', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content={new URL('/og.png', Astro.site)} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="strip"><div class="wrap"><span>Paper only. Rules, not tips.</span><span>{d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}</span></div></div>
+    <SiteHeader name="Tripwire" home="/" nav={NAV} current={current} />
+    <main id="main"><slot /></main>
+    <footer class="foot tw-foot">
+      <div class="wrap">
+        <aside class="notice" role="note" aria-label="Important notice"><p><b>Paper-only research, not investment advice.</b> Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns.</p></aside>
+        <nav aria-label="Tripwire"><a href="/method/">Method</a><a href="/status/">Data status</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:ca.akkothari@askakshay.com">Contact</a><a href="https://askakshay.com" rel="noopener">By askakshay.com</a></nav>
+      </div>
+    </footer>
+    <script src="../scripts/oldlinks.ts"></script>
+  </body>
+</html>

@@ -3,7 +3,12 @@ on:
   repository_dispatch:
     types: [screen-published]
   pull_request:
-    paths: ['apps/tripwire/**', 'wrangler.tripwire.jsonc', '.github/workflows/tripwire.yml']
+    paths: ['apps/tripwire/**', 'sites/tripwire/**', 'sites/packages/**', 'sites/package-lock.json', 'wrangler.tripwire.jsonc', '.github/workflows/tripwire.yml']
+  # 2 Dec 2026: the new Tripwire is static, so the record is baked in at build. Rebuild the moment the nightly ledger is written.
+  workflow_run:
+    workflows: [tripwire-ledger]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       deploy:
@@ -24,12 +29,15 @@ concurrency:
   cancel-in-progress: true
 jobs:
   tripwire:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref }}
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -44,7 +52,7 @@ jobs:
         run: echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-retries
       - name: Browsers
         timeout-minutes: 15
-        run: npx playwright install --with-deps chromium${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && ' webkit' || '' }}
+        run: npx playwright install --with-deps chromium   # WebKit left with the old app's extra suites (2 Dec 2026)
       - run: npm run tripwire:types
       - run: npm run tripwire:test
       - name: Wait for the nightly screen when this build is ahead of it (not on pull requests)
@@ -76,21 +84,18 @@ jobs:
         run: |
           if [ "$TRIPWIRE_SKIP_LEDGER_CHECK" = "1" ]; then { echo '## Ledger freshness check SKIPPED'; echo; echo 'Manual run with skip_ledger_check. The Record may be a session behind the screen.'; } >> "$GITHUB_STEP_SUMMARY"; fi
           node apps/tripwire/tools/check-data.mjs --ledger-only
-      - name: Performance budget (initial JS <= 250 KB gzip, no render-blocking CSS, modulepreload, lazy heavy views; see apps/tripwire/tools/budget.mjs)
-        run: npm run tripwire:budget
-      # The browser gate drives a real page against mocks and has failed on a slow runner with nothing wrong (run 40433652756: a 15 s wait for a live dot, and an immediate read of a summary).
-      # A scheduled run gets ONE more attempt before it gives up, because a flaky gate otherwise leaves the site on yesterday's data. Pull requests and manual runs fail on the first failure, as before.
-      - name: Browser gate
-        id: gate
-        run: npm run tripwire:check
-        continue-on-error: ${{ github.event_name == 'schedule' || github.event_name == 'repository_dispatch' }}
-      - name: Browser gate, second attempt (scheduled and nightly-dispatch runs)
-        if: ${{ github.event_name != 'pull_request' && github.event_name != 'workflow_dispatch' && steps.gate.outcome == 'failure' }}
-        run: npm run tripwire:check
-      # 17 Nov 2026: four suites were never in the gate (chart workbench, trust pages, self book, watch conditions). They run on pull requests and manual runs, in Chromium and WebKit; the nightly data deploy does not wait for them.
-      - name: Browser suites outside the nightly gate (pull requests and manual runs)
-        if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
-        run: npm run tripwire:check:extra
+      # 2 Dec 2026: tripwire.askakshay.com serves the new Tripwire (sites/tripwire, Astro on the family system): Today, the rules, the book,
+      # the record, the editions, the Desk and the reference pages. Its figures come from apps/tripwire/src unchanged (the unit tests above),
+      # and /data/* is still written by the data step above (npm run tripwire:build). The old single-page app's budget and browser suites
+      # tested that app's markup; the new site's own checks replace them.
+      - name: Build the new Tripwire
+        working-directory: sites
+        run: |
+          npm ci
+          npm run build -w tripwire
+          npm run check -w tripwire
+      - name: Browser checks on the new Tripwire (every page at four widths, old links, the Desk round trip)
+        run: NODE_PATH=$PWD/node_modules node sites/tripwire/scripts/check-routes.cjs
       - name: Is this data day already on the site? (the retry slot only)
         id: already
         if: ${{ github.event_name == 'schedule' && github.event.schedule == '45 3 * * 2-6' }}
@@ -100,7 +105,7 @@ jobs:
           echo "built=$built live=$live"
           if [ "$built" = "$live" ]; then echo 'same=true' >> "$GITHUB_OUTPUT"; echo "The site already carries data through $built; nothing to deploy." >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Deploy (manual, or the scheduled refresh on main)
-        if: ${{ steps.already.outputs.same != 'true' && ((github.event_name == 'workflow_dispatch' && inputs.deploy) || ((github.event_name == 'schedule' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main')) }}
+        if: ${{ steps.already.outputs.same != 'true' && ((github.event_name == 'workflow_dispatch' && inputs.deploy) || ((github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || github.event_name == 'workflow_run') && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_run'))) }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

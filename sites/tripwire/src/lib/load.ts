@@ -1,0 +1,25 @@
+/** Build-time reads for the new Tripwire. The ledger is the nightly file the ledger job writes (apps/tripwire/ledger/ledger.json); every
+ *  figure is computed by Tripwire's own modules (planAutoBook, buildLedgerView, scoreboard, sitOutLog), imported unchanged. */
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Ledger } from '@tw/ledger.ts';
+import { planAutoBook } from '@tw/autobook.ts';
+import { buildLedgerView } from '@tw/ledgerview.ts';
+import { scoreboard, sitOutLog } from '@tw/glassbook.ts';
+const APP = process.env.TRIPWIRE_APP ?? '';
+const read = <T,>(rel: string): T | null => { const p = APP + rel; return existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as T) : null; };
+let cache: ReturnType<typeof build> | null = null;
+function build() {
+  const L = read<Ledger>('ledger/ledger.json');
+  if (!L) throw new Error('apps/tripwire/ledger/ledger.json is missing');
+  const plan = planAutoBook(L), lv = buildLedgerView(L, plan), sb = scoreboard(L, plan, lv), so = sitOutLog(L, plan);
+  const corrections = read<unknown>('ledger/corrections.json');
+  return { L, plan, lv, sb, so, corrections };
+}
+export const tw = () => (cache ??= build());
+export const lastDay = () => tw().L.days.at(-1) ?? null;
+/** The swing feed (repo public/signals.json), for the market gate and its history. Null when absent: missing stays missing. */
+export const signals = () => read<{ gate?: { date: string; on: boolean; checks: { rule: string; ok: boolean; value: string }[]; passed: number }; gate_history?: { d: string; on: boolean }[]; data_through?: string }>('../../public/signals.json');
+/** The published back-test (apps/tripwire/research/results/engines_backtest.json) and the screen's dates (repo public/universe.json). */
+export const backtest = () => read<any>('research/results/engines_backtest.json');
+export const universe = () => read<{ as_of?: string; built_at?: string; count?: number }>('../../public/universe.json');

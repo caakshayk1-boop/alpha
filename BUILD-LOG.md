@@ -843,3 +843,30 @@ The owner chose to rebuild all three websites and the data layer from scratch:
   - The route journeys pass at 320, 375, 768 and 1280 px: the Gate entry, lock, backup and restore, the Plan wizard, its split, download and print, blocked storage, and no-JS reading.
   - axe reports no serious or critical issues on 17 routes at 1440 and 390, after two contrast fixes.
 - **Untouched:** the ledger, the engines and nightly jobs, the Worker's API and subscriber store, every browser key.
+
+## 2026-12-02 · The new Tripwire replaces tripwire.askakshay.com
+- **Changed:**
+  - **Tripwire is rebuilt in `sites/tripwire`** (Astro, on the family system in teal) around its own job, the owner's choice of "rules, book and record". Its figures come from Tripwire's tested modules (`apps/tripwire/src`: planAutoBook, buildLedgerView, scoreboard, sitOutLog, edition, evidence, rules, exits), imported unchanged, over the nightly ledger.
+  - **Pages:**
+    - Today: what fired at the last close, the rule board with each rule's funnel, and the entries rule by rule with reference, stop and agreement.
+    - The rules: tests, stops, holding periods, eligibility versions, exits, and each rule's record.
+    - The book: open positions at the nightly mark, those awaiting entry, the latest exits.
+    - The record: the scoreboard, every closed result in R with the running total, the spread, each rule's line, every closed position, the sit-out log, skips, voids and corrections.
+    - Daily editions: one per ledger night, with the market gate.
+    - My Desk: reads the same `tripwire:v1` state, so nobody's data is lost. It shows follows, watch rules checked on dated closes, plans, journal and paper trades, with backup and restore.
+    - Method (each rule's evidence word from the published back-test), data status, privacy, terms, 404.
+  - **Retired, as the owner chose**, because they duplicated Alpha: company pages, Research and Discover, Compare, Markets, Macro, News and the Lab. Old `#/…` links land on the nearest page.
+  - **Not rebuilt yet:** the Desk's editors (new journal entries, plans, watch rules) and the self book. The Desk keeps and shows what exists, and backs it up.
+  - **Strict CSP:** `style-src 'self'` with no `unsafe-inline`, and no inline script. The old offline service worker is retired by a kill switch.
+  - **Deploy:**
+    - `wrangler.tripwire.jsonc` serves `sites/tripwire/dist`. The Worker and its `/api/*` routes are unchanged.
+    - `/data/*` is still written by `apps/tripwire/build.mjs` and copied in by the postbuild, so Alpha's family Worker and the freshness checks read the same files.
+    - `tripwire.yml` builds and checks the new site. It now also rebuilds when the ledger job finishes, because the pages bake in the record.
+    - The old app's budget and browser suites, which tested its markup, are replaced by `sites/tripwire/scripts/check-routes.cjs`.
+- **Verified:**
+  - The build passes: 32 pages.
+  - The audit passes: pages present, 663 links resolve, nothing the CSP would block, no links to other askakshay sites.
+  - The browser checks pass: every page at 320, 390, 768 and 1280 px with one h1, no sideways scroll and no page error; old hash links forward; the Desk reads, checks, backs up and restores, keeping the previous copy.
+  - axe reports no serious or critical issues on 12 routes at 1440 and 390, after two contrast fixes.
+  - The Tripwire unit tests (1,022) are unchanged and pass.
+- **Untouched:** the rules, the ledger and its nightly job, the Worker and its API, the data step.

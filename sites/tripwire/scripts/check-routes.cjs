@@ -1,0 +1,35 @@
+// The new Tripwire's browser checks (2 Dec 2026), replacing the old single-page app's suites: every page at 320, 390, 768 and 1280 px loads
+// with no page error, one h1 and no sideways scroll; old hash links (#/signals, #/c/TCS, …) land on the right page; the Desk reads saved
+// state, checks watch rules, downloads a backup and restores it, keeping the previous copy. Serves sites/tripwire/dist offline.
+const { chromium } = require('playwright'); const assert = require('node:assert/strict'); const fs = require('node:fs'); const path = require('node:path');
+const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.test';
+(async () => {
+  const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  try {
+    const c = await b.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block', acceptDownloads: true });
+    await c.route(`${base}/**`, (r) => { const p = decodeURIComponent(new URL(r.request().url()).pathname); if (p.startsWith('/api/')) return r.fulfill({ status: 503, body: '{}' });
+      if (p === '/data/screen.json' && !fs.existsSync(path.join(DIST, p))) return r.fulfill({ json: { rows: [{ sym: 'TCS', last_date: '2026-11-30', price: 3200, rsi: 55 }] } });
+      const f = path.join(DIST, p, p.endsWith('/') ? 'index.html' : ''); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, path: path.join(DIST, '404.html') }); });
+    const pg = await c.newPage(); pg.setDefaultTimeout(8000); const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
+    const pages = ['/', '/rules/', '/book/', '/record/', '/edition/', '/desk/', '/method/', '/status/', '/privacy/', '/terms/'];
+    const wide = [];
+    for (const w of [320, 390, 768, 1280]) { await pg.setViewportSize({ width: w, height: 800 }); for (const p of pages) { await pg.goto(base + p); assert.equal(await pg.locator('main h1').count(), 1, p); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > w + 1) wide.push([w, p, sw]); } }
+    // the cover: one line on what fired, and the two ways on
+    await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /fired/); assert.deepEqual(await pg.locator('.cv-act a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['#board', '/record/']);
+    assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'Tripwire links to no other askakshay site');
+    // old hash links
+    for (const [h, to] of [['#/signals', '/book/'], ['#/glass', '/record/'], ['#/edition', '/edition/'], ['#/desk', '/desk/'], ['#/methodology', '/method/'], ['#/c/TCS', '/'], ['#/discover', '/']]) { await pg.goto('about:blank'); await pg.goto(`${base}/${h}`); await pg.waitForURL((u) => u.pathname === to && !u.hash.startsWith('#/')); }
+    // the Desk: reads saved state, checks a watch rule against the published screen, backs up and restores
+    await pg.goto(base + '/desk/');
+    await pg.evaluate(() => localStorage.setItem('tripwire:v1', JSON.stringify({ v: 9, follows: ['TCS', 'INFY'], watchRules: [{ id: 'w1', sym: 'TCS', kind: 'price-above', level: 1, created: '2026-11-01' }], entries: [], plans: [], paper: [] })));
+    await pg.reload(); await pg.locator('#desk-follow b', { hasText: 'INFY' }).waitFor(); await pg.locator('#desk-watch small').first().waitFor();
+    assert.match(await pg.locator('#desk-sum').innerText(), /2 followed, 1 watch rules/);
+    const dl = pg.waitForEvent('download'); await pg.locator('#desk-backup').click(); const file = await (await dl).path(); const saved = JSON.parse(fs.readFileSync(file, 'utf8')); assert.equal(saved.app, 'tripwire'); assert.deepEqual(saved.follows, ['TCS', 'INFY']);
+    await pg.evaluate(() => localStorage.setItem('tripwire:v1', JSON.stringify({ v: 9, follows: ['WIPRO'] })));
+    await pg.locator('#desk-restore').setInputFiles(file); await pg.locator('#desk-msg', { hasText: 'Restored' }).waitFor();
+    assert.deepEqual(await pg.evaluate(() => JSON.parse(localStorage.getItem('tripwire:v1')).follows), ['TCS', 'INFY']);
+    assert.deepEqual(await pg.evaluate(() => JSON.parse(localStorage.getItem('tripwire:v1:earlier')).follows), ['WIPRO']);
+    console.log({ wide, errors }); assert.equal(wide.length, 0); assert.equal(errors.length, 0);
+    console.log('tripwire routes: all pages at four widths, old links, the Desk round trip: passed');
+  } finally { await b.close(); }
+})().catch((e) => { console.error(e); process.exitCode = 1; });

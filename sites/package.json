@@ -6,13 +6,15 @@
   "workspaces": [
     "packages/*",
     "alpha",
-    "rulebook"
+    "rulebook",
+    "tripwire"
   ],
   "scripts": {
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test packages/data/test/*.test.ts alpha/test/*.test.ts",
     "alpha:build": "npm run build -w alpha",
     "alpha:dev": "npm run dev -w alpha",
     "rulebook:build": "npm run build -w rulebook",
-    "rulebook:dev": "npm run dev -w rulebook"
+    "rulebook:dev": "npm run dev -w rulebook",
+    "tripwire:build": "npm run build -w tripwire"
   }
 }

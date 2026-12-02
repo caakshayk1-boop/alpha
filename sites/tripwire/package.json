@@ -1,0 +1,17 @@
+{
+  "name": "@askakshay/tripwire",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4323",
+    "build": "astro build && node scripts/postbuild.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@askakshay/ui": "*",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/ibm-plex-sans-condensed": "5.3.0",
+    "astro": "7.4.12"
+  }
+}

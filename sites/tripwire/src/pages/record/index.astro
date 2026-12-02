@@ -1,0 +1,73 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import { tw } from '../../lib/load.ts';
+import { ENGINES } from '@tw/quant.ts';
+import { longDate, shortDate, px, pct, r, dir, n0, g1 } from '../../lib/fmt.ts';
+/* The public record (the Glass Book): the scoreboard, every closed position as a bar in R in exit order with the running total, the spread
+   of results, each rule's line, every closed position, the sit-out log (observations the book did not take and what they did), skips,
+   voids and corrections. All from scoreboard() and sitOutLog() over the nightly ledger; nothing is recounted here. */
+const { L, lv, sb, so, corrections } = tw();
+type O = { entry?: number; exit?: number; entryDay?: string; exitDay?: string; reason?: string; pct?: number; r?: number; skipReason?: string; niftyPct?: number };
+const out = L.outcomes as Record<string, O & { status: string }>;
+const pickOf = new Map(L.picks.map((p) => [p.id, p]));
+const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+const closed = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'closed' && typeof x.r === 'number').sort((a, b) => String(a.exitDay).localeCompare(String(b.exitDay)));
+const skipped = Object.entries(out).filter(([, o]) => o.status === 'skipped').map(([id, o]) => ({ p: pickOf.get(id), why: o.skipReason ?? '' })).filter((x) => x.p);
+const voided = Object.entries((L.voided ?? {}) as Record<string, string>);
+const corr = (Array.isArray(corrections) ? corrections : []) as { engine: string; asOf: string; sym?: string; reason: string }[];
+const W = 960, H = 220; const maxAbs = Math.max(1, ...closed.map((x) => Math.abs(x.r!)));
+const bw = closed.length ? W / closed.length : W; const mid = H / 2;
+const pts = sb.curve.points; const cumMax = Math.max(1, ...pts.map((p) => Math.abs(p.cum)));
+const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
+---
+<Shell title="The record" description="Tripwire's public paper record: every closed position in R, each rule's line, the spread of results, the observations the book left out, skips, voids and corrections." current="/record/">
+  <section class="wrap page-head"><h1 class="t-page">The record</h1>
+    <p class="t-standfirst">{sb.sampleLine} Every position the book closed is below, wins and losses alike, with the positions it did not take and why. The ledger is append-only: a night is written once and an outcome is final once it closes.</p>
+    <nav class="toc" aria-label="Record"><a href="#bars">Every result</a><a href="#lines">By rule</a><a href="#closed">Closed positions</a><a href="#sitout">Not taken</a><a href="#voids">Skips, voids and corrections</a></nav></section>
+
+  <div class="wrap acct" role="list" aria-label="The scoreboard">
+    <div role="listitem"><span class="asof">Closed</span><b>{sb.n}</b><small>of {sb.needed} for a minimum sample</small></div>
+    <div role="listitem"><span class="asof">Average per trade</span><b class={dir(sb.expectancy)}>{r(sb.expectancy)}</b></div>
+    <div role="listitem"><span class="asof">Ended above zero</span><b>{sb.winRate == null ? '—' : `${Math.round(sb.winRate)}%`}</b></div>
+    <div role="listitem"><span class="asof">Total</span><b class={dir(sb.totalR)}>{r(sb.totalR)}</b></div>
+    <div role="listitem"><span class="asof">Deepest fall</span><b class="down">{sb.drawdown ? r(-sb.drawdown.r) : '—'}</b><small>{sb.drawdown?.from ? `${shortDate(sb.drawdown.from)} to ${shortDate(sb.drawdown.to)}` : ''}</small></div>
+  </div>
+
+  <section class="wrap chapter-lite" id="bars" aria-labelledby="bars-h">
+    <h2 id="bars-h" class="t-section">Every result, in exit order</h2>
+    {closed.length === 0 ? <p>No position has closed yet.</p> : <figure class="panel pad bars-fig">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${closed.length} closed positions in R, oldest exit first, from ${r(Math.min(...closed.map((x) => x.r!)))} to ${r(Math.max(...closed.map((x) => x.r!)))}`}>
+        <line class="zero" x1="0" x2={W} y1={mid} y2={mid} vector-effect="non-scaling-stroke" />
+        {closed.map((x, i) => { const h = (Math.abs(x.r!) / maxAbs) * (mid - 6); return <rect class={x.r! >= 0 ? 'b-up' : 'b-dn'} x={g1(i * bw + bw * 0.15)} width={g1(bw * 0.7)} y={g1(x.r! >= 0 ? mid - h : mid)} height={g1(Math.max(1, h))}><title>{`${x.sym}, ${name(x.engine)}, out ${longDate(x.exitDay)}: ${r(x.r)}`}</title></rect>; })}
+        {pts.length > 1 && <polyline class="cum" points={pts.map((p, i) => `${g1(((i + 0.5) / pts.length) * W)},${g1(mid - (p.cum / cumMax) * (mid - 6))}`).join(' ')} vector-effect="non-scaling-stroke" />}
+      </svg>
+      <figcaption class="asof">Each bar is one closed position in R, above the line when it made money and below when it lost; the line is the running total, scaled to the same height. {sb.drawdownBasis}</figcaption>
+    </figure>}
+    <div class="grid-2">
+      <section class="panel pad" aria-labelledby="bin-h"><h3 id="bin-h" class="t-heading">The spread of results</h3>
+        <ul class="bins" role="list">{sb.bins.map((b) => <li><span>{b.label}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bin-bg" width="100" height="10" /><rect class={b.hi != null && b.hi <= 0 ? 'b-dn' : 'b-up'} width={g1((b.n / binMax) * 100)} height="10" /></svg><b>{b.n}</b></li>)}</ul></section>
+      <section class="panel" id="lines" aria-labelledby="ln-h"><header><h3 id="ln-h" class="t-heading">By rule</h3></header>
+        <div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Rule</th><th scope="col" class="r">Closed</th><th scope="col" class="r">Above zero</th><th scope="col" class="r">Average</th><th scope="col" class="r">Total</th></tr></thead>
+          <tbody>{sb.engines.map((e) => <tr><th scope="row">{name(e.engine)}{e.n < sb.needed && <small>{e.n} of {sb.needed}: too few to conclude</small>}</th><td class="r">{e.n}</td><td class="r">{e.winRate == null ? '—' : `${Math.round(e.winRate)}%`}</td><td class={`r ${dir(e.avgR)}`}>{r(e.avgR)}</td><td class={`r ${dir(e.totalR)}`}>{r(e.totalR)}</td></tr>)}</tbody></table></div></section>
+    </div>
+  </section>
+
+  <Chapter id="closed" title="Every closed position" sub={`${closed.length} so far, newest exit first.`}>
+    {closed.length === 0 ? <p>None yet.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Exit ₹</th><th scope="col" class="r">Change</th><th scope="col" class="r">Nifty, same days</th><th scope="col">Why it ended</th><th scope="col" class="r">Result</th></tr></thead>
+      <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; return <tr><th scope="row">{x.sym}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}</td><td>{shortDate(x.exitDay)}</td><td class="r">{px(o.entry)}</td><td class="r">{px(o.exit)}</td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class="r">{pct(o.niftyPct, 1)}</td><td>{o.reason ?? '—'}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>; })}</tbody></table></div>}
+  </Chapter>
+
+  <Chapter id="sitout" title="Passed but not taken" sub={`${so.rows.length} observations the book left out, each with its reason and what it did next. Shown so the record cannot hide the ones that would have helped.`}>
+    {so.rows.length === 0 ? <p>None.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Why the book left it</th><th scope="col">What it did</th><th scope="col" class="r">Result</th></tr></thead>
+      <tbody>{so.rows.map((x) => <tr><th scope="row">{x.sym}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}</td><td>{x.why}</td><td>{x.ended ?? (x.exitDay ? `out ${shortDate(x.exitDay)}` : 'still running')}</td><td class={`r ${dir(x.r)}`}>{r(x.r)}</td></tr>)}</tbody></table></div>}
+  </Chapter>
+
+  <Chapter id="voids" title="Skips, voids and corrections">
+    <div class="grid-2">
+      <section class="panel" aria-labelledby="sk-h"><header><h3 id="sk-h" class="t-heading">Skipped at the open</h3><span class="asof">{skipped.length}</span></header><ul class="rows" role="list">{skipped.map(({ p, why }) => <li><span><b>{p!.sym}</b><small>{name(p!.engine)}, {shortDate(p!.asOf)}: {why}</small></span></li>)}</ul></section>
+      <section class="panel" aria-labelledby="vd-h"><header><h3 id="vd-h" class="t-heading">Voided</h3><span class="asof">{voided.length}</span></header><ul class="rows" role="list">{voided.map(([id, why]) => <li><span><b>{id.split('|')[2]}</b><small>{name(id.split('|')[1])}, {shortDate(id.split('|')[0])}: {why}</small></span></li>)}</ul></section>
+    </div>
+    {corr.length > 0 && <div class="panel pad note"><h3 class="t-heading">Corrections</h3><ul>{corr.map((c) => <li><b>{name(c.engine)}{c.sym ? `, ${c.sym}` : ''}, {longDate(c.asOf)}.</b> {c.reason}</li>)}</ul></div>}
+  </Chapter>
+</Shell>
