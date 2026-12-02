@@ -1,9 +1,11 @@
 /* Alpha's own pieces on the family system: the cover's ticker, headline and close card; sector bars; the field; the Nifty reading; search. */
-.ticker { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 49px; border-bottom: 1px solid var(--night-line); }
-.ticker::-webkit-scrollbar { display: none; }
-.ticker:focus-visible { outline: 3px solid var(--saffron-n); outline-offset: -3px; }
-.ticker li { flex: none; display: flex; align-items: baseline; gap: var(--s2); padding: 14px 18px 14px 0; margin-right: 18px; font-size: var(--t-small); border-right: 1px solid var(--night-line); white-space: nowrap; }
-.ticker li:last-child { border-right: 0; }
+.ticker-area { border-bottom: 1px solid var(--night-line); padding: 9px 0; }
+.tq-label, .tq-time { color: var(--night-3); font-size: var(--t-small); margin: 0; }
+.ticker { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: var(--s2); }
+.ticker li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s2); padding: 6px 2px 2px 0; font-size: var(--t-small); }
+.tq-time { flex-basis: 100%; }
+@media (max-width: 850px) { .ticker { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 460px) { .ticker { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .ticker .n { color: var(--night-3); }
 .ticker .p { color: var(--night-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 

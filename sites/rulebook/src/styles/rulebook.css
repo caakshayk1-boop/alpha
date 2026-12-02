@@ -209,3 +209,20 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 }
 .st-pill.open { color: #3A44A8; }
 .sec-grid small { opacity: 1; }
+
+/* Reconciliation uses short, wrapping labels so the two identities fit even on a 320px phone. */
+.account-bridge { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--s6); }
+.account-bridge dl { margin: 0; min-width: 0; }
+.account-bridge dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding-block: var(--s2); }
+.account-bridge dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bridge-total { border-top: 1px solid var(--line-strong); font-weight: 700; }
+.account-bridge p { grid-column: 1 / -1; margin: 0; }
+.status-table .tbl { table-layout: fixed; }
+.status-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.status-table thead th:first-child { width: 57%; }
+.status-table .tbl small { margin-top: var(--s2); line-height: 1.45; }
+@media (max-width: 480px) {
+  .status-table .tbl :is(th, td) { padding: 8px; }
+  .status-table thead th:first-child { width: 52%; }
+}
+#account-reconciliation, #numbers, #price-basis, #changes, .scr-art { scroll-margin-top: 6rem; }

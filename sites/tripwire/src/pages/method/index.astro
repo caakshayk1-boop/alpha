@@ -4,6 +4,8 @@ import { tw, backtest } from '../../lib/load.ts';
 import { ENGINES } from '@tw/quant.ts';
 import { engineEvidence } from '@tw/evidence.ts';
 import { STYLES } from '@tw/exits.ts';
+import { SLIPPAGE_PCT } from '@tw/tracker.ts';
+import { entryGapRule } from '../../lib/review-display.ts';
 import { MIN_TRADES } from '@tw/ledger.ts';
 import { longDate } from '../../lib/fmt.ts';
 /* Method: what each rule's evidence says now (the published back-test, through evidence.ts), how the ledger is kept, how a position enters and
@@ -21,10 +23,10 @@ const live = ENGINES.filter((e) => !e.retired);
     <h2 class="t-heading" id="ledger">The ledger</h2>
     <p>One nightly job writes the ledger and nothing else does. A night’s entries are never edited, a night is recorded once, and an outcome is final once a position closes or is skipped. It began on {longDate(L.started)} and holds {L.days.length} nights. A night keeps the eligibility rules it was filed under; older nights are not re-judged. Where a recorded entry was wrong (a rule bug, a split the prices did not adjust for), it is voided with its reason, not deleted.</p>
     <h2 class="t-heading" id="entries">Entries and exits</h2>
-    <p>A rule runs on the close. Its entries get a reference price (that close), a written stop and a time limit before the next session opens. An entry is taken at the next session’s open if it opens within 2% of the reference; otherwise it is skipped and the skip is recorded. The book then applies its own limits: its size, at most four positions in one sector, and no second position in a name it already holds. Every name it leaves out is listed with its reason.</p>
-    <p>R is the risk actually taken: the fill minus the stop. A position’s holding period sets two targets in multiples of R: {STYLES.map((x) => `${x.label.toLowerCase()} (${x.sessions}) ${x.t1}R and ${x.t2}R`).join('; ')}. At the first target half the shares are sold and the stop on the rest moves up to the fill; at the second the rest is sold. The stop and the time limit end whatever is left. A daily bar does not say which price came first, so the stop is tested before either target. These multiples were chosen, not tested.</p>
-    <p>Costs: a round trip is charged at {L.cost}% of the traded value. Results in R are after that cost.</p>
+    <p>A rule runs on the close. Its entries get a reference price (that close), a written stop and a time limit before the next session opens. {entryGapRule} The book then applies its own limits: its size, at most four positions in one sector, and no second position in a name it already holds. Every name it leaves out is listed with its reason.</p>
+    <p>R is the risk actually taken: the fill minus the stop. The rule’s maximum holding period selects a target band; each rule has its own exact cap. The bands set two targets in multiples of R: {STYLES.map((x) => `${x.label.toLowerCase()} (${x.sessions}) ${x.t1}R and ${x.t2}R`).join('; ')}. At the first target half the shares are sold and the stop on the rest moves up to the fill; at the second the rest is sold. The stop and the time limit end whatever is left. A daily bar does not say which price came first, so the stop is tested before either target. These multiples were chosen, not tested.</p>
+    <p>Costs: the model charges {L.cost}% of entry value per round trip and models {SLIPPAGE_PCT}% slippage at entry and on market exits. Net results in R include those modelled costs.</p>
     <h2 class="t-heading" id="limits">Limits</h2>
-    <ul><li>The record is short. Fewer than {MIN_TRADES} closed trades say nothing, and even then closed trades overlap and are not independent.</li><li>A rank is a position among eligible names, not a chance of winning. A name with no flags is not a name with no risks.</li><li>Paper fills assume prices real markets may not give: gaps past a stop, failed fills, slippage and taxes are modelled simply or not at all.</li><li>Prices come from Yahoo Finance, an unofficial source that can lag or be wrong.</li></ul>
+    <ul><li>A sample below {MIN_TRADES} closed positions is too small to assess a rule reliably. Positions can overlap, so even a larger record does not establish an edge.</li><li>A rank is a position among eligible names, not a chance of winning. A name with no flags is not a name with no risks.</li><li>Paper fills assume prices real markets may not give: gaps past a stop, failed fills, slippage and taxes are modelled simply or not at all.</li><li>Prices come from Yahoo Finance, an unofficial source that can lag or be wrong.</li></ul>
   </div>
 </Shell>

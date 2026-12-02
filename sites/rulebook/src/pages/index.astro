@@ -25,9 +25,9 @@ const openPl = open.every((t) => t.gross != null) ? open.reduce((a, t) => a + (t
 const best = [...open].filter((t) => t.gross_pct != null).sort((a, b) => (b.gross_pct as number) - (a.gross_pct as number));
 const steps: [string, string][] = [
   ['A rule runs', `Four published screens test every stock in the universe on Friday’s close. If nothing passes, nothing is bought.`],
-  ['Up to five are listed', 'Each screen lists at most five passing stocks, ranked by composite score, published on Saturday.'],
+  ['Up to five are listed', 'Each screen lists at most five passing stocks, ordered by its published ranking, published on Saturday.'],
   ['The book takes what fits', `At most ${MAX_OPEN} entries open and ${SECTOR_CAP} per sector; a name already held is skipped, and every skip is listed with its reason.`],
-  ['Size is fixed', `${rs(TICKET)} a ticket, in whole shares, filled at the listing day’s close.`],
+  ['Size is fixed', `${rs(TICKET)} a ticket in whole shares, modelled at Friday’s close before Saturday publication. That historical fill was not available to readers.`],
   ['An exit rule ends it', 'A stop, a target, leaving the list where the rule says so, or one month. The first rule met ends the entry.'],
   ['It stays on the record', 'Wins, losses and voids alike. Nothing is deleted or rewritten.'],
 ];
@@ -36,9 +36,9 @@ const steps: [string, string][] = [
   <section class="cover rb-cover" aria-labelledby="cv-h">
     <div class="wrap cv-grid">
       <div class="cv-copy">
-        <p class="t-label">The public paper record{started ? `, day ${pts.length}` : ''}</p>
+        <p class="t-label">The public paper record{started ? `, ${pts.length} recorded sessions` : ''}</p>
         <h1 id="cv-h" class="t-page"><span class="rise"><span>Rules first.</span></span><span class="rise"><span>On paper. In public.</span></span></h1>
-        <p class="t-standfirst">Four published screens pick the stocks; fixed rules size, enter and exit them; every result stays on the record, losses included. Nothing here is advice, and no real money is placed.</p>
+        <p class="t-standfirst">The record is the product. Four weekly screens feed one ₹1 crore paper account, measured in rupees. Every result stays on the record, including losses. No real money is placed.</p>
         <div class="cv-act"><a class="btn primary" href="/calls/">See the open entries</a><a class="btn ghost-n" href="/record/">Read the record</a></div>
       </div>
       <figure class="cv-chart" aria-labelledby="cv-cap">
@@ -46,7 +46,7 @@ const steps: [string, string][] = [
           <div><span class="asof">Paper account, since {pts[0] ? dmy(pts[0].date) : 'the start'}</span><span class={`t-figure ${dir(last?.ret)}`}>{pct(last?.ret, 2)}</span></div>
           <div><span class="asof">Nifty 500, same days</span><span class={`t-figure bench ${dir(last?.bench)}`}>{pct(last?.bench, 2)}</span></div>
         </div>
-        {pts.length >= 2 ? <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Paper account return ${pct(last?.ret, 2)} against the Nifty 500 ${pct(last?.bench, 2)} over ${pts.length} sessions to ${dmy(last?.date)}`}>
+        {pts.length >= 2 ? <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Paper account return ${pct(last?.ret, 2)} against the Nifty 500 ${pct(last?.bench, 2)} over ${pts.length} recorded sessions to ${dmy(last?.date)}`}>
           {[0.2, 0.4, 0.6, 0.8].map((f) => <line class="ruled" x1="0" x2={W} y1={g1(H * f)} y2={g1(H * f)} vector-effect="non-scaling-stroke" />)}
           <line class="zero" x1="0" x2={W} y1={g1(yOf(0))} y2={g1(yOf(0))} vector-effect="non-scaling-stroke" />
           {lines(pts.map((p) => p.bench), W, H, lo, hi).map((d) => <polyline class="l-bench" points={d} vector-effect="non-scaling-stroke" />)}
@@ -70,11 +70,11 @@ const steps: [string, string][] = [
     <ol class="steps">{steps.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}</ol>
   </Chapter>
 
-  <Chapter id="scr-h" title="The four screens" sub={`Each is a published rule set with its own exit rule. Lists of ${runs.find(Boolean)?.run_date ? dmy(runs.find(Boolean)!.run_date) : 'the last run'}.`} action={{ href: '/screens/', label: 'All four, in full' }}>
-    <div class="screens">{SCREENS.map((s, i) => { const r = runs[i]; const a = agg(L, s.id); return <a class="scr" href={`/screens/#${s.id}`}>
+  <Chapter id="scr-h" title="The four screens" sub={`Open counts include earlier runs. Each screen has its own exit rule. Latest lists dated ${runs.find(Boolean)?.run_date ? dmy(runs.find(Boolean)!.run_date) : 'the last run'}.`} action={{ href: '/screens/', label: 'All four, in full' }}>
+    <div class="screens">{SCREENS.map((s, i) => { const r = runs[i]; const nOpen = open.filter(t => t.screen_id === s.id).length; return <a class="scr" href={`/screens/#${s.id}`}>
       <span class="scr-h"><b>{s.name}</b><span class="asof">v{s.version}</span></span>
       <span class="scr-s">{s.short}</span>
-      <span class="scr-n"><span><b>{r ? r.passed.length : '—'}</b> passed</span><span><b>{r ? (r.listed ?? r.passed).length : '—'}</b> listed</span><span><b>{a?.n_open ?? 0}</b> open</span></span>
+      <span class="scr-n"><span><b>{r ? r.passed.length : '—'}</b> passed</span><span><b>{r ? (r.listed ?? r.passed).length : '—'}</b> listed</span><span><b>{nOpen}</b> open</span></span>
       <span class="asof">Exit: {ruleText(s.id)}</span>
     </a>; })}</div>
   </Chapter>
@@ -87,7 +87,7 @@ const steps: [string, string][] = [
 
   <Chapter id="pr-h" title="Practise your own rules" sub="Both tools keep everything in this browser. There is no broker connection.">
     <div class="tiles rb-tiles">
-      <a class="tile" href="/gate/"><span class="name">The Gate</span><span class="tile-body"><span class="fig">No trade without a stop</span><p>A paper trade opens only after a five-item checklist, a stop and a size computed from your own risk limit. Breach your daily limit and it locks until the next session.</p></span><span class="go">Open the Gate</span></a>
+      <a class="tile" href="/gate/"><span class="name">The Gate</span><span class="tile-body"><span class="fig">No paper entry without a stop</span><p>A paper trade opens only after a five-item checklist, a stop and a size computed from your own risk limit. Breach your daily limit and the Gate blocks new practice entries until the next session.</p></span><span class="go">Open the Gate</span></a>
       <a class="tile" href="/plan/"><span class="name">The Plan</span><span class="tile-body"><span class="fig">A plan you wrote while calm</span><p>Six questions give you a dated, one-page plan and a monthly paper amount split across a screen’s list.</p></span><span class="go">Write a plan</span></a>
     </div>
   </Chapter>

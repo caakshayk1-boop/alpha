@@ -7,6 +7,7 @@ import '../styles/engine-scorecards.css';
 
 const { L, lv } = tw();
 const cards = engineScorecards(L, lv);
+const hasGross = cards.some((card) => card.gross.n > 0);
 const coverage = ({ n, total }: { n: number; total: number }) =>
   !total || n === total ? '' : `${n > 0 ? 'Subtotal · ' : ''}${n} of ${total} measured`;
 const dates = (first: string | null, last: string | null) => !first ? '' : first === last ? longDate(first) : `${longDate(first)} to ${longDate(last)}`;
@@ -18,7 +19,7 @@ const dates = (first: string | null, last: string | null) => !first ? '' : first
       <p class="asof">{card.closed} closed · {card.open} open · {card.symbols} unique symbols entered</p>
       <dl>
         <div><dt>Closed · net</dt><dd class={dir(card.net.value)}>{r(card.net.value)}{coverage(card.net) && <small>{coverage(card.net)}</small>}</dd></div>
-        <div><dt>Closed · gross</dt><dd class={dir(card.gross.value)}>{r(card.gross.value)}{coverage(card.gross) && <small>{coverage(card.gross)}</small>}</dd></div>
+        {hasGross && <div><dt>Closed · gross</dt><dd class={dir(card.gross.value)}>{r(card.gross.value)}{coverage(card.gross) && <small>{coverage(card.gross)}</small>}</dd></div>}
         <div><dt>Open · net unrealised</dt><dd class={dir(card.unrealised.value)}>{r(card.unrealised.value)}{coverage(card.unrealised) && <small>{coverage(card.unrealised)}</small>}{card.unrealised.first && <small>{dates(card.unrealised.first, card.unrealised.last)}</small>}</dd></div>
         <div><dt>Win rate · current rules</dt><dd>{card.winRate == null ? '—' : `${card.winRate.toFixed(1)}%`}</dd></div>
         <div><dt>Profit factor · current rules</dt><dd>{card.profitFactor == null ? (card.noLosses ? 'No losses' : '—') : `${card.profitFactor.toFixed(2)}×`}</dd></div>
@@ -26,5 +27,5 @@ const dates = (first: string | null, last: string | null) => !first ? '' : first
       <p class="asof">{card.qualifying < card.needed ? `${card.qualifying} of ${card.needed} qualifying closes needed for win rate and profit factor.` : `${card.qualifying} qualifying closes. This sample is not proof of an edge.`}</p>
     </section>)}
   </div>
-  <p class="asof note">1R is the original modelled entry-to-stop risk. Results are historical across the rules in force at the time; win rate and profit factor use only comparable positions as filed under the current rules. Net includes modelled costs once. Gross is before those costs and is shown only when recorded. Open unrealised uses stored marks and excludes booked partial exits; it may differ from the current open paper P&amp;L above.</p>
+  <p class="asof note">1R is the original modelled entry-to-stop risk. Results are historical across the rules in force at the time; win rate and profit factor use only comparable positions as filed under the current rules. Net includes modelled costs once. {hasGross ? 'Gross is before those costs and is shown only where recorded.' : 'Gross before costs is not available in the filed outcomes; it has not been reconstructed.'} Open unrealised uses stored marks and excludes booked partial exits; it may differ from the current open paper P&amp;L above.</p>
 </Chapter>

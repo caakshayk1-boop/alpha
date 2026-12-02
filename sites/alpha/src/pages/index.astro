@@ -43,7 +43,7 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
       <Ticker client:load />
       <div class="cover-grid">
         <div class="cover-copy">
-          <h1 id="cover-h" class="cover-h1" data-live-h1>
+          <h1 id="cover-h" class="cover-h1"1>
             <span class="rise"><span>{n ? `${num(lead)} of ${num(n)} companies` : 'No dated market breadth'}</span></span>
             <span class="rise"><span>{n ? `${rose ? 'rose' : 'fell'} at ${weekday(s.as_of) ? `${weekday(s.as_of)}’s` : 'the'} close.` : 'for this close.'}</span></span>
           </h1>
@@ -51,14 +51,14 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
             {n > 0 && <>Last published close, {longDate(s.as_of)}: </>}
             {top && (top.median as number) > 0 && <>{top.name} led with a median gain of {pct(top.median, 2, false)}. </>}
             {fell.length === 1 ? <>{fell[0].name} {fell[0].name.endsWith('s') ? 'were' : 'was'} the only sector to slip. </> : low && (low.median as number) < 0 && low !== top ? <>{low.name} fell the most, at {pct(low.median, 2)}. </> : null}
-            Alpha is a research desk for Indian stocks: every figure has a source and a date, and nothing here is a buy or sell call.
+            Alpha is the research screen for Indian stocks. None of the sites in this family places real trades.
           </p>
           <div class="settle"><Search variant="cover" count={s.count} client:idle /></div>
         </div>
-        <aside class="closed settle" aria-labelledby="closed-h" data-live-today>
-          <div class="closed-top"><h2 id="closed-h" data-live-heading class="t-heading">{n ? `How ${num(n)} companies closed` : 'No matching dated moves'}</h2><p class="asof" data-live-breadth-stamp>{n ? `Close of ${shortDate(s.as_of)} · ${num(n)} of ${num(s.count)} dated moves` : 'No matching dated moves'}</p></div>
-          <div class="bar" role="img" data-live-distribution aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u" data-live-bar="u" style={`width:${w(s.day.up)}`}></b><b class="f" data-live-bar="f" style={`width:${w(s.day.flat)}`}></b><b class="d" data-live-bar="d" style={`width:${w(s.day.down)}`}></b></div>
-          <dl class="three" aria-label="Dated moves only"><div><dt>rose</dt><dd class="up" data-live="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd data-live="flat">{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down" data-live="down">{num(s.day.down)}</dd></div></dl>
+        <aside class="closed settle" aria-labelledby="closed-h">
+          <div class="closed-top"><h2 id="closed-h" class="t-heading">{n ? `How ${num(n)} companies closed` : 'No matching dated moves'}</h2><p class="asof">{n ? `Close of ${shortDate(s.as_of)} · ${num(n)} of ${num(s.count)} screened companies had a dated move` : 'No matching dated moves'}</p></div>
+          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u"="u" style={`width:${w(s.day.up)}`}></b><b class="f"="f" style={`width:${w(s.day.flat)}`}></b><b class="d"="d" style={`width:${w(s.day.down)}`}></b></div>
+          <dl class="three" aria-label="Dated moves only"><div><dt>rose</dt><dd class="up"="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd="flat">{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down"="down">{num(s.day.down)}</dd></div></dl>
           {s.above200.withHistory > 0 && <div class="a200"><p><span>Above their 200-day average</span><b>{num(s.above200.above)} of {num(s.above200.withHistory)}</b></p><div class="meter" aria-hidden="true"><b style={`width:${g1((s.above200.above / s.above200.withHistory) * 100)}%`}></b></div><p class="asof">At the {shortDate(s.as_of)} close; {num(s.above200.withHistory)} have a dated price and an average.</p></div>}
         </aside>
       </div>
@@ -68,15 +68,15 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
   <Chapter id="moved-h" title="Sectors and movers" sub={`Sector medians and large-company moves. Dated close snapshot: ${longDate(s.as_of)}, ${num(n)} of ${num(s.count)} screened companies with a matching move.`} action={{ href: '/markets/', label: 'Open Markets' }}>
     <div class="grid-3">
       <section class="panel" aria-label="Sectors">
-        <header><h3 class="t-heading">Sectors</h3><span class="asof" data-live-breadth-stamp>Median, close of {shortDate(s.as_of)}</span></header>
+        <header><h3 class="t-heading">Sectors</h3><span class="asof">Median, close of {shortDate(s.as_of)}</span></header>
         <ul class="rows secs" role="list">
-          {s.sectors.map((x) => { const v = x.median ?? 0; const wd = Math.min(1, Math.abs(v) / scale) * 50; return <li><span class="sec-n">{x.name} <small data-live-sector-count={x.name}>{x.n}</small></span><span class="dbar" aria-hidden="true"><b data-live-sector-bar={x.name} class={dir(v)} style={`left:${v >= 0 ? 50 : 50 - wd}%;width:${g1(wd)}%`}></b></span><span class={`num ${dir(v)}`} data-live-sec={x.name}>{pct(x.median, 2)}</span></li>; })}
+          {s.sectors.map((x) => { const v = x.median ?? 0; const wd = Math.min(1, Math.abs(v) / scale) * 50; return <li><span class="sec-n">{x.name} <small={x.name}>{x.n}</small></span><span class="dbar" aria-hidden="true"><b={x.name} class={dir(v)} style={`left:${v >= 0 ? 50 : 50 - wd}%;width:${g1(wd)}%`}></b></span><span class={`num ${dir(v)}`}={x.name}>{pct(x.median, 2)}</span></li>; })}
         </ul>
       </section>
       {[['Rose most', m.up, 'up'], ['Fell most', m.down, 'down']].map(([label, list, d]) => (
         <section class="panel" aria-label={label as string}>
-          <header><h3 class="t-heading">{label}</h3><span class="asof">Worth ₹20,000 cr or more</span><span class="asof" data-live-breadth-stamp>Close of {shortDate(s.as_of)}</span></header>
-          {(list as typeof m.up).length ? <ul class="rows" role="list" data-live-movers={d as string}>{(list as typeof m.up).map((x) => <li><a href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name}</small></a><span class={`num ${d}`}>{pct(x.ch, 1)}</span></li>)}</ul> : <p class="pad asof">No large company {d === 'up' ? 'rose' : 'fell'} at this close.</p>}
+          <header><h3 class="t-heading">{label}</h3><span class="asof">Worth ₹20,000 cr or more</span><span class="asof">Close of {shortDate(s.as_of)}</span></header>
+          {(list as typeof m.up).length ? <ul class="rows" role="list"={d as string}>{(list as typeof m.up).map((x) => <li><a href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name}</small></a><span class={`num ${d}`}>{pct(x.ch, 1)}</span></li>)}</ul> : <p class="pad asof">No large company {d === 'up' ? 'rose' : 'fell'} at this close.</p>}
         </section>
       ))}
     </div>
@@ -99,11 +99,11 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
     </div>
   </Chapter>
 
-  <Chapter id="read-h" title="Nifty 50, read plainly" sub="The recent daily closes from live quotes, with the latest price as the last point.">
+  <Chapter id="read-h" title="Nifty 50, read plainly" sub="Recent closes and the last delayed index quote, shown separately from Alpha’s dated stock screen.">
     <NiftyReading client:visible />
   </Chapter>
 
-  <Chapter id="desk-h" title="Go deeper in the family" sub="Research starts here; the tool that owns the next question is one step away.">
+  <Chapter id="desk-h" title="Three ways to read the market" sub="Alpha is the research screen. Tripwire tests nightly rules and reports outcomes in units of initial risk (R). Rulebook follows a slower paper account in rupees.">
     <div class="tiles">
       <a class="tile" href="https://tripwire.askakshay.com/book/" style="--t: var(--hue-tripwire-n)">
         <span class="shape" aria-hidden="true"></span><span class="name">Tripwire</span>
