@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { completedDailySeries, type DailyChart } from '../lib/daily-chart.ts';
 
 /** The company's price: daily closes from /api/chart with the 20 and 50-day averages, the 200-day average from the screen as a level, and
  *  RSI(14) beneath. Two of ApexPro's tools live here now:
  *  - Divergence: where the last two swing lows (or highs) of price and RSI point opposite ways, both are marked and named in words.
  *  - Time Machine: a slider that winds the chart back to any session in the range and reads it as it stood then, with the change since.
  *  Drawn as SVG (no chart library: the family stack). A range the API cannot serve says so. Descriptions of the past, not forecasts. */
-type Chart = { t: number[]; c: (number | null)[] };
 const RANGES: [string, string][] = [['3mo', '3M'], ['6mo', '6M'], ['1y', '1Y'], ['2y', '2Y']];
 const g1 = (v: number) => String(Math.round(v * 10) / 10);
 const fmt = (v: number | null | undefined, dp = 2) => (v == null || !Number.isFinite(v) ? '—' : v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace('-', '−'));
@@ -39,11 +39,23 @@ export function divergence(c: number[], r: (number | null)[]): Div | null {
   return found.sort((x, y) => y.b - x.b)[0] ?? null;
 }
 
-export default function PriceChart({ sym, sma200 }: { sym: string; sma200: number | null }) {
-  const [r, setR] = useState('1y'); const [d, setD] = useState<Chart | null>(null); const [err, setErr] = useState(false);
+export default function PriceChart({ sym, sma200, snapshotDay }: { sym: string; sma200: number | null; snapshotDay: string | null }) {
+  const [r, setR] = useState('1y'); const [d, setD] = useState<DailyChart | null>(null); const [err, setErr] = useState(false);
   const [at, setAt] = useState<number | null>(null);
-  useEffect(() => { setD(null); setErr(false); setAt(null); fetch(`/api/chart?s=${encodeURIComponent(sym)}&r=${r}`).then((x) => (x.ok ? x.json() : Promise.reject())).then((j) => (Array.isArray(j?.c) && Array.isArray(j?.t) ? setD(j) : setErr(true))).catch(() => setErr(true)); }, [sym, r]);
-  const { c, t } = useMemo(() => { const c: number[] = [], t: number[] = []; (d?.c ?? []).forEach((v, i) => { if (typeof v === 'number' && Number.isFinite(v) && d?.t?.[i]) { c.push(v); t.push(d.t[i]); } }); return { c, t }; }, [d]);
+  useEffect(() => {
+    const request = new AbortController();
+    setD(null); setErr(false); setAt(null);
+    fetch(`/api/chart?s=${encodeURIComponent(sym)}&r=${r}`, { signal: request.signal })
+      .then(res => { if (!res.ok) throw new Error('Chart request failed'); return res.json(); })
+      .then((j: DailyChart) => {
+        if (request.signal.aborted) return;
+        if (!Array.isArray(j?.c) || !Array.isArray(j?.t) || j.c.length !== j.t.length) throw new Error('Incomplete chart response');
+        setD(j);
+      })
+      .catch(() => { if (!request.signal.aborted) setErr(true); });
+    return () => request.abort();
+  }, [sym, r]);
+  const { c, t } = useMemo(() => completedDailySeries(d, snapshotDay), [d, snapshotDay]);
   const R = useMemo(() => rsi(c), [c]);
   const m20 = useMemo(() => sma(c, 20), [c]), m50 = useMemo(() => sma(c, 50), [c]);
   const end = at == null ? c.length - 1 : Math.min(at, c.length - 1);
@@ -61,9 +73,10 @@ export default function PriceChart({ sym, sma200 }: { sym: string; sma200: numbe
     <figure className="panel chart">
       <div className="chart-h"><h2 className="t-heading">{past ? `As it stood on ${day(t[end])}` : `Price${t[0] ? ` since ${day(t[0])}` : ''}`}</h2><div className="chips" role="group" aria-label="Range">{RANGES.map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={r === k} onClick={() => setR(k)}>{l}</button>)}</div></div>
       {err ? <p className="asof chart-msg">Prices for this range could not be loaded just now. The figures below are from the close and are unaffected.</p>
-        : !c.length ? <div className="chart-wait" aria-busy="true" />
+        : !d ? <div className="chart-wait" aria-busy="true" aria-label="Loading daily chart" />
+        : !c.length ? <p className="asof chart-msg" role="status">No completed daily prices are available for this range yet. The delayed quote, when present, is shown separately above.</p>
         : <>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="chart-svg" role="img" aria-label={`${sym} daily close over ${end + 1} sessions with its 20 and 50-day averages`}>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="chart-svg" role="img" aria-label={`${sym} completed daily price over ${end + 1} sessions with its 20 and 50-day averages`}>
             {sma200 != null && sma200 > lo && sma200 < hi && !past && <line x1="0" x2={W} y1={g1(y(sma200))} y2={g1(y(sma200))} className="c-200" vectorEffect="non-scaling-stroke" />}
             {past && <polyline points={line(c.map((v, i) => (i >= end ? v : null)))} className="c-after" vectorEffect="non-scaling-stroke" />}
             {cv.length >= 50 && <polyline points={line(m50.slice(0, end + 1))} className="c-50" vectorEffect="non-scaling-stroke" />}
@@ -83,9 +96,10 @@ export default function PriceChart({ sym, sma200 }: { sym: string; sma200: numbe
             <input id={`tm-${sym}`} type="range" min={Math.min(60, c.length - 1)} max={c.length - 1} value={end} onChange={(e) => { const v = Number(e.target.value); setAt(v >= c.length - 1 ? null : v); }} aria-valuetext={day(t[end])} />
             {past && <button type="button" className="chip" onClick={() => setAt(null)}>Back to today</button>}
           </div>
-          <p className="tm-read" aria-live="polite">On {day(t[end])} the close was ₹{fmt(c[end])}{m50[end] != null ? `, ${pctS((c[end] / (m50[end] as number) - 1) * 100)} against its 50-day average` : ''}{rNow != null ? `, RSI ${fmt(rNow, 1)}` : ''}.{since != null && ` Since then it has moved ${pctS(since)} to ₹${fmt(c[c.length - 1])}.`} {divText}</p>
+          <p className="tm-read" aria-live="polite">On {day(t[end])} the daily bar showed ₹{fmt(c[end])}{m50[end] != null ? `, ${pctS((c[end] / (m50[end] as number) - 1) * 100)} against its 50-day average` : ''}{rNow != null ? `, RSI ${fmt(rNow, 1)}` : ''}.{since != null && ` Since then it has moved ${pctS(since)} to ₹${fmt(c[c.length - 1])}.`} {divText}</p>
         </>}
-      <figcaption className="chart-k"><span><i className="k-px" />Daily close</span><span><i className="k-20" />20-day average</span><span><i className="k-50" />50-day average</span>{sma200 != null && <span><i className="k-200" />200-day average at the close</span>}<span><i className="k-rsi" />RSI, 14 sessions; band 30 to 70</span></figcaption>
+      <p className="asof chart-msg">Yahoo daily series, after the NSE closing window. Not an official NSE closing feed.</p>
+      <figcaption className="chart-k"><span><i className="k-px" />Completed daily price</span><span><i className="k-20" />20-day average</span><span><i className="k-50" />50-day average</span>{sma200 != null && <span><i className="k-200" />200-day average at the close</span>}<span><i className="k-rsi" />RSI, 14 sessions; band 30 to 70</span></figcaption>
     </figure>
   );
 }

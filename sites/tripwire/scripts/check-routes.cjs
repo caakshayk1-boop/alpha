@@ -11,6 +11,8 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
       if (p === '/data/screen.json' && !fs.existsSync(path.join(DIST, p))) return r.fulfill({ json: { rows: [{ sym: 'TCS', last_date: '2026-11-30', price: 3200, rsi: 55 }] } });
       const f = path.join(DIST, p, p.endsWith('/') ? 'index.html' : ''); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, path: path.join(DIST, '404.html') }); });
     const pg = await c.newPage(); pg.setDefaultTimeout(8000); const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
+    // Prime native-picker interception before the keyboard gesture; first-use subscription races the dialog in headless Chromium.
+    pg.on('filechooser', () => {});
     const pages = ['/', '/rules/', '/book/', '/record/', '/edition/', '/desk/', '/method/', '/status/', '/privacy/', '/terms/'];
     const wide = [];
     for (const w of [320, 390, 768, 1280]) { await pg.setViewportSize({ width: w, height: 800 }); for (const p of pages) { await pg.goto(base + p); assert.equal(await pg.locator('main h1').count(), 1, p); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > w + 1) wide.push([w, p, sw]); } }
@@ -36,14 +38,43 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     for (const [h, to] of [['#/signals', '/book/'], ['#/glass', '/record/'], ['#/edition', '/edition/'], ['#/desk', '/desk/'], ['#/methodology', '/method/'], ['#/c/TCS', '/'], ['#/discover', '/']]) { await pg.goto('about:blank'); await pg.goto(`${base}/${h}`); await pg.waitForURL((u) => u.pathname === to && !u.hash.startsWith('#/')); }
     // the Desk: reads saved state, checks a watch rule against the published screen, backs up and restores
     await pg.goto(base + '/desk/');
-    await pg.evaluate(() => localStorage.setItem('tripwire:v1', JSON.stringify({ v: 9, follows: ['TCS', 'INFY'], watchRules: [{ id: 'w1', sym: 'TCS', kind: 'price-above', level: 1, created: '2026-11-01' }], entries: [], plans: [], paper: [] })));
+    await pg.locator('#desk-sum', { hasText: 'Nothing is saved on this device yet' }).waitFor();
+    assert.match(await pg.locator('.desk-trust').innerText(), /No account and no sync/);
+    assert.equal(await pg.locator('.desk-actions button').count(), 2);
+    await pg.locator('.desk-welcome').waitFor({state:'visible'});
+    assert.equal(await pg.locator('.desk-workspace').isVisible(), false);
+    await pg.evaluate(() => localStorage.setItem('tripwire:v1', JSON.stringify({ v: 1, follows: ['TCS', 'INFY'], watchRules: [{ id: 'w1', sym: 'TCS', kind: 'price-above', level: 1, created: '2026-11-01' }], entries: [], plans: [], paper: [] })));
     await pg.reload(); await pg.locator('#desk-follow b', { hasText: 'INFY' }).waitFor(); await pg.locator('#desk-watch small').first().waitFor();
-    assert.match(await pg.locator('#desk-sum').innerText(), /2 followed, 1 watch rules/);
+    assert.match(await pg.locator('#desk-sum').innerText(), /2 followed, 1 watch rule/);
     const dl = pg.waitForEvent('download'); await pg.locator('#desk-backup').click(); const file = await (await dl).path(); const saved = JSON.parse(fs.readFileSync(file, 'utf8')); assert.equal(saved.app, 'tripwire'); assert.deepEqual(saved.follows, ['TCS', 'INFY']);
-    await pg.evaluate(() => localStorage.setItem('tripwire:v1', JSON.stringify({ v: 9, follows: ['WIPRO'] })));
-    await pg.locator('#desk-restore').setInputFiles(file); await pg.locator('#desk-msg', { hasText: 'Restored' }).waitFor();
+    await pg.evaluate(() => localStorage.setItem('tripwire:v1', JSON.stringify({ v: 1, follows: ['WIPRO'], entries: [], plans: [] })));
+    await pg.locator('#desk-backup').focus(); await pg.keyboard.press('Shift+Tab');
+    assert.equal(await pg.evaluate(() => document.activeElement.id), 'desk-open-restore');
+    assert.equal(await pg.locator('#desk-open-restore').evaluate((el) => getComputedStyle(el).outlineStyle), 'solid');
+    const choose = pg.waitForEvent('filechooser'); await pg.keyboard.press('Enter'); await (await choose).setFiles(file);
+    await pg.locator('#desk-msg', { hasText: 'Restored' }).waitFor();
     assert.deepEqual(await pg.evaluate(() => JSON.parse(localStorage.getItem('tripwire:v1')).follows), ['TCS', 'INFY']);
     assert.deepEqual(await pg.evaluate(() => JSON.parse(localStorage.getItem('tripwire:v1:earlier')).follows), ['WIPRO']);
+    const active = await pg.evaluate(() => localStorage.getItem('tripwire:v1'));
+    const earlier = await pg.evaluate(() => localStorage.getItem('tripwire:v1:earlier'));
+    for (const bad of [{ app: 'tripwire', v: 1, follows: { symbol: 'TCS' } }, { app: 'tripwire', v: 2, follows: [], entries: [], plans: [] }]) {
+      await pg.locator('#desk-restore').setInputFiles({ name: 'invalid-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) });
+      await pg.locator('#desk-msg', { hasText: 'Nothing was changed.' }).waitFor();
+      assert.equal(await pg.evaluate(() => localStorage.getItem('tripwire:v1')), active);
+      assert.equal(await pg.evaluate(() => localStorage.getItem('tripwire:v1:earlier')), earlier);
+    }
+    await pg.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'tripwire:v1') throw new DOMException('Fixture storage failure', 'QuotaExceededError');
+        return set.call(this, key, value);
+      };
+    });
+    const replacement = { app: 'tripwire', v: 1, follows: ['NEWSYM'], entries: [], plans: [] };
+    await pg.locator('#desk-restore').setInputFiles({ name: 'write-failure-test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(replacement)) });
+    await pg.locator('#desk-msg', { hasText: 'Your existing Desk was not changed.' }).waitFor();
+    assert.equal(await pg.evaluate(() => localStorage.getItem('tripwire:v1')), active);
+    assert.equal(await pg.evaluate(() => localStorage.getItem('tripwire:v1:earlier')), earlier);
     console.log({ wide, errors }); assert.equal(wide.length, 0); assert.equal(errors.length, 0);
     console.log('tripwire routes: all pages at four widths, old links, the Desk round trip: passed');
   } finally { await b.close(); }

@@ -13,7 +13,7 @@ export interface Result {
 export const r2 = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100;
 
 /** `mark` is the price of the remaining quantity (null when nothing is open or no mark exists: unrealised is then null-safe 0 only if nothing is open). */
-export function evaluate(fills: Fill[], stop: number, mark: number | null): Result {
+function position(fills: Fill[], stop: number, mark: number | null): { result: Result; openGross: number; openBasis: number } {
   let qty = 0, avg = 0, openBuy = 0, realised = 0, chargesRealised = 0, chargesTotal = 0, bought = 0, risk = 0;
   for (const f of fills) {
     if (!(f.qty > 0) || !(f.price > 0)) throw new Error(`bad fill ${JSON.stringify(f)}`);
@@ -28,16 +28,28 @@ export function evaluate(fills: Fill[], stop: number, mark: number | null): Resu
       openBuy -= moved; qty -= f.qty;
     }
   }
-  let unrealised = 0;
+  let unrealised = 0, openGross = 0;
   if (qty > 1e-9) {
     if (mark == null) throw new Error('an open position needs a mark');
-    unrealised = (mark - avg) * qty - openBuy;
+    openGross = (mark - avg) * qty;
+    unrealised = openGross - openBuy;
   } else { qty = 0; openBuy = 0; }
   const total = realised + unrealised;
-  return {
+  return { openGross, openBasis: qty * avg, result: {
     realised: r2(realised), unrealised: r2(unrealised), total: r2(total), initialRisk: r2(risk), r: risk > 0 ? r2(total / risk) : null,
     qtyOpen: qty, qtyOriginal: bought, avgCost: r2(avg), chargesTotal: r2(chargesTotal), chargesRealised: r2(chargesRealised), chargesOpen: r2(openBuy), status: qty > 0 ? 'open' : 'closed',
-  };
+  } };
+}
+
+export function evaluate(fills: Fill[], stop: number, mark: number | null): Result {
+  return position(fills, stop, mark).result;
+}
+/** Mark only the shares still held. Partial sale proceeds and allocated fees do not enter this unrealised result. */
+export function openMark(fills: Fill[], stop: number, mark: number) {
+  if (!Number.isFinite(mark) || mark <= 0 || !Number.isFinite(stop) || !fills.length) return null;
+  const { result, openGross, openBasis } = position(fills, stop, mark);
+  if (result.status !== 'open' || !(openBasis > 0)) return null;
+  return { gross: r2(openGross), grossPct: r2(openGross / openBasis * 100), net: result.unrealised, qty: result.qtyOpen, avgEntry: result.avgCost };
 }
 /** Position size from account size, risk % and the entry/stop distance. Whole shares, rounded down. null when the inputs cannot give one. */
 export function positionSize(account: number, riskPct: number, entry: number, stop: number): number | null {

@@ -2,12 +2,20 @@
 // saved is lost: followed names, watch rules (checked against the published screen's dated closes, never a live quote), plans, journal
 // entries and paper trades. Backup downloads the state in the old export format; restore accepts that file and keeps the previous copy under
 // "tripwire:v1:earlier". Every value is written with textContent: nothing saved here is ever parsed as HTML.
-import { checkWatchRules, validWatchRules, type WatchRule } from '@tw/watchrules.ts';
-const KEY = 'tripwire:v1';
-type State = { follows?: string[]; watchRules?: WatchRule[]; plans?: { sym: string; status: string; entry: number; stop: number; qty: number; at: string }[]; entries?: { sym: string; created: string; archived: boolean; versions: { text?: string; note?: string }[] }[]; paper?: { sym: string; engine?: string; at?: string; asOf?: string }[] };
+import { checkWatchRules } from '@tw/watchrules.ts';
+import { checkBackup } from '@tw/store.ts';
+import { backupName, download, downloadBackup } from '@tw/backupfile.ts';
+import { DESK_KEY, restoreDesk } from '../lib/desk-restore.ts';
+
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s);
 const el = (tag: string, text?: string, cls?: string) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const read = (): State | null => { try { const t = localStorage.getItem(KEY); return t ? (JSON.parse(t) as State) : null; } catch { return null; } };
+const read = () => {
+  try {
+    const raw = localStorage.getItem(DESK_KEY);
+    const backup = raw === null ? null : checkBackup(raw);
+    return { raw, state: backup?.ok ? backup.state : null, blocked: false };
+  } catch { return { raw: null, state: null, blocked: true }; }
+};
 const KIND: Record<string, string> = { 'price-above': 'closes above ₹', 'price-below': 'closes below ₹', 'rsi-above': 'RSI above ', 'rsi-below': 'RSI below ' };
 function list(id: string, rows: [string, string][], empty: string) {
   const box = $(`#${id}`); if (!box) return; box.replaceChildren();
@@ -16,29 +24,56 @@ function list(id: string, rows: [string, string][], empty: string) {
   for (const [a, b] of rows) { const li = el('li'); const s = el('span'); s.append(el('b', a), el('small', b)); li.append(s); ul.append(li); }
   box.append(ul);
 }
+let generation = 0;
 async function render() {
-  const s = read(); const n = (x?: unknown[]) => (Array.isArray(x) ? x.length : 0);
-  const sum = $('#desk-sum'); if (sum) sum.textContent = s ? `On this device: ${n(s.follows)} followed, ${n(s.watchRules)} watch rules, ${n(s.plans)} plans, ${n(s.entries)} journal entries, ${n(s.paper)} paper trades.` : 'Nothing is saved on this device yet. Restore a backup below, or start by following names from the entries.';
+  const seq = ++generation;
+  const { raw, state: s, blocked } = read();
+  const desk = $('.desk');
+  if (desk) desk.dataset.deskState = s ? 'ready' : blocked ? 'blocked' : raw === null ? 'empty' : 'unreadable';
+  const word = (n: number, singular: string, plural = `${singular}s`) => `${n} ${n === 1 ? singular : plural}`;
+  const summary = $('#desk-sum');
+  if (summary) summary.textContent = s ? `On this device: ${s.follows.length} followed, ${word(s.watchRules?.length ?? 0, 'watch rule')}, ${word(s.plans.length, 'plan')}, ${word(s.entries.length, 'journal entry', 'journal entries')}, ${word(s.paper.length, 'paper trade')}.`
+    : blocked ? 'This browser is blocking access to saved Desk data.'
+    : raw !== null ? 'Saved data could not be read and has not been changed. Download a recovery copy before trying a restore.'
+    : 'Nothing is saved on this device yet. Restore a Tripwire backup to view past work here.';
   list('desk-follow', (s?.follows ?? []).map((x) => [x, 'Followed']), 'You follow no names on this device.');
-  let rules = validWatchRules(s?.watchRules) ? s!.watchRules! : [];
-  if (rules.length) { try { const j = await (await fetch('/data/screen.json')).json(); rules = checkWatchRules(rules, j.rows ?? []); } catch { /* listed unchecked */ } }
+  let rules = s?.watchRules ?? [];
+  if (rules.length) {
+    try { const reply = await fetch('/data/screen.json'); if (reply.ok) { const j = await reply.json(); rules = checkWatchRules(rules, j.rows ?? []); } } catch { /* listed unchecked */ }
+  }
+  if (seq !== generation) return;
   list('desk-watch', rules.map((w) => [w.sym, `${KIND[w.kind] ?? w.kind}${w.level}${w.tripped ? `: tripped on ${w.tripped}` : w.day ? `: not yet, checked on the close of ${w.day}` : ': not checked'}`]), 'No watch rules on this device.');
-  list('desk-plans', (s?.plans ?? []).map((p) => [p.sym, `${p.status}, entry ₹${p.entry}, stop ₹${p.stop}, ${p.qty} shares, written ${p.at.slice(0, 10)}`]), 'No plans on this device.');
-  list('desk-journal', (s?.entries ?? []).filter((e) => !e.archived).map((e) => { const v = e.versions?.at(-1) ?? {}; return [e.sym, `${e.created.slice(0, 10)}: ${String(v.text ?? v.note ?? '').slice(0, 160)}`]; }), 'No journal entries on this device.');
-  list('desk-paper', (s?.paper ?? []).map((p) => [p.sym, `${p.engine ?? 'your own'}${p.asOf ?? p.at ? `, from ${(p.asOf ?? p.at)!.slice(0, 10)}` : ''}`]), 'No paper trades of your own on this device.');
+  list('desk-plans', (s?.plans ?? []).map((p) => [p.sym, `${p.status}, entry ₹${p.entry}, stop ₹${p.stop}, ${p.qty} shares${p.at ? `, written ${p.at.slice(0, 10)}` : ''}`]), 'No plans on this device.');
+  list('desk-journal', (s?.entries ?? []).filter((e) => !e.archived).map((e) => { const v = e.versions.at(-1); return [e.sym, `${e.created.slice(0, 10)}: ${(v?.thesis ?? '').slice(0, 160)}`]; }), 'No journal entries on this device.');
+  list('desk-paper', (s?.paper ?? []).map((p) => [p.sym, `${typeof p.engine === 'string' && p.engine ? p.engine : 'your own'}${typeof p.asOf === 'string' && p.asOf ? `, from ${p.asOf.slice(0, 10)}` : ''}`]), 'No paper trades of your own on this device.');
 }
 $('#desk-backup')?.addEventListener('click', () => {
-  const s = read(); const msg = $('#desk-msg'); if (!s) { if (msg) msg.textContent = 'There is nothing saved on this device to back up.'; return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'tripwire', exported: new Date().toISOString(), ...s }, null, 1)], { type: 'application/json' }));
-  a.download = `tripwire-desk-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove();
-  try { localStorage.setItem(`${KEY}:lastbackup`, new Date().toISOString()); } catch { /* not recorded */ }
-  if (msg) msg.textContent = 'Backup downloaded.';
+  const { raw, state, blocked } = read();
+  const msg = $('#desk-msg'); if (!msg) return;
+  if (blocked) { msg.textContent = 'Could not access this browser’s saved Desk.'; return; }
+  if (raw === null) { msg.textContent = 'There is nothing saved on this device to back up.'; return; }
+  try {
+    if (state) downloadBackup(state);
+    else download(backupName().replace('tripwire-backup-', 'tripwire-desk-recovery-'), raw, 'application/json');
+    msg.textContent = state ? 'Backup sent to your browser. Check Downloads for the file.' : 'Raw recovery copy sent to your browser. Check Downloads for the file.';
+  } catch { msg.textContent = 'Could not prepare a backup file. Your saved Desk was not changed.'; }
 });
-$<HTMLInputElement>('#desk-restore')?.addEventListener('change', async (ev) => {
-  const f = (ev.target as HTMLInputElement).files?.[0]; const msg = $('#desk-msg'); if (!f) return;
-  try { const d = JSON.parse(await f.text()); if (!d || typeof d !== 'object' || (d.app !== undefined && d.app !== 'tripwire') || typeof d.v !== 'number') throw new Error('not a Tripwire backup');
-    const { app: _a, exported: _e, ...state } = d; const prev = localStorage.getItem(KEY); if (prev) localStorage.setItem(`${KEY}:earlier`, prev);
-    localStorage.setItem(KEY, JSON.stringify(state)); if (msg) msg.textContent = 'Restored. The previous copy is kept on this device.'; render();
-  } catch (e) { if (msg) msg.textContent = `That file could not be restored: ${(e as Error).message}. Nothing was changed.`; }
+const file = $<HTMLInputElement>('#desk-restore');
+const restore = $<HTMLButtonElement>('#desk-open-restore');
+restore?.addEventListener('click', () => {
+  if (!file) return;
+  try { if (typeof file.showPicker === 'function') { file.showPicker(); return; } }
+  catch { /* the standard native click works where showPicker is unavailable */ }
+  file.click();
 });
-render();
+file?.addEventListener('change', async () => {
+  const f = file.files?.[0], msg = $('#desk-msg'); if (!f || !msg || !restore || restore.disabled) return;
+  restore.disabled = true;
+  try {
+    const result = restoreDesk(localStorage, await f.text());
+    msg.textContent = result.ok ? (result.earlierKept ? 'Restored. A previous Desk copy is kept on this device.' : 'Restored to this device.') : result.reason;
+    if (result.ok) void render();
+  } catch { msg.textContent = 'Could not read the file or access saved Desk data. Nothing was changed.'; }
+  finally { restore.disabled = false; file.value = ''; }
+});
+void render();

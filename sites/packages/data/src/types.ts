@@ -12,7 +12,7 @@ export interface Screen { built_on: string | null; built_at?: string | null; cou
 
 export interface Summary {
   as_of: string | null; built_on: string | null; count: number;
-  day: { up: number; down: number; flat: number; counted: number };
+  day: { up: number; down: number; flat: number; counted: number; excludedDate: number; excludedChange: number };
   above200: { above: number; withHistory: number };
   sectors: { name: string; n: number; median: number | null }[];
 }
@@ -21,6 +21,6 @@ export interface Summary {
 export type FieldRow = [string, number, number | null, number | null];
 export interface Field { built_on: string | null; as_of: string | null; sectors: string[]; rows: FieldRow[] }
 
-/** [symbol, sector, name, 200-day average, 52-week high] */
-export type UniverseRow = [string, string, string, number | null, number | null];
+/** [symbol, sector, name, 200-day average, 52-week high, optional market cap in ₹ crore] */
+export type UniverseRow = [string, string, string, number | null, number | null, (number | null)?];
 export interface Universe { built_on: string | null; built_at: string | null; as_of: string | null; count: number; rows: UniverseRow[] }

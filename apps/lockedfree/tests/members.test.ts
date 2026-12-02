@@ -37,3 +37,17 @@ test('members: fails closed with no token or with Access not configured', async 
   assert.equal((await membersGate(req({ 'cf-access-jwt-assertion': tok }), {}, fetcher))?.status, 403);
   assert.equal(await membersGate(req({ 'cf-access-jwt-assertion': tok }), { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD }, fetcher), null);
 });
+
+test('members: the signed-out landing contains public routes and help, not protected research or an invented sign-in', async () => {
+  const response = await membersGate(new Request('https://lockedfree.askakshay.com/terminal/'), {}, async () => { throw Error('signed-out landing needs no fetch'); });
+  assert.equal(response?.status, 403);
+  assert.equal(response?.headers.get('cache-control'), 'no-store');
+  assert.equal(response?.headers.get('x-robots-tag'), 'noindex');
+  const html = await response!.text();
+  assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
+  assert.match(html, /The market brief is for members\./);
+  assert.match(html, /href="\/record\/">Read the public record/);
+  assert.match(html, /href="\/practice\/">Try Practice/);
+  assert.match(html, /href="\/about\/#contact">Contact Rulebook/);
+  assert.doesNotMatch(html, /<script\b|<form\b|href="\/terminal\/|href="\/editions\/|href="\/api\//);
+});

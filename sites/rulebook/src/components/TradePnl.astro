@@ -8,12 +8,6 @@ const model = paperPnl();
   closedBasis="Booked on paper after the recorded buy and sell charges. Only fully closed trades count here." />
 <script>
   import { bindPnl } from '@askakshay/ui/components/paper-pnl.mjs';
-  import { evaluate, type Fill } from '@rb/accounting.ts';
-  type Input = { fills: Fill[]; stop: number | null; mark: number | null; entryDay: string | null };
-  bindPnl((row: Input, q: { px: number; t: number }) => {
-    // Rulebook normally enters at the listing close. Never mark a same-day pre-entry print.
-    const quoteDay = new Date((q.t + 19800) * 1000).toISOString().slice(0, 10);
-    if (row.entryDay === quoteDay || !row.fills.length || row.stop == null || !row.mark || Math.abs(q.px / row.mark - 1) > 0.25) return null;
-    return evaluate(row.fills, row.stop, q.px).unrealised;
-  });
+  import { delayedOpenMark } from '@rb/paper-mark.ts';
+  bindPnl((row: Parameters<typeof delayedOpenMark>[0], q: Parameters<typeof delayedOpenMark>[1]) => delayedOpenMark(row, q)?.net ?? null);
 </script>

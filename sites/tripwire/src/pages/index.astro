@@ -4,11 +4,11 @@ import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw, lastDay } from '../lib/load.ts';
 import { SIGNAL_ENGINES } from '@tw/quant.ts';
-import { longDate, px, pct, r, dir, n0 } from '../lib/fmt.ts';
+import { longDate, markDates, px, pct, r, dir, n0 } from '../lib/fmt.ts';
 /* Today (the new Tripwire, 2 Dec 2026): what the rules wrote at the last recorded close. The cover says it in one line with the book's
    state; the rule board gives each rule's funnel; then each rule's entries, ranked, with the reference price, the written stop and the
    distance to it. Every figure is the nightly ledger's, through Tripwire's own modules. */
-const { L, lv, sb } = tw(); const d = lastDay();
+const { L, lv, sb, markCoverage } = tw(); const d = lastDay();
 const picks = d ? L.picks.filter((p) => p.asOf === d.asOf) : [];
 const rows = SIGNAL_ENGINES.map((e) => ({ e, f: d?.engines?.[e.id] ?? null, ps: picks.filter((p) => p.engine === e.id).sort((a, b) => a.rank - b.rank) }));
 const fired = rows.filter((x) => (x.f?.picked ?? 0) > 0).length;
@@ -59,7 +59,7 @@ const statusOf = (id: string) => (L.outcomes as Record<string, { status: string 
     <p class="asof note">Pending means the entry waits for the next session’s open. A rule that writes no entry is shown as “none”, never as an empty panel.</p>
   </Chapter>
 
-  <Chapter id="bk-h" title="The book now" sub={`At the ledger’s last mark, ${longDate(L.updated)}.`} action={{ href: '/book/', label: 'Every position' }}>
+  <Chapter id="bk-h" title="The book now" sub={markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} action={{ href: '/book/', label: 'Every position' }}>
     <div class="grid-3">
       <div class="panel pad"><span class="asof">Open positions</span><b class="big">{lv.open}</b><p>Each with its written stop and time limit. The book holds at most the positions its sector and size limits allow.</p></div>
       <div class="panel pad"><span class="asof">Closed, average result</span><b class={`big ${dir(sb.expectancy)}`}>{r(sb.expectancy)}</b><p>{sb.sampleLine}</p></div>

@@ -9,3 +9,5 @@ export const pct = (v: unknown, dp = 1, sign = true) => { if (!fin(v)) return DA
 export const r = (v: unknown, dp = 2) => (fin(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(dp)}R` : DASH);
 export const dir = (v: unknown) => (fin(v) ? (v > 0 ? 'up' : v < 0 ? 'down' : 'flat') : 'flat');
 export const g1 = (v: number) => String(Math.round(v * 10) / 10);
+
+export const markDates = (first: string | null, last: string | null) => !first ? 'No dated marks' : first === last ? longDate(first) : `${longDate(first)} to ${longDate(last)}`;

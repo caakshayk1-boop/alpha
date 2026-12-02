@@ -8,5 +8,5 @@ export default function ScreenPrice({ price, quote, close }: { price: number | n
     last.current = quote?.px ?? null;
   }, [quote?.px]);
   return <><span ref={ref}>{price == null ? '—' : price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-    {quote ? <small className="asof">Delayed · {quoteStamp(quote.t)}</small> : price != null && close ? <small className="asof">Screen · {close}</small> : null}</>;
+    {quote ? <small className="asof">Delayed · {quoteStamp(quote.t)}</small> : price != null ? <small className="asof">{close ? `Screen price · ${close}` : "Screen price · date not published"}</small> : null}</>;
 }

@@ -28,23 +28,30 @@ function oldUniverse(screen: any) {
 
 function compare(text: string, label: string) {
   const screen = parseFeed<Screen>(text);
-  const a = oldSummarise(text), b = summarise(screen);
+
+  // Deliberate semantic correction: use the old arithmetic on exactly dated rows, not its mixed-date eligibility.
+  const dated = screen.rows.filter(r => !!screen.breadth?.as_of && r.last_date === screen.breadth.as_of && r.stale !== true);
+  const a = oldSummarise(JSON.stringify({...screen,rows:dated})), b = summarise(screen);
+  const emptyOrMissing = dated.filter(r => !Number.isFinite(r.r1d)).length;
   assert.equal(b.as_of, a.as_of, `${label}: as_of`); assert.equal(b.built_on, a.built_on, `${label}: built_on`);
-  assert.equal(b.count, a.count, `${label}: count (old counted "sym" keys in the text)`);
-  assert.deepEqual(b.day, a.day, `${label}: the day's breadth`);
+  assert.equal(b.count, screen.rows.length, `${label}: universe size remains unchanged`);
+  assert.deepEqual(b.day, {...a.day,excludedDate:screen.rows.length-dated.length,excludedChange:emptyOrMissing}, `${label}: the exact day's breadth`);
   assert.deepEqual(b.above200, a.above200, `${label}: above the 200-day average`);
   assert.deepEqual(b.sectors, a.sectors, `${label}: sector medians and their order`);
-  assert.deepEqual(field(screen), oldField(screen), `${label}: field.json`);
-  assert.deepEqual(universe(screen), oldUniverse(screen), `${label}: universe.json`);
+  const valid = new Set(dated.map(r=>r.sym));
+  const legacyField = oldField(screen);
+  assert.deepEqual(field(screen), {...legacyField,rows:legacyField.rows.map((r:any[])=>valid.has(r[0])?r:[...r.slice(0,3),null])}, `${label}: field.json dated moves`);
+  const current = universe(screen), legacy = oldUniverse(screen);
+  assert.deepEqual({...current,rows:current.rows.map(r=>r.slice(0,5))},legacy,`${label}: universe.json legacy offsets`);
   return b;
 }
 
-test('summary, field and universe equal the replaced code on the frozen snapshot', () => {
+test('summary and field use exact-session eligibility; legacy universe offsets agree on the frozen snapshot', () => {
   const b = compare(fixtures['/data/screen.json'].body, 'snapshot');
   assert.ok(b.count > 500, 'the snapshot is a full screen');
 });
 
-test('summary, field and universe equal the replaced code on today\'s screen (GOLDEN_LIVE=1)', { skip: process.env.GOLDEN_LIVE !== '1' }, async () => {
+test('summary and field use exact-session eligibility; legacy universe offsets agree on today\'s screen (GOLDEN_LIVE=1)', { skip: process.env.GOLDEN_LIVE !== '1' }, async () => {
   const r = await fetch(FEEDS.screen, { signal: AbortSignal.timeout(60000) });
   assert.ok(r.ok, `screen answered ${r.status}`);
   compare(await r.text(), 'live');

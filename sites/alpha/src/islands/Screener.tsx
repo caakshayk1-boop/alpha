@@ -4,7 +4,7 @@ import ScreenPrice from './ScreenPrice.tsx';
 
 /** The screen: every company, filtered by sector and size, sorted by any column, 50 to a page. Filters live in the URL (?sector=&size=&sort=)
  *  so a screen can be shared; the last one used is kept in "alpha-screen-saved" (the old Alpha's key). Missing figures sort last and show a dash. */
-type Row = [string, string, string | null, string | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null];
+type Row = [string, string, string | null, string | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null, (string | null)?];
 const COLS = [
   { k: 'comp', i: 9, label: 'Score', fmt: (v: number) => v.toFixed(1) },
   { k: 'r1d', i: 5, label: 'Day', fmt: (v: number) => sgn(v) },
@@ -59,7 +59,7 @@ export default function Screener() {
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => setSort(c.k)}>{c.label}</button></th>)}</tr></thead>
           <tbody>{!data ? <tr><td colSpan={9} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
             <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a></th>
-            <td className="sec">{r[2] ?? '—'}</td><td className="r"><ScreenPrice price={r[4]} quote={live?.quotes.get(r[0])} close={data.as_of} /></td>
+            <td className="sec">{r[2] ?? '—'}</td><td className="r"><ScreenPrice price={r[4]} quote={live?.quotes.get(r[0])} close={r[11]} /></td>
             {COLS.map((c) => { const v = r[c.i] as number | null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? '—' : c.fmt(v)}</td>; })}</tr>)}
           </tbody>
         </table></div>

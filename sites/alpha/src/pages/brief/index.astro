@@ -28,7 +28,7 @@ const [{ summary: s }, b, r, p] = await Promise.all([day(), feed<Baro>('baromete
     <section class="panel pad brief-b" aria-labelledby="br-h">
       <h2 id="br-h" class="t-heading">Breadth at the close</h2>
       <p><span class="t-figure up">{num(s.day.up)}</span> <span class="of">rose of {num(s.day.counted)}</span></p>
-      <p>{num(s.day.down)} fell and {num(s.day.flat)} were flat at the close of {longDate(s.as_of)}. {num(s.above200.above)} of {num(s.above200.withHistory)} sit above their 200-day average.</p>
+      <p>{num(s.day.down)} fell and {num(s.day.flat)} were flat at the close of {longDate(s.as_of)}. {num(s.day.counted)} of {num(s.count)} screened companies had a matching dated move. {num(s.above200.above)} of {num(s.above200.withHistory)} sit above their 200-day average.</p>
       <a class="btn" href="/screen/">See every company</a>
     </section>
   </div>

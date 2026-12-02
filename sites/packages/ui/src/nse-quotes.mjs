@@ -51,7 +51,9 @@ export async function jsonQuote(url) {
   } catch { return null; }
 }
 export async function siteQuotes(site, symbols) {
-  const size = site === 'tripwire' ? 30 : 40;
+  // The Rulebook Worker makes one upstream connection per name. Smaller requests
+  // avoid a whole book competing for the same Worker connections and timeout.
+  const size = site === 'tripwire' ? 30 : 8;
   const field = site === 'tripwire' ? '/api/intraday' : '/api/quotes';
   const valid = [...new Set(symbols)].filter(s => typeof s === 'string' && /^[A-Z0-9&-]{1,20}$/.test(s)).sort();
   const promises = [];
