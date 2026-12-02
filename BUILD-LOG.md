@@ -820,3 +820,26 @@ The owner chose to rebuild all three websites and the data layer from scratch:
   - Tripwire: types, 1,022 tests and the build pass. The shopfront test now allows only askakshay.com as an outside link, and passes, as does firstuse.
 - **Not done yet:** the from-scratch rebuilds of Tripwire and Rulebook in `sites/`. The email "screen note" still mails editions to subscribers; whether that stays public is the owner's call.
 - **Untouched:** Tripwire's rules, ledger and data; Rulebook's ledger, entries and subscriber store; every localStorage key.
+
+## 2026-12-02 · The new Rulebook replaces lockedfree.askakshay.com
+- **Changed:**
+  - **Rulebook is rebuilt in `sites/rulebook`** (Astro, on the family system with its indigo hue), at the same addresses. Its tested logic (`apps/lockedfree/src/lib`: ledger, accounting, screens, gate, plan, editions), ledger and feed are imported unchanged, so no figure can differ from the old site's.
+  - **Pages:**
+    - Home: the record drawn over ruled lines, the six steps from a rule to an entry, the four screens, the open book (furthest ahead and furthest behind, never only winners) and Practice.
+    - Entries: the open book, marked live to delayed prices while NSE is open, plus exposure and exit rules.
+    - Screens (new): each rule set, its latest run, near misses, names not taken and every run.
+    - Record (new): the account against the Nifty 500 with drawdown, the scoreboard, closed statistics, every closed entry and every void.
+    - Every entry page; Practice, the Gate and the Plan; the members brief and editions; Method and glossary; About; Status; Privacy; Terms; a 404 page.
+    - The old `/calls/#screens` and `#record` anchors forward to the new pages.
+  - **The Gate and the Plan are the same apps**, with the same browser keys (`rulebook-book/1` and the plan keys), restyled, so nobody's paper book or plan is lost.
+  - **The strict CSP is kept:** `script-src 'self'; style-src 'self'`. There are no islands with inline bootstraps, no `style` attributes, and every bar and chart is SVG geometry.
+  - The old offline service worker is retired by a kill switch.
+  - The public email "screen note" signup is not carried over. It mailed the editions, which are now members-only; the owner decides whether it returns for members.
+  - **Deploy:** `wrangler.lockedfree.jsonc` serves `sites/rulebook/dist`. The Worker is unchanged, including the members gate. `lockedfree.yml` builds the new site and runs the old site's compliance gates on it (demo markers, copy audit, launch gate, sitemap and canonicals). It also runs the Gate and Plan browser journeys, adapted in `sites/rulebook/scripts/check-routes.cjs`.
+- **Verified:**
+  - The build passes: 50 pages.
+  - The new audit passes: required pages present, 1,024 internal links resolve, no broken text, nothing the CSP would block, no links to another askakshay site.
+  - The launch gate passes on 50 pages, and the sitemap check validates 38 URLs.
+  - The route journeys pass at 320, 375, 768 and 1280 px: the Gate entry, lock, backup and restore, the Plan wizard, its split, download and print, blocked storage, and no-JS reading.
+  - axe reports no serious or critical issues on 17 routes at 1440 and 390, after two contrast fixes.
+- **Untouched:** the ledger, the engines and nightly jobs, the Worker's API and subscriber store, every browser key.

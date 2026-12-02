@@ -1,0 +1,14 @@
+---
+import Shell from '../../../layouts/Shell.astro';
+import EditionBody from '../../../components/EditionBody.astro';
+import { editions } from '@rb/data.ts';
+import { weeksOf, buildWeekly, weeklyBlocks } from '@rb/edition.ts';
+import { dmy } from '@rb/view.ts';
+export function getStaticPaths() { return weeksOf(editions()).map((w) => ({ params: { date: w[w.length - 1].date }, props: { k: buildWeekly(w)! } })); }
+const { k } = Astro.props; const n = k.days.reduce((s, d) => s + d.listed.length, 0);
+---
+<Shell title={`Week to ${dmy(k.week_ending)}`} description={`Rulebook's weekly note to ${dmy(k.week_ending)}, for members.`} current="/terminal/" noindex>
+  <section class="wrap page-head"><nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/editions/">Daily editions</a><span aria-hidden="true">/</span><span>Weekly note</span></nav>
+    <h1 class="t-page">Week to {dmy(k.week_ending)}</h1><p class="t-standfirst">{k.sessions} trading day{k.sessions === 1 ? '' : 's'} and {n} breakout observation{n === 1 ? '' : 's'}, computed from that week’s editions.</p></section>
+  <div class="wrap reader"><EditionBody blocks={weeklyBlocks(k)} /></div>
+</Shell>

@@ -1,0 +1,18 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import EditionBody from '../../components/EditionBody.astro';
+import { editions } from '@rb/data.ts';
+import { editionBlocks } from '@rb/edition.ts';
+import { dmy } from '@rb/view.ts';
+export function getStaticPaths() { const eds = editions(); return eds.map((e, i) => ({ params: { date: e.date }, props: { e, prev: eds[i - 1]?.date ?? null, next: eds[i + 1]?.date ?? null } })); }
+const { e, prev, next } = Astro.props; const b = e.breakouts;
+---
+<Shell title={`Edition, ${dmy(e.date)}`} description={`Rulebook's edition for ${dmy(e.date)}, for members.`} current="/terminal/" noindex>
+  <section class="wrap page-head"><nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/editions/">Daily editions</a><span aria-hidden="true">/</span><span>{dmy(e.date)}</span></nav>
+    <h1 class="t-page">Edition, {dmy(e.date)}</h1><p class="t-standfirst">{b.listed.length} breakout observation{b.listed.length === 1 ? '' : 's'}. Written once on the day’s data and never edited. Feed of {dmy(e.feed.price_date)}.</p></section>
+  <div class="wrap reader"><EditionBody blocks={editionBlocks(e)} />
+    {b.listed.length > 0 && <section class="ed-block"><h2 class="t-heading">Each check, for each name</h2><div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th>{b.listed[0].rules.map((r) => <th scope="col" title={r.label}>{r.id.toUpperCase()}</th>)}</tr></thead><tbody>{b.listed.map((x) => <tr><th scope="row">{x.sym}</th>{x.rules.map((r) => <td>{r.value}</td>)}</tr>)}</tbody></table></div>
+      <ul class="t-small">{b.listed[0].rules.map((r) => <li><b>{r.id.toUpperCase()}</b> {r.label}: {r.threshold}</li>)}</ul></section>}
+    <nav class="pager" aria-label="Other editions">{prev ? <a class="btn" href={`/editions/${prev}/`}>Previous, {dmy(prev)}</a> : <span></span>}{next && <a class="btn" href={`/editions/${next}/`}>Next, {dmy(next)}</a>}</nav>
+  </div>
+</Shell>

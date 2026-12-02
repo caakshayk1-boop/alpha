@@ -1,0 +1,1 @@
+var e={"#screens":`/screens/`,"#tab-screens":`/screens/`,"#record":`/record/`,"#tab-record":`/record/`,"#run-history":`/screens/#runs`};e[location.hash]&&location.replace(e[location.hash]);

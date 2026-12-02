@@ -2,10 +2,10 @@ name: lockedfree
 # Build, test and (from main only) deploy Rulebook to lockedfree.askakshay.com. The ledger is baked in at build time, so a deploy follows every ledger commit.
 on:
   pull_request:
-    paths: ['apps/lockedfree/**', 'wrangler.lockedfree.jsonc', '.github/workflows/lockedfree*.yml']
+    paths: ['apps/lockedfree/**', 'sites/rulebook/**', 'sites/packages/**', 'sites/package-lock.json', 'wrangler.lockedfree.jsonc', '.github/workflows/lockedfree*.yml']
   push:
     branches: [main]
-    paths: ['apps/lockedfree/**', 'wrangler.lockedfree.jsonc', '.github/workflows/lockedfree.yml']
+    paths: ['apps/lockedfree/**', 'sites/rulebook/**', 'sites/packages/**', 'sites/package-lock.json', 'wrangler.lockedfree.jsonc', '.github/workflows/lockedfree.yml']
   # 1 Dec 2026: rebuild the moment the nightly screen lands (the data repo's screen-published, as Tripwire does). On 1 Dec the only
   # morning build ran six minutes before the screen published and the schedule ran hours late, so Rulebook showed 27 Nov all morning.
   repository_dispatch:
@@ -43,16 +43,23 @@ jobs:
       - name: Download and validate the daily feed (fails the run, and so blocks the deploy, if it is stale or incomplete)
         run: node tools/fetch-feed.mjs
       - run: npm test
-      - run: npx astro build
-      - run: node tools/assert-no-demo.mjs dist
-      - run: node tools/copy-audit.mjs dist
-      - run: node tools/assert-launch.mjs dist
-      - run: python3 tools/check-sitemap.py
-      - name: Check navigation, typography and paper workflows in Chromium
+      # 2 Dec 2026: lockedfree.askakshay.com serves the new Rulebook (sites/rulebook, Astro on the family system). Its logic, ledger and
+      # feed stay here in apps/lockedfree and are imported unchanged; the Worker (worker.js, members.js) is the same one.
+      - name: Build the new Rulebook
+        working-directory: sites
+        run: |
+          npm ci
+          npm run build -w rulebook
+          npm run check -w rulebook
+      - run: node tools/assert-no-demo.mjs ../../sites/rulebook/dist
+      - run: node tools/copy-audit.mjs ../../sites/rulebook/dist
+      - run: node tools/assert-launch.mjs ../../sites/rulebook/dist
+      - run: python3 sites/rulebook/scripts/check-sitemap.py
+        working-directory: .
+      - name: Check navigation, widths and the Gate and Plan journeys in Chromium
         run: |
           npx playwright install --with-deps chromium
-          node tools/check-routes.cjs
-          node tools/check-mobile-touch.cjs
+          NODE_PATH=$PWD/node_modules node ../../sites/rulebook/scripts/check-routes.cjs
       - name: Deploy
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' || github.event_name == 'workflow_run'
         working-directory: .

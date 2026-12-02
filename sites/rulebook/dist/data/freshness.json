@@ -1,0 +1,1 @@
+{"schema":"rulebook-freshness/1","files":[{"id":"feed","label":"Daily feed","asOf":"2026-11-30","cadence":"daily"},{"id":"ledger","label":"Paper ledger","asOf":"2026-12-01","cadence":"daily"},{"id":"edition","label":"Daily edition","asOf":"2026-11-30","cadence":"daily"},{"id":"screens","label":"Weekly screens","asOf":"2026-11-27","cadence":"weekly"}]}

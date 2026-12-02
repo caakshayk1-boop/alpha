@@ -5,11 +5,14 @@
   "description": "The askakshay family, rebuilt from scratch (1 Dec 2026): Alpha, Tripwire and Rulebook on one Astro + React system, sharing packages/ui and packages/data.",
   "workspaces": [
     "packages/*",
-    "alpha"
+    "alpha",
+    "rulebook"
   ],
   "scripts": {
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test packages/data/test/*.test.ts alpha/test/*.test.ts",
     "alpha:build": "npm run build -w alpha",
-    "alpha:dev": "npm run dev -w alpha"
+    "alpha:dev": "npm run dev -w alpha",
+    "rulebook:build": "npm run build -w rulebook",
+    "rulebook:dev": "npm run dev -w rulebook"
   }
 }

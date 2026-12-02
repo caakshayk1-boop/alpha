@@ -1,0 +1,23 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import { editions } from '@rb/data.ts';
+import { weeksOf } from '@rb/edition.ts';
+import { dmy } from '@rb/view.ts';
+/* The daily editions, for members: one frozen record per trading day, newest first, and the weekly notes. */
+const eds = editions().slice().reverse(), weeks = weeksOf(editions()).slice().reverse();
+---
+<Shell title="Daily editions" description="Rulebook's daily editions and weekly notes, for members." current="/terminal/" noindex>
+  <section class="wrap page-head"><p class="t-label">For members</p><h1 class="t-page">Daily editions</h1>
+    <p class="t-standfirst">One edition after every trading day and a weekly note each Saturday, each written once and never edited: breakout observations from fixed technical rules, what happened to earlier ones, the paper book and breadth. Observations, not recommendations.</p></section>
+  <div class="wrap grid-2">
+    <section class="panel" aria-labelledby="ed-h"><header><h2 id="ed-h" class="t-heading">Editions</h2><a class="asof" href="/editions/feed.xml">Feed (RSS)</a></header>
+      {eds.length === 0 ? <p class="pad">The first edition is written after the next trading day’s data arrives.</p> : <ul class="rows" role="list">{eds.map((e) => <li><a href={`/editions/${e.date}/`}><b>{dmy(e.date)}</b><small>{e.breakouts.listed.length ? e.breakouts.listed.map((x) => x.sym).join(', ') : 'No breakout passed every check'}</small></a><span class="num">{e.breakouts.listed.length}</span></li>)}</ul>}</section>
+    <section class="panel" aria-labelledby="wk-h"><header><h2 id="wk-h" class="t-heading">Weekly notes</h2></header>
+      {weeks.length === 0 ? <p class="pad">None yet.</p> : <ul class="rows" role="list">{weeks.map((w) => <li><a href={`/editions/week/${w[w.length - 1].date}/`}><b>Week to {dmy(w[w.length - 1].date)}</b><small>{w.length} trading day{w.length === 1 ? '' : 's'}</small></a></li>)}</ul>}</section>
+  </div>
+  <Chapter id="how-h" title="How the breakout list is made">
+    <div class="panel pad prose-p"><p>A stock is listed when it closes above the highest close of the previous 50 sessions and passes seven more checks: volume at least 1.5 times its 20-day average; close above the 50 and 200-day averages, with the 50-day above the 200-day; RSI between 55 and 80; a positive MACD histogram; ahead of the Nifty over three months; within three ATRs of its 20-day average; and an ATR of at most 6% of price. Only stocks of at least ₹2,000 crore that trade at least ₹10 crore a day are checked.</p>
+      <p>The thresholds are the usual textbook values, fixed before any results were seen. Listings are alphabetical, not ranked. The list sets no entry, stop or target and files no paper entry. Every earlier listing is followed close to close, including the ones that fell.</p></div>
+  </Chapter>
+</Shell>

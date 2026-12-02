@@ -1,0 +1,66 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import { ledger, markFn, prices } from '@rb/data.ts';
+import { dmy, tradeRows, bookState } from '@rb/view.ts';
+import { callModels } from '@rb/callpage.ts';
+import { bookRisk } from '@rb/risk.ts';
+import { feedAvailable, loadFeed } from '@rb/feed.ts';
+import { SCREENS } from '@rb/screens.ts';
+import { ruleText } from '@rb/exitrules.ts';
+import { MAX_OPEN, SECTOR_CAP, TICKET } from '@rb/book.ts';
+import { rs, rsSigned, pct, px, dir, n0 } from '../lib/fmt.ts';
+/* Entries: the open paper book at the ledger close, marked live while NSE is open; what the book is exposed to; and each screen's exit
+   rule. The screens and the record have their own pages now. Figures are the ledger's own (tradeRows, bookState, bookRisk). */
+const L = ledger(), mark = markFn(), F = feedAvailable() ? loadFeed() : null;
+const rows = tradeRows(L, mark), book = bookState(L, mark);
+const open = rows.filter((t) => t.status === 'open' || t.status === 'pending').sort((a, b) => (b.gross_pct ?? -1e9) - (a.gross_pct ?? -1e9));
+const slugs = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, c.slug]));
+const sector = (s: string) => F?.bySym.get(s)?.sector ?? 'Unclassified';
+const risk = bookRisk(L, sector);
+const name = (id: string) => SCREENS.find((s) => s.id === id)?.name ?? id;
+const bySec = Object.entries(open.reduce<Record<string, number>>((a, t) => ((a[sector(t.symbol)] = (a[sector(t.symbol)] ?? 0) + 1), a), {})).sort((a, b) => b[1] - a[1]);
+const bars: [string, number][] = risk ? [['Invested at entry cost', risk.deployedPct], ['Lost if every stop is hit', risk.riskPct], ...(risk.topSector ? [[`${risk.topSector.name}, the largest sector`, risk.topSector.pct] as [string, number]] : [])] : [];
+---
+<Shell title="Paper entries" description="The open paper book: every entry a published screen produced, marked at the ledger close and to delayed prices while NSE is open. Simulated, not advice." current="/calls/">
+  <section class="wrap page-head"><h1 class="t-page">Paper entries</h1>
+    <p class="t-standfirst">{open.length} entries are open, each produced by a published screen and sized by fixed rules. Figures are at the ledger close of {dmy(L.as_of)}; while NSE is open, Last and the results follow delayed prices. Simulated, not real returns, and not a recommendation to anyone.</p></section>
+
+  {book && <div class="wrap acct" role="list" aria-label="The paper account">
+    <div role="listitem"><span class="asof">Open</span><b>{book.open} of {MAX_OPEN}</b></div>
+    <div role="listitem"><span class="asof">Invested</span><b>{rs(book.deployed)}</b><small>of {rs(book.capital)}</small></div>
+    <div role="listitem"><span class="asof">Cash after charges</span><b>{rs(book.cash)}</b></div>
+    <div role="listitem"><span class="asof">Charges paid</span><b>{rs(book.charges)}</b></div>
+    <div role="listitem"><span class="asof">Lost if every stop is hit</span><b class="down">{risk ? rs(risk.riskAtStops) : '—'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
+  </div>}
+
+  <section class="wrap chapter-lite" aria-labelledby="open-h">
+    <h2 id="open-h" class="t-section">Open entries</h2>
+    {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
+    <div class="panel table-box" tabindex="0"><table class="tbl ent">
+      <caption class="sr">Open paper entries at the ledger close of {dmy(L.as_of)}; price change before charges unless labelled</caption>
+      <thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">In</th><th scope="col" class="r">Qty</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Last ₹</th><th scope="col" class="r">Change</th><th scope="col" class="r">Result ₹</th><th scope="col" class="r">After charges ₹</th><th scope="col" class="r">Stop ₹</th><th scope="col" class="r">Target ₹</th><th scope="col">Out by</th></tr></thead>
+      <tbody>{open.map((t) => <tr data-live={t.status === 'open' && t.qty && t.entry_px ? t.symbol : undefined} data-qty={t.qty ?? ''} data-entry={t.entry_px ?? ''} data-close={L.as_of ?? ''}>
+        <th scope="row">{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}<small>{sector(t.symbol)}</small></th>
+        <td>{name(t.screen_id)}</td><td>{t.entry ? dmy(t.entry) : 'pending'}</td><td class="r">{n0(t.qty)}</td><td class="r">{px(t.entry_px)}</td>
+        <td class="r" data-c="last">{px(t.last)}</td><td class={`r ${dir(t.gross_pct)}`} data-c="gpct">{pct(t.gross_pct, 2)}</td><td class={`r ${dir(t.gross)}`} data-c="gross">{rsSigned(t.gross)}</td><td class={`r ${dir(t.pnl)}`} data-c="net">{rsSigned(t.pnl)}</td>
+        <td class="r">{px(t.stop)}</td><td class="r">{px(t.target)}</td><td>{t.exit_by ? dmy(t.exit_by) : '—'}</td></tr>)}</tbody>
+    </table></div>}
+    <p class="asof note" data-live-stamp aria-live="polite">Marked at the ledger close of {dmy(L.as_of)}. While NSE is open, rows follow delayed prices from Yahoo through Rulebook’s server.</p>
+  </section>
+
+  <Chapter id="exp-h" title="Where the capital is exposed" sub={`Each bar is a share of the ${rs(book?.capital)} starting capital, at the ledger close of ${dmy(L.as_of)}.`}>
+    <div class="grid-2">
+      <div class="panel pad exp">{bars.map(([l, v]) => <div class="exp-row"><span>{l}</span><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="8" class="exp-bg" /><rect width={Math.max(0, Math.min(100, v)).toFixed(1)} height="8" class="exp-fg" /></svg><b>{v.toFixed(1)}%</b></div>)}
+        <p class="asof">Loss at stops assumes fills exactly at the original stops, before fees; real exits can be worse. The measures overlap.</p></div>
+      <section class="panel" aria-label="Open entries by sector"><header><h3 class="t-heading">By sector</h3><span class="asof">at most {SECTOR_CAP} each</span></header><ul class="rows" role="list">{bySec.map(([k, v]) => <li><span>{k}</span><span class="num">{v}</span></li>)}</ul></section>
+    </div>
+  </Chapter>
+
+  <Chapter id="ex-h" title="When each screen sells" sub="The first rule met ends the entry. No entry is held past one month.">
+    <div class="panel"><ul class="rows" role="list">{SCREENS.map((s) => <li class="rule-li"><span><b>{s.name}</b><small>{ruleText(s.id)}</small></span></li>)}</ul></div>
+    <p class="asof note">If one session touches both the stop and the target, the stop is assumed to have come first: daily prices cannot show the order inside a day. Each entry is {rs(TICKET)} in whole shares, filled at the listing day’s close; see the <a href="/method/#price-basis">price basis</a>.</p>
+  </Chapter>
+  <script src="../scripts/entries-live.ts"></script>
+  <script src="../scripts/hash-moves.ts"></script>
+</Shell>
