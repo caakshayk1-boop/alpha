@@ -1,18 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { subscribe, type Quote } from './quotes.ts';
 import { quoteStamp } from './live.ts';
+import { useQuoteGlow } from './quote-effect.ts';
 
-/** The cover's ticker: index, rupee and gold quotes. A price that changes glows once in its direction's colour (600 ms). Missing quotes are left out. */
+/** The cover's ticker: index, rupee and gold quotes. A price that changes glows once in its direction's colour. Missing quotes are left out. */
 const IDS = ['nifty', 'sensex', 'banknifty', 'vix', 'usdinr', 'gold'] as const;
 const NAME: Record<string, string> = { nifty: 'Nifty 50', sensex: 'Sensex', banknifty: 'Nifty Bank', vix: 'India VIX', usdinr: 'USD/INR', gold: 'Gold, US$' };
 const fmt = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sgn = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}%`;
 
 function Item({ q }: { q: Quote }) {
-  const prev = useRef(q.price); const [d, setD] = useState<string | undefined>();
-  useEffect(() => { if (prev.current != null && q.price != null && q.price !== prev.current) { setD(q.price > prev.current ? 'up' : 'down'); const t = window.setTimeout(() => setD(undefined), 600); prev.current = q.price; return () => window.clearTimeout(t); } prev.current = q.price; return undefined; }, [q.price]);
+  const pulse = useQuoteGlow(q);
   const c = q.pct ?? null;
-  return <li><span className="n">{NAME[q.id]}</span><span className="p glow" data-dir={d}>{q.prefix}{fmt(q.price as number)}</span>{c != null && <span className={c > 0 ? 'up' : c < 0 ? 'down' : 'flat'}>{c > 0 ? '▲ ' : c < 0 ? '▼ ' : ''}{sgn(c)}</span>}<small className="tq-time">{typeof q.at === 'number' && q.at > 0 && Number.isFinite(q.at) ? quoteStamp(q.at) : 'Time not reported'}</small></li>;
+  return <li><span className="n">{NAME[q.id]}</span><span className="p glow" ref={pulse}>{q.prefix}{fmt(q.price as number)}</span>{c != null && <span className={c > 0 ? 'up' : c < 0 ? 'down' : 'flat'}>{c > 0 ? '▲ ' : c < 0 ? '▼ ' : ''}{sgn(c)}</span>}<small className="tq-time">{typeof q.at === 'number' && q.at > 0 && Number.isFinite(q.at) ? quoteStamp(q.at) : 'Time not reported'}</small></li>;
 }
 export default function Ticker() {
   const [qs, setQs] = useState<Quote[] | null>(null);

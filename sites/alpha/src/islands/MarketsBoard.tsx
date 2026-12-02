@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { subscribe, type Quote } from './quotes.ts';
 import { quoteStamp } from './live.ts';
+import { useQuoteGlow } from './quote-effect.ts';
 
 /** Markets (the approved board): India's index tiles with a 20-session line and the 52-week range; sector indices sorted by the day;
  *  the world, commodities and the rupee. All from /api/quotes, live. A quote without a price is left out; a missing series says so. */
@@ -13,9 +14,8 @@ function spark(s: number[], w: number, h: number) { if (s.length < 2) return '';
 const GROUPS: [string, string, string][] = [['World', 'Index', 'World'], ['Commodities', 'US$ futures', 'Commodities'], ['Currency and rates', 'Rate or %', 'Currency']];
 
 function Live({ q, children }: { q: Quote; children: React.ReactNode }) {
-  const [d, setD] = useState<string | undefined>(); const [p, setP] = useState(q.price);
-  useEffect(() => { if (p != null && q.price != null && q.price !== p) { setD(q.price > p ? 'up' : 'down'); const t = window.setTimeout(() => setD(undefined), 600); setP(q.price); return () => window.clearTimeout(t); } setP(q.price); return undefined; }, [q.price]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <span className="glow" data-dir={d}>{children}</span>;
+  const pulse = useQuoteGlow(q);
+  return <span className="glow" ref={pulse}>{children}</span>;
 }
 export default function MarketsBoard() {
   const [qs, setQs] = useState<Quote[] | null>(null);

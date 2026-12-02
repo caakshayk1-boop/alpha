@@ -54,3 +54,20 @@ test('pages that left Alpha on 30 Nov 2026 redirect permanently to the page or p
   assert.deepEqual(await go('/trades/'), [301, 'https://lockedfree.askakshay.com/']);
   assert.equal((await go('/markets/'))[0], 200, 'pages that stay are untouched');
 });
+
+test('equity quote cache isolates pre-open, active and closing-auction traffic', async () => {
+  const { equityQuoteCache } = await import('../worker/quote-cache.js');
+  const ms = (d, t) => Date.parse(d + 'T' + t + ':00+05:30');
+  const d = '2026-12-07', previous = ms('2026-12-04', '15:29')/1000;
+  const before = equityQuoteCache(ms(d,'09:14'), previous);
+  assert.equal(before.edgeSeconds, 600);
+  const opening = equityQuoteCache(ms(d,'09:15'), previous);
+  assert.equal(opening.edgeSeconds, 60, 'old quotes do not lock the active cache for ten minutes');
+  assert.equal(opening.browserSeconds, 30);
+  assert.notEqual(opening.key,before.key);
+  assert.equal(equityQuoteCache(ms(d,'13:02'),ms(d,'13:01')/1000).key,opening.key);
+  const auction = equityQuoteCache(ms(d,'15:30'),ms(d,'15:29')/1000);
+  assert.notEqual(auction.key,opening.key);
+  assert.equal(auction.edgeSeconds,60);
+  assert.equal(equityQuoteCache(ms('2026-12-25','09:15'),0).edgeSeconds,600);
+});

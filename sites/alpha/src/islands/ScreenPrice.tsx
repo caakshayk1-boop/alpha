@@ -8,6 +8,6 @@ export default function ScreenPrice({ price, quote, close }: { price: number | n
     if (quote && ref.current) glowPrice(ref.current, last.current, quote.px);
     last.current = quote?.px ?? null;
   }, [quote?.px]);
-  return <><span ref={ref}>{price == null ? '—' : price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+  return <><span ref={ref} data-price-pulse>{price == null ? '—' : price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
     {quote ? <small className="asof">Delayed · {quoteStamp(quote.t)}</small> : price != null ? <small className="asof">{close ? `Screen price · ${longDate(close)}` : "Screen price · date not published"}</small> : null}</>;
 }

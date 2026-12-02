@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {quoteClock, selectQuotes, siteQuotes} from '../src/nse-quotes.mjs';
+import {quoteClock, selectQuotes, siteQuotes, glowPrice, clearPriceGlow, PRICE_PULSE_MS, EQUITY_REFRESH_MS, PAPER_QUOTE_REFRESH_MS} from '../src/nse-quotes.mjs';
 
 const m = (day, hhmm) => Date.parse(day + 'T' + hhmm + ':00+05:30');
 const quote = (sym, day, time, px = 102, prev = 100) => [sym, [px, prev, m(day, time) / 1000]];
@@ -53,5 +53,39 @@ test('Rulebook splits a large list into small upstream requests without changing
     assert.deepEqual(calls.map(([p, batch]) => [p,batch.length]), [['/api/intraday',23]]);
   } finally {
     globalThis.fetch = previous;
+  }
+});
+
+test('visible equity and paper books poll more often, but flash only real comparable changes', () => {
+  const saved = globalThis.window;
+  let timer = null, reduced = false;
+  globalThis.window = {
+    matchMedia: () => ({matches: reduced}),
+    setTimeout: (fn,ms) => { timer = {fn,ms}; return 1; },
+    clearTimeout: () => { timer = null; }
+  };
+  try {
+    const el = {dataset: {}, classList:new Set(), offsetWidth:20};
+    assert.equal(EQUITY_REFRESH_MS,30_000);
+    assert.equal(PAPER_QUOTE_REFRESH_MS,20_000);
+    glowPrice(el,null,10);
+    glowPrice(el,10,10);
+    assert.equal(el.dataset.dir,undefined);
+    glowPrice(el,10,11);
+    assert.equal(el.dataset.dir,'up');
+    assert.ok(el.classList.has('glow'));
+    assert.equal(timer.ms,PRICE_PULSE_MS);
+    timer.fn();
+    assert.equal(el.dataset.dir,undefined);
+    glowPrice(el,11,10);
+    assert.equal(el.dataset.dir,'down');
+    clearPriceGlow(el);
+    assert.equal(el.dataset.dir,undefined);
+    reduced = true;
+    glowPrice(el,11,12);
+    assert.equal(el.dataset.dir,undefined);
+  } finally {
+    if (saved === undefined) delete globalThis.window;
+    else globalThis.window=saved;
   }
 });

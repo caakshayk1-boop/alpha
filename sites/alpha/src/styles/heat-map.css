@@ -47,3 +47,6 @@
 .hm-primary { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .hm-primary .hm-actions { grid-column:1/-1; }
 @media(max-width:480px){ .hm-primary { grid-template-columns:1fr; } }
+
+/* Keep the local halo visible inside compact tiles. Only the move is animated. */
+.hm-compact .hm-tile.ht [data-heat-move].glow[data-dir] { overflow: visible; }
