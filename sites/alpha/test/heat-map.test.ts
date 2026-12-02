@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heatRows,heatMoves,filterHeat,DEFAULT_FILTERS,heatTone } from '../src/lib/heat-map.ts';
+import { heatRows,heatMoves,filterHeat,DEFAULT_FILTERS,heatTone,type HeatRow } from '../src/lib/heat-map.ts';
 import type { LiveState } from '../src/islands/live.ts';
 
 const close='2026-12-01', now=Date.parse('2026-12-02T07:00:00Z'), sec=now/1000;
@@ -49,4 +49,14 @@ test('combined filters and order operate on the visible basis only, with accessi
 test('same-session future trades and uncomputed percentage changes never get drawn as zeros',()=>{
   const bad={...live,quotes:new Map([['TCS',q(10,sec+1)],['DAY',{...q(1,sec-1),pct:null}]])};
   assert.equal(heatMoves(rows,close,bad,now,'live').rows.length,0);
+});
+
+test('the seven color bands partition signed moves exactly at zero, one and three', () => {
+  const values=[-3.01,-3,-2,-1,-0.01,0,0.01,1,2.99,3,3.01];
+  assert.deepEqual(values.map(heatTone),['d3','d3','d2','d2','d1','z','u1','u2','u2','u3','u3']);
+  const rows=values.map((move,i)=>({row:[String(i),'Example','Tech','large',100,null] as HeatRow,move,t:null}));
+  const f={...DEFAULT_FILTERS,bands:['d3','u2'] as ('d3'|'u2')[]};
+  assert.deepEqual(filterHeat(rows,f).map(x=>x.move).sort((a,b)=>a-b),[-3.01,-3,1,2.99]);
+  assert.deepEqual(filterHeat(rows,{...f,direction:'up'}).map(x=>x.move).sort((a,b)=>a-b),[1,2.99]);
+  assert.equal(filterHeat(rows,{...DEFAULT_FILTERS,bands:[]}).length,values.length);
 });

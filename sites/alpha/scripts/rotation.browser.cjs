@@ -28,6 +28,7 @@ const setup = async (b, config) => {
       assert.equal(await pg.locator('main h1').count(),1);
       assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),w+'px overflow');
     }
+    await pg.setViewportSize({width:390,height:850});
     const root = pg.locator('[data-rotation-root]');
     await root.waitFor();
     const model = JSON.parse(await root.getAttribute('data-rotation-model'));
@@ -37,6 +38,24 @@ const setup = async (b, config) => {
     const group = pg.locator('[data-rotation-group]');
     const visible = pg.locator('[data-r-row]:not([hidden])');
     await week.waitFor();
+    const priorDate = await week.inputValue();
+    const priorBenchmark = await pg.locator('[data-r-n4]').innerText();
+    const leader = pg.locator('[data-r-focus-quick=leader]');
+    if (await leader.isEnabled()) {
+      await leader.focus(); await leader.press('Space');
+      assert.ok(model.frames[0].points[Number(await group.inputValue())][0] > 0);
+      assert.match(await pg.locator('[data-r-explain]').innerText(), /Over 4 weeks.*Nifty 50.*Over 13 weeks/);
+    }
+    const mixed = pg.locator('[data-r-focus-quick=mixed]');
+    if (await mixed.isEnabled()) {
+      await mixed.click();
+      const point = model.frames[0].points[Number(await group.inputValue())];
+      assert.ok(point[0] * point[1] < 0);
+      assert.match(await pg.locator('[data-r-phase]').innerText(), /4w (ahead|behind)/);
+    }
+    assert.equal(await week.inputValue(),priorDate);
+    assert.equal(await pg.locator('[data-r-n4]').innerText(),priorBenchmark);
+    assert.ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await week.focus(); await week.press('ArrowDown');
     await pg.locator('[data-rotation-coverage]', {hasText:dateLabel(model.frames[1].date)}).waitFor();
     assert.equal(await week.inputValue(),model.frames[1].date);
@@ -92,6 +111,8 @@ const setup = async (b, config) => {
     const fallback = await nojs.newPage(); await fallback.goto(base+'/rotation/');
     assert.equal(await fallback.locator('[data-r-row]').count(),model.groups.length);
     assert.equal(await fallback.locator('[data-rotation-week]').isVisible(),false);
+    assert.match(await fallback.locator('[data-r-explain]').innerText(),/Nifty 50/);
+    assert.equal(await fallback.locator('[data-r-focus-quick=leader]').isVisible(),false);
     assert.match(await fallback.locator('[data-rotation-coverage]').innerText(),new RegExp(dateLabel(model.frames[0].date)));
 
     // Checker also confirms the explanatory entry point names the same method, not the old ninety-session copy.

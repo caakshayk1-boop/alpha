@@ -2,7 +2,7 @@
 import Shell from '../../layouts/Shell.astro';
 import { repoFile } from '../../lib/load.ts';
 import { longDate } from '../../lib/format.ts';
-import { buildRotation, fits, ordered, phase, POINTS, pp, pricePct, sourceName, tone, trail, usable, xy, type RotationFeed } from '../../lib/rotation.ts';
+import { buildRotation, explainRotation, fits, ordered, phase, POINTS, pp, pricePct, quickRotationGroup, sourceName, tone, trail, usable, xy, type RotationFeed } from '../../lib/rotation.ts';
 import '../../styles/rotation.css';
 
 const buildDay = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
@@ -48,6 +48,11 @@ const hiddenWeekText = model.withheld.length
           <label>Highlight group<select data-rotation-group>{model.groups.map((g, i) => <option value={i} selected={i===selected}>{g.name}</option>)}</select></label>
           {model.coreLimit < model.limit && <label>Map scale<select data-rotation-scale><option value="core">Focused range (±{model.coreLimit} pp)</option><option value="all">All values (±{model.limit} pp)</option></select></label>}
         </div>
+        <div class="rotation-quick" data-rotation-controls hidden role="group" aria-label="Quick group picks">
+          <span class="asof">Try a group</span>
+          <button type="button" class="btn" data-r-focus-quick="leader" disabled={quickRotationGroup(model,current,'leader') === null}>4-week leader</button>
+          <button type="button" class="btn" data-r-focus-quick="mixed" disabled={quickRotationGroup(model,current,'mixed') === null}>Mixed horizons</button>
+        </div>
         <div class="rotation-grid">
           <figure class="rotation-map">
             <div class="rotation-y-label"><strong>4-week relative return</strong><span>↑ ahead of Nifty</span></div>
@@ -77,7 +82,10 @@ const hiddenWeekText = model.withheld.length
               <div><dt>4 weeks vs Nifty</dt><dd data-r-rel4>{start ? pp(start[0]) : '—'}</dd></div>
               <div><dt>13 weeks vs Nifty</dt><dd data-r-rel13>{start ? pp(start[1]) : '—'}</dd></div>
             </dl>
-            <p data-r-phase>{start ? phase(start) : 'Not comparable for this week.'}</p>
+            <div class="rotation-explain">
+              <h4 class="t-small" data-r-phase>{start ? phase(start) : 'Not comparable for this week.'}</h4>
+              <p data-r-explain>{explainRotation(start,current.n4)}</p>
+            </div>
             <p class="asof rotation-path" data-r-history>{start && !inMap(start) ? 'Selected group is outside this map scale. Choose All values to plot it.' : drawnTrail.map(x => longDate(x.date)).join(' → ')}</p>
             <div class="rotation-bench"><h4 class="t-small">Nifty 50 price return</h4>
               <p><span>4 weeks</span><b data-r-n4>{pricePct(current.n4)}</b><small data-r-range4>{longDate(current.from4)} to {longDate(current.date)}</small></p>

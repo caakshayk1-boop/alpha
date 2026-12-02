@@ -35,3 +35,22 @@ export function averageAt(bars:readonly Bar[],span:number){
   let sum=0;
   return bars.map((b,i)=>{sum+=b.close;if(i>=span)sum-=bars[i-span].close;return i>=span-1?sum/span:null;});
 }
+
+/** Wilder RSI over the selected bar interval; a perfectly flat series is neutral. */
+export function rsiAt(bars:readonly Bar[],span=14):(number|null)[]{
+  const values:(number|null)[]=bars.map(()=>null);
+  if(!Number.isInteger(span)||span<1||bars.length<=span)return values;
+  let up=0,down=0;
+  const scale=()=>up===0&&down===0?50:down===0?100:100-100/(1+up/down);
+  for(let i=1;i<bars.length;i++){
+    const d=bars[i].close-bars[i-1].close;
+    if(i<=span){
+      up+=Math.max(0,d)/span;down+=Math.max(0,-d)/span;
+      if(i===span)values[i]=scale();
+    }else{
+      up=(up*(span-1)+Math.max(0,d))/span;down=(down*(span-1)+Math.max(0,-d))/span;
+      values[i]=scale();
+    }
+  }
+  return values;
+}

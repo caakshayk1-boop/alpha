@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { averageAt,chartBars,type ChartFeed } from '../src/lib/chart-periods.ts';
+import { averageAt,chartBars,rsiAt,type ChartFeed } from '../src/lib/chart-periods.ts';
 const t=(s:string)=>Date.parse(s+'T09:15:00+05:30')/1000;
 const now=Date.parse('2026-12-02T13:35:00+05:30');
 const d:ChartFeed={t:['2026-10-27','2026-11-23','2026-11-25','2026-11-26','2026-11-27','2026-12-01','2026-12-02'].map(t),
@@ -23,4 +23,11 @@ test('does not synthesize a candle if any required source component is invalid',
  assert.equal(bars[0].candle,null);
  assert.equal(bars[0].close,107);
  assert.deepEqual(chartBars({...d,interval:'1wk'},'2026-12-01','daily',now),[]);
+});
+
+test('RSI uses only past selected-period bars and handles neutral flat history',()=>{
+ const make=(xs:number[])=>xs.map((close,i)=>({key:String(i),t:i,close,candle:null}));
+ assert.deepEqual(rsiAt(make([10,10,10,11,10]),2),[null,null,50,100,100-100/1.5]);
+ assert.deepEqual(rsiAt(make([4,3,2]),2),[null,null,0]);
+ assert.deepEqual(rsiAt(make([5,6,7,8]),14),[null,null,null,null]);
 });

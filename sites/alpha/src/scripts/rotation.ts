@@ -1,5 +1,5 @@
 import { longDate } from '../lib/format.ts';
-import { fits, ordered, phase, phaseKey, pp, pricePct, sourceName, tone, trail, usable, xy, type Rotation, type RotationPoint } from '../lib/rotation.ts';
+import { explainRotation, fits, ordered, phase, phaseKey, pp, pricePct, quickRotationGroup, sourceName, tone, trail, usable, xy, type Rotation, type RotationPoint } from '../lib/rotation.ts';
 
 for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]')) {
   let model: Rotation;
@@ -10,6 +10,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
   const filter = get<HTMLSelectElement>('[data-r-filter]'), sort = get<HTMLSelectElement>('[data-r-sort]');
   const phaseFilter = get<HTMLSelectElement>('[data-r-phase-filter]'), gap = get<HTMLSelectElement>('[data-r-gap]');
   const presets = root.querySelectorAll<HTMLButtonElement>('[data-r-preset]');
+  const quick = root.querySelectorAll<HTMLButtonElement>('[data-r-focus-quick]');
+  const quickView = (b: HTMLButtonElement) => b.dataset.rFocusQuick === 'mixed' ? 'mixed' : 'leader';
   const scale = get<HTMLSelectElement>('[data-rotation-scale]');
   const body = get('[data-r-body]');
   if (!week || !group || !filter || !sort || !phaseFilter || !gap || !body) continue;
@@ -66,6 +68,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
     text('[data-r-rel4]', point ? pp(point[0]) : '—');
     text('[data-r-rel13]', point ? pp(point[1]) : '—');
     text('[data-r-phase]', point ? phase(point) : 'Not comparable for this week.');
+    text('[data-r-explain]', explainRotation(point,frame.n4));
+    for (const b of quick) b.disabled = quickRotationGroup(model,frame,quickView(b)) === null;
     text('[data-r-history]', point && !fits(point, span) ? 'Selected group is outside this map scale. Choose All values to plot it.' : visibleRoute.map(r => longDate(r.date)).join(' → '));
     text('[data-r-n4]', pricePct(frame.n4));
     text('[data-r-n13]', pricePct(frame.n13));
@@ -91,6 +95,15 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
     const selectedBlurb = point ? `${pp(point[0])} over 4 weeks, ${pp(point[1])} over 13 weeks` : 'not comparable';
     text('[data-r-update]', `${focused.name}: ${selectedBlurb}. Week ending ${longDate(frame.date)}. ${shown} groups shown.`);
   };
+  for(const b of quick) b.addEventListener('click', () => {
+    const frame = model.frames.find(f => f.date === week.value);
+    const id = quickRotationGroup(model,frame,quickView(b));
+    if (id === null) return;
+    group.value = String(id);
+    const point = frame?.points[id];
+    if(scale && point && !fits(point,model.coreLimit)) scale.value = 'all';
+    update(true);
+  });
   scale?.addEventListener('change', () => update(true));
   for (const el of [week, group]) el.addEventListener('change', () => update(true));
   for (const el of [filter, sort, phaseFilter, gap]) el.addEventListener('change', () => {
