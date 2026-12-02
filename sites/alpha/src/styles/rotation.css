@@ -72,3 +72,6 @@
 @media (max-width: 385px) {
   .rotation-quick > .asof { flex-basis: 100%; }
 }
+
+.rotation-map-link { display:flex; flex-wrap:wrap; align-items:baseline; gap:.35rem .65rem; margin-block-start:var(--s2); }
+.rotation-map-link a { text-underline-offset:.2em; }

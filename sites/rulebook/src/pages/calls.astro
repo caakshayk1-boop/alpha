@@ -5,6 +5,9 @@ import { reconcileAccount } from '../lib/record-trust.ts';
 import { ledgerOpenMark } from '@rb/paper-mark.ts';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
+import PositionTable from '@askakshay/ui/components/PositionTable.astro';
+import PositionHead from '@askakshay/ui/components/PositionHead.astro';
+import { openNetPercent } from '@askakshay/ui/components/position-table.mjs';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { dmy, tradeRows, bookState } from '@rb/view.ts';
 import { callModels } from '@rb/callpage.ts';
@@ -30,7 +33,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
 ---
 <Shell title="Paper entries" description="The open paper book: every entry a published screen produced, marked at the ledger close and to delayed prices while NSE is open. Simulated, not advice." current="/calls/">
   <section class="wrap page-head"><h1 class="t-page">Paper entries</h1>
-    <p class="t-standfirst">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A delayed quote appears separately and updates the open result only when its price basis passes the check. Simulated, not real returns, and not a recommendation to anyone.</p></section>
+    <p class="t-standfirst">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A more recent last price updates the open result only when its price basis passes the check. Simulated, not real returns, and not a recommendation to anyone.</p></section>
 
   {book && <div class="wrap acct" role="list" aria-label="The paper account">
     <div role="listitem"><span class="asof">Open</span><b>{book.open} of {MAX_OPEN}</b></div>
@@ -62,18 +65,36 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
   <section class="wrap chapter-lite" aria-labelledby="open-h">
     <h2 id="open-h" class="t-section">Open entries</h2>
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
-    <div class="panel table-box" tabindex="0" role="region" aria-label="Open paper positions, horizontally scrollable"><table class="tbl ent">
-      <caption class="sr">Open paper entries. A usable delayed quote appears above the dated ledger mark. Price change is before charges unless labelled.</caption>
-      <thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">In</th><th scope="col" class="r">Shares left</th><th scope="col" class="r">Avg entry ₹</th><th scope="col" class="r">Price marks ₹</th><th scope="col" class="r">Change</th><th scope="col" class="r">Before charges ₹</th><th scope="col" class="r">After buy charges ₹</th><th scope="col" class="r">Stop ₹</th><th scope="col" class="r">Target ₹</th><th scope="col">Out by</th></tr></thead>
-      <tbody>{open.map((t) => { const input = inputs.get(t.id); const marked = input ? ledgerOpenMark(input) : null; return <tr data-live={input?.sym} data-pnl-id={input?.id}>
-        <th scope="row">{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}<small>{sector(t.symbol)}</small></th>
-        <td>{name(t.screen_id)}</td><td>{t.entry ? dmy(t.entry) : 'pending'}</td><td class="r">{n0(marked?.qty)}</td><td class="r">{px(marked?.avgEntry)}</td>
-        <td class="r" data-c="last"><span data-entry-ledger><span>{px(input?.mark)}</span>{input?.mark && <small>Ledger · {input.markDay ? dmy(input.markDay) : 'date not verified'}</small>}</span>
-          {input && <span data-entry-quote hidden><span data-entry-figure></span><small data-entry-at></small><small data-entry-basis hidden></small></span>}</td>
-        <td class={`r ${dir(marked?.grossPct)}`} data-c="gpct">{pct(marked?.grossPct, 2)}</td><td class={`r ${dir(marked?.gross)}`} data-c="gross">{rsSigned(marked?.gross, 2)}</td><td class={`r ${dir(marked?.net)}`} data-c="net">{rsSigned(marked?.net, 2)}</td>
-        <td class="r">{px(t.stop)}</td><td class="r">{px(t.target)}</td><td>{t.exit_by ? dmy(t.exit_by) : '—'}</td></tr>; })}</tbody>
-    </table></div>}
-    <p class="asof note" data-live-stamp aria-live="polite">Delayed prints update open P&amp;L only during continuous trading, and never place or close a trade. Dated ledger marks remain visible.</p>
+    <PositionTable caption="Open paper entries with delayed quotes when available and dated ledger marks" methodLabel="Screen" tableClass="ent">
+      <thead><tr><PositionHead field="symbol">Stock</PositionHead><PositionHead field="engine">Method</PositionHead><PositionHead field="entered">Entry date</PositionHead>
+        <PositionHead field="qty" numeric>Shares open</PositionHead><PositionHead field="entry" numeric>Entry ₹</PositionHead><PositionHead field="last" numeric>Last price ₹</PositionHead>
+        <PositionHead field="priceMove" numeric>Price move %</PositionHead><PositionHead field="netAmount" numeric>Net P&amp;L ₹</PositionHead><PositionHead field="netPercent" numeric>Net P&amp;L %</PositionHead><PositionHead field="stop" numeric>Stop ₹</PositionHead>
+        <PositionHead field="grossAmount" numeric>Before charges ₹</PositionHead><PositionHead field="target" numeric>Target ₹</PositionHead><PositionHead field="outBy">Out by</PositionHead></tr></thead>
+      <tbody>{open.map((t) => {
+        const input = inputs.get(t.id), marked = input ? ledgerOpenMark(input) : null, engine = name(t.screen_id);
+        const netPct = openNetPercent(marked?.net, marked?.avgEntry, marked?.qty);
+        return <tr data-pos-row data-live={input?.sym} data-pnl-id={input?.id} data-pos-method={engine} data-pos-terms={`${t.symbol} ${F?.bySym.get(t.symbol)?.name ?? ''} ${sector(t.symbol)} ${engine}`}>
+          <th scope="row" data-pos-key="symbol" data-pos-sort={t.symbol}>{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}<small>{sector(t.symbol)}</small></th>
+          <td data-pos-key="engine" data-pos-sort={engine}>{engine}</td>
+          <td data-pos-key="entered" data-pos-sort={t.entry ?? ''}>{t.entry ? dmy(t.entry) : 'pending'}</td>
+          <td class="r" data-pos-key="qty" data-pos-sort={marked?.qty ?? ''}>{n0(marked?.qty)}</td>
+          <td class="r" data-pos-key="entry" data-pos-sort={marked?.avgEntry ?? ''}>{px(marked?.avgEntry)}</td>
+          <td class="r" data-c="last" data-pos-key="last" data-pos-sort={input?.mark ?? ''}>
+            <span data-entry-ledger><span>{px(input?.mark)}</span>{input?.mark && <small>Ledger · {input.markDay ? dmy(input.markDay) : 'date not verified'}</small>}</span>
+            {input && <span data-entry-quote hidden><span data-entry-figure></span><small data-entry-at></small><small data-entry-basis hidden></small></span>}
+          </td>
+          <td class={`r ${dir(marked?.grossPct)}`} data-c="gpct" data-pos-key="priceMove" data-pos-sort={marked?.grossPct ?? ''}>{pct(marked?.grossPct, 2)}</td>
+          <td class={`r ${dir(marked?.net)}`} data-c="net" data-pos-key="netAmount" data-pos-sort={marked?.net ?? ''}>{rsSigned(marked?.net, 2)}</td>
+          <td class={`r ${dir(netPct)}`} data-c="netpct" data-pos-key="netPercent" data-pos-sort={netPct ?? ''}>{pct(netPct, 2)}</td>
+          <td class="r" data-pos-key="stop" data-pos-sort={t.stop ?? ''}>{px(t.stop)}</td>
+          <td class={`r ${dir(marked?.gross)}`} data-c="gross" data-pos-key="grossAmount" data-pos-sort={marked?.gross ?? ''}>{rsSigned(marked?.gross, 2)}</td>
+          <td class="r" data-pos-key="target" data-pos-sort={t.target ?? ''}>{px(t.target)}</td>
+          <td data-pos-key="outBy" data-pos-sort={t.exit_by ?? ''}>{t.exit_by ? dmy(t.exit_by) : '—'}</td>
+        </tr>;
+      })}</tbody>
+    </PositionTable>}
+    <p class="asof note" data-live-stamp aria-live="polite">Open results use dated ledger values until a comparable last price is available. Prices do not place or close trades.</p>
+    <p class="asof note">Price move compares the valuation mark with the average entry before charges. Net P&amp;L is for shares still open, after buy charges. Net % compares that net result with the cost of the remaining shares; it excludes booked results and any future selling fees.</p>
   </section>
 
   <Chapter id="exp-h" title="Where the capital is exposed" sub={`Each bar is a share of the ${rs(book?.capital)} starting capital, at the ledger close of ${dmy(L.as_of)}.`}>

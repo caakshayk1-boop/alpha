@@ -30,6 +30,7 @@ const hiddenWeekText = model.withheld.length
       <div><p class="rotation-kicker">Markets / Relative performance</p>
         <h1 class="t-page" id="rotation-title">Sector rotation</h1>
         <p class="t-standfirst">See where sector groups lead or lag the Nifty 50, and how those positions have moved week by week.</p>
+        <p class="rotation-map-link t-small"><a href="/map/">Open the daily sector map</a> <span class="asof">Inspect individual companies on a separate daily price basis.</span></p>
       </div>
       <p class="asof">Rotation feed: {model.publicationDay ? longDate(model.publicationDay) : 'publication date unavailable'}. {outOfDate ? 'More than a week old. ' : ''}{hiddenWeekText}</p>
     </section>

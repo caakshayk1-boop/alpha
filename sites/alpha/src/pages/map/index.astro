@@ -10,10 +10,10 @@ const s=await screen();
 const asOf=priceDay(s.breadth?.as_of);
 const rows=heatRows(s.rows,asOf);
 ---
-<Shell title="Sector map" description="See delayed NSE stock moves or a dated close by sector, company size and direction. Compare coverage and open companies for context." >
+<Shell title="Sector map" current="/markets/" description="See delayed NSE stock moves or a dated close by sector, company size and direction. Compare coverage and open companies for context." >
   <section class="wrap page-head">
     <h1 class="t-page">Sector map</h1>
-    <p class="t-standfirst">See where moves are concentrated, then open a company to see what supports them. Start with compact tiles, then filter or switch to a detailed list. Colour and signs show direction, not a recommendation.</p>
+    <p class="t-standfirst">See where moves are concentrated. Select a company to inspect its price and history without losing your map filters. Start with compact tiles, then filter or switch to a detailed list. Colour and signs show direction, not a recommendation.</p>
   </section>
   <HeatMap rows={rows} screened={s.rows.length} asOf={asOf} client:load />
 </Shell>

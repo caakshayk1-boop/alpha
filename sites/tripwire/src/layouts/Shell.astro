@@ -8,6 +8,8 @@ import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/tripwire.css';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
+import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
+import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
 import { lastDay } from '../lib/load.ts';
 import { longDate } from '../lib/fmt.ts';
 /* The new Tripwire's shell (2 Dec 2026). Tripwire stands alone: no links to the other askakshay sites (owner, 1 Dec 2026). The strip carries
@@ -27,6 +29,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <title>{full}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#F6F7F9" />
+    <script is:inline src={terminalTheme}></script>
     <link rel="canonical" href={url} />
     <meta name="robots" content={noindex ? 'noindex' : 'index,follow'} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
@@ -36,7 +39,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <div class="strip"><div class="wrap"><span>Paper only. Rules, not tips.</span><span>{d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}</span></div></div>
-    <SiteHeader name="Tripwire" home="/" nav={NAV} current={current} />
+    <SiteHeader name="Tripwire" home="/" nav={NAV} current={current}>
+      <TerminalToggle slot="tools" />
+    </SiteHeader>
     <main id="main"><slot /></main>
     <footer class="foot tw-foot">
       <div class="wrap">

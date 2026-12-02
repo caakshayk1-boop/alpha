@@ -6,4 +6,4 @@
 .engine-card dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .engine-card small { display: block; color: var(--ink-3); font-size: var(--t-label); font-weight: 400; }
 /* The Record jumps to headings beneath the sticky site navigation. */
-#lines, #closed { scroll-margin-top: 5rem; }
+#lines, #closed { scroll-margin-top: max(5rem, var(--terminal-anchor-offset, 0px)); }
