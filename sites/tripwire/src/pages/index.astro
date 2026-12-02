@@ -1,4 +1,5 @@
 ---
+import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw, lastDay } from '../lib/load.ts';
@@ -32,6 +33,8 @@ const statusOf = (id: string) => (L.outcomes as Record<string, { status: string 
       <div role="listitem"><span class="asof">Average per trade</span><b class={dir(sb.expectancy)}>{r(sb.expectancy)}</b></div>
     </div>
   </section>
+
+  <TradePnl />
 
   <section class="wrap chapter-lite" id="board" aria-labelledby="rb-h">
     <h2 id="rb-h" class="t-section">The rule board</h2>
