@@ -79,7 +79,7 @@ const H = Math.max(1, rowsBy.length) * RH;
     </div>
   </Chapter>
 
-  <Chapter id="field-h" title="One dot per dated move" sub={`Each dot is a dated company move on its sector’s row, sized by market value. The saffron mark is the sector’s median.${over ? ` ${over} beyond ±6% sit at the edges.` : ''}`}>
+  <Chapter id="field-h" title="One dot per dated move" action={{ href: '/map/', label: 'Filter the heatmap' }} sub={`Each dot is a dated company move on its sector’s row, sized by market value. The saffron mark is the sector’s median.${over ? ` ${over} beyond ±6% sit at the edges.` : ''}`}>
     <figure class="panel field">
       <div class="field-body">
         <ol class="field-names" role="list">{rowsBy.map((r) => <li><span>{r.name}</span><span class={`num ${dir(r.med)}`}>{pct(r.med, 2)}</span></li>)}</ol>
@@ -98,14 +98,14 @@ const H = Math.max(1, rowsBy.length) * RH;
 
   <Chapter id="desk-h" title="Go deeper in the family" sub="Research starts here; the tool that owns the next question is one step away.">
     <div class="tiles">
-      <a class="tile" href="https://tripwire.askakshay.com/" style="--t: var(--hue-tripwire-n)">
+      <a class="tile" href="https://tripwire.askakshay.com/book/" style="--t: var(--hue-tripwire-n)">
         <span class="shape" aria-hidden="true"></span><span class="name">Tripwire</span>
-        <span class="tile-body">{tw ? <><span class="fig">{num(tw.entries)} paper {tw.entries === 1 ? 'entry' : 'entries'}</span><p>{tw.fired} of {tw.rules} rules wrote entries at the {shortDate(tw.asOf)} close, from {num(tw.eligible)} eligible companies. {num(tw.open)} open and {num(tw.pending)} awaiting the next session in the public ledger.</p></> : <><span class="fig">The rule board</span><p>Tripwire’s ledger could not be read at this build.</p></>}</span>
+        <span class="tile-body">{tw ? <><span class="fig">{num(tw.observations)} rule {tw.observations === 1 ? 'observation' : 'observations'}</span><p>{tw.fired} of {tw.rules} rules recorded observations for {shortDate(tw.asOf)}. Tripwire’s Book shows which positions were actually selected in the simulation.</p></> : <><span class="fig">The rule board</span><p>Tripwire’s ledger could not be read at this build.</p></>}</span>
         <span class="go">Open Tripwire</span>
       </a>
       <a class="tile" href="https://lockedfree.askakshay.com/" style="--t: var(--hue-rulebook-n)">
         <span class="shape round" aria-hidden="true"></span><span class="name">Rulebook</span>
-        <span class="tile-body"><span class="fig">{rb.headline ? rb.headline.replace(/\.$/, '') : 'The paper book'}</span><p>{rb.ledger ? `Paper ledger marked to ${shortDate(rb.ledger)}. ` : ''}Practise the same rules without money.</p></span>
+        <span class="tile-body"><span class="fig">{rb ? rb.headline.replace(/\.$/, '') : 'The paper book'}</span><p>{rb ? `Published book snapshot: ${shortDate(rb.asOf)}. ` : ''}Practise the same rules without money.</p></span>
         <span class="go">Open Rulebook</span>
       </a>
       <a class="tile" href="/screen/" style="--t: var(--hue-alpha-n)">

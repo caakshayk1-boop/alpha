@@ -12,9 +12,13 @@ const width = (x: number) => g1(n ? x / n * 100 : 0);
   <section class="wrap page-head">
     <h1 class="t-page">Markets</h1>
     <p class="t-standfirst">India’s indices and sectors, the world’s markets, commodities and the rupee, from delayed and unofficial price feeds. Below, the companies with a dated move at the last published close.</p>
+    <nav aria-label="Ways to explore markets" style="display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)">
+      <a class="btn" href="/map/">Open the heatmap</a>
+      <a class="btn" href="/rotation/">Compare sector rotation</a>
+    </nav>
   </section>
   <div class="wrap"><MarketsBoard client:load /></div>
-  <Chapter id="breadth-h" title="Breadth at the close" sub={`Close of ${longDate(s.as_of)}: ${num(n)} of ${num(s.count)} screened names have a matching dated move. Older, undated or missing moves are excluded.`} action={{ href: '/', label: 'See every company' }}>
+  <Chapter id="breadth-h" title="Breadth at the close" sub={`Close of ${longDate(s.as_of)}: ${num(n)} of ${num(s.count)} screened names have a matching dated move. Older, undated or missing moves are excluded.`} action={{ href: '/map/', label: 'Explore the heatmap' }}>
     <div class="grid-3">
       <section class="panel pad breadth">
         <h3 class="t-heading">{n ? `How ${num(n)} companies closed` : 'No matching dated moves'}</h3>

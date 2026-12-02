@@ -19,9 +19,15 @@ const symbols = [...new Set(inputs.map((row) => row.sym))];
   <div class="paper-pnl-pair">
     <article data-paper-pnl-live={inputs.length > 0 ? '' : undefined}>
       <h3 class="t-heading">Open positions</h3>
+      <p class="asof paper-pnl-ledger-label">Dated ledger value</p>
       <p class="paper-pnl-value" data-paper-pnl-value data-tone={tone(open.value)}>{money(open.value)}</p>
       <p class="asof" data-paper-pnl-note>{ledgerNote(open, 'open')}</p>
       <p class="paper-pnl-basis">{openBasis}</p>
+      {inputs.length > 0 && <div class="paper-estimate">
+        <p class="paper-estimate-label" data-paper-estimate-label>Delayed estimate</p>
+        <p class="paper-estimate-value" data-paper-estimate-value data-tone="flat">—</p>
+        <p class="asof" data-paper-estimate-note>Checks usable quotes during continuous NSE trading. Does not book or close trades.</p>
+      </div>}
       <a href={openHref}>Review open positions</a>
       {inputs.length > 0 && <div hidden data-paper-pnl-input={JSON.stringify(inputs)}>{symbols.map((sym) => <span data-quote-symbol={sym}></span>)}</div>}
     </article>

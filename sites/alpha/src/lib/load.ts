@@ -6,18 +6,25 @@ export const screen = () => (screenP ??= readFeed<Screen>('screen'));
 export const day = async () => { const s = await screen(); return { summary: summarise(s), field: field(s), universe: universe(s), movers: movers(s) }; };
 
 const json = async <T,>(url: string, ms = 20000): Promise<T | null> => { try { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); return r.ok ? ((await r.json()) as T) : null; } catch { return null; } };
-/** What Tripwire's three rules wrote at the last recorded close, from its public ledger. Null when it cannot be read: missing stays missing. */
+interface TripwireObservation { sym: string; id: string; engine: string; asOf: string; rank: number; score: number; ref: number; stop: number }
+interface PublicTripwireLedger { schema?: string; days?: { asOf: string; engines: Record<string, { picked: number }> }[]; picks?: TripwireObservation[]; outcomes?: Record<string, { status: string }>; voided?: Record<string, unknown> }
+let ledgerP: Promise<PublicTripwireLedger | null> | null = null;
+const publicLedger = () => ledgerP ??= json<{ ledger?: PublicTripwireLedger }>('https://tripwire.askakshay.com/api/ledger').then(j => j?.ledger?.schema === 'tripwire-ledger/1' ? j.ledger : null);
+/** What Tripwire's rules observed at the last recorded close, not positions selected by the paper book. */
 export async function tripwireNight() {
-  const j = await json<{ ledger?: { schema?: string; days?: { asOf: string; engines: Record<string, { eligible: number; passed: number; picked: number }> }[]; outcomes?: Record<string, { status: string }> } }>('https://tripwire.askakshay.com/api/ledger');
-  const L = j?.ledger; if (!L || L.schema !== 'tripwire-ledger/1' || !L.days?.length) return null;
-  const last = [...L.days].sort((a, b) => a.asOf.localeCompare(b.asOf)).at(-1)!; const eng = Object.values(last.engines);
-  const outs = Object.values(L.outcomes ?? {});
-  return { asOf: last.asOf, rules: eng.length, fired: eng.filter((e) => e.picked > 0).length, entries: eng.reduce((a, e) => a + e.picked, 0), eligible: Math.max(...eng.map((e) => e.eligible)), open: outs.filter((o) => o.status === 'open').length, pending: outs.filter((o) => o.status === 'pending').length };
+  const L = await publicLedger();
+  if (!Array.isArray(L?.days) || !L.days.length) return null;
+  const last = [...L.days].sort((a, b) => a.asOf.localeCompare(b.asOf)).at(-1)!;
+  const engines = Object.values(last.engines ?? {});
+  if (!engines.length || engines.some(e => !Number.isInteger(e?.picked) || e.picked < 0)) return null;
+  return { asOf: last.asOf, rules: engines.length, fired: engines.filter(e => e.picked > 0).length,
+    observations: engines.reduce((a, e) => a + e.picked, 0) };
 }
-/** Rulebook's paper book headline and ledger date. */
+/** Keep Rulebook's headline tied to its own publication date, not a separate build's ledger mark. */
 export async function rulebookBook() {
-  const [hub, fresh] = await Promise.all([json<{ headline?: string }>('https://lockedfree.askakshay.com/data/hub.json'), json<{ files?: { id: string; asOf: string }[] }>('https://lockedfree.askakshay.com/data/freshness.json')]);
-  return { headline: hub?.headline ?? null, ledger: fresh?.files?.find((f) => f.id === 'ledger')?.asOf ?? null };
+  const hub = await json<{ schema?: string; asOf?: string; headline?: string }>('https://lockedfree.askakshay.com/data/hub.json');
+  return hub?.schema === 'askakshay-hub/1' && typeof hub.headline === 'string' && typeof hub.asOf === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(hub.asOf) ? { headline: hub.headline, asOf: hub.asOf } : null;
 }
 
 /* ── company pages: the statement history and the strengths and risks, read once per build, each company's slice handed to its page ── */
@@ -29,15 +36,16 @@ let detailP: Promise<Record<string, { years?: Year[] }>> | null = null, swotP: P
 export const detail = () => (detailP ??= big<{ detail: Record<string, { years?: Year[] }> }>('screen-detail').then((j) => j?.detail ?? {}));
 export const swot = () => (swotP ??= big<{ swot: Record<string, Swot> }>('swot').then((j) => j?.swot ?? {}));
 
-/** Each company's latest Tripwire entry (rule, rank, score, reference, stop) and its status, from the public ledger. */
-let twP: Promise<Map<string, { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string }>> | null = null;
+/** The latest observation for each company; an observation does not imply the paper book took it. */
+let twP: Promise<Map<string, Omit<TripwireObservation, 'id' | 'sym'> & { status: string }> | null> | null = null;
 export const tripwireBySym = () => (twP ??= (async () => {
-  const m = new Map<string, { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string }>();
-  try {
-    const r = await fetch('https://tripwire.askakshay.com/api/ledger', { signal: AbortSignal.timeout(30000) }); if (!r.ok) return m;
-    const L = (await r.json())?.ledger; if (L?.schema !== 'tripwire-ledger/1') return m;
-    for (const p of [...(L.picks ?? [])].sort((a: { asOf: string }, b: { asOf: string }) => a.asOf.localeCompare(b.asOf))) m.set(p.sym, { engine: p.engine, asOf: p.asOf, rank: p.rank, score: p.score, ref: p.ref, stop: p.stop, status: L.outcomes?.[p.id]?.status ?? 'pending' });
-  } catch { /* the ledger could not be read: the page says nothing about Tripwire rather than guess */ }
+  const L = await publicLedger();
+  if (!Array.isArray(L?.picks)) return null;
+  const m = new Map<string, Omit<TripwireObservation, 'id' | 'sym'> & { status: string }>();
+  for (const p of [...L.picks].sort((a, b) => a.asOf.localeCompare(b.asOf))) {
+    m.set(p.sym, { engine: p.engine, asOf: p.asOf, rank: p.rank, score: p.score, ref: p.ref, stop: p.stop,
+      status: L.voided?.[p.id] ? 'voided' : L.outcomes?.[p.id]?.status ?? 'not reported' });
+  }
   return m;
 })());
 

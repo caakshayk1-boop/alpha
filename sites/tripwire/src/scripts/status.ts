@@ -6,5 +6,7 @@ for (const tr of document.querySelectorAll<HTMLTableRowElement>('tr[data-asof]')
   if (!d) { cell.textContent = 'Not available'; continue; }
   if (d > last) { cell.textContent = 'Ahead of the last finished session'; tr.dataset.state = 'warn'; continue; }
   const n = d === last ? 0 : sessionsBetween(d, last);
-  cell.textContent = n === 0 ? 'Current' : n === 1 ? 'One session behind' : `${n} sessions behind`; tr.dataset.state = n === 0 ? 'ok' : n === 1 ? 'warn' : 'bad';
+  const partial = tr.hasAttribute('data-partial');
+  cell.textContent = n === 0 ? (partial ? 'Current file, incomplete row dates' : 'Current') : n === 1 ? 'One session behind' : `${n} sessions behind`;
+  tr.dataset.state = n === 0 && !partial ? 'ok' : n <= 1 ? 'warn' : 'bad';
 }
