@@ -42,14 +42,14 @@ const statusOf = (id: string) => (L.outcomes as Record<string, { status: string 
     </table></div>
   </section>
 
-  <Chapter id="en-h" title="The entries, rule by rule" sub="Ranked by the rule’s own score. The reference is the close the rule ran on; the entry is taken at the next session’s open if it opens within 2% of it.">
+  <Chapter id="en-h" title="The entries, rule by rule" sub="Ranked by the rule’s own score. The reference is the close the rule ran on. A delayed current-session price is labelled separately; the entry is taken at the next session’s open if it opens within 2% of it.">
     {picks.length === 0 ? <div class="panel pad"><p><b>No paper entries at this close.</b> When nothing passes every test, nothing is written, and that is recorded too.</p></div> :
     <div class="cols">{rows.filter((x) => x.ps.length).map(({ e, ps }) => <section class="panel col" aria-label={e.name}>
       <header><h3 class="t-heading">{e.name}</h3><span class="asof">{ps.length} {ps.length === 1 ? 'entry' : 'entries'}</span></header>
       <ol class="picks">{ps.map((p) => <li>
         <span class="rk" aria-hidden="true">{p.rank}</span>
         <span class="who"><b>{p.sym}</b><small>{p.sector ?? 'Unclassified'}, score {Math.round(p.score)}{p.agreement ? `, ${p.agreement.count} of ${p.agreement.models.length} checks agree` : ''}</small></span>
-        <span class="lv"><span>₹{px(p.ref)}</span><small>stop ₹{px(p.stop)}, {pct(-stopPct(p), 1)}</small></span>
+        <span class="lv" data-quote-symbol={statusOf(p.id) !== 'closed' ? p.sym : undefined} data-quote-close={p.asOf}><span>₹{px(p.ref)}</span><small>stop ₹{px(p.stop)}, {pct(-stopPct(p), 1)}</small><span data-delayed-price hidden><span data-quote-figure></span><small data-quote-at></small></span></span>
         <span class={`st ${statusOf(p.id)}`}>{statusOf(p.id)}</span>
       </li>)}</ol>
     </section>)}</div>}

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { subscribeLive, type LiveState } from './live.ts';
+import ScreenPrice from './ScreenPrice.tsx';
 /** Compare two to four companies on the same measures. The list lives in the address (?s=TCS,INFY) so a comparison can be shared. The best
  *  figure in a row is marked only where "better" is unambiguous (higher returns on capital, lower debt); elsewhere nothing is marked. */
 type Data = { as_of: string | null; cols: string[]; rows: (string | number | null)[][] };
@@ -14,6 +16,9 @@ export default function Compare() {
   const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState(false);
   const [list, setList] = useState<string[]>([]); const [q, setQ] = useState('');
   useEffect(() => { const s = new URLSearchParams(location.search).get('s'); if (s) setList(s.toUpperCase().split(',').filter(Boolean).slice(0, 4)); fetch('/data/compare.json').then((r) => (r.ok ? r.json() : Promise.reject())).then(setD, () => setErr(true)); }, []);
+  const [live, setLive] = useState<LiveState | null>(null);
+  const asOf = d?.as_of ?? null;
+  useEffect(() => { if (!asOf || list.length < 2) return; return subscribeLive(setLive, asOf); }, [asOf, list.length]);
   const idx = useMemo(() => Object.fromEntries((d?.cols ?? []).map((c, i) => [c, i])), [d]);
   const by = useMemo(() => new Map((d?.rows ?? []).map((r) => [r[0] as string, r])), [d]);
   const save = (l: string[]) => { setList(l); const u = new URL(location.href); if (l.length) u.searchParams.set('s', l.join(',')); else u.searchParams.delete('s'); history.replaceState(null, '', u); };
@@ -31,8 +36,8 @@ export default function Compare() {
       {cos.length < 2 ? <p className="panel pad">{d ? 'Add at least two companies to compare them.' : 'Loading the companies…'}</p> :
         <div className="panel table-box" tabIndex={0}><table className="tbl cmp-t">
           <thead><tr><th scope="col">Measure</th>{cos.map((c) => <th key={c[0] as string} scope="col" className="r"><a href={`/company/${slug(c[0] as string)}/`}>{c[0]}</a><small className="asof">{c[2] ?? ''}</small></th>)}</tr></thead>
-          <tbody>{ROWS.map(([k, l, dp, better]) => { const vals = cos.map((c) => c[idx[k]] as number | null); const ok = vals.filter((v): v is number => typeof v === 'number'); const best = better && ok.length > 1 ? (better === 'hi' ? Math.max(...ok) : Math.min(...ok)) : null; return <tr key={k}><th scope="row">{l}</th>{vals.map((v, i) => <td key={i} className={`r${best != null && v === best ? ' best' : ''}`}>{fmt(v, dp)}</td>)}</tr>; })}</tbody>
-        </table><p className="asof pad-x">Close of {d?.as_of ?? '—'}. Bold marks the higher return on capital, equity, margin and Piotroski, and the lower debt; other rows have no single better direction.</p></div>}
+          <tbody>{ROWS.map(([k, l, dp, better]) => { const vals = cos.map((c) => c[idx[k]] as number | null); const ok = vals.filter((v): v is number => typeof v === 'number'); const best = better && ok.length > 1 ? (better === 'hi' ? Math.max(...ok) : Math.min(...ok)) : null; return <tr key={k}><th scope="row">{l}</th>{vals.map((v, i) => <td key={i} className={`r${best != null && v === best ? ' best' : ''}`}>{k === 'price' ? <ScreenPrice price={live?.quotes.get(String(cos[i][0]))?.px ?? v} quote={live?.quotes.get(String(cos[i][0]))} close={asOf} /> : fmt(v, dp)}</td>)}</tr>; })}</tbody>
+        </table><p className="asof pad-x">Snapshot data: close of {d?.as_of ?? '—'}. Quoted prices have their own timestamps. Bold marks the higher return on capital, equity, margin and Piotroski, and the lower debt; other rows have no single better direction.</p></div>}
     </div>
   );
 }
