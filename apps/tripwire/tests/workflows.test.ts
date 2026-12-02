@@ -13,10 +13,10 @@ test('the ledger and the deploy run after the screen is published, not before it
     for (const x of c) { const [m, h, , , d] = x.split(' '); const min = Number(h) * 60 + Number(m); assert.ok(min > NEWSPAPER_LATEST_UTC_MIN && min < 5 * 60, `${f} ${x} is not between 01:05 and 05:00 UTC`); assert.equal(d, '2-6', `${f} ${x}: Tuesday to Saturday, the days after a session`); }
   }
 });
-test('the deploy retry skips when the live site already carries the data day, and a scheduled run gets one more browser-gate attempt', () => {
+test('the deploy retry skips when the live site already carries the data day, and every build runs the new site\'s audit and browser checks', () => {
   const t = wf('tripwire.yml'); const retry = crons(t)[1];
   assert.ok(t.includes(`github.event.schedule == '${retry}'`), 'the skip is keyed to the retry slot only, so the first slot always builds and deploys');
-  assert.match(t, /steps\.already\.outputs\.same != 'true'/); assert.match(t, /continue-on-error: \$\{\{ github\.event_name == 'schedule' \|\| github\.event_name == 'repository_dispatch' \}\}/, 'the nightly dispatch gets the same second browser-gate attempt as a scheduled run (18 Nov 2026)'); assert.match(t, /Wait for the nightly screen/); assert.match(t, /sessions\? behind/, 'only a lag, never a real data fault, waits'); assert.match(t, /Browser gate, second attempt/);
+  assert.match(t, /steps\.already\.outputs\.same != 'true'/); assert.match(t, /npm run check -w tripwire/, 'the new site (2 Dec 2026) is audited before it ships'); assert.match(t, /sites\/tripwire\/scripts\/check-routes\.cjs/, 'and its browser checks run on every build, scheduled or not'); assert.match(t, /Wait for the nightly screen/); assert.match(t, /sessions\? behind/, 'only a lag, never a real data fault, waits');
   assert.match(t, /https:\/\/tripwire\.askakshay\.com\/data\/screen\.json/, 'the retry checks the site it deploys');
 });
 test('a failed research refresh is visible even when the ledger can publish other successful outputs', () => {
@@ -37,7 +37,9 @@ test('the Worker\'s cron trigger exists and is a no-op without its secret (the o
 
 test('validated screen publication triggers both consumers without waiting for the newspaper', () => {
   for (const f of ['tripwire.yml', 'tripwire_ledger.yml']) assert.match(wf(f), /repository_dispatch:\n    types: \[screen-published\]/);
-  assert.match(wf('tripwire.yml'), /github.event_name == 'repository_dispatch'\) && github.ref == 'refs\/heads\/main'/);
+  assert.match(wf('tripwire.yml'), /github\.event_name == 'repository_dispatch' \|\| github\.event_name == 'workflow_run'\) && \(github\.ref == 'refs\/heads\/main'/);
+  // 2 Dec 2026: the new site bakes the record in at build, so a finished ledger run rebuilds and deploys it
+  assert.match(wf('tripwire.yml'), /workflow_run:\n    workflows: \[tripwire-ledger\]/);
 });
 
 // 11 Nov 2026 (audit fix A): the full app suite inside the nightly job once stopped the record for two nights (4 and 5 Nov 2026).
