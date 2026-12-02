@@ -3,50 +3,121 @@ import Shell from '../../layouts/Shell.astro';
 import { feed } from '../../lib/load.ts';
 import { md } from '../../lib/md.ts';
 import { longDate, companyHref } from '../../lib/format.ts';
-/* Weekly studies: the latest edition in full, earlier editions listed, and the corrections log. Studies are machine-written from the facts
-   listed beside each; a study under review says so above its text, and a corrected study is never silently changed. */
-type St = { sym: string; name: string; sector?: string; industry?: string; read_minutes?: number; facts?: string[]; study?: string; model?: string; approximate_figures?: boolean | string[]; version?: number; corrected_on?: string; correction_summary?: string; review?: { status?: string; note?: string } };
+import '../../styles/weekly-reads.css';
+
+type St = { sym: string; name: string; industry?: string; read_minutes?: number; facts?: string[]; study?: string; model?: string; version?: number; corrected_on?: string; correction_summary?: string; review?: { status?: string; note?: string; reviewed_by_person?: boolean; editorial_hold?: boolean } };
 type Ed = { week: string; written_at?: string; studies: St[] };
 type Cx = { date: string; corrected_on?: string; week: string; sym: string; status: string; issue: string; action: string };
+const source = 'https://github.com/caakshayk1-boop/trading-dashboard/blob/main/docs/weekly_reads.json';
 const r = await feed<{ editions?: Ed[]; corrections?: Cx[] }>('weekly_reads');
-const eds = r?.editions ?? [];
-const ed = eds[0];
-const cx = r?.corrections ?? [];
-const derivedFacts = (study: St) => (study.facts ?? []).filter((fact) => /\b(?:implied|derived|estimated)\b/i.test(fact));
-const history = eds.slice(1).flatMap((e) => e.studies
-  .filter((s) => s.corrected_on)
-  .map((study) => ({ week: e.week, study })));
-const currentIds = new Set(ed?.studies.map((s) => s.sym) ?? []);
-const historicalIds = new Set(history.map(({week, study}) => `${week}-${study.sym}`));
-const correctionHref = (c: Cx) => c.week === ed?.week && currentIds.has(c.sym) ? `#${encodeURIComponent(c.sym)}`
-  : historicalIds.has(`${c.week}-${c.sym}`) ? `#study-${c.week}-${encodeURIComponent(c.sym)}` : null;
+const eds = r?.editions ?? [], ed = eds[0], cx = r?.corrections ?? [];
+const held = (s: St) => s.review?.status === 'under_review' || s.review?.editorial_hold === true;
+const view = (s: St) => held(s) ? 'Under review' : s.review?.reviewed_by_person ? 'Reviewed by a person'
+  : s.review?.status === 'machine_checked' ? 'Machine-checked' : 'Review status not available';
 const nm = (s: string) => s.replace(/\s+(Ltd\.?|Limited)$/i, '');
+const changes = eds.flatMap(e => e.studies.map(study => ({week:e.week, study})));
+const corrected = changes.filter(x=>x.study.corrected_on);
+const reviewOpen = changes.filter(x=>held(x.study));
+const history = changes.filter(x => x.week !== ed?.week && (x.study.corrected_on || held(x.study)));
+const key = (week: string, sym: string) => `${week}/${sym}`;
+const destinations = new Map<string,string>([...(ed?.studies ?? []).map(s=>[key(ed!.week,s.sym),s.sym] as const),
+  ...history.map(({week,study})=>[key(week,study.sym),`study-${week}-${study.sym}`] as const)]);
+const fragment = (id: string) => '#' + encodeURIComponent(id);
+const correctionHref = (c: Cx) => { const id = destinations.get(key(c.week,c.sym)); return id ? fragment(id) : null; };
+const top = [...corrected].sort((a,b)=>b.study.corrected_on!.localeCompare(a.study.corrected_on!) || b.week.localeCompare(a.week)).slice(0,3);
+const splitSummary = (s: St) => {
+  const text = s.study ?? '';
+  const first = text.match(/^\s*##\s+In one line[ \t]*\r?\n([\s\S]*?)(?=\r?\n#{1,6}\s|$)/i);
+  return !held(s) && first ? { lead: first[1], rest: text.slice(first[0].length) } : { lead:'', rest:text };
+};
 ---
-<Shell title="Weekly studies" description="Machine-written case studies of Indian companies, built from published figures, with a review status and a corrections log." current="/research/">
-  <section class="wrap page-head"><h1 class="t-page">Weekly studies</h1><p class="t-standfirst">{ed ? `Week of ${longDate(ed.week)}: ${ed.studies.length} case studies, each written by a language model from the facts listed beside it.` : 'The studies feed could not be read for this build.'} They describe businesses; they do not recommend them. Figures marked derived or approximate are not directly reported.</p></section>
-  {ed && <div class="wrap reads">
-    <nav class="panel pad reads-toc" aria-label="This week’s studies"><ul role="list">{ed.studies.map((s) => <li><a href={`#${encodeURIComponent(s.sym)}`}><b>{s.sym}</b> {nm(s.name)}</a></li>)}</ul></nav>
-    {ed.studies.map((s) => <article class="panel pad study" id={s.sym} aria-labelledby={`h-${s.sym}`}>
-      <header><h2 id={`h-${s.sym}`} class="t-heading"><a href={companyHref(s.sym)}>{nm(s.name)}</a></h2><p class="asof">{s.sym}{s.industry ? `, ${s.industry}` : ''}{s.read_minutes ? `. ${s.read_minutes} minute read` : ''}.{s.model ? ` Written by ${s.model}.` : ''}</p>
-        {s.corrected_on && <p class="asof"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}.</b> {s.correction_summary} <a href="#corrections">See the correction record</a>.</p>}
-        {derivedFacts(s).length > 0 && <p class="asof"><b>Derived, not reported:</b> {derivedFacts(s).map((fact) => fact.split(',')[0]).join(', ')}. See the source figures below.</p>}
-        {s.review?.status === 'under_review' && <p class="st warn">Under review: some claims remain unverified. See the corrections log.</p>}</header>
-      <div class="study-grid">
-        {s.review?.status === 'under_review' ? <details><summary>Read the study under review</summary><div class="prose" set:html={md(s.study ?? '')}></div></details>
-          : <div class="prose" set:html={md(s.study ?? '')}></div>}
-        {s.facts?.length ? <details class="facts"><summary>The {s.facts.length} source figures and derived values</summary><ul>{s.facts.map((f) => <li>{f}</li>)}</ul></details> : null}</div>
-    </article>)}
-  </div>}
-  {eds.length > 1 && <section class="wrap chapter-lite"><h2 class="t-heading">Earlier editions</h2><p class="asof">{eds.slice(1).map((e) => `${longDate(e.week)} (${e.studies.length})`).join('; ')}. Corrected studies from the archive are listed below.</p></section>}
-  {history.length > 0 && <section class="wrap chapter-lite" aria-labelledby="corrected-studies"><h2 id="corrected-studies" class="t-heading">Corrected studies from earlier editions</h2>
-    {history.map(({week, study}) => <details class="panel pad study" id={`study-${week}-${study.sym}`}>
-      <summary><b>{nm(study.name)}</b> · week of {longDate(week)} · corrected {longDate(study.corrected_on!)}{study.review?.status === 'under_review' ? ' · under review' : ''}</summary>
-      <p class="asof">Version {study.version ?? 2}. {study.correction_summary}</p>
-      {study.review?.status === 'under_review' && <p class="st warn">Under review: some claims remain unverified.</p>}
-      <div class="prose" set:html={md(study.study ?? '')}></div>
-    </details>)}
-  </section>}
-  <section class="wrap chapter-lite" id="corrections" aria-labelledby="cx-h"><h2 id="cx-h" class="t-heading">Corrections log</h2>
-    {cx.length ? <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Logged / corrected</th><th scope="col">Study</th><th scope="col">Issue</th><th scope="col">Action</th></tr></thead><tbody>{cx.map((c) => <tr><td>{longDate(c.date)}{c.corrected_on && c.corrected_on !== c.date ? ` / ${longDate(c.corrected_on)}` : ''}</td><th scope="row">{correctionHref(c) ? <a href={correctionHref(c)!}>{c.sym}, week of {longDate(c.week)}</a> : `${c.sym}, week of ${longDate(c.week)}`}</th><td>{c.issue}</td><td>{c.action}</td></tr>)}</tbody></table></div> : <p>No corrections are logged.</p>}
-  </section>
+<Shell title="Weekly studies" description="Weekly company studies with dated evidence, current review status and a public record of what changed." current="/research/">
+  <div class="wrap weekly-reads">
+    <header class="weekly-head">
+      <p class="asof">Alpha Research / Weekend edition</p>
+      <h1 class="t-page">Weekly studies</h1>
+      <p class="t-standfirst">{ed ? `Week of ${longDate(ed.week)}. Read the short view, check the figures, then open the full study.` : 'The studies feed could not be read for this build.'}</p>
+      <p class="asof">These language-model studies explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings.</p>
+    </header>
+    {r && <section class="weekly-changes" aria-labelledby="changes-title">
+      <div><h2 class="t-section" id="changes-title">What’s changed</h2>
+        <p><b>{corrected.length}</b> studies have a dated correction · <b>{reviewOpen.length}</b> still under review in the published archive.</p>
+      </div>
+      {top.length > 0 && <ul role="list">{top.map(({week,study})=><li>
+        <a href={fragment(destinations.get(key(week,study.sym))!)}>{study.sym}</a>
+        <span>{study.correction_summary || 'Open the revised study and its version date.'}</span>
+      </li>)}</ul>}
+      <p class="weekly-jumps"><a href="#corrections">All corrections</a>{reviewOpen.length > 0 && <a href="#weekly-open-reviews">Open reviews</a>}</p>
+    </section>}
+
+    {ed && <nav class="weekly-edition" aria-label="This edition">
+      <h2 class="t-section">This edition</h2>
+      <ul role="list">{ed.studies.map(s=><li><a href={fragment(s.sym)}><b>{nm(s.name)}</b><small>{s.sym} · {view(s)}</small></a></li>)}</ul>
+    </nav>}
+
+    {ed?.studies.map(s => {
+      const section = splitSummary(s), evidence = `facts-${s.sym}`, studyBody = `reading-${s.sym}`;
+      return <article class="weekly-study panel pad" id={s.sym} aria-labelledby={`h-${s.sym}`}>
+        <header class="weekly-study-title">
+          <div><h3 class="t-heading" id={`h-${s.sym}`}>{nm(s.name)}</h3>
+          <p class="asof">{s.sym}{s.industry ? ` · ${s.industry}` : ''}{s.read_minutes ? ` · ${s.read_minutes} min read` : ''}</p></div>
+          <span class:list={['weekly-status', { 'weekly-hold': held(s) }]}>{view(s)}</span>
+        </header>
+        {s.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}</b> {s.correction_summary} <a href="#corrections">Correction history</a></p>}
+        {held(s) && <p class="weekly-correction">Some claims remain unverified. The study is closed by default. <a href="#weekly-open-reviews">See open reviews</a>.</p>}
+        {section.lead && <div class="weekly-lead" set:html={md(section.lead)} />}
+        <p class="weekly-jumps">{s.facts?.length && <a href={fragment(evidence)}>Evidence used</a>} <a href={companyHref(s.sym)}>Company research</a></p>
+        {s.facts?.length && <details class="weekly-details" id={evidence} data-weekly-disclosure>
+          <summary>{s.facts.length} source figures and derived values</summary>
+          <p class="asof">These are the edition’s recorded inputs. Figures marked implied, estimated or derived were not directly reported. The feed has no direct filing links.</p>
+          <ul>{s.facts.map(f=><li>{f}</li>)}</ul>
+        </details>}
+        {section.rest && <details class="weekly-details" id={studyBody} data-weekly-disclosure><summary>{held(s) ? 'Read the study under review' : 'Read the full study'}</summary>
+          <div class="prose" set:html={md(section.rest,4)} />
+          {s.model && <p class="asof">Written by {s.model}.</p>}
+        </details>}
+      </article>;
+    })}
+
+    {reviewOpen.length > 0 && <section class="weekly-history" id="weekly-open-reviews" aria-labelledby="weekly-open-title">
+      <h2 class="t-section" id="weekly-open-title">Open reviews</h2>
+      <p class="asof">Corrections may have fixed part of a study without resolving its other questions.</p>
+      <ul role="list" class="weekly-review-list">{reviewOpen.map(({week,study})=><li><a href={fragment(destinations.get(key(week,study.sym))!)}>{study.sym}, week of {longDate(week)}</a><small>{study.corrected_on ? 'Partly corrected · still held' : 'Unresolved'}</small></li>)}</ul>
+    </section>}
+
+    {history.length > 0 && <section class="weekly-history" aria-labelledby="corrected-studies">
+      <h2 class="t-section" id="corrected-studies">Revised and held studies from earlier editions</h2>
+      {history.map(({week,study:s})=><details class="panel pad weekly-details weekly-archive" data-weekly-disclosure id={`study-${week}-${s.sym}`}>
+        <summary>{nm(s.name)} · {longDate(week)}{held(s) ? ' · under review' : ''}</summary>
+        {s.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}</b> {s.correction_summary}</p>}
+        {held(s) && <p class="asof">Some claims remain unverified. The study is under review.</p>}
+        {s.facts?.length && <details class="weekly-details"><summary>{s.facts.length} recorded source figures</summary><ul>{s.facts.map(f=><li>{f}</li>)}</ul></details>}
+        <div class="prose" set:html={md(s.study ?? '',3)} />
+      </details>)}
+    </section>}
+
+    <section class="weekly-history" id="corrections" aria-labelledby="cx-h">
+      <h2 class="t-section" id="cx-h">Corrections log</h2>
+      {!r ? <p>The study archive is not available for this build.</p> : cx.length ? <ul role="list" class="weekly-log">{cx.map(c=><li>
+        <h3 class="t-heading">{correctionHref(c) ? <a href={correctionHref(c)!}>{c.sym}</a> : c.sym}</h3>
+        <p class="asof">Week of {longDate(c.week)} · logged {longDate(c.date)}{c.corrected_on && c.corrected_on !== c.date ? ` · corrected ${longDate(c.corrected_on)}` : ''} · {c.status === 'partially_corrected' ? 'Partly corrected' : c.status === 'under_review' ? 'Under review' : c.status === 'corrected' ? 'Corrected' : 'Status not available'}</p>
+        <p>{c.issue}</p><p class="asof">{c.action}</p>
+      </li>)}</ul> : <p>No corrections are logged.</p>}
+    </section>
+
+    {eds.length > 1 && <details class="weekly-history weekly-details"><summary>Earlier edition dates and published feed</summary>
+      <p class="asof">{eds.slice(1).map(e=>`${longDate(e.week)} (${e.studies.length})`).join('; ')}.</p>
+      <p><a href={source}>Open the published study archive</a>. The archive contains prior versions, not just the current text.</p>
+    </details>}
+  </div>
 </Shell>
+<script>
+  const reveal = () => {
+    let id: string;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = document.getElementById(id);
+    if (target instanceof HTMLDetailsElement && target.hasAttribute('data-weekly-disclosure')) target.open = true;
+  };
+  window.addEventListener('hashchange', reveal);
+  reveal();
+</script>
