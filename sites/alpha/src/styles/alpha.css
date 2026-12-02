@@ -12,11 +12,11 @@
 .cover-grid { display: flex; flex-wrap: wrap; gap: var(--s12) var(--s16); align-items: end; padding-block: 72px 64px; }
 .cover-copy { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
 .cover-h1 { font: 700 var(--t-cover)/0.96 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; }
-.cover-search { display: flex; align-items: center; gap: var(--s3); width: 100%; max-width: 640px; min-height: 56px; padding: 0 12px 0 16px; border: 0; border-radius: var(--r-l); background: var(--night-ink); color: var(--ink-2); font: 500 1.0625rem var(--font-sans); text-align: left; cursor: text; transition: box-shadow var(--d-fast); }
-.cover-search span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cover-search kbd { font: 600 var(--t-label) var(--font-sans); color: var(--saffron-ink); background: var(--saffron-n); border-radius: var(--r-s); padding: 6px 12px; }
-.cover-search:hover { box-shadow: 0 0 0 3px rgba(244, 185, 66, 0.45); }
-.cover-search:focus-visible { outline-color: var(--saffron-n); outline-offset: 3px; }
+.cover-search { display: flex; align-items: center; gap: var(--s3); width: 100%; max-width: 640px; min-height: 56px; padding: 0 12px 0 16px; border: 0; border-radius: var(--r-l); background: var(--night-ink); color: var(--editorial-ink); font: 500 1.0625rem var(--font-sans); text-align: left; cursor: text; transition: box-shadow var(--d-fast); }
+.cover-search span { flex: 1; min-width: 0; text-wrap: pretty; }
+.cover-search kbd { font: 600 var(--t-label) var(--font-sans); color: var(--editorial-ink); background: var(--editorial-ember); border-radius: var(--r-s); padding: 6px 12px; }
+.cover-search:hover { box-shadow: var(--editorial-halo); }
+.cover-search:focus-visible { outline-color: var(--editorial-ember); outline-offset: 3px; }
 @media (max-width: 640px) { .cover-grid { padding-block: 48px 40px; gap: var(--s8); } .cover-search { font-size: 0.9375rem; } .cover-search kbd { display: none; } }
 
 .closed { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: var(--s6); border: 1px solid var(--night-line); border-radius: var(--r-m); background: rgba(11, 19, 36, 0.6); }
