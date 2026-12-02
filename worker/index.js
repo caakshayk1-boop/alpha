@@ -27,6 +27,7 @@ const FEEDS = {
   barometer: `${RAW}/barometer.json`,
   ipo: `${RAW}/ipo.json`,
   news: `${RAW}/news.json`,
+  'news-events': 'https://tripwire.askakshay.com/api/news',
   funds: `${RAW}/funds.json`,
   weekly_reads: `${RAW}/weekly_reads.json`,
   seasonality: `${RAW}/seasonality.json`,
@@ -66,14 +67,15 @@ async function feed(name) {
   const upstream = Object.hasOwn(FEEDS, name) ? FEEDS[name] : null;      // own keys only: /data/constructor.json is not a feed
   if (!upstream) return json({ ok: false, error: 'unknown feed' }, 404);
   try {
-    const r = await fetch(upstream, { cf: { cacheTtl: 600, cacheEverything: true } });
+    const news = name === 'news' || name === 'news-events';
+    const r = await fetch(upstream, { cf: { cacheTtl: news ? 120 : 600, cacheEverything: true }, ...(news ? { signal: AbortSignal.timeout(9000) } : {}) });
     // A missing upstream file must not reach the browser as a 404 page named .json.
     if (!r.ok) return json({ ok: false, error: `upstream ${r.status}` }, 502);
     return withHeaders(
       new Response(r.body, {
         headers: {
           'content-type': 'application/json; charset=utf-8',
-          'cache-control': 'public, max-age=300, s-maxage=600',
+          'cache-control': news ? 'public, max-age=60, s-maxage=120' : 'public, max-age=300, s-maxage=600',
         },
       }),
     );
@@ -808,6 +810,7 @@ export default {
     }
     if (url.pathname.startsWith('/data/') && url.pathname.endsWith('.json')) {
       const name = url.pathname.slice('/data/'.length, -'.json'.length);
+      if (name === 'news-events' && request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
       // The new Alpha (1 Dec 2026) builds a few compact files of its own under /data/ (summary, screen-lite, compare). An upstream feed
       // keeps its live proxy; a name that is not a feed is served from the build when the build has it, and is a JSON 404 otherwise.
       if (!Object.hasOwn(FEEDS, name)) {
