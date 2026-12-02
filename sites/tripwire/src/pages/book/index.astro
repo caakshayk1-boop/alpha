@@ -1,4 +1,5 @@
 ---
+import TradePnl from '../../components/TradePnl.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw } from '../../lib/load.ts';
@@ -32,6 +33,8 @@ const sumR = open.every((y) => typeof y.o.r === 'number') ? open.reduce((a, y) =
     <div role="listitem"><span class="asof">Awaiting entry</span><b>{lv.awaiting}</b></div>
     <div role="listitem"><span class="asof">Closed so far</span><b>{lv.closed}</b></div>
   </div>
+
+  <TradePnl />
 
   <section class="wrap chapter-lite" aria-labelledby="op-h">
     <h2 id="op-h" class="t-section">Open positions</h2>
