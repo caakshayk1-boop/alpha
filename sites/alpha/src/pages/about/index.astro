@@ -1,0 +1,31 @@
+---
+import Shell from '../../layouts/Shell.astro';
+/* Method and sources: how every number is made, one anchored section per page, plus the sources. Rules and limits, never a figure. */
+const SOURCES: [string, string, string][] = [
+  ['Prices, fundamentals, scores', 'Yahoo Finance prices and company statements, scored by the screen', 'Every screened company, rebuilt each evening'],
+  ['Live prices', 'Yahoo Finance, through Alpha’s server', 'Cached up to five minutes'],
+  ['Funds', 'AMFI official NAVs via mfapi.in', 'Daily; direct growth plans only'],
+  ['News', 'Publishers’ own feeds', 'Several times a day'],
+  ['Weekly studies', 'Screen figures, written up by a language model and labelled as such', 'Saturdays'],
+];
+const SECTIONS: [string, string, string[]][] = [
+  ['prices', 'Prices', ['Live prices are the exchange’s traded prices, fetched by Alpha’s server from Yahoo Finance and cached for up to five minutes. Each shows its own time. Outside market hours the last close is shown and labelled as a close.', 'The screen’s close is dividend-adjusted by its source, so on a stock with a recent ex-date it can read slightly below the exchange; its averages and ranges are computed on those adjusted closes.']],
+  ['today', 'Today and the barometer', ['The day’s breadth, sector medians and movers come from the evening screen. The barometer (0 to 100) combines index trend, the share of companies above their 200-day average, the day’s participation, volatility and new highs, as its feed publishes it.']],
+  ['screen', 'Scores', ['Scores run 0 to 100 as percentiles within the screen: 50 is the median company, not a neutral rating. The composite weights quality 35%, growth 25%, trend 25% and value 15%. A missing figure never passes a filter and sorts last.', 'Score confidence is the share of a score’s inputs the sources supplied. The vet is the screen’s fixed set of accounting and liquidity checks; “held” means at least one check failed or could not be run.']],
+  ['levels', 'Reference levels', ['The screen publishes a reference entry, a stop and up to three levels for each company, placed at prices where the chart turned before (swing highs, averages, the 52-week high) or at fixed multiples of the risk where none is in range. R is the distance from the entry in units of the risk to the stop. They describe the chart; they are not targets.']],
+  ['chart', 'Charts, RSI and the Time Machine', ['Charts are daily closes. RSI is Wilder’s over 14 sessions. A divergence is marked when the last two swing points (a close lower or higher than the five sessions either side) of price and RSI point opposite ways. The Time Machine redraws the chart as it stood on an earlier session and states the move since. All of it reads the past; none of it predicts.']],
+  ['map', 'Sector map', ['Each tile is a company in its sector, its area set by market value and its colour by the day’s change in fixed bands. The same values open on each company’s page; colour is never the only signal.']],
+  ['rotation', 'Rotation', ['Each group’s weekly close is compared with the Nifty 50’s over 13 weeks and 4 weeks. Nifty IT, Pharma and Bank are NSE indices; the other groups are equal-weight indices Alpha builds from screened members. It describes relative prices, not money flows.']],
+  ['calendar', 'Results calendar', ['The next results date on file for each screened company. The feed does not say whether a date is confirmed, so treat each as provisional until the exchange announcement.']],
+  ['funds', 'Funds', ['Per category, the funds the funds feed lists, with lump-sum returns from AMFI’s NAV history, the worst fall over three years and volatility. Past returns, not SIP returns, and not a ranking of what to buy.']],
+  ['reads', 'Weekly studies', ['Written by a language model from the facts listed beside each study, then checked automatically. Problems found after publication go to the corrections log and the text is never silently changed. Business descriptions are the model’s general knowledge, not filing-sourced claims.']],
+  ['desk', 'Desk', ['Following, notes, decisions and checkpoints are kept in this browser only. Checkpoints are checked against the day’s screen when you open the Desk, not the moment a price crossed. Export a backup to keep them.']],
+  ['tools', 'Tools', ['Arithmetic on your own numbers, run in this browser. The reverse DCF solves for the earnings growth a price needs over a set number of years and a growth rate after; it ignores capex, working capital, dilution and margins.']],
+];
+---
+<Shell title="Method and sources" description="How every number on Alpha is made, and where it comes from." current="/research/">
+  <section class="wrap page-head"><h1 class="t-page">How every number is made</h1><p class="t-standfirst">Alpha is research tools, not advice. It places no order and recommends nothing. Where a figure cannot be computed it shows a dash, never an estimate.</p>
+    <nav class="toc" aria-label="Sections">{SECTIONS.map(([id, t]) => <a href={`#${id}`}>{t}</a>)}<a href="#sources">Sources</a></nav></section>
+  <div class="wrap about">{SECTIONS.map(([id, t, ps]) => <section class="panel pad" id={id} aria-labelledby={`${id}-h`}><h2 id={`${id}-h`} class="t-heading">{t}</h2>{ps.map((p) => <p>{p}</p>)}</section>)}</div>
+  <section class="wrap chapter-lite" id="sources" aria-labelledby="src-h"><h2 id="src-h" class="t-heading">Sources</h2><div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">Refreshed</th></tr></thead><tbody>{SOURCES.map(([a, b, c]) => <tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>)}</tbody></table></div><p class="asof note">Whether each dataset is current right now: <a href="/status/">Data status</a>.</p></section>
+</Shell>

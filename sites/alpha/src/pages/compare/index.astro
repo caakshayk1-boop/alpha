@@ -1,0 +1,8 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import Compare from '../../islands/Compare.tsx';
+---
+<Shell title="Compare" description="Two to four Indian companies side by side on the same measures." current="/screen/">
+  <section class="wrap page-head"><h1 class="t-page">Compare</h1><p class="t-standfirst">Two to four companies on the same measures, from the day’s screen. A dash is a figure the sources do not carry.</p></section>
+  <div class="wrap"><Compare client:load /></div>
+</Shell>

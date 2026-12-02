@@ -8,6 +8,25 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  sites:
+    # The new Alpha (sites/, Astro + React islands), which alpha.askakshay.com serves from 2 Dec 2026: the data-layer parity tests, the
+    # build of every page from the live feeds, and the built site's own audit (pages present, every internal link resolves, no broken text).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: sites
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sites/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -w alpha
+      - run: npm run check -w alpha
   check:
     # pinned: the visual baselines are rendered on this image (visual-baseline.yml), and a different one renders text differently
     runs-on: ubuntu-24.04

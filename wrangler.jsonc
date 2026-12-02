@@ -3,7 +3,7 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-05-01",
   "assets": {
-    "directory": "./out",
+    "directory": "./sites/alpha/dist",   // the new Alpha (sites/alpha, 2 Dec 2026); the old Next.js export in ./out is no longer served
     "binding": "ASSETS",
     // Only the data proxy, quotes and the old /company/?s= address (a 301 to /company/<SYM>/) need the Worker; everything else is a static file.
     "run_worker_first": ["/data/*", "/api/*", "/c/*", "/company/", "/v1/market/*", "/ipo", "/ipo/", "/engines", "/engines/", "/trades", "/trades/"],   // the last six redirect: those pages left on 30 Nov 2026 (worker/index.js)

@@ -801,7 +801,14 @@ export default {
       if (/^[A-Z0-9&-]{1,20}$/.test(sym)) return withHeaders(Response.redirect(`${url.origin}/company/${sym.replace(/&/g, '_')}/`, 301));
     }
     if (url.pathname.startsWith('/data/') && url.pathname.endsWith('.json')) {
-      return feed(url.pathname.slice('/data/'.length, -'.json'.length));
+      const name = url.pathname.slice('/data/'.length, -'.json'.length);
+      // The new Alpha (1 Dec 2026) builds a few compact files of its own under /data/ (summary, screen-lite, compare). An upstream feed
+      // keeps its live proxy; a name that is not a feed is served from the build when the build has it, and is a JSON 404 otherwise.
+      if (!Object.hasOwn(FEEDS, name)) {
+        const own = await env.ASSETS.fetch(request);
+        if (own.status === 200) return withHeaders(new Response(own.body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } }));
+      }
+      return feed(name);
     }
     const cm = url.pathname.match(/^\/c\/([A-Za-z0-9&-]{1,20})\.json$/);
     if (cm) {

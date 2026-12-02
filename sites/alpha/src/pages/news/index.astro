@@ -1,0 +1,12 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import { feed } from '../../lib/load.ts';
+/* The news: the stories the news feed carries, each with its source and time, linking to the publisher. Alpha does not write or rewrite them. */
+type Item = { title: string; summary?: string; source: string; link: string; published: string };
+const items = ((await feed<Item[]>('news')) ?? []).filter((x) => x && x.title && /^https:\/\//.test(x.link ?? '')).sort((a, b) => String(b.published).localeCompare(String(a.published)));
+const when = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
+---
+<Shell title="News" description="Market news from Indian and global publishers, each story with its source and time." current="/research/">
+  <section class="wrap page-head"><h1 class="t-page">News</h1><p class="t-standfirst">Stories from the publishers below, each with its source and time. Alpha links to them as published; it does not write or summarise them.</p></section>
+  <div class="wrap">{items.length ? <ul class="news" role="list">{items.map((x) => <li class="panel pad"><p class="asof">{x.source}, {when(x.published)}</p><h2 class="t-heading"><a href={x.link} rel="noopener noreferrer" target="_blank">{x.title}</a></h2>{x.summary && <p class="news-s">{x.summary}</p>}</li>)}</ul> : <div class="panel pad"><p>The news feed could not be read for this build.</p></div>}</div>
+</Shell>

@@ -2,6 +2,7 @@
 // frozen clock. A page under test sees exactly the data in tests/visual/fixtures.json.gz and the time it was captured at,
 // so a screenshot changes only when the CODE does.
 import { spawn } from 'node:child_process';
+import { legacyConfig } from './legacy-config.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
@@ -16,7 +17,7 @@ export const WATCH = ['TCS', 'INFY', 'HDFCBANK'];
 
 export async function startWorker(port) {
   // stdio is never an unread pipe: wrangler blocks once its log fills the pipe buffer
-  const srv = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(port)], { stdio: 'ignore', detached: true });
+  const srv = spawn('npx', ['wrangler', 'dev', '-c', legacyConfig(), '--local', '--port', String(port)], { stdio: 'ignore', detached: true });
   const base = `http://localhost:${port}`;
   for (let i = 0; i < 90; i++) { try { if ((await fetch(`${base}/`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 1000)); }
   return { base, stop: () => { try { process.kill(-srv.pid); } catch { /* gone */ } } };

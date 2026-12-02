@@ -49,7 +49,7 @@ export default function Screener() {
       </aside>
       <section className="panel results" aria-label="Results">
         <header><p aria-live="polite"><b className="num">{data ? rows.length.toLocaleString('en-IN') : '…'}</b> companies, sorted by {col.label.toLowerCase()}</p><span className="asof">{data?.as_of ? `Close of ${new Date(`${data.as_of}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}` : ''}</span></header>
-        <div className="table-box"><table className="tbl">
+        <div className="table-box" tabIndex={0}><table className="tbl">
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => setSort(c.k)}>{c.label}</button></th>)}</tr></thead>
           <tbody>{!data ? <tr><td colSpan={9} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
             <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a></th>

@@ -1,0 +1,8 @@
+---
+import Shell from '../../layouts/Shell.astro';
+/* /company/ on its own: the old address with ?s=SYM is answered by the Worker with a 301 to /company/SYM/. Without one, this page points
+   to the companies list and to search. */
+---
+<Shell title="Companies" description="Find a company: every screened Indian company has its own page." current="/screen/">
+  <section class="wrap page-head"><h1 class="t-page">Find a company</h1><p class="t-standfirst">Every screened company has its own page. Press / to search by name or ticker, or browse the <a href="/screen/">companies list</a>.</p></section>
+</Shell>

@@ -31,3 +31,4 @@ __pycache__/
 /apps/tripwire/ledger/bars.json
 /apps/tripwire/public/
 /apps/tripwire/node_modules
+.wrangler-legacy.jsonc

@@ -40,3 +40,9 @@ export const tripwireBySym = () => (twP ??= (async () => {
   } catch { /* the ledger could not be read: the page says nothing about Tripwire rather than guess */ }
   return m;
 })());
+
+/* ── the other feeds, read once per build; a feed that cannot be read is null and its page says so ── */
+const cacheF = new Map<string, Promise<unknown>>();
+export const feed = <T,>(name: keyof typeof FEEDS): Promise<T | null> => (cacheF.get(name) ?? (cacheF.set(name, big<T>(name)), cacheF.get(name)!)) as Promise<T | null>;
+/** Files the engines workflow commits to this repository's public/ (rotation.json, signals.json): read from main at build. */
+export const repoFile = <T,>(path: string): Promise<T | null> => (cacheF.get(path) ?? (cacheF.set(path, json<T>(`https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/public/${path}`, 60000)), cacheF.get(path)!)) as Promise<T | null>;

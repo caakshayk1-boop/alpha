@@ -1,0 +1,20 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import { screen } from '../../lib/load.ts';
+import { pct, longDate, companyHref } from '../../lib/format.ts';
+/* The sector heat map (ApexPro's, rebuilt): every screened company as a tile in its sector, tile size by market value, colour by the day's
+   change. Server-drawn HTML, no script; each tile opens its company. Companies without a market value or a day change are counted, not drawn. */
+const s = await screen();
+const ok = s.rows.filter((r) => typeof r.mcap_cr === 'number' && r.mcap_cr > 0 && typeof r.r1d === 'number' && r.sector);
+const missing = s.rows.length - ok.length;
+const sectors = [...new Set(ok.map((r) => r.sector as string))].map((name) => { const rows = ok.filter((r) => r.sector === name).sort((a, b) => (b.mcap_cr as number) - (a.mcap_cr as number)); return { name, rows, cap: rows.reduce((a, r) => a + (r.mcap_cr as number), 0) }; }).sort((a, b) => b.cap - a.cap);
+const total = sectors.reduce((a, x) => a + x.cap, 0);
+const top = Math.max(...ok.map((r) => r.mcap_cr as number));
+const size = (m: number) => { const k = Math.sqrt(m / top); return `width:${Math.round(52 + 148 * k)}px;height:${Math.round(44 + 76 * k)}px`; };
+const tone = (v: number) => (v >= 3 ? 'u3' : v >= 1 ? 'u2' : v > 0 ? 'u1' : v <= -3 ? 'd3' : v <= -1 ? 'd2' : v < 0 ? 'd1' : 'z');
+---
+<Shell title="Sector map" description="Every screened Indian company as a tile in its sector, sized by market value and coloured by the day's change." current="/markets/">
+  <section class="wrap page-head"><h1 class="t-page">Sector map</h1><p class="t-standfirst">Every screened company as a tile in its sector: size by market value, colour by the day’s change at the close of {longDate(s.breadth?.as_of)}.{missing ? ` ${missing} companies without a market value or a day change are not drawn.` : ''}</p>
+    <p class="heat-key" aria-hidden="true"><span class="d3">−3% or less</span><span class="d2">−1%</span><span class="d1">below 0</span><span class="z">0</span><span class="u1">above 0</span><span class="u2">+1%</span><span class="u3">+3% or more</span></p></section>
+  <div class="wrap heat">{sectors.map((x) => <section class="heat-sec" style={`flex-grow:${Math.max(1, Math.round((x.cap / total) * 1000))}`} aria-label={`${x.name}: ${x.rows.length} companies`}><h2>{x.name}</h2><div class="heat-tiles">{x.rows.map((r) => <a class={`ht ${tone(r.r1d as number)}`} href={companyHref(r.sym)} style={size(r.mcap_cr as number)} title={`${r.sym}: ${pct(r.r1d, 2)}`}><b>{r.sym}</b><span>{pct(r.r1d, 1)}</span></a>)}</div></section>)}</div>
+</Shell>
