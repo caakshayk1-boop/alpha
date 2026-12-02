@@ -225,4 +225,4 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
   .status-table .tbl :is(th, td) { padding: 8px; }
   .status-table thead th:first-child { width: 52%; }
 }
-#account-reconciliation, #numbers, #price-basis, #changes, .scr-art { scroll-margin-top: 6rem; }
+#account-reconciliation, #numbers, #price-basis, #changes, .scr-art { scroll-margin-top: max(6rem, var(--terminal-anchor-offset, 0px)); }
