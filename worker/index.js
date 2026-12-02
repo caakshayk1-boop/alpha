@@ -507,11 +507,13 @@ async function chart(url, ctx) {
   const key = new Request(`https://alpha.askakshay.com/__chart_v1/${sym}/${range}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
+  // Record when this upstream observation began; a cache hit retains the original time.
+  const fetched_at = new Date().toISOString();
   const [stock, nifty] = await Promise.all([yahooBars(`${sym}.NS`, range, interval).catch(() => null), yahooBars('^NSEI', range, interval).catch(() => null)]);
   if (!stock) return json({ ok: false, error: 'no price history for this symbol' }, 404);
   const nmap = new Map();
   if (nifty) nifty.t.forEach((t, i) => { if (nifty.c[i] > 0) nmap.set(Math.floor(t / 86400), nifty.c[i]); });
-  const out = { ok: true, sym, range, interval, t: [], o: [], h: [], l: [], c: [], v: [], nifty: [] };
+  const out = { ok: true, sym, range, interval, fetched_at, t: [], o: [], h: [], l: [], c: [], v: [], nifty: [] };
   const r2 = (x) => Math.round(x * 100) / 100;
   stock.t.forEach((t, i) => {
     if (!(stock.o[i] > 0 && stock.h[i] > 0 && stock.l[i] > 0 && stock.c[i] > 0)) return;

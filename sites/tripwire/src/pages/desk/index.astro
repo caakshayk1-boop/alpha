@@ -1,18 +1,71 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import '../../styles/desk.css';
 ---
-<Shell title="My Desk" description="Your followed names, watch rules, plans, journal and paper trades, kept only in this browser." current="/desk/">
-  <section class="wrap page-head"><h1 class="t-page">My Desk</h1><p class="t-standfirst" id="desk-sum" aria-live="polite">Reading what is saved on this device…</p>
-    <p class="asof">Everything here stays in this browser; Tripwire’s server never sees it. Clearing site data deletes it, so keep a backup.</p></section>
-  <div class="wrap grid-2 desk">
-    <section class="panel" aria-labelledby="w-h"><header><h2 id="w-h" class="t-heading">Watch rules</h2><span class="asof">checked on dated closes</span></header><div id="desk-watch"></div></section>
-    <section class="panel" aria-labelledby="f-h"><header><h2 id="f-h" class="t-heading">Following</h2></header><div id="desk-follow"></div></section>
-    <section class="panel" aria-labelledby="p-h"><header><h2 id="p-h" class="t-heading">Plans</h2></header><div id="desk-plans"></div></section>
-    <section class="panel" aria-labelledby="j-h"><header><h2 id="j-h" class="t-heading">Journal</h2></header><div id="desk-journal"></div></section>
-    <section class="panel" aria-labelledby="t-h"><header><h2 id="t-h" class="t-heading">Your paper trades</h2></header><div id="desk-paper"></div></section>
-    <section class="panel pad" aria-labelledby="b-h"><h2 id="b-h" class="t-heading">Backup</h2><p>Download everything on this device as one file, or restore a file you saved before, from this site or the earlier Tripwire.</p>
-      <div class="row-b"><button type="button" class="btn dark" id="desk-backup">Download backup</button><label class="btn" for="desk-restore">Restore a backup</label><input id="desk-restore" type="file" accept="application/json,.json" class="sr" /></div><p class="asof" id="desk-msg" role="status"></p></section>
+<Shell title="My Desk" description="Your browser-local Tripwire research: saved plans, watch rules, journal and paper trades. No account or sync." current="/desk/">
+  <div class="wrap desk" data-desk-state="loading">
+    <section class="desk-lead" aria-labelledby="desk-title">
+      <div class="desk-lead-copy">
+        <p class="desk-kicker"><span aria-hidden="true"></span> Your browser workspace</p>
+        <h1 id="desk-title" class="t-page">My Desk</h1>
+        <p class="desk-intro">Your paper research, on this device.</p>
+        <p id="desk-sum" class="desk-summary" aria-live="polite">Reading what is saved in this browser…</p>
+      </div>
+      <section class="desk-port" aria-labelledby="b-h">
+        <h2 id="b-h" class="t-heading">Keep a copy</h2>
+        <p>Restore a Tripwire backup to replace this Desk, or download what’s saved here. A verified restore keeps a recovery copy when one existed.</p>
+        <div class="desk-actions">
+          <button type="button" class="btn desk-restore-btn" id="desk-open-restore">Restore a backup</button>
+          <button type="button" class="btn" id="desk-backup">Download backup</button>
+          <input id="desk-restore" type="file" accept="application/json,.json" hidden />
+        </div>
+        <p id="desk-msg" class="desk-feedback" role="status"></p>
+      </section>
+    </section>
+
+    <p class="desk-trust"><strong>Device only.</strong> No account and no sync. Clearing browser storage can erase this Desk, so keep a backup you can find again.</p>
+
+    <section class="desk-welcome" aria-labelledby="desk-first-visit">
+      <div><p class="t-label">First visit</p><h2 id="desk-first-visit" class="t-section">This Desk is empty</h2>
+        <p>A Tripwire backup brings back your journal, plans, watch rules, and paper trades in this browser.</p></div>
+      <a class="desk-link" href="/book/">Explore the public Book <span aria-hidden="true">→</span></a>
+    </section>
+
+    <div class="desk-workspace">
+      <section class="desk-column" aria-labelledby="desk-research">
+        <header class="desk-section-title"><p class="t-label">01 · Your work</p><h2 id="desk-research" class="t-section">Research notebook</h2></header>
+        <section class="panel desk-panel" aria-labelledby="j-h">
+          <header><h3 id="j-h" class="t-heading">Journal</h3></header>
+          <div id="desk-journal"></div>
+        </section>
+        <section class="panel desk-panel" aria-labelledby="p-h">
+          <header><h3 id="p-h" class="t-heading">Plans</h3></header>
+          <div id="desk-plans"></div>
+        </section>
+        <section class="panel desk-panel" aria-labelledby="t-h">
+          <header><h3 id="t-h" class="t-heading">Your paper trades</h3><span class="asof">Simulated</span></header>
+          <div id="desk-paper"></div>
+        </section>
+      </section>
+
+      <section class="desk-column" aria-labelledby="desk-watchlist">
+        <header class="desk-section-title"><p class="t-label">02 · Your watchlist</p><h2 id="desk-watchlist" class="t-section">On your radar</h2></header>
+        <section class="panel desk-panel" aria-labelledby="w-h">
+          <header><h3 id="w-h" class="t-heading">Watch rules</h3><span class="asof">Dated closes</span></header>
+          <div id="desk-watch"></div>
+        </section>
+        <section class="panel desk-panel" aria-labelledby="f-h">
+          <header><h3 id="f-h" class="t-heading">Following</h3></header>
+          <div id="desk-follow"></div>
+        </section>
+        <section class="desk-public" aria-labelledby="desk-public-book">
+          <h3 id="desk-public-book" class="t-heading">Looking for Tripwire’s rules?</h3>
+          <p>The public Book is separate from this Desk. It contains only the positions marked and tracked by Tripwire’s rules, on paper.</p>
+          <a class="desk-link" href="/book/">View the public Book <span aria-hidden="true">→</span></a>
+        </section>
+      </section>
+    </div>
+    <noscript><p class="panel pad desk-noscript">The Desk needs JavaScript to read data stored in this browser. Nothing here is synced.</p></noscript>
   </div>
-  <noscript><div class="wrap"><p class="panel pad">The Desk needs JavaScript, because everything on it is kept in your browser.</p></div></noscript>
   <script src="../../scripts/desk.ts"></script>
 </Shell>

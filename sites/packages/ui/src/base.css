@@ -139,8 +139,10 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
 .foot nav { display: flex; gap: var(--s2) var(--s6); flex-wrap: wrap; font-size: var(--t-small); }
 .foot nav a { color: var(--ink-2); min-height: 44px; display: inline-flex; align-items: center; }
 
-/* ── page change: a saffron line across the top (view transitions where supported) ── */
-@view-transition { navigation: auto; }
+/* Page transitions are progressive enhancement; reduced motion opts out of navigation transitions. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
 ::view-transition-old(root) { animation: 160ms var(--ease) both vt-out; }
 ::view-transition-new(root) { animation: 260ms var(--ease) both vt-in; }
 @keyframes vt-out { to { opacity: 0; } }

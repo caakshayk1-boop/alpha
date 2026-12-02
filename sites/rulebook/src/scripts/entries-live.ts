@@ -1,47 +1,57 @@
-// The current paper row uses the ledger's own arithmetic, without writing to its record.
-import { liveMark } from '@rb/livecalls.ts';
+// One quote source for the marks table and aggregate. Keep the dated ledger mark visible beside delayed prints.
+import { delayedOpenMark } from '@rb/paper-mark.ts';
 import { glowPrice, phaseNote, quoteStamp } from '@askakshay/ui/nse-quotes';
 import { attachTradeQuotes } from '@askakshay/ui/trade-quotes';
 import { dir, pct, px, rsSigned } from '../lib/fmt.ts';
-const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-live][data-entry]')].map(tr => {
-  const cells = ['last', 'gross', 'gpct', 'net'].map(k => tr.querySelector<HTMLElement>(`[data-c="${k}"]`)!);
-  const saved = cells.map(el => ({ className: el.className, text: el.textContent ?? '' }));
-  return { tr, cells, saved, lastPrice: null as number | null };
+type RowInput = Parameters<typeof delayedOpenMark>[0] & { id: string };
+const payload = document.querySelector<HTMLElement>('[data-paper-pnl-input]')?.dataset.paperPnlInput;
+const sources = new Map<string, RowInput>();
+try { for (const row of JSON.parse(payload ?? '[]') as RowInput[]) sources.set(row.id, row); } catch { /* preserve static rows */ }
+
+const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-live][data-pnl-id]')].flatMap((tr) => {
+  const source = sources.get(tr.dataset.pnlId!);
+  if (!source) return [];
+  const cells = ['gross', 'gpct', 'net'].map((k) => tr.querySelector<HTMLElement>(`[data-c="${k}"]`)!);
+  const saved = cells.map((el) => ({ className: el.className, text: el.textContent ?? '' }));
+  return [{ tr, source, cells, saved, lastPrice: null as number | null,
+    quote: tr.querySelector<HTMLElement>('[data-entry-quote]')!,
+    price: tr.querySelector<HTMLElement>('[data-entry-figure]')!,
+    time: tr.querySelector<HTMLElement>('[data-entry-at]')!,
+    basis: tr.querySelector<HTMLElement>('[data-entry-basis]')! }];
 });
 const stamp = document.querySelector<HTMLElement>('[data-live-stamp]');
 const baseline = stamp?.textContent ?? '';
-attachTradeQuotes('rulebook', ({quotes, phase, session}: {
+attachTradeQuotes('rulebook', ({ quotes, phase, session }: {
   quotes: Map<string, {px: number, t: number}>; phase: string; session: string
 }) => {
-  let count = 0;
+  let count = 0, seen = 0;
   for (const row of rows) {
-    const {tr, saved, cells} = row;
-    const q = quotes.get(tr.dataset.live!);
-    const m = q && (!tr.dataset.close || session > tr.dataset.close) && liveMark(Number(tr.dataset.qty), Number(tr.dataset.entry), q.px);
-    if (!q || !m) {
-      if (row.lastPrice != null) cells.forEach((el, i) => { el.className = saved[i].className; el.textContent = saved[i].text; });
-      row.lastPrice = null;
-      tr.classList.remove('is-live');
-      continue;
+    const q = phase === 'closed' ? null : quotes.get(row.tr.dataset.live!) ?? null;
+    const m = q && phase === 'continuous' ? delayedOpenMark(row.source, q, session) : null;
+    row.quote.hidden = !q;
+    if (q) {
+      seen++;
+      row.price.textContent = px(q.px); row.time.textContent = 'Delayed · ' + quoteStamp(q.t);
+      row.basis.hidden = !!m;
+      row.basis.textContent = phase === 'auction' ? 'Auction quote. Not used for P&L.' : 'Quote not used for P&L.';
+      if (m) glowPrice(row.price, row.lastPrice, q.px);
     }
-    const [last, gross, gpct, net] = cells;
-    const figures = [saved[1].className, saved[2].className, saved[3].className];
-    let price = last.querySelector('[data-entry-figure]') as HTMLElement | null;
-    let time = last.querySelector('[data-entry-at]');
-    if (!price || !time) {
-      price = document.createElement('span'); price.dataset.entryFigure = '';
-      time = document.createElement('small'); (time as HTMLElement).dataset.entryAt = ''; time.className = 'asof';
-      last.replaceChildren(price, time);
-    }
-    price.textContent = px(q.px); time.textContent = 'Delayed · ' + quoteStamp(q.t);
-    glowPrice(price, row.lastPrice, q.px);
-    row.lastPrice = q.px;
-    ([{el: gross, text: rsSigned(m.gross), value: m.gross}, {el: gpct, text: pct(m.grossPct, 2), value: m.grossPct}, {el: net, text: rsSigned(m.net), value: m.net}]).forEach((x, i) => {
-      x.el.className = figures[i]; x.el.classList.remove('up', 'down', 'flat'); x.el.classList.add(dir(x.value)); x.el.textContent = x.text;
+    row.lastPrice = m && q ? q.px : null;
+    row.tr.classList.toggle('is-live', !!m);
+    const values = m ? [m.gross, m.grossPct, m.net] : null;
+    row.cells.forEach((el, i) => {
+      el.className = row.saved[i].className;
+      const v = values?.[i];
+      if (v == null) { el.textContent = row.saved[i].text; return; }
+      el.classList.remove('up', 'down', 'flat'); el.classList.add(dir(v));
+      el.textContent = i === 1 ? pct(v, 2) : rsSigned(v, 2);
     });
-    tr.classList.add('is-live'); count++;
+    if (m) count++;
   }
-  if (stamp && rows.length) stamp.textContent = phase === 'closed' ? baseline : count
-    ? `${count} of ${rows.length} rows use delayed prices; the others show their ledger marks. ${phaseNote(phase)}`
-    : 'Delayed quotes are unavailable for these entries. Every row shows its dated ledger mark.';
+  if (stamp && rows.length) {
+    const text = phase === 'closed' ? baseline : seen
+      ? `${count} of ${rows.length} rows use delayed marks for open P&L. Other rows keep their dated ledger values. ${phaseNote(phase)}`
+      : 'No current delayed quotes for these entries. Every row shows its dated ledger mark.';
+    if (stamp.textContent !== text) stamp.textContent = text;
+  }
 });

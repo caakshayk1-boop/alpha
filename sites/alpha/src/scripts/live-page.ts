@@ -1,5 +1,6 @@
 import { subscribeLive, quoteStamp, phaseNote, type LiveState } from '../islands/live.ts';
 import { glowPrice } from '@askakshay/ui/nse-quotes';
+import type { UniverseRow } from '@askakshay/data';
 
 const asOf = document.documentElement.dataset.asof ?? null;
 const num = (n: number, dp = 0) => n.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -10,7 +11,7 @@ const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(sel
 const last = new WeakMap<HTMLElement, number>();
 const staticState = new Map<HTMLElement, { children: Node[]; klass: string; style: string | null; label: string | null }>();
 const touched = new Set<HTMLElement>();
-for (const el of all('[data-lp], [data-lc], [data-live-stamp], [data-live-heading], [data-live-h1], [data-live-breadth-stamp], [data-live-bar], [data-live-distribution], [data-live], [data-live-sec], [data-live-movers]')) {
+for (const el of all('[data-lp], [data-lc], [data-live-stamp], [data-live-heading], [data-live-h1], [data-live-breadth-stamp], [data-live-bar], [data-live-distribution], [data-live], [data-live-sec], [data-live-sector-count], [data-live-sector-bar], [data-live-movers]')) {
   staticState.set(el, { children: [...el.childNodes].map(n => n.cloneNode(true)), klass: el.className, style: el.getAttribute('style'), label: el.getAttribute('aria-label') });
 }
 function restore(el: HTMLElement) {
@@ -24,7 +25,7 @@ function restore(el: HTMLElement) {
 }
 function write(el: HTMLElement, value: string) { el.textContent = value; touched.add(el); }
 let generation = 0;
-let uni: Promise<[string, string, string, number | null][]> | null = null;
+let uni: Promise<UniverseRow[]> | null = null;
 function universe() {
   return uni ??= fetch('/universe.json').then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(x => x.rows ?? []).catch(() => { uni = null; return []; });
 }
@@ -51,7 +52,7 @@ async function apply(s: LiveState) {
     if (q) write(el, `Last reported trade · ${quoteStamp(q.t)}. ${phaseNote(s.phase)}`); else restore(el);
   }
   const today = document.querySelector<HTMLElement>('[data-live-today]'); if (!today) return;
-  const sel = '[data-live-h1], [data-live-heading], [data-live-breadth-stamp], [data-live-distribution], [data-live-bar], [data-live-sec], [data-live-movers], [data-live="up"], [data-live="flat"], [data-live="down"]';
+  const sel = '[data-live-h1], [data-live-heading], [data-live-breadth-stamp], [data-live-distribution], [data-live-bar], [data-live-sec], [data-live-sector-count], [data-live-sector-bar], [data-live-movers], [data-live="up"], [data-live="flat"], [data-live="down"]';
   const fallback = () => { for (const el of all(sel)) restore(el); delete today.dataset.liveOn; };
   if (s.phase !== 'continuous' || !s.fresh) { fallback(); return; }
   const rows = await universe(); if (gen !== generation) return;
@@ -71,10 +72,19 @@ async function apply(s: LiveState) {
   for (const el of all('[data-live-distribution]')) { el.setAttribute('aria-label', `${num(up)} rose, ${num(flat)} were flat, ${num(down)} fell`); touched.add(el); }
   const by = new Map<string, number[]>();
   for (const {row, pct} of priced) (by.get(row[1]) ?? by.set(row[1], []).get(row[1])!).push(pct);
+  const medians = new Map([...by].map(([sector, values]) => [sector, median(values)]));
+  const scale = Math.max(1, ...[...medians.values()].map(x => Math.abs(x ?? 0)));
   for (const el of all('[data-live-sec]')) {
-    const m = median(by.get(el.dataset.liveSec!) ?? []); if (m == null) write(el, '—'); else { write(el, sgn(m)); tone(el, m); }
+    const m = medians.get(el.dataset.liveSec!);
+    write(el, m == null ? '—' : sgn(m)); tone(el, m ?? 0);
   }
-  const big = priced.filter(x => (x.row[3] ?? 0) >= 20000);
+  for (const el of all('[data-live-sector-count]')) write(el, num(by.get(el.dataset.liveSectorCount!)?.length ?? 0));
+  for (const el of all('[data-live-sector-bar]')) {
+    const m = medians.get(el.dataset.liveSectorBar!) ?? 0, w = Math.min(1, Math.abs(m) / scale) * 50;
+    el.style.width = w.toFixed(1) + '%'; el.style.left = (m < 0 ? 50 - w : 50).toFixed(1) + '%';
+    tone(el, m); touched.add(el);
+  }
+  const big = priced.filter(x => (x.row[5] ?? 0) >= 20000); // slot 3 is MA200, never market cap
   for (const key of ['up', 'down']) for (const el of all(`[data-live-movers="${key}"]`)) {
     const list = big.filter(x => key === 'up' ? x.pct > 0 : x.pct < 0).sort((a, b) => key === 'up' ? b.pct - a.pct : a.pct - b.pct);
     if (list.length) { el.replaceChildren(...list.slice(0, 6).map(x => li(x.row[0], x.row[2], x.pct, key))); touched.add(el); }

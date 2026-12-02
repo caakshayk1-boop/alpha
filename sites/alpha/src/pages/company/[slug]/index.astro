@@ -64,7 +64,7 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
 
   <section class="wrap co-chart" aria-label="Price">
     <div class="co-grid">
-      <PriceChart sym={r.sym} sma200={f(r.sma200) ? r.sma200 : null} client:visible />
+      <PriceChart sym={r.sym} snapshotDay={asOf ?? null} sma200={f(r.sma200) ? r.sma200 : null} client:visible />
       <aside class="panel pad read-card" aria-labelledby="read-h">
         <h2 id="read-h" class="t-heading">The chart, read plainly</h2>
         {reading ? <p class="read-lead">{reading}</p> : <p>The averages this reading needs are not all published for this company.</p>}

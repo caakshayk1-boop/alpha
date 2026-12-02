@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {quoteClock, selectQuotes} from '../src/nse-quotes.mjs';
+import {quoteClock, selectQuotes, siteQuotes} from '../src/nse-quotes.mjs';
 
 const m = (day, hhmm) => Date.parse(day + 'T' + hhmm + ':00+05:30');
 const quote = (sym, day, time, px = 102, prev = 100) => [sym, [px, prev, m(day, time) / 1000]];
@@ -31,4 +31,27 @@ test('invalid prices are absent; a valid trade without a prior close does not in
   const res = selectQuotes([quote('BAD',day,'09:22',0), quote('OK',day,'09:22',120,null)],m(day,'09:45'));
   assert.equal(res.has('BAD'),false);
   assert.deepEqual(res.get('OK'),{px:120, t:m(day,'09:22') / 1000, prev:null,pct:null});
+});
+
+test('Rulebook splits a large list into small upstream requests without changing Tripwire batching', async () => {
+  const previous = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async url => {
+    const args = new URL(url, 'https://test.invalid');
+    const symbols = args.searchParams.get('s').split(',');
+    calls.push([args.pathname, symbols]);
+    return {ok: true, json: async () => ({ quotes: Object.fromEntries(symbols.map(s => [s, {px:102, prev:100, t:123, pt:124}])) })};
+  };
+  try {
+    const symbols = Array.from({length:23}, (_,i) => 'SYM' + i);
+    const result = await siteQuotes('rulebook', [...symbols, symbols[0], 'bad symbol']);
+    assert.deepEqual(calls.map(([p, batch]) => [p,batch.length]), [['/api/quotes',8], ['/api/quotes',8], ['/api/quotes',7]]);
+    assert.deepEqual(result.map(([s]) => s), [...symbols].sort());
+    assert.deepEqual(result[0][1], [102,100,124]);
+    calls.length = 0;
+    assert.equal((await siteQuotes('tripwire', symbols)).length, 23);
+    assert.deepEqual(calls.map(([p, batch]) => [p,batch.length]), [['/api/intraday',23]]);
+  } finally {
+    globalThis.fetch = previous;
+  }
 });

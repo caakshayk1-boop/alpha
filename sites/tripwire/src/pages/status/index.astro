@@ -4,18 +4,19 @@ import { tw, signals, universe } from '../../lib/load.ts';
 import { longDate } from '../../lib/fmt.ts';
 /* Data status: each source behind these pages and the market day it describes. Dates are written at build; how many sessions behind each is,
    is worked out in the browser against today's session (scripts/status.ts), so the verdict is never frozen at build time. */
-const { L } = tw(); const s = signals(); const u = universe();
+const { L, markCoverage } = tw(); const s = signals(); const u = universe();
 const rows = [
   ['The ledger, last night recorded', L.days.at(-1)?.asOf ?? null, 'The nightly record of what each rule wrote, and every outcome.'],
-  ['The ledger, last mark', L.updated?.slice(0, 10) ?? null, 'When the open positions were last marked to a close.'],
+  ['Oldest dated open mark', markCoverage.oldest, markCoverage.measured ? `${markCoverage.measured} of ${markCoverage.open} open positions with dated marks; newest ${longDate(markCoverage.newest)}. Checks the oldest mark, not when the ledger was updated.` : 'No dated open-position marks on file.'],
   ['The screen', u?.as_of ?? null, `The daily screen the rules read: ${u?.count ?? '—'} companies.`],
   ['The swing feed and market gate', s?.data_through ?? null, 'The market gate’s four checks.'],
 ] as [string, string | null, string][];
 ---
 <Shell title="Data status" description="Whether each source behind Tripwire describes the session it should." >
-  <section class="wrap page-head"><h1 class="t-page">Data status</h1><p class="t-standfirst">Each source behind these pages and the market day it describes. A daily source is current when it describes the last finished session.</p></section>
+  <section class="wrap page-head"><h1 class="t-page">Data status</h1><p class="t-standfirst">Each source behind these pages and the market day it describes. A daily source is current when its date matches the last finished session.</p></section>
   <div class="wrap prose-col"><div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Describes</th><th scope="col">State</th><th scope="col">What it is</th></tr></thead>
     <tbody>{rows.map(([n, d, w]) => <tr data-asof={d ?? ''}><th scope="row">{n}</th><td>{d ? longDate(d) : 'not available'}</td><td data-state>Compared when this page loads</td><td>{w}</td></tr>)}</tbody></table></div>
+    <p class="asof">Ledger file last updated {L.updated}. That timestamp is not a market date.</p>
     <p class="asof">Weekends and exchange holidays are not sessions and never count as behind. Without scripts the dates are still correct as of the last build.</p></div>
   <script src="../../scripts/status.ts"></script>
 </Shell>

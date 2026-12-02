@@ -61,3 +61,45 @@ test('since-your-last-visit state (seen snapshots, unacknowledged changes, dismi
   const m = mergeStates({ ...DEFAULTS, onboarded: true }, back); assert.deepEqual(m.seen, s.seen); assert.deepEqual(m.inbox, s.inbox); assert.deepEqual(m.dismissed, s.dismissed); assert.equal(current(m.entries[0]).question, 'Will margins hold?');
   const old = JSON.parse(exportJson(rich())); delete old.seen; delete old.inbox; delete old.dismissed; const o = parseState(JSON.stringify(old))!; assert.deepEqual(o.seen, {}); assert.equal(o.entries.length, 1);
 });
+
+test('new Desk restore uses the original Tripwire validator before touching either storage slot', async () => {
+  const { DESK_KEY, restoreDesk } = await import('../../../sites/tripwire/src/lib/desk-restore.ts');
+  const earlier = `${DESK_KEY}:earlier`;
+  const state = new Map([[DESK_KEY, JSON.stringify(rich())], [earlier, JSON.stringify(DEFAULTS)]]);
+  const before = [...state];
+  let writes = 0;
+  const storage = { getItem: (k: string) => state.get(k) ?? null, setItem: (k: string, v: string) => { writes++; state.set(k, v); }, removeItem: (k: string) => { writes++; state.delete(k); } };
+  for (const bad of [
+    JSON.stringify({ app: 'tripwire', v: 1, follows: { symbol: 'TCS' }, entries: [], plans: [] }),
+    JSON.stringify({ ...DEFAULTS, v: 2 }),
+    JSON.stringify({ ...DEFAULTS, entries: [{ id: 'draft', sym: 'TCS', versions: [] }] }),
+  ]) assert.equal(restoreDesk(storage, bad).ok, false);
+  assert.equal(writes, 0); assert.deepEqual([...state], before);
+  const incoming = { ...rich(), follows: ['INFY'] };
+  assert.deepEqual(restoreDesk(storage, exportJson(incoming)), { ok: true, earlierKept: true });
+  assert.equal(state.get(earlier), before[0][1]); assert.deepEqual(parseState(state.get(DESK_KEY)!), incoming);
+});
+
+test('new Desk verifies recovery and commit, restoring both previous slots after an unsuccessful write', async () => {
+  const { DESK_KEY, restoreDesk } = await import('../../../sites/tripwire/src/lib/desk-restore.ts');
+  const earlier = `${DESK_KEY}:earlier`;
+  for (const fail of ['earlier', 'quota', 'readback']) {
+    const state = new Map([[DESK_KEY, JSON.stringify(rich())], [earlier, JSON.stringify(DEFAULTS)]]);
+    const before = [...state];
+    let readbackFailed = false, justWroteActive = false;
+    const storage = {
+      getItem(k: string) {
+        if (k === DESK_KEY && fail === 'readback' && justWroteActive && !readbackFailed) { readbackFailed = true; return null; }
+        return state.get(k) ?? null;
+      },
+      setItem(k: string, v: string) {
+        if ((fail === 'earlier' && k === earlier) || (fail === 'quota' && k === DESK_KEY)) throw new DOMException('Fixture quota error', 'QuotaExceededError');
+        state.set(k, v); if (k === DESK_KEY) justWroteActive = true;
+      },
+      removeItem: (k: string) => { state.delete(k); },
+    };
+    const out = restoreDesk(storage, exportJson({ ...DEFAULTS, follows: ['SYNTHETIC'] }));
+    assert.equal(out.ok, false, fail);
+    assert.deepEqual([...state], before, fail);
+  }
+});

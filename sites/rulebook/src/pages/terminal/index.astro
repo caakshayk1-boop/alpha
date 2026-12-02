@@ -1,41 +1,65 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
-import { loadFeed, num } from '@rb/feed.ts';
+import { loadFeed, num, sectorOf } from '@rb/feed.ts';
+import '../../styles/member-brief.css';
 import { sectors } from '@rb/stats.ts';
 import { brief } from '@rb/brief.ts';
+import { closeFeedView } from '@rb/closefeed.ts';
 import { loadContext } from '@rb/context.ts';
-import { ledger, markFn } from '@rb/data.ts';
+import { editions, ledger, markFn } from '@rb/data.ts';
 import { dmy, bookState, tradeRows } from '@rb/view.ts';
 import { bookRisk } from '@rb/risk.ts';
 import { MAX_OPEN } from '@rb/book.ts';
-import { sectorOf } from '@rb/feed.ts';
-import { rs, rsSigned, pct, px, dir, g1 } from '../../lib/fmt.ts';
+import { rs, rsSigned, pct, g1, n0 } from '../../lib/fmt.ts';
 /* The market brief, for members (the Worker admits Cloudflare Access members only; apps/lockedfree/members.js). The day's written brief,
    breadth, sector medians, the regime, score leaders and movers, the paper book and its risk, and every source's age. Descriptions of the
    day, never a call. */
-const F = loadFeed(), b = F.meta.breadth, sec = sectors(F.rows), B = brief(F), X = loadContext();
+const full = loadFeed(), close = closeFeedView(full), F = close.feed;
+const b = F.meta.breadth, sec = sectors(F.rows), B = brief(F), X = loadContext();
 const L = ledger(), mark = markFn(), book = bookState(L, mark);
-const risk = bookRisk(L, (s) => sectorOf(F.bySym.get(s) ?? {}));
+const risk = bookRisk(L, (s) => sectorOf(full.bySym.get(s) ?? {}));
 const calls = tradeRows(L, mark).filter((t) => t.status === 'open' && t.gross != null).sort((a, c) => (c.gross as number) - (a.gross as number));
 const top = [...F.rows].filter((r) => num(r, 'comp') != null && r.liquid).sort((a, c) => c.comp - a.comp || a.sym.localeCompare(c.sym)).slice(0, 8);
 const moved = F.rows.filter((r) => num(r.delta, 'comp') != null);
-const up = [...moved].sort((a, c) => c.delta.comp - a.delta.comp).slice(0, 5), dn = [...moved].sort((a, c) => a.delta.comp - c.delta.comp).slice(0, 5);
-const adv = b?.advancing ?? 0, dec = b?.declining ?? 0, tot = Math.max(1, adv + dec);
+const up = moved.filter((r) => r.delta.comp > 0).sort((a, c) => c.delta.comp - a.delta.comp).slice(0, 5);
+const dn = moved.filter((r) => r.delta.comp < 0).sort((a, c) => a.delta.comp - c.delta.comp).slice(0, 5);
+const count = (key: string) => { const x = num(b, key); return x != null && x >= 0 ? x : null; };
+const adv = count('advancing'), dec = count('declining'), above = count('above200_count'), eligible = count('above200_eligible');
+const total = adv != null && dec != null ? adv + dec : null;
+const split = total && adv != null && adv >= 0 && dec != null && dec >= 0 ? (adv / total) * 100 : null;
+const latest = editions().at(-1) ?? null;
+const sections = [
+  { id:'br-h', label:'The day in words' }, {id:'sec-h', label:'Sectors' }, {id:'sc-h', label:'Scores' },
+  {id:'rg-h', label:'Regime & book' }, {id:'hl-h', label:'Sources' },
+];
 const tone = (v: number | null) => (v == null ? 'z' : v >= 3 ? 'u3' : v >= 1 ? 'u2' : v > 0 ? 'u1' : v <= -3 ? 'd3' : v <= -1 ? 'd2' : v < 0 ? 'd1' : 'z');
 const cov = F.meta.coverage ?? {};
 ---
 <Shell title="Market brief" description="Rulebook's daily market brief, for members." current="/terminal/" noindex>
-  <section class="wrap page-head"><p class="t-label">For members</p><h1 class="t-page">The market brief</h1>
-    <p class="t-standfirst">{B.headline}</p><p class="asof">Daily data as of the close of {dmy(F.asOf)}, built {dmy(F.builtOn)}. A description of the day, not a call.</p></section>
-
-  <div class="wrap grid-2 brief">
-    <section class="panel pad" aria-labelledby="br-h"><h2 id="br-h" class="t-heading">The day in words</h2>{B.paragraphs.map((p) => <p>{p}</p>)}</section>
-    <section class="panel pad" aria-labelledby="bd-h"><h2 id="bd-h" class="t-heading">Breadth at the close</h2>
-      <div class="bd-n"><div><span class="asof">Rose</span><b class="up">{adv}</b></div><div><span class="asof">Fell</span><b class="down">{dec}</b></div>{b?.above200_eligible ? <div><span class="asof">Above the 200-day</span><b>{b.above200_count}<small> of {b.above200_eligible}</small></b></div> : null}</div>
-      <svg class="split" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={`${adv} rose and ${dec} fell`}><rect class="sp-u" width={g1((adv / tot) * 100)} height="10" /><rect class="sp-d" x={g1((adv / tot) * 100)} width={g1((dec / tot) * 100)} height="10" /></svg>
-      <p class="asof">Advancing and declining compare reported daily changes; the 200-day count uses stocks with both a close and an average.</p></section>
-  </div>
+  <section class="cover member-cover" aria-labelledby="member-brief-title">
+    <div class="wrap member-cover-grid">
+      <div class="member-lead">
+        <p class="member-kicker">Members’ research <span aria-hidden="true">/</span> Close of {dmy(F.asOf)}</p>
+        <h1 class="t-page" id="member-brief-title">The market brief</h1>
+        <p class="t-standfirst">{close.comparable ? B.headline : 'The close is not yet available for enough of the tracked universe.'}</p>
+        <p class="member-basis">Closing data, built {dmy(F.builtOn)}. A description of the market, not a trade call.</p>
+        <div class="member-actions"><a class="btn primary" href={latest ? `/editions/${latest.date}/` : '/editions/'}>{latest ? 'Read the latest edition' : 'Open the edition archive'}</a>{latest && <a class="btn ghost-n" href="/editions/">Edition archive</a>}</div>
+        {latest && <p class="member-basis">Latest edition: {dmy(latest.date)}.</p>}
+      </div>
+      <section class="member-breadth" aria-labelledby="bd-h">
+        <p class="member-kicker">Market participation</p><h2 class="t-heading" id="bd-h">Breadth at the close</h2>
+        <dl class="member-breadth-counts"><div><dt>Rose</dt><dd class="member-up">{n0(adv)}</dd></div><div><dt>Fell</dt><dd class="member-down">{n0(dec)}</dd></div>{eligible != null && eligible > 0 && <div><dt>Above the 200-day average</dt><dd>{n0(above)}<small> of {n0(eligible)}</small></dd></div>}</dl>
+        {split != null && <svg class="member-split" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="member-split-up" width={g1(split)} height="10" /><rect class="member-split-down" x={g1(split)} width={g1(100 - split)} height="10" /></svg>}
+        <p class="member-basis">{split == null ? 'A directional split isn’t available for this close.' : 'Rose and fell compare reported daily changes.'} Daily direction uses {n0(close.comparable)} of {n0(close.total)} tracked names with a dated return for this close. The 200-day count uses same-date prices and an available average.</p>
+      </section>
+    </div>
+  </section>
+  <nav class="member-jumps" aria-label="In this market brief"><div class="wrap"><span>In this brief</span>{sections.map((s) => <a href={`#${s.id}`}>{s.label}</a>)}</div></nav>
+  <section class="wrap member-reading" aria-labelledby="br-h">
+    <div><p class="member-part">01 / Market brief</p><h2 id="br-h" class="t-section">The day in words</h2><p class="asof">Close of {dmy(F.asOf)}</p></div>
+    <div class="member-copy">{close.comparable && B.paragraphs.length ? B.paragraphs.map((p) => <p>{p}</p>) : <p>No written commentary was supplied for this close.</p>}</div>
+  </section>
 
   <Chapter id="sec-h" title="Sectors, one month" sub="The median one-month change of each sector’s tracked stocks.">
     <ul class="sec-grid" role="list">{sec.sort((a, c) => (c.r1m ?? -99) - (a.r1m ?? -99)).map((s) => <li class={tone(s.r1m)}><span>{s.sector}</span><b>{pct(s.r1m, 1)}</b><small>{s.n} stocks</small></li>)}</ul>
@@ -44,15 +68,15 @@ const cov = F.meta.coverage ?? {};
   <Chapter id="sc-h" title="Scores" sub={`The feed’s composite score, 0 to 100, at the close of ${dmy(F.asOf)}. A ranking aid, not a rating.`}>
     <div class="grid-3">
       <section class="panel" aria-label="Highest scores"><header><h3 class="t-heading">Highest, liquid stocks</h3></header><ul class="rows" role="list">{top.map((r) => <li><span><b>{r.sym}</b><small>{sectorOf(r)}</small></span><span class="num">{Math.round(r.comp)}</span></li>)}</ul></section>
-      <section class="panel" aria-label="Scores that rose"><header><h3 class="t-heading">Rose most</h3><span class="asof">since {B.compared ? dmy(B.compared) : 'the last build'}</span></header><ul class="rows" role="list">{up.map((r) => <li><span><b>{r.sym}</b></span><span class="num up">+{r.delta.comp.toFixed(1)}</span></li>)}</ul></section>
-      <section class="panel" aria-label="Scores that fell"><header><h3 class="t-heading">Fell most</h3><span class="asof">points</span></header><ul class="rows" role="list">{dn.map((r) => <li><span><b>{r.sym}</b></span><span class="num down">−{Math.abs(r.delta.comp).toFixed(1)}</span></li>)}</ul></section>
+      <section class="panel" aria-label="Scores that rose"><header><h3 class="t-heading">Rose most</h3><span class="asof">since {B.compared ? dmy(B.compared) : 'the last build'}</span></header><ul class="rows" role="list">{up.map((r) => <li><span><b>{r.sym}</b></span><span class="num up">+{r.delta.comp.toFixed(1)}</span></li>)}</ul>{!up.length && <p class="pad asof">No positive changes are available for this build.</p>}</section>
+      <section class="panel" aria-label="Scores that fell"><header><h3 class="t-heading">Fell most</h3><span class="asof">points</span></header><ul class="rows" role="list">{dn.map((r) => <li><span><b>{r.sym}</b></span><span class="num down">−{Math.abs(r.delta.comp).toFixed(1)}</span></li>)}</ul>{!dn.length && <p class="pad asof">No negative changes are available for this build.</p>}</section>
     </div>
   </Chapter>
 
-  <Chapter id="rg-h" title="Regime and the book">
+  <Chapter id="rg-h" title="Regime and the paper book" sub="Separate sources, with their own dates.">
     <div class="grid-2">
       <section class="panel pad" aria-labelledby="rg2"><h3 id="rg2" class="t-heading">Market regime</h3>{X.regime ? <><p class="lead-r">{X.regime.name}</p><p>{X.regime.text}</p><dl class="kv2"><dt>Nifty volatility, annualised</dt><dd>{X.regime.volAnnPct == null ? '—' : `${X.regime.volAnnPct.toFixed(1)}%`}</dd><dt>Percentile of its last two years</dt><dd>{X.regime.volPctile == null ? '—' : Math.round(X.regime.volPctile)}</dd></dl><p class="asof">From the regime feed of {dmy(X.regime.asOf)}{X.regime.asOf !== F.asOf ? `, an earlier session than the brief’s ${dmy(F.asOf)}` : ''}. A label, not a forecast.</p></> : <p>The regime feed is not available or too old for this build.</p>}</section>
-      <section class="panel pad" aria-labelledby="bk2"><h3 id="bk2" class="t-heading">The paper book</h3>{book ? <><dl class="kv2"><dt>Open</dt><dd>{book.open} of {MAX_OPEN}</dd><dt>Invested</dt><dd>{Math.round((book.deployed / book.capital) * 100)}% of {rs(book.capital)}</dd><dt>Cash after charges</dt><dd>{rs(book.cash)}</dd>{risk && <><dt>Lost if every stop is hit</dt><dd>{rs(risk.riskAtStops)}, {risk.riskPct.toFixed(1)}%</dd></>}{calls[0] && <><dt>Furthest ahead</dt><dd class="up">{calls[0].symbol} {rsSigned(calls[0].gross)}</dd><dt>Furthest behind</dt><dd class="down">{calls.at(-1)!.symbol} {rsSigned(calls.at(-1)!.gross)}</dd></>}</dl><p class="asof">At the ledger close of {dmy(L.as_of)}. <a href="/calls/">Every entry</a>.</p></> : <p>The book has not started.</p>}</section>
+      <section class="panel pad" aria-labelledby="bk2"><h3 id="bk2" class="t-heading">The paper book</h3>{book ? <><dl class="kv2"><dt>Open</dt><dd>{book.open} of {MAX_OPEN}</dd><dt>Invested</dt><dd>{Math.round((book.deployed / book.capital) * 100)}% of {rs(book.capital)}</dd><dt>Cash after charges</dt><dd>{rs(book.cash)}</dd>{risk && <><dt>Modelled loss at stops</dt><dd>{rs(risk.riskAtStops)}, {risk.riskPct.toFixed(1)}%</dd></>}{calls[0] && <><dt>Furthest ahead</dt><dd class="up">{calls[0].symbol} {rsSigned(calls[0].gross)}</dd><dt>Furthest behind</dt><dd class="down">{calls.at(-1)!.symbol} {rsSigned(calls.at(-1)!.gross)}</dd></>}</dl><p class="asof">At the ledger close of {dmy(L.as_of)}. <a href="/calls/#paper-pnl">Review paper P&amp;L</a>.</p></> : <p>The book has not started.</p>}</section>
     </div>
   </Chapter>
 
