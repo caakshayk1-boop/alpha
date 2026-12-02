@@ -73,3 +73,8 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 tr[data-state="ok"] [data-state] { color: var(--up); font-weight: 600; } tr[data-state="warn"] [data-state] { color: var(--saffron-text); font-weight: 600; } tr[data-state="bad"] [data-state] { color: var(--down); font-weight: 600; }
 .rule.retired { opacity: 1; background: var(--surface-2); }
 .evw.unsupported, .evw.mixed { color: #9C2236; }
+
+.book-price [data-delayed-price]:not([hidden]) { margin-block: 0 var(--s1); }
+.book-price [data-quote-figure] { font-weight: 700; }
+.book-price .book-ledger-mark { display: block; }
+.book-price [data-delayed-price]:not([hidden]) + .book-ledger-mark { color: var(--ink-2); }
