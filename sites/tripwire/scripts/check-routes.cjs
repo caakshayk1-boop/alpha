@@ -18,9 +18,16 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /fired/); assert.deepEqual(await pg.locator('.cv-act a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['#board', '/record/']);
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'Tripwire links to no other askakshay site');
     // the Record: same-page navigation, four selected-book scorecards and distinct historical/live figures
-    await pg.goto(base + '/record/');
-    await pg.locator('.toc a[href="#lines"]').click();
-    await pg.waitForURL((u) => u.hash === '#lines');
+    for (const width of [390, 1280]) {
+      await pg.setViewportSize({ width, height: 800 });
+      await pg.goto(base + '/record/');
+      for (const anchor of ['#lines', '#closed']) {
+        await pg.locator(`.toc a[href="${anchor}"]`).click();
+        await pg.waitForURL((u) => u.hash === anchor);
+        await pg.waitForFunction((id) => document.querySelector(id).getBoundingClientRect().top
+          >= document.querySelector('.hdr').getBoundingClientRect().bottom + 8, anchor);
+      }
+    }
     assert.deepEqual(await pg.locator('[data-engine-card]').evaluateAll((els) => els.map((el) => el.dataset.engineCard).sort()), ['ALL', 'MOM', 'QLT', 'ST']);
     assert.equal(await pg.locator('.paper-pnl').count(), 1);
     assert.match(await pg.locator('[data-engine-card="ALL"]').innerText(), /Closed · net[\s\S]+qualifying closes/);
