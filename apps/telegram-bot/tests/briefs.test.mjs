@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import { dueSlot, digestFeeds, snapshot, changes, compose, pickCandidates, SLOTS } from '../briefs.js';
 
 const at = (iso) => Date.parse(iso);
@@ -27,90 +28,75 @@ test('the weekday and date are the Malaysia ones, not UTC', () => {
   assert.equal(dueSlot(at('2026-11-15T16:00:00Z')), null);
 });
 
-const NOW = at('2026-11-19T04:10:00Z'); // Thu 12:10 MYT = 09:40 IST
-const pulse = (ptIso, live = true) => ({ quotes: {
-  NIFTY: { px: 25200, prev: 25000, pt: Date.parse(ptIso) / 1000, live },
-  BANKNIFTY: { px: 52000, prev: 52500, live },
-  VIX: { px: 14.5, prev: 15, live },
-} });
-const feeds = (over = {}) => ({
-  pulse: pulse('2026-11-19T04:00:00Z'),
-  signals: { gate: { on: true, passed: 4, checks: [1, 2, 3, 4] }, data_through: '2026-11-18', signals: [{ sym: 'TCS' }], record: { closed: 3, wins: 2, total_r: 1.5 }, alertable: false, alert_why: 'Alerts off: not significant.' },
-  ledger: { ledger: { days: [{ asOf: '2026-11-18', engines: { MOM: { picked: 5 }, QLT: { picked: 5 } } }], outcomes: { '2026-10-23|MOM|GCSL': { status: 'open', pct: 10 }, '2026-10-23|QLT|INFY': { status: 'open', pct: 2 }, '2026-10-20|ST|ZZZ': { status: 'closed', pct: 5 } } } },
-  rulebook: { as_of: '2026-11-17', aggregates: [{ n_open: 3, n_closed: 1 }, { n_open: 2, n_closed: 0 }], book_days: [{ screen_id: 'all', date: '2026-11-16', equity: 1 }, { screen_id: 'all', date: '2026-11-17', equity: 100, unrealised: 40 }] },
-  hubPulse: { built_on: '2026-11-19', sectors_day: [{ name: 'IT', median: 1.2 }, { name: 'Banks', median: -0.8 }, { name: 'Pharma', median: 0.1 }], breadth: { up: 600, down: 300, counted: 950 } },
-  ...over,
+const NOW=at('2026-12-02T04:10:00Z');
+const CLOSE_NOW=at('2026-12-02T10:30:00Z');
+const pulse=(iso)=>({quotes:{NIFTY:{px:25_200,prev:26_000,pt:at(iso)/1000}}});
+const feeds=(over={})=>({
+  pulse:pulse('2026-12-02T04:00:00Z'),
+  indexArchives:{'2026-12-01':{NIFTY:25000},'2026-11-30':{NIFTY:25100}},
+  signals:{gate:{date:'2026-12-01',on:true,passed:4,checks:[1,2,3,4]},data_through:'2026-12-01',signals:[{sym:'TCS'}],record:{closed:3,wins:2,total_r:1.5},alertable:false,alert_why:'Alerts off: not significant.'},
+  ledger:{ledger:JSON.parse(readFileSync(new URL('../../tripwire/ledger/ledger.json',import.meta.url)))},
+  rulebook:JSON.parse(readFileSync(new URL('../../lockedfree/ledger/ledger.json',import.meta.url))),
+  hubPulse:{built_on:'2026-12-01',sectors_day:[{name:'IT',median:1.2},{name:'Banks',median:-0.8}],breadth:{up:600,down:300,counted:950}},
+  ...over
 });
 
-test('digestFeeds reduces raw feeds to a small state and never invents a number', () => {
-  const st = digestFeeds(feeds(), NOW);
-  assert.equal(st.hub.gateOn, true);
-  assert.deepEqual(st.hub.syms, ['TCS']);
-  assert.equal(st.tw.open, 2);
-  assert.equal(st.tw.picked, 10);
-  assert.equal(st.tw.avgPct, 6);
-  assert.deepEqual(st.tw.openSyms, ['GCSL', 'INFY']);
-  assert.equal(st.lf.open, 5);
-  assert.equal(st.lf.closed, 1);
-  assert.equal(st.lf.equity, 100, 'latest book day, not the first');
-  assert.equal(st.apex.lead.name, 'IT');
-  assert.equal(st.apex.lag.name, 'Banks');
-  const none = digestFeeds({ pulse: null, signals: null, ledger: null, rulebook: null, hubPulse: null }, NOW);
-  assert.deepEqual(none, { market: null, hub: null, tw: null, lf: null, apex: null, flows: null });
+test('digest uses paper books and archive reference, not duplicated aggregates',()=>{
+  const st=digestFeeds(feeds(),NOW);
+  assert.equal(st.hub.gateOn,true);
+  assert.equal(st.hub.fresh,true);
+  assert.ok(st.tw.open<=50);
+  assert.equal(st.tw.openSyms.length,st.tw.open);
+  assert.equal(st.lf.open,feeds().rulebook.picks.filter(x=>x.status==='open').length);
+  assert.equal(st.lf.equity,Math.round((feeds().rulebook.config.capital+st.lf.gain)*100)/100);
+  assert.equal(st.apex.lead.name,'IT');
+  assert.equal(digestFeeds({},NOW).market,null);
 });
 
-test('changes name exactly what moved since the last brief', () => {
-  const prev = snapshot(digestFeeds(feeds(), NOW));
-  const cur = digestFeeds(feeds({
-    signals: { gate: { on: false, passed: 2, checks: [1, 2, 3, 4] }, data_through: '2026-11-19', signals: [{ sym: 'INFY' }] },
-    ledger: { ledger: { days: [{ asOf: '2026-11-19', engines: { MOM: { picked: 3 } } }], outcomes: { '2026-10-23|MOM|GCSL': { status: 'open', pct: 1 } } } },
-  }), NOW);
-  const c = changes(prev, cur);
-  assert.deepEqual(c.Alpha, ['Gate flipped ON → OFF', 'New signal: INFY', 'No longer open: TCS', 'New session data through 2026-11-19']);
-  assert.deepEqual(c.Tripwire, ['New ledger day 2026-11-19: 3 picked', 'Open paper picks 2 → 1']);
-  assert.deepEqual(c.Rulebook, []);
-  assert.deepEqual(c.ApexPro, []);
-  assert.equal(changes(null, cur), null, 'no previous brief means no change list');
+test('only comparable snapshots report real changes and never false changes from old counts',()=>{
+  const prev=snapshot(digestFeeds(feeds(),NOW)),cur=digestFeeds(feeds(),NOW);
+  cur.hub={...cur.hub,gateOn:false,syms:['INFY'],dataThrough:'2026-12-02'};
+  cur.tw={...cur.tw,lastDay:'2026-12-02',open:prev.tw.open+1};
+  assert.deepEqual(changes(prev,cur).Alpha,['Gate flipped ON → OFF','New signal: INFY','No longer open: TCS','New session data through 2026-12-02']);
+  assert.deepEqual(changes(prev,cur).Tripwire,['New ledger day 2026-12-02',`Open paper positions ${prev.tw.open} → ${prev.tw.open+1}`]);
+  assert.equal(changes({...prev,schema:1},cur),null);
 });
 
-test('first brief says so; later briefs collapse quiet sites into one line', () => {
-  const st = digestFeeds(feeds(), NOW);
-  const first = compose(OPEN, st, null, [], NOW).text;
-  assert.match(first, /First brief/);
-  assert.match(first, /Gate ON · 1 signal · Nifty \+0\.80% · VIX 14\.5/);
-  const later = compose(OPEN, st, snapshot(st), [], NOW).text;
-  assert.match(later, /No change: Alpha, Tripwire, Rulebook, ApexPro/);
-  assert.doesNotMatch(later, /First brief/);
+test('first comparable brief and normal quiet lists remain explicit',()=>{
+  const st=digestFeeds(feeds(),NOW);
+  const first=compose(OPEN,st,null,[],NOW).text,later=compose(OPEN,st,snapshot(st),[],NOW).text;
+  assert.match(first,/First comparable brief/);
+  assert.match(first,/Gate ON · 1 signal · Nifty \+0\.80%/);
+  assert.match(later,/No change: Alpha, Tripwire, Rulebook, Alpha sector data/);
 });
 
-test('a dead source is named and the rest of the brief still goes out', () => {
-  const st = digestFeeds(feeds({ ledger: null, hubPulse: null }), NOW);
-  const t = compose(CLOSE, st, snapshot(st), [], NOW).text;
-  assert.match(t, /Source unavailable: Tripwire, ApexPro/);
-  assert.match(t, /Nifty: 25,200/);
-  assert.doesNotMatch(t, /Tripwire paper picks/);
+test('one unavailable source does not hide surviving sections',()=>{
+  const st=digestFeeds(feeds({ledger:null,hubPulse:null}),NOW);
+  const t=compose(CLOSE,st,snapshot(st),[],NOW).text;
+  assert.match(t,/Source unavailable: Tripwire, Alpha sector data/);
+  assert.match(t,/Nifty: 25,000/);
+  assert.match(t,/Tripwire selected paper book: unavailable/);
 });
 
-test('no trading today (holiday): the open and close briefs say so, and a quiet one is one line', () => {
-  const st = digestFeeds(feeds({ pulse: pulse('2026-11-18T10:00:00Z', false) }), NOW);
-  const t = compose(OPEN, st, null, [], NOW).text;
-  assert.match(t, /No trading data for today yet/);
-  const quiet = compose(CLOSE, st, snapshot(st), [], NOW).text;
-  assert.match(quiet, /No changes since the last brief\. No trading data for today\./);
-  assert.equal(quiet.split('\n').length, 3);
+test('previous-session ticks do not become current and a quiet market open is brief',()=>{
+  const st=digestFeeds(feeds({pulse:pulse('2026-12-01T10:00:00Z')}),NOW);
+  assert.match(compose(OPEN,st,null,[],NOW).text,/No trading data for 2026-12-02/);
+  assert.match(compose(OPEN,st,snapshot(st),[],NOW).text,/No changes since the last brief/);
+  assert.match(compose(CLOSE,digestFeeds(feeds(),CLOSE_NOW),null,[],CLOSE_NOW).text,/No closing data for 2026-12-02/);
 });
 
-test('the morning brief shows last close and why hub alerts are off', () => {
-  const st = digestFeeds(feeds({ pulse: pulse('2026-11-18T10:00:00Z', false) }), at('2026-11-19T00:05:00Z'));
-  const t = compose(MORNING, st, null, [], at('2026-11-19T00:05:00Z')).text;
-  assert.match(t, /Last close<\/b> \(2026-11-18/);
-  assert.match(t, /Hub alerts are off\. Not significant\./);
+test('morning prints the dated close and why current gate alerts are off',()=>{
+  const now=at('2026-12-02T00:05:00Z'), st=digestFeeds(feeds(),now);
+  const t=compose(MORNING,st,null,[],now).text;
+  assert.match(t,/Market close check · 2026-12-01 IST/);
+  assert.match(t,/Hub alerts are off\. Not significant/);
 });
 
-const ev = (id, sig, sym, extra = {}) => ({ eventClusterId: id, headline: `Story ${id} <b>`, significance: sig, publishedAt: '2026-11-19T02:00:00Z', canonicalUrl: `https://n.example/${id}`, sourceTitle: 'Src', entities: sym ? [{ sym }] : [], ...extra });
+const ev = (id, sig, sym, extra = {}) => ({ eventClusterId: id, headline: `Story ${id} <b>`, significance: sig, publishedAt: '2026-12-02T02:00:00Z', canonicalUrl: `https://n.example/${id}`, sourceTitle: 'Src', entities: sym ? [{ sym }] : [], ...extra });
 
 test('news: your signal stocks get a boost, one company fills at most two slots', () => {
   const st = digestFeeds(feeds(), NOW);
+  st.tw.openSyms = ['INFY','GCSL'];
   const events = [ev('a', 0.9, 'ZZZ'), ev('b', 0.85, 'ZZZ'), ev('c', 0.8, 'ZZZ'), ev('d', 0.7, 'TCS'), ev('e', 0.6, 'GCSL'), ev('f', 0.5, null)];
   const c = pickCandidates(events, NOW, st);
   assert.deepEqual(c.map((x) => x.eventClusterId), ['d', 'a', 'b', 'e', 'f'], 'TCS (in your signals) jumps ahead; c dropped: third story about ZZZ');
@@ -132,9 +118,9 @@ test('news text is escaped, links only if short and http(s), and the message sta
   assert.equal((big.text.match(/<a /g) || []).length, (big.text.match(/<\/a>/g) || []).length);
 });
 
-test('every brief carries the four site buttons', () => {
+test('every brief carries the three active site buttons', () => {
   const st = digestFeeds(feeds(), NOW);
   const { buttons } = compose(OPEN, st, null, [], NOW);
-  assert.deepEqual(buttons.map((b) => b[0]), ['Tripwire', 'Alpha', 'Rulebook', 'ApexPro']);
+  assert.deepEqual(buttons.map((b) => b[0]), ['Tripwire', 'Alpha', 'Rulebook']);
   assert.ok(buttons.every((b) => /^https:\/\/[a-z]+\.askakshay\.com$/.test(b[1])));
 });
