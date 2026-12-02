@@ -1,0 +1,68 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import { ledger, markFn, prices } from '@rb/data.ts';
+import { agg, dmy, tradeRows, closedStats, holdDays, maxDrawdown, heroSeries, signed, recordStarted } from '@rb/view.ts';
+import { callModels } from '@rb/callpage.ts';
+import { SCREENS } from '@rb/screens.ts';
+import { SMALL_N } from '@rb/ledger.ts';
+import { rs, rsSigned, pct, px, dir, n0, lines, g1 } from '../lib/fmt.ts';
+/* The public record: the paper account against the Nifty 500 with its drawdown, the scoreboard by screen, closed-trade statistics, every
+   closed trade and every void. Nothing on it can be deleted. Each statistic carries its n; under 30 it says that is too few to conclude. */
+const L = ledger(), mark = markFn(), rows = tradeRows(L, mark), cs = closedStats(rows);
+const slugs = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, c.slug]));
+const pts = heroSeries(L, 'all'), started = recordStarted(L), last = pts.at(-1);
+const closed = rows.filter((t) => t.status === 'closed').sort((a, b) => (b.exit ?? '').localeCompare(a.exit ?? ''));
+const ids = [...SCREENS.map((s) => s.id), 'all'];
+const name = (id: string) => (id === 'all' ? 'All screens' : SCREENS.find((s) => s.id === id)?.name ?? id);
+const W = 960, H = 280, HD = 90;
+const vals = pts.flatMap((p) => [p.ret, p.bench]).filter((v): v is number => v != null);
+const lo = Math.min(0, ...vals) - 0.5, hi = Math.max(0, ...vals) + 0.5;
+const ddLo = Math.min(-0.5, ...pts.map((p) => p.dd));
+const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '');
+---
+<Shell title="The public record" description="Rulebook's paper record: the account against the Nifty 500, the scoreboard by screen, and every closed trade and void. Nothing can be deleted. Simulated." current="/record/">
+  <section class="wrap page-head"><h1 class="t-page">The public record</h1>
+    <p class="t-standfirst">{started ? `${pts.length} sessions since ${dmy(pts[0]?.date)}. ${cs.n} entries have closed${small(cs.n)}.` : 'The record has not started.'} Wins, losses and voids are all kept; a night adds rows and never rewrites old ones. Simulated, not real returns.</p></section>
+
+  <section class="wrap" aria-labelledby="eq-h">
+    <figure class="panel pad eq">
+      <div class="eq-h"><h2 id="eq-h" class="t-heading">The paper account against the Nifty 500</h2><div class="eq-k"><span><i class="k-ret"></i>Paper account <b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{pct(last?.bench, 2)}</b></span><span><i class="k-dd"></i>Drawdown <b>{last ? `${last.dd.toFixed(2)} pts` : '—'}</b></span></div></div>
+      {pts.length >= 2 ? <>
+        <svg class="eq-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Paper account ${pct(last?.ret, 2)} against the Nifty 500 ${pct(last?.bench, 2)} from ${dmy(pts[0].date)} to ${dmy(last?.date)}`}>
+          {[0.25, 0.5, 0.75].map((f) => <line class="ruled-l" x1="0" x2={W} y1={g1(H * f)} y2={g1(H * f)} vector-effect="non-scaling-stroke" />)}
+          <line class="zero-l" x1="0" x2={W} y1={g1(H - ((0 - lo) / (hi - lo)) * H)} y2={g1(H - ((0 - lo) / (hi - lo)) * H)} vector-effect="non-scaling-stroke" />
+          {lines(pts.map((p) => p.bench), W, H, lo, hi).map((d) => <polyline class="e-bench" points={d} vector-effect="non-scaling-stroke" />)}
+          {lines(pts.map((p) => p.ret), W, H, lo, hi).map((d) => <polyline class="e-ret" points={d} vector-effect="non-scaling-stroke" />)}
+        </svg>
+        <svg class="dd-svg" viewBox={`0 0 ${W} ${HD}`} preserveAspectRatio="none" role="img" aria-label={`Drawdown from the running peak, deepest ${Math.min(...pts.map((p) => p.dd)).toFixed(2)} percentage points`}>
+          {lines(pts.map((p) => p.dd), W, HD, ddLo, 0).map((d) => <polyline class="e-dd" points={d} vector-effect="non-scaling-stroke" />)}
+        </svg>
+      </> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
+      <figcaption class="asof">Cumulative return on the ₹1 crore paper account after charges; the Nifty 500 price index from the first record day’s close (dividends excluded from both). Drawdown in percentage points from the running peak. n = {cs.n} closed{small(cs.n)}.</figcaption>
+      <details><summary>The figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account %</th><th scope="col" class="r">Nifty 500 %</th><th scope="col" class="r">Drawdown, pts</th></tr></thead><tbody>{pts.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{pct(p.ret, 2)}</td><td class="r">{pct(p.bench, 2)}</td><td class="r">{p.dd.toFixed(2)}</td></tr>)}</tbody></table></div></details>
+    </figure>
+  </section>
+
+  <Chapter id="sb-h" title="Scoreboard" sub={`By screen, at the ledger close of ${dmy(L.as_of)}. Win rate and expectancy use closed entries only.`}>
+    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Screen</th><th scope="col" class="r">Entries</th><th scope="col" class="r">Open</th><th scope="col" class="r">Closed</th><th scope="col" class="r">Void</th><th scope="col" class="r">Win rate</th><th scope="col" class="r">Expectancy</th><th scope="col" class="r">Max drawdown</th></tr></thead>
+      <tbody>{ids.map((id) => { const a = agg(L, id); return <tr class={id === 'all' ? 'tot' : ''}><th scope="row">{name(id)}{a?.honesty && <small>{a.honesty}</small>}</th><td class="r">{a?.n_picks ?? 0}</td><td class="r">{a?.n_open ?? 0}</td><td class="r">{a?.n_closed ?? 0}</td><td class="r">{a?.n_void ?? 0}</td><td class="r">{a?.win_rate == null ? '—' : `${Math.round(a.win_rate * 100)}%`}</td><td class="r">{a?.expectancy_r == null ? '—' : signed(a.expectancy_r, 2, ' R')}</td><td class="r">{a ? rs(maxDrawdown(L, id)) : '—'}</td></tr>; })}</tbody></table></div>
+    <p class="asof note">1R is the original risk to an entry’s own stop.</p>
+  </Chapter>
+
+  <Chapter id="cs-h" title="Closed entries, in sum" sub={`n = ${cs.n}${small(cs.n)}. After charges.`}>
+    {cs.n === 0 ? <p>No entry has closed yet, so there is nothing to measure.</p> :
+    <div class="panel kvs">{([['Wins, losses', `${cs.wins}, ${cs.losses}`], ['Profit factor', cs.profitFactor == null ? '—' : String(cs.profitFactor)], ['Average win', rs(cs.avgWin)], ['Average loss', rs(cs.avgLoss)], ['Average time held', cs.avgHold == null ? '—' : `${cs.avgHold} days`], ['Best', rsSigned(cs.best)], ['Worst', rsSigned(cs.worst)]] as [string, string][]).map(([k, v]) => <div><span class="asof">{k}</span><b>{v}</b></div>)}</div>}
+  </Chapter>
+
+  <Chapter id="ct-h" title="Every closed entry" sub={`${closed.length} so far, wins and losses alike, newest first.`}>
+    {closed.length === 0 ? <p>No entry has closed yet. Each one, including every loss, is listed here the day it closes.</p> :
+    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">In</th><th scope="col">Out</th><th scope="col" class="r">Days</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Exit ₹</th><th scope="col">Why it closed</th><th scope="col" class="r">Change</th><th scope="col" class="r">After charges ₹</th><th scope="col" class="r">R</th></tr></thead>
+      <tbody>{closed.map((t) => <tr><th scope="row">{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}</th><td>{name(t.screen_id)}</td><td>{t.entry ? dmy(t.entry) : '—'}</td><td>{t.exit ? dmy(t.exit) : '—'}</td><td class="r">{n0(holdDays(t.entry, t.exit))}</td><td class="r">{px(t.entry_px)}</td><td class="r">{px(t.exit_px)}</td><td>{t.reason}</td><td class={`r ${dir(t.gross_pct)}`}>{pct(t.gross_pct, 2)}</td><td class={`r ${dir(t.pnl)}`}>{rsSigned(t.pnl)}</td><td class="r">{t.r == null ? '—' : signed(t.r, 2, ' R')}</td></tr>)}</tbody></table></div>}
+  </Chapter>
+
+  <Chapter id="vd-h" title="Voided" sub={`${L.voids.length} struck from the record, each with its reason.`}>
+    {L.voids.length === 0 ? <p>No voids so far. That is a fact about {L.picks.length} entries as of {dmy(L.as_of)}, not a promise.</p> :
+    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col">Stock</th><th scope="col">Reason</th></tr></thead><tbody>{L.voids.map((v) => <tr><td>{dmy(v.date)}</td><th scope="row">{L.picks.find((p) => p.id === v.pick_id)?.symbol}</th><td>{v.reason}</td></tr>)}</tbody></table></div>}
+  </Chapter>
+</Shell>

@@ -1,0 +1,1 @@
+{ "extends": "astro/tsconfigs/strict", "compilerOptions": { "jsx": "react-jsx", "allowImportingTsExtensions": true, "paths": { "@rb/*": ["../../apps/lockedfree/src/lib/*"], "@rbapp/*": ["../../apps/lockedfree/src/app/*"], "@rbledger/*": ["../../apps/lockedfree/ledger/*"] } } }

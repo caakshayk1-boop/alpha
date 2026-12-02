@@ -1,0 +1,15 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { CONTACT, LEGAL_DATE } from '@rb/site.ts';
+/* Terms of use, carried over word for word from the previous Rulebook except where the new site changed a fact (it draws charts itself and
+   uses one charting library). Change this page in the same commit as any change to storage or to what the Worker forwards. */
+---
+<Shell title="Terms of use" description="The terms of using Rulebook: educational only, no advice, no promises, unofficial data.">
+<section class="wrap page-head"><h1 class="t-page">Terms of use</h1><p class="t-standfirst">The limits of the paper book, the price data and the practice tools.</p><p class="asof">Revised {LEGAL_DATE}.</p></section>
+<div class="wrap prose-col legal"><h2>Educational only</h2><p>Rulebook is an educational, paper-only site. It is not investment advice, a research report or a recommendation to buy, sell or hold any security, and it does not claim SEBI registration. A stock appearing in a screen or among the entries means only that it met fixed rules on a date. It is not a prediction.</p>
+<h2>Simulated results</h2><p>The public ledger records simulated entries at the signal-day close with estimated charges. Delayed quotes update displayed marks between ledger runs. Practice entries use the prices entered in this browser. Real orders could not be filled at those prices. Simulated results are not real returns, past results do not indicate future results, and real investing can lose money.</p>
+<h2>Data</h2><p>Prices, fundamentals and quotes come from unofficial public sources and can be wrong, late or missing. Missing data is shown as missing. Check anything that matters against the exchange or the company before relying on it.</p>
+<h2>Your responsibility</h2><p>You alone decide what to do with your money. Speak to a SEBI-registered adviser for advice. We accept no liability for decisions made using this site or for losses arising from it, to the fullest extent the law allows.</p>
+<h2>Using the site</h2><p>You may read, use the tools and download your own data for personal use. Do not scrape it at a rate that harms the service, or present its content as advice.</p>
+<h2>Changes and contact</h2><p>The 21 November revision clarifies how delayed quotes relate to simulated fills. These terms may change; the date above shows the current version. Questions: <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> · <a href={CONTACT.site} rel="noopener">askakshay.com</a>. See also the <a href="/privacy/">privacy page</a>.</p></div>
+</Shell>

@@ -1,0 +1,56 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import { ledger, markFn, prices } from '@rb/data.ts';
+import { callModels } from '@rb/callpage.ts';
+import { dmy, signed, holdDays } from '@rb/view.ts';
+import { timeLimit } from '@rb/exitrules.ts';
+import { rs, rsSigned, pct, px, dir, n0, lines, g1 } from '../../lib/fmt.ts';
+/* One paper entry (same address as before). Every number comes from lib/callpage.ts, which reads the ledger through tradeRows, so this
+   page cannot disagree with the Entries table or the record. The chart is the stored daily closes since entry, with the stop and target. */
+export function getStaticPaths() { return callModels(ledger(), markFn(), prices).map((c) => ({ params: { slug: c.slug }, props: { c } })); }
+const { c } = Astro.props; const L = ledger();
+const t = c.row, p = c.pick, rule = p.rule, f0 = p.fills[0];
+const closes = c.marks.map((m) => m.close);
+const levels = [f0?.price, t.stop, t.target].filter((v): v is number => typeof v === 'number');
+const lo = Math.min(...closes, ...levels) * 0.99, hi = Math.max(...closes, ...levels) * 1.01;
+const W = 800, H = 240, y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
+const status = p.status === 'closed' ? `Closed ${t.exit ? dmy(t.exit) : ''}: ${t.reason}` : p.status === 'voided' ? 'Voided' : p.status === 'pending' ? 'Waiting for its entry' : 'Open';
+---
+<Shell title={`${p.symbol} paper entry`} description={`${p.symbol}: a paper entry listed by the ${c.screenName} screen on ${dmy(c.firstListed)}. ${c.headline}. Simulated, not advice.`} image={`/og/call-${c.slug}.png`} current="/calls/">
+  <section class="wrap page-head">
+    <nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/calls/">Paper entries</a><span aria-hidden="true">/</span><span>{c.screenName}</span></nav>
+    <h1 class="t-page">{p.symbol}</h1>
+    <p class="t-standfirst">{c.headline}. Listed by {c.screenName} on {dmy(c.firstListed)}; ledger as of {dmy(L.as_of)}. A screen’s output, not a recommendation to anyone.</p>
+    <p class={`st-pill ${p.status}`}>{status}</p>
+  </section>
+
+  <div class="wrap call-grid">
+    <section class="panel pad" aria-labelledby="in-h"><h2 id="in-h" class="t-heading">Entry</h2>
+      {f0 ? <dl class="kv2"><dt>Date</dt><dd>{dmy(f0.date)}</dd><dt>Price</dt><dd>₹{px(f0.price)}</dd><dt>Shares</dt><dd>{n0(f0.qty)}</dd><dt>Put in</dt><dd>{rs(t.invested)}</dd><dt>Charges on entry</dt><dd>{rs(c.chargesTotal, 2)}</dd></dl>
+        : <p>Not entered yet. The entry is recorded at the next session’s price once the ledger runs.</p>}
+      <p class="asof">Filled at the close of the listing day, a simplification no one could trade exactly; see <a href="/method/#price-basis">the price basis</a>.</p></section>
+    {f0 && rule && <section class="panel pad" aria-labelledby="ru-h"><h2 id="ru-h" class="t-heading">Exit rules in force</h2>
+      <dl class="kv2"><dt>Stop</dt><dd>₹{px(t.stop)} <small>{rule.stop_pct}% below entry{rule.trailing ? ', trailing' : ''}</small></dd><dt>Target</dt><dd>₹{px(t.target)} <small>+{rule.target_pct}%</small></dd><dt>Out by</dt><dd>{dmy(timeLimit(f0.date))}</dd><dt>Leaves if dropped from the list</dt><dd>{rule.exit_on_drop ? 'Yes' : 'No'}</dd></dl>
+      <p class="asof">The first rule met ends the entry; a stop is checked before a target when both are hit on one day.</p></section>}
+    <section class="panel pad" aria-labelledby="rs-h"><h2 id="rs-h" class="t-heading">{p.status === 'closed' ? 'Result' : 'So far'}</h2>
+      {t.entry && t.last != null ? <dl class="kv2"><dt>{p.status === 'closed' ? 'Exit price' : 'Latest close'}</dt><dd>₹{px(t.last)}</dd><dt>Price change</dt><dd class={dir(t.gross_pct)}>{pct(t.gross_pct, 2)} <small>before charges</small></dd><dt>After charges</dt><dd class={dir(t.pnl)}>{rsSigned(t.pnl)} <small>{pct(t.pct, 2)} of the money put in</small></dd>
+        {p.status === 'closed' && t.r != null && <><dt>In R</dt><dd>{signed(t.r, 2, ' R')}</dd></>}{p.status === 'closed' && <><dt>Held</dt><dd>{n0(holdDays(t.entry, t.exit))} days</dd></>}</dl>
+        : <p>{p.status === 'voided' ? `Struck from the record: ${p.voided?.reason ?? 'reason not recorded'}.` : 'No result yet.'}</p>}</section>
+    <section class="panel pad" aria-labelledby="wh-h"><h2 id="wh-h" class="t-heading">Why it is here</h2><p>{c.screenName} listed {p.symbol} on {dmy(c.firstListed)}. The rule that applies: {c.ruleText}</p><p class="asof"><a href="/screens/">How the four screens work</a>.</p></section>
+  </div>
+
+  <Chapter id="cl-h" title="Daily closes since entry" sub="From the stored closes; price change before charges.">
+    {c.marks.length >= 2 ? <figure class="panel pad call-fig">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${p.symbol} closes from ${dmy(c.marks[0].date)} to ${dmy(c.marks.at(-1)!.date)}, with the entry, stop and target`}>
+        {t.target != null && <line class="lv-t" x1="0" x2={W} y1={g1(y(t.target))} y2={g1(y(t.target))} vector-effect="non-scaling-stroke" />}
+        {f0 && <line class="lv-e" x1="0" x2={W} y1={g1(y(f0.price))} y2={g1(y(f0.price))} vector-effect="non-scaling-stroke" />}
+        {t.stop != null && <line class="lv-s" x1="0" x2={W} y1={g1(y(t.stop))} y2={g1(y(t.stop))} vector-effect="non-scaling-stroke" />}
+        {lines(closes, W, H, lo, hi).map((d) => <polyline class="e-ret dark" points={d} vector-effect="non-scaling-stroke" />)}
+      </svg>
+      <figcaption class="chart-k-r"><span><i class="k-c"></i>Close</span><span><i class="k-e"></i>Entry ₹{px(f0?.price)}</span><span><i class="k-s"></i>Stop ₹{px(t.stop)}</span><span><i class="k-t"></i>Target ₹{px(t.target)}</span></figcaption>
+    </figure> : null}
+    {c.marks.length > 0 ? <details open={c.marks.length < 8}><summary>Every close as a table</summary><div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Close ₹</th><th scope="col" class="r">Change since entry</th><th scope="col" class="r">Result ₹</th></tr></thead><tbody>{c.marks.map((m) => <tr><td>{dmy(m.date)}</td><td class="r">{px(m.close)}</td><td class={`r ${dir(m.pct)}`}>{pct(m.pct, 2)}</td><td class={`r ${dir(m.gross)}`}>{rsSigned(m.gross)}</td></tr>)}</tbody></table></div></details>
+      : <p>No daily closes are stored for this entry yet, so none are shown.</p>}
+  </Chapter>
+</Shell>

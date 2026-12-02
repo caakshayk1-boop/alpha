@@ -1,0 +1,25 @@
+{
+  "name": "@askakshay/rulebook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4322",
+    "build": "astro build && node scripts/postbuild.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@askakshay/ui": "*",
+    "@astrojs/react": "7.1.9",
+    "@base-ui/react": "1.9.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/ibm-plex-sans-condensed": "5.3.0",
+    "@formkit/auto-animate": "0.10.2",
+    "astro": "7.4.12",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "sharp": "0.35.5",
+    "uplot": "1.6.32",
+    "xmlbuilder2": "4.0.3"
+  }
+}
