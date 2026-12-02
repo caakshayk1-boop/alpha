@@ -1,4 +1,5 @@
 ---
+import TradePnl from '../../components/TradePnl.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw } from '../../lib/load.ts';
@@ -33,6 +34,8 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
     <div role="listitem"><span class="asof">Total</span><b class={dir(sb.totalR)}>{r(sb.totalR)}</b></div>
     <div role="listitem"><span class="asof">Deepest fall</span><b class="down">{sb.drawdown ? r(-sb.drawdown.r) : '—'}</b><small>{sb.drawdown?.from ? `${shortDate(sb.drawdown.from)} to ${shortDate(sb.drawdown.to)}` : ''}</small></div>
   </div>
+
+  <TradePnl />
 
   <section class="wrap chapter-lite" id="bars" aria-labelledby="bars-h">
     <h2 id="bars-h" class="t-section">Every result, in exit order</h2>
