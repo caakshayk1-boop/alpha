@@ -4,7 +4,8 @@ import Icon from './Icon.astro';
 const { path = '/' } = Astro.props;
 
 // 20 Nov 2026: five tabs, the same on a phone (a bottom bar) and on a desktop (the top bar). The Gate and The Plan are one tab, Practice.
-const nav = [['/terminal/', 'Today', 'dash'], ['/calls/', 'Entries', 'ledger'], ['https://alpha.askakshay.com/screen/', 'Stocks', 'table'], ['/practice/', 'Practice', 'gate'], ['/about/', 'About', 'info']];
+// The market brief is members-only (owner, 1 Dec 2026; worker members.js), so it sits after the public pages and says so.
+const nav = [['/calls/', 'Entries', 'ledger'], ['/practice/', 'Practice', 'gate'], ['/about/', 'About', 'info'], ['/terminal/', 'Members', 'dash']];
 const practice = ['/practice/', '/gate/', '/plan/'];
 const on = (h: string) => (h === '/about/' ? ['/about/', '/method/', '/privacy/', '/terms/'].includes(path) : h === '/practice/' ? practice.some((t) => path.startsWith(t)) : path.startsWith(h));
 ---

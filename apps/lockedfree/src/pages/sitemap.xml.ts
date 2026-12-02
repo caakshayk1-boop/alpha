@@ -3,9 +3,7 @@ import { create } from 'xmlbuilder2';
 import { DEMO, ledger, markFn, prices } from '../lib/data.ts'; import { callModels } from '../lib/callpage.ts';
 
 export function GET() {
-  const paths = ['/', '/terminal/', '/calls/', '/practice/', '/gate/', '/plan/', '/about/', '/method/', '/privacy/', '/terms/', '/editions/', '/status/'];
-  for (const e of editions()) paths.push(`/editions/${e.date}/`);
-  for (const w of weeksOf(editions())) paths.push(`/editions/week/${w[w.length - 1].date}/`);
+  const paths = ['/', '/calls/', '/practice/', '/gate/', '/plan/', '/about/', '/method/', '/privacy/', '/terms/', '/status/'];
   for (const c of callModels(ledger(), markFn(), prices)) paths.push(`/call/${c.slug}/`);
   const root = create({ version: '1.0', encoding: 'UTF-8' }).ele('urlset', { xmlns: 'http://www.sitemaps.org/schemas/sitemap/0.9' });
   if (!DEMO) {

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { FAMILY } from '../components/FamilyBar.tsx';
 import { CAPTURE_LINE, DEFAULT_CAPTURE, captureReady, subscribe, validEmail, type CaptureConfig } from '../capture.ts';
 import { Button } from '../components/index.ts';
 import { contactView } from '../contact.ts';
@@ -30,7 +29,6 @@ export function IdentityFooter() {
     <span>{c.href ? <>Contact: <a href={c.href}>{c.email}</a></> : c.line}</span>{' '}
     <span><a href="#/privacy">Privacy</a></span>{' '}
     <span><a href="#/terms">Terms</a></span>{' '}
-    <span>By <a href="https://askakshay.com" rel="noopener">askakshay.com</a></span>{' '}
-    <span>The askakshay family: {FAMILY.map(([n, h, here], i) => <span key={n}>{i > 0 && ' · '}{here ? n : <a href={h}>{n}</a>}</span>)}</span>
+    <span>By <a href="https://askakshay.com" rel="noopener">askakshay.com</a></span>
   </p>;
 }

@@ -10,4 +10,6 @@ export default defineConfig({
   build: { format: 'directory', inlineStylesheets: 'auto' },
   integrations: [react()],
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
+  // No data: URLs: the site's CSP allows fonts and images from 'self' only, so small font subsets must ship as files, not inline.
+  vite: { build: { assetsInlineLimit: 0 } },
 });

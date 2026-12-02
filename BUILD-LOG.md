@@ -803,3 +803,20 @@ The owner chose to rebuild all three websites and the data layer from scratch:
   - Funds lists what the feed carries, in the feed's order.
   - The old Alpha's colour-contrast and visual-regression suites still test the old app, not this one.
 - **Untouched:** the API routes and their logic, every localStorage key, Tripwire and Rulebook. The old Next.js app stays in `src/` until it is removed in a later change.
+
+## 2026-12-02 · Tripwire and Rulebook stand alone; Rulebook's research is for members
+- **Changed:**
+  - **Only Alpha shows the family** (the owner's rule). Tripwire loses its family bar and the family line on its capture screen. Rulebook loses its family bar, the footer family row and the "Stocks" link to Alpha's screener. The company links in its brief, entries, editions, P&L, watch list and command palette become plain symbols. Rulebook's old `/stock/` and `/screener/` addresses still redirect to Alpha, so old bookmarks keep working; no page links there.
+  - **Rulebook's research is members-only.** Research means the market brief (`/terminal/`) and the daily editions (`/editions/`, including the feed and week pages), as the owner defined it on 1 Dec.
+    - `apps/lockedfree/members.js` verifies the Cloudflare Access JWT on those paths: RS256 signature against the team's certs, audience, issuer and expiry.
+    - It fails closed. Without a valid token, or with `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` unset, the paths answer 403 with a members page.
+    - Admitted pages are sent `private, no-store` and `noindex`.
+    - The home page's sector board is removed. Its market section now shows only the public paper book.
+    - The nav lists "Members" last. Both paths leave the sitemap and are disallowed in robots.txt.
+  - The public record, Practice (Gate and Plan), Method, About, Status and the legal pages stay open.
+- **Owner action needed:** in Cloudflare Zero Trust, add an Access application for `lockedfree.askakshay.com/terminal` and `lockedfree.askakshay.com/editions` with an Allow policy listing the member emails. Then set the Worker variables `ACCESS_TEAM_DOMAIN` (e.g. `<team>.cloudflareaccess.com`) and `ACCESS_AUD` (the application's audience tag). Until then nobody, including the owner, can open those pages.
+- **Verified:**
+  - Rulebook: 173 tests pass, including 4 new gate tests (signature, audience, issuer, expiry, tampering, fail-closed). The build, demo, copy and launch gates, the sitemap check and the route and width check also pass. No built page links to alpha.askakshay.com.
+  - Tripwire: types, 1,022 tests and the build pass. The shopfront test now allows only askakshay.com as an outside link, and passes, as does firstuse.
+- **Not done yet:** the from-scratch rebuilds of Tripwire and Rulebook in `sites/`. The email "screen note" still mails editions to subscribers; whether that stays public is the owner's call.
+- **Untouched:** Tripwire's rules, ledger and data; Rulebook's ledger, entries and subscriber store; every localStorage key.

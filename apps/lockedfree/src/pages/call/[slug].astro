@@ -1,5 +1,4 @@
 ---
-import { alphaCompany } from '../../lib/site.ts';
 // One page per paper call (22 Nov 2026). Every number comes from lib/callpage.ts, which reads the ledger through tradeRows: a call page cannot disagree with the Calls table.
 import Terminal from '../../layouts/Terminal.astro'; import PageIntro from '../../components/PageIntro.astro'; import Delta from '../../components/Delta.astro';
 import { ledger, markFn, prices } from '../../lib/data.ts'; import { callModels } from '../../lib/callpage.ts'; import { dmy, inr, signed, holdDays } from '../../lib/view.ts'; import { timeLimit } from '../../lib/exitrules.ts';
@@ -29,5 +28,5 @@ const desc = `${p.symbol}: a paper entry listed by the ${c.screenName} screen on
 <section class="pane"><div class="pane-h"><span>Daily closes since entry</span><span class="src">price change before charges</span></div><div class="pane-b flush">
   {c.marks.length > 0 ? <div class="scroll"><table class="t-table"><caption class="sr">Daily closes of {p.symbol} since entry</caption><thead><tr><th scope="col">Date</th><th scope="col" class="num">Close ₹</th><th scope="col" class="num">Change since entry</th><th scope="col" class="num">Result ₹</th></tr></thead><tbody>{c.marks.map((m) => <tr><td>{dmy(m.date)}</td><td class="num">{m.close.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td><td class="num"><Delta value={m.pct} decimals={2} suffix="%" /></td><td class="num"><Delta value={m.gross} decimals={0} /></td></tr>)}</tbody></table></div> : <p class="gap pad">No daily closes are stored for this entry yet, so none are shown.</p>}
 </div></section>
-<p class="src pad"><a href={alphaCompany(p.symbol)}>{p.symbol} on Alpha</a> · <a href="/calls/">All paper entries</a> · Simulated and paper-only; not investment advice.</p>
+<p class="src pad"><a href="/calls/">All paper entries</a> · Simulated and paper-only; not investment advice.</p>
 </Terminal>

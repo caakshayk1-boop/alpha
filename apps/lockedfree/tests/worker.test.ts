@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // worker.js imports cloudflare:workers, which Node does not have; the pure helpers are tested by loading the file with that import stubbed.
 import { readFileSync } from 'node:fs';
-const src = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace("import { DurableObject } from 'cloudflare:workers';", 'class DurableObject {}').replace(/export default \{[\s\S]*$/, '').replace(/export class Subscribers[\s\S]*?\n\}\n/, '');
+const src = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace("from './members.js'", `from '${new URL('../members.js', import.meta.url).href}'`).replace("import { DurableObject } from 'cloudflare:workers';", 'class DurableObject {}').replace(/export default \{[\s\S]*$/, '').replace(/export class Subscribers[\s\S]*?\n\}\n/, '');
 const mod = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 test('yahooSymbol: NSE equities get .NS, known indices map, anything odd is refused', () => { assert.equal(mod.yahooSymbol('TCS'), 'TCS.NS'); assert.equal(mod.yahooSymbol('M&M'), 'M&M.NS'); assert.equal(mod.yahooSymbol('NIFTY'), '^NSEI'); assert.equal(mod.yahooSymbol('../x'), null); assert.equal(mod.yahooSymbol('a b'), null); assert.equal(mod.yahooSymbol('lower'), null); });
 test('parseQuote: reads price, previous close and time; a missing price is null, never zero', () => {
@@ -17,7 +17,7 @@ test('sector index symbols for the home board map to Yahoo tickers; unknown or m
 });
 
 test('Rulebook\'s stock pages and screener moved to Alpha: permanent redirects, symbols checked (30 Nov 2026)', async () => {
-  const src2 = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace("import { DurableObject } from 'cloudflare:workers';", 'class DurableObject {}');
+  const src2 = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace("from './members.js'", `from '${new URL('../members.js', import.meta.url).href}'`).replace("import { DurableObject } from 'cloudflare:workers';", 'class DurableObject {}');
   const w = (await import('data:text/javascript;base64,' + Buffer.from(src2).toString('base64'))).default;
   const env = { ASSETS: { fetch: async () => new Response('asset') } };
   const go = async (p: string) => { const r = await w.fetch(new Request(`https://lockedfree.askakshay.com${p}`), env); return [r.status, r.headers.get('location')]; };
