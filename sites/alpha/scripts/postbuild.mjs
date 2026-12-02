@@ -1,9 +1,12 @@
 // After `astro build`: carry over the data files other sites and bots read from alpha.askakshay.com (they live in the repo's public/ and
 // are written by the nightly jobs), write the sitemap, and stamp the release so the deploy guard can read the live commit.
 import { cpSync, existsSync, readdirSync, writeFileSync, statSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execSync, execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 const dist = new URL('../dist/', import.meta.url).pathname, repo = new URL('../../../', import.meta.url).pathname;
+// The per-company snapshots (public/c/, git-ignored) and the hub manifest (public/v1/) are written by the old build's shard step; run it
+// here so the snapshot the Worker falls back to (/c/<SYM>.json) ships with this build too. In CI a failed shard stops the build.
+execFileSync(process.execPath, ['scripts/shard.mjs'], { cwd: repo, stdio: 'inherit' });
 for (const f of ['signals.json', 'rotation.json', 'engines.json', 'signal_brief.json', 'v1', 'og', 'c', 'manifest.webmanifest']) {
   const src = join(repo, 'public', f);
   if (existsSync(src)) cpSync(src, join(dist, f), { recursive: true });
