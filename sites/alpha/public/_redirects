@@ -1,0 +1,7 @@
+# Old addresses kept working after the 1 Dec 2026 rebuild.
+/method /about/ 301
+/method/ /about/ 301
+/magic /screen/ 301
+/magic/ /screen/ 301
+/discover /research/ 301
+/discover/ /research/ 301

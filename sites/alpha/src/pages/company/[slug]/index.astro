@@ -13,11 +13,18 @@ import type { ScreenRow } from '@askakshay/data';
    need it is left out. */
 export async function getStaticPaths() {
   const [s, d, w, tw] = await Promise.all([screen(), detail(), swot(), tripwireBySym()]);
-  return s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw.get(row.sym) ?? null, asOf: s.breadth?.as_of ?? null, peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })) } }));
+  return s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw.get(row.sym) ?? null, asOf: s.breadth?.as_of ?? null, basis: ((s as unknown as { ladder?: { basis?: string[] } }).ladder?.basis ?? []), peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })) } }));
 }
-interface Props { row: ScreenRow; years: Year[]; sw: Swot | null; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; peers: { sym: string; name: string; comp: number; r1d: number | null }[] }
-const { row: r, years, sw, tw, asOf, peers } = Astro.props;
+interface Props { row: ScreenRow; years: Year[]; sw: Swot | null; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; basis: string[]; peers: { sym: string; name: string; comp: number; r1d: number | null }[] }
+const { row: r, years, sw, tw, asOf, basis, peers } = Astro.props;
 const f = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/* ApexPro's evidence, rebuilt: the screen's own verdict, its vet checks for and against, how complete each score's inputs were, and the
+   published level ladder. All as the screen publishes them; nothing is inferred, and a part the screen does not carry is left out. */
+type Ev = { vd?: { c?: string; l?: string; o?: string; k?: string }; vet?: { s?: string; p?: number; n?: number; w?: string; c?: { for?: { t: string; k?: string }[]; against?: { t: string; k?: string }[] } }; lad?: { e?: number; s?: number; rk?: number; t?: [number, number, number, number][] }; q_conf?: number; g_conf?: number; v_conf?: number; tech_conf?: number; has_stmts?: boolean; fy?: string };
+const ev = r as unknown as Ev;
+const conf = ([['Quality', ev.q_conf], ['Growth', ev.g_conf], ['Value', ev.v_conf], ['Trend', ev.tech_conf]] as const);
+const lad = ev.lad && f(ev.lad.e) && f(ev.lad.s) && ev.lad.e > ev.lad.s ? ev.lad : null;
+const vetFor = ev.vet?.c?.for ?? [], vetAgainst = ev.vet?.c?.against ?? [];
 const name = String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
 const over = (a: unknown) => (f(r.price) && f(a) && a > 0 ? (r.price / a - 1) * 100 : null);
 const o20 = over(r.sma20), o50 = over(r.sma50), o200 = over(r.sma200);
@@ -86,6 +93,20 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
 
   {f(r.comp) && <Chapter id="sc-h" title={`Score ${num(r.comp, 1)}`} sub="Alpha’s composite of four parts, each 0 to 100. A ranking aid for research, not a rating.">
     <div class="grid-4">{parts.map(([k, v]) => <div class="panel pad part"><div class="part-h"><span class="t-heading">{k}</span><span class="t-figure part-v">{f(v) ? num(v, 1) : '—'}</span></div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div>
+  </Chapter>}
+
+  {(ev.vd?.c || ev.vet?.s || lad) && <Chapter id="ev-h" title="The evidence" sub="The screen’s own reading of this company: its verdict, the checks it ran, how complete each score’s inputs were, and its reference levels.">
+    <div class="ev">
+      {ev.vd?.c && <div class="panel pad ev-vd"><p class="ev-c"><b>{ev.vd.c.charAt(0) + ev.vd.c.slice(1).toLowerCase()}</b>{ev.vd.l && <span>{ev.vd.l}</span>}</p>{ev.vd.o && <p>{ev.vd.o}.</p>}<p class="asof">The screen’s verdict, word for word{ev.vd.k ? `, with ${ev.vd.k} conviction as it grades it` : ''}. A label for research, not advice.</p></div>}
+      {ev.vet?.s && <div class="panel pad ev-vet"><p class="ev-c"><b>Vet {ev.vet.s}</b>{f(ev.vet.p) && f(ev.vet.n) && <span>{ev.vet.p} of {ev.vet.n} checks passed</span>}</p>{ev.vet.w && <p>{ev.vet.w}</p>}
+        {(vetFor.length > 0 || vetAgainst.length > 0) && <div class="ev-fa">{vetFor.length > 0 && <div><h3 class="t-small">For</h3><ul>{vetFor.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}{vetAgainst.length > 0 && <div><h3 class="t-small">Against</h3><ul>{vetAgainst.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}</div>}</div>}
+      <div class="panel pad ev-conf"><h3 class="t-heading">Score confidence</h3><ul class="kvl">{conf.map(([k, v]) => <li><span>{k}</span><span class="num">{f(v) ? `${Math.round(v * 100)}%` : 'not published'}</span></li>)}</ul><p class="asof">The share of each score’s inputs the sources supplied. Below 100%, the score rests on fewer figures than it is built for.{ev.has_stmts === false ? ' The source marks annual statements as unavailable.' : ''}</p></div>
+      {lad && <div class="panel pad ev-lad"><h3 class="t-heading">Reference levels</h3><div class="table-box"><table class="tbl"><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">R</th><th scope="col">Why there</th></tr></thead><tbody>
+        <tr><th scope="row">Stop</th><td class="r">₹{num(lad.s, 2)}</td><td class="r">−1.0</td><td>Risk per share ₹{num((lad.e as number) - (lad.s as number), 2)}</td></tr>
+        <tr><th scope="row">Entry</th><td class="r">₹{num(lad.e, 2)}</td><td class="r">0</td><td>The reference price</td></tr>
+        {(lad.t ?? []).map((t, i) => <tr><th scope="row">Level {i + 1}</th><td class="r">₹{num(t[0], 2)}</td><td class="r">{num(t[1], 1)}</td><td>{basis[t[3]] ?? 'basis not published'}</td></tr>)}
+      </tbody></table></div><p class="asof">R is the distance from the entry in units of the risk to the stop. Levels are where past prices turned, published by the screen; they are not forecasts or targets.</p></div>}
+    </div>
   </Chapter>}
 
   <Chapter id="fam-h" title="In the family">

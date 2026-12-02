@@ -1,0 +1,32 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import { repoFile } from '../../lib/load.ts';
+import { pct, longDate, g1 } from '../../lib/format.ts';
+/* Rotation: each sector group's return against the Nifty 50, over 13 weeks (across) and 4 weeks (up), from weekly closes. Top right led on
+   both spans; bottom left lagged on both. The last week in the file is still forming and is labelled so. A description, not a forecast. */
+type R = { generated: string; dates: string[]; nifty: number[]; groups: Record<string, { close: number[]; members: string[]; real_index?: boolean }> };
+const r = await repoFile<R>('rotation.json');
+const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const n = r?.dates.length ?? 0;
+const last = n ? r!.dates[n - 1] : null;
+const forming = !!last && last > today;
+const ret = (a: number[], k: number) => (a.length > k && a[n - 1 - k] > 0 && Number.isFinite(a[n - 1]) ? (a[n - 1] / a[n - 1 - k] - 1) * 100 : null);
+const rows = r ? Object.entries(r.groups).map(([name, g]) => { const s = ret(g.close, 13), f = ret(g.close, 4), ns = ret(r.nifty, 13), nf = ret(r.nifty, 4); return { name: name.replace(/ \(alpha group index\)$/, ''), built: !g.real_index || /alpha group index/.test(name), size: g.members.length, x: s != null && ns != null ? s - ns : null, y: f != null && nf != null ? f - nf : null }; }).filter((x) => x.x != null && x.y != null) as { name: string; built: boolean; size: number; x: number; y: number }[] : [];
+const q = (x: { x: number; y: number }) => (x.x >= 0 && x.y >= 0 ? 'Led on both' : x.x < 0 && x.y >= 0 ? 'Lagged, now leading' : x.x >= 0 ? 'Led, now lagging' : 'Lagged on both');
+const lim = Math.max(2, ...rows.flatMap((x) => [Math.abs(x.x), Math.abs(x.y)])) * 1.1;
+const W = 640, H = 420, P = 36;
+const sx = (v: number) => P + ((v + lim) / (2 * lim)) * (W - 2 * P), sy = (v: number) => H - P - ((v + lim) / (2 * lim)) * (H - 2 * P);
+const groups = ['Led on both', 'Lagged, now leading', 'Led, now lagging', 'Lagged on both'];
+---
+<Shell title="Rotation" description="Which Indian sector groups have led and lagged the Nifty 50 over 4 and 13 weeks." current="/markets/">
+  <section class="wrap page-head"><h1 class="t-page">Rotation</h1><p class="t-standfirst">{rows.length ? `${rows.length} sector groups against the Nifty 50: across is the return over 13 weeks minus the Nifty’s, up is the same over 4 weeks. Weekly closes to ${longDate(last)}${forming ? ', a week still in progress, so the latest point is this week so far' : ''}.` : 'The rotation file could not be read for this build.'}</p></section>
+  {rows.length > 0 && <div class="wrap rot">
+    <figure class="panel pad rot-fig"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Sector groups by relative return over 13 weeks (across) and 4 weeks (up)">
+      <line x1={sx(0)} x2={sx(0)} y1={P} y2={H - P} class="ax" /><line x1={P} x2={W - P} y1={sy(0)} y2={sy(0)} class="ax" />
+      <text x={W - P} y={P - 12} text-anchor="end" class="ql">Led on both</text><text x={P} y={P - 12} class="ql">Lagged, now leading</text><text x={W - P} y={H - 10} text-anchor="end" class="ql">Led, now lagging</text><text x={P} y={H - 10} class="ql">Lagged on both</text>
+      {rows.map((x) => <g class={x.x >= 0 ? (x.y >= 0 ? 'p up' : 'p wk') : x.y >= 0 ? 'p im' : 'p dn'}><circle cx={g1(sx(x.x))} cy={g1(sy(x.y))} r="5"><title>{`${x.name}: ${pct(x.x, 1)} over 13 weeks, ${pct(x.y, 1)} over 4 weeks, against the Nifty`}</title></circle><text x={g1(sx(x.x) + 8)} y={g1(sy(x.y) + 4)}>{x.name.length > 22 ? `${x.name.slice(0, 21)}…` : x.name}</text></g>)}
+    </svg><figcaption class="asof">Points are relative returns in percentage points. Groups marked “built” are equal-weight indices Alpha builds from the screen’s members; the others are NSE indices.</figcaption></figure>
+    <div class="grid-2">{groups.map((gname) => { const xs = rows.filter((x) => q(x) === gname).sort((a, b) => b.x + b.y - (a.x + a.y)); return <section class="panel" aria-label={gname}><header><h2 class="t-heading">{gname}</h2><span class="asof">{xs.length}</span></header>{xs.length ? <ul class="rows" role="list">{xs.map((x) => <li><span><b>{x.name}</b>{x.built && <small>built, {x.size} companies</small>}</span><span class="num rot-n"><span>{pct(x.x, 1)}</span><span>{pct(x.y, 1)}</span></span></li>)}</ul> : <p class="pad-x">None.</p>}</section>; })}</div>
+    <p class="asof note">Each row shows 13 weeks, then 4 weeks, against the Nifty 50.</p>
+  </div>}
+</Shell>

@@ -1,0 +1,28 @@
+---
+import Shell from '../../layouts/Shell.astro';
+/* Privacy and terms. Every statement describes the code as it is: change this page in the same commit as any change to storage or to what
+   the server forwards. */
+const KEPT: [string, string][] = [
+  ['Companies you follow', 'alpha-watchlist'], ['Research notes', 'alpha-cards-v1'], ['Decisions journal', 'alpha-journal'], ['Checkpoints', 'alpha-conditions'],
+  ['Saved screens', 'alpha-screen-saved'], ['What a company looked like when you marked it reviewed', 'alpha-reviewed'], ['When you last exported a backup', 'alpha-last-export'],
+];
+---
+<Shell title="Privacy and terms" description="What Alpha keeps, where, and what it ever sends." current="/">
+  <section class="wrap page-head"><h1 class="t-page">Privacy and terms</h1><p class="t-standfirst">Alpha has no sign-in. What you save stays in this browser.</p></section>
+  <div class="wrap prose-col">
+    <h2 class="t-heading">Kept in this browser only</h2>
+    <p>These records live in this browser’s local storage and are never uploaded. Clearing this site’s data deletes them; export a backup from the <a href="/desk/#backup">Desk</a> to keep a copy.</p>
+    <div class="panel table-box"><table class="tbl"><thead><tr><th scope="col">What</th><th scope="col">Storage key</th></tr></thead><tbody>{KEPT.map(([w, k]) => <tr><td>{w}</td><td class="asof">{k}</td></tr>)}</tbody></table></div>
+    <h2 class="t-heading" id="waitlist">The one exception: the Pro waitlist</h2>
+    <p>If you join the <a href="/pro/">Pro waitlist</a>, Alpha stores on its own server (a Cloudflare Durable Object) your email address, when you joined, the page you joined from, the address of the page that linked you there, whether you confirmed, and a random token for the confirm and unsubscribe links. It is used for two emails only: the confirmation and one email when Pro opens. It is never sold or shared. Mail is sent through Zoho ZeptoMail from the askakshay.com domain. The unsubscribe link deletes your address at once.</p>
+    <h2 class="t-heading">What is sent, and to whom</h2>
+    <ul>
+      <li><b>Pages and data.</b> Served by Cloudflare, which sees your IP address and the address requested, as any web server does.</li>
+      <li><b>Live prices and charts.</b> Alpha’s server asks Yahoo Finance for the symbols on the page. Yahoo receives the symbols from Alpha’s server, not your browser, and nothing about you.</li>
+      <li><b>Search.</b> What you type in search never leaves your browser.</li>
+      <li><b>Tools.</b> Calculator inputs never leave your browser.</li>
+    </ul>
+    <h2 class="t-heading">Terms</h2>
+    <p>Alpha is for information and education only. It is not investment advice, a recommendation, a research report under any regulation, or an offer to buy or sell a security. Figures can be delayed, incomplete or wrong: check the source before acting. Past results do not indicate future results. Data belongs to its owners and comes from the sources named on <a href="/about/#sources">Method and sources</a>.</p>
+  </div>
+</Shell>

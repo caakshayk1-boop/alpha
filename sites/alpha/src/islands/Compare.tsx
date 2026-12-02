@@ -1,0 +1,38 @@
+import { useEffect, useMemo, useState } from 'react';
+/** Compare two to four companies on the same measures. The list lives in the address (?s=TCS,INFY) so a comparison can be shared. The best
+ *  figure in a row is marked only where "better" is unambiguous (higher returns on capital, lower debt); elsewhere nothing is marked. */
+type Data = { as_of: string | null; cols: string[]; rows: (string | number | null)[][] };
+const ROWS: [string, string, number, ('hi' | 'lo' | null)][] = [
+  ['price', 'Price, ₹', 2, null], ['r1m', '1 month, %', 1, null], ['r1y', '1 year, %', 1, null], ['mcap_cr', 'Market value, ₹ crore', 0, null],
+  ['pe', 'Price to earnings', 1, null], ['pb', 'Price to book', 1, null], ['roce_med', 'Return on capital, %', 1, 'hi'], ['roe', 'Return on equity, %', 1, 'hi'],
+  ['de', 'Debt to equity', 2, 'lo'], ['net_margin', 'Net margin, %', 1, 'hi'], ['rev_cagr', 'Revenue growth, % a year', 1, null], ['piotroski', 'Piotroski, of 9', 0, 'hi'],
+  ['comp', 'Score', 1, null], ['q', 'Quality', 1, null], ['g', 'Growth', 1, null], ['v', 'Value', 1, null], ['tech', 'Trend', 1, null],
+];
+const fmt = (v: unknown, dp: number) => (typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace('-', '−') : '—');
+const slug = (s: string) => s.replace(/&/g, '_');
+export default function Compare() {
+  const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState(false);
+  const [list, setList] = useState<string[]>([]); const [q, setQ] = useState('');
+  useEffect(() => { const s = new URLSearchParams(location.search).get('s'); if (s) setList(s.toUpperCase().split(',').filter(Boolean).slice(0, 4)); fetch('/data/compare.json').then((r) => (r.ok ? r.json() : Promise.reject())).then(setD, () => setErr(true)); }, []);
+  const idx = useMemo(() => Object.fromEntries((d?.cols ?? []).map((c, i) => [c, i])), [d]);
+  const by = useMemo(() => new Map((d?.rows ?? []).map((r) => [r[0] as string, r])), [d]);
+  const save = (l: string[]) => { setList(l); const u = new URL(location.href); if (l.length) u.searchParams.set('s', l.join(',')); else u.searchParams.delete('s'); history.replaceState(null, '', u); };
+  const hits = useMemo(() => { const t = q.trim().toUpperCase(); if (!t || !d) return []; return d.rows.filter((r) => !list.includes(r[0] as string) && (String(r[0]).startsWith(t) || String(r[1]).toUpperCase().includes(t))).slice(0, 6); }, [q, d, list]);
+  const cos = list.map((s) => by.get(s)).filter((x): x is (string | number | null)[] => !!x);
+  if (err) return <p className="panel pad">The comparison data could not be loaded. Try again in a moment.</p>;
+  return (
+    <div className="cmp">
+      <div className="panel pad cmp-pick">
+        <label htmlFor="cmp-q" className="t-small">Add a company ({list.length} of 4)</label>
+        <input id="cmp-q" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or ticker" disabled={!d || list.length >= 4} autoComplete="off" />
+        {hits.length > 0 && <ul className="cmp-hits" role="list">{hits.map((r) => <li key={r[0] as string}><button type="button" onClick={() => { save([...list, r[0] as string]); setQ(''); }}><b>{r[0]}</b> {r[1]}</button></li>)}</ul>}
+        {list.length > 0 && <p className="cmp-chips">{list.map((s) => <button key={s} type="button" className="chip" onClick={() => save(list.filter((x) => x !== s))} aria-label={`Remove ${s}`}>{s} ✕</button>)}</p>}
+      </div>
+      {cos.length < 2 ? <p className="panel pad">{d ? 'Add at least two companies to compare them.' : 'Loading the companies…'}</p> :
+        <div className="panel table-box"><table className="tbl cmp-t">
+          <thead><tr><th scope="col">Measure</th>{cos.map((c) => <th key={c[0] as string} scope="col" className="r"><a href={`/company/${slug(c[0] as string)}/`}>{c[0]}</a><small className="asof">{c[2] ?? ''}</small></th>)}</tr></thead>
+          <tbody>{ROWS.map(([k, l, dp, better]) => { const vals = cos.map((c) => c[idx[k]] as number | null); const ok = vals.filter((v): v is number => typeof v === 'number'); const best = better && ok.length > 1 ? (better === 'hi' ? Math.max(...ok) : Math.min(...ok)) : null; return <tr key={k}><th scope="row">{l}</th>{vals.map((v, i) => <td key={i} className={`r${best != null && v === best ? ' best' : ''}`}>{fmt(v, dp)}</td>)}</tr>; })}</tbody>
+        </table><p className="asof pad-x">Close of {d?.as_of ?? '—'}. Bold marks the higher return on capital, equity, margin and Piotroski, and the lower debt; other rows have no single better direction.</p></div>}
+    </div>
+  );
+}
