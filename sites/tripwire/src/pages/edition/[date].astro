@@ -1,0 +1,16 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import EditionView from '../../components/EditionView.astro';
+import { tw, signals } from '../../lib/load.ts';
+import { edition, editionDays } from '@tw/edition.ts';
+import { longDate } from '../../lib/fmt.ts';
+export function getStaticPaths() { return editionDays(tw().L).map((d) => ({ params: { date: d } })); }
+const { date } = Astro.params; const s = signals();
+const e = edition(tw().L, date, s?.gate_history)!;
+const gate = s?.gate?.date === e.asOf ? s.gate : e.gate != null ? { on: e.gate } : null;
+---
+<Shell title={`Edition, ${longDate(e.asOf)}`} description={`Tripwire's ledger for the close of ${longDate(e.asOf)}: each rule's funnel and entries.`} current="/edition/">
+  <section class="wrap page-head"><nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/edition/">Editions</a><span aria-hidden="true">/</span><span>{longDate(e.asOf)}</span></nav><h1 class="t-page">Edition, {longDate(e.asOf)}</h1></section>
+  <div class="wrap"><EditionView e={e} gate={gate} />
+    <nav class="pager" aria-label="Other editions">{e.prev ? <a class="btn" href={`/edition/${e.prev}/`}>Previous, {longDate(e.prev)}</a> : <span></span>}{e.next && <a class="btn" href={`/edition/${e.next}/`}>Next, {longDate(e.next)}</a>}</nav></div>
+</Shell>

@@ -1,0 +1,54 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import { tw } from '../../lib/load.ts';
+import { ENGINES } from '@tw/quant.ts';
+import { SECTOR_CAP, TICKET } from '@tw/autobook.ts';
+import { longDate, shortDate, px, pct, r, dir, n0 } from '../../lib/fmt.ts';
+/* The book: the paper positions the rules' entries became, from the ledger view (buildLedgerView) and the auto book (planAutoBook). Each
+   open position with its entry, its last recorded mark, its result so far in R and the written exits; those taken and awaiting the open;
+   and the most recent exits. A mark is the ledger's nightly close, never a live price. */
+const { L, lv, plan } = tw();
+type O = { status: string; entry?: number; entryDay?: string; mark?: number; markDay?: string; pct?: number; r?: number; sessions?: number; t1Hit?: boolean; exit?: number; exitDay?: string; reason?: string; niftyPct?: number };
+const out = L.outcomes as Record<string, O>;
+const pickOf = new Map(L.picks.map((p) => [p.id, p]));
+const qtyOf = new Map(plan.taken.map((t) => [t.pick.id, t.qty]));
+const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+const book = lv.lifecycles.filter((x) => x.owner === 'engine');
+const open = book.filter((x) => x.state === 'open').map((x) => ({ x, p: pickOf.get(x.pickId)!, o: out[x.pickId] ?? { status: 'open' } })).sort((a, b) => (b.o.r ?? -99) - (a.o.r ?? -99));
+const waiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: pickOf.get(x.pickId)! }));
+const closed = book.filter((x) => x.state === 'closed').map((x) => ({ x, p: pickOf.get(x.pickId)!, o: out[x.pickId] ?? { status: 'closed' } })).sort((a, b) => String(b.x.exitDay).localeCompare(String(a.x.exitDay))).slice(0, 10);
+const upN = open.filter((y) => (y.o.r ?? 0) > 0).length, dnN = open.filter((y) => (y.o.r ?? 0) < 0).length;
+const sumR = open.every((y) => typeof y.o.r === 'number') ? open.reduce((a, y) => a + (y.o.r as number), 0) : null;
+---
+<Shell title="The book" description="Tripwire's paper book: every open position with its entry, last mark, result in R and written exits, those awaiting entry, and the latest exits." current="/book/">
+  <section class="wrap page-head"><h1 class="t-page">The paper book</h1>
+    <p class="t-standfirst">{lv.open} positions are open, {upN} ahead and {dnN} behind at the ledger’s last mark of {longDate(L.updated)}. Each was a rule’s entry, taken at the next session’s open and sized from a {px(TICKET).replace('.00', '')} rupee ticket. Marks are nightly closes; nothing here is a live price.</p></section>
+
+  <div class="wrap acct" role="list" aria-label="The book">
+    <div role="listitem"><span class="asof">Open</span><b>{lv.open}</b></div>
+    <div role="listitem"><span class="asof">Ahead, behind</span><b>{upN}, {dnN}</b></div>
+    <div role="listitem"><span class="asof">Open result, summed</span><b class={dir(sumR)}>{r(sumR)}</b><small>marked, not booked</small></div>
+    <div role="listitem"><span class="asof">Awaiting entry</span><b>{lv.awaiting}</b></div>
+    <div role="listitem"><span class="asof">Closed so far</span><b>{lv.closed}</b></div>
+  </div>
+
+  <section class="wrap chapter-lite" aria-labelledby="op-h">
+    <h2 id="op-h" class="t-section">Open positions</h2>
+    {open.length === 0 ? <div class="panel pad"><p>Nothing is open. The book is in cash.</p></div> :
+    <div class="panel table-box" tabindex="0"><table class="tbl bk">
+      <caption class="sr">Open paper positions at the ledger’s last mark</caption>
+      <thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Entered</th><th scope="col" class="r">Shares</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Mark ₹</th><th scope="col" class="r">Change</th><th scope="col" class="r">Result</th><th scope="col" class="r">Stop ₹</th><th scope="col">Held</th><th scope="col">First target</th></tr></thead>
+      <tbody>{open.map(({ p, o }) => <tr><th scope="row">{p.sym}<small>{p.sector ?? 'Unclassified'}</small></th><td>{name(p.engine)}</td><td>{shortDate(o.entryDay)}</td><td class="r">{n0(qtyOf.get(p.id))}</td><td class="r">{px(o.entry)}</td><td class="r">{px(o.mark)}<small>{shortDate(o.markDay)}</small></td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class={`r ${dir(o.r)}`}><b>{r(o.r)}</b></td><td class="r">{px(p.stop)}</td><td>{o.sessions ?? '—'} of {p.horizon}</td><td>{o.t1Hit ? 'Reached' : 'Not yet'}</td></tr>)}</tbody>
+    </table></div>}
+    <p class="asof note">Result is the change since entry in units of the risk to the written stop. Change is the price alone, before costs. The book holds at most {SECTOR_CAP} positions in one sector.</p>
+  </section>
+
+  {waiting.length > 0 && <Chapter id="aw-h" title="Taken, awaiting entry" sub="Entered at the next session’s open if it opens within 2% of the reference; otherwise skipped, and the skip is recorded.">
+    <div class="panel"><ul class="rows" role="list">{waiting.map(({ p }) => <li><span><b>{p.sym}</b><small>{name(p.engine)}, signal on {longDate(p.asOf)}</small></span><span class="num">ref ₹{px(p.ref)}, stop ₹{px(p.stop)}</span></li>)}</ul></div>
+  </Chapter>}
+
+  <Chapter id="cl-h" title="Latest exits" sub="The ten most recent. Every exit is on the record." action={{ href: '/record/#closed', label: 'Every closed position' }}>
+    {closed.length === 0 ? <p>No position has closed yet.</p> : <div class="panel"><ul class="rows" role="list">{closed.map(({ p, o, x }) => <li><span><b>{p.sym}</b><small>{name(p.engine)}, out {longDate(x.exitDay)}{o.reason ? `: ${o.reason}` : ''}</small></span><span class={`num ${dir(x.r)}`}>{r(x.r)}</span></li>)}</ul></div>}
+  </Chapter>
+</Shell>

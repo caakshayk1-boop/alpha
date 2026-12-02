@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tripwire.askakshay.com/sitemap.xml

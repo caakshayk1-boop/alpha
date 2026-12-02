@@ -1,0 +1,18 @@
+---
+import Shell from '../../layouts/Shell.astro';
+---
+<Shell title="My Desk" description="Your followed names, watch rules, plans, journal and paper trades, kept only in this browser." current="/desk/">
+  <section class="wrap page-head"><h1 class="t-page">My Desk</h1><p class="t-standfirst" id="desk-sum" aria-live="polite">Reading what is saved on this device…</p>
+    <p class="asof">Everything here stays in this browser; Tripwire’s server never sees it. Clearing site data deletes it, so keep a backup.</p></section>
+  <div class="wrap grid-2 desk">
+    <section class="panel" aria-labelledby="w-h"><header><h2 id="w-h" class="t-heading">Watch rules</h2><span class="asof">checked on dated closes</span></header><div id="desk-watch"></div></section>
+    <section class="panel" aria-labelledby="f-h"><header><h2 id="f-h" class="t-heading">Following</h2></header><div id="desk-follow"></div></section>
+    <section class="panel" aria-labelledby="p-h"><header><h2 id="p-h" class="t-heading">Plans</h2></header><div id="desk-plans"></div></section>
+    <section class="panel" aria-labelledby="j-h"><header><h2 id="j-h" class="t-heading">Journal</h2></header><div id="desk-journal"></div></section>
+    <section class="panel" aria-labelledby="t-h"><header><h2 id="t-h" class="t-heading">Your paper trades</h2></header><div id="desk-paper"></div></section>
+    <section class="panel pad" aria-labelledby="b-h"><h2 id="b-h" class="t-heading">Backup</h2><p>Download everything on this device as one file, or restore a file you saved before, from this site or the earlier Tripwire.</p>
+      <div class="row-b"><button type="button" class="btn dark" id="desk-backup">Download backup</button><label class="btn" for="desk-restore">Restore a backup</label><input id="desk-restore" type="file" accept="application/json,.json" class="sr" /></div><p class="asof" id="desk-msg" role="status"></p></section>
+  </div>
+  <noscript><div class="wrap"><p class="panel pad">The Desk needs JavaScript, because everything on it is kept in your browser.</p></div></noscript>
+  <script src="../../scripts/desk.ts"></script>
+</Shell>

@@ -1,0 +1,1 @@
+{ "extends": "astro/tsconfigs/strict", "compilerOptions": { "allowImportingTsExtensions": true, "paths": { "@tw/*": ["../../apps/tripwire/src/*"], "@twledger/*": ["../../apps/tripwire/ledger/*"] } } }
