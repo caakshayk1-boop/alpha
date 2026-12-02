@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pnlSummary, ledgerNote, livePnl, money, tone } from '../src/components/paper-pnl.mjs';
+import { pnlSummary, ledgerNote, livePnl, pnlCoverage, money, tone } from '../src/components/paper-pnl.mjs';
 const stamp = (s) => Date.parse(s + '+05:30') / 1000;
 const rowA = { sym: 'A', entryDay: '2026-11-24', markDay: '2026-11-30' };
 const rowB = { sym: 'B', entryDay: '2026-11-25', markDay: '2026-12-01' };
@@ -35,4 +35,15 @@ test('live revaluation is dated, paise-accurate, and only shown with full same-s
   assert.equal(livePnl(state, [{ ...rowA, markDay: state.session }, rowB], mark), null);
   assert.equal(livePnl(state, open, (row, q) => row.sym === 'A' ? mark(row, q) : null), null);
   assert.equal(livePnl(state, open, () => { throw new Error('invalid ledger fill'); }), null);
+});
+
+test('a covered subtotal is separate from the dated ledger and drops expired or unrepresentable marks', () => {
+  const now = stamp('2026-12-02T10:54:00')*1000;
+  const c = pnlCoverage(state, open, (r, q) => r.sym === 'A' ? mark(r,q) : null, now);
+  assert.deepEqual(c, { count:2, covered:1, active:true, value:3.1, range:'2 Dec 2026, 10:45 IST' });
+  const later = pnlCoverage(state, open, mark, stamp('2026-12-02T11:20:00')*1000);
+  assert.equal(later.covered,1);
+  assert.equal(later.value,-1);
+  assert.equal(pnlCoverage({ ...state, phase:'auction' }, open, mark, now).value,null);
+  assert.equal(pnlCoverage(state, open, mark, stamp('2026-12-02T10:44:00')*1000).value,null);
 });

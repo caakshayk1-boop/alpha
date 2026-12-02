@@ -22,44 +22,69 @@ export function ledgerNote(summary, kind) {
   return `${summary.count} ${noun.toLowerCase()} · ${summary.measured} of ${summary.count} with ${reason}${summary.dates ? ` · ${summary.dates}` : ''}${summary.measured < summary.count ? ' · Total withheld' : ''}`;
 }
 
-export function livePnl(state, rows, mark) {
-  if (!rows.length || state?.phase !== 'continuous' || !date(state.session) || !(state.quotes instanceof Map)) return null;
+const fmt = (t) => new Date((t + 19800) * 1000).toISOString().slice(11, 16);
+const quoteRange = (session, earliest, latest) =>
+  `${dayLabel(session)}, ${fmt(earliest)}${fmt(earliest) === fmt(latest) ? '' : `–${fmt(latest)}`} IST`;
+
+/** A delayed estimate for the covered slice only. Never fill gaps with ledger marks or project a book total. */
+export function pnlCoverage(state, rows, mark, now) {
+  const count = rows.length;
+  if (!count || state?.phase !== 'continuous' || !date(state.session) || !(state.quotes instanceof Map))
+    return { count, covered: 0, value: null, range: null, active: false };
   let earliest = Infinity, latest = 0;
-  const values = rows.map((row) => {
+  const values = [];
+  for (const row of rows) {
     const q = state.quotes.get(row.sym);
-    if (!q || !num(q.t) || !(q.t > 0) || !num(q.px) || !(q.px > 0)) return null;
+    if (!q || !num(q.t) || !(q.t > 0) || !num(q.px) || !(q.px > 0) ||
+        (num(now) && (q.t * 1000 > now || now - q.t * 1000 > 1800000))) continue;
     const india = new Date((q.t + 19800) * 1000);
-    if (!num(india.getTime()) || india.toISOString().slice(0, 10) !== state.session || !date(row.entryDay) || row.entryDay > state.session || (date(row.markDay) && row.markDay >= state.session)) return null;
+    if (!num(india.getTime()) || india.toISOString().slice(0, 10) !== state.session || !date(row.entryDay) ||
+        row.entryDay > state.session || (date(row.markDay) && row.markDay >= state.session)) continue;
     let value;
-    try { value = mark(row, q); } catch { return null; }
-    if (!num(value)) return null;
+    try { value = mark(row, q); } catch { continue; }
+    if (!num(value)) continue;
     earliest = Math.min(earliest, q.t);
     latest = Math.max(latest, q.t);
-    return value;
-  });
-  if (values.some((v) => v == null)) return null;
-  const fmt = (t) => new Date((t + 19800) * 1000).toISOString().slice(11, 16);
-  return { value: totalOf(values), note: `${rows.length} of ${rows.length} open · Delayed quotes · ${dayLabel(state.session)}, ${fmt(earliest)}${fmt(earliest) === fmt(latest) ? '' : `–${fmt(latest)}`} IST` };
+    values.push(value);
+  }
+  return { count, covered: values.length, active: true,
+    value: values.length ? totalOf(values) : null,
+    range: values.length ? quoteRange(state.session, earliest, latest) : null };
+}
+
+export function livePnl(state, rows, mark) {
+  const c = pnlCoverage(state, rows, mark);
+  return c.covered && c.covered === c.count
+    ? { value: c.value, note: `${c.count} of ${c.count} open · Delayed quotes · ${c.range}` }
+    : null;
 }
 
 export function bindPnl(mark) {
   const widgets = [...document.querySelectorAll('[data-paper-pnl-live]')].flatMap((el) => {
-    const value = el.querySelector('[data-paper-pnl-value]');
-    const note = el.querySelector('[data-paper-pnl-note]');
+    const value = el.querySelector('[data-paper-estimate-value]');
+    const label = el.querySelector('[data-paper-estimate-label]');
+    const note = el.querySelector('[data-paper-estimate-note]');
     const payload = el.querySelector('[data-paper-pnl-input]');
-    if (!value || !note || !payload) return [];
-    try { return [{ value, note, rows: JSON.parse(payload.getAttribute('data-paper-pnl-input')), baseline: { value: value.textContent, note: note.textContent, tone: value.getAttribute('data-tone') } }]; }
+    if (!value || !label || !note || !payload) return [];
+    try { return [{ value, label, note, rows: JSON.parse(payload.getAttribute('data-paper-pnl-input')) }]; }
     catch { return []; }
   });
   if (!widgets.length) return;
-  document.addEventListener('askakshay:quotes', (event) => {
+  let latest = null;
+  const write = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+  const paint = () => {
+    if (!latest) return;
     for (const widget of widgets) {
-      const live = livePnl(event.detail, widget.rows, mark);
-      const value = live ? money(live.value) : widget.baseline.value;
-      const note = live?.note ?? widget.baseline.note;
-      if (widget.value.textContent !== value) widget.value.textContent = value;
-      if (widget.note.textContent !== note) widget.note.textContent = note;
-      widget.value.setAttribute('data-tone', live ? tone(live.value) : widget.baseline.tone);
+      const c = pnlCoverage(latest, widget.rows, mark, Date.now());
+      const partial = c.covered > 0 && c.covered < c.count;
+      write(widget.label, partial ? 'Delayed estimate · partial' : 'Delayed estimate');
+      write(widget.value, money(c.value));
+      write(widget.note, c.covered ? `${c.covered} of ${c.count} positions · ${c.range}.${partial ? ' Covered positions only, not the book total.' : ' All open positions covered.'}`
+        : c.active ? `0 of ${c.count} positions can be repriced with current quotes and usable fills.`
+        : 'Paused outside continuous NSE trading. The dated ledger value above still applies.');
+      widget.value.setAttribute('data-tone', tone(c.value));
     }
-  });
+  };
+  document.addEventListener('askakshay:quotes', (e) => { latest = e.detail; paint(); });
+  window.setInterval(paint, 30000);
 }

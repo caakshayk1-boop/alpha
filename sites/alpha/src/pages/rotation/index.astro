@@ -1,32 +1,127 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import { repoFile } from '../../lib/load.ts';
-import { pct, longDate, g1 } from '../../lib/format.ts';
-/* Rotation: each sector group's return against the Nifty 50, over 13 weeks (across) and 4 weeks (up), from weekly closes. Top right led on
-   both spans; bottom left lagged on both. The last week in the file is still forming and is labelled so. A description, not a forecast. */
-type R = { generated: string; dates: string[]; nifty: number[]; groups: Record<string, { close: number[]; members: string[]; real_index?: boolean }> };
-const r = await repoFile<R>('rotation.json');
-const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
-const n = r?.dates.length ?? 0;
-const last = n ? r!.dates[n - 1] : null;
-const forming = !!last && last > today;
-const ret = (a: number[], k: number) => (a.length > k && a[n - 1 - k] > 0 && Number.isFinite(a[n - 1]) ? (a[n - 1] / a[n - 1 - k] - 1) * 100 : null);
-const rows = r ? Object.entries(r.groups).map(([name, g]) => { const s = ret(g.close, 13), f = ret(g.close, 4), ns = ret(r.nifty, 13), nf = ret(r.nifty, 4); return { name: name.replace(/ \(alpha group index\)$/, ''), built: !g.real_index || /alpha group index/.test(name), size: g.members.length, x: s != null && ns != null ? s - ns : null, y: f != null && nf != null ? f - nf : null }; }).filter((x) => x.x != null && x.y != null) as { name: string; built: boolean; size: number; x: number; y: number }[] : [];
-const q = (x: { x: number; y: number }) => (x.x >= 0 && x.y >= 0 ? 'Led on both' : x.x < 0 && x.y >= 0 ? 'Lagged, now leading' : x.x >= 0 ? 'Led, now lagging' : 'Lagged on both');
-const lim = Math.max(2, ...rows.flatMap((x) => [Math.abs(x.x), Math.abs(x.y)])) * 1.1;
-const W = 640, H = 420, P = 36;
-const sx = (v: number) => P + ((v + lim) / (2 * lim)) * (W - 2 * P), sy = (v: number) => H - P - ((v + lim) / (2 * lim)) * (H - 2 * P);
-const groups = ['Led on both', 'Lagged, now leading', 'Led, now lagging', 'Lagged on both'];
+import { longDate } from '../../lib/format.ts';
+import { buildRotation, fits, ordered, phase, POINTS, pp, pricePct, sourceName, tone, trail, usable, xy, type RotationFeed } from '../../lib/rotation.ts';
+import '../../styles/rotation.css';
+
+const buildDay = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const model = buildRotation(await repoFile<RotationFeed>('rotation.json'), buildDay);
+const current = model.frames[0], n = current ? usable(current.points) : 0;
+const selected = current ? (model.groups.findIndex((g, i) => g.source === 'nse' && current.points[i]) >= 0
+  ? model.groups.findIndex((g, i) => g.source === 'nse' && current.points[i]) : current.points.findIndex(Boolean)) : -1;
+const start = current?.points[selected];
+const outOfDate = !!model.publicationDay && Date.parse(buildDay) - Date.parse(model.publicationDay) > 7 * 86400_000;
+const inMap = (p: NonNullable<typeof start>) => fits(p,model.coreLimit);
+const selectedTrail = trail(model, 0, selected).reverse();
+const latestInsideMap = selectedTrail.findIndex(x => !inMap(x.point));
+const drawnTrail = (latestInsideMap<0 ? selectedTrail : selectedTrail.slice(0,latestInsideMap)).reverse();
+const points = drawnTrail.map(x => xy(x.point, model.coreLimit));
+const outside = current?.points.filter(p=>p && !inMap(p)).length ?? 0;
+const mid = xy([0, 0, 0, 0], model.coreLimit);
+const { width, height, left, top, right, bottom } = POINTS;
+const hiddenWeekText = model.withheld.length
+  ? `The ${model.withheld.length === 1 ? 'week' : 'weeks'} ending ${model.withheld.map(longDate).join(', ')} ${model.withheld.length === 1 ? 'is' : 'are'} left out; the publisher’s date does not confirm a full week.`
+  : 'Only completed weekly buckets enter comparisons.';
 ---
-<Shell title="Rotation" description="Which Indian sector groups have led and lagged the Nifty 50 over 4 and 13 weeks." current="/markets/">
-  <section class="wrap page-head"><h1 class="t-page">Rotation</h1><p class="t-standfirst">{rows.length ? `${rows.length} sector groups against the Nifty 50: across is the return over 13 weeks minus the Nifty’s, up is the same over 4 weeks. Weekly closes to ${longDate(last)}${forming ? ', a week still in progress, so the latest point is this week so far' : ''}.` : 'The rotation file could not be read for this build.'}</p></section>
-  {rows.length > 0 && <div class="wrap rot">
-    <figure class="panel pad rot-fig"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Sector groups by relative return over 13 weeks (across) and 4 weeks (up)">
-      <line x1={sx(0)} x2={sx(0)} y1={P} y2={H - P} class="ax" /><line x1={P} x2={W - P} y1={sy(0)} y2={sy(0)} class="ax" />
-      <text x={W - P} y={P - 12} text-anchor="end" class="ql">Led on both</text><text x={P} y={P - 12} class="ql">Lagged, now leading</text><text x={W - P} y={H - 10} text-anchor="end" class="ql">Led, now lagging</text><text x={P} y={H - 10} class="ql">Lagged on both</text>
-      {rows.map((x) => <g class={x.x >= 0 ? (x.y >= 0 ? 'p up' : 'p wk') : x.y >= 0 ? 'p im' : 'p dn'}><circle cx={g1(sx(x.x))} cy={g1(sy(x.y))} r="5"><title>{`${x.name}: ${pct(x.x, 1)} over 13 weeks, ${pct(x.y, 1)} over 4 weeks, against the Nifty`}</title></circle><text x={g1(sx(x.x) + 8)} y={g1(sy(x.y) + 4)}>{x.name.length > 22 ? `${x.name.slice(0, 21)}…` : x.name}</text></g>)}
-    </svg><figcaption class="asof">Points are relative returns in percentage points. Groups marked “built” are equal-weight indices Alpha builds from the screen’s members; the others are NSE indices.</figcaption></figure>
-    <div class="grid-2">{groups.map((gname) => { const xs = rows.filter((x) => q(x) === gname).sort((a, b) => b.x + b.y - (a.x + a.y)); return <section class="panel" aria-label={gname}><header><h2 class="t-heading">{gname}</h2><span class="asof">{xs.length}</span></header>{xs.length ? <ul class="rows" role="list">{xs.map((x) => <li><span><b>{x.name}</b>{x.built && <small>built, {x.size} companies</small>}</span><span class="num rot-n"><span>{pct(x.x, 1)}</span><span>{pct(x.y, 1)}</span></span></li>)}</ul> : <p class="pad-x">None.</p>}</section>; })}</div>
-    <p class="asof note">Each row shows 13 weeks, then 4 weeks, against the Nifty 50.</p>
-  </div>}
+<Shell title="Sector rotation" description="Track how Indian sector groups moved relative to the Nifty 50 over four and thirteen completed weeks." current="/markets/">
+  <div class="wrap rotation">
+    <section class="rotation-intro" aria-labelledby="rotation-title">
+      <div><p class="rotation-kicker">Markets / Relative performance</p>
+        <h1 class="t-page" id="rotation-title">Sector rotation</h1>
+        <p class="t-standfirst">See where sector groups lead or lag the Nifty 50, and how those positions have moved week by week.</p>
+      </div>
+      <p class="asof">Rotation feed: {model.publicationDay ? longDate(model.publicationDay) : 'publication date unavailable'}. {outOfDate ? 'More than a week old. ' : ''}{hiddenWeekText}</p>
+    </section>
+
+    {!current || !n ? <section class="panel pad rotation-empty" aria-labelledby="rotation-empty-title">
+      <h2 class="t-heading" id="rotation-empty-title">Rotation data unavailable</h2>
+      <p>No complete 4-week and 13-week comparison could be verified for the latest published period. Unavailable figures aren’t treated as zero.</p>
+      <a href="/map/">See the daily sector map</a>
+    </section> : <div data-rotation-root data-rotation-model={JSON.stringify(model)}>
+      <section class="rotation-board" aria-labelledby="rotation-board-title">
+        <header class="rotation-board-head"><div><p class="rotation-kicker">Weekly view</p><h2 class="t-section" id="rotation-board-title">The rotation map</h2></div>
+          <p class="asof" data-rotation-coverage>{n} of {model.groups.length} groups comparable · week ending {longDate(current.date)}</p>
+        </header>
+        <div class="rotation-controls" data-rotation-controls hidden>
+          <label>Week ending<select data-rotation-week>{model.frames.slice(0, 5).map(f => <option value={f.date}>{longDate(f.date)}</option>)}</select></label>
+          <label>Highlight group<select data-rotation-group>{model.groups.map((g, i) => <option value={i} selected={i===selected}>{g.name}</option>)}</select></label>
+          {model.coreLimit < model.limit && <label>Map scale<select data-rotation-scale><option value="core">Focused range (±{model.coreLimit} pp)</option><option value="all">All values (±{model.limit} pp)</option></select></label>}
+        </div>
+        <div class="rotation-grid">
+          <figure class="rotation-map">
+            <div class="rotation-y-label"><strong>4-week relative return</strong><span>↑ ahead of Nifty</span></div>
+            <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-labelledby="rotation-svg-title rotation-svg-desc">
+              <title id="rotation-svg-title">Sector groups plotted against the Nifty 50</title>
+              <desc id="rotation-svg-desc">Horizontal position is thirteen weeks and vertical position is four weeks. The intersection is level with the benchmark. Exact values and sources are in the table.</desc>
+              <rect x={left} y={top} width={right-left} height={bottom-top} class="r-map-bg"/>
+              <rect x={mid[0]} y={top} width={right-mid[0]} height={mid[1]-top} class="r-map-positive"/>
+              <rect x={left} y={mid[1]} width={mid[0]-left} height={bottom-mid[1]} class="r-map-negative"/>
+              <line x1={left} y1={mid[1]} x2={right} y2={mid[1]} class="r-map-axis"/>
+              <line x1={mid[0]} y1={top} x2={mid[0]} y2={bottom} class="r-map-axis"/>
+              <text x={right-8} y={top+24} text-anchor="end" class="r-map-text">Ahead both</text>
+              <text x={left+8} y={bottom-10} class="r-map-text">Behind both</text>
+              <text x={mid[0]+6} y={mid[1]+17} class="r-map-zero">0</text>
+              {current.points.map((p, i) => {const [x,y] = p ? xy(p,model.coreLimit) : mid; return <circle class={`r-point ${p ? tone(p) : 'flat'}`} data-r-dot={i} cx={x} cy={y} r="5" visibility={p && inMap(p) ? 'visible' : 'hidden'}><title>{p ? `${model.groups[i].name}: ${pp(p[0])} over 4 weeks, ${pp(p[1])} over 13 weeks` : model.groups[i].name}</title></circle>; })}
+              <polyline class="r-trail" data-r-trail points={points.map(x=>x.join(',')).join(' ')}/>
+              {[0,1,2,3].map(i => <circle data-r-step={i} class="r-step" cx={points[i]?.[0] ?? mid[0]} cy={points[i]?.[1] ?? mid[1]} r="4" visibility={points[i] ? 'visible' : 'hidden'}/>)}
+              <circle class="r-selected" data-r-highlight cx={points.at(-1)?.[0] ?? mid[0]} cy={points.at(-1)?.[1] ?? mid[1]} r="10" visibility={points.length ? 'visible' : 'hidden'}/>
+            </svg>
+            <div class="rotation-x-label"><span>Behind ←</span><strong>13-week relative return</strong><span>→ ahead</span></div>
+            <figcaption class="asof"><span data-r-scale-caption>Axes: ±{model.coreLimit} pp. {outside ? `${outside} ${outside===1?'group outside':'groups outside'} this map scale; exact values stay in the table.` : 'All comparable groups fit this scale.'}</span> The ring marks the selected group; the line shows up to four consecutive weeks on the map.</figcaption>
+          </figure>
+          <div class="rotation-focus">
+            <p class="rotation-kicker">Group in focus</p><h3 class="t-heading" data-r-name>{model.groups[selected].name}</h3>
+            <p class="asof" data-r-source>{sourceName(model.groups[selected])}</p>
+            <dl class="rotation-measures">
+              <div><dt>4 weeks vs Nifty</dt><dd data-r-rel4>{start ? pp(start[0]) : '—'}</dd></div>
+              <div><dt>13 weeks vs Nifty</dt><dd data-r-rel13>{start ? pp(start[1]) : '—'}</dd></div>
+            </dl>
+            <p data-r-phase>{start ? phase(start) : 'Not comparable for this week.'}</p>
+            <p class="asof rotation-path" data-r-history>{start && !inMap(start) ? 'Selected group is outside this map scale. Choose All values to plot it.' : drawnTrail.map(x => longDate(x.date)).join(' → ')}</p>
+            <div class="rotation-bench"><h4 class="t-small">Nifty 50 price return</h4>
+              <p><span>4 weeks</span><b data-r-n4>{pricePct(current.n4)}</b><small data-r-range4>{longDate(current.from4)} to {longDate(current.date)}</small></p>
+              <p><span>13 weeks</span><b data-r-n13>{pricePct(current.n13)}</b><small data-r-range13>{longDate(current.from13)} to {longDate(current.date)}</small></p>
+            </div>
+          </div>
+        </div>
+        <p class="sr" role="status" data-r-update></p>
+      </section>
+
+      <section class="rotation-list" aria-labelledby="rotation-list-title">
+        <header class="rotation-table-head"><div><p class="rotation-kicker">Exact values</p><h2 class="t-section" id="rotation-list-title">Compare sector groups</h2></div>
+          <div class="rotation-presets" data-rotation-controls hidden role="group" aria-label="Quick filters">
+            <button class="btn" type="button" data-r-preset="all" aria-pressed="true">All groups</button>
+            <button class="btn" type="button" data-r-preset="nse" aria-pressed="false">NSE only</button>
+            <button class="btn" type="button" data-r-preset="split" aria-pressed="false">Split spans</button>
+          </div>
+        </header>
+        <div class="rotation-controls" data-rotation-controls hidden>
+          <label>Source<select data-r-filter><option value="all">All sources</option><option value="nse">NSE indices</option><option value="alpha">Alpha-built groups</option></select></label>
+          <label>Position<select data-r-phase-filter><option value="all">All positions</option><option value="ahead">Ahead on both</option><option value="behind">Behind on both</option><option value="split">One ahead, one behind</option><option value="flat">Even on one or both</option><option value="missing">Not comparable</option></select></label>
+          <label>Minimum 4-week gap<select data-r-gap><option value="0">Any gap</option><option value="2">2 pp in either direction</option><option value="5">5 pp in either direction</option><option value="10">10 pp in either direction</option></select></label>
+          <label>Sort by<select data-r-sort><option value="short">4 weeks vs Nifty</option><option value="long">13 weeks vs Nifty</option><option value="gap">Largest 4-week gap</option><option value="name">Name</option></select></label>
+        </div>
+        <div class="panel table-box" role="region" aria-label="Sector group return table, scroll if needed" tabindex="0">
+          <table class="tbl rotation-table">
+            <caption class="sr">Sector group price returns and returns relative to the Nifty 50.</caption>
+            <thead><tr><th scope="col">Group / source</th><th scope="col" class="r">4w vs Nifty</th><th scope="col" class="r">13w vs Nifty</th><th scope="col">Position</th></tr></thead>
+            <tbody data-r-body>{ordered(model, current, 'short').map(i=>{ const g=model.groups[i], p=current.points[i]; return <tr data-r-row={i}>
+              <th scope="row">{g.name}<small>{sourceName(g)}</small><small class="r-position-compact" data-r-position-compact>{p ? phase(p) : 'Not comparable'}</small></th>
+              <td class="r" data-r-value4>{p ? pp(p[0]) : '—'}<small data-r-price4>{p ? `${pricePct(p[2])} price` : ''}</small></td>
+              <td class="r" data-r-value13>{p ? pp(p[1]) : '—'}<small data-r-price13>{p ? `${pricePct(p[3])} price` : ''}</small></td>
+              <td data-r-position>{p ? phase(p) : 'Not comparable'}</td>
+            </tr>; })}</tbody>
+          </table>
+        </div>
+        <p class="asof" data-r-count>{model.groups.length} groups shown. Groups without both date-aligned returns are not plotted.</p>
+        <details class="rotation-method"><summary>How the comparison is built</summary>
+          <p>Relative return = group price return − Nifty 50 price return, in percentage points (pp), using the same week-ending dates. The feed labels weekly buckets on Friday. A bucket ending on or after its publication date is omitted.</p>
+          <p>Nifty IT, Pharma and Bank are NSE index series sourced through the price provider. Alpha-built groups are equal-weight series from screened names; some are small. Similar labels do not mean equivalent groups. The publisher can carry forward a missing weekly observation, so coverage here measures usable inputs, not a guarantee of fresh prints. This describes prices, not money flows.</p>
+          <a href="/map/">Go to the daily sector map</a> · <a href="/about/#rotation">Read Alpha’s methodology</a>
+        </details>
+      </section>
+    </div>}
+  </div>
 </Shell>
+<script src="../../scripts/rotation.ts"></script>

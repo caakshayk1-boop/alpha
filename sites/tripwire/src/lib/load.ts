@@ -24,3 +24,6 @@ export const signals = () => read<{ gate?: { date: string; on: boolean; checks: 
 /** The published back-test (apps/tripwire/research/results/engines_backtest.json) and the screen's dates (repo public/universe.json). */
 export const backtest = () => read<any>('research/results/engines_backtest.json');
 export const universe = () => read<{ as_of?: string; built_at?: string; count?: number }>('../../public/universe.json');
+
+/** Read the same screen artifact copied to /data/screen.json, not a different summary of the feed. */
+export const screenForStatus = () => read<{ as_of?: string; rows?: { last_date?: string | null }[] }>('dist/data/screen.json');

@@ -64,3 +64,18 @@ assert breadth["unchanged"] == changes.count(0)
 above = sum(r["price"] > r["sma200"] for r in averages)
 assert breadth["above200_count"] == above and breadth["above200_eligible"] == len(averages)
 assert breadth["above200_percent"] == (100 * above / len(averages) if averages else None)
+
+# The exact-close view is additive. The all-row v1 fields above must remain stable.
+cb = snapshot["close_breadth"]
+exact = [r for r in feed["rows"] if r.get("last_date") == cb["asOf"] and isinstance(r.get("price"), (int, float)) and r["price"] > 0]
+d = [r["r1d"] for r in exact if isinstance(r.get("r1d"), (int, float))]
+a = [r for r in exact if (r.get("sma200") or 0) > 0]
+assert cb["asOf"] == snapshot["close"]
+assert cb["tracked"] == len(feed["rows"]) and cb["priced_on_close"] == len(exact)
+assert cb["excluded"] == len(feed["rows"]) - len(exact) and cb["counted"] == len(d)
+assert cb["advancing"] == (sum(x > 0 for x in d) if d else None)
+assert cb["declining"] == (sum(x < 0 for x in d) if d else None)
+assert cb["unchanged"] == (d.count(0) if d else None)
+assert cb["above200_count"] == (sum(r["price"] > r["sma200"] for r in a) if a else None)
+assert cb["above200_eligible"] == len(a)
+assert cb["above200_percent"] == (100 * cb["above200_count"] / len(a) if a else None)

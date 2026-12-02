@@ -10,7 +10,7 @@ test('hub.json: screen members and live paper calls by company; an empty book sa
   assert.equal(none.schema, 'askakshay-hub/1');
   assert.equal(none.headline, 'No paper entry is open or waiting to fill.');
   assert.deepEqual(none.items, []);
-  assert.deepEqual(none.bySym.TCS, [{ text: 'In the Piotroski F-score screen at its 27 Nov 2026 run', href: 'https://lockedfree.askakshay.com/calls/#tab-screens' }]);
+  assert.deepEqual(none.bySym.TCS, [{ text: 'In the Piotroski F-score screen at its 27 Nov 2026 run', href: 'https://lockedfree.askakshay.com/screens/#piotroski' }]);
   const pick = (symbol: string, status: string, run: string) => ({ id: symbol, screen_id: 'piotroski', symbol, first_listed_run: run, status, fills: [] }) as never;
   const L2 = { ...L, picks: [pick('INFY', 'open', '2026-11-20'), pick('TCS', 'pending', '2026-11-27'), pick('WIPRO', 'closed', '2026-10-01')] };
   const h = buildHub(L2, { piotroski: { name: 'Piotroski F-score', symbols: [], asOf: null } }, slug as never);

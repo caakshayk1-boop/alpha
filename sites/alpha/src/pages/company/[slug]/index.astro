@@ -13,10 +13,10 @@ import type { ScreenRow } from '@askakshay/data';
    need it is left out. */
 export async function getStaticPaths() {
   const [s, d, w, tw] = await Promise.all([screen(), detail(), swot(), tripwireBySym()]);
-  return s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw.get(row.sym) ?? null, asOf: s.breadth?.as_of ?? null, basis: ((s as unknown as { ladder?: { basis?: string[] } }).ladder?.basis ?? []), peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })) } }));
+  return s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw?.get(row.sym) ?? null, tripwireAvailable: tw !== null, asOf: s.breadth?.as_of ?? null, basis: ((s as unknown as { ladder?: { basis?: string[] } }).ladder?.basis ?? []), peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })) } }));
 }
-interface Props { row: ScreenRow; years: Year[]; sw: Swot | null; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; basis: string[]; peers: { sym: string; name: string; comp: number; r1d: number | null }[] }
-const { row: r, years, sw, tw, asOf, basis, peers } = Astro.props;
+interface Props { row: ScreenRow; years: Year[]; sw: Swot | null; tripwireAvailable: boolean; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; basis: string[]; peers: { sym: string; name: string; comp: number; r1d: number | null }[] }
+const { row: r, years, sw, tw, tripwireAvailable, asOf, basis, peers } = Astro.props;
 const f = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /* ApexPro's evidence, rebuilt: the screen's own verdict, its vet checks for and against, how complete each score's inputs were, and the
    published level ladder. All as the screen publishes them; nothing is inferred, and a part the screen does not carry is left out. */
@@ -112,7 +112,7 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
   <Chapter id="fam-h" title="In the family">
     <div class="tiles">
       <a class="tile" href="https://tripwire.askakshay.com/" style="--t: var(--hue-tripwire-n)"><span class="shape" aria-hidden="true"></span><span class="name">Tripwire</span>
-        <span class="tile-body">{tw ? <><span class="fig">{ENG[tw.engine] ?? tw.engine} rule, {longDate(tw.asOf)}</span><p>Rank {tw.rank}, score {Math.round(tw.score)}; reference ₹{num(tw.ref, 2)}, written stop ₹{num(tw.stop, 2)}. Status in the public ledger: {tw.status}.</p></> : <><span class="fig">No rule has fired</span><p>None of Tripwire’s rules has recorded this company in its public ledger.</p></>}</span>
+        <span class="tile-body">{tw ? <><span class="fig">{ENG[tw.engine] ?? tw.engine} rule, {longDate(tw.asOf)}</span><p>Rank {tw.rank}, score {Math.round(tw.score)}; reference ₹{num(tw.ref, 2)}, written stop ₹{num(tw.stop, 2)}. Observation status: {tw.status}. Check Tripwire’s Book for selected paper positions.</p></> : <><span class="fig">{tripwireAvailable ? 'No recorded observation' : 'Tripwire ledger unavailable'}</span><p>{tripwireAvailable ? 'No observation for this company was found in the public ledger.' : 'The current ledger could not be checked at this build.'}</p></>}</span>
         <span class="go">Open Tripwire</span></a>
       <a class="tile" href="https://lockedfree.askakshay.com/gate/" style="--t: var(--hue-rulebook-n)"><span class="shape round" aria-hidden="true"></span><span class="name">Rulebook</span>
         <span class="tile-body"><span class="fig">Try it on paper</span><p>Set the entry, the stop and your risk limit in the Gate before any paper trade opens.</p></span><span class="go">Open the Gate</span></a>
