@@ -55,6 +55,9 @@ test('digest uses paper books and archive reference, not duplicated aggregates',
 
 test('only comparable snapshots report real changes and never false changes from old counts',()=>{
   const prev=snapshot(digestFeeds(feeds(),NOW)),cur=digestFeeds(feeds(),NOW);
+  // Sum/positions coverage uses the real file above; the date transition itself is a fixed fixture.
+  // The live ledger can already include December 2 (or later) when this test runs.
+  prev.tw.lastDay='2026-12-01';
   cur.hub={...cur.hub,gateOn:false,syms:['INFY'],dataThrough:'2026-12-02'};
   cur.tw={...cur.tw,lastDay:'2026-12-02',open:prev.tw.open+1};
   assert.deepEqual(changes(prev,cur).Alpha,['Gate flipped ON → OFF','New signal: INFY','No longer open: TCS','New session data through 2026-12-02']);
