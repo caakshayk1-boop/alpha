@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { layoutSky, starRadius, pastRadius, heatColor, rgb, UNMEASURED, HEAT_LABELS, twinkleProfile, twinkleAt, exceptionalMovers, type HeatBasis, type PlacedStar, type SkyLayout, type SkyStarInput, type Twinkle } from '../lib/sky.ts';
 type RGB = [number, number, number];
-import { chartBars, rsiAt, averageAt, type ChartFeed } from '../lib/chart-periods.ts';
+import type { ChartFeed } from '../lib/chart-periods.ts';
+import { confirmedSkyPrior, loadSkyHistory, skyHistoricalCoverage, skyObservation, type SkyHistory } from '../lib/sky-history.ts';
 import { num, pct, longDate, companyHref } from '../lib/format.ts';
 
 /* The Sky: the whole published screen as a night sky. Canvas, one pass per frame, no DOM per star.
    Brightness is the published score; colour temperature is the chosen heat. Time travel rebuilds a past sky
    from daily price history (the same /api/chart series the company charts use) for the 150 largest stars:
    on a past date the score did not exist in published form, so brightness honestly changes meaning —
-   it shows the close against its own 200-day average — and the page says so, in words, next to the sky. */
+   it shows the close against its own 200 observed closes — and the page says so, in words, next to the sky. */
 
 type FeedRow = [string, string, number, number | null, number | null, number | null, number | null, number | null, number | null, string | null, boolean];
 interface SkyFeed { as_of: string | null; built_on: string | null; count: number; sectors: string[]; day: { up: number; down: number; flat: number; counted: number }; movers: { up: { sym: string; name: string; ch: number }[]; down: { sym: string; name: string; ch: number }[] }; rows: FeedRow[] }
-interface PastSeries { dates: string[]; close: number[]; rsi: (number | null)[]; sma: (number | null)[] }
 interface Cam { x: number; y: number; k: number }
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -31,14 +31,14 @@ export default function Sky() {
   const [travelBusy, setTravelBusy] = useState<string | null>(null);
   const [travelError, setTravelError] = useState<string | null>(null);
   const [pastDate, setPastDate] = useState<string | null>(null);
-  const [pastCounts, setPastCounts] = useState<{ observed: number; up: number; down: number } | null>(null);
+  const [pastCounts, setPastCounts] = useState<ReturnType<typeof skyHistoricalCoverage> | null>(null);
   const [offline, setOffline] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
 
   const layoutRef = useRef<SkyLayout | null>(null);
   const camRef = useRef<Cam>({ x: 0, y: 0, k: 1 });
   const viewRef = useRef({ heat: 'rsi' as HeatBasis, past: false, selected: -1, hover: -1, reduced: false });
-  const pastRef = useRef<{ axis: string[]; idx: number; series: Map<string, PastSeries> } | null>(null);
+  const pastRef = useRef<{ axis: string[]; idx: number; cohort: string[]; series: Map<string, SkyHistory>; previous: Map<string, string | null> } | null>(null);
   const pastAnimRef = useRef<{ t0: number; from: Map<string, { r: number; c: RGB; a: number }> } | null>(null);
   const animRef = useRef<{ from: Cam; to: Cam; t0: number; dur: number } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -46,19 +46,13 @@ export default function Sky() {
   /** What the price history says about one star on one past date — shared by the renderer and the scrubber. */
   const pastValueAt = (star: SkyStarInput, date: string) => {
     const P = pastRef.current; if (!P) return null;
-    const s = P.series.get(star.sym); if (!s) return null;
-    let lo = 0, hi = s.dates.length - 1, at = -1;
-    while (lo <= hi) { const mid = (lo + hi) >> 1; if (s.dates[mid] <= date) { at = mid; lo = mid + 1; } else hi = mid - 1; }
-    if (at < 0) return null;
-    if (s.dates[at] !== date && (Date.parse(date) - Date.parse(s.dates[at])) / 86400000 > 10) return null;
-    const close = s.close[at], prev = at > 0 ? s.close[at - 1] : null;
-    const sma = s.sma[at];
-    return { close, change: fin(prev) && prev > 0 ? (close / prev - 1) * 100 : null, rsi: s.rsi[at], fromAvg: fin(sma) && sma > 0 ? (close / sma - 1) * 100 : null };
+    return skyObservation(P.series.get(star.sym), date, P.previous.get(date) ?? null);
   };
   const pastVisual = (star: SkyStarInput, date: string | null, heatBasis: HeatBasis): { r: number; c: RGB; a: number } => {
     const pv = date ? pastValueAt(star, date) : null;
     if (!pv) return { r: 0.8, c: UNMEASURED, a: 0.16 };
-    return { r: pastRadius(pv.fromAvg), c: heatColor(heatBasis === 'score' ? 'day' : heatBasis, { rsi: pv.rsi, r1d: pv.change, dComp: null }) ?? UNMEASURED, a: 0.95 };
+    const c = heatColor(heatBasis === 'score' ? 'day' : heatBasis, { rsi: pv.rsi, r1d: pv.change, dComp: null });
+    return { r: pastRadius(pv.fromAvg), c: c ?? UNMEASURED, a: c ? 0.95 : 0.42 };
   };
 
   const stars = useMemo(() => feed?.rows.map((r): SkyStarInput => ({
@@ -232,7 +226,7 @@ export default function Sky() {
           if (anim && !v.reduced) {
             const f = Math.min(1, (now - anim.t0) / 300), e = 1 - Math.pow(1 - f, 3);
             const from = anim.from.get(star.sym);
-            if (from && f < 1) {
+            if (from && f < 1 && target.a > 0.42 && from.a > 0.42) {
               radius = from.r + (target.r - from.r) * e;
               color = [0, 1, 2].map((k) => Math.round(from.c[k] + (target.c[k] - from.c[k]) * e)) as RGB;
               alpha = from.a + (target.a - from.a) * e;
@@ -418,36 +412,36 @@ export default function Sky() {
   /* ── time travel ── */
   const openTravel = async () => {
     if (past) { setPast(false); return; }
-    if (pastRef.current) { setPast(true); return; }
+    if (pastRef.current) { if (heat === 'score') setHeat('day'); setPast(true); return; }
     if (!feed) return;
-    const top = [...stars].filter((s) => fin(s.mcap)).sort((a, b) => (b.mcap as number) - (a.mcap as number)).slice(0, PAST_COUNT);
-    const series = new Map<string, PastSeries>();
+    const top = [...stars].filter((s) => fin(s.mcap) && s.mcap > 0)
+      .sort((a, b) => (b.mcap as number) - (a.mcap as number) || a.sym.localeCompare(b.sym)).slice(0, PAST_COUNT);
+    const cohort = top.map((s) => s.sym);
+    const series = new Map<string, SkyHistory>();
     let done = 0;
     setTravelError(null);
-    setTravelBusy(`Gathering past light — 0 of ${top.length} stars charted`);
+    if (!cohort.length) { setTravelError('The published screen has no market values to form a historical group.'); return; }
+    setTravelBusy(`Gathering past light — 0 of ${top.length} companies checked`);
     const queue = [...top];
     const worker = async () => {
       for (let s = queue.shift(); s; s = queue.shift()) {
         try {
           const r = await fetch(`/api/chart?s=${encodeURIComponent(s.sym)}&r=2y`, { signal: AbortSignal.timeout(15000) });
           if (r.ok) {
-            const j = (await r.json()) as ChartFeed;
-            const bars = chartBars(j, null, 'daily');
-            if (bars.length > 30) {
-              const rsi = rsiAt(bars), sma = averageAt(bars, 200);
-              series.set(s.sym, { dates: bars.map((b) => b.key), close: bars.map((b) => b.close), rsi, sma });
-            }
+            const history = loadSkyHistory((await r.json()) as ChartFeed);
+            if (history) series.set(s.sym, history);
           }
         } catch { /* a star whose history cannot be read stays unobserved in the past */ }
-        done++; setTravelBusy(`Gathering past light — ${done} of ${top.length} stars charted`);
+        done++; setTravelBusy(`Gathering past light — ${done} of ${top.length} companies checked`);
       }
     };
     await Promise.all(Array.from({ length: 8 }, worker));
     setTravelBusy(null);
-    if (!series.size) { setTravelError('Past light could not be gathered — the price history service did not answer. Try again when it can be reached.'); return; }
-    const axis = [...series.values()].sort((a, b) => b.dates.length - a.dates.length)[0].dates;
-    pastRef.current = { axis, idx: axis.length - 1, series };
+    if (!series.size) { setTravelError('No completed daily closes were available for this group. Try again when price history can be reached.'); return; }
+    const axis = [...new Set([...series.values()].flatMap((item) => item.dates))].sort();
+    pastRef.current = { axis, idx: axis.length - 1, cohort, series, previous: new Map(axis.map((d) => [d, confirmedSkyPrior(d)])) };
     setPastDate(axis[axis.length - 1]);
+    if (heat === 'score') setHeat('day');
     setPast(true);
   };
   const scrub = (idx: number) => {
@@ -460,18 +454,7 @@ export default function Sky() {
       pastAnimRef.current = { t0: performance.now(), from };
     }
     P.idx = idx; const date = P.axis[idx]; setPastDate(date);
-    let observed = 0, up = 0, down = 0;
-    for (const star of layoutRef.current?.stars ?? []) {
-      const s = P.series.get(star.sym); if (!s) continue;
-      let at = -1, lo = 0, hi = s.dates.length - 1;
-      while (lo <= hi) { const mid = (lo + hi) >> 1; if (s.dates[mid] <= date) { at = mid; lo = mid + 1; } else hi = mid - 1; }
-      if (at <= 0) continue;
-      if ((Date.parse(date) - Date.parse(s.dates[at])) / 86400000 > 10) continue;
-      observed++;
-      const ch = (s.close[at] / s.close[at - 1] - 1) * 100;
-      if (ch > 0) up++; else if (ch < 0) down++;
-    }
-    setPastCounts({ observed, up, down });
+    setPastCounts(skyHistoricalCoverage(P.cohort, P.series, date, P.previous.get(date) ?? null));
   };
   useEffect(() => { if (past && pastRef.current) scrub(pastRef.current.idx); }, [past]);
 
@@ -482,17 +465,20 @@ export default function Sky() {
   );
 
   const day = feed?.day;
+  const pastSelected = selected && pastDate ? pastValueAt(selected, pastDate) : null;
+  const verifiedPrior = pastDate ? pastRef.current?.previous.get(pastDate) ?? null : null;
+  const cohortSize = pastCounts?.cohort ?? pastRef.current?.cohort.length ?? 0;
   return (
     <div className="sky-stage" ref={stageRef}>
       <canvas ref={canvasRef} className="sky-canvas" tabIndex={0} role="img"
-        aria-label={feed ? `The market as a sky: ${feed.count} companies as stars, grouped into ${feed.sectors.length} sector constellations. Brightness is the published Alpha score; colour is ${HEAT_LABELS[heat].toLowerCase()}. Drag to pan, scroll or pinch to zoom, or use the catalogue below for the same universe as a list.` : 'The market as a sky, loading.'} />
+        aria-label={past && pastDate ? `Historical sky for ${longDate(pastDate)}. Brightness uses the close versus 200 observed closes; colour is ${HEAT_LABELS[heat].toLowerCase()}. Unmeasured stars are dim. Today's screen supplies the group, not a historical membership list.` : feed ? `The market as a sky: ${feed.count} companies as stars, grouped into ${feed.sectors.length} sector constellations. Brightness is the published Alpha score; colour is ${HEAT_LABELS[heat].toLowerCase()}. Drag to pan, scroll or pinch to zoom, or use the catalogue below for the same universe as a list.` : 'The market as a sky, loading.'} />
       <div className="sky-top">
         <div className="sky-title">
           <p className="sky-kicker">{past ? 'Time travel' : 'Tonight’s sky'}</p>
           <h1 className="sky-h1">{past && pastDate ? `The sky on ${longDate(pastDate)}` : feed?.as_of ? `The close of ${longDate(feed.as_of)}, drawn as a sky` : 'Drawing tonight’s sky…'}</h1>
           <p className="sky-strip" role="status">
             {past
-              ? pastCounts ? `${pastCounts.observed} of the ${PAST_COUNT} largest stars were observed that day · ${pastCounts.up} rose · ${pastCounts.down} fell` : 'Rebuilding the sky from daily price history…'
+              ? pastCounts ? `${num(pastCounts.closes)} of ${num(cohortSize)} had a close on this date · ${num(pastCounts.compared)} had both session closes${pastCounts.compared ? ` · ${num(pastCounts.up)} rose · ${num(pastCounts.down)} fell · ${num(pastCounts.flat)} unchanged` : ' · Day moves unavailable'}` : 'Rebuilding the sky from daily price history…'
               : offline
                 ? `Offline — this is the sky as published for ${feed?.as_of ? longDate(feed.as_of) : 'an earlier close'}, saved on this device`
                 : day ? `${num(feed!.count)} stars · ${num(day.up)} rose · ${num(day.down)} fell · ${num(day.flat)} unchanged at the dated close` : 'Reading the published screen…'}
@@ -507,12 +493,14 @@ export default function Sky() {
               onKeyDown={(e) => { if (e.key === 'Enter' && results.length) { e.preventDefault(); flyTo(results[0]); } if (e.key === 'Escape') setSearchOpen(false); }} />
             {searchOpen && results.length > 0 && (
               <ul className="sky-results" role="listbox" aria-label="Matching stars">
-                {results.map((s) => (
-                  <li key={s.sym}><button type="button" onClick={() => flyTo(s)}>
-                    <span className="sky-results-dot" style={{ background: rgb(heatColor(heat, s) ?? UNMEASURED), color: rgb(heatColor(heat, s) ?? UNMEASURED) }} aria-hidden="true" />
-                    <b>{s.sym}</b><span>{s.name}</span><span className="sky-results-score">{fin(s.comp) ? `Score ${num(s.comp, 1)}` : 'No score'}</span>
-                  </button></li>
-                ))}
+                {results.map((s) => {
+                  const reading = past && pastDate ? pastValueAt(s, pastDate) : null;
+                  const c = past ? pastVisual(s, pastDate, heat).c : heatColor(heat, s) ?? UNMEASURED;
+                  return <li key={s.sym}><button type="button" onClick={() => flyTo(s)}>
+                    <span className="sky-results-dot" style={{ background: rgb(c), color: rgb(c) }} aria-hidden="true" />
+                    <b>{s.sym}</b><span>{s.name}</span><span className="sky-results-score">{past ? reading ? 'Dated close' : 'Unmeasured' : fin(s.comp) ? `Score ${num(s.comp, 1)}` : 'No score'}</span>
+                  </button></li>;
+                })}
               </ul>
             )}
           </div>
@@ -535,7 +523,7 @@ export default function Sky() {
         {howOpen && (
           <p className="sky-how-panel">
             {past
-              ? 'A past sky is rebuilt from daily closes only. Brightness shows the close against its own 200-day average — the Alpha score was not published for past dates and is never reconstructed. Faint stars were not observed that day.'
+              ? 'Past skies use exact dated daily chart closes, not exchange-certified closing prices. Brightness compares each close with its own last 200 observed closes; it is not a past Alpha score. Day moves need both the selected close and the verified immediately prior NSE session close from the same series. Missing or out-of-group stars remain faint.'
               : `Brightness is the published Alpha score — no score, a dim star. Colour is ${HEAT_LABELS[heat].toLowerCase()}: cool blue-white is cold, amber is hot. A halo that breathes marks a star that moved today, and every star shimmers a little, each at its own pace. A streak of light is a shooting star: a move so large for that close — the top one percent of the night, and at least five percent — that the sky marks it, rising or falling with its sign. Drag to look around; scroll or pinch to zoom; tap a star for its dossier.`}
           </p>
         )}
@@ -547,7 +535,7 @@ export default function Sky() {
           <label htmlFor="sky-when">Sky of <b>{pastDate && longDate(pastDate)}</b></label>
           <input id="sky-when" type="range" min={0} max={pastRef.current.axis.length - 1} value={pastRef.current.idx}
             onChange={(e) => scrub(Number(e.target.value))} />
-          <span className="sky-scrub-range">{longDate(pastRef.current.axis[0])} — {longDate(pastRef.current.axis[pastRef.current.axis.length - 1])} · the {PAST_COUNT} largest stars, from their daily closes</span>
+          <span className="sky-scrub-range">{longDate(pastRef.current.axis[0])} — {longDate(pastRef.current.axis[pastRef.current.axis.length - 1])} · {num(cohortSize)} largest in {feed?.as_of ? `the ${longDate(feed.as_of)} screen` : 'the published screen'} by market value, not a historical ranking</span>
         </div>
       )}
       {selected && !past && (
@@ -577,8 +565,14 @@ export default function Sky() {
           <button type="button" className="sky-teaser-x" aria-label="Close" onClick={() => setSelected(null)}>×</button>
           <p className="sky-teaser-sym">{selected.sym} · {selected.sector ?? 'Unclassified'}</p>
           <h2 className="sky-teaser-name">{selected.name}</h2>
-          <p className="sky-teaser-note">You are looking at a past sky. This star’s dossier is written in tonight’s light.</p>
-          <a className="sky-teaser-link" href={companyHref(selected.sym)}>Open the dossier</a>
+          <dl className="sky-teaser-grid">
+            <div><dt>Historical chart close</dt><dd>{pastSelected ? `₹${num(pastSelected.close, 2)}` : 'Unmeasured'}</dd></div>
+            <div><dt>Prior session move</dt><dd>{fin(pastSelected?.change) ? pct(pastSelected.change, 2) : 'Unavailable'}</dd></div>
+          </dl>
+          <p className="sky-teaser-note">{!pastRef.current?.cohort.includes(selected.sym) ? 'Outside the historical group from the published screen.' :
+            !pastSelected ? 'No completed chart close on the selected date.' : !verifiedPrior ? 'The prior exchange session could not be verified.' :
+              pastSelected.change === null ? `No matching close for the prior session, ${longDate(verifiedPrior)}.` : `Compared with the ${longDate(verifiedPrior)} close from the same chart series.`}</p>
+          <a className="sky-teaser-link" href={companyHref(selected.sym)}>Open today’s dossier</a>
         </aside>
       )}
     </div>
