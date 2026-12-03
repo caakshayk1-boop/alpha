@@ -14,6 +14,8 @@ import '@askakshay/ui/base.css';
 import '../styles/alpha.css';
 import '../styles/sky.css';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
+import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
+import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 
 /* The flagship shell: Alpha re-imagined as an observatory. No dashboard chrome — a slim star-bar, the page itself,
    and a quiet footer. The Sky, the dossiers, the Journal, the Instruments and Pro all live under this roof;
@@ -53,6 +55,7 @@ const NAV = [
         {NAV.map((n) => <a href={n.href} aria-current={current === n.href ? 'page' : undefined} class={current === n.href ? 'on' : undefined}>{n.label}</a>)}
       </nav>
     </header>
+    <MarketTicker />
     <nav class="sky-dock" aria-label="Observatory">
       {NAV.map((n) => <a href={n.href} aria-current={current === n.href ? 'page' : undefined} class={current === n.href ? 'on' : undefined}>{n.label}</a>)}
     </nav>
@@ -64,5 +67,6 @@ const NAV = [
       </nav>
     </footer>
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
+    <ScrollProgress />
   </body>
 </html>
