@@ -20,8 +20,8 @@ const candles = {
   const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
     ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE} : {});
   try {
-    const context = await browser.newContext({viewport:{width:1440,height:900}, serviceWorkers:'block'});
-    const chartCalls=[];
+    const context = await browser.newContext({viewport:{width:1280,height:900}, serviceWorkers:'block'});
+    const chartCalls=[], quoteCalls=[];
     let chartFails=false, live={...quotes};
     await context.route(base+'/**',r=>{
       const {pathname,searchParams} = new URL(r.request().url());
@@ -29,7 +29,10 @@ const candles = {
         chartCalls.push(searchParams.get('s'));
         return chartFails ? r.fulfill({status:503,json:{}}) : r.fulfill({json:candles});
       }
-      if(pathname==='/api/live') return r.fulfill({json:{quotes:searchParams.get('part')==='0'?live:{}}});
+      if(pathname==='/api/live'){
+        quoteCalls.push({search:searchParams.toString(),cache:r.request().headers()['cache-control']});
+        return r.fulfill({json:{quotes:searchParams.get('part')==='0'?live:{}}});
+      }
       if(pathname.startsWith('/api/'))return r.fulfill({status:503,json:{}});
       const path=join(dist,pathname,pathname.endsWith('/')?'index.html':'');
       return existsSync(path)?r.fulfill({path}):r.fulfill({status:404,body:''});
@@ -55,6 +58,19 @@ const candles = {
     assert.equal(await dlg.locator('[data-inspector-basis]').getAttribute('data-inspector-basis'),'close');
     assert.match(await dlg.locator('[data-inspector-basis]').innerText(),/Alpha screen snapshot.*Published daily move/s);
     assert.equal(await dlg.locator('[data-inspector-move]').textContent(),await tcs.locator('[data-heat-move]').textContent());
+    assert.match(await dlg.locator('[data-inspector-price]').innerText(),/^₹[\d,.]+$/);
+    await basis.selectOption('week');
+    await dlg.getByText('Last 5 completed sessions',{exact:true}).waitFor();
+    assert.match(await dlg.locator('[data-inspector-basis]').innerText(),/Five-session return from adjusted closes/);
+    assert.match(await dlg.locator('[data-inspector-price]').innerText(),/^₹[\d,.]+$/);
+    assert.equal(await p.locator('[data-heat-last-checked]').count(),0);
+    const noWeeklyCalls=quoteCalls.length;
+    await p.clock.runFor(16000);
+    assert.equal(quoteCalls.length,noWeeklyCalls);
+    if(process.env.HEAT_PROOF_DIR) await p.screenshot({path:join(process.env.HEAT_PROOF_DIR,'weekly-desktop.png')});
+    await basis.selectOption('close');
+    assert.deepEqual(chartCalls,[],'quick inspection does not fetch optional price history');
+    await dlg.locator('.hm-inspector-history summary').press('Enter');
     await dlg.getByRole('img',{name:/TCS daily line/}).waitFor();
     assert.deepEqual(chartCalls,['TCS']);
     assert.match(await dlg.locator('figcaption').innerText(),/Yahoo Finance historical bars/);
@@ -71,10 +87,23 @@ const candles = {
     await dlg.getByText(/Alpha delayed NSE quote feed/).waitFor();
     assert.match(await dlg.locator('time').first().innerText(),/10:30 IST/);
     assert.equal(await dlg.locator('[data-inspector-move]').innerText(),'+2.00%');
+    assert.equal(await dlg.locator('[data-inspector-price]').innerText(),'₹102.00');
+    const quoteStamp=await dlg.locator('time').first().getAttribute('datetime');
+    const previousCheck=await p.locator('[data-heat-last-checked]').getAttribute('datetime');
+    const before=await p.locator('#hm-h').boundingBox();
+    const prevCalls=quoteCalls.length;
+    await p.clock.runFor(16000);
+    await p.waitForFunction(v=>document.querySelector('[data-heat-last-checked]')?.dateTime!==v,previousCheck);
+    assert.equal(quoteCalls.length,prevCalls+2,'one ordinary cached pass for both parts in 15s');
+    assert.ok(quoteCalls.every(x=>/^part=[01]$/.test(x.search)&&!x.cache));
+    assert.equal(await dlg.locator('time').first().getAttribute('datetime'),quoteStamp,'a check is never a trade timestamp');
+    assert.deepEqual(await p.locator('#hm-h').boundingBox(),before,'no toolbar layout shift on a later check');
+
     live={ INFY: [101, 100, Date.parse(day+'T05:05:55Z')/1000] };
     await p.clock.fastForward(63000);
     await dlg.getByText(/No usable current-session quote for TCS/).waitFor();
-    assert.equal(await dlg.locator('[data-inspector-move]').count(),0);
+    assert.equal(await dlg.locator('[data-inspector-move]').innerText(),'Unavailable');
+    assert.equal(await dlg.locator('[data-inspector-price]').innerText(),'Unavailable');
     await basis.selectOption('close');
     await p.getByRole('button',{name:'List',exact:true}).click();
     assert.equal(await tcs.getAttribute('aria-expanded'),'true');
@@ -99,6 +128,7 @@ const candles = {
         return [document.documentElement.scrollWidth<=innerWidth+1,bounds.bottom,el.scrollWidth<=innerWidth+1];
       });
       assert.ok(fit&&sheetFit&&bottom===800,'sheet layout at '+w);
+      if(process.env.HEAT_PROOF_DIR && w===390) await p.screenshot({path:join(process.env.HEAT_PROOF_DIR,'phone-inspector.png')});
       await dlg.getByRole('heading',{name:'TCS',exact:true}).focus();
       for(let i=0;i<11;i++){
         await p.keyboard.press('Tab');
@@ -107,17 +137,37 @@ const candles = {
     }
     await p.keyboard.press('Escape');
     await dlg.waitFor({state:'hidden'});
+    await p.getByRole('button',{name:'Top 50 by market value'}).press('Enter');
+    assert.equal(await p.getByRole('button',{name:'Top 50 by market value'}).getAttribute('aria-pressed'),'true');
+    assert.match(await p.locator('[data-heat-source]').innerText(),/of 50 companies in scope/);
+    await p.getByRole('button',{name:'All companies'}).press('Enter');
+    assert.equal(await p.getByRole('button',{name:'All companies'}).getAttribute('aria-pressed'),'true');
     await tcs.click();
     await p.mouse.click(10,10);
     await dlg.waitFor({state:'hidden'});
     chartFails=true;
     await tcs.click();
+    await dlg.locator('.hm-inspector-history summary').click();
     await dlg.getByText('Price history could not load.',{exact:false}).waitFor();
     chartFails=false;
     await dlg.getByRole('button',{name:'Try again'}).click();
-    await dlg.getByRole('img',{name:/TCS daily line/}).waitFor();
+    // The current Alpha chart remembers the user's chosen display across inspector mounts.
+    await dlg.getByRole('img',{name:/TCS daily candles/}).waitFor();
     await close.click();
     assert.equal(await tcs.evaluate(el=>document.activeElement===el),true);
+    await search.fill('INFY');
+    const infy=p.locator('#heat-results a[href="/company/INFY/"]');
+    const beforeInfy=chartCalls.length;
+    await infy.press('Enter');
+    await dlg.getByRole('heading',{name:'INFY',exact:true}).waitFor();
+    await dlg.locator('[data-inspector-price]').waitFor();
+    assert.equal(chartCalls.length,beforeInfy,'opening another stock returns to compact detail');
+    const history=dlg.locator('.hm-inspector-history summary');
+    await history.focus();
+    await history.press('Enter');
+    await dlg.getByRole('img',{name:/INFY daily/}).waitFor();
+    assert.deepEqual(chartCalls.slice(beforeInfy),['INFY']);
+    await close.click();
     await p.getByRole('link',{name:'Compare weekly sector rotation'}).click();
     await p.waitForURL(base+'/rotation/');
     assert.equal(await p.getByRole('link',{name:'Open the daily sector map',exact:true}).getAttribute('href'),'/map/');

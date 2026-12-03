@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heatRows,heatMoves,filterHeat,DEFAULT_FILTERS,heatTone,type HeatRow } from '../src/lib/heat-map.ts';
+import { heatRows,heatMoves,filterHeat,DEFAULT_FILTERS,heatTone,scopeHeatRows,usableMapQuote,type HeatRow } from '../src/lib/heat-map.ts';
 import type { LiveState } from '../src/islands/live.ts';
 
 const close='2026-12-01', now=Date.parse('2026-12-02T07:00:00Z'), sec=now/1000;
@@ -59,4 +59,40 @@ test('the seven color bands partition signed moves exactly at zero, one and thre
   assert.deepEqual(filterHeat(rows,f).map(x=>x.move).sort((a,b)=>a-b),[-3.01,-3,1,2.99]);
   assert.deepEqual(filterHeat(rows,{...f,direction:'up'}).map(x=>x.move).sort((a,b)=>a-b),[1,2.99]);
   assert.equal(filterHeat(rows,{...DEFAULT_FILTERS,bands:[]}).length,values.length);
+});
+
+test('the five completed-session return is dated, adjusted-provider data and never substitutes a daily or delayed move',()=>{
+  const dated=heatRows([
+    {sym:'BSE',sector:'Finance',mcap_cr:800,last_date:close,r1d:-2,r1w:5.2,price:1200.15},
+    {sym:'TCS',sector:'Tech',mcap_cr:900,last_date:close,r1d:0,price:100},
+    {sym:'OLD',sector:'Tech',mcap_cr:600,last_date:'2026-11-30',r1w:12,price:200},
+    {sym:'STALE',sector:'Tech',mcap_cr:300,last_date:close,stale:true,r1w:4,price:300},
+  ],close);
+  const h=heatMoves(dated,close,live,now,'week');
+  assert.deepEqual(h.rows.map(x=>[x.row[0],x.move,x.t,x.row[7]]),[['BSE',5.2,null,1200.15]]);
+  assert.equal(h.view,'week');
+  assert.equal(h.closeCount,2);
+  assert.equal(h.liveCount,0);
+  assert.equal(dated[2][7],null);
+  assert.equal(dated[3][7],null);
+  assert.equal(heatMoves(heatRows([{sym:'BSE',sector:'Finance',mcap_cr:800,last_date:close,r1w:10}],null),null,live,now,'week').weekCount,0);
+});
+test('market groups have independent full-screen scope, not rankings among just quoted names or index members',()=>{
+  const universe=heatRows(Array.from({length:55},(_,i)=>({
+    sym:'CO'+i,sector:'Finance',mcap_cr:100+i,tier:i%2?'mid':'large',last_date:close,r1d:i<=4?20:0,
+  })),close);
+  const top=scopeHeatRows(universe,'top50');
+  assert.equal(top.length,50);
+  assert.equal(top[0][0],'CO54');
+  assert.equal(top.some(x=>x[0]==='CO4'),false);
+  assert.equal(scopeHeatRows(universe,'mid').length,27);
+  assert.equal(scopeHeatRows(universe,'all'),universe);
+  assert.deepEqual(filterHeat(heatMoves(top,close,null,now,'close').rows,{...DEFAULT_FILTERS,direction:'up'}),[]);
+});
+test('a source time and positive delayed price can be eligible without a reference, but a move cannot',()=>{
+  const b=rows.find(r=>r[0]==='BSE')!;
+  const noPrior={...live,quotes:new Map([['BSE',{...q(2,sec-1),pct:null,prev:null}]])};
+  assert.equal(usableMapQuote(b,close,noPrior,now)?.px,102);
+  assert.equal(heatMoves(rows,close,noPrior,now,'live').rows.length,0);
+  assert.equal(usableMapQuote(b,close,{...noPrior,phase:'closed'},now),null);
 });
