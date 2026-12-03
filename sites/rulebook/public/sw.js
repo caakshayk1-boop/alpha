@@ -1,58 +1,20 @@
-// Rulebook app shell.
-const VERSION = 'rulebook-shell-2026-12-03-2';
-const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
-// The app-shell worker (renewed 3 Dec 2026; it replaces the old kill-switch worker at this same URL, which is how
-// browsers pick it up). The last published state opens offline — and says so: the page's offline strip appears and
-// every freshness pill reads stale. The network always wins when it answers; the cache is only ever a fallback for
-// a failed connection, never a source. Data files are network-first for the same reason.
-const STATIC = `${VERSION}-static`;
-const PAGES = `${VERSION}-pages`;
-const DATA = `${VERSION}-data`;
+// Safety migration: keep the installable app and return requests to the browser/network.
+// Do not register a fetch handler or cache responses until a public-only offline shell is reviewed.
+const V1_SHELL_CACHES = [
+  'rulebook-shell-2026-12-03-1-static',
+  'rulebook-shell-2026-12-03-1-pages',
+  'rulebook-shell-2026-12-03-1-data',
+];
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(STATIC).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(self.skipWaiting());
 });
+
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (!key.startsWith(VERSION)) await caches.delete(key);
+    // Never enumerate or clear unrelated Cache Storage. If storage is unavailable,
+    // still replace the legacy fetch handler with this network-only worker.
+    await Promise.allSettled(V1_SHELL_CACHES.map(async (name) => caches.delete(name)));
     await self.clients.claim();
   })());
-});
-async function networkFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  try {
-    const res = await fetch(request);
-    if (res.ok) cache.put(request, res.clone());
-    return res;
-  } catch {
-    const hit = await cache.match(request);
-    if (hit) return hit;
-    throw new Error('offline and uncached');
-  }
-}
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try { return await networkFirst(request, PAGES); }
-      catch { return (await caches.match('/')) ?? Response.error(); }
-    })());
-    return;
-  }
-  if (url.pathname.startsWith('/data/') || url.pathname.endsWith('.json')) {
-    event.respondWith(networkFirst(request, DATA).catch(() => Response.error()));
-    return;
-  }
-  if (url.pathname.startsWith('/_astro/') || /\.(?:css|js|mjs|woff2?|png|svg|ico|webmanifest)$/.test(url.pathname)) {
-    event.respondWith((async () => {
-      const cache = await caches.open(STATIC);
-      const hit = await cache.match(request);
-      if (hit) return hit;
-      const res = await fetch(request);
-      if (res.ok) cache.put(request, res.clone());
-      return res;
-    })());
-  }
 });
