@@ -191,6 +191,7 @@
 .sky-teaser-grid dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sky-teaser-grid dd small { display: block; font-weight: 400; color: var(--night-3); font-size: var(--t-label); }
 .sky-teaser-note { color: var(--night-2); font-size: var(--t-small); margin: 0 0 12px; }
+.sky-teaser-note a, .decide .d-sub a { color: var(--saffron-text); }
 .sky-teaser-link { color: var(--saffron-text); font-weight: 600; font-size: var(--t-small); }
 .sky-fallback { padding: var(--s8) var(--gutter); color: var(--night-2); }
 

@@ -562,6 +562,7 @@ export default function Sky() {
             <div><dt>Day move</dt><dd>{pct(selected.r1d, 1)}</dd></div>
             <div><dt>Score change</dt><dd>{fin(selected.dComp) ? `${selected.dComp > 0 ? '+' : ''}${num(selected.dComp, 1)}` : '—'}</dd></div>
           </dl>
+          <p className="sky-teaser-note">Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
           <a className="sky-teaser-link" href={companyHref(selected.sym)} onClick={() => {
             try {
               sessionStorage.setItem('alpha-sky-cam-v1', JSON.stringify({ cam: camRef.current, sym: selected.sym }));

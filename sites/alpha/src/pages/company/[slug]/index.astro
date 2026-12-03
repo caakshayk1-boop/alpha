@@ -87,6 +87,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <h2>Score</h2>
       <p class="d-big">{f(r.comp) ? num(r.comp, 1) : '—'}</p>
       <p class="d-sub">{f(r.comp) ? <>{dComp !== null ? `${dComp > 0 ? 'Up' : dComp < 0 ? 'Down' : 'Unchanged'} ${num(Math.abs(dComp), 1)} since the previous screen.` : 'The published composite.'} A ranking aid, not a rating.</> : 'Not published — this star shines dim in the sky.'}</p>
+      <p class="d-sub">Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
     </div>
     <div class="decide">
       <h2>RSI state</h2>
