@@ -1,6 +1,7 @@
 // Rulebook Worker: static assets plus two routes. POST /api/subscribe stores an email and consent in a SQLite Durable Object; GET /api/health.
 // No prices, no accounts, no tracking. Nothing is sent by email from here. Admin export needs the ADMIN_TOKEN secret and is off without it.
 import { DurableObject } from 'cloudflare:workers';
+import { relayMarketTicker } from '../../worker/market-ticker.mjs';
 const SYM = /^[A-Z0-9&-]{1,20}$/;
 export const INDEX = { NIFTY: '^NSEI', BANKNIFTY: '^NSEBANK', SENSEX: '^BSESN', NIFTYIT: '^CNXIT', NIFTYPHARMA: '^CNXPHARMA', INDIAVIX: '^INDIAVIX',
   /* sector indices for the home live board; an unrecognised ticker simply comes back missing and its tile shows a dash */
@@ -56,7 +57,7 @@ export class Subscribers extends DurableObject {
 }
 import { isMembersPath, membersGate } from './members.js';
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (isMembersPath(url.pathname)) { const shut = await membersGate(req, env); if (shut) return shut; const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); h.set('cache-control', 'private, no-store'); h.set('x-robots-tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); }
     // Alpha owns the screener and the company page for the askakshay family (owner's decision, 30 Nov 2026, docs/family/PLAN.md):
@@ -65,6 +66,11 @@ export default {
     if (stock) { let sym = ''; try { sym = decodeURIComponent(stock[1]).toUpperCase(); } catch { /* malformed: falls through to the screen */ }
       return Response.redirect(/^[A-Z0-9&-]{1,20}$/.test(sym) ? `https://alpha.askakshay.com/company/${encodeURIComponent(sym.replace(/&/g, '_'))}/` : 'https://alpha.askakshay.com/screen/', 301); }
     if (url.pathname === '/screener' || url.pathname === '/screener/') return Response.redirect(`https://alpha.askakshay.com/screen/${url.searchParams.get('sector') ? `?sector=${encodeURIComponent(url.searchParams.get('sector'))}` : ''}`, 301);
+    if (url.pathname === '/api/market-ticker' || url.pathname === '/api/market-ticker/') {
+      const r = await relayMarketTicker(req,ctx); const h = new Headers(r.headers);
+      for (const [k,v] of Object.entries(SEC)) if (k !== 'cache-control') h.set(k,v);
+      return new Response(r.body,{status:r.status,headers:h});
+    }
     if (url.pathname === '/api/health') return json({ ok: true, at: new Date().toISOString() });
     if (url.pathname === '/api/subscribe' && req.method === 'POST') {
       const origin = req.headers.get('origin'); if (origin && new URL(origin).host !== url.host) return json({ error: 'Not allowed.' }, 403);
