@@ -1,6 +1,7 @@
 ---
 import { loadFeed } from '@rb/feed.ts';
-import Shell from '../layouts/Shell.astro'; import { COMMON } from '@rb/methodology.ts'; import { RATES, CHARGES_VERSION, chargesFor, sum } from '@rb/charges.ts';  import { ledger } from '@rb/data.ts'; import { dmy } from '@rb/view.ts'; import { GLOSSARY, KINDS } from '@rb/glossary.ts';
+import Shell from '../layouts/Shell.astro';
+import { explainNearMiss } from '../lib/near-miss.ts'; import { COMMON } from '@rb/methodology.ts'; import { RATES, CHARGES_VERSION, chargesFor, sum } from '@rb/charges.ts';  import { ledger } from '@rb/data.ts'; import { dmy } from '@rb/view.ts'; import { GLOSSARY, KINDS } from '@rb/glossary.ts';
 const fees = sum(chargesFor("buy", 100, 100)) + sum(chargesFor("sell", 50, 120));
 const L = ledger();
 import archive from '@rbledger/snapshots/2026-11-17.json';
@@ -9,6 +10,7 @@ import { SCREENS } from '@rb/screens.ts';
 const run = archive.runs.find(r => r.screen_id === 'conservative-quality')!;
 const fill = archive.picks.find(p => p.screen_id === run.screen_id && p.symbol === 'CAMS')!.fills[0];
 const miss = run.near_miss.find(m => m.symbol === 'ABBOTINDIA')!;
+const missText = explainNearMiss(miss);
  const F = loadFeed(); const weights = F.meta.weights ?? {};
 ---
 <Shell title="Method" description="How every figure on Rulebook is made: the ledger, the accounting, how entries are chosen, the data sources, every number defined once, and what changed and why.">
@@ -28,7 +30,7 @@ const miss = run.near_miss.find(m => m.symbol === 'ABBOTINDIA')!;
 <h2>Data</h2><p>{COMMON.sources}</p>
 <h2 id="reproduce">Reproduce a record</h2>
 <p><a href="/data/snapshot.json">Download the snapshot definitions and counts</a>. Use <code>close_breadth</code> for a single session: only rows with a positive price dated to that close qualify. Compare prices with a positive 200-day moving average only where both are present. Daily direction uses the signed daily change; zero counts as unchanged. The older <code>breadth</code> fields remain available for comparison with earlier reports, but can include prices from earlier sessions.</p>
-<h3>17 November 2026 · Conservative Quality</h3><p>The archived run records {run.passed.length} passes, {run.listed.length} listed stocks and {run.taken.length} entries, from {run.universe_n} companies considered ({run.not_scorable_n} without sufficient inputs). CAMS was number {run.listed.indexOf('CAMS') + 1} on the list. Its ₹{archive.config.ticket.toLocaleString('en-IN')} ticket divided by the ₹{fill.price} entry close gave {fill.qty} whole shares, or ₹{(fill.price * fill.qty).toLocaleString('en-IN')} before charges.</p><p>{miss.symbol} missed one rule: {miss.failed_rule.toLowerCase()} ({miss.gap}). INFY passed and was listed, but the book had already allocated it to Magic Formula. The archive records outcomes and list order; the underlying composite scores and full historical inputs were not stored.</p><p><a href="/data/screen-run-2026-11-17.json">Inspect the dated run, exclusions and original fills (JSON)</a>.</p>
+<h3>17 November 2026 · Conservative Quality</h3><p>The archived run records {run.passed.length} passes, {run.listed.length} listed stocks and {run.taken.length} entries, from {run.universe_n} companies considered ({run.not_scorable_n} without sufficient inputs). CAMS was number {run.listed.indexOf('CAMS') + 1} on the list. Its ₹{archive.config.ticket.toLocaleString('en-IN')} ticket divided by the ₹{fill.price} entry close gave {fill.qty} whole shares, or ₹{(fill.price * fill.qty).toLocaleString('en-IN')} before charges.</p><p>{miss.symbol} missed one rule. {missText.requirement && <>Requirement: {missText.requirement}. </>}{missText.detail} INFY passed and was listed, but the book had already allocated it to Magic Formula. The archive records outcomes and list order; the underlying composite scores and full historical inputs were not stored.</p><p><a href="/data/screen-run-2026-11-17.json">Inspect the dated run, exclusions and original fills (JSON)</a>.</p>
 <h2 id="numbers">Every number, defined once</h2><p>Each figure on the site is one of three kinds. <strong>Fact</strong> is {KINDS.Fact}. <strong>Model</strong> is {KINDS.Model}. <strong>Result</strong> is {KINDS.Result}. Rulebook publishes no opinions. If a figure on a page disagrees with this list, this list is the one to trust, and please tell us.</p>
 <p class="src">Composite weights from the feed dated {dmy(F.asOf)}: {Object.entries(weights).map(([k, v]) => `${k} ${typeof v === "number" ? Math.round(v * 100) + "%" : "missing"}`).join(" · ") || "not supplied"}. We reproduce the feed’s score; these weights alone do not verify the inputs or every component’s calculation.</p><div class="gloss">{GLOSSARY.map((g) => <details id={g.term.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/-$/,"")} class="table-alt" open><summary>{g.term}</summary><p><span class="kind" data-kind={g.kind}>{g.kind}</span> {g.what}</p><p><strong>How it is computed.</strong> {g.how}</p><p><strong>Wrong if.</strong> {g.wrongIf}</p></details>)}</div>
 <h2 id="changes">Published method notes</h2>
