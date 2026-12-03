@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Condensed } from 'next/font/google';
 import Shell from '@/components/Shell';
 import { PREFS_SCRIPT } from '@/lib/prefs';
+import './legacy-fonts.css';
 import './globals.css';
 import './tokens-oklch.css';      // the same tokens authored in OKLCH (scripts/oklch.mjs), where supported
 import './premium.css';           // design system v4: tokens and type
@@ -12,9 +12,11 @@ import './terminal.css';          // 30 Nov 2026 Pro Terminal (docs/family/DESIG
 import './alpha7.css';            // 1 Dec 2026 Alpha 7: the market field, the three desks, the motion layer
 import './alpha8.css';            // 1 Dec 2026 Alpha 8: the approved family blueprint (Today's cover, chapters, desk tiles); the last layer
 
-const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });   // figures (Alpha 7, docs/family/NEW-SITES.md)
-const ui = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-ui', display: 'swap' });   // words
-const display = IBM_Plex_Sans_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-display', display: 'swap' });   // the cover's headlines (Alpha 7.1)
+// Preserve next/font's five unique Latin preloads. Other script subsets are fetched only when they are needed.
+const legacyFontPreloads = [
+  'plex-sans-latin.woff2', 'plex-mono-latin-500.woff2', 'plex-mono-latin-400.woff2',
+  'plex-condensed-latin-600.woff2', 'plex-condensed-latin-700.woff2',
+] as const;
 
 import { companiesPhrase } from '@/lib/universe';
 
@@ -41,8 +43,9 @@ const prefetchScript = `try{var L=location.pathname,u=[];if(L==='/')u=['/api/sum
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" data-theme="light" data-accent="lime" data-motion="system" className={`${mono.variable} ${ui.variable} ${display.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" data-theme="light" data-accent="lime" data-motion="system" className="alpha-legacy-fonts" suppressHydrationWarning>
       <head>
+        {legacyFontPreloads.map(file => <link key={file} rel="preload" href={`/fonts/legacy-plex/${file}`} as="font" type="font/woff2" crossOrigin="anonymous" />)}
         <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: prefetchScript }} />
       </head>
