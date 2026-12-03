@@ -1,0 +1,15 @@
+---
+import './scroll-progress.css';
+---
+<button class="scroll-progress" type="button" data-scroll-progress hidden aria-label="Back to top" aria-describedby="scroll-progress-description">
+  <svg class="scroll-progress-ring" width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <circle class="scroll-progress-track" cx="24" cy="24" r="21" />
+    <circle class="scroll-progress-meter" data-scroll-progress-meter cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="0 100" />
+  </svg>
+  <svg class="scroll-progress-arrow" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true" focusable="false">
+    <path d="m2 6 4-4 4 4" />
+  </svg>
+  <b data-scroll-progress-value aria-hidden="true">0%</b>
+  <span class="scroll-progress-description" id="scroll-progress-description" data-scroll-progress-description>0% of the page scrolled</span>
+</button>
+<script src="./scroll-progress-client.mjs"></script>

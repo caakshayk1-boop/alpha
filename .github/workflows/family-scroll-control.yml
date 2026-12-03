@@ -1,0 +1,52 @@
+name: Family scroll control browser checks
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/family-scroll-control.yml'
+      - 'sites/packages/ui/src/components/ScrollProgress.astro'
+      - 'sites/packages/ui/src/components/scroll-progress*'
+      - 'sites/packages/ui/test/scroll-progress*'
+      - 'sites/alpha/src/layouts/Shell.astro'
+      - 'sites/rulebook/src/layouts/Shell.astro'
+      - 'sites/tripwire/src/layouts/Shell.astro'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scroll-control-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            sites/package-lock.json
+            apps/lockedfree/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix sites
+      - name: Install the existing Rulebook source dependencies
+        run: npm ci --prefix apps/lockedfree
+      - name: Install the existing Chromium test runner
+        run: npx playwright install --with-deps chromium
+      - name: Load Rulebook’s existing validated read-only feed
+        working-directory: apps/lockedfree
+        run: node tools/fetch-feed.mjs
+      - name: Build the Astro route fixtures
+        run: |
+          npm --prefix sites run build -w alpha
+          npm --prefix sites run build -w rulebook
+          # The shared scroll chrome needs the authored public/private
+          # HTML and bundled CSS/JS, not a fresh quote/data publication.
+          CI='' npm --prefix sites run build -w tripwire
+      - name: Verify the scroll control across all three sites
+        run: NODE_PATH="$PWD/node_modules" node sites/packages/ui/test/scroll-progress.browser.cjs
