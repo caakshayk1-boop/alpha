@@ -7,6 +7,8 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/tripwire.css';
+import SiteHead from '@askakshay/ui/components/SiteHead.astro';
+import Footer from '@askakshay/ui/components/Footer.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
@@ -27,29 +29,23 @@ const url = new URL(Astro.url.pathname, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{full}</title>
-    <meta name="description" content={description} />
+    <SiteHead title={full} {description} canonical={url} siteName="Tripwire" {noindex}
+      image={{ path: '/og.png', alt: 'Tripwire, a paper-only record of rules at the close', width: 1200, height: 630 }} />
     <meta name="theme-color" content="#F6F7F9" />
     <script is:inline src={terminalTheme}></script>
-    <link rel="canonical" href={url} />
-    <meta name="robots" content={noindex ? 'noindex' : 'index,follow'} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
-    <meta property="og:title" content={full} /><meta property="og:description" content={description} /><meta property="og:type" content="website" /><meta property="og:url" content={url} /><meta property="og:image" content={new URL('/og.png', Astro.site)} />
-    <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content={new URL('/og.png', Astro.site)} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <div class="strip"><div class="wrap"><span>Paper only. Rules, not tips.</span><span>{d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}</span></div></div>
-    <SiteHeader name="Tripwire" home="/" nav={NAV} current={current}>
+    <SiteHeader name="Tripwire" home="/" nav={NAV} current={current}
+      context="Paper only. Rules, not tips."
+      state={d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}>
       <TerminalToggle slot="tools" />
     </SiteHeader>
     <main id="main"><slot /></main>
-    <footer class="foot tw-foot">
-      <div class="wrap">
-        <aside class="notice" role="note" aria-label="Important notice"><p><b>Paper-only research, not investment advice.</b> Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns.</p></aside>
-        <nav aria-label="Tripwire"><a href="/method/">Method</a><a href="/status/">Data status</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="mailto:ca.akkothari@askakshay.com">Contact</a><a href="https://askakshay.com" rel="noopener">By askakshay.com</a></nav>
-      </div>
-    </footer>
+    <Footer name="Tripwire" heading="Paper-only research, not investment advice."
+      note="Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns."
+      links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }, { href: 'https://askakshay.com', label: 'By Ask Akshay' }]} />
     <script src="../scripts/oldlinks.ts"></script>
     <script>import { attachTradeQuotes } from '@askakshay/ui/trade-quotes'; attachTradeQuotes('tripwire');</script>
     <ScrollProgress />

@@ -81,10 +81,10 @@ const top = [...corrected].sort((a,b)=>b.study.corrected_on!.localeCompare(a.stu
         {s.facts?.length && <details class="weekly-details" id={evidence} data-weekly-disclosure>
           <summary>{s.facts.length} source figures and derived values</summary>
           <p class="asof">These are the edition’s recorded inputs. Figures marked implied, estimated or derived were not directly reported. The feed has no direct filing links.</p>
-          <ul>{s.facts.map(f=><li>{f}</li>)}</ul>
+          <div data-nosnippet={held(s) ? true : undefined}><ul>{s.facts.map(f=><li>{f}</li>)}</ul></div>
         </details>}
         {text && <details class="weekly-details" id={studyBody} data-weekly-disclosure><summary>{held(s) ? 'Read the study under review' : 'Read the full study'}</summary>
-          <div class="prose" set:html={md(text,4)} />
+          <div class="prose" data-nosnippet={held(s) ? true : undefined} set:html={md(text,4)} />
           {s.model && <p class="asof">Written by {s.model}.</p>}
         </details>}
       </article>;
@@ -102,10 +102,10 @@ const top = [...corrected].sort((a,b)=>b.study.corrected_on!.localeCompare(a.stu
         <summary>{nm(s.name)} · {longDate(week)}{held(s) ? ' · under review' : ''}</summary>
         {s.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}</b>{s.correction_summary && <>: {s.correction_summary}</>}{' '}</p>}
         {held(s) && <p class="asof">Some claims remain unverified. The study is under review.</p>}
-        {s.facts?.length && <details class="weekly-details"><summary>{s.facts.length} recorded source figures</summary><ul>{s.facts.map(f=><li>{f}</li>)}</ul></details>}
+        {s.facts?.length && <details class="weekly-details"><summary>{s.facts.length} recorded source figures</summary><div data-nosnippet={held(s) ? true : undefined}><ul>{s.facts.map(f=><li>{f}</li>)}</ul></div></details>}
         <StudyBrief study={s} week={week} />
         {briefLinks.has(briefHref(week,s.sym)) && <p class="weekly-brief-actions"><a href={briefHref(week,s.sym)} aria-label={nm(s.name) + ': open one-page view to print or save PDF'}>Open one-page view to print or save PDF</a></p>}
-        <div class="prose" set:html={md(s.study ?? '',3)} />
+        <div class="prose" data-nosnippet={held(s) ? true : undefined} set:html={md(s.study ?? '',3)} />
       </details>)}
     </section>}
 

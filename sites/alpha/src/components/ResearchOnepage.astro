@@ -1,10 +1,10 @@
 ---
 import Shell from '../layouts/Shell.astro';
 import '../styles/weekly-reads.css';
-interface Props { title: string; description: string; back: string; backLabel?: string }
-const { title, description, back, backLabel = 'Back to Weekly Studies' } = Astro.props;
+interface Props { title: string; description: string; back: string; backLabel?: string; noindex?: boolean }
+const { title, description, back, backLabel = 'Back to Weekly Studies', noindex = false } = Astro.props;
 ---
-<Shell title={title} description={description} current="/research/">
+<Shell title={title} description={description} current="/research/" {noindex}>
   <div class="wrap weekly-onepage">
     <nav class="onepage-tools" data-noprint aria-label="One-page view">
       <a href={back}>{backLabel}</a>

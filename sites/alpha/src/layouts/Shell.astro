@@ -8,6 +8,7 @@ import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/alpha.css';
 import FamilyBar from '@askakshay/ui/components/FamilyBar.astro';
+import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
@@ -17,8 +18,8 @@ import Search from '../islands/Search.tsx';
 import { day } from '../lib/load.ts';
 import { longDate } from '../lib/format.ts';
 
-interface Props { title: string; description: string; current?: string }
-const { title, description, current } = Astro.props;
+interface Props { title: string; description: string; current?: string; noindex?: boolean }
+const { title, description, current, noindex = false } = Astro.props;
 const { summary } = await day();
 const NAV = [
   { href: '/', label: 'Today' }, { href: '/markets/', label: 'Markets' }, { href: '/screen/', label: 'Companies' },
@@ -31,23 +32,21 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{full}</title>
-    <meta name="description" content={description} />
+    <SiteHead title={full} {description} canonical={new URL(Astro.url.pathname, Astro.site)} siteName="Alpha" {noindex}
+      image={{ path: '/og/alpha.png', alt: 'Alpha, research on Indian stocks', width: 1200, height: 630 }} />
     <meta name="theme-color" content="#F6F7F9" />
     <script is:inline src={terminalTheme}></script>
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <meta property="og:title" content={full} /><meta property="og:description" content={description} /><meta property="og:type" content="website" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <FamilyBar site="alpha" state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
     <SiteHeader name="Alpha" home="/" nav={NAV} current={current}>
+      <FamilyBar slot="ribbon" site="alpha" state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
       <Fragment slot="tools"><Search client:idle shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} /><TerminalToggle /></Fragment>
     </SiteHeader>
     <main id="main"><slot /></main>
     <script src="../scripts/live-page.ts"></script>
-    <Footer note="Educational research on Indian stocks. Every figure has a source and a date; missing figures are shown as missing. Not investment advice and no recommendation to buy or sell." links={[{ href: '/about/', label: 'Method and sources' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]} />
+    <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/about/', label: 'Method and sources' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]} />
     <ScrollProgress />
   </body>
 </html>
