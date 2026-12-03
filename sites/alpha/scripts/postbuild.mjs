@@ -1,6 +1,7 @@
 // After `astro build`: carry over the data files other sites and bots read from alpha.askakshay.com (they live in the repo's public/ and
 // are written by the nightly jobs), write the sitemap, and stamp the release so the deploy guard can read the live commit.
-import { cpSync, existsSync, readdirSync, writeFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, writeFileSync } from 'node:fs';
+import { auditSeo, SITEMAP_ORIGINS, writePublicSitemap } from '../../packages/ui/src/seo-sitemap.mjs';
 import { execSync, execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 const dist = new URL('../dist/', import.meta.url).pathname, repo = new URL('../../../', import.meta.url).pathname;
@@ -11,10 +12,8 @@ for (const f of ['signals.json', 'rotation.json', 'engines.json', 'signal_brief.
   const src = join(repo, 'public', f);
   if (existsSync(src)) cpSync(src, join(dist, f), { recursive: true });
 }
-const pages = [];
-const walk = (d, base = '') => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) { if (!['_astro', 'c', 'v1', 'og', 'icons', 'data', 'watchlist', 'journal'].includes(n)) walk(p, `${base}${n}/`); } else if (n === 'index.html') pages.push(base); } };
-walk(dist);
-writeFileSync(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.sort().map((p) => `<url><loc>https://alpha.askakshay.com/${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+const pages = writePublicSitemap(dist, SITEMAP_ORIGINS.alpha, { skip: ['_astro','c','v1','og','icons','data','watchlist','journal'] });
+auditSeo(dist, SITEMAP_ORIGINS.alpha, { requiredPaths: ['/reads/spotlight/nhpc-2026-12-03/'], protectedPaths: ['/404.html','/watchlist/','/journal/'] });
 let commit = ''; try { commit = execSync('git rev-parse HEAD', { cwd: repo }).toString().trim(); } catch { commit = process.env.GITHUB_SHA ?? ''; }
-writeFileSync(join(dist, 'build.json'), JSON.stringify({ commit, built_at: new Date().toISOString(), site: 'alpha', generation: 'astro-2026-12', pages: pages.length }) + '\n');
-console.log(`postbuild: ${pages.length} pages in the sitemap, build ${commit.slice(0, 7) || 'unknown'}`);
+writeFileSync(join(dist, 'build.json'), JSON.stringify({ commit, built_at: new Date().toISOString(), site: 'alpha', generation: 'astro-2026-12', pages: pages }) + '\n');
+console.log(`postbuild: ${pages} pages in the sitemap, build ${commit.slice(0, 7) || 'unknown'}`);

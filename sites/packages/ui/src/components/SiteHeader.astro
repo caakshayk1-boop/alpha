@@ -1,14 +1,55 @@
 ---
-/** The site header: the wordmark in the site's hue, five sections, and the tools (search). The current section carries aria-current. */
-interface Props { name: string; home: string; nav: { href: string; label: string }[]; current?: string }
-const { name, home, nav, current } = Astro.props;
+/** Keep each site's navigation and tools; standardise the header shape and data ribbon. */
+interface Props {
+  name: string; home: string; nav: { href: string; label: string; compact?: string }[]; current?: string;
+  context?: string; state?: string;
+}
+const { name, home, nav, current, context, state } = Astro.props;
 ---
+{Astro.slots.has('ribbon')
+  ? <slot name="ribbon" />
+  : (context || state) && <div class="fbar site-ribbon">
+    <div class="wrap">
+      {context && <span>{context}</span>}
+      {state && <p class="state"><b aria-hidden="true"></b><span>{state}</span></p>}
+    </div>
+  </div>}
 <header class="hdr">
   <div class="wrap">
-    <a class="mark" href={home}><i></i>{name}</a>
-    <nav aria-label={name}>
-      {nav.map((n) => <a href={n.href} aria-current={n.href === current ? 'page' : undefined}>{n.label}</a>)}
+    <a class="mark" href={home}><i aria-hidden="true"></i>{name}</a>
+    <nav aria-label={name} data-shared-nav>
+      {nav.map((n) => <a href={n.href} aria-current={n.href === current ? 'page' : undefined}
+        aria-label={n.compact ? n.label : undefined} title={n.compact ? n.label : undefined}>
+        {n.compact ? <><span class="nav-full" aria-hidden="true">{n.label}</span><span class="nav-compact" aria-hidden="true">{n.compact}</span></> : n.label}
+      </a>)}
     </nav>
     <div class="tools"><slot name="tools" /></div>
   </div>
 </header>
+<script>
+  // A focusable tab can be only partly visible, which does not trigger the browser's default scroll.
+  // Reveal it horizontally without moving the document or changing reading progress.
+  for (const nav of document.querySelectorAll<HTMLElement>('[data-shared-nav]')) {
+    nav.addEventListener('focusin', e => {
+      const link = e.target;
+      if (!(link instanceof HTMLAnchorElement) || nav.scrollWidth <= nav.clientWidth) return;
+      const outer = nav.getBoundingClientRect(), current = link.getBoundingClientRect();
+      if (current.left < outer.left) nav.scrollLeft += current.left - outer.left;
+      else if (current.right > outer.right) nav.scrollLeft += Math.ceil(current.right - outer.right);
+    });
+  }
+</script>
+<style>
+.site-ribbon .wrap { padding-block: var(--s1); gap: var(--s1) var(--s4); }
+.hdr nav a { flex-shrink: 0; transition: box-shadow var(--d-fast); }
+.hdr nav a:focus-visible { outline-offset: -4px; }
+.nav-compact { display: none; }
+@media (max-width: 760px) {
+  .nav-full { display: none; }
+  .nav-compact { display: inline; }
+  .hdr nav a { min-height: 44px; min-inline-size: 44px; padding-inline: 4px; }
+}
+@media print {
+  .site-ribbon { display: none !important; }
+}
+</style>

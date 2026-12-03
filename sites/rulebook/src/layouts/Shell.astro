@@ -7,6 +7,8 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/rulebook.css';
+import SiteHead from '@askakshay/ui/components/SiteHead.astro';
+import Footer from '@askakshay/ui/components/Footer.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
@@ -19,7 +21,7 @@ import { CONTACT } from '@rb/site.ts';
 interface Props { title: string; description: string; current?: string; image?: string; noindex?: boolean }
 const { title, description, current, image = '/og/default.png', noindex = false } = Astro.props;
 const L = ledger();
-const NAV = [{ href: '/calls/', label: 'Entries' }, { href: '/screens/', label: 'Screens' }, { href: '/record/', label: 'Record' }, { href: '/practice/', label: 'Practice' }, { href: '/terminal/', label: 'Members (invite-only)' }];
+const NAV = [{ href: '/calls/', label: 'Entries' }, { href: '/screens/', label: 'Screens' }, { href: '/record/', label: 'Record' }, { href: '/practice/', label: 'Practice' }, { href: '/terminal/', label: 'Members (invite-only)', compact: 'Members' }];
 const full = title === 'Rulebook' ? 'Rulebook: rules first, on paper' : `${title} · Rulebook`;
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -28,29 +30,23 @@ const url = new URL(Astro.url.pathname, Astro.site);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{full}</title>
-    <meta name="description" content={description} />
+    <SiteHead title={full} {description} canonical={url} siteName="Rulebook" {noindex} showNoindexSocial
+      image={{ path: image, alt: title === 'Rulebook' ? 'Rulebook, simulated results in a public record' : title + ', a paper-only Rulebook card', width: 1200, height: 630 }} />
     <meta name="theme-color" content="#F6F7F9" />
     <script is:inline src={terminalTheme}></script>
-    <link rel="canonical" href={url} />
-    <meta name="robots" content={noindex ? 'noindex' : 'index,follow'} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
-    <meta property="og:title" content={full} /><meta property="og:description" content={description} /><meta property="og:type" content="website" /><meta property="og:url" content={url} /><meta property="og:image" content={new URL(image, Astro.site)} />
-    <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content={new URL(image, Astro.site)} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <div class="strip"><div class="wrap"><span>Rulebook was formerly called Locked Free. The web address is unchanged.</span><span class="asof">Ledger close {dmy(L.as_of)}</span></div></div>
-    <SiteHeader name="Rulebook" home="/" nav={NAV} current={current}>
+    <SiteHeader name="Rulebook" home="/" nav={NAV} current={current}
+      context="Rulebook was formerly called Locked Free. The web address is unchanged."
+      state={`Ledger close ${dmy(L.as_of)}`}>
       <TerminalToggle slot="tools" />
     </SiteHeader>
     <main id="main"><slot /></main>
-    <footer class="foot rb-foot">
-      <div class="wrap">
-        <aside class="notice" role="note" aria-label="Important notice"><p><b>Educational and paper-only.</b> Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works.</p></aside>
-        <nav aria-label="Rulebook"><a href="/about/">About</a><a href="/method/">Method and glossary</a><a href="/editions/">Daily editions (invite-only)</a><a href="/status/">Data status</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href={`mailto:${CONTACT.email}`}>Contact</a></nav>
-      </div>
-    </footer>
+    <Footer name="Rulebook" heading="Educational and paper-only."
+      note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
+      links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/editions/', label: 'Daily editions (invite-only)' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]} />
     <script src="../scripts/entries-live.ts"></script>
     <ScrollProgress />
   </body>

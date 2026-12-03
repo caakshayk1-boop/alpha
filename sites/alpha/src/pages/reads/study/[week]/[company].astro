@@ -14,6 +14,6 @@ export async function getStaticPaths() {
 interface Props { week: string; study: WeeklyStudy; anchor: string }
 const { week, study, anchor } = Astro.props;
 ---
-<ResearchOnepage title={studyName(study.name) + ' Study Brief'} description="A dated, one-page visual summary of Alpha’s published weekly study and its review status." back={'/reads/#'+encodeURIComponent(anchor)} backLabel={isStudyHeld(study) ? 'Back to review on Weekly Studies' : 'Open full study on Weekly Studies'}>
+<ResearchOnepage noindex title={studyName(study.name) + ' Study Brief'} description="A dated, one-page visual summary of Alpha’s published weekly study and its review status." back={'/reads/#'+encodeURIComponent(anchor)} backLabel={isStudyHeld(study) ? 'Back to review on Weekly Studies' : 'Open full study on Weekly Studies'}>
   <StudyBrief {study} {week} printView />
 </ResearchOnepage>
