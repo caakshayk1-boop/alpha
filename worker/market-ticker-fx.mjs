@@ -141,9 +141,9 @@ export async function readMarketTickerFx({
 } = {}) {
   const nowMs = now.valueOf(), today = now.toISOString().slice(0, 10);
   const empty = { rows: [], state: 'unavailable' };
-  // Reserve the aggregate endpoint's short (60s) edge-cache window before the hard expiry.
+  // Allow for the short producer and relay edge caches (60s each), plus the browser (30s).
   const seedExpiry = Date.parse(ECB_PUBLISHED_SEED[0].asOf) + (FX_MAX_AGE_DAYS + 1) * DAY_MS;
-  const seedRows = nowMs >= ECB_SEED_CAPTURED_MS && nowMs < seedExpiry - 60_000
+  const seedRows = nowMs >= ECB_SEED_CAPTURED_MS && nowMs < seedExpiry - 180_000
     ? asGroup(ECB_PUBLISHED_SEED, today) : [];
   const seed = seedRows.length ? { rows: seedRows, state: 'published-fallback' } : empty;
   let previous = seed;

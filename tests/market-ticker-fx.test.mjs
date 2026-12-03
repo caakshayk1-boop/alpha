@@ -151,6 +151,8 @@ test('official cold seed can bridge a weekend but expires after four calendar da
   const Sunday=await readMarketTickerFx({now:at('2026-12-06'),fetcher,deadline});
   assert.equal(Sunday.state,'published-fallback');
   assert.ok(Sunday.rows.every(r=>r.asOf==='2026-12-02'));
+  assert.equal((await readMarketTickerFx({now:at('2026-12-06','23:56:59'),fetcher,deadline})).state,'published-fallback');
+  assert.equal((await readMarketTickerFx({now:at('2026-12-06','23:57:00'),fetcher,deadline})).state,'unavailable');
   for (const d of ['2026-12-01','2026-12-07']) {
     const empty=await readMarketTickerFx({now:at(d),fetcher,deadline});
     assert.deepEqual(empty,{state:'unavailable',rows:[]});
