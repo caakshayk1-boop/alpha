@@ -45,7 +45,7 @@ jobs:
       - run: npm test
       # 2 Dec 2026: lockedfree.askakshay.com serves the new Rulebook (sites/rulebook, Astro on the family system). Its logic, ledger and
       # feed stay here in apps/lockedfree and are imported unchanged; the Worker (worker.js, members.js) is the same one.
-      - run: python3 -m unittest discover -s apps/lockedfree/tools -p test_ledger_nse_fallback.py
+      - run: python3 -m unittest discover -s tools -p test_ledger_nse_fallback.py
       - name: Build the new Rulebook
         working-directory: sites
         run: |
