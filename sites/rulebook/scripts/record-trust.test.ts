@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { closeDisplay, drawdownSummary, missingBookSessions, profitFactorText, reconcileAccount, riskMultipleText } from '../src/lib/record-trust.ts';
+import { closeOpenSummary } from '../src/lib/record-trust.ts';
 import { emptyLedger, type Ledger, type Pick } from '../../../apps/lockedfree/src/lib/ledger.ts';
 
 const data = new URL('../../../apps/lockedfree/ledger/', import.meta.url);
@@ -46,4 +47,20 @@ test('Record uses weighted prices across all fills and as-filed charges', () => 
   const out = closeDisplay(p)!;
   assert.deepEqual([out.avgBuy, out.avgSell, out.lastDay, out.net, out.r], [100, 104, '2026-11-20', 25, 0.25]);
   assert.equal(closeDisplay({ ...p, fills: p.fills.slice(0, 2) }), null);
+});
+
+test('open P&L needs one verified ledger session for the complete cohort', () => {
+  const a = { day: '2026-12-02', value: 42.64 };
+  const b = { day: '2026-12-02', value: -11.10 };
+  let result = closeOpenSummary('2026-12-02', [a, b]);
+  assert.equal(result.measured, 2);
+  assert.equal(result.value, 31.54);
+  result = closeOpenSummary('2026-12-02', [a, { ...b, day: '2026-12-01' }]);
+  assert.equal(result.count, 2);
+  assert.equal(result.measured, 1);
+  assert.equal(result.value, null);
+  assert.equal(closeOpenSummary('2026-12-02', [a, { ...b, day: '2026-12-03' }]).value, null);
+  assert.equal(closeOpenSummary('2026-12-02', [a, { ...b, day: null }]).value, null);
+  assert.equal(closeOpenSummary(null, [{ ...a, day: null }]).value, null);
+  assert.equal(closeOpenSummary('2026-12-02', []).value, null);
 });

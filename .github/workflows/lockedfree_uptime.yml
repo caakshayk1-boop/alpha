@@ -23,9 +23,46 @@ jobs:
           curl -fsS --max-time 20 "$B/calls/" | grep -q "Paper entries"   # 30 Nov 2026: calls are paper entries in reader copy
           curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 20 "$B/stock/TCS/" | grep -q '^301 https://alpha.askakshay.com/company/TCS/'   # company pages live on Alpha since #159
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$B/no-such-page/"); [ "$code" = "404" ]
-          # freshness: the daily data date on the terminal must be within 4 days (covers a weekend and one holiday)
-          d=$(curl -fsS --max-time 20 "$B/terminal/" | grep -o 'daily data as of [0-9]* [A-Za-z]* 20[0-9][0-9]' | head -1 | sed 's/daily data as of //')
-          [ -n "$d" ]; age=$(( ( $(date -u +%s) - $(date -u -d "$d" +%s) ) / 86400 )); echo "data date $d, $age days old"; [ "$age" -le 4 ]
+      - name: Verify public paper ledger freshness
+        if: ${{ !cancelled() }}
+        run: |
+          set -e
+          B=https://lockedfree.askakshay.com
+          # Keep the existing four-calendar-day tolerance (a weekend + one holiday).
+          # This is an uptime backstop, not an exchange-session calendar or a same-day feed check.
+          data=$(curl -fsS --max-time 20 "$B/data/freshness.json") || { echo "::error::Public ledger freshness endpoint is unavailable."; exit 1; }
+          d=$(jq -er '
+            if type != "object" or .schema != "rulebook-freshness/1" or (.files | type) != "array" then
+              error("invalid Rulebook freshness schema")
+            else
+              [.files[] | select(type == "object") | select(.id == "ledger")] as $rows
+              | if ($rows | length) != 1 then error("expected exactly one paper ledger row")
+                elif ($rows[0].asOf | type) != "string" then error("paper ledger date missing")
+                elif ($rows[0].asOf | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") | not) then error("paper ledger date is not ISO")
+                else $rows[0].asOf end
+            end
+          ' <<< "$data") || { echo "::error::Paper ledger date could not be verified."; exit 1; }
+          marked=$(date -u -d "$d" +%s 2>/dev/null) || { echo "::error::Paper ledger date is not a valid calendar day: $d."; exit 1; }
+          today=$(date -u +%F)
+          now=$(date -u -d "$today" +%s)
+          age=$(( ( now - marked ) / 86400 ))
+          echo "Paper ledger mark $d (UTC day $today; $age calendar days old)."
+          if (( age < 0 || age > 4 )); then
+            echo "::error::Paper ledger date is in the future or more than four calendar days old."
+            exit 1
+          fi
+      - name: Verify the signed-out Members gate
+        if: ${{ !cancelled() }}
+        run: |
+          set -e
+          B=https://lockedfree.askakshay.com
+          # No credentials, no redirect-following, and no use of private HTML as a data source.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$B/terminal/") || { echo "::error::Signed-out Members gate could not be reached."; exit 1; }
+          if [ "$code" != "403" ]; then
+            echo "::error::Expected HTTP 403 from signed-out /terminal/, got $code."
+            exit 1
+          fi
+          echo "Signed-out /terminal/ returned the expected HTTP 403."
       - name: Open an issue if it failed
         if: failure()
         env:

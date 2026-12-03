@@ -1,11 +1,15 @@
 ---
 import PaperPnl from '@askakshay/ui/components/PaperPnl.astro';
 import { paperPnl } from '../lib/paper-pnl.ts';
+import { dmy } from '@rb/view.ts';
+interface Props { showEstimate?: boolean }
+const { showEstimate = false } = Astro.props;
 const model = paperPnl();
 ---
-<PaperPnl {...model} openHref="/calls/#open-h" closedHref="/record/#ct-h"
-  openBasis="Unrealised on remaining shares, after their recorded buy charges. Future sell charges aren’t included."
+<PaperPnl open={model.open} closed={model.closed} inputs={showEstimate ? model.inputs : []} openHref="/calls/#open-h" closedHref="/record/#ct-h"
+  openBasis={`${model.day ? `Ledger close: ${dmy(model.day)}. ` : ''}Unrealised on remaining shares after recorded buy charges. Future sell charges aren’t included.`}
   closedBasis="Booked on paper after the recorded buy and sell charges. Only fully closed trades count here." />
+{!showEstimate && model.inputs.length > 0 && <p class="wrap asof"><a href="/calls/#paper-pnl">See the delayed estimate on Paper entries</a>, when every open position has a comparable price. The estimate is not a filed close.</p>}
 <script>
   import { bindPnl } from '@askakshay/ui/components/paper-pnl.mjs';
   import { delayedOpenMark } from '@rb/paper-mark.ts';
