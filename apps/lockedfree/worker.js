@@ -67,7 +67,7 @@ export default {
       return Response.redirect(/^[A-Z0-9&-]{1,20}$/.test(sym) ? `https://alpha.askakshay.com/company/${encodeURIComponent(sym.replace(/&/g, '_'))}/` : 'https://alpha.askakshay.com/screen/', 301); }
     if (url.pathname === '/screener' || url.pathname === '/screener/') return Response.redirect(`https://alpha.askakshay.com/screen/${url.searchParams.get('sector') ? `?sector=${encodeURIComponent(url.searchParams.get('sector'))}` : ''}`, 301);
     if (url.pathname === '/api/market-ticker' || url.pathname === '/api/market-ticker/') {
-      const r = await relayMarketTicker(req,ctx); const h = new Headers(r.headers);
+      const r = await relayMarketTicker(req,env,ctx); const h = new Headers(r.headers);
       for (const [k,v] of Object.entries(SEC)) if (k !== 'cache-control') h.set(k,v);
       return new Response(r.body,{status:r.status,headers:h});
     }
