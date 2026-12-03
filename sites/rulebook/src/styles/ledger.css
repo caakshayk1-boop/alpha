@@ -1,0 +1,68 @@
+/* The Account Book (Rulebook experience, 3 Dec 2026). The home is a statement in Mercury's manner: generous whitespace,
+   one accent, the number carrying the page — set on ruled ledger lines, because this site is a book before it is a
+   dashboard. Everything here reads the family tokens; nothing here invents a colour. No motion on the statement, the
+   queue or any record surface: the record is solemn. The only transitions are the family's own (links, buttons). */
+
+/* ── the statement head ── */
+.statement { padding-block: var(--s12) 0; display: grid; gap: var(--s8); }
+.statement-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s4) var(--s8); }
+.statement-brand { display: grid; gap: var(--s3); max-width: 640px; }
+.statement-title { font: 700 clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem)/1.08 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.statement-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
+
+/* ── the account card: title → hero figure → the lines that add up to it → source + date footer ── */
+.account-card { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding-block: var(--s6) var(--s4); display: grid; gap: var(--s3); }
+.account-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3); }
+.account-figure { font: 700 clamp(2.4rem, 1.2rem + 7vw, 5.25rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.account-delta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.account-open-count { font-size: var(--t-small); color: var(--ink-2); }
+.account-lines { display: grid; margin-top: var(--s2); }
+.account-lines > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding-block: var(--s2); border-top: 1px dotted var(--line-strong); }
+.account-lines dt { color: var(--ink-2); }
+.account-lines dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.account-lines .account-total { border-top: 1px solid var(--line-strong); font-weight: 700; }
+.account-lines .account-total dd { font-weight: 700; }
+.account-card .wgt-foot { margin-top: var(--s2); }
+.account-card .wgt-foot a { color: var(--ink-2); }
+
+/* ── the attention queue: a list of exceptions, or a plain statement that there are none ── */
+.queue { padding-block: var(--s12) 0; display: grid; gap: var(--s4); }
+.queue-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s2) var(--s4); border-bottom: 1px solid var(--line); padding-bottom: var(--s3); }
+.queue-calm { color: var(--ink-2); max-width: 62ch; }
+.queue-calm b { color: var(--ink); }
+.queue-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.queue-list li { border-bottom: 1px solid var(--line); }
+.queue-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3) var(--s6); align-items: center; min-height: 52px; padding: 10px 0; color: var(--ink); text-decoration: none; }
+.queue-list a > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.queue-list a small { font-size: var(--t-label); color: var(--ink-3); }
+.queue-list a:hover b { text-decoration: underline; text-decoration-color: var(--hue); text-underline-offset: 3px; }
+.queue-line { font-size: var(--t-small); color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── the curve widget on the statement page ── */
+.curve-wgt { margin-top: var(--s12); }
+.curve-wgt svg { width: 100%; height: 240px; display: block; }
+.curve-wgt .cv-fig .bench { color: var(--ink-3); }
+.curve-wgt .ruled { stroke: var(--line); }
+.curve-wgt .zero { stroke: var(--ink-3); }
+.curve-wgt .l-ret { stroke: var(--hue); }
+.curve-wgt .l-bench { stroke: var(--ink-3); }
+.curve-wgt .wgt-foot { justify-content: space-between; }
+
+/* ── the record's verdict line: the whole story of the closed book in one ruled strip ── */
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; margin-bottom: var(--s6); }
+.verdict > div { display: grid; gap: 2px; align-content: start; padding: var(--s4) var(--s6); background: var(--surface); }
+.verdict b { font: 600 1.375rem/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
+.verdict .asof { color: var(--ink-3); }
+
+/* ── the pre-commit (Gate) panel, shared by the entry pages and the Gate itself ── */
+.gate-panel { display: grid; gap: var(--s3); }
+.gate-panel .gp-lines { display: grid; }
+.gate-panel .gp-lines > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding-block: var(--s1); }
+.gate-panel .gp-lines dt { color: var(--ink-2); font-size: var(--t-small); }
+.gate-panel .gp-lines dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gate-panel .gp-sub dt { padding-left: var(--s4); color: var(--ink-3); font-weight: 400; }
+.gate-panel .gp-sub dd { font-weight: 400; color: var(--ink-2); }
+.gate-panel .gp-total { border-top: 1px solid var(--line-strong); margin-top: var(--s1); padding-top: var(--s2); font-weight: 700; }
+.gate-panel .gp-worst { border-top: 2px solid var(--ink); margin-top: var(--s2); padding-top: var(--s3); }
+.gate-panel .gp-worst dt { color: var(--ink); font-weight: 600; }
+.gate-panel .gp-worst dd { font-size: 1.125rem; }

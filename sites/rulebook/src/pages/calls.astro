@@ -17,8 +17,9 @@ import { SCREENS } from '@rb/screens.ts';
 import { ruleText } from '@rb/exitrules.ts';
 import { MAX_OPEN, SECTOR_CAP, TICKET } from '@rb/book.ts';
 import { rs, rsSigned, pct, px, dir, n0 } from '../lib/fmt.ts';
-/* Entries: the open paper book at the ledger close, marked live while NSE is open; what the book is exposed to; and each screen's exit
-   rule. The screens and the record have their own pages now. Figures are the ledger's own (tradeRows, bookState, bookRisk). */
+/* Entries: the open paper book at the ledger close, marked live while NSE is open — the table is the page's job, so it comes
+   first; then what the book is exposed to; then the reconciliation that proves the account; then each screen's exit rule.
+   Figures are the ledger's own (tradeRows, bookState, bookRisk, reconcileAccount), unchanged. */
 const L = ledger(), mark = markFn(), F = feedAvailable() ? loadFeed() : null;
 const rows = tradeRows(L, mark), book = bookState(L, mark);
 const open = rows.filter((t) => t.status === 'open' || t.status === 'pending').sort((a, b) => (b.gross_pct ?? -1e9) - (a.gross_pct ?? -1e9));
@@ -44,23 +45,6 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
   </div>}
 
   <TradePnl />
-
-  {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the delayed P&L above.`}>
-    <div class="panel pad account-bridge" data-reconcile={bridge.status}>
-      <dl>
-        <div><dt>Cash after charges</dt><dd>{rs(bridge.cash, 2)}</dd></div>
-        <div><dt>+ Open shares at dated market value</dt><dd>{rs(bridge.markedValue, 2)}</dd></div>
-        <div class="bridge-total"><dt>= Marked account equity</dt><dd>{rs(bridge.equity, 2)}</dd></div>
-      </dl>
-      <dl>
-        <div><dt>Starting capital</dt><dd>{rs(bridge.start, 2)}</dd></div>
-        <div><dt>+ Booked net results</dt><dd>{rsSigned(bridge.bookedNet, 2)}</dd></div>
-        <div><dt>+ Open net result at the ledger close</dt><dd>{rsSigned(bridge.openNet, 2)}</dd></div>
-        <div class="bridge-total"><dt>= Filed account equity</dt><dd>{rs(bridge.filedEquity, 2)}</dd></div>
-      </dl>
-      <p class="asof">{bridge.status === 'tied' ? 'Both calculations agree, down to the paisa.' : bridge.status === 'missing' ? `Not fully reconciled: ${bridge.covered} of ${bridge.open} open entries have a mark for this ledger close, and an exact-date filed total is required.` : `Review needed: the displayed equity difference is ${rsSigned(bridge.diff, 2)}, or a filed net or count did not match.`} The open cost basis is not another asset. Charges are already in cash and the net results; do not add them separately.</p>
-    </div>
-  </Chapter>}
 
   <section class="wrap chapter-lite" aria-labelledby="open-h">
     <h2 id="open-h" class="t-section">Open entries</h2>
@@ -96,6 +80,23 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
     <p class="asof note" data-live-stamp aria-live="polite">Open results use dated ledger values until a comparable last price is available. Prices do not place or close trades.</p>
     <p class="asof note">Price move compares the valuation mark with the average entry before charges. Net P&amp;L is for shares still open, after buy charges. Net % compares that net result with the cost of the remaining shares; it excludes booked results and any future selling fees.</p>
   </section>
+
+  {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the delayed P&L above.`}>
+    <div class="panel pad account-bridge" data-reconcile={bridge.status}>
+      <dl>
+        <div><dt>Cash after charges</dt><dd>{rs(bridge.cash, 2)}</dd></div>
+        <div><dt>+ Open shares at dated market value</dt><dd>{rs(bridge.markedValue, 2)}</dd></div>
+        <div class="bridge-total"><dt>= Marked account equity</dt><dd>{rs(bridge.equity, 2)}</dd></div>
+      </dl>
+      <dl>
+        <div><dt>Starting capital</dt><dd>{rs(bridge.start, 2)}</dd></div>
+        <div><dt>+ Booked net results</dt><dd>{rsSigned(bridge.bookedNet, 2)}</dd></div>
+        <div><dt>+ Open net result at the ledger close</dt><dd>{rsSigned(bridge.openNet, 2)}</dd></div>
+        <div class="bridge-total"><dt>= Filed account equity</dt><dd>{rs(bridge.filedEquity, 2)}</dd></div>
+      </dl>
+      <p class="asof">{bridge.status === 'tied' ? 'Both calculations agree, down to the paisa.' : bridge.status === 'missing' ? `Not fully reconciled: ${bridge.covered} of ${bridge.open} open entries have a mark for this ledger close, and an exact-date filed total is required.` : `Review needed: the displayed equity difference is ${rsSigned(bridge.diff, 2)}, or a filed net or count did not match.`} The open cost basis is not another asset. Charges are already in cash and the net results; do not add them separately.</p>
+    </div>
+  </Chapter>}
 
   <Chapter id="exp-h" title="Where the capital is exposed" sub={`Each bar is a share of the ${rs(book?.capital)} starting capital, at the ledger close of ${dmy(L.as_of)}.`}>
     <div class="grid-2">

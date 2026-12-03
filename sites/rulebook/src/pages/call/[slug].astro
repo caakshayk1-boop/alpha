@@ -6,6 +6,8 @@ import { callModels } from '@rb/callpage.ts';
 import { dmy, signed, holdDays } from '@rb/view.ts';
 import { timeLimit } from '@rb/exitrules.ts';
 import { rs, rsSigned, pct, px, dir, n0, lines, g1 } from '../../lib/fmt.ts';
+import { chargesFor, sum as chargesSum, CHARGES_VERSION } from '@rb/charges.ts';
+import '../../styles/ledger.css';
 /* One paper entry (same address as before). Every number comes from lib/callpage.ts, which reads the ledger through tradeRows, so this
    page cannot disagree with the Entries table or the record. The chart is the stored daily closes since entry, with the stop and target. */
 export function getStaticPaths() { return callModels(ledger(), markFn(), prices).map((c) => ({ params: { slug: c.slug }, props: { c } })); }
@@ -16,6 +18,17 @@ const levels = [f0?.price, t.stop, t.target].filter((v): v is number => typeof v
 const lo = Math.min(...closes, ...levels) * 0.99, hi = Math.max(...closes, ...levels) * 1.01;
 const W = 800, H = 240, y = (v: number) => H - ((v - lo) / (hi - lo)) * H;
 const status = p.status === 'closed' ? `Closed ${t.exit ? dmy(t.exit) : ''}: ${t.reason}` : p.status === 'voided' ? 'Voided' : p.status === 'pending' ? 'Waiting for its entry' : 'Open';
+/* The pre-commit panel (Wise's pattern: the full cost before the commitment, never after). For an entered pick it is
+   recomputed from the recorded fill and the stop attached at entry — the same three fields the Gate shows a visitor
+   before Enter: the risk, every charge itemised, and the worst case. The sell side at the stop is an estimate from
+   the same versioned charges model that charged the fills; the buy side is the recorded actual. */
+const CHARGE_LABEL: Record<string, string> = { brokerage: 'Brokerage', stt: 'STT', exchange: 'Exchange charge', sebi: 'SEBI fee', gst: 'GST', stamp: 'Stamp duty', dp: 'DP charge' };
+const gate = f0 && t.stop != null && p.status !== 'voided' ? (() => {
+  const qty = f0.qty, entry = f0.price, stop = t.stop;
+  const sellAtStop = chargesFor('sell', qty, stop);
+  const risk = qty * (entry - stop), buyTotal = c.chargesTotal, sellTotal = chargesSum(sellAtStop);
+  return { qty, entry, stop, risk, buyTotal, sellTotal, sellAtStop, committed: qty * entry + buyTotal, worst: risk + buyTotal + sellTotal };
+})() : null;
 ---
 <Shell title={`${p.symbol} paper entry`} description={`${p.symbol}: a paper entry listed by the ${c.screenName} screen on ${dmy(c.firstListed)}. ${c.headline}. Simulated, not advice.`} image={`/og/call-${c.slug}.png`} current="/calls/">
   <section class="wrap page-head">
@@ -39,6 +52,21 @@ const status = p.status === 'closed' ? `Closed ${t.exit ? dmy(t.exit) : ''}: ${t
         : <p>{p.status === 'voided' ? `Struck from the record: ${p.voided?.reason ?? 'reason not recorded'}.` : 'No result yet.'}</p>}</section>
     <section class="panel pad" aria-labelledby="wh-h"><h2 id="wh-h" class="t-heading">Why it is here</h2><p>{c.screenName} listed {p.symbol} on {dmy(c.firstListed)}. The rule that applies: {c.ruleText}</p><p class="asof"><a href="/screens/">How the four screens work</a>.</p></section>
   </div>
+
+  {p.status !== 'voided' && <Chapter id="gate-h" title="The pre-commit panel" sub={gate ? 'What the Gate shows before an entry is taken — the risk, every charge, and the worst case — recomputed for this entry from its recorded fill and the stop attached at entry.' : 'What the Gate will show before this entry is taken.'}>
+    {gate ? <section class="panel pad gate-panel" aria-label="Pre-commit panel">
+      <dl class="gp-lines">
+        <div><dt>Money committed ({n0(gate.qty)} shares at ₹{px(gate.entry)}, plus entry charges)</dt><dd>{rs(gate.committed, 2)}</dd></div>
+        <div><dt>At risk to the stop at ₹{px(gate.stop)}</dt><dd>{rs(gate.risk, 2)}</dd></div>
+        <div><dt>Charges on entry, as recorded</dt><dd>{rs(gate.buyTotal, 2)}</dd></div>
+        {c.charges.map((l) => <div class="gp-sub"><dt>{CHARGE_LABEL[l.kind] ?? l.kind}</dt><dd>{rs(l.amount, 2)}</dd></div>)}
+        <div><dt>Charges if it exits at the stop (estimated)</dt><dd>{rs(gate.sellTotal, 2)}</dd></div>
+        {gate.sellAtStop.map((l) => <div class="gp-sub"><dt>{CHARGE_LABEL[l.kind] ?? l.kind}</dt><dd>{rs(l.amount, 2)}</dd></div>)}
+        <div class="gp-worst"><dt>Worst case at the stop</dt><dd>{rsSigned(-gate.worst, 2)}</dd></div>
+      </dl>
+      <p class="asof">The worst case is the loss at the stop plus both sides’ charges, assuming a fill exactly at the stop; a gap through the stop would lose more. Sell charges are estimated with the same charges model ({CHARGES_VERSION}) that charged this entry’s fills.</p>
+    </section> : <div class="panel pad"><p>Not entered yet, so there is no fill to price. The day it enters, this panel shows its risk, its itemised charges and its worst case — before the entry is a day old, from the recorded fill.</p></div>}
+  </Chapter>}
 
   <Chapter id="cl-h" title="Daily closes since entry" sub="From the stored closes; price change before charges.">
     {c.marks.length >= 2 ? <figure class="panel pad call-fig">

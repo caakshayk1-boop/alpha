@@ -9,6 +9,7 @@ import { SCREENS } from '@rb/screens.ts';
 import { SMALL_N } from '@rb/ledger.ts';
 import { closeDisplay, drawdownSummary, missingBookSessions, profitFactorText, riskMultipleText } from '../lib/record-trust.ts';
 import { rs, rsSigned, pct, px, dir, n0, lines, g1 } from '../lib/fmt.ts';
+import '../styles/ledger.css';
 /* The public record: the paper account against the Nifty 500 with its drawdown, the scoreboard by screen, closed-trade statistics, every
    closed trade and every void. Nothing on it can be deleted. Each statistic carries its n; under 30 it says that is too few to conclude. */
 const L = ledger(), mark = markFn(), rows = tradeRows(L, mark);
@@ -36,6 +37,13 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
     <p class="t-standfirst">{started ? `${pts.length} recorded sessions since ${dmy(pts[0]?.date)}. ${cs.n} entries have closed${small(cs.n)}.` : 'The record has not started.'} Wins, losses and voids are all kept; a night adds rows and never rewrites old ones. Simulated, not real returns.</p>
     {missing && missing.length > 0 && <p class="asof">Not recorded in the curve: {missing.length} exchange {missing.length === 1 ? 'session' : 'sessions'} ({missing.slice(0, 6).map((day) => dmy(day)).join(', ')}{missing.length > 6 ? ', plus earlier gaps' : ''}). No values were filled in.</p>}
   </section>
+
+  {started && <div class="wrap"><div class="verdict" role="list" aria-label="The record in one line">
+    <div role="listitem"><span class="asof">Recorded sessions</span><b>{pts.length}</b><small class="asof">since {dmy(pts[0]?.date)}</small></div>
+    <div role="listitem"><span class="asof">Closed entries</span><b>{cs.n}</b><small class="asof">{cs.wins} wins, {cs.losses} losses{small(cs.n)}</small></div>
+    <div role="listitem"><span class="asof">Net after charges</span><b class={dir(closedNets.reduce((a, x) => a + x, 0))}>{rsSigned(closedNets.reduce((a, x) => a + x, 0), 2)}</b><small class="asof">closed entries only</small></div>
+    <div role="listitem"><span class="asof">Worst drawdown</span><b>{drawn ? rs(drawn.worstRupees, 2) : '—'}</b><small class="asof">largest fall from a prior peak</small></div>
+  </div></div>}
 
   <TradePnl />
 

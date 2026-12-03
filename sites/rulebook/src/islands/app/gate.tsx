@@ -4,6 +4,8 @@ import { Dialog } from '@base-ui/react/dialog';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import uPlot from 'uplot'; import 'uplot/dist/uPlot.min.css';
 import { checkEntry, openTrade, closeTrade, reviewTrade, lockState, journal, canEditRules, processBadges, maxDrawdown, tradeResult, emptyBook, type EntryInput, type Rules, type Book, type GateTrade } from '@rb/gate.ts';
+import { chargesFor, sum as chargesSum, CHARGES_VERSION } from '@rb/charges.ts';
+import { positionSize } from '@rb/accounting.ts';
 import { useBook, sessionToday, download, rupee, storageWorks } from './store.ts'; import { TextField, Toggle, num, SEBI } from './ui.tsx';
 
 const today = sessionToday();
@@ -12,6 +14,36 @@ const SETUPS = ['Pullback to a moving average', 'Breakout from a base', 'Reversa
 function Lock({ book }: { book: Book }) {
   const l = lockState(book, today); if (!l.locked) return null;
   return (<div className="lock" role="alert" aria-live="assertive"><span className="label">Terminal locked until {l.until}</span><p className="quote">You wrote: “{l.quote}”</p><p className="small">You set this rule while calm. It is a limit you chose, not a judgement. {l.reason === 'daily-loss' ? 'Your daily loss limit was reached.' : 'Your maximum number of trades for the day was reached.'} The terminal opens again at the next session. Nothing needs doing until then.</p></div>);
+}
+const CHARGE_LABEL: Record<string, string> = { brokerage: 'Brokerage', stt: 'STT', exchange: 'Exchange charge', sebi: 'SEBI fee', gst: 'GST', stamp: 'Stamp duty', dp: 'DP charge' };
+/** The pre-commit panel (Wise's pattern: the full cost before the commitment, never after). It prices the trade the
+ *  form currently describes with the same versioned charges model that charges the public book's fills: the risk,
+ *  every charge itemised on both sides, and the worst case at the stop. It renders plainly — no motion on a commit
+ *  surface — and until entry, stop and size exist it says what it is waiting for, in place. */
+function PreCommit({ f, rules }: { f: { entry: string; stop: string; risk: string; over: boolean; qty: string }; rules: Rules }) {
+  const entry = num(f.entry), stop = num(f.stop), riskPct = num(f.risk);
+  const computed = entry != null && stop != null && riskPct != null ? positionSize(rules.accountSize, riskPct, entry, stop) : null;
+  const overrideQty = f.over ? num(f.qty) : null;
+  const qty = overrideQty != null && Number.isInteger(overrideQty) && overrideQty > 0 ? overrideQty : computed;
+  if (entry == null || stop == null || !(entry > stop) || qty == null || qty < 1) {
+    return (<section className="gate-panel gp-wait" aria-label="Cost of this trade"><h3 className="lbl">Before you enter — the full cost</h3>
+      <p className="small muted">The risk, every charge and the worst case appear here as soon as the entry price, the stop and the size are set — before the Enter button can be used. Nothing about the cost of a trade should arrive after it.</p></section>);
+  }
+  const buy = chargesFor('buy', qty, entry), sell = chargesFor('sell', qty, stop);
+  const buyTotal = chargesSum(buy), sellTotal = chargesSum(sell);
+  const risk = qty * (entry - stop), worst = risk + buyTotal + sellTotal;
+  return (<section className="gate-panel" aria-label="Cost of this trade"><h3 className="lbl">Before you enter — the full cost</h3>
+    <dl className="gp-lines">
+      <div><dt>Money committed ({qty} shares at ₹{entry}, plus entry charges)</dt><dd>{rupee(qty * entry + buyTotal)}</dd></div>
+      <div><dt>At risk to your stop at ₹{stop}</dt><dd>{rupee(risk)}</dd></div>
+      <div><dt>Charges on entry</dt><dd>{rupee(buyTotal)}</dd></div>
+      {buy.map((l) => <div className="gp-sub" key={'b' + l.kind}><dt>{CHARGE_LABEL[l.kind] ?? l.kind}</dt><dd>{rupee(l.amount)}</dd></div>)}
+      <div><dt>Charges if it exits at the stop (estimated)</dt><dd>{rupee(sellTotal)}</dd></div>
+      {sell.map((l) => <div className="gp-sub" key={'s' + l.kind}><dt>{CHARGE_LABEL[l.kind] ?? l.kind}</dt><dd>{rupee(l.amount)}</dd></div>)}
+      <div className="gp-worst"><dt>Worst case at the stop</dt><dd>−{rupee(worst)}</dd></div>
+    </dl>
+    {overrideQty != null && computed != null && overrideQty !== computed && <p className="small muted">Priced on your override size of {overrideQty} shares. The computed size is {computed} shares.</p>}
+    <p className="small muted">The worst case assumes a fill exactly at the stop; a gap through it loses more. Charges model {CHARGES_VERSION} — the same model that charges the public book’s fills. The recorded fill will carry its own itemised charges.</p></section>);
 }
 function Entry({ book, set }: { book: Book; set: (b: Book) => void }) {
   const [f, setF] = useState({ symbol: '', setup: '', trigger: '', stop: '', target: '', risk: book.rules ? String(book.rules.riskPct) : '1', entry: '', over: false, qty: '', reason: '' });
@@ -36,6 +68,7 @@ function Entry({ book, set }: { book: Book; set: (b: Book) => void }) {
     <div className="field"><label className="lbl" htmlFor="qty">3 · Position size (computed)</label><input id="qty" readOnly value={c.computedQty != null ? String(c.computedQty) : '—'} aria-readonly="true" /><span className="hint">Account × risk % ÷ (entry − stop). You cannot type here. {c.computedQty != null && book.rules && `That is ${rupee(book.rules.accountSize * (num(f.risk) ?? 0) / 100)} at risk.`}</span>
       <Toggle label="Override the size (a reason is required and saved with the trade)" checked={f.over} onChange={(v) => setF((x) => ({ ...x, over: v }))} />
       {f.over && <><TextField id="oq" label="Override quantity (whole shares)" inputMode="numeric" value={f.qty} onChange={k('qty')} /><TextField id="or" label="Why are you overriding?" value={f.reason} onChange={k('reason')} /></>}</div>
+    <PreCommit f={f} rules={book.rules} />
     <p id="gate-missing" className="small" aria-live="polite">{c.ok ? `Ready: ${c.qty} shares, stop ₹${f.stop} attached.` : `Needed before you can enter: ${c.missing.join(', ')}.`}{c.error ? ' ' + c.error : ''}</p>
     {err && <p className="err" role="alert">{err}</p>}
     <button className="btn" type="submit" disabled={!c.ok} aria-disabled={!c.ok}>4 · Enter paper trade with stop attached</button></form>);
