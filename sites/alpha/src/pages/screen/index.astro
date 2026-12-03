@@ -1,14 +1,15 @@
 ---
-import Shell from '../../layouts/Shell.astro';
+import SkyShell from '../../layouts/SkyShell.astro';
 import Screener from '../../islands/Screener.tsx';
 import { day } from '../../lib/load.ts';
 import { num } from '../../lib/format.ts';
 const { summary: s } = await day();
 ---
-<Shell title="The screen" description="Filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/screen/">
-  <section class="wrap page-head">
-    <h1 class="t-page">The screen</h1>
-    <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating.</p>
-  </section>
-  <div class="wrap"><Screener client:load /></div>
-</Shell>
+<SkyShell title="The Catalogue" description="The sky as a table: filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/screen/">
+  <div class="obs-head"><div class="wrap">
+    <p class="obs-kicker">The Catalogue</p>
+    <h1 class="t-page">The sky, as a table</h1>
+    <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating. The same universe hangs in <a href="/">the Sky</a>; this is its catalogue, for when a table serves better than a sky.</p>
+  </div></div>
+  <div class="wrap obs-main"><Screener client:load /></div>
+</SkyShell>

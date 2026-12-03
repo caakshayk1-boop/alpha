@@ -5,6 +5,26 @@
 .sky-body { background: var(--night); color: var(--night-ink); }
 .sky-body main { min-height: 60vh; }
 
+/* ── the observatory type system ──────────────────────────────────────────────
+   Three voices, each with one job. Space Grotesk speaks for the sky and the instruments (display type,
+   headings, the dossier). Inter works: interface text and data. JetBrains Mono labels: tickers, dates,
+   states. Fraunces — the editorial serif, variable, optical sizes 9–144 — is the Journal's voice alone:
+   covers, headlines and every long read, where it is set at reading sizes with the optical size left on
+   auto so the face sharpens as it grows. Its rupee sign ships in the latin-ext subset (verified against
+   the font files), so a price set in Fraunces keeps its ₹; figures that must align never ride in prose —
+   they stay tabular in the grotesk/mono, and a figure inside serif text takes lining tabular numbers. */
+.sky-body {
+  --font-serif: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+  --t-ed-cover: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
+  --t-ed-title: clamp(1.85rem, 1.45rem + 1.5vw, 2.6rem);
+  --t-ed-body: 1.125rem;
+  --t-ed-small: 1.02rem;
+  --ed-measure: 68ch;
+}
+/* The Journal's masthead speaks serif; the Instruments keep the grotesk. (The index names are set
+   in serif at their own rule below, where the cascade lets them win.) */
+.obs-head--journal h1 { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 560; letter-spacing: -0.015em; line-height: 1.04; }
+
 /* ── the star-bar ── */
 .sky-bar {
   position: sticky; top: 0; z-index: 40;
@@ -85,6 +105,7 @@
   background: none; border: 0; border-radius: 8px; padding: 9px 10px; color: var(--night-ink); font: 500 var(--t-small) var(--font-sans);
 }
 .sky-results button:hover, .sky-results button:focus-visible { background: rgba(226, 235, 255, 0.09); outline: none; }
+.sky-results-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; align-self: center; box-shadow: 0 0 7px currentColor; }
 .sky-results b { font-family: var(--font-mono); font-size: var(--t-label); }
 .sky-results span { color: var(--night-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sky-results .sky-results-score { margin-left: auto; color: var(--saffron-text); font-variant-numeric: tabular-nums; flex: none; }
@@ -232,6 +253,7 @@
 .sky-panel-note { color: var(--ink-3); font-size: var(--t-small); }
 
 /* ── journal + instruments framing ── */
+.obs-main { padding-block: var(--s6) var(--s12); }
 .obs-head { padding: var(--s8) var(--gutter) var(--s4); background:
   radial-gradient(1000px 300px at 22% -60px, rgba(38, 54, 92, 0.45), rgba(5, 8, 14, 0) 70%), var(--night); border-bottom: 1px solid var(--night-line); }
 .obs-head .wrap { max-width: var(--max); margin: 0 auto; }
@@ -267,6 +289,22 @@
 }
 .journal-index a:hover { color: var(--ink); }
 .journal-index a:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
-.journal-index .ji-name { font: 600 var(--t-body) var(--font-display); color: var(--ink); }
+.journal-index .ji-name { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 560; font-size: 1.07rem; letter-spacing: -0.005em; color: var(--ink); }
 .journal-index .ji-date { color: var(--ink-3); font-size: var(--t-small); white-space: nowrap; }
 .journal-index .ji-sym { margin-left: auto; font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.06em; color: var(--saffron-text); }
+
+/* ── uncharted: the 404, drawn as an empty patch of sky ── */
+.lost {
+  padding: var(--s16) var(--gutter) var(--s12); max-width: var(--max); margin: 0 auto;
+  background:
+    radial-gradient(2px 2px at 12% 22%, rgba(226, 235, 255, 0.75) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 28% 64%, rgba(226, 235, 255, 0.5) 50%, transparent 51%),
+    radial-gradient(2px 2px at 46% 14%, rgba(244, 185, 66, 0.65) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 63% 38%, rgba(226, 235, 255, 0.55) 50%, transparent 51%),
+    radial-gradient(2px 2px at 78% 18%, rgba(226, 235, 255, 0.7) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 88% 58%, rgba(226, 235, 255, 0.45) 50%, transparent 51%),
+    radial-gradient(700px 260px at 30% -40px, rgba(38, 54, 92, 0.4), rgba(5, 8, 14, 0) 70%);
+}
+.lost-title { font: 560 var(--t-ed-cover)/1.05 var(--font-serif); font-optical-sizing: auto; letter-spacing: -0.015em; margin: 0 0 var(--s4); max-width: 16ch; text-wrap: balance; }
+.lost-note { color: var(--night-2); font-size: var(--t-standfirst); line-height: 1.55; max-width: 56ch; margin: 0 0 var(--s6); }
+.lost-links { display: flex; flex-wrap: wrap; gap: var(--s2); }

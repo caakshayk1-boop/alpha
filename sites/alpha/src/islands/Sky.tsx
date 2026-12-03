@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { layoutSky, starRadius, pastRadius, heatColor, rgb, UNMEASURED, HEAT_LABELS, type HeatBasis, type PlacedStar, type SkyLayout, type SkyStarInput } from '../lib/sky.ts';
+import { layoutSky, starRadius, pastRadius, heatColor, rgb, UNMEASURED, HEAT_LABELS, twinkleProfile, twinkleAt, exceptionalMovers, type HeatBasis, type PlacedStar, type SkyLayout, type SkyStarInput, type Twinkle } from '../lib/sky.ts';
 type RGB = [number, number, number];
 import { chartBars, rsiAt, averageAt, type ChartFeed } from '../lib/chart-periods.ts';
 import { num, pct, longDate, companyHref } from '../lib/format.ts';
@@ -108,6 +108,41 @@ export default function Sky() {
     viewRef.current.reduced = reduced;
     let W = 0, H = 0, dpr = 1, raf = 0, running = true;
     const dust = (() => { const out: { x: number; y: number; r: number; a: number }[] = []; let s = 1234567; const rnd = () => { s = (Math.imul(s, 1103515245) + 12345) | 0; return ((s >>> 0) % 10000) / 10000; }; for (let i = 0; i < 420; i++) out.push({ x: rnd() * layout.width, y: rnd() * layout.height, r: 0.6 + rnd() * 1.1, a: 0.08 + rnd() * 0.22 }); return out; })();
+    /* Each measured star's own twinkle, seeded by its symbol — the same breath on every device. */
+    const twinkles: (Twinkle | null)[] = layout.stars.map((s) => (fin(s.comp) ? twinkleProfile(s.sym) : null));
+    /* Nebula: two soft colour fields behind the stars, pre-rendered once. Pure atmosphere — they carry no
+       data — drawn with a lagging camera so the sky gains depth when it moves. */
+    const nebula = [0.22, 0.45].map((p, li) => {
+      const ss = Math.min(0.2, 1100 / layout.width);
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(2, Math.round(layout.width * ss)); cv.height = Math.max(2, Math.round(layout.height * ss));
+      const g = cv.getContext('2d')!;
+      const rnd = (() => { let s = 987654 + li * 131; return () => { s = (Math.imul(s, 1103515245) + 12345) | 0; return ((s >>> 0) % 10000) / 10000; }; })();
+      const tints = ['46,74,140', '84,60,140', '30,90,110', '120,84,36'];
+      for (let i = 0; i < 13; i++) {
+        const bx = rnd() * cv.width, by = rnd() * cv.height, br = (0.16 + rnd() * 0.3) * cv.width;
+        const grd = g.createRadialGradient(bx, by, 0, bx, by, br);
+        const tint = tints[Math.floor(rnd() * tints.length)];
+        grd.addColorStop(0, `rgba(${tint},${0.05 + rnd() * 0.05})`); grd.addColorStop(1, `rgba(${tint},0)`);
+        g.fillStyle = grd; g.fillRect(bx - br, by - br, br * 2, br * 2);
+      }
+      return { p, cv };
+    });
+    /* Shooting stars: at most two, and only where the dated close earned them (lib/sky.ts holds the rule). */
+    const earned = exceptionalMovers(stars, feed.as_of);
+    const comets = [earned.up, earned.down].flatMap((m) => {
+      if (!m) return [];
+      const idx = layout.stars.findIndex((s) => s.sym === m.sym);
+      if (idx < 0) return [];
+      const v = m.r1d as number, sgn = v >= 0 ? -1 : 1;
+      const len = Math.max(130, Math.min(260, 110 + 9 * Math.abs(v)));
+      return [{ idx, ux: 0.62, uy: sgn * 0.79, len }];
+    });
+    let cometActive: { c: (typeof comets)[number]; t0: number } | null = null;
+    let cometNext = Number.POSITIVE_INFINITY, cometTurn = 0;
+    /* The first-reveal clock: stars fade in and constellations draw themselves, once. A sky restored from
+       a dossier visit skips it — it was already revealed. Set on the first drawn frame. */
+    let revealT0 = -1;
     const fit = () => {
       camRef.current = { x: layout.width / 2, y: layout.height / 2, k: Math.min(W / layout.width, H / layout.height) * 0.98 };
     };
@@ -140,24 +175,46 @@ export default function Sky() {
 
     const draw = (now: number) => {
       const v = viewRef.current, cam = camRef.current;
+      if (revealT0 < 0) revealT0 = restored || v.reduced ? now - 100000 : now;
+      const revealAge = now - revealT0;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = '#05080E'; ctx.fillRect(0, 0, W, H);
       const grd = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.5, Math.max(W, H) * 0.75);
       grd.addColorStop(0, 'rgba(38,54,92,0.20)'); grd.addColorStop(1, 'rgba(5,8,14,0)');
       ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
+      /* nebula depth: each field rides a lagging camera, so panning separates the layers (reduced motion
+         pins them to the stars' own camera — depth without drift). */
+      for (const layer of nebula) {
+        const p = v.reduced ? 1 : layer.p, kp = cam.k * (0.35 + 0.65 * p);
+        const cxw = layout.width / 2, cyw = layout.height / 2;
+        const ox = W / 2 + kp * ((0 - cxw) - p * (cam.x - cxw)), oy = H / 2 + kp * ((0 - cyw) - p * (cam.y - cyw));
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(layer.cv, ox, oy, layout.width * kp, layout.height * kp);
+      }
+      ctx.globalAlpha = 1;
       /* dust */
       ctx.fillStyle = '#BFD0EE';
       for (const d of dust) { const { sx, sy } = toScreen(d.x, d.y); if (sx < -4 || sy < -4 || sx > W + 4 || sy > H + 4) continue; ctx.globalAlpha = d.a; ctx.beginPath(); ctx.arc(sx, sy, d.r, 0, 6.2832); ctx.fill(); }
       ctx.globalAlpha = 1;
-      /* constellation lines */
+      /* constellation lines — on the first reveal each constellation draws itself in, brightest sectors
+         first (the layout orders sectors by size), then the wiring settles into one stroked path. */
       const lineA = cam.k < 0.55 ? 0.34 : cam.k < 1.1 ? 0.22 : 0.10;
-      ctx.strokeStyle = `rgba(150,175,220,${lineA})`; ctx.lineWidth = 0.8; ctx.beginPath();
-      for (const [a, b] of layout.links) {
+      ctx.strokeStyle = `rgba(150,175,220,${lineA})`; ctx.lineWidth = 0.8;
+      const drawing = !v.reduced && revealAge < 2600;
+      if (!drawing) ctx.beginPath();
+      for (let li = 0; li < layout.links.length; li++) {
+        const [a, b] = layout.links[li];
         const A = toScreen(layout.stars[a].x, layout.stars[a].y), B = toScreen(layout.stars[b].x, layout.stars[b].y);
         if ((A.sx < -80 && B.sx < -80) || (A.sy < -80 && B.sy < -80) || (A.sx > W + 80 && B.sx > W + 80) || (A.sy > H + 80 && B.sy > H + 80)) continue;
-        ctx.moveTo(A.sx, A.sy); ctx.lineTo(B.sx, B.sy);
+        if (drawing) {
+          const start = Math.min(layout.linkSector[li] * 70, 700);
+          const p = Math.max(0, Math.min(1, (revealAge - start) / 800));
+          if (p <= 0) continue;
+          const e = 1 - Math.pow(1 - p, 3);
+          ctx.beginPath(); ctx.moveTo(A.sx, A.sy); ctx.lineTo(A.sx + (B.sx - A.sx) * e, A.sy + (B.sy - A.sy) * e); ctx.stroke();
+        } else { ctx.moveTo(A.sx, A.sy); ctx.lineTo(B.sx, B.sy); }
       }
-      ctx.stroke();
+      if (!drawing) ctx.stroke();
       /* stars */
       const P = pastRef.current;
       const date = v.past && P ? P.axis[P.idx] : null;
@@ -166,7 +223,7 @@ export default function Sky() {
         const star = layout.stars[i];
         const { sx, sy } = toScreen(star.x, star.y);
         if (sx < -30 || sy < -30 || sx > W + 30 || sy > H + 30) continue;
-        let radius: number, color: ReturnType<typeof heatColor>, alpha = 1, pulse = 0;
+        let radius: number, color: ReturnType<typeof heatColor>, alpha = 1, pulse = 0, life = 1;
         if (v.past) {
           /* Scrubbing morphs: each star tweens from its state on the date left behind to its state on the
              date arrived at — a cut would hide exactly the change the visitor is looking for. */
@@ -185,9 +242,12 @@ export default function Sky() {
           radius = starRadius(star.comp);
           color = heatColor(v.heat, star);
           if (!v.reduced && fin(star.r1d)) pulse = Math.min(1, Math.abs(star.r1d) / 6);
+          /* the twinkle: tonight only, measured stars only, and never under reduced motion */
+          if (!v.reduced && twinkles[i]) life = twinkleAt(twinkles[i]!, now);
         }
+        alpha *= life * (v.reduced ? 1 : Math.min(1, Math.max(0, revealAge / 900)));
         const c = color ?? UNMEASURED;
-        const r = radius * Math.min(2.3, Math.max(0.75, cam.k));
+        const r = radius * (0.94 + 0.06 * life) * Math.min(2.3, Math.max(0.75, cam.k));
         const halo = r * (3.1 + (pulse ? 0.55 * (0.5 + 0.5 * Math.sin(now / 620 + i * 1.7)) * pulse : 0));
         ctx.fillStyle = rgb(c, 0.10 * alpha); ctx.beginPath(); ctx.arc(sx, sy, halo, 0, 6.2832); ctx.fill();
         ctx.fillStyle = rgb(c, (color ? 0.92 : 0.5) * alpha); ctx.beginPath(); ctx.arc(sx, sy, Math.max(0.7, r), 0, 6.2832); ctx.fill();
@@ -195,6 +255,30 @@ export default function Sky() {
         if (i === v.selected || i === v.hover) {
           ctx.strokeStyle = 'rgba(244,185,66,0.95)'; ctx.lineWidth = 1.4;
           ctx.beginPath(); ctx.arc(sx, sy, r + 6, 0, 6.2832); ctx.stroke();
+        }
+      }
+      /* shooting stars: rare, brief, and only where the dated close earned them. A riser streaks upward,
+         a faller falls — the streak's direction is the sign of the move, its length grows with the move. */
+      if (!v.past && !v.reduced && comets.length) {
+        if (!Number.isFinite(cometNext)) cometNext = now + 2600;
+        if (!cometActive && now >= cometNext) { cometActive = { c: comets[cometTurn % comets.length], t0: now }; cometTurn++; }
+        if (cometActive) {
+          const f = (now - cometActive.t0) / 1150;
+          if (f >= 1) { cometActive = null; cometNext = now + 8000; }
+          else {
+            const star = layout.stars[cometActive.c.idx];
+            const { sx, sy } = toScreen(star.x, star.y);
+            const { ux, uy, len } = cometActive.c;
+            const e = 1 - Math.pow(1 - f, 3);
+            const hx = sx + ux * (e - 0.5) * len, hy = sy + uy * (e - 0.5) * len;
+            const tail = len * 0.55 * Math.min(1, f / 0.15) * (f > 0.8 ? (1 - f) / 0.2 : 1);
+            const cc = heatColor('day', star) ?? UNMEASURED;
+            const grad = ctx.createLinearGradient(hx, hy, hx - ux * tail, hy - uy * tail);
+            grad.addColorStop(0, rgb(cc, 0.95)); grad.addColorStop(1, rgb(cc, 0));
+            ctx.strokeStyle = grad; ctx.lineWidth = 2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - ux * tail, hy - uy * tail); ctx.stroke();
+            ctx.fillStyle = rgb(cc, 0.9); ctx.beginPath(); ctx.arc(hx, hy, 2.1, 0, 6.2832); ctx.fill();
+          }
         }
       }
       ctx.globalCompositeOperation = 'source-over';
@@ -425,6 +509,7 @@ export default function Sky() {
               <ul className="sky-results" role="listbox" aria-label="Matching stars">
                 {results.map((s) => (
                   <li key={s.sym}><button type="button" onClick={() => flyTo(s)}>
+                    <span className="sky-results-dot" style={{ background: rgb(heatColor(heat, s) ?? UNMEASURED), color: rgb(heatColor(heat, s) ?? UNMEASURED) }} aria-hidden="true" />
                     <b>{s.sym}</b><span>{s.name}</span><span className="sky-results-score">{fin(s.comp) ? `Score ${num(s.comp, 1)}` : 'No score'}</span>
                   </button></li>
                 ))}
@@ -451,7 +536,7 @@ export default function Sky() {
           <p className="sky-how-panel">
             {past
               ? 'A past sky is rebuilt from daily closes only. Brightness shows the close against its own 200-day average — the Alpha score was not published for past dates and is never reconstructed. Faint stars were not observed that day.'
-              : `Brightness is the published Alpha score — no score, a dim star. Colour is ${HEAT_LABELS[heat].toLowerCase()}: cool blue-white is cold, amber is hot. A halo that breathes marks a star that moved today. Drag to look around; scroll or pinch to zoom; tap a star for its dossier.`}
+              : `Brightness is the published Alpha score — no score, a dim star. Colour is ${HEAT_LABELS[heat].toLowerCase()}: cool blue-white is cold, amber is hot. A halo that breathes marks a star that moved today, and every star shimmers a little, each at its own pace. A streak of light is a shooting star: a move so large for that close — the top one percent of the night, and at least five percent — that the sky marks it, rising or falling with its sign. Drag to look around; scroll or pinch to zoom; tap a star for its dossier.`}
           </p>
         )}
       </div>

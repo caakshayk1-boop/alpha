@@ -21,6 +21,9 @@ export interface SectorCluster {
 
 export interface SkyLayout {
   stars: PlacedStar[]; sectors: SectorCluster[]; links: [number, number][];
+  /** Parallel to links: the sector each constellation line belongs to, so a reveal can draw each
+   *  constellation in turn instead of the whole sky's wiring appearing at once. */
+  linkSector: number[];
   width: number; height: number;
 }
 
@@ -74,6 +77,7 @@ export function layoutSky(rows: readonly SkyStarInput[]): SkyLayout {
 
   const stars: PlacedStar[] = [];
   const links: [number, number][] = [];
+  const linkSector: number[] = [];
   const sectors: SectorCluster[] = [];
   centres.forEach((c, sectorIndex) => {
     const members = [...groups.get(c.name)!].sort((a, b) => (b.comp ?? -1) - (a.comp ?? -1) || a.sym.localeCompare(b.sym));
@@ -91,7 +95,7 @@ export function layoutSky(rows: readonly SkyStarInput[]): SkyLayout {
       while (left.size) {
         let best = -1, bd = Infinity;
         for (const i of left) { const d = Math.hypot(stars[i].x - stars[cur].x, stars[i].y - stars[cur].y); if (d < bd) { bd = d; best = i; } }
-        links.push([cur, best]); left.delete(best); cur = best;
+        links.push([cur, best]); linkSector.push(sectorIndex); left.delete(best); cur = best;
       }
     }
     sectors.push({ name: c.name, x: c.x, y: c.y, radius: c.radius, count: members.length, bright: brightIdx.length });
@@ -105,7 +109,7 @@ export function layoutSky(rows: readonly SkyStarInput[]): SkyLayout {
   const pad = 160, dx = pad - minX, dy = pad - minY;
   for (const s of stars) { s.x += dx; s.y += dy; }
   for (const c of sectors) { c.x += dx; c.y += dy; }
-  return { stars, sectors, links, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 };
+  return { stars, sectors, links, linkSector, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 };
 }
 
 /** Brightness is the score. No score: the faintest star in the sky, never a zero and never an average. */
@@ -145,3 +149,52 @@ export function heatColor(basis: HeatBasis, row: { rsi: number | null; r1d: numb
 
 export const rgb = (c: RGB, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 export const UNMEASURED: RGB = [126, 140, 163];
+
+/* ── the sky's life: twinkle and shooting stars ─────────────────────────────
+   Life here is never decoration pasted on: the twinkle is each star's own (seeded by its symbol, so the same
+   star breathes the same way on every device), and a shooting star happens only when the dated close says a
+   move was exceptional. Both are pure functions of the published rows and the clock. */
+
+export interface Twinkle { phase: number; periodMs: number; depth: number }
+
+/** A star's twinkle character, derived from its symbol alone: a slow, shallow dip, never a strobe.
+ *  Period 1.9–4.3s, depth 0.10–0.22 (the star dims by at most about a fifth, then returns). */
+export function twinkleProfile(sym: string): Twinkle {
+  const rnd = seededRandom(`twinkle:${sym}`);
+  return { phase: rnd() * Math.PI * 2, periodMs: 1900 + rnd() * 2400, depth: 0.10 + rnd() * 0.12 };
+}
+
+/** The brightness multiplier at a moment: 1 at the top of the breath, 1 − depth at the bottom. */
+export const twinkleAt = (t: Twinkle, now: number): number =>
+  1 - t.depth * (0.5 + 0.5 * Math.sin((now / t.periodMs) * Math.PI * 2 + t.phase));
+
+export interface ExceptionalMovers {
+  /** The night's most exceptional dated rise and fall — at most one of each. Null when the night had none. */
+  up: SkyStarInput | null; down: SkyStarInput | null;
+  /** The bar a move had to clear, in percent: the greater of a 5% floor and the 99th percentile of the
+   *  night's dated absolute moves. */
+  threshold: number;
+  /** How many stars carried a move dated to the close — the population the percentile was taken over. */
+  dated: number;
+}
+
+/** Shooting stars are earned, not scheduled: a star streaks only if its move, dated to the published close
+ *  and not flagged stale, clears the 99th percentile of that close's absolute moves AND a 5% floor (so a
+ *  flat night draws no streaks at all). Fewer than 50 dated moves is too small a sky to call anything
+ *  exceptional, and then there are none. */
+export function exceptionalMovers(rows: readonly SkyStarInput[], asOf: string | null): ExceptionalMovers {
+  const none: ExceptionalMovers = { up: null, down: null, threshold: Infinity, dated: 0 };
+  if (!asOf) return none;
+  const dated = rows.filter((r) => fin(r.r1d) && r.lastDate === asOf && r.stale !== true);
+  if (dated.length < 50) return { ...none, dated: dated.length };
+  const abs = dated.map((r) => Math.abs(r.r1d as number)).sort((a, b) => a - b);
+  const p99 = abs[Math.min(abs.length - 1, Math.ceil(0.99 * abs.length) - 1)];
+  const threshold = Math.max(5, p99);
+  let up: SkyStarInput | null = null, down: SkyStarInput | null = null;
+  for (const r of dated) {
+    const v = r.r1d as number;
+    if (v >= threshold && (!up || v > (up.r1d as number))) up = r;
+    if (v <= -threshold && (!down || v < (down.r1d as number))) down = r;
+  }
+  return { up, down, threshold, dated: dated.length };
+}

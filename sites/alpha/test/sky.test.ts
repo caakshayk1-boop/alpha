@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutSky, starRadius, pastRadius, heatColor, seededRandom, type SkyStarInput } from '../src/lib/sky.ts';
+import { layoutSky, starRadius, pastRadius, heatColor, seededRandom, twinkleProfile, twinkleAt, exceptionalMovers, type SkyStarInput } from '../src/lib/sky.ts';
 
 const row = (sym: string, sector: string | null, comp: number | null, extra: Partial<SkyStarInput> = {}): SkyStarInput => ({
   sym, name: sym, sector, comp, rsi: 50, r1d: 0.5, dComp: 1, price: 100, mcap: 1000, lastDate: '2026-12-02', stale: false, ...extra,
@@ -74,4 +74,45 @@ test('heat: cold RSI burns blue, neutral burns white, hot RSI burns ember; missi
 test('the seeded random is stable and bounded', () => {
   const a = seededRandom('RELIANCE'), b = seededRandom('RELIANCE');
   for (let i = 0; i < 5; i++) { const v = a(); assert.equal(v, b()); assert.ok(v >= 0 && v < 1); }
+});
+
+test('every link knows its constellation, so the reveal can draw sector by sector', () => {
+  const l = layoutSky(universe());
+  assert.equal(l.linkSector.length, l.links.length);
+  l.links.forEach(([a], i) => assert.equal(l.linkSector[i], l.stars[a].sectorIndex));
+});
+
+test('twinkle is the star’s own: stable per symbol, slow, and never deeper than a fifth', () => {
+  const a = twinkleProfile('TCS'), b = twinkleProfile('TCS'), c = twinkleProfile('INFY');
+  assert.deepEqual(a, b);
+  assert.notDeepEqual(a, c);
+  assert.ok(a.periodMs >= 1900 && a.periodMs <= 4300);
+  assert.ok(a.depth >= 0.10 && a.depth <= 0.22);
+  let min = 1, max = 0;
+  for (let t = 0; t < 20000; t += 137) { const m = twinkleAt(a, t); min = Math.min(min, m); max = Math.max(max, m); }
+  assert.ok(max <= 1.0001 && min >= 1 - a.depth - 0.001, `twinkle stays within [1−depth, 1]: ${min}..${max}`);
+});
+
+test('a shooting star is earned: only a dated, unstale move past the 99th percentile and the 5% floor streaks', () => {
+  const rows: SkyStarInput[] = [];
+  for (let i = 0; i < 200; i++) rows.push(row(`N${i}`, 'S', 50, { r1d: (i % 9 - 4) * 0.4, lastDate: '2026-12-02' }));
+  rows.push(row('BIGUP', 'S', 80, { r1d: 12.5, lastDate: '2026-12-02' }));
+  rows.push(row('BIGDOWN', 'S', 30, { r1d: -9.4, lastDate: '2026-12-02' }));
+  rows.push(row('STALEUP', 'S', 90, { r1d: 21, lastDate: '2026-12-02', stale: true }));
+  rows.push(row('OLDUP', 'S', 90, { r1d: 21, lastDate: '2026-11-27' }));
+  const m = exceptionalMovers(rows, '2026-12-02');
+  assert.equal(m.dated, 202);
+  assert.ok(m.threshold >= 5);
+  assert.equal(m.up?.sym, 'BIGUP');
+  assert.equal(m.down?.sym, 'BIGDOWN');
+});
+
+test('a flat night draws no shooting stars, and neither does a thin one', () => {
+  const flat: SkyStarInput[] = [];
+  for (let i = 0; i < 300; i++) flat.push(row(`F${i}`, 'S', 50, { r1d: (i % 5 - 2) * 0.3, lastDate: '2026-12-02' }));
+  const m = exceptionalMovers(flat, '2026-12-02');
+  assert.equal(m.up, null); assert.equal(m.down, null);
+  const thin = exceptionalMovers(flat.slice(0, 20), '2026-12-02');
+  assert.equal(thin.up, null); assert.equal(thin.dated, 20);
+  assert.equal(exceptionalMovers(flat, null).dated, 0);
 });

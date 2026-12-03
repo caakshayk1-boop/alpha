@@ -106,3 +106,31 @@
 .study-watch { border-block-start: 1px solid var(--line); padding-block-start: var(--s2); }
 .study-watch ul { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); padding: 0; margin-block: var(--s1) 0; }
 .study-watch li { border-inline-start: 2px solid var(--editorial-focus); padding-inline-start: var(--s2); color: var(--ink-2); }
+
+/* ── the editorial voice: Fraunces reads the Journal ──────────────────────────
+   Covers, decks, reading prose and study text are set in the editorial serif (the type system lives in
+   sky.css); kickers, labels, figures and logs stay in the mono/grotesk — a figure in these pages keeps
+   its tabular grotesk, and only the words change voice. Reading measure is 68ch; optical sizing is left
+   on auto so the serif's text cuts serve the small sizes and its display cuts the covers. */
+.spot-cover :is(h1, h2), .study-cover h1 {
+  font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 560;
+  letter-spacing: -0.015em; line-height: 1.07; text-wrap: balance;
+}
+.spot-deck { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 430; font-size: 1.16rem; line-height: 1.52; }
+.spot-reading :is(h2, h3), .spot-next :is(h2, h3) { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 580; letter-spacing: -0.01em; }
+.spot-reading p:not(.brief-section-label), .spot-next p:not(.brief-section-label) { font-family: var(--font-serif); font-size: 1.06rem; line-height: 1.62; }
+.weekly-reads .prose, .weekly-onepage .prose {
+  font-family: var(--font-serif); font-optical-sizing: auto;
+  font-size: var(--t-ed-body); line-height: 1.68; max-inline-size: var(--ed-measure);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.prose :is(h3, h4) { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 580; letter-spacing: -0.01em; line-height: 1.2; }
+.weekly-lead { font-family: var(--font-serif); font-optical-sizing: auto; font-size: 1.08rem; line-height: 1.6; max-inline-size: var(--ed-measure); }
+.study-story p, .study-watch li { font-family: var(--font-serif); font-size: var(--t-ed-small); line-height: 1.58; }
+.spot-note { font-family: var(--font-serif); font-size: var(--t-ed-small); line-height: 1.55; }
+.weekly-edition li a b { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 560; font-size: 1.04rem; }
+.weekly-study-title h3 { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 580; letter-spacing: -0.01em; }
+@media print {
+  .weekly-reads .prose, .weekly-onepage .prose, .weekly-lead,
+  .spot-reading p:not(.brief-section-label), .spot-next p:not(.brief-section-label) { font-size: inherit; line-height: inherit; }
+}
