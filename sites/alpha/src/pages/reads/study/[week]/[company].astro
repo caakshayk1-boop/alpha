@@ -1,0 +1,19 @@
+---
+import ResearchOnepage from '../../../../components/ResearchOnepage.astro';
+import StudyBrief from '../../../../components/StudyBrief.astro';
+import { feed } from '../../../../lib/load.ts';
+import { isStudyHeld } from '../../../../lib/weekly-spotlights.ts';
+import { fileableStudies, readWeeklyEditions, studyName, type WeeklyStudy, type WeeklyEdition } from '../../../../lib/study-brief.ts';
+export async function getStaticPaths() {
+  const input = await feed<{ editions?: WeeklyEdition[] }>('weekly_reads');
+  const recent = readWeeklyEditions(input)[0]?.week ?? '';
+  return fileableStudies(input).map(({week, slug, study}) => ({
+    params: { week, company: slug }, props: { week, study, anchor: week === recent ? study.sym : 'study-' + week + '-' + study.sym },
+  }));
+}
+interface Props { week: string; study: WeeklyStudy; anchor: string }
+const { week, study, anchor } = Astro.props;
+---
+<ResearchOnepage title={studyName(study.name) + ' Study Brief'} description="A dated, one-page visual summary of Alpha’s published weekly study and its review status." back={'/reads/#'+encodeURIComponent(anchor)} backLabel={isStudyHeld(study) ? 'Back to review on Weekly Studies' : 'Open full study on Weekly Studies'}>
+  <StudyBrief {study} {week} printView />
+</ResearchOnepage>

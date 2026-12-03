@@ -1,21 +1,24 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import WeeklySpotlight from '../../components/WeeklySpotlight.astro';
+import StudyBrief from '../../components/StudyBrief.astro';
+import { briefHref, fileableStudies, readWeeklyEditions, studyBrief, studyLabel, studyName, summaryParts, type WeeklyEdition as Ed } from '../../lib/study-brief.ts';
+import { NHPC_SPOTLIGHT, readSpotlights, spotlightHref, spotlightId, isoDay, isStudyHeld } from '../../lib/weekly-spotlights.ts';
 import { feed } from '../../lib/load.ts';
 import { md } from '../../lib/md.ts';
 import { longDate, companyHref } from '../../lib/format.ts';
 import '../../styles/weekly-reads.css';
 
-type St = { sym: string; name: string; industry?: string; read_minutes?: number; facts?: string[]; study?: string; model?: string; version?: number; corrected_on?: string; correction_summary?: string; review?: { status?: string; note?: string; reviewed_by_person?: boolean; editorial_hold?: boolean } };
-type Ed = { week: string; written_at?: string; studies: St[] };
 type Cx = { date: string; corrected_on?: string; week: string; sym: string; status: string; issue: string; action: string };
 const source = 'https://github.com/caakshayk1-boop/trading-dashboard/blob/main/docs/weekly_reads.json';
-const r = await feed<{ editions?: Ed[]; corrections?: Cx[] }>('weekly_reads');
-const eds = r?.editions ?? [], ed = eds[0], cx = r?.corrections ?? [];
-const held = (s: St) => s.review?.status === 'under_review' || s.review?.editorial_hold === true;
-const view = (s: St) => held(s) ? 'Under review' : s.review?.reviewed_by_person ? 'Reviewed by a person'
-  : s.review?.status === 'machine_checked' ? 'Machine-checked' : 'Review status not available';
-const nm = (s: string) => s.replace(/\s+(Ltd\.?|Limited)$/i, '');
+const r = await feed<{ editions?: (Ed & { edition_sha256?: string })[]; corrections?: Cx[]; spotlights?: unknown[] }>('weekly_reads');
+const eds = readWeeklyEditions(r), ed = eds[0];
+const cx = Array.isArray(r?.corrections) ? r.corrections.filter(c => c && isoDay(c.week) && isoDay(c.date) && typeof c.sym === 'string') : [];
+const held = isStudyHeld, view = studyLabel, nm = studyName;
+const spotlights = readSpotlights(r);
+const leadSpotlight = spotlights[0] ?? NHPC_SPOTLIGHT;
+const earlierSpotlights = spotlights.length ? [...spotlights.slice(1), NHPC_SPOTLIGHT] : [];
+const briefLinks = new Set(fileableStudies(r).map(({week, study}) => briefHref(week,study.sym)));
 const changes = eds.flatMap(e => e.studies.map(study => ({week:e.week, study})));
 const corrected = changes.filter(x=>x.study.corrected_on);
 const reviewOpen = changes.filter(x=>held(x.study));
@@ -26,11 +29,6 @@ const destinations = new Map<string,string>([...(ed?.studies ?? []).map(s=>[key(
 const fragment = (id: string) => '#' + encodeURIComponent(id);
 const correctionHref = (c: Cx) => { const id = destinations.get(key(c.week,c.sym)); return id ? fragment(id) : null; };
 const top = [...corrected].sort((a,b)=>b.study.corrected_on!.localeCompare(a.study.corrected_on!) || b.week.localeCompare(a.week)).slice(0,3);
-const splitSummary = (s: St) => {
-  const text = s.study ?? '';
-  const first = text.match(/^\s*##\s+In one line[ \t]*\r?\n([\s\S]*?)(?=\r?\n#{1,6}\s|$)/i);
-  return !held(s) && first ? { lead: first[1], rest: text.slice(first[0].length) } : { lead:'', rest:text };
-};
 ---
 <Shell title="Weekly studies" description="Weekly company studies with dated evidence, current review status and a public record of what changed." current="/research/">
   <div class="wrap weekly-reads">
@@ -40,7 +38,16 @@ const splitSummary = (s: St) => {
       <p class="t-standfirst">{ed ? `Week of ${longDate(ed.week)}. Read the short view, check the figures, then open the full study.` : 'The studies feed could not be read for this build.'}</p>
       <p class="asof">The regular studies below use language models to explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings.</p>
     </header>
-    <WeeklySpotlight />
+    <WeeklySpotlight item={leadSpotlight} />
+    <section class="weekly-spot-archive" id="spotlight-archive" aria-labelledby="spotlight-archive-title">
+      <h2 id="spotlight-archive-title" class="t-section">Earlier Spotlights</h2>
+      {earlierSpotlights.length ? <div class="spot-archive-grid">{earlierSpotlights.map(s =>
+        <article class="spot-archive-card" id={spotlightId(s)} aria-labelledby={spotlightId(s)+'-title'}
+          data-spotlight-evidence={s.evidence_sha256} data-spotlight-edition={s.edition_sha256}>
+          <p class="asof">{s.week ? 'Edition ' + longDate(s.week) : 'Independent note · ' + longDate(s.published_at)}</p>
+          <h3 class="t-heading" id={spotlightId(s)+'-title'}><a href={spotlightHref(s)}>{s.name}<span>{s.title}</span></a></h3>
+        </article>)}</div> : <p class="asof">There are no earlier weekly Spotlights yet. The independent NHPC note is shown above.</p>}
+    </section>
     {r && <section class="weekly-changes" aria-labelledby="changes-title">
       <div><h2 class="t-section" id="changes-title">What’s changed</h2>
         <p><b>{corrected.length}</b> studies have a dated correction · <b>{reviewOpen.length}</b> still under review in the published archive.</p>
@@ -52,30 +59,32 @@ const splitSummary = (s: St) => {
       <p class="weekly-jumps"><a href="#corrections">All corrections</a>{reviewOpen.length > 0 && <a href="#weekly-open-reviews">Open reviews</a>}</p>
     </section>}
 
-    {ed && <nav class="weekly-edition" aria-label="This edition">
+    {ed && <nav class="weekly-edition" aria-label="This edition" data-weekly-edition={ed.week} data-weekly-edition-sha={ed.edition_sha256}>
       <h2 class="t-section">This edition</h2>
       <ul role="list">{ed.studies.map(s=><li><a href={fragment(s.sym)}><b>{nm(s.name)}</b><small>{s.sym} · {view(s)}</small></a></li>)}</ul>
     </nav>}
 
     {ed?.studies.map(s => {
-      const section = splitSummary(s), evidence = `facts-${s.sym}`, studyBody = `reading-${s.sym}`;
+      const section = summaryParts(s), text = studyBrief(s).excerpt ? section.rest : s.study, evidence = `facts-${s.sym}`, studyBody = `reading-${s.sym}`,
+        compactUrl = briefHref(ed!.week,s.sym);
       return <article class="weekly-study panel pad" id={s.sym} aria-labelledby={`h-${s.sym}`}>
         <header class="weekly-study-title">
           <div><h3 class="t-heading" id={`h-${s.sym}`}>{nm(s.name)}</h3>
           <p class="asof">{s.sym}{s.industry ? ` · ${s.industry}` : ''}{s.read_minutes ? ` · ${s.read_minutes} min read` : ''}</p></div>
           <span class:list={['weekly-status', { 'weekly-hold': held(s) }]}>{view(s)}</span>
         </header>
-        {s.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}</b> {s.correction_summary} <a href="#corrections">Correction history</a></p>}
+        {s.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}</b>{s.correction_summary && <>: {s.correction_summary}</>}{' '} <a href="#corrections">Correction history</a></p>}
         {held(s) && <p class="weekly-correction">Some claims remain unverified. The study is closed by default. <a href="#weekly-open-reviews">See open reviews</a>.</p>}
-        {section.lead && <div class="weekly-lead" set:html={md(section.lead)} />}
+        <StudyBrief study={s} week={ed!.week} />
+        {briefLinks.has(compactUrl) && <p class="weekly-brief-actions"><a href={compactUrl} aria-label={nm(s.name) + ': open one-page view to print or save PDF'}>Open one-page view to print or save PDF</a></p>}
         <p class="weekly-jumps">{s.facts?.length && <a href={fragment(evidence)}>Evidence used</a>} <a href={companyHref(s.sym)}>Company research</a></p>
         {s.facts?.length && <details class="weekly-details" id={evidence} data-weekly-disclosure>
           <summary>{s.facts.length} source figures and derived values</summary>
           <p class="asof">These are the edition’s recorded inputs. Figures marked implied, estimated or derived were not directly reported. The feed has no direct filing links.</p>
           <ul>{s.facts.map(f=><li>{f}</li>)}</ul>
         </details>}
-        {section.rest && <details class="weekly-details" id={studyBody} data-weekly-disclosure><summary>{held(s) ? 'Read the study under review' : 'Read the full study'}</summary>
-          <div class="prose" set:html={md(section.rest,4)} />
+        {text && <details class="weekly-details" id={studyBody} data-weekly-disclosure><summary>{held(s) ? 'Read the study under review' : 'Read the full study'}</summary>
+          <div class="prose" set:html={md(text,4)} />
           {s.model && <p class="asof">Written by {s.model}.</p>}
         </details>}
       </article>;
@@ -91,9 +100,11 @@ const splitSummary = (s: St) => {
       <h2 class="t-section" id="corrected-studies">Revised and held studies from earlier editions</h2>
       {history.map(({week,study:s})=><details class="panel pad weekly-details weekly-archive" data-weekly-disclosure id={`study-${week}-${s.sym}`}>
         <summary>{nm(s.name)} · {longDate(week)}{held(s) ? ' · under review' : ''}</summary>
-        {s.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}</b> {s.correction_summary}</p>}
+        {s.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}</b>{s.correction_summary && <>: {s.correction_summary}</>}{' '}</p>}
         {held(s) && <p class="asof">Some claims remain unverified. The study is under review.</p>}
         {s.facts?.length && <details class="weekly-details"><summary>{s.facts.length} recorded source figures</summary><ul>{s.facts.map(f=><li>{f}</li>)}</ul></details>}
+        <StudyBrief study={s} week={week} />
+        {briefLinks.has(briefHref(week,s.sym)) && <p class="weekly-brief-actions"><a href={briefHref(week,s.sym)} aria-label={nm(s.name) + ': open one-page view to print or save PDF'}>Open one-page view to print or save PDF</a></p>}
         <div class="prose" set:html={md(s.study ?? '',3)} />
       </details>)}
     </section>}

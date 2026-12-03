@@ -1,0 +1,15 @@
+---
+import ResearchOnepage from '../../../components/ResearchOnepage.astro';
+import WeeklySpotlight from '../../../components/WeeklySpotlight.astro';
+import { feed } from '../../../lib/load.ts';
+import { NHPC_SPOTLIGHT, readSpotlights, spotlightId, spotlightSlug, type Spotlight } from '../../../lib/weekly-spotlights.ts';
+export async function getStaticPaths() {
+  const published = readSpotlights(await feed<unknown>('weekly_reads'));
+  return [NHPC_SPOTLIGHT, ...published].map(item => ({ params: { edition: spotlightSlug(item) }, props: { item } }));
+}
+interface Props { item: Spotlight }
+const { item } = Astro.props;
+---
+<ResearchOnepage title={item.name + ' Research Spotlight'} description={item.summary} back={'/reads/#'+spotlightId(item)}>
+  <WeeklySpotlight item={item} onepage />
+</ResearchOnepage>
