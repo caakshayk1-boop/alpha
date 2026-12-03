@@ -21,7 +21,8 @@ on:
     - cron: '30 1 * * 1-6'      # 07:00 IST
     - cron: '30 3 * * 1-6'      # 09:00 IST, retry
 concurrency:
-  group: lockedfree-deploy
+  # Keep PR checks from evicting queued production builds or other PRs.
+  group: ${{ github.event_name == 'pull_request' && format('lockedfree-validation-{0}', github.event.pull_request.number) || 'lockedfree-deploy' }}
   cancel-in-progress: false
 jobs:
   build:
@@ -45,6 +46,7 @@ jobs:
       - run: npm test
       # 2 Dec 2026: lockedfree.askakshay.com serves the new Rulebook (sites/rulebook, Astro on the family system). Its logic, ledger and
       # feed stay here in apps/lockedfree and are imported unchanged; the Worker (worker.js, members.js) is the same one.
+      - run: python3 -m unittest discover -s tools -p test_ledger_nse_fallback.py
       - name: Build the new Rulebook
         working-directory: sites
         run: |
