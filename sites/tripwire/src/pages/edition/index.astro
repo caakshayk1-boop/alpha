@@ -3,14 +3,17 @@ import Shell from '../../layouts/Shell.astro';
 import EditionView from '../../components/EditionView.astro';
 import { tw, signals } from '../../lib/load.ts';
 import { edition, editionDays } from '@tw/edition.ts';
+import { nightState } from '../../lib/today-queue.ts';
 import { longDate } from '../../lib/fmt.ts';
-const { L } = tw(); const s = signals();
+const { L, lv } = tw(); const s = signals();
 const e = edition(L, undefined, s?.gate_history);
 const days = editionDays(L);
+const engineLc = lv.lifecycles.filter((x) => x.owner === 'engine');
+const stateOf = (d: string) => nightState(d, engineLc, L.outcomes, L.picks.filter((p) => p.asOf === d).map((p) => p.id));
 const gate = e && s?.gate?.date === e.asOf ? s.gate : e?.gate != null ? { on: e.gate } : null;
 ---
 <Shell title="Daily edition" description="The latest night of Tripwire's ledger as a dated page: each rule's funnel, the entries, observations, paper-book status and the archived Swing gate." current="/edition/">
   <section class="wrap page-head"><h1 class="t-page">{e ? `Edition, ${longDate(e.asOf)}` : 'Daily edition'}</h1><p class="t-standfirst">One recorded session in the public ledger. New editions identify their market close; a missing edition is not a quiet session. Voids stay visible with their reasons.</p></section>
   <div class="wrap">{e ? <EditionView e={e} gate={gate} /> : <p>No night has been recorded yet.</p>}</div>
-  <section class="wrap chapter-lite" aria-labelledby="all-h"><h2 id="all-h" class="t-section">Every edition</h2><ul class="eds" role="list">{days.map((d) => <li><a href={`/edition/${d}/`}>{longDate(d)}</a></li>)}</ul></section>
+  <section class="wrap chapter-lite" aria-labelledby="all-h"><h2 id="all-h" class="t-section">Every edition</h2><ul class="eds" role="list">{days.map((d) => { const st = stateOf(d); return <li><a href={`/edition/${d}/`}>{longDate(d)}<small>{st.settled ? 'Settled' : `${st.open + st.awaiting + st.pending} still running`}</small></a></li>; })}</ul></section>
 </Shell>

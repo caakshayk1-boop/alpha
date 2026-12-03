@@ -1,24 +1,37 @@
 ---
 import FollowButton from './FollowButton.astro';
 import FollowNotice from './FollowNotice.astro';
+import QueueView from './QueueView.astro';
 import { ENGINES } from '@tw/quant.ts';
 import type { Edition } from '@tw/edition.ts';
+import { nextSession } from '@tw/calendar.ts';
 import { longDate, px, n0, timestampIst } from '../lib/fmt.ts';
 import { screenCoverage } from '../lib/screen-coverage.ts';
 import { screenForStatus, tw } from '../lib/load.ts';
 import { bookSelectionLabel, eligibleLabel } from '../lib/review-display.ts';
+import { buildTodayQueue, nightState } from '../lib/today-queue.ts';
 /* One ledger night as a dated page (lib/edition.ts): each rule's funnel, the entries, what is new against the night before, voids, and the
-   market gate as published that night. Written once; the ledger never rewrites a night. */
+   market gate as published that night. Written once; the ledger never rewrites a night. The Phase 3 addition: the night read as a
+   queue (what closed at its close, what was taken, what was passed over and why) and its completion state — settled, or still
+   running — in the Things 3 sense: a finished night says so, calmly. */
 interface Props { e: Edition; gate: { on: boolean; checks?: { rule: string; ok: boolean; value: string }[] } | null }
 const { e, gate } = Astro.props;
 const screen = screenCoverage(screenForStatus());
 const name = (id: string) => ENGINES.find((x) => x.id === id)?.name ?? id;
-const selection = new Map(tw().lv.lifecycles.filter((p) => p.owner === 'engine' && p.asOf === e.asOf).map((p) => [p.pickId, p.state]));
+const { L, plan, lv } = tw();
+const dayRec = L.days.find((x) => x.asOf === e.asOf);
+const queue = dayRec ? buildTodayQueue({ day: dayRec, nextDay: nextSession(e.asOf), log: plan.log, lifecycles: lv.lifecycles.filter((x) => x.owner === 'engine'), outcomes: L.outcomes, picksById: new Map(L.picks.map((p) => [p.id, p])), taken: plan.taken, engineName: name }) : null;
+const state = nightState(e.asOf, lv.lifecycles.filter((x) => x.owner === 'engine'), L.outcomes, e.picks.map((p) => p.id));
+const selection = new Map(lv.lifecycles.filter((p) => p.owner === 'engine' && p.asOf === e.asOf).map((p) => [p.pickId, p.state]));
 const voids = new Set(e.voided.map((v) => v.id));
 const bookStatus = (id: string) => bookSelectionLabel(selection.get(id), voids.has(id));
 const isNew = new Set(e.newNames.map((p) => p.id));
 ---
 <div class="ed">
+  <p class="ed-state">{state.settled
+    ? 'This night has run its course — everything it opened has closed, and nothing from it is still waiting.'
+    : `Still running from this night: ${state.open} open${state.awaiting ? ` · ${state.awaiting} awaiting entry` : ''}${state.pending ? ` · ${state.pending} waiting on an outcome` : ''}.`}</p>
+  {queue && <QueueView queue={queue} only={['closed', 'taken', 'skipped']} />}
   <p class="asof">{e.picks.length} rule observations written · {selection.size} accepted by the paper book. Selections can later skip at the open. Voided research observations stay visible, but are not positions.</p>
   <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Observations</th><th scope="col" class="r">Passed, not observed</th><th scope="col" class="r">Stop too wide</th></tr></thead>
     <tbody>{e.engines.map((x) => <tr><th scope="row">{name(x.engine)}</th><td class="r">{eligibleLabel(x.eligible, e.asOf, screen)}</td><td class="r">{n0(x.passed)}</td><td class="r"><b>{x.picked}</b></td><td class="r">{x.passedNotPicked}</td><td class="r">{x.skippedWideStop}</td></tr>)}</tbody></table></div>

@@ -2,71 +2,62 @@
 import FollowButton from '../components/FollowButton.astro';
 import FollowNotice from '../components/FollowNotice.astro';
 import TradePnl from '../components/TradePnl.astro';
+import QueueView from '../components/QueueView.astro';
+import EngineScorecards from '../components/EngineScorecards.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
-import SessionBrief from '@askakshay/ui/components/SessionBrief.astro';
 import { tw, lastDay, backtest, screenForStatus, signals } from '../lib/load.ts';
 import { engineEvidence } from '@tw/evidence.ts';
+import { nextSession } from '@tw/calendar.ts';
 import { screenCoverage } from '../lib/screen-coverage.ts';
 import { bookSelectionLabel, coverageText, eligibleLabel, entryGapRule, nightCoverage } from '../lib/review-display.ts';
-import { SIGNAL_ENGINES } from '@tw/quant.ts';
-import { longDate, markDates, px, pct, r, dir, n0 } from '../lib/fmt.ts';
-/* Today (the new Tripwire, 2 Dec 2026): what the rules wrote at the last recorded close. The cover says it in one line with the book's
-   state; the rule board gives each rule's funnel; then each rule's entries, ranked, with the reference price, the written stop and the
-   distance to it. Every figure is the nightly ledger's, through Tripwire's own modules. */
-const { L, lv, sb, markCoverage, so } = tw(); const d = lastDay();
+import { buildTodayQueue } from '../lib/today-queue.ts';
+import { ENGINES, SIGNAL_ENGINES } from '@tw/quant.ts';
+import { longDate, markDates, px, pct, r, dir, n0, timestampIst } from '../lib/fmt.ts';
+/* Today (the Phase 3 rebuild, 3 Dec 2026): the night's work queue first (Ramp pattern) — what closed, what was taken, what was
+   passed over and why, what falls due at the next session. One hero figure, the source + date on every widget, and the detail
+   (the observations themselves, the funnel in counts, the scoreboards) one layer down. Every figure is the nightly ledger's,
+   through Tripwire's own modules; the queue is built by lib/today-queue.ts from the same plan and view the Book reads. */
+const { L, plan, lv, sb, markCoverage, so } = tw(); const d = lastDay();
 const bt = backtest(); const screen = screenCoverage(screenForStatus()); const swing = signals();
 const history = nightCoverage(L.days.map((day) => day.asOf), swing?.gate_history, swing?.data_through);
 const picks = d ? L.picks.filter((p) => p.asOf === d.asOf) : [];
 const rows = SIGNAL_ENGINES.map((e) => ({ e, f: d?.engines?.[e.id] ?? null, ps: picks.filter((p) => p.engine === e.id).sort((a, b) => a.rank - b.rank) }));
-const fired = rows.filter((x) => (x.f?.picked ?? 0) > 0).length;
-const observed = rows.reduce((a, x) => a + (x.f?.picked ?? 0), 0);
-const selected = d ? lv.lifecycles.filter(position => position.owner === 'engine' && position.asOf === d.asOf).length : null;
+const engineName = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+const queue = d ? buildTodayQueue({ day: d, nextDay: nextSession(d.asOf), log: plan.log, lifecycles: lv.lifecycles.filter((x) => x.owner === 'engine'), outcomes: L.outcomes, picksById: new Map(L.picks.map((p) => [p.id, p])), taken: plan.taken, engineName }) : null;
 const selectedById = new Map(lv.lifecycles.filter((position) => position.owner === 'engine').map((position) => [position.pickId, position.state]));
 const stopPct = (p: { ref: number; stop: number }) => ((p.ref - p.stop) / p.ref) * 100;
 const statusOf = (id: string) => bookSelectionLabel(selectedById.get(id), !!L.voided?.[id]);
+const c = queue?.counts;
+const heroR = queue?.closedNetR;
 ---
-<Shell title="Tripwire" description="What Tripwire's published rules wrote at the last close, the paper book they feed, and the public record of every result." current="/">
+<Shell title="Tripwire" description="Tripwire's work queue for the last close: what the rules closed, took, passed over and what falls due next, with the paper book and the public record behind it." current="/">
   <section class="cover tw-cover" aria-labelledby="cv-h">
     <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap cv">
-      <p class="t-label">{d ? `Latest published night · close of ${longDate(d.asOf)}` : 'No published night available'}</p>
-      <h1 id="cv-h" class="t-page">{!d ? 'Nightly rules lab' : fired === 0 ? 'No rule fired' : `${fired} ${fired === 1 ? 'rule' : 'rules'} fired`}</h1>
-      <p class="t-standfirst">{d ? `${observed} recorded rule ${observed === 1 ? 'observation' : 'observations'}. These are not fills.` : 'No edition is available yet.'} Paper only.</p>
-      <div class="cv-act"><a class="btn primary" href="#evidence-home">See the evidence</a></div>
+      <p class="t-label">{d ? `Today · the queue for the close of ${longDate(d.asOf)}` : 'No published night available'}</p>
+      <h1 id="cv-h" class="t-page">{!d ? 'Nightly rules lab' : c && c.due > 0 ? 'The night’s queue' : 'The night’s queue, settled'}</h1>
+      <p class="t-standfirst">{d && c ? `At this close the rules closed ${c.closed} ${c.closed === 1 ? 'position' : 'positions'}, took ${c.taken} new ${c.taken === 1 ? 'one' : 'ones'} and passed over ${c.skipped}, each with its reason. ${c.due > 0 ? `${c.due} ${c.due === 1 ? 'thing falls' : 'things fall'} due at the next session.` : 'Nothing falls due at the next session.'}` : 'No edition is available yet.'} Paper only.</p>
       <p class="home-sample">{coverageText(lv.validation.qualifying, lv.validation.needed)}</p>
     </div>
     <div class="wrap">
-      <SessionBrief edition="rules" id="tripwire-session" title="Signals to paper book" asOf={d?.asOf ?? null}
-        basis={d ? `Last published night · ${longDate(d.asOf)} close` : 'Published night unavailable'}
-        note="A rule observation is not an entry. A book selection is not a fill: it still has to pass the entry checks. Counts here do not use delayed quotes."
-        metrics={[
-          {label: 'Rule observations', value: d ? n0(observed) : '—', detail: 'Written that night; may include repeats and later voids'},
-          {label: 'Rules that fired', value: d ? `${n0(fired)} / ${n0(rows.length)}` : '—', detail: 'Published rule run'},
-          {label: 'Book selections', value: n0(selected), detail: 'Same night; includes later skips'},
-          {label: 'Paper book', value: d ? `${n0(lv.open)} open` : '—', detail: d ? `${n0(lv.awaiting)} awaiting · ${n0(lv.closed)} closed (all nights)` : undefined},
-        ]} action={{href:'/book/',label:'Open the paper book'}} />
+      <div class="panel wgt queue-hero">
+        <span class="wgt-label">{heroR != null ? 'Net result of the closes at this close' : 'Falls due at the next session'}</span>
+        <b class={`wgt-hero ${heroR != null ? dir(heroR) : ''}`}>{heroR != null ? r(heroR) : n0(c?.due)}</b>
+        <p class="q-hero-line">{d && c ? `${n0(c.closed)} closed · ${n0(c.taken)} taken · ${n0(c.skipped)} passed over · ${n0(c.due)} due` : 'No night recorded yet.'}</p>
+        <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Close of {longDate(d.asOf)}{timestampIst(d.recorded) ? ` · recorded ${timestampIst(d.recorded)}` : ''}</span>}</footer>
+      </div>
     </div>
   </section>
 
-  <section class="wrap chapter-lite" aria-labelledby="evidence-home">
-    <h2 class="t-section" id="evidence-home">What the evidence says</h2>
-    <div class="grid-3 evidence-home">{SIGNAL_ENGINES.map((e) => { const ev = engineEvidence(e.id, bt); return <div class="panel pad"><span class="asof">{e.name}</span><b>{ev.word}</b>{e.id === 'MOM' && ev.state === 'unsupported' && <small>Lagged the equal-weight benchmark in the latest back-test period.</small>}</div>; })}</div>
-    {history.gateDays > 0 && <p class="asof">Separate Swing feed: the market gate opened on {history.gateOn} of {history.gateDays} published gate days ({markDates(history.gateFirst, history.gateLatest)}). It is context, not the trigger for these three rules.</p>}
-    <p class="asof">These are evidence grades, not forecasts. <a href="/method/#evidence">Read the tests and limits</a>.</p>
-  </section>
+  {queue && <section class="wrap chapter-lite" aria-labelledby="q-h">
+    <h2 class="t-section" id="q-h">The queue</h2>
+    <QueueView queue={queue} />
+  </section>}
 
-  <section class="wrap chapter-lite" id="board" aria-labelledby="rb-h">
-    <details class="candidate-funnel"><summary><h2 id="rb-h" class="t-heading">Rule funnel and coverage</h2></summary>
-    <p class="asof">{d ? `Funnel at the close of ${longDate(d.asOf)}: eligible names, names that passed the tests, and observations written before book selection.` : 'No edition is available; rule counts are not yet known.'}</p>
-    <div class="panel table-box" tabindex="0"><table class="tbl rb">
-      <thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Observed</th><th scope="col">Holds for</th></tr></thead>
-      <tbody>{rows.map(({ e, f }) => <tr class={(f?.picked ?? 0) > 0 ? 'fired' : ''}><th scope="row"><a href={`/rules/#${e.id}`}>{e.name}</a><small>{e.line}</small></th><td class="r">{eligibleLabel(f?.eligible, d?.asOf, screen)}</td><td class="r">{n0(f?.passed)}</td><td class="r">{f?.picked ? <b>{f.picked}</b> : f ? 'none' : '—'}</td><td>up to {e.horizon} sessions</td></tr>)}</tbody>
-    </table></div>
-    </details>
-  </section>
+  <div class="wrap"><TradePnl /></div>
 
-  <Chapter id="en-h" title="The observations, rule by rule" sub={`Ranked by the rule’s own score. An observation is not an entry. Its reference is the signal close; any delayed quote is labelled separately. ${entryGapRule}`}>
+  <Chapter id="en-h" title="Tonight’s observations, rule by rule" sub={`Ranked by the rule’s own score. An observation is not an entry. Its reference is the signal close; any delayed quote is labelled separately. ${entryGapRule}`}>
     <p class="asof">Follow a symbol to save it to My Desk on this device. It does not create a paper position or an alert.</p>
     <FollowNotice />
     {picks.length === 0 ? <div class="panel pad"><p><b>{d ? 'No rule observations at this recorded close.' : 'No edition is available yet.'}</b> {d && 'A recorded zero is not a missing edition.'}</p></div> :
@@ -94,11 +85,28 @@ const statusOf = (id: string) => bookSelectionLabel(selectedById.get(id), !!L.vo
     <p class="asof note">Rows include observations the book did not select. Awaiting entry means the book selected the observation, but a fill is not yet recorded.</p>
   </Chapter>
 
-  <TradePnl />
+  <section class="wrap chapter-lite" id="board" aria-labelledby="rb-h">
+    <details class="candidate-funnel"><summary><h2 id="rb-h" class="t-heading">The funnel, in counts</h2></summary>
+    <p class="asof">{d ? `Funnel at the close of ${longDate(d.asOf)}: eligible names, names that passed the tests, and observations written before book selection. The names behind tonight’s counts are in the queue above where the funnel record kept them.` : 'No edition is available; rule counts are not yet known.'}</p>
+    <div class="panel table-box" tabindex="0"><table class="tbl rb">
+      <thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Observed</th><th scope="col">Holds for</th></tr></thead>
+      <tbody>{rows.map(({ e, f }) => <tr class={(f?.picked ?? 0) > 0 ? 'fired' : ''}><th scope="row"><a href={`/rules/#${e.id}`}>{e.name}</a><small>{e.line}</small></th><td class="r">{eligibleLabel(f?.eligible, d?.asOf, screen)}</td><td class="r">{n0(f?.passed)}</td><td class="r">{f?.picked ? <b>{f.picked}</b> : f ? 'none' : '—'}</td><td>up to {e.horizon} sessions</td></tr>)}</tbody>
+    </table></div>
+    </details>
+  </section>
+
+  <EngineScorecards />
+
+  <section class="wrap chapter-lite" aria-labelledby="evidence-home">
+    <h2 class="t-section" id="evidence-home">What the evidence says</h2>
+    <div class="grid-3 evidence-home">{SIGNAL_ENGINES.map((e) => { const ev = engineEvidence(e.id, bt); return <div class="panel pad"><span class="asof">{e.name}</span><b>{ev.word}</b>{e.id === 'MOM' && ev.state === 'unsupported' && <small>Lagged the equal-weight benchmark in the latest back-test period.</small>}</div>; })}</div>
+    {history.gateDays > 0 && <p class="asof">Separate Swing feed: the market gate opened on {history.gateOn} of {history.gateDays} published gate days ({markDates(history.gateFirst, history.gateLatest)}). It is context, not the trigger for these three rules.</p>}
+    <p class="asof">These are evidence grades, not forecasts. <a href="/method/#evidence">Read the tests and limits</a>.</p>
+  </section>
 
   <Chapter id="bk-h" title="The book now" sub={markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} action={{ href: '/book/', label: 'Every position' }}>
     <div class="grid-3">
-      <div class="panel pad"><span class="asof">Open positions</span><b class="big">{lv.open}</b><p>Each with its written stop and time limit. The book holds at most the positions its sector and size limits allow.</p></div>
+      <div class="panel pad"><span class="asof">Open positions</span><b class="big">{lv.open}</b><p>Each with its written stop and time limit. <a href="/terminal/">Open one at a time in the Terminal</a> — entry, mark, stop and its whole story in layers.</p></div>
       <div class="panel pad" data-record-total={sb.totalR} data-record-n={sb.n}><span class="asof">Closed book · historical net</span><b class={`big ${dir(sb.totalR)}`}>{r(sb.totalR)}</b><p>{sb.n} book closes with recorded net R, across rule versions. This is a historical total, not evidence of an edge.</p></div>
       <div class="panel pad"><span class="asof">Resolved observations not taken</span><b class="big">{n0(so.rows.length)}</b><p>Observations the book left out, each with its reason and what it did next. <a href="/record/#sitout">The sit-out log</a>.</p></div>
     </div>

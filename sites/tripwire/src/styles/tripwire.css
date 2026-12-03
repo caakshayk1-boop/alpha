@@ -104,8 +104,51 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .candidate-funnel summary { cursor: pointer; padding: .45rem 0; min-block-size: 44px; }
 .candidate-funnel summary h2 { display: inline; }
 
-/* The mobile tab dock is 65px (52px links, 12px padding, 1px border).
-   The shared scroll control adds the device safe-area inset itself. */
-@media (max-width: 760px) {
-  body { --scroll-progress-dock: 65px; }
-}
+/* ── Phase 3: the work queue (Ramp) — calm groups, one line per item, the reason always attached. No motion here: the
+   record is solemn, and a queue is read, not watched. ── */
+.queue { display: grid; gap: var(--s6); }
+.queue-hero .q-hero-line { color: var(--ink-2); font-size: var(--t-small); margin: 0; }
+.q-group { padding: var(--s6); display: grid; gap: var(--s3); align-content: start; }
+.q-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.q-count { font: 700 var(--t-heading)/1 var(--font-display); color: var(--hue); font-variant-numeric: tabular-nums; }
+.q-items { list-style: none; margin: 0; padding: 0; display: grid; }
+.q-item { display: grid; grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr) auto; gap: var(--s2) var(--s4); align-items: baseline; padding-block: var(--s3); border-top: 1px solid var(--line); min-height: 44px; }
+.q-item:first-child { border-top: 0; }
+.q-sym { display: grid; min-width: 0; }
+.q-sym b { font-size: 1.02rem; overflow-wrap: anywhere; }
+.q-sym small { color: var(--ink-3); font-size: var(--t-label); }
+.q-detail { color: var(--ink-2); line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.q-r { font: 700 1.05rem/1.3 var(--font-display); font-variant-numeric: tabular-nums; }
+.q-r.up { color: var(--up); } .q-r.down { color: var(--down); } .q-r.flat { color: var(--ink-2); }
+.q-empty { color: var(--ink-2); margin: 0; }
+.q-note { margin: 0; }
+@media (max-width: 640px) { .q-item { grid-template-columns: minmax(0, 1fr) auto; } .q-detail { grid-column: 1 / -1; } }
+
+/* ── Phase 3: the Terminal (Revolut) — one position per layer; the summary is the calm first screen, the story is one
+   tap down. The only motion is the disclosure itself, under the family budget. ── */
+.term-wrap { display: grid; gap: var(--s6); padding-bottom: var(--s12); }
+.term-list { display: grid; gap: var(--s4); }
+.term-pos { padding: 0; overflow: hidden; }
+.term-sum { display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr) auto; gap: var(--s2) var(--s4); align-items: center; min-height: 56px; padding: var(--s3) var(--s6); cursor: pointer; list-style: none; }
+.term-sum::-webkit-details-marker { display: none; }
+.term-sum:focus-visible { outline: 3px solid var(--saffron); outline-offset: -3px; }
+.term-meta { color: var(--ink-2); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.term-body { display: grid; gap: var(--s4); padding: 0 var(--s6) var(--s6); border-top: 1px solid var(--line); padding-top: var(--s4); }
+.term-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: var(--s4); margin: 0; }
+.term-facts dt { color: var(--ink-3); font-size: var(--t-label); }
+.term-facts dd { margin: 2px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.term-facts dd small { display: block; color: var(--ink-2); font-size: var(--t-label); font-weight: 500; }
+.term-facts dd.up { color: var(--up); } .term-facts dd.down { color: var(--down); }
+.term-events { list-style: none; margin: 0; padding: 0; display: grid; }
+.term-events li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--s3); padding-block: var(--s2); border-top: 1px solid var(--line); }
+.term-day { color: var(--ink-3); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.term-ev { display: grid; gap: 1px; min-width: 0; }
+.term-ev small { color: var(--ink-2); line-height: 1.45; }
+.term-ev .term-src { color: var(--ink-3); font-size: var(--t-label); }
+.term-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s6); }
+.term-actions a { color: var(--ink); text-underline-offset: 3px; }
+@media (max-width: 640px) { .term-sum { grid-template-columns: minmax(0, 1fr) auto; } .term-meta { grid-column: 1 / -1; } }
+
+/* ── Phase 3: edition completion (Things 3) — a settled night says so, in words, at the top. ── */
+.ed-state { font: 600 var(--t-heading)/1.45 var(--font-sans); color: var(--ink); border-left: 3px solid var(--hue); padding-left: var(--s4); margin: 0; }
+.eds a small { display: block; color: var(--ink-3); font-size: var(--t-label); }

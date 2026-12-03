@@ -38,6 +38,8 @@ const sumR = storedR.length > 0 && storedR.every((v) => Number.isFinite(v)) ? st
   <section class="wrap page-head"><h1 class="t-page">The paper book</h1>
     <p class="t-standfirst">{lv.open} positions are open: {ahead} ahead, {behind} behind and {flat} flat on the stored net R{unknown > 0 && `; ${unknown} without a net result`}. {markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} The book uses a base ticket of ₹{n0(TICKET)}, not account equity. Since {longDate(BOOK_POLICY_FROM)} it allocates {TICKET_WEIGHT.MOM * 100}% for Momentum and {TICKET_WEIGHT.ST * 100}% for Short-Term, {TICKET_WEIGHT.QLT * 100}% for Quality. Up to {MAX_OPEN_NOW} can be running at once. <a href="/method/#entries">Sizing and dates</a>.</p></section>
 
+  <p class="wrap asof note">Prefer one position at a time? <a href="/terminal/">The Terminal</a> opens each position in layers — the calm summary first, its levels and full story one tap down.</p>
+
   <div class="wrap acct" role="list" aria-label="The book">
     <div role="listitem"><span class="asof">Open</span><b>{lv.open}</b></div>
     <div role="listitem"><span class="asof">Ahead / behind / flat</span><b>{ahead} / {behind} / {flat}</b>{unknown > 0 && <small>{unknown} without net R</small>}</div>

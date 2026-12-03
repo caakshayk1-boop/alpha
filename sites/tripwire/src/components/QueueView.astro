@@ -1,0 +1,30 @@
+---
+import { ENGINES } from '@tw/quant.ts';
+import { longDate, r, dir } from '../lib/fmt.ts';
+import type { TodayQueue } from '../lib/today-queue.ts';
+/* The work queue, rendered (Ramp pattern): four calm groups, each item one line with its reason, each group closing with the
+   family source + date footer. No motion on this surface: the record is solemn, and a queue is read, not watched. */
+interface Props { queue: TodayQueue; only?: ('closed' | 'taken' | 'skipped' | 'due')[] }
+const { queue, only } = Astro.props;
+const groups = only ? queue.groups.filter((g) => only.includes(g.id)) : queue.groups;
+const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+const empty: Record<string, string> = {
+  closed: 'Nothing closed at this close. A quiet night is still a recorded night.',
+  taken: 'No observation was taken tonight. The book holds what it held.',
+  skipped: 'Nothing was passed over tonight.',
+  due: 'Nothing is due at the next session. The queue is clear.',
+};
+---
+<div class="queue">
+  {groups.map((g) => <section class="panel q-group" aria-label={g.title}>
+    <header class="q-head"><h3 class="t-heading">{g.title}</h3><span class="q-count" aria-label={`${g.items.length} items`}>{g.items.length}</span></header>
+    {g.items.length === 0 ? <p class="q-empty">{empty[g.id]}</p> :
+    <ul class="q-items" role="list">{g.items.map((i) => <li class="q-item">
+      <span class="q-sym"><b>{i.sym}</b><small>{name(i.engine)}</small></span>
+      <span class="q-detail">{i.detail}</span>
+      {typeof i.r === 'number' && <span class={`q-r ${dir(i.r)}`}>{r(i.r)}</span>}
+    </li>)}</ul>}
+    {g.notes.map((n) => <p class="asof q-note">{n}</p>)}
+    <footer class="wgt-foot"><span>Source: the nightly ledger</span><span>Close of {longDate(queue.asOf)}</span></footer>
+  </section>)}
+</div>
