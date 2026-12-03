@@ -6,9 +6,11 @@
 // turns the workflow red instead of passing quietly.
 // Usage: node apps/tripwire/build.mjs && node --experimental-strip-types apps/tripwire/ledger/record.ts record
 //        python apps/tripwire/ledger/bars.py && node --experimental-strip-types apps/tripwire/ledger/record.ts evaluate
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { entryProofHash, entryProofPayload } from '../src/entryproof.ts';
 import type { Q } from '../src/quant.ts';
-import { applyCorrections, completedLedgerBars, emptyLedger, evaluateLedger, record, summarizeLedger, type Correction, type Ledger } from '../src/ledger.ts';
+import { applyCorrections, completedLedgerBars, emptyLedger, entryTiming, evaluateLedger, intendedOpen, record, summarizeLedger, validEntryReceipt, ENTRY_PROOF_FROM, type Correction, type Day, type EntryReceipt, type Ledger } from '../src/ledger.ts';
 import type { Bar } from '../src/tracker.ts';
 import { formatViolations, runChecks } from '../src/ledgerchecks.ts';
 import { lastFinishedSession } from '../src/calendar.ts';
@@ -25,19 +27,55 @@ const cost = (() => { try { return JSON.parse(readFileSync(here('../dist/data/si
 let ledger: Ledger = existsSync(here('./ledger.json')) ? JSON.parse(readFileSync(here('./ledger.json'), 'utf8')) : emptyLedger(now, cost);
 const fixes: Correction[] = existsSync(here('./corrections.json')) ? JSON.parse(readFileSync(here('./corrections.json'), 'utf8')) : [];
 ledger = applyCorrections(ledger, fixes);
-const unfinished = () => [...new Set(ledger.picks.filter((p) => !ledger.outcomes[p.id]?.final && !ledger.voided?.[p.id]).map((p) => p.sym))];
+const unfinished = () => [...new Set(ledger.picks.filter((p) => {
+  const timing = entryTiming(ledger, p.asOf, now);
+  return !ledger.outcomes[p.id]?.final && !ledger.voided?.[p.id] && timing.state !== 'waiting' && timing.state !== 'missed';
+}).map((p) => p.sym))];
+const write = () => writeFileSync(here('./ledger.json'), JSON.stringify(ledger));
+const writeNeed = () => writeFileSync(here('./need.json'), JSON.stringify({ symbols: unfinished(), expect: lastFinishedSession(Date.parse(now)) }));
+const receiptPath = here('./entry-receipt-input.json');
+const hash = (s: Buffer | string) => createHash('sha256').update(s).digest('hex');
+const payload = (d: Day) => entryProofPayload(ledger, d);
 
 if (mode === 'record') {
-  const screen = JSON.parse(readFileSync(here('../dist/data/screen.json'), 'utf8')) as { as_of: string; rows: Q[] };
+  if (existsSync(receiptPath)) unlinkSync(receiptPath);
+  const screenBytes = readFileSync(here('../dist/data/screen.json'));
+  const screen = JSON.parse(screenBytes.toString('utf8')) as { as_of: string; rows: Q[] };
   const expected = lastFinishedSession(Date.parse(now));
   if (screen.as_of !== expected || !screen.rows.length) throw new Error(`Refusing to record an incomplete night: need ${expected}, got ${screen.as_of} (${screen.rows.length} rows)`);
   const held = new Set(planAutoBook(ledger).taken.filter((p) => !ledger.outcomes[p.pick.id]?.final).map((p) => p.pick.sym));
   const { runs } = runSignalEngines(screen.rows, screen.as_of, lastFinishedSession(Date.parse(now)), DEFAULT_AGREEMENT, held);
-  const rec = record(ledger, runs, screen.as_of, now); ledger = rec.ledger;
+  const codeSha = process.env.GITHUB_SHA ?? '';
+  const rec = record(ledger, runs, screen.as_of, new Date().toISOString(), /^[a-f0-9]{40}$/.test(codeSha) ? { screenSha256: hash(screenBytes), codeSha } : undefined); ledger = rec.ledger;
+  const saved = ledger.days.find((d) => d.asOf === screen.as_of);
+  const intended = intendedOpen(screen.as_of);
+  if (saved?.entryInput && !saved.entryReceipt && screen.as_of >= ENTRY_PROOF_FROM && intended && Date.now() < intended.ms && ledger.picks.some((p) => p.asOf === saved.asOf)) writeFileSync(receiptPath, payload(saved));
   console.log(rec.skipped ? `not recorded: ${rec.skipped} (data through ${screen.as_of})` : `recorded ${rec.added} picks for ${screen.as_of}`);
-  writeFileSync(here('./ledger.json'), JSON.stringify(ledger));
-  writeFileSync(here('./need.json'), JSON.stringify({ symbols: unfinished(), expect: lastFinishedSession(Date.parse(now)) }));   // `expect`: the newest session whose bar bars.py should be able to return
+  write();
+  writeNeed();   // `expect`: the newest session whose bar bars.py should be able to return
   console.log(`${unfinished().length} symbols still need prices`);
+} else if (mode === 'seal') {
+  const selected = readFileSync(receiptPath, 'utf8');
+  const parsed = JSON.parse(selected) as { asOf?: string };
+  const saved = ledger.days.find((d) => d.asOf === parsed.asOf);
+  const artifactId = Number(process.env.ENTRY_ARTIFACT_ID), digest = process.env.ENTRY_ARTIFACT_DIGEST ?? '';
+  const artifact = JSON.parse(process.env.ENTRY_ARTIFACT_METADATA ?? '{}') as {
+    id?: number; name?: string; digest?: string; expired?: boolean; created_at?: string; updated_at?: string; workflow_run?: { id?: number };
+  };
+  // The upload step must have completed, its server receipt must match the current run/digest, and its local payload must still match the exact saved picks.
+  if (!saved || saved.entryReceipt || selected !== payload(saved) || artifact.id !== artifactId || artifact.expired !== false
+      || artifact.workflow_run?.id !== Number(process.env.GITHUB_RUN_ID) || artifact.name !== `tripwire-entry-proof-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}` || artifact.digest !== `sha256:${digest}`
+      || !Number.isFinite(Date.parse(artifact.created_at ?? '')) || !Number.isFinite(Date.parse(artifact.updated_at ?? ''))) {
+    throw new Error('Entry proof is absent or does not match this run and the exact saved selections. No fill permitted.');
+  }
+  const sealedAt = new Date(Math.max(Date.now(), Date.parse(artifact.created_at!), Date.parse(artifact.updated_at!))).toISOString();
+  const receipt: EntryReceipt = { artifactId, sealedAt, payloadSha256: hash(selected), artifactSha256: digest };
+  if (receipt.payloadSha256 !== entryProofHash(selected)) throw new Error('The receipt hash implementations disagree; no entry permitted.');
+  if (!validEntryReceipt(saved, receipt)) throw new Error('Selection could not be verified before the intended opening. Research only.');
+  ledger = { ...ledger, updated: sealedAt, days: ledger.days.map((d) => d.asOf === saved.asOf ? { ...d, entryReceipt: receipt } : d) };
+  write();
+  writeNeed();
+  console.log(`Pre-open selection receipt verified for ${saved.asOf}: GitHub artifact ${artifactId}.`);
 } else if (mode === 'evaluate') {
   const need = unfinished();
   const raw = existsSync(here('./bars.json')) ? (JSON.parse(readFileSync(here('./bars.json'), 'utf8')).bars as Record<string, { t: number[]; o: number[]; h: number[]; l: number[]; c: number[]; forming: boolean } | null>) : {};
@@ -59,4 +97,4 @@ if (mode === 'record') {
   // targets that filled in the last completed session, in the log (a list; nothing is sent anywhere)
   const hits = alertsNow(ledger.picks.filter((p) => !ledger.voided?.[p.id]).map((p) => inputFromOutcome(p, ledger.outcomes[p.id])), Date.parse(now));
   console.log(hits.length ? hits.map((a) => `TARGET HIT: ${alertLine(a)}`).join('\n') : 'no target filled in the last completed session');
-} else { console.error('usage: record.ts record | evaluate'); process.exit(2); }
+} else { console.error('usage: record.ts record | seal | evaluate'); process.exit(2); }

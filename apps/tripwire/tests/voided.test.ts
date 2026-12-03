@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { emptyLedger, evaluateLedger, pickId, summarizeLedger, voidOutcomes, takenAtFor, type Ledger, type LedgerPick } from '../src/ledger.ts';
+import { createHash } from 'node:crypto';
+import { entryProofHash, entryProofPayload } from '../src/entryproof.ts';
+import { applyCorrections, emptyLedger, entryTiming, evaluateLedger, intendedOpen, pickId, summarizeLedger, validEntryReceipt, voidOutcomes, takenAtFor, type Correction, type Day, type EntryReceipt, type Ledger, type LedgerPick } from '../src/ledger.ts';
 import { planAutoBook } from '../src/autobook.ts';
 import type { Bar } from '../src/tracker.ts';
 
@@ -38,4 +40,97 @@ test('the committed ledger: every voided pick reads void with no live field once
   const ids = Object.keys(l.voided ?? {}); assert.ok(ids.length >= 5);
   const served = voidOutcomes(l);
   for (const id of ids) assert.deepEqual(served.outcomes[id], { status: 'void', final: true }, id);
+});
+
+const digest = 'a'.repeat(64);
+const proof = (sealedAt: string): EntryReceipt => ({ artifactId: 123, sealedAt, payloadSha256: digest, artifactSha256: digest });
+const selected = (recorded: string, entryReceipt?: EntryReceipt): Day => ({
+  asOf: '2026-12-03', recorded, rules: 'elig-2', engines: {}, entryInput: { screenSha256: digest, codeSha: 'b'.repeat(40) }, entryReceipt,
+});
+const pick = mk('EXAMPLE', '2026-12-03', 'MOM');
+const ll = (d: Day, now: string): Ledger => {
+  const l = { ...emptyLedger(now), days: [d], picks: [pick] };
+  if (d.entryReceipt?.payloadSha256 === digest) d.entryReceipt.payloadSha256 = createHash('sha256').update(entryProofPayload(l, d)).digest('hex');
+  return l;
+};
+const bb = (d: string, o = 101): Bar => ({ t: Date.parse(d + 'T03:45:00Z') / 1000, o, h: o + 2, l: o - 1, c: o + 1 });
+
+test('sealed exact on-time picks may fill the intended opening, not a later available bar', () => {
+  const n = '2026-12-07T10:30:00Z';
+  const day = selected('2026-12-04T03:42:15Z', proof('2026-12-04T03:44:59.999Z'));
+  assert.equal(validEntryReceipt(day, day.entryReceipt!), true);
+  const l = ll(day, n);
+  const barMap = [bb('2026-12-03',100), bb('2026-12-04'), bb('2026-12-07',102)];
+  for (const sample of ['', 'abc', '₹'.repeat(120), entryProofPayload(l, day)]) {
+    assert.equal(entryProofHash(sample), createHash('sha256').update(sample).digest('hex'));
+  }
+  assert.equal(planAutoBook({ ...l, picks: [{ ...pick, stop: 89 }] }).taken.length, 0, 'mutated pick is not sealed');
+  assert.equal(planAutoBook({ ...l, days: [{ ...day, rules: 'edited' }] }).taken.length, 0, 'mutated rule version is not sealed');
+  assert.equal(planAutoBook(l).taken[0]?.takenAt, Date.parse(day.recorded) / 1000);
+  const good = evaluateLedger(l, { EXAMPLE: barMap }, null, n);
+  assert.equal(good.outcomes[pick.id]?.entryDay, '2026-12-04');
+  const missing = evaluateLedger(l, { EXAMPLE: [barMap[0],barMap[2]] }, null, n);
+  assert.equal(missing.outcomes[pick.id]?.status, 'pending');
+  assert.equal(missing.outcomes[pick.id]?.entryDay, undefined);
+});
+test('one ms before open matters; at-open, late, missing and unbound receipts never open or roll to Monday', () => {
+  const now = '2026-12-07T10:30:00Z';
+  const barMap = [bb('2026-12-03',100), bb('2026-12-04'), bb('2026-12-07',102)];
+  const onTime = selected('2026-12-03T11:00:00Z', proof('2026-12-04T03:44:59.999Z'));
+  const bad = [
+    selected('2026-12-03T11:00:00Z', proof('2026-12-04T03:45:00.000Z')),
+    selected('2026-12-04T04:53:54.051Z', proof('2026-12-04T05:00:00Z')),
+    selected('2026-12-03T11:00:00Z'),
+    { ...onTime, entryInput: undefined },
+    { ...onTime, entryReceipt: { ...onTime.entryReceipt!, artifactId: 0 } },
+    { ...onTime, entryReceipt: { ...onTime.entryReceipt!, payloadSha256: 'wrong' } },
+  ];
+  for (const day of bad) {
+    const base = ll(day, now);
+    assert.equal(planAutoBook(base).taken.length, 0);
+    const l = { ...base, outcomes: { [pick.id]: { ...live, status: 'closed' as const, final: true } } };
+    const e = evaluateLedger(l, { EXAMPLE: barMap }, null, now);
+    assert.equal(e.outcomes[pick.id]?.status, 'skipped');
+    assert.equal(e.outcomes[pick.id]?.entryDay, undefined);
+    assert.equal(e.outcomes[pick.id]?.r, undefined);
+    assert.equal(e.outcomes[pick.id]?.final, true);
+    assert.equal(evaluateLedger(e, { EXAMPLE: barMap }, null, now).transitions?.length, e.transitions?.length);
+  }
+});
+test('a receipt pending pre-open is not a fill; holiday/weekend and unverified year do not become opening dates', () => {
+  const before = '2026-12-04T03:44:58Z';
+  const pending = ll(selected('2026-12-03T11:00:00Z'), before);
+  assert.equal(entryTiming(pending, pick.asOf).state, 'waiting');
+  assert.equal(planAutoBook(pending).taken.length, 0);
+  assert.equal(intendedOpen('2026-12-24')?.day, '2026-12-28'); // Dec 25 exchange holiday, then weekend
+  assert.equal(intendedOpen('2026-12-31'), null);              // no confirmed 2027 calendar
+  assert.equal(intendedOpen('2026-12-25'), null);              // not an ordinary signal day
+});
+test('December 1 correction leaves exact observations and old selected slots, without recognising a result or changing unrelated picks', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../ledger/corrections.json', import.meta.url), 'utf8')) as Correction[];
+  const l = JSON.parse(readFileSync(new URL('../ledger/ledger.json', import.meta.url), 'utf8')) as Ledger;
+  const cohort = l.picks.filter((p) => p.asOf === '2026-12-01');
+  assert.equal(cohort.length, 14);
+  const ids = new Set(cohort.map((p) => p.id));
+  assert.deepEqual(new Set(manifest.filter((x) => x.asOf === '2026-12-01').map((x) => pickId(x.asOf, x.engine, x.sym!))), ids);
+  assert.equal(cohort.filter((p) => l.voidBookThrough?.[p.id] === '2026-12-02').length, 3);
+  assert.equal(l.correctionAudit?.filter((x) => ids.has(x.id) && x.previousOutcome.entryDay === '2026-12-02').length, 14);
+  const projection = voidOutcomes(applyCorrections(l, manifest));
+  assert.equal(planAutoBook(projection).taken.some((p) => ids.has(p.pick.id)), false);
+  for (const p of cohort) assert.deepEqual(projection.outcomes[p.id], { status: 'void', final: true });
+  const prior = structuredClone(l);
+  for (const correction of l.correctionAudit ?? []) if (ids.has(correction.id)) {
+    prior.outcomes[correction.id] = correction.previousOutcome;
+    delete prior.voided?.[correction.id]; delete prior.voidBookThrough?.[correction.id];
+  }
+  const before = planAutoBook(prior).taken.filter((x) => x.pick.asOf <= '2026-12-02' && !ids.has(x.pick.id)).map((x) => x.pick.id);
+  const after = planAutoBook(projection).taken.filter((x) => x.pick.asOf <= '2026-12-02').map((x) => x.pick.id);
+  assert.deepEqual(after, before, 'no hindsight replacements');
+  const snaps = JSON.parse(readFileSync(new URL('../ledger/book-snapshots.json', import.meta.url), 'utf8'));
+  const correction = snaps.corrections.find((c: {day:string}) => c.day === '2026-12-02');
+  assert.deepEqual(new Set(correction.affectedIds), ids);
+  const revised = snaps.days.find((d: {day:string}) => d.day === '2026-12-02');
+  assert.equal(correction.original.open, 200); assert.equal(correction.original.openR, 34.92);
+  assert.equal(revised.open, 186); assert.equal(revised.openR, 37.88);
+  assert.equal(revised.closed, correction.original.closed); assert.equal(revised.closedR, correction.original.closedR);
 });

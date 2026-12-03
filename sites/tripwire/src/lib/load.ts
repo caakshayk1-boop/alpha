@@ -2,7 +2,7 @@
  *  figure is computed by Tripwire's own modules (planAutoBook, buildLedgerView, scoreboard, sitOutLog), imported unchanged. */
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Ledger } from '@tw/ledger.ts';
+import { applyCorrections, voidOutcomes, type Correction, type Ledger } from '@tw/ledger.ts';
 import { planAutoBook } from '@tw/autobook.ts';
 import { buildLedgerView } from '@tw/ledgerview.ts';
 import { openMarkCoverage } from './book-provenance.ts';
@@ -11,10 +11,11 @@ const APP = process.env.TRIPWIRE_APP ?? '';
 const read = <T,>(rel: string): T | null => { const p = APP + rel; return existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as T) : null; };
 let cache: ReturnType<typeof build> | null = null;
 function build() {
-  const L = read<Ledger>('ledger/ledger.json');
-  if (!L) throw new Error('apps/tripwire/ledger/ledger.json is missing');
+  const raw = read<Ledger>('ledger/ledger.json');
+  if (!raw) throw new Error('apps/tripwire/ledger/ledger.json is missing');
+  const corrections = read<Correction[]>('ledger/corrections.json');
+  const L = voidOutcomes(applyCorrections(raw, corrections ?? []));
   const plan = planAutoBook(L), lv = buildLedgerView(L, plan), sb = scoreboard(L, plan, lv), so = sitOutLog(L, plan);
-  const corrections = read<unknown>('ledger/corrections.json');
   return { L, plan, lv, sb, so, corrections, markCoverage: openMarkCoverage(L, lv) };
 }
 export const tw = () => (cache ??= build());

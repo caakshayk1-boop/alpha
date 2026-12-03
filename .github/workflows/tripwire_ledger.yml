@@ -17,6 +17,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  actions: read
 jobs:
   ledger:
     runs-on: ubuntu-latest
@@ -41,6 +42,26 @@ jobs:
       - run: python apps/tripwire/ledger/test_bars.py
       - name: Write down tonight's picks
         run: node --experimental-strip-types apps/tripwire/ledger/record.ts record
+      - name: Seal exact selections before the intended opening
+        id: entry-proof
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: tripwire-entry-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/tripwire/ledger/entry-receipt-input.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Verify the GitHub selection receipt
+        id: entry-seal
+        if: steps.entry-proof.outputs.artifact-id != ''
+        continue-on-error: true  # no entry if proof is absent/late; existing positions can still be re-marked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENTRY_ARTIFACT_ID: ${{ steps.entry-proof.outputs.artifact-id }}
+          ENTRY_ARTIFACT_DIGEST: ${{ steps.entry-proof.outputs.artifact-digest }}
+        run: |
+          ENTRY_ARTIFACT_METADATA="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ENTRY_ARTIFACT_ID")" \
+            node --experimental-strip-types apps/tripwire/ledger/record.ts seal
       - name: Fetch daily bars (yfinance)
         run: python apps/tripwire/ledger/bars.py
         continue-on-error: true
@@ -75,9 +96,9 @@ jobs:
           git commit -m "paper: tripwire ledger $(date -u +%Y-%m-%d) [skip ci]"
           for i in 1 2 3; do git push origin HEAD:main && break; git pull --rebase origin main; [ "$i" = 3 ] && exit 1; done
       - name: Report an incomplete price or research refresh
-        if: steps.rec.outcome == 'failure' || steps.factors.outcome == 'failure' || steps.rsi.outcome == 'failure'
+        if: steps.rec.outcome == 'failure' || steps.factors.outcome == 'failure' || steps.rsi.outcome == 'failure' || steps.entry-proof.outcome == 'failure' || steps.entry-seal.outcome == 'failure'
         run: |
-          echo "::error::The price replay or a research sheet could not refresh. Successful outputs were committed; rejected sheets kept their last good copy. Check the failed step above."
+          echo "::error::The selection proof, price replay or a research sheet could not refresh. Successful outputs were committed; rejected sheets kept their last good copy. Check the failed step above."
           exit 1
       # A red run must say what was lost, in the run summary, not only in a step log. The owner gets GitHub's own
       # failed-run mail for a scheduled run; an optional Telegram line reuses the brief's existing secrets and is off
