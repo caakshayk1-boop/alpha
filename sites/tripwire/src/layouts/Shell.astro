@@ -45,7 +45,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <main id="main"><slot /></main>
     <Footer name="Tripwire" heading="Paper-only research, not investment advice."
       note="Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns."
-      links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }, { href: 'https://askakshay.com', label: 'By Ask Akshay' }]} />
+      links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }]} />
     <script src="../scripts/oldlinks.ts"></script>
     <script>import { attachTradeQuotes } from '@askakshay/ui/trade-quotes'; attachTradeQuotes('tripwire');</script>
     <ScrollProgress />
