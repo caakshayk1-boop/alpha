@@ -1,0 +1,39 @@
+---
+import { longDate } from '../lib/format.ts';
+import { md } from '../lib/md.ts';
+import { studyBrief, studyLabel, studyName, type WeeklyStudy } from '../lib/study-brief.ts';
+interface Props { study: WeeklyStudy; week: string; printView?: boolean }
+const { study, week, printView = false } = Astro.props;
+const brief = studyBrief(study);
+const BriefHeading = printView ? 'h2' : 'h4';
+---
+<div class="study-brief">
+  {printView && <header class="study-cover">
+    <p class="spot-kicker">Alpha Weekly Studies <span aria-hidden="true">/</span> <time datetime={week}>{longDate(week)}</time></p>
+    <h1 class="t-section">{studyName(study.name)}</h1>
+    <p>{study.sym}{study.industry ? ' · ' + study.industry : ''} <span aria-hidden="true">·</span> {studyLabel(study)}</p>
+  </header>}
+  {printView && study.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(study.corrected_on)} · version {study.version ?? 2}</b>{study.correction_summary && <>: {study.correction_summary}</>}{' '}<a href="/reads/#corrections">Correction history</a></p>}
+  {brief.held ? <div class="study-brief-body">
+    <BriefHeading class="brief-section-label">Review still open</BriefHeading>
+    <p>No short brief or figures shown while the study is under review.</p>
+    {printView && <p><a href="/reads/#weekly-open-reviews">Read the review status</a></p>}
+  </div> :
+  <div class="study-brief-body">
+    <section class="study-story">
+      <BriefHeading class="brief-section-label">Business in one line</BriefHeading>
+      {brief.excerpt ? <div class="weekly-lead" set:html={md(brief.excerpt)} /> : <p>The published study has no compact business summary.</p>}
+    </section>
+    <section class="study-data">
+      <BriefHeading class="brief-section-label">Recorded figures · not independently verified</BriefHeading>
+      {brief.tiles.length ? <dl class="study-tiles">{brief.tiles.map(({label, figure}) =>
+        <div><dt>{label}</dt><dd>{figure}</dd></div>)}</dl>
+        : <p>The source does not have comparable headline figures for this brief.</p>}
+    </section>
+    {brief.watch.length > 0 && <section class="study-watch">
+      <BriefHeading class="brief-section-label">Topics to verify in the full study</BriefHeading>
+      <ul role="list">{brief.watch.map(topic => <li>{topic}</li>)}</ul>
+    </section>}
+    {printView && <p class="spot-note">The figures come from this edition’s recorded inputs, not independently verified primary filings. Open the full study to see its qualifications and source notes. Business research, not a trade recommendation.</p>}
+  </div>}
+</div>

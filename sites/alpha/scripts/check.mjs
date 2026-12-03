@@ -26,20 +26,26 @@ for (const pg of pages) {
 }
 // The CSP allows fonts and images from 'self' only: an inlined data: URL in the built CSS would be blocked in production.
 for (const n of readdirSync(join(dist, '_astro'))) if (n.endsWith('.css') && /url\(\s*["']?data:/.test(readFileSync(join(dist, '_astro', n), 'utf8'))) fail.push(`_astro/${n} inlines a data: URL, which the CSP blocks`);
-// The independent, source-linked lead should render once, before the unchanged weekly studies and archive.
+// One-page reads must keep the independent seed and the existing publication structure in all feed states.
 const reads = readFileSync(file('/reads/'), 'utf8');
-const spotlight = reads.match(/<article\b[^>]*id="research-spotlight"[^>]*>[\s\S]*?<\/article>/g) ?? [];
-if (spotlight.length !== 1) fail.push('/reads/ should have one Research Spotlight');
-const lead = spotlight[0] ?? '';
-for (const marker of ['id="research-spotlight-title"', '<time datetime=', 'class="spot-figures', 'What to check next']) {
-  if (!lead.includes(marker)) fail.push(`/reads/ Spotlight omits ${marker}`);
+const body = reads.match(/<article\b[^>]*class="weekly-spot"[^>]*>[\s\S]*?<\/article>/g) ?? [];
+if (body.length !== 1) fail.push('/reads/ should have one lead Spotlight');
+const lead = body[0] ?? '';
+for (const p of ['<time datetime=', 'class="spot-figures', 'What to check next', '/reads/spotlight/']) {
+  if (!lead.includes(p)) fail.push('/reads/ Spotlight omits '+p);
 }
 if ((lead.match(/href="https:\/\//g) ?? []).length < 3) fail.push('/reads/ Spotlight needs direct evidence links');
-if (!reads.includes('id="corrections"') || reads.indexOf('id="research-spotlight"') > reads.indexOf('id="corrections"')) {
-  fail.push('/reads/ must keep the corrections log after the Spotlight');
+for (const marker of ['id="corrections"','id="spotlight-archive"','id="research-spotlight"']) {
+  if (!reads.includes(marker)) fail.push('/reads/ must retain '+marker);
 }
-if (reads.includes('aria-label="This edition"') && reads.indexOf('id="research-spotlight"') > reads.indexOf('aria-label="This edition"')) {
+if (!existsSync(file('/reads/spotlight/nhpc-2026-12-03/'))) fail.push('missing independent NHPC one-page view');
+if (reads.includes('aria-label="This edition"') && reads.indexOf('class="weekly-spot"') > reads.indexOf('aria-label="This edition"')) {
   fail.push('/reads/ Spotlight should precede the regular edition');
+}
+for (const [,article] of reads.matchAll(/<article\b([^>]*id="spotlight-(\d{4}-\d\d-\d\d)"[^>]*)>/g)) {
+  if (!/data-spotlight-evidence="[a-f0-9]{64}"/.test(article) || !/data-spotlight-edition="[a-f0-9]{64}"/.test(article)) {
+    fail.push('/reads/ dated Spotlight must bind both published hashes');
+  }
 }
 const uniq = [...new Set(fail)];
 console.log(`${pages.length} pages, ${links} internal links checked`);
