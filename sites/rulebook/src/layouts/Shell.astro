@@ -9,6 +9,7 @@ import '@askakshay/ui/base.css';
 import '../styles/rulebook.css';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
+import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
 import { ledger } from '@rb/data.ts';
 import { dmy } from '@rb/view.ts';
@@ -51,5 +52,6 @@ const url = new URL(Astro.url.pathname, Astro.site);
       </div>
     </footer>
     <script src="../scripts/entries-live.ts"></script>
+    <ScrollProgress />
   </body>
 </html>

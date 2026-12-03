@@ -1,0 +1,61 @@
+/** Progress in the finite vertical scroll range, not percent of the whole page. */
+export function readingProgress(top, height, viewport) {
+  if (![top, height, viewport].every(Number.isFinite) || viewport <= 0) return { percent: 0, visible: false };
+  const range = height - viewport;
+  if (range <= 1 || top <= 1) return { percent: 0, visible: false };
+  return { percent: top >= range - 1 ? 100 : Math.min(99, Math.round(100 * top / range)), visible: true };
+}
+
+/** A fixed control cannot keep focus when it disappears at the top of the page. */
+function focusStart(doc) {
+  const heading = doc.querySelector('main h1') ?? doc.querySelector('main');
+  if (!heading) return;
+  if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+  heading.focus({ preventScroll: true });
+}
+
+export function connectScrollProgress(button, view = window, doc = document) {
+  if (!button) return;
+  const root = doc.scrollingElement ?? doc.documentElement;
+  const value = button.querySelector('[data-scroll-progress-value]');
+  const description = button.querySelector('[data-scroll-progress-description]');
+  const meter = button.querySelector('[data-scroll-progress-meter]');
+  if (!value || !description || !meter) return;
+  let framePending = false;
+  let shownPercent = -1;
+  function render() {
+    framePending = false;
+    const { percent, visible } = readingProgress(root.scrollTop, root.scrollHeight, root.clientHeight);
+    if (percent !== shownPercent) {
+      shownPercent = percent;
+      value.textContent = percent + '%';
+      description.textContent = percent + '% of the page scrolled';
+      meter.setAttribute('stroke-dasharray', percent + ' 100');
+    }
+    if (button.hidden === visible) {
+      if (!visible && doc.activeElement === button) focusStart(doc);
+      button.hidden = !visible;
+    }
+  }
+  function schedule() {
+    if (framePending) return;
+    framePending = true;
+    view.requestAnimationFrame(render);
+  }
+  button.addEventListener('click', () => {
+    focusStart(doc);
+    view.scrollTo({ top: 0, behavior: view.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  });
+  view.addEventListener('scroll', schedule, { passive: true });
+  view.addEventListener('resize', schedule, { passive: true });
+  view.addEventListener('pageshow', schedule);
+  view.addEventListener('load', schedule, { once: true });
+  if (typeof view.ResizeObserver === 'function') {
+    const changes = new view.ResizeObserver(schedule);
+    for (const region of new Set([root, doc.documentElement, doc.body, doc.querySelector('main')])) {
+      if (region) changes.observe(region);
+    }
+  }
+  doc.fonts?.ready.then(schedule);
+  schedule();
+}

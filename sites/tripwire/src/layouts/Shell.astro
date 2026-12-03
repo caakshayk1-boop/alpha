@@ -9,6 +9,7 @@ import '@askakshay/ui/base.css';
 import '../styles/tripwire.css';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
+import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
 import { lastDay } from '../lib/load.ts';
 import { longDate } from '../lib/fmt.ts';
@@ -51,5 +52,6 @@ const url = new URL(Astro.url.pathname, Astro.site);
     </footer>
     <script src="../scripts/oldlinks.ts"></script>
     <script>import { attachTradeQuotes } from '@askakshay/ui/trade-quotes'; attachTradeQuotes('tripwire');</script>
+    <ScrollProgress />
   </body>
 </html>
