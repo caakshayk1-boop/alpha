@@ -7,8 +7,8 @@ const outputPath = process.env.SITES_DIST_ROOT ?? resolve(__dirname,'../../../')
 const ids = ['nifty','banknifty','vix','usdinr','myrinr','usdidr','aedinr','inridr','myridr','gold','silver','brent'];
 const fixture = {
   schema:'askakshay-market-ticker/1',
-  quotes: ids.map((id,i) => ({id, value: i === 10 ? null : 15 + i, change: i%2 ? -0.57 : 0.12,
-    asOf: i === 11 ? '2020-12-01' : '2025-12-01', basis: i > 2 && i < 9 ? 'Reference rate' : 'Delayed quote', source:'Fixture source', sourceUrl:i===10 ? 'https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices' : null, unit:i>8 ? 'USD per unit' : '', decimals:2})),
+  quotes: ids.map((id,i) => ({id, value: i === 9 || i === 10 ? null : 15 + i, change: i%2 ? -0.57 : 0.12,
+    asOf: i === 11 ? '2020-12-01' : '2025-12-01', basis: i > 2 && i < 9 ? 'Reference rate' : 'Delayed quote', source:'Fixture source', sourceUrl:i===9||i===10 ? 'https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices' : null, unit:i>8 ? 'USD per unit' : '', decimals:2})),
   movers:{asOf:'2025-12-01',coverage:970,total:981,up:[1,2,3,4,5,6].map(i=>({symbol:'GAIN'+i,change:i})),down:[1,2,3,4,5,6].map(i=>({symbol:'LOSS'+i,change:-i}))},
 };
 (async () => {
@@ -26,7 +26,8 @@ const fixture = {
         const page=await browser.newPage({viewport:{width,height:800},locale:'en-IN',reducedMotion:'reduce',hasTouch:width === 390,serviceWorkers:'block'});
         page.setDefaultTimeout(8000);
         const origin='https://'+site+'.test';
-        let calls=0, serve = width !== 1280;
+        let calls=0, serve = width !== 1280, revision=0;
+        if (width===320) await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
         const errors=[];
         page.on('pageerror', e=>errors.push(e.message));
         await page.route('**/*',route=>{
@@ -34,7 +35,9 @@ const fixture = {
           if (u.origin!==origin) return route.fulfill({status:404});
           if (u.pathname==='/api/market-ticker') {
             calls++;
-            return serve ? route.fulfill({json:fixture}) : route.fulfill({status:503,body:'{}'});
+            if (!serve) return route.fulfill({status:503,body:'{}'});
+            const quotes = fixture.quotes.map(q=>q.id === 'nifty' ? {...q,value:15+revision} : q.id === 'gold' && revision === 3 ? {...q,sourceUrl:null} : q);
+            return route.fulfill({json:{...fixture,quotes}});
           }
           if (u.pathname.startsWith('/api/')) return route.fulfill({status:503,body:'{}'});
           const p=join(root,u.pathname,u.pathname.endsWith('/') ? 'index.html':'');
@@ -65,6 +68,27 @@ const fixture = {
           assert.ok(!(await ticker.innerText()).includes('15.00'));
         }
         assert.equal(calls,1,'one shared fetch for each page');
+        if (width === 320) {
+          const gold = ticker.getByRole('link',{name:/Gold price source/});
+          const goldLink = await gold.elementHandle();
+          await gold.focus();
+          assert.equal(await goldLink.evaluate(el=>el===document.activeElement),true);
+          revision=2;
+          await page.clock.fastForward(120_100);
+          await ticker.getByRole('list',{name:'Indices and volatility',exact:true})
+            .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor();
+          assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'successful refresh kept original source link and focus');
+          serve=false;
+          await page.clock.fastForward(120_100);
+          await ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor();
+          assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'unavailable refresh kept original source link and focus');
+          assert.equal(calls,3);
+          serve=true; revision=3;
+          await page.clock.fastForward(120_100);
+          await gold.waitFor({state:'detached'});
+          assert.equal(await open.evaluate(el=>el===document.activeElement),true,'focus returns to the disclosure only when the link was removed');
+          assert.equal(calls,4);
+        }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),site+' no overflow @'+width);
         await open.focus(); await page.keyboard.press('Space');
         assert.equal(await ticker.locator('details[open]').count(),0);

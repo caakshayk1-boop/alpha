@@ -22,34 +22,61 @@ if (root) {
     return box;
   };
   let timer, active, last = null, since = 0;
+  const summary = root.querySelector('summary');
+  const quoteRows = new Map();
+  // Build the quote rows once. Polling values must not steal focus from a source link.
+  for (const [group, rows] of Object.entries(GROUPS)) {
+    const list = root.querySelector('[data-ticker-group="' + group + '"]');
+    for (const [id, label] of rows) {
+      const li = element('li','');
+      const figure = element('strong', '—', 'market-ticker-figure');
+      const move = delta(null);
+      move.hidden = true;
+      const amount = element('span','');
+      amount.append(figure, document.createTextNode(' '), move);
+      const meta = element('small', '', 'market-ticker-meta');
+      const stamp = document.createTextNode('Unavailable');
+      meta.append(stamp);
+      li.append(line(element('span',label),amount), meta);
+      list.append(li);
+      quoteRows.set(id, {
+        label, figure, move, meta, stamp, sourceLink:null, separator:null,
+        quick:root.querySelector('[data-ticker-quick="' + id + '"]'),
+      });
+    }
+  }
+  const setText = (node, val) => { if (node.textContent !== val) node.textContent = val; };
   const paint = (snapshot, blocked = false) => {
-    for (const [group, rows] of Object.entries(GROUPS)) {
-      const list = root.querySelector('[data-ticker-group="' + group + '"]');
-      list.replaceChildren(...rows.map(([id, label]) => {
-        const q = snapshot?.quotes.get(id);
-        const li = element('li','');
-        const printed = [quoteText(q), q?.unit].filter(Boolean).join(' ');
-        const amount = element('span','');
-        amount.append(element('strong', printed, 'market-ticker-figure'));
-        if (q?.change != null) amount.append(document.createTextNode(' '), delta(q.change));
-        const meta = element('small', quoteMeta(q), 'market-ticker-meta');
-        if (q?.value == null && q?.sourceUrl) {
-          const sourceLink = element('a','View source','market-ticker-source');
-          sourceLink.href = q.sourceUrl;
-          sourceLink.target = '_blank';
-          sourceLink.rel = 'noopener noreferrer';
-          sourceLink.setAttribute('aria-label', 'View ' + label + ' price source: ' + q.source + ' (new tab)');
-          meta.append(document.createTextNode(' · '), sourceLink);
+    for (const [id, row] of quoteRows) {
+      const q = snapshot?.quotes.get(id);
+      setText(row.figure, [quoteText(q), q?.unit].filter(Boolean).join(' '));
+      row.move.hidden = q?.change == null;
+      row.move.dataset.sign = direction(q?.change);
+      setText(row.move, changeText(q?.change));
+      const description = quoteMeta(q);
+      if (row.stamp.nodeValue !== description) row.stamp.nodeValue = description;
+      const url = q?.value == null ? q?.sourceUrl : null;
+      if (url) {
+        if (!row.sourceLink) {
+          row.sourceLink = element('a','View source','market-ticker-source');
+          row.sourceLink.target = '_blank';
+          row.sourceLink.rel = 'noopener noreferrer';
+          row.separator = document.createTextNode(' · ');
+          row.meta.append(row.separator,row.sourceLink);
         }
-        li.append(line(element('span',label),amount), meta);
-        const quick = root.querySelector('[data-ticker-quick="' + id + '"]');
-        if (quick) {
-          quick.querySelector('[data-ticker-quick-value]').textContent = quoteText(q);
-          quick.querySelector('[data-ticker-quick-date]').textContent = quickDate(q);
-          quick.title = quoteMeta(q);
-        }
-        return li;
-      }));
+        if (row.sourceLink.getAttribute('href') !== url) row.sourceLink.href = url;
+        row.sourceLink.setAttribute('aria-label', 'View ' + row.label + ' price source: ' + q.source + ' (new tab)');
+      } else if (row.sourceLink) {
+        if (document.activeElement === row.sourceLink) summary.focus({preventScroll:true});
+        row.sourceLink.remove();
+        row.separator.remove();
+        row.sourceLink = row.separator = null;
+      }
+      if (row.quick) {
+        setText(row.quick.querySelector('[data-ticker-quick-value]'),quoteText(q));
+        setText(row.quick.querySelector('[data-ticker-quick-date]'),quickDate(q));
+        if (row.quick.title !== description) row.quick.title = description;
+      }
     }
     const m = snapshot?.movers;
     coverage.textContent = m
