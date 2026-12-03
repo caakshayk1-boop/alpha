@@ -25,7 +25,7 @@ test('quotes use the actual print time; missing or future stamps do not become l
 test('one family payload has six synchronized FX pairs, index timestamps and commodity source links but no unverified prices',async()=>{
  const data=await (await makeMarketTicker(new Request('https://alpha.askakshay.com/api/market-ticker'),{
   ASSETS:{fetch:async r=>{assert.equal(new URL(r.url).pathname,'/data/screen-lite.json');return Response.json(screen);}}},
-  {},{now,indices:()=>quotes,fetch:async (u,opt)=>{assert.match(u,/ecb.europa.eu/);assert.equal(opt.redirect,'error');return new Response(xml);}})).json();
+  {},{now,indices:()=>quotes,fetch:async (u,opt)=>{assert.match(u,/ecb.europa.eu/);assert.equal(opt.redirect,'manual');return new Response(xml);}})).json();
  assert.equal(data.schema,TICKER_SCHEMA);
  assert.equal(data.quotes.length,12);
  assert.equal(data.quotes.find(q=>q.id==='usdinr').asOf,D);

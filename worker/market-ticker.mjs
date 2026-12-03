@@ -1,10 +1,9 @@
 // A single signed-out, read-only market snapshot. Reference values must never be used as trade fills.
-import { parseEcbReferenceXml, ecbTickerRows } from './market-ticker-fx.mjs';
+import { readMarketTickerFx } from './market-ticker-fx.mjs';
 const PATH='/api/market-ticker';
 export const TICKER_SCHEMA='askakshay-market-ticker/1';
 const ROOT='https://alpha.askakshay.com';
 const NSE_MARKET='https://www.nseindia.com/market-data/indices';
-const ECB='https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml';
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
 const SYMBOL=/^[A-Z0-9&-]{1,20}$/;
 const finite=(x)=>typeof x==='number'&&Number.isFinite(x);
@@ -55,43 +54,38 @@ export function unavailableCommodities() {
     basis:'values not republished',sourceUrl:refs[id]}));
 }
 
-export function fxAdapt(rows, today) {
+export function fxAdapt(rows, today, state = 'reference') {
+  const suffix=state==='last-good'?' (last good)':state==='published-fallback'?' (published fallback)':'';
   return fxLabels.map(([id,label,unit])=>{
     const z=blank(id,label,unit);
     const q=rows.find(x=>String(x.key??'').toLowerCase().replace('/','')===id);
     if(!q||!finite(q.value)||q.value<=0||!validDay(q.asOf)||q.asOf>today)return z;
     return {...z,value:q.value,change:finite(q.changePct)?q.changePct:null,asOf:q.asOf,
-      basis:id==='aedinr'?'indicative cross via USD peg':'daily derived reference',
-      source:id==='aedinr'?'ECB + CBUAE USD peg':'ECB',sourceUrl:q.sourceUrl};
+      basis:(id==='aedinr'?'indicative cross via USD peg':'daily derived reference')+suffix,
+      source:id==='aedinr'?'ECB + CBUAE USD peg':'ECB',sourceUrl:q.sourceUrl,
+      ...(q.policySourceUrl?{policySourceUrl:q.policySourceUrl}:{})};
   });
 }
 
-async function getText(url,fetcher,limit=384000){
-  const r=await fetcher(url,{signal:AbortSignal.timeout(4500),redirect:'error'});
-  if(!r.ok)return null;
-  const declared=Number(r.headers.get('content-length'));
-  if(Number.isFinite(declared)&&declared>limit)return null;
-  const text=await r.text();
-  return text.length<=limit?text:null;
-}
 const mirrorKey='https://alpha.askakshay.com/__askakshay_ticker_v1';
 export async function makeMarketTicker(req, env, ctx, options={}){
   if(req.method!=='GET')return response({error:'GET only'},405,{allow:'GET','cache-control':'no-store'});
   const cache=options.cache??globalThis.caches?.default;
   const hit=await cache?.match(mirrorKey).catch(ignore);
   if(hit)return hit;
-  const fetcher=options.fetch??fetch, today=(options.now??new Date()).toISOString().slice(0,10);
+  const fetcher=options.fetch??fetch, now=options.now??new Date(), today=now.toISOString().slice(0,10);
   const moversPromise=env.ASSETS.fetch(new Request(ROOT+'/data/screen-lite.json')).then(r=>r.ok?r.json():null).catch(ignore).then(screenMovers);
-  const fxPromise=getText(ECB,fetcher).then(x=>x?ecbTickerRows(parseEcbReferenceXml(x),{maxAsOf:today}):[]).catch(()=>[]);
+  const fxPromise=readMarketTickerFx({fetcher,now,cache,waitUntil:ctx?.waitUntil?.bind(ctx)})
+    .catch(()=>({rows:[],state:'unavailable'}));
   const movers=await moversPromise;
   const day=movers.asOf&&movers.asOf<=today?movers.asOf:null;
   const indexPromise=Promise.resolve().then(()=>options.indices?.()).catch(ignore);
   const [index,fx]=await Promise.all([indexPromise,fxPromise]);
   const out={schema:TICKER_SCHEMA,movers:day?movers:screenMovers(null),quotes:[
-    ...existingIndexRows(index, (options.now??new Date()).valueOf()),...fxAdapt(fx,today),
+    ...existingIndexRows(index, now.valueOf()),...fxAdapt(fx.rows,today,fx.state),
     ...unavailableCommodities()]};
   const ok=out.movers.coverage>0||out.quotes.some(x=>x.value!==null);
-  const complete=out.quotes.filter(x=>!commodities.some(([id])=>id===x.id)).every(x=>x.value!==null)&&out.movers.coverage>0;
+  const complete=fx.state==='reference'&&out.quotes.filter(x=>!commodities.some(([id])=>id===x.id)).every(x=>x.value!==null)&&out.movers.coverage>0;
   const res=response(out,ok?200:503,complete?{}:{'cache-control':'public, max-age=30, s-maxage=60'});
   if(ok&&cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(mirrorKey,res.clone()).catch(ignore));
   return res;
