@@ -57,6 +57,10 @@ jobs:
       - name: Browsers
         timeout-minutes: 15
         run: npx playwright install --with-deps chromium
+      - name: Alpha News manual check integrity (offline fixtures)
+        run: |
+          node --experimental-strip-types --test tests/alpha-news-check.test.mjs
+          node scripts/news-check-browser.mjs
       - name: Accessibility and layout gate (axe serious/critical, overflow, broken text, palette keyboard; Worker-served)
         run: node scripts/a11y.mjs
       - name: Colour contrast (every text token on every surface, 12 theme and mode combinations, 4.5:1)
