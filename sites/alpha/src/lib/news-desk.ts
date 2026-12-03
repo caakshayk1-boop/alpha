@@ -1,3 +1,5 @@
+import { cadenceMin } from '../../../../apps/tripwire/news/schedule.js';
+
 export const DAY = 86_400_000;
 const bounds = { fresh: DAY, week: 7*DAY };
 const CUES: Record<string, [string,string]> = {
@@ -17,6 +19,7 @@ const safeText=(v:unknown,n:number)=>typeof v==='string'?v.replace(/[\u0000-\u00
 export type RawItem=Record<string,unknown>;
 export type DeskItem={ id:string; title:string; link:string; source:string; timestamp:number; topic:string; cue:string|null; symbols:string[]; primary:boolean; promo:boolean; related:{link:string;source:string}[] };
 export type DeskEvent={ at:number|null; items:RawItem[]; next:number|null; healthy:boolean };
+export type DeskCatchup = { at:number; items:RawItem[]; partial:boolean };
 function date(v:unknown) { return typeof v==='string' && /(?:Z|[+-]\d{2}:\d{2})$/i.test(v) ? Date.parse(v) : NaN; }
 export function newsUrl(v:unknown) {
   if(typeof v!=='string' || v.length>1800) return '';
@@ -33,6 +36,18 @@ export function isEventOverdue(event:DeskEvent,now:number) {
   return !event.healthy||event.at===null||
     (event.next!==null?now>event.next+30*60000:now-event.at>2*3600000);
 }
+/** Only an explicitly requested check may use this rule. Unknown/future publications are not proof of delay. */
+export function isNewsCheckDue(published:DeskEvent|null,now:number) {
+  return published?.at!=null && Math.round((now-published.at)/60_000)>2*cadenceMin(now);
+}
+export function newsCheckSnapshot(input:unknown,now:number):DeskCatchup|null {
+  if(!raw(input)||input.ok!==true||input.schema!=='tripwire-news-ondemand/1'||input.onDemand!==true||input.scope!=='market'||
+    (input.status!=='ok'&&input.status!=='partial')||!Array.isArray(input.events)||input.events.length>30)return null;
+  const at=date(input.refreshedAt);
+  if(!Number.isFinite(at)||at>now||now-at>DAY)return null;
+  return {at,partial:input.status==='partial',items:input.events.filter((r):r is RawItem=>raw(r)&&
+    typeof r.eventClusterId==='string'&&r.eventClusterId.length>0&&r.eventClusterId.length<=100)};
+}
 function story(r:RawItem,now:number):DeskItem|null {
   const structured=typeof r.eventClusterId==='string', title=safeText(r.headline??r.title,280);
   const link=newsUrl(r.canonicalUrl??r.link), source=safeText(r.sourceTitle??r.source,80);
@@ -44,25 +59,32 @@ function story(r:RawItem,now:number):DeskItem|null {
   return {id:structured?String(r.eventClusterId):link,title,source,link,timestamp,topic:cls?.[0]??'Headlines',cue:cls?.[1]??null,symbols,primary:structured&&r.sourceTier==='primary',promo:PROMO.test(title),related};
 }
 const compact=(x:string)=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const sameStory=(a:DeskItem,b:DeskItem)=>a.id===b.id||a.link===b.link||
+  (compact(a.title)===compact(b.title)&&Math.abs(a.timestamp-b.timestamp)<2*DAY);
 export function buildNewsDesk(wire:unknown, events:DeskEvent|null, now:number) {
   const rows=[...(Array.isArray(wire)?wire.slice(0,80).filter(raw):[]),...(events?.items??[])];
   const all=rows.flatMap(x=>{const item=story(x,now);return item?[item]:[];})
     .sort((a,b)=>b.timestamp-a.timestamp||Number(!!b.cue)-Number(!!a.cue));
-  const groups:{item:DeskItem; title:string}[][]=[];
+  const groups:DeskItem[][]=[];
   for(const item of all){
-    const title=compact(item.title);
-    const group=groups.find(g=>g.some(x=>x.item.id===item.id||x.item.link===item.link||
-      (x.title===title&&Math.abs(x.item.timestamp-item.timestamp)<2*DAY)));
-    if(group)group.push({item,title});else groups.push([{item,title}]);
+    const group=groups.find(g=>g.some(x=>sameStory(x,item)));
+    if(group)group.push(item);else groups.push([item]);
   }
   return groups.map(g=>{
-    const [main,...duplicates]=g.map(x=>x.item).sort((a,b)=>
+    const [main,...duplicates]=g.sort((a,b)=>
       Number(b.primary)-Number(a.primary)||Number(!!b.cue)-Number(!!a.cue)||b.timestamp-a.timestamp);
     const known=new Set([main.link]);
     const related=[...main.related,...duplicates.flatMap(x=>[{link:x.link,source:x.source},...x.related])]
       .filter(x=>{if(known.has(x.link))return false;known.add(x.link);return true;}).slice(0,3);
     return {...main,related};
   }).sort((a,b)=>b.timestamp-a.timestamp||a.title.localeCompare(b.title));
+}
+/** These results cannot alter the scheduled stories, their order, sources or publication stamps. */
+export function checkedNewsRows(check:DeskCatchup|null,published:DeskItem[],now:number) {
+  if(!check)return [];
+  return buildNewsDesk([], {at:check.at,items:check.items,next:null,healthy:!check.partial},now)
+    .filter(row=>!row.promo&&now-row.timestamp<=DAY&&row.timestamp<=check.at&&
+      !published.some(item=>sameStory(row,item)||item.related.some(link=>link.link===row.link))).slice(0,8);
 }
 export function newsPeriod(row:DeskItem,now:number) {
   const age=now-row.timestamp;
