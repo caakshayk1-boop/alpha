@@ -1,7 +1,13 @@
+import { pnlSummary } from '../../../packages/ui/src/components/paper-pnl.mjs';
 import { evaluate, r2 } from '../../../../apps/lockedfree/src/lib/accounting.ts';
 import { maxDrawdown } from '../../../../apps/lockedfree/src/lib/view.ts';
 import { covered, nextSession } from '../../../../apps/lockedfree/src/lib/calendar.ts';
 import type { Ledger, Pick } from '../../../../apps/lockedfree/src/lib/ledger.ts';
+
+/** Keep every open entry in the denominator; never sum marks from different closes. */
+export function closeOpenSummary(closeDay: string | null, rows: ReadonlyArray<{ day: string | null; value: number | null }>) {
+  return pnlSummary(rows.map((row) => ({ day: closeDay, value: row.day === closeDay ? row.value : null })));
+}
 
 type DatedMark = { id: string; mark: number | null; markDay: string | null };
 export function reconcileAccount(ledger: Ledger, marks: readonly DatedMark[]) {
