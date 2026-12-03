@@ -4,8 +4,8 @@ import Screener from '../../islands/Screener.tsx';
 import { day, screen } from '../../lib/load.ts';
 import { num } from '../../lib/format.ts';
 const { summary: s } = await day();
-/* The Catalogue as the magazine's index: a contents strip of constellations with their counts, each opening the
-   table already filtered to that sector. The full list of every company hangs under the Sky itself. */
+/* The Catalogue as the magazine's index: a contents strip of sectors with their counts, each opening the
+   table already filtered to that sector. The full list of every company is the table below. */
 const full = await screen();
 const counts = new Map<string, number>();
 for (const r of full.rows) {
@@ -14,15 +14,15 @@ for (const r of full.rows) {
 }
 const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 ---
-<SkyShell title="The Catalogue" description="The sky as a table: filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/screen/">
+<SkyShell title="The Catalogue" description="The market as a table: filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/screen/">
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">The Catalogue</p>
-    <h1 class="t-page">The sky, as a table</h1>
-    <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating. The same universe hangs in <a href="/">the Sky</a>; this is its catalogue, for when a table serves better than a sky.</p>
+    <h1 class="t-page">The market, as a table</h1>
+    <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating. The same universe opens on <a href="/">the Market Desk</a>; this is its catalogue, for when a table serves better than a console.</p>
     <nav class="cat-contents" aria-label="Catalogue contents">
-      <span class="mag-contents-h">Contents — by constellation</span>
+      <span class="mag-contents-h">Contents — by sector</span>
       <ul role="list">{contents.map(([name, n]) => <li><a href={`/screen/?sector=${encodeURIComponent(name)}`}>{name}<span class="cat-contents-n">{num(n)}</span></a></li>)}
-        <li><a href="/#catalogue">Every company, listed under the Sky</a></li>
+        <li><a href="/screen/">Every company, unfiltered</a></li>
       </ul>
     </nav>
   </div></div>

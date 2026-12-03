@@ -1,30 +1,28 @@
 ---
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/700.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans/700.css';
+import '@fontsource/ibm-plex-sans-condensed/500.css';
+import '@fontsource/ibm-plex-sans-condensed/600.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import '@fontsource-variable/fraunces/standard.css';
 import '@fontsource-variable/fraunces/standard-italic.css';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/inter/700.css';
-import '@fontsource/jetbrains-mono/500.css';
-import '@fontsource/jetbrains-mono/700.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/alpha.css';
 import '../styles/sky.css';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
-import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 
 /* The flagship shell: Alpha re-imagined as an observatory. No dashboard chrome — a slim star-bar, the page itself,
    and a quiet footer. The Sky, the dossiers, the Journal, the Instruments and Pro all live under this roof;
    the older working pages (Screen, Markets, Desk) keep the family shell and stay one tap away. */
 interface Props { title: string; description: string; current?: string; noindex?: boolean }
 const { title, description, current, noindex = false } = Astro.props;
-const full = title === 'Alpha' ? 'Alpha: the market as a sky' : `${title} · Alpha`;
+const full = title === 'Alpha' ? 'Alpha: the market desk' : `${title} · Alpha`;
 const NAV = [
-  { href: '/', label: 'The Sky' },
+  { href: '/', label: 'Market Desk' },
   { href: '/reads/', label: 'Journal' },
   { href: '/status/', label: 'Instruments' },
   { href: '/pro/', label: 'Pro' },
@@ -46,27 +44,25 @@ const NAV = [
   <body class="sky-body">
     <a class="skip" href="#main">Skip to content</a>
     <header class="sky-bar">
-      <a class="sky-mark" href="/" aria-label="Alpha — the market as a sky">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#F4B942"/></svg>
+      <a class="sky-mark" href="/" aria-label="Alpha — the market desk">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#3ECF8E"/></svg>
         <span class="sky-mark-name">Alpha</span>
-        <span class="sky-mark-sub">the market as a sky</span>
+        <span class="sky-mark-sub">the market desk</span>
       </a>
       <nav class="sky-nav" aria-label="Observatory">
         {NAV.map((n) => <a href={n.href} aria-current={current === n.href ? 'page' : undefined} class={current === n.href ? 'on' : undefined}>{n.label}</a>)}
       </nav>
     </header>
-    <MarketTicker />
     <nav class="sky-dock" aria-label="Observatory">
       {NAV.map((n) => <a href={n.href} aria-current={current === n.href ? 'page' : undefined} class={current === n.href ? 'on' : undefined}>{n.label}</a>)}
     </nav>
     <main id="main"><slot /></main>
     <footer class="sky-foot">
-      <p class="sky-foot-note"><b>Educational research, not investment advice.</b> Alpha draws the Indian market as a sky of dated evidence: brightness is a published score, colour is a measured heat, and a figure the sources do not carry is left missing — never invented. Nothing here is a recommendation to buy or sell.</p>
+      <p class="sky-foot-note"><b>Educational research, not investment advice.</b> Alpha reads the Indian market as one desk of dated evidence: every figure is a published screen's, colour is a measured state, and a figure the sources do not carry is left missing — never invented. Nothing here is a recommendation to buy or sell.</p>
       <nav class="sky-foot-links" aria-label="About Alpha">
         <a href="/about/">Method and sources</a><a href="/pro/">Alpha Pro</a><a href="/status/">Data status</a><a href="/privacy/">Privacy</a>
       </nav>
     </footer>
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
-    <ScrollProgress />
   </body>
 </html>

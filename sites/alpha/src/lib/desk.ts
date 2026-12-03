@@ -1,0 +1,110 @@
+/** The Market Desk's arithmetic: every figure on the home console is an aggregate of the published screen,
+    computed here, once, from the same rows every other Alpha surface reads. Nothing is estimated and nothing
+    is carried from another edition: a figure the screen does not publish stays missing, and the surface that
+    would show it renders its designed empty state instead. */
+import { priceDay, type Screen, type ScreenRow } from '@askakshay/data';
+import { exceptionalMovers, type SkyStarInput } from './sky.ts';
+
+const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const validSym = (r: ScreenRow) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym);
+const sectorOf = (r: ScreenRow) => (typeof r.sector === 'string' && r.sector.trim() ? r.sector.trim() : 'Unclassified');
+
+type Ev = { vet?: { s?: string }; q_conf?: number; g_conf?: number; v_conf?: number; tech_conf?: number; delta?: { comp?: unknown } };
+const ev = (r: ScreenRow) => r as unknown as Ev;
+
+/* ── the vitals strip ─────────────────────────────────────────────────────────
+   Screened and held are counted from the rows themselves. The median is the median of the published
+   composite scores (the same median the Catalogue's sector contents use per sector). Breadth is the
+   screen's own published breadth block — the share of counted companies above their 200-day average —
+   never recomputed here, so the Desk can never disagree with the screen that published it. */
+export interface Vitals { screened: number; scored: number; median: number | null; held: number; above200: number | null; counted: number | null; asOf: string | null }
+export function vitals(s: Screen): Vitals {
+  const rows = s.rows.filter(validSym);
+  const comps = rows.map((r) => r.comp).filter(fin).sort((a, b) => a - b);
+  const medianScore = comps.length ? (comps.length % 2 === 1 ? comps[(comps.length - 1) / 2] : (comps[comps.length / 2 - 1] + comps[comps.length / 2]) / 2) : null;
+  const b = (s.breadth ?? {}) as { above200?: unknown; counted?: unknown };
+  return {
+    screened: rows.length,
+    scored: comps.length,
+    median: medianScore,
+    held: rows.filter((r) => ev(r).vet?.s === 'held').length,
+    above200: fin(b.above200) ? b.above200 : null,
+    counted: fin(b.counted) ? b.counted : null,
+    asOf: priceDay(s.breadth?.as_of),
+  };
+}
+
+/* ── the movers board ─────────────────────────────────────────────────────────
+   Score gainers and fallers rank the published score change (delta.comp, the change since the previous
+   screen) — only where the screen published one; the board's footer states how many companies carry a
+   published change. Shooting stars are earned by the Sky's existing rule, reused untouched: among rows
+   dated to the published close and not flagged stale, a move at or beyond max(5%, the 99th percentile of
+   the day's absolute moves); the single largest up and down qualify. */
+export interface Mover { sym: string; name: string; delta: number; price: number | null; close: string | null; stale: boolean }
+export interface Star { sym: string; name: string; move: number }
+export interface Movers { gainers: Mover[]; fallers: Mover[]; changedCount: number; starUp: Star | null; starDown: Star | null; starDated: number }
+const nameOf = (r: ScreenRow) => String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
+export function movers(s: Screen): Movers {
+  const rows = s.rows.filter(validSym);
+  const changed = rows.filter((r) => fin(ev(r).delta?.comp)).map((r) => ({ sym: r.sym, name: nameOf(r), delta: ev(r).delta!.comp as number, price: fin(r.price) ? r.price : null, close: priceDay(r.last_date), stale: (r as { stale?: unknown }).stale === true }));
+  const gainers = [...changed].filter((m) => m.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
+  const fallers = [...changed].filter((m) => m.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 5);
+  const asOf = priceDay(s.breadth?.as_of);
+  const inputs: SkyStarInput[] = rows.map((r) => ({
+    sym: r.sym, name: nameOf(r), sector: sectorOf(r), comp: fin(r.comp) ? r.comp : null,
+    rsi: fin(r.rsi) ? r.rsi : null, r1d: fin(r.r1d) ? r.r1d : null,
+    dComp: fin(ev(r).delta?.comp) ? (ev(r).delta!.comp as number) : null,
+    price: fin(r.price) ? r.price : null, mcap: fin(r.mcap_cr) ? r.mcap_cr : null,
+    lastDate: priceDay(r.last_date), stale: (r as { stale?: unknown }).stale === true,
+  }));
+  const ex = exceptionalMovers(inputs, asOf);
+  const star = (x: SkyStarInput | null): Star | null => (x && fin(x.r1d) ? { sym: x.sym, name: x.name, move: x.r1d } : null);
+  return { gainers, fallers, changedCount: changed.length, starUp: star(ex.up), starDown: star(ex.down), starDated: ex.dated };
+}
+
+/* ── the sector wall ──────────────────────────────────────────────────────────
+   One card per sector, from the same grouping the Catalogue prints. The card carries only what a decision
+   needs: how many companies, the median published score, how many the vet held, and the brightest company.
+   STATUS CHIP RULE (deterministic, from the sector's median published score alone):
+     median ≥ 50 → Strong · 45 ≤ median < 50 → Mixed · median < 45 → Weak.
+   The held count is printed as its own figure and never folded into the chip, so the chip can always be
+   re-derived from the number beside it. A sector with no published score at all gets no card — it stays in
+   the Catalogue's list, and the wall's footer says how many companies that leaves out. */
+export type SectorChip = 'Strong' | 'Mixed' | 'Weak';
+export const sectorChip = (median: number): SectorChip => (median >= 50 ? 'Strong' : median >= 45 ? 'Mixed' : 'Weak');
+export interface SectorCard { name: string; n: number; scored: number; median: number; held: number; top: { sym: string; name: string; comp: number }; chip: SectorChip }
+export function sectorWall(s: Screen): { cards: SectorCard[]; unscoredCompanies: number } {
+  const groups = new Map<string, ScreenRow[]>();
+  for (const r of s.rows.filter(validSym)) {
+    const g = groups.get(sectorOf(r)); if (g) g.push(r); else groups.set(sectorOf(r), [r]);
+  }
+  const cards: SectorCard[] = []; let unscoredCompanies = 0;
+  for (const [name, rows] of groups) {
+    const comps = rows.map((r) => r.comp).filter(fin).sort((a, b) => a - b);
+    if (!comps.length) { unscoredCompanies += rows.length; continue; }
+    const median = comps.length % 2 === 1 ? comps[(comps.length - 1) / 2] : (comps[comps.length / 2 - 1] + comps[comps.length / 2]) / 2;
+    const topRow = rows.reduce((best, r) => (fin(r.comp) && (!best || r.comp > (best.comp as number)) ? r : best), null as ScreenRow | null)!;
+    cards.push({
+      name, n: rows.length, scored: comps.length, median,
+      held: rows.filter((r) => ev(r).vet?.s === 'held').length,
+      top: { sym: topRow.sym, name: nameOf(topRow), comp: topRow.comp as number },
+      chip: sectorChip(median),
+    });
+  }
+  cards.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  return { cards, unscoredCompanies };
+}
+
+/* ── the edition ring ─────────────────────────────────────────────────────────
+   Completeness = the share of screened companies whose score confidence is FULL: all four published part
+   confidences (quality, growth, value, trend — the source ladder the dossier prints) present and at 100%.
+   A company missing any part, or with any part below 100%, is not full; a company whose confidences were
+   not published at all counts in the denominator only. The ring never rounds up: the printed share is the
+   true quotient to one decimal. */
+export interface Completeness { full: number; total: number; pct: number }
+export function editionCompleteness(s: Screen): Completeness {
+  const rows = s.rows.filter(validSym);
+  const parts = (r: ScreenRow) => [ev(r).q_conf, ev(r).g_conf, ev(r).v_conf, ev(r).tech_conf];
+  const full = rows.filter((r) => parts(r).every((v) => fin(v) && v >= 0.999)).length;
+  return { full, total: rows.length, pct: rows.length ? Math.round((full / rows.length) * 1000) / 10 : 0 };
+}

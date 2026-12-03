@@ -112,11 +112,7 @@
 .cmp-tray-hint { color: var(--ink-3); font-size: var(--t-small); }
 .cmp-tray-act { display: flex; gap: var(--s2); margin: 0; }
 .cmp-tray-act .btn { min-height: 40px; }
-@media (max-width: 760px) {
-  .cmp-tray { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-  /* Existing mobile tab bar: 52px link + 12px padding + 1px border. */
-  body:not(.sky-body) { --scroll-progress-dock: 65px; }
-}
+@media (max-width: 760px) { .cmp-tray { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
 
 /* Markets */
 .qtile { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
@@ -308,3 +304,54 @@
 .about section { scroll-margin-top: var(--s16); } .about p { margin: var(--s2) 0 0; line-height: 1.6; color: var(--ink-2); }
 .ev-lad { grid-column: 1 / -1; }
 .table-box:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ── The Market Desk console system (4 Dec 2026) ─────────────────────────────
+   Alpha's design language, established here in Alpha's own layer so the shared family package — and the
+   other two sites — are untouched. Frosted glass: a translucent surface, a blur, a hairline border and the
+   family's gloss line, all mixed from existing tokens (no new colours, no new fonts). The Desk's one accent
+   is the family's green (--up); Alpha's --hue follows it, so primary actions, tabs and highlights speak the
+   console's language on every Alpha surface. Saffron remains what it always was: a data tint for meters and
+   due chips, never the action colour. Cards sit at natural width in auto-fit grids; nothing stretches a
+   sparse row across the page. */
+html[data-site="alpha"] { --hue: var(--up); --hue-n: var(--up); }
+/* Alpha's type system — deliberately not the generic dev stack. Display is Fraunces Variable, a soft
+   editorial serif with optical sizing, set tight and allowed to be large: it is the Desk's voice. Text and
+   UI are IBM Plex Sans, a humanist sans with real character at small sizes; labels and kickers are Plex
+   Sans Condensed, letterspaced — the console vernacular; IBM Plex Mono survives in exactly one job,
+   machine-readable tickers and stamps, where fixed pitch is function, not style. All three Plex faces are
+   one designed family, already in the repo; Fraunces was already the Journal's face. Figures take tabular
+   lining numbers everywhere via the figure rules' font-variant-numeric, which both families carry. */
+html[data-site="alpha"] {
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+}
+.glass {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, white 5%), color-mix(in srgb, var(--surface) 88%, transparent) 46%);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 55%, transparent);
+  border-radius: var(--r-l);
+  box-shadow: var(--elev-1);
+  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+/* The family's work surfaces take the glass: panels, tiles, quote tiles, desk notes, tool outputs. */
+.panel { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 88%, white 5%), color-mix(in srgb, var(--surface) 94%, transparent) 46%); border-color: color-mix(in srgb, var(--line-strong) 45%, transparent); backdrop-filter: blur(10px) saturate(1.3); -webkit-backdrop-filter: blur(10px) saturate(1.3); }
+.desk-msg, .colophon { background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.tool-out { background: color-mix(in srgb, var(--surface-2) 82%, transparent); }
+.input { background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.btn { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.btn:hover { border-color: color-mix(in srgb, var(--up) 55%, var(--line-strong)); }
+.chip { border-radius: var(--r-chip); }
+.tbl th { background: color-mix(in srgb, var(--surface-2) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+/* Status chips: the word is the message; the tint only backs it. Washes are the family's semantic tokens. */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-chip);
+  font: 600 var(--t-label) var(--font-sans); letter-spacing: 0.02em; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 55%, transparent); color: var(--ink-2);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+.chip-strong { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, transparent); background: color-mix(in srgb, var(--up) 12%, transparent); }
+.chip-mixed { color: var(--saffron-text); border-color: color-mix(in srgb, var(--saffron) 45%, transparent); background: color-mix(in srgb, var(--saffron) 12%, transparent); }
+.chip-weak { color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, transparent); background: color-mix(in srgb, var(--down) 10%, transparent); }
+/* The screener's prices-only label sits directly in the filter panel; give it the group's own padding. */
+.filters > label.asof { display: flex; align-items: center; gap: var(--s2); padding: 14px 20px; cursor: pointer; }

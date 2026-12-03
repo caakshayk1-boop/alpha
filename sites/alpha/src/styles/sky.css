@@ -157,8 +157,6 @@
 /* ── the dock: the app bar, in the sky's language (phones) ── */
 .sky-dock { display: none; }
 @media (max-width: 860px) {
-  /* 40px link + 14px dock frame + 10px inset; the shared control adds its own safe-area gap. */
-  .sky-body { --scroll-progress-dock: 64px; }
   .sky-nav { display: none; }
   .sky-dock {
     display: flex; position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;
@@ -344,3 +342,112 @@
 .colophon p { margin: 0; color: var(--ink-2); font-size: var(--t-small); max-width: 68ch; }
 /* About's section heads join the editorial voice. */
 .mag-sec-h { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 580; letter-spacing: -0.01em; }
+
+/* ── The Market Desk: the observatory shell in the console language (4 Dec 2026) ──
+   On SkyShell surfaces the accent migrates from saffron to the family's green in one place: every
+   saffron-referencing rule above (kickers, nav states, the teaser, the scrub, focus rings) now resolves
+   to --up, so the whole shell speaks with the Desk's one accent. Saffron survives only where a rule names
+   it as data (the heat scale inside the Sky island's own canvas, which is the island's business). */
+.sky-body { --saffron: var(--up); --saffron-n: var(--up); --saffron-text: var(--up); --saffron-ink: #071018; }
+.sky-bar { background: color-mix(in srgb, var(--night) 68%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }
+.sky-teaser { background: color-mix(in srgb, #0D1424 76%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }
+.sky-results { background: color-mix(in srgb, #0D1424 88%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }
+.sky-how-panel, .sky-scrub { background: color-mix(in srgb, #0D1424 84%, transparent); backdrop-filter: blur(14px) saturate(1.35); -webkit-backdrop-filter: blur(14px) saturate(1.35); }
+.sky-heats { background: color-mix(in srgb, #0D1424 78%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.decide { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 84%, white 5%), color-mix(in srgb, var(--surface) 90%, transparent) 46%); border-color: color-mix(in srgb, var(--line-strong) 50%, transparent); backdrop-filter: blur(12px) saturate(1.35); -webkit-backdrop-filter: blur(12px) saturate(1.35); }
+.journal-index a:hover { background: color-mix(in srgb, var(--surface) 55%, transparent); border-radius: var(--r-s); }
+.inst-detail { background: color-mix(in srgb, var(--surface) 45%, transparent); border-radius: var(--r-s); padding: var(--s3) var(--s4); margin: 0 0 var(--s3) 29px; }
+@media (max-width: 560px) { .inst-detail { margin-left: 4px; } }
+
+/* ── the Desk home ── */
+.desk-head { padding: var(--s12) var(--gutter) var(--s6); background:
+  radial-gradient(1100px 340px at 18% -60px, rgba(38, 54, 92, 0.5), rgba(5, 8, 14, 0) 70%), var(--night); border-bottom: 1px solid var(--night-line); }
+.desk-kicker { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--up); margin: 0 0 8px; }
+.desk-h1 { font: 700 var(--t-page)/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; max-width: 22ch; }
+.desk-edition { color: var(--night-2); margin: var(--s3) 0 0; max-width: 68ch; }
+.desk-edition a, .desk-source a, .sector-top a { color: var(--up); }
+.desk-h2 { font: 700 var(--t-section)/1.05 var(--font-display); margin: 0; }
+.desk-sub { color: var(--night-2); margin: var(--s2) 0 0; max-width: 62ch; }
+.desk-sub b { color: var(--night-ink); }
+.desk-source { color: var(--night-3); font-size: var(--t-small); margin: var(--s6) 0 0; max-width: 78ch; }
+.desk-empty { color: var(--night-2); margin: 0; font-size: var(--t-small); line-height: 1.55; }
+
+.desk-vitals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(228px, 100%), 1fr)); gap: var(--s3); max-width: var(--max); margin: 0 auto; padding: var(--s6) var(--gutter) 0; width: 100%; box-sizing: border-box; }
+.vital { display: grid; gap: 2px; padding: var(--s4); align-content: start; }
+.vital-k { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.vital-v { font: 700 2.1rem/1.05 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.vital-s { color: var(--ink-2); font-size: var(--t-small); }
+
+.desk-movers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(318px, 100%), 1fr)); gap: var(--s3); max-width: var(--max); margin: 0 auto; padding: var(--s6) var(--gutter) 0; width: 100%; box-sizing: border-box; align-items: start; }
+.mover-panel { padding: var(--s4); }
+.mover-panel h2 { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 var(--s3); }
+.mover-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.mover-panel li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px var(--s3); align-items: baseline; padding: 7px 8px; border-radius: var(--r-s); }
+.mover-panel li:hover { background: rgba(226, 235, 255, 0.05); }
+.mover-id { display: flex; align-items: baseline; gap: 8px; min-width: 0; color: var(--night-ink); text-decoration: none; }
+.mover-id b { font-family: var(--font-mono); font-size: var(--t-label); flex: none; }
+.mover-id span { color: var(--night-2); font-size: var(--t-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mover-fig { font: 700 1.05rem var(--font-display); font-variant-numeric: tabular-nums; }
+.mover-fig.up { color: var(--up); } .mover-fig.down { color: var(--down); }
+.mover-px { grid-column: 1 / -1; color: var(--night-2); font-size: var(--t-small); font-variant-numeric: tabular-nums; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.mover-tag { grid-column: 1 / -1; color: var(--night-3); font-size: var(--t-label); }
+.mover-note { color: var(--night-3); font-size: var(--t-label); line-height: 1.5; margin: var(--s3) 0 0; }
+
+.desk-wall { max-width: var(--max); margin: 0 auto; padding: var(--s12) var(--gutter) var(--s8); width: 100%; box-sizing: border-box; }
+.wall-head { display: flex; flex-wrap: wrap; gap: var(--s6) var(--s12); align-items: center; justify-content: space-between; margin-bottom: var(--s6); }
+.ring-fig { display: flex; align-items: center; gap: var(--s4); margin: 0; max-width: 430px; }
+.ring { flex: none; }
+.ring-track { stroke: var(--surface-3); }
+.ring-arc { stroke: var(--up); transition: stroke-dasharray var(--d-enter) var(--ease-out); }
+.ring-pct { fill: var(--night-ink); font: 700 15px var(--font-display); }
+.ring-fig figcaption { color: var(--night-2); font-size: var(--t-small); line-height: 1.55; }
+.ring-fig figcaption b { color: var(--night-ink); }
+.wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(262px, 100%), 1fr)); gap: var(--s3); }
+.sector-card { padding: var(--s4); display: grid; gap: var(--s3); align-content: start; }
+.sector-card header { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); }
+.sector-card h3 { font: 650 var(--t-heading)/1.15 var(--font-display); margin: 0; }
+.sector-median { font: 700 2rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.sector-median span { font: 500 var(--t-label) var(--font-sans); color: var(--ink-3); letter-spacing: 0; }
+.sector-facts { display: flex; gap: var(--s6); margin: 0; }
+.sector-facts div { display: grid; gap: 1px; }
+.sector-facts dt { color: var(--ink-3); font-size: var(--t-label); }
+.sector-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sector-top { margin: 0; color: var(--ink-2); font-size: var(--t-small); display: grid; gap: 1px; }
+.sector-top a { text-decoration: none; font-weight: 600; }
+.sector-top span { color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sector-open { font-size: var(--t-small); font-weight: 600; color: var(--night-ink); text-decoration: none; }
+.sector-open:hover { color: var(--up); }
+
+.desk-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: var(--s3); max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter) var(--s12); width: 100%; box-sizing: border-box; }
+.desk-links a { display: grid; gap: 2px; padding: var(--s4); color: var(--night-ink); text-decoration: none; }
+.desk-links a b { font: 650 var(--t-heading) var(--font-display); }
+.desk-links a span { color: var(--night-2); font-size: var(--t-small); }
+.desk-links a:hover { border-color: color-mix(in srgb, var(--up) 55%, transparent); }
+
+/* ── the dossier's stat chips: the entity console's vital signs, one row under the decision layer ── */
+.dossier-chips { display: flex; flex-wrap: wrap; gap: var(--s2); max-width: var(--max); margin: 0 auto; padding: var(--s4) var(--gutter) 0; width: 100%; box-sizing: border-box; }
+.stat-chip { display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 12px; border-radius: var(--r-chip);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 55%, transparent);
+  background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: var(--ink-2); font-size: var(--t-small); text-decoration: none; }
+.stat-chip b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.stat-chip .k { font: 600 var(--t-micro) var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
+a.stat-chip:hover { border-color: color-mix(in srgb, var(--up) 55%, transparent); }
+.stat-chip .up { color: var(--up); } .stat-chip .down { color: var(--down); }
+
+/* ── type art direction for the serif display voice (4 Dec 2026) ──
+   Fraunces wants less negative tracking than the grotesk it replaces, optical sizing on, and a touch
+   more weight at figure sizes. Labels move from mono to the condensed face — same letterspaced job,
+   more character. */
+.desk-h1, .dossier-name { letter-spacing: -0.015em; font-optical-sizing: auto; }
+.desk-h2, .catalogue-head h2 { font-family: var(--font-display); font-optical-sizing: auto; letter-spacing: -0.012em; font-weight: 560; }
+.vital-v, .sector-median, .decide .d-big { letter-spacing: -0.01em; font-optical-sizing: auto; font-weight: 600; }
+.desk-kicker, .vital-k, .mover-panel h2, .decide h2, .stat-chip .k, .dossier-crumbs, .obs-kicker, .sky-kicker, .colophon-h, .mag-contents-h {
+  font-family: var(--font-cond); letter-spacing: 0.13em; font-weight: 600;
+}
+.sector-card h3, .desk-links a b { font-family: var(--font-display); font-optical-sizing: auto; font-weight: 580; letter-spacing: -0.008em; }
+.desk-links a:active, .sector-card:active { transform: scale(0.99); }
+.sector-card, .desk-links a { transition: transform var(--d-fast) var(--ease), border-color var(--d-fast) var(--ease); }
+.sector-open { display: inline-block; padding-block: 6px; margin-block: -6px; }
+.ring-arc { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--up) 45%, transparent)); }
+.wall-grid, .desk-links { align-items: start; }

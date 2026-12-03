@@ -48,7 +48,7 @@ const indexLines = [...changes]
     <h1 class="mag-cover-h">{leadSpotlight.title}</h1>
     <p class="t-standfirst mag-deck">{leadSpotlight.summary}</p>
     <p class="mag-byline">{leadSpotlight.name} · {leadSpotlight.sector} · Published <time datetime={leadSpotlight.published_at.slice(0, 10)}>{longDate(leadSpotlight.published_at.slice(0, 10))}</time> · <a href={spotlightHref(leadSpotlight)}>Read the cover story</a></p>
-    <p class="asof">The regular studies below use language models to explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings. Every study names its star — open it from the journal, or from the star’s dossier in <a href="/">the Sky</a>.</p>
+    <p class="asof">The regular studies below use language models to explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings. Every study names its company — open it from the journal, or from the company’s dossier, by way of <a href="/">the Market Desk</a>.</p>
     <nav class="mag-contents" aria-label="Contents">
       <span class="mag-contents-h">In this edition</span>
       <a href={`#${spotlightId(leadSpotlight)}`}>The cover story</a>

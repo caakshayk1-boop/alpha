@@ -56,12 +56,12 @@ const heatWord = f(r.rsi) ? (r.rsi >= 70 ? 'burning hot' : r.rsi >= 55 ? 'warm' 
 const delta = (r as { delta?: { comp?: unknown } }).delta;
 const dComp = f(delta?.comp) ? delta.comp : null;
 ---
-<SkyShell title={`${name} (${r.sym})`} description={`${name} on NSE, as a star dossier: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} current="/screen/">
+<SkyShell title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} current="/screen/">
   <section class="dossier-head">
     <div class="dossier-wrap">
-      <p class="dossier-crumbs"><a href="/">THE SKY</a> / {r.sector ? `${r.sector.toUpperCase()} CONSTELLATION` : 'UNCLASSIFIED'} / {r.sym}</p>
+      <p class="dossier-crumbs"><a href="/">THE DESK</a> / {r.sector ? `${r.sector.toUpperCase()} SECTOR` : 'UNCLASSIFIED'} / {r.sym}</p>
       <h1 class="dossier-name"><svg class="dossier-star" id="dossier-star" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#8E9DB4"/></svg>{name}</h1>
-      <p class="dossier-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, in the ${r.sector} constellation` : ''}.<span id="dossier-from-sky"></span>{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
+      <p class="dossier-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, in the ${r.sector} sector` : ''}.<span id="dossier-from-sky"></span>{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
       <DossierPrice sym={r.sym} price={closeDay && f(r.price) && r.price > 0 ? r.price : null} closeDay={closeDay} basisLabel={basisLabel} atHigh={atHigh} closeMove={closeMove} client:load />
       <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
     </div>
@@ -102,6 +102,17 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <p class="d-sub">Kept in this browser. Full notes are one layer down.</p>
     </div>
   </section>
+
+  {/* The entity console's vital signs: one chip row under the decision layer — sector, score with the
+      completeness of its inputs (the same range the evidence layer prints), the vet's verdict with its
+      check count, and the RSI state. Every value is one the dossier already publishes; a datum the screen
+      did not publish simply leaves its chip off the row. */}
+  <div class="dossier-chips" role="list" aria-label="At a glance">
+    {r.sector && <a class="stat-chip" role="listitem" href={`/screen/?sector=${encodeURIComponent(r.sector)}`}><span class="k">Sector</span><b>{r.sector}</b></a>}
+    {f(r.comp) && <span class="stat-chip" role="listitem"><span class="k">Score</span><b>{num(r.comp, 1)}</b>{confKnown.length ? <span>inputs {Math.min(...confKnown) === Math.max(...confKnown) ? `${Math.round(Math.min(...confKnown) * 100)}%` : `${Math.round(Math.min(...confKnown) * 100)}–${Math.round(Math.max(...confKnown) * 100)}%`}</span> : <span>inputs not published</span>}</span>}
+    {ev.vet?.s && <span class="stat-chip" role="listitem"><span class="k">Vet</span><b class={ev.vet.s === 'held' ? 'down' : 'up'}>{ev.vet.s}</b>{f(ev.vet.p) && f(ev.vet.n) && <span>{ev.vet.p} of {ev.vet.n} checks</span>}</span>}
+    {f(r.rsi) && <span class="stat-chip" role="listitem"><span class="k">RSI 14</span><b>{num(r.rsi, 1)}</b><span>{heatWord}</span></span>}
+  </div>
 
   <div class="dossier-layers">
     <details class="dossier-layer" id="orb-h">

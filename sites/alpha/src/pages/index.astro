@@ -1,51 +1,104 @@
 ---
 import SkyShell from '../layouts/SkyShell.astro';
-import Sky from '../islands/Sky.tsx';
+import MoverPrice from '../islands/MoverPrice.tsx';
 import { screen } from '../lib/load.ts';
-import { priceDay } from '@askakshay/data';
 import { num, pct, longDate, companyHref } from '../lib/format.ts';
+import { vitals, movers, sectorWall, editionCompleteness } from '../lib/desk.ts';
 
-/* The flagship home: the market as a sky. The canvas is an enhancement — everything it shows is also written
-   below as the Catalogue, a plain list grouped by constellation, so the universe is fully here with no script,
-   no canvas and a screen reader. Figures follow the screen's own rules: the day move counts only when dated to
-   the published close, and a missing score is printed as missing. */
+/* The Market Desk: a mission-control console for the whole NSE market. One edition of the published screen,
+   read four ways — the vitals, the movers, the sector wall, and how complete the edition's own inputs are.
+   Every figure is the screen's own, aggregated in lib/desk.ts under stated rules; a figure the screen does
+   not publish is left missing and its surface says so. The full universe stays one tap away in the Catalogue. */
 const s = await screen();
-const asOf = priceDay(s.breadth?.as_of);
-const f = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const groups = new Map<string, typeof s.rows>();
-for (const r of s.rows) {
-  if (!/^[A-Za-z0-9&-]{1,20}$/.test(r.sym)) continue;
-  const name = typeof r.sector === 'string' && r.sector.trim() ? r.sector.trim() : 'Unclassified';
-  const g = groups.get(name); if (g) g.push(r); else groups.set(name, [r]);
-}
-const constellations = [...groups.entries()]
-  .map(([name, rows]) => ({ name, rows: [...rows].sort((a, b) => (f(b.comp) ? b.comp : -1) - (f(a.comp) ? a.comp : -1) || a.sym.localeCompare(b.sym)) }))
-  .sort((a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name));
-const counted = s.rows.filter((r) => asOf && priceDay(r.last_date) === asOf && r.stale !== true && f(r.r1d)).length;
+const v = vitals(s);
+const mv = movers(s);
+const wall = sectorWall(s);
+const ring = editionCompleteness(s);
+const asOf = v.asOf;
+const R = 34, CIRC = 2 * Math.PI * R, ARC = (ring.pct / 100) * CIRC;
+const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), 1)}`;
 ---
-<SkyShell title="Alpha" description="The Indian market drawn as a night sky: every company a star, every sector a constellation. Brightness is the published Alpha score; colour is measured heat. Educational research, not advice." current="/">
-  <Sky client:load />
-  <section class="catalogue" id="catalogue" aria-labelledby="catalogue-h">
-    <div class="catalogue-head">
-      <h2 id="catalogue-h">The catalogue — every star, as a list</h2>
-      <p>{asOf
-        ? <>The sky above is drawn from the published screen at the close of {longDate(asOf)}: {num(s.rows.length)} companies in {num(constellations.length)} constellations, {num(counted)} with a move dated to that close. This list is the same universe, in words — brightest (highest score) first in each constellation.</>
-        : <>The published screen’s date could not be verified for this build, so no close is claimed. This list is the screened universe, brightest (highest score) first in each constellation.</>}
-        A company without a published score is a dim star in the sky and reads “no score” here. <a href="/screen/">The working screen, with filters, is the Catalogue’s full table.</a></p>
-    </div>
-    {constellations.map((c) => (
-      <details>
-        <summary>{c.name}<small>{num(c.rows.length)} stars</small></summary>
-        <ul role="list">
-          {c.rows.map((r) => (
-            <li><a href={companyHref(r.sym)}>
-              <b>{r.sym}</b>
-              <span class="cat-name">{String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '')}</span>
-              <span class="cat-fig">{f(r.comp) ? `Score ${num(r.comp, 1)}` : 'No score'}{f(r.r1d) && asOf && priceDay(r.last_date) === asOf && r.stale !== true ? ` · ${pct(r.r1d, 1)}` : ''}</span>
-            </a></li>
-          ))}
-        </ul>
-      </details>
-    ))}
+<SkyShell title="Alpha" description="The Market Desk: the whole NSE market as one console — this edition's vital signs, the movers, every sector on one wall, and how complete the edition's inputs are. Educational research, not advice." current="/">
+  <section class="desk-head">
+    <p class="desk-kicker">The Market Desk</p>
+    <h1 class="desk-h1">The whole market, on one desk.</h1>
+    <p class="desk-edition">{asOf
+      ? <>The screen at the close of {longDate(asOf)} — {num(v.screened)} companies, one edition, read four ways. Every figure below is the published screen's own; nothing here is a recommendation.</>
+      : <>The published screen’s date could not be verified for this build, so no close is claimed. The figures below are the screened universe as published.</>}{' '}
+      Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
   </section>
+
+  <section class="desk-vitals" aria-label="This edition's vital signs">
+    <div class="vital glass"><span class="vital-k">Companies screened</span><span class="vital-v">{num(v.screened)}</span><span class="vital-s">{num(v.scored)} carry a published score</span></div>
+    <div class="vital glass"><span class="vital-k">Median score</span><span class="vital-v">{v.median !== null ? num(v.median, 1) : '—'}</span><span class="vital-s">The middle company of the edition</span></div>
+    <div class="vital glass"><span class="vital-k">Held by the vet</span><span class="vital-v">{num(v.held)}</span><span class="vital-s">Failed or un-runnable checks</span></div>
+    <div class="vital glass"><span class="vital-k">Above the 200-day average</span><span class="vital-v">{v.above200 !== null ? `${num(v.above200, 1)}%` : '—'}</span><span class="vital-s">{v.counted !== null ? `Of ${num(v.counted)} counted companies` : 'Breadth not published'}</span></div>
+  </section>
+
+  <section class="desk-movers" aria-label="The movers board">
+    <div class="mover-panel glass">
+      <h2>Score gainers</h2>
+      {mv.gainers.length ? <ul role="list">{mv.gainers.map((m) => (
+        <li><a class="mover-id" href={companyHref(m.sym)}><b>{m.sym}</b><span>{m.name}</span></a>
+          <span class="mover-fig up">{signed(m.delta)}</span>
+          <span class="mover-px"><MoverPrice sym={m.sym} price={m.price} close={m.close} editionDay={asOf} flagged={m.stale} client:idle /></span></li>
+      ))}</ul> : <p class="desk-empty">No published score rises in this edition.</p>}
+    </div>
+    <div class="mover-panel glass">
+      <h2>Score fallers</h2>
+      {mv.fallers.length ? <ul role="list">{mv.fallers.map((m) => (
+        <li><a class="mover-id" href={companyHref(m.sym)}><b>{m.sym}</b><span>{m.name}</span></a>
+          <span class="mover-fig down">{signed(m.delta)}</span>
+          <span class="mover-px"><MoverPrice sym={m.sym} price={m.price} close={m.close} editionDay={asOf} flagged={m.stale} client:idle /></span></li>
+      ))}</ul> : <p class="desk-empty">No published score falls in this edition.</p>}
+    </div>
+    <div class="mover-panel glass">
+      <h2>Shooting stars</h2>
+      {mv.starUp || mv.starDown ? <ul role="list">
+        {mv.starUp && <li><a class="mover-id" href={companyHref(mv.starUp.sym)}><b>{mv.starUp.sym}</b><span>{mv.starUp.name}</span></a><span class="mover-fig up">{pct(mv.starUp.move, 1)}</span><span class="mover-tag">The day’s exceptional rise</span></li>}
+        {mv.starDown && <li><a class="mover-id" href={companyHref(mv.starDown.sym)}><b>{mv.starDown.sym}</b><span>{mv.starDown.name}</span></a><span class="mover-fig down">{pct(mv.starDown.move, 1)}</span><span class="mover-tag">The day’s exceptional fall</span></li>}
+      </ul> : <p class="desk-empty">No company cleared the exceptional bar at this close — a move beyond the day’s 99th percentile, and at least 5%.</p>}
+      <p class="mover-note">Earned by the data rule, never picked: dated to the published close, not flagged stale, beyond the exceptional threshold.</p>
+    </div>
+  </section>
+
+  <section class="desk-wall" aria-labelledby="wall-h">
+    <div class="wall-head">
+      <div>
+        <h2 id="wall-h" class="desk-h2">The sector wall</h2>
+        <p class="desk-sub">Every sector as the screen published it — the median score, the vet’s held count, the brightest company. The chip follows the median alone: <b>Strong</b> at 50 or more, <b>Mixed</b> from 45, <b>Weak</b> below 45.</p>
+      </div>
+      <figure class="ring-fig">
+        <svg class="ring" width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={`Edition completeness ${num(ring.pct, 1)} percent`}>
+          <circle class="ring-track" cx="42" cy="42" r={R} fill="none" stroke-width="7" />
+          <circle class="ring-arc" cx="42" cy="42" r={R} fill="none" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray={`${ARC.toFixed(1)} ${CIRC.toFixed(1)}`} transform="rotate(-90 42 42)" />
+          <text class="ring-pct" x="42" y="47" text-anchor="middle">{num(ring.pct, 1)}%</text>
+        </svg>
+        <figcaption><b>Edition completeness</b> — share of companies with full score inputs: {num(ring.full)} of {num(ring.total)}. Full means all four parts of the score carry every input the sources publish.</figcaption>
+      </figure>
+    </div>
+    <div class="wall-grid">
+      {wall.cards.map((c) => (
+        <article class="sector-card glass">
+          <header><h3>{c.name}</h3><span class={`chip chip-${c.chip.toLowerCase()}`}>{c.chip}</span></header>
+          <p class="sector-median">{num(c.median, 1)}<span>median score</span></p>
+          <dl class="sector-facts">
+            <div><dt>Companies</dt><dd>{num(c.n)}</dd></div>
+            <div><dt>Held by the vet</dt><dd>{num(c.held)}</dd></div>
+          </dl>
+          <p class="sector-top">Brightest: <a href={companyHref(c.top.sym)}><b>{c.top.sym}</b> · {num(c.top.comp, 1)}</a><span>{c.top.name}</span></p>
+          <a class="sector-open" href={`/screen/?sector=${encodeURIComponent(c.name)}`}>Open in the Catalogue</a>
+        </article>
+      ))}
+    </div>
+    <p class="desk-source">Source: the published Alpha screen{asOf ? <>, close of {longDate(asOf)}</> : ''}. Score changes are published for {num(mv.changedCount)} of {num(v.screened)} companies; the movers board ranks only those.{wall.unscoredCompanies ? <> {num(wall.unscoredCompanies)} {wall.unscoredCompanies === 1 ? 'company carries' : 'companies carry'} no published score and sit in the <a href="/screen/">Catalogue</a> only.</> : ''} Prices in the movers board are the dated screen price until this session’s delayed quote arrives; a delayed quote carries its own stamp and is never labelled live.</p>
+  </section>
+
+  <nav class="desk-links" aria-label="From the desk">
+    <a class="glass" href="/screen/"><b>The Catalogue</b><span>Every company, as a working table</span></a>
+    <a class="glass" href="/reads/"><b>The Journal</b><span>Studies and the weekly spotlight</span></a>
+    <a class="glass" href="/status/"><b>Instruments</b><span>Whether the data itself is healthy</span></a>
+    <a class="glass" href="/desk/"><b>Your Desk</b><span>Your notes and decisions, in this browser</span></a>
+  </nav>
 </SkyShell>
