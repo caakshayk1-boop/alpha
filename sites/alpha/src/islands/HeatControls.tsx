@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { HEAT_BANDS, type Filters, type HeatBand, type HeatView, type Source } from '../lib/heat-map.ts';
+import { HEAT_BANDS, HEAT_SCOPES, type Filters, type HeatBand, type HeatView, type Source } from '../lib/heat-map.ts';
 
 interface Props {
   filters: Filters;
@@ -7,6 +7,7 @@ interface Props {
   sectors: string[];
   view: HeatView;
   counts: Partial<Record<HeatBand,number>>;
+  scopes: {all:number; top50:number; mid:number};
   change: <K extends keyof Filters>(k:K,v:Filters[K])=>void;
   selectSource: (s:Source)=>void;
   selectView: (v:HeatView)=>void;
@@ -24,7 +25,7 @@ const presets = [
   {label:'Large-cap leaders', values:{direction:'up',floor:'0',order:'up',size:'large'}},
   {label:'Large-cap laggards', values:{direction:'down',floor:'0',order:'down',size:'large'}},
 ];
-export default function HeatControls({filters,source,sectors,view,counts,change,selectSource,selectView,reset,hasSaved,savedStatus,onSave,onRestore,onClear,applyPreset}:Props) {
+export default function HeatControls({filters,source,sectors,view,counts,scopes,change,selectSource,selectView,reset,hasSaved,savedStatus,onSave,onRestore,onClear,applyPreset}:Props) {
   const search=useRef<HTMLInputElement>(null);
   const shortcut=(e:KeyboardEvent<HTMLFieldSetElement>)=>{
     const target=e.target;
@@ -35,6 +36,14 @@ export default function HeatControls({filters,source,sectors,view,counts,change,
   };
   return <fieldset className="panel pad hm-controls" onKeyDown={shortcut}>
     <legend>Filter the sector map</legend>
+    <div className="hm-actions hm-scopes" aria-label="Market scope" role="group">
+      {HEAT_SCOPES.map(([key,label])=><button key={key} type="button" className="btn" aria-pressed={filters.scope===key}
+        aria-description={scopes[key]+' screen companies'} onClick={()=>change('scope',key)}>{label}<small aria-hidden="true">{scopes[key]}</small></button>)}
+    </div>
+    <div className="hm-basis-control"><label><span id="hm-source-label">Price basis</span><select aria-labelledby="hm-source-label" className="input" value={source} onChange={e=>selectSource(e.target.value as Source)}>
+        <option value="auto">Auto: delayed when available</option><option value="live">Current session only</option><option value="close">Last published close</option><option value="week">Last 5 completed sessions</option>
+      </select></label></div>
+    <p className="asof hm-scope-note">These are screen groups, not Nifty index constituents.</p>
     <div className="hm-actions hm-presets" aria-label="Quick views" role="group">
       {presets.map(({label,values})=><button key={label} type="button" className="btn"
         aria-pressed={Object.entries(values).every(([k,v])=>filters[k as keyof Filters]===v)}
@@ -50,9 +59,6 @@ export default function HeatControls({filters,source,sectors,view,counts,change,
     </div>
     <div className="hm-fields hm-primary">
       <label>Company name or ticker<input ref={search} aria-keyshortcuts="/" aria-describedby="hm-search-shortcut" maxLength={60} type="search" className="input" value={filters.q} placeholder="Search companies" onChange={e=>change('q',e.target.value)}/></label>
-      <label><span id="hm-source-label">Price basis</span><select aria-labelledby="hm-source-label" className="input" value={source} onChange={e=>selectSource(e.target.value as Source)}>
-        <option value="auto">Auto: delayed when available</option><option value="live">Current session only</option><option value="close">Last published close</option>
-      </select></label>
       <div className="hm-actions">
         <button type="button" className="btn" aria-pressed={view==='compact'} onClick={()=>selectView('compact')}>Compact all</button>
         <button type="button" className="btn" aria-pressed={view==='tiles'} onClick={()=>selectView('tiles')}>Larger tiles</button>

@@ -54,3 +54,15 @@
 .hm-saved { margin-block-start:var(--s2); display:grid; gap:var(--s2); }
 .hm-saved p { margin:0; }
 .hm-saved [role="status"]:empty { position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%); overflow:hidden; }
+
+.hm-scopes { display:flex; flex-wrap:wrap; gap:.4rem; }
+.hm-scopes .btn { min-block-size:44px; padding-inline:.58rem; gap:.4rem; }
+.hm-scopes small { font:500 .76rem var(--font-mono); color:var(--muted); }
+.hm-scope-note, .hm-source-note .asof { margin:0; }
+.hm-source-note { display:grid; gap:.28rem; }
+.hm-check-stamp { font-variant-numeric:tabular-nums; }
+.hm-last-checked { display:block; }
+.hm-basis-control { max-inline-size:21rem; }
+.hm-basis-control label { display:grid; gap:.25rem; }
+.hm-primary { grid-template-columns:minmax(0,1fr) auto; }
+@media(max-width:680px) { .hm-primary { grid-template-columns:1fr; } }
