@@ -33,7 +33,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
 ---
 <Shell title="Paper entries" description="The open paper book: every entry a published screen produced, marked at the ledger close and to delayed prices while NSE is open. Simulated, not advice." current="/calls/">
   <section class="wrap page-head"><h1 class="t-page">Paper entries</h1>
-    <p class="t-standfirst">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A more recent last price updates the open result only when its price basis passes the check. Simulated, not real returns, and not a recommendation to anyone.</p></section>
+    <p class="t-standfirst">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A more recent last price updates the open result only when its price basis passes the check. The weekly selection is distinct from those price updates. Simulated, not real returns, and not a recommendation to anyone.</p></section>
 
   {book && <div class="wrap acct" role="list" aria-label="The paper account">
     <div role="listitem"><span class="asof">Open</span><b>{book.open} of {MAX_OPEN}</b></div>

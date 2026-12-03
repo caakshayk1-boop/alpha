@@ -1,6 +1,6 @@
 ---
 import EngineScorecards from '../../components/EngineScorecards.astro';
-import { gateForDate } from '@tw/performance.ts';
+import { engineScorecards, gateForDate } from '@tw/performance.ts';
 import TradePnl from '../../components/TradePnl.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
@@ -12,6 +12,7 @@ import { longDate, shortDate, px, pct, r, dir, n0, g1 } from '../../lib/fmt.ts';
    of results, each rule's line, every closed position, the sit-out log (observations the book did not take and what they did), skips,
    voids and corrections. All from scoreboard() and sitOutLog() over the nightly ledger; nothing is recounted here. */
 const { L, lv, sb, so, corrections } = tw();
+const current = engineScorecards(L, lv)[0];
 const gateFeed = signals();
 type O = { entry?: number; exit?: number; entryDay?: string; reason?: string; pct?: number | null; skipReason?: string; t1Hit?: boolean; t1Day?: string; t1Px?: number };
 const out = L.outcomes as Record<string, O & { status: string }>;
@@ -32,14 +33,14 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
 ---
 <Shell title="The record" description="Tripwire's public paper record: every closed position in R, each rule's line, the spread of results, the observations the book left out, skips, voids and corrections." current="/record/">
   <section class="wrap page-head"><h1 class="t-page">The record</h1>
-    <p class="t-standfirst">{sb.sampleLine} Every position the book closed is below, wins and losses alike, with the positions it did not take and why. The ledger is append-only: a night is written once and an outcome is final once it closes.</p>
+    <p class="t-standfirst">Every measured paper-book close, wins and losses alike. Research observations that were not selected have their own log. Outcomes are kept with their filed dates; corrections are marked, not hidden.</p>
     <nav class="toc" aria-label="Record"><a href="#bars">Every result</a><a href="#lines">By rule</a><a href="#closed">Closed positions</a><a href="#sitout">Not taken</a><a href="#voids">Skips, voids and corrections</a></nav></section>
 
   <div class="wrap acct" role="list" aria-label="The scoreboard">
-    <div role="listitem"><span class="asof">Closed</span><b>{sb.n}</b><small>of {sb.needed} for a minimum sample</small></div>
+    <div role="listitem"><span class="asof">Book closes with net R</span><b>{sb.n}</b><small>All rule versions · {longDate(L.days.at(-1)?.asOf)}</small></div>
     <div role="listitem"><span class="asof">Historical average per trade</span><b class={dir(sb.expectancy)}>{r(sb.expectancy)}</b></div>
-    <div role="listitem"><span class="asof">Historical win rate</span><b>{sb.winRate == null ? '—' : `${Math.round(sb.winRate)}%`}</b></div>
-    <div role="listitem"><span class="asof">Historical net</span><b class={dir(sb.totalR)}>{r(sb.totalR)}</b></div>
+    <div role="listitem"><span class="asof">Win rate · current rules</span><b>{current.winRate == null ? 'Withheld' : `${current.winRate.toFixed(1)}%`}</b><small>{current.qualifying} qualifying closes · minimum {current.needed}</small></div>
+    <div role="listitem"><span class="asof">Historical net · paper book</span><b class={dir(sb.totalR)}>{r(sb.totalR)}</b><small>All rule versions, not evidence of an edge</small></div>
     <div role="listitem"><span class="asof">Deepest fall</span><b class="down">{sb.drawdown ? r(-sb.drawdown.r) : '—'}</b><small>{sb.drawdown?.from ? `${shortDate(sb.drawdown.from)} to ${shortDate(sb.drawdown.to)}` : ''}</small></div>
   </div>
 
@@ -69,7 +70,7 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
       <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <tr><th scope="row">{x.sym}{reentry && <small>Re-entry</small>}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{px(o.entry)}{o.entryDay && <small>{shortDate(o.entryDay)}</small>}</td><td class="r">{px(o.exit)}</td><td class={`r ${dir(move)}`}>{pct(move, 1)}</td><td>{o.reason ?? '—'}{o.t1Hit === true && <small>Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td><td class="r" data-benchmark-cell data-record-benchmark={o.entryDay && x.exitDay ? "" : undefined} data-entry-day={o.entryDay} data-exit-day={x.exitDay ?? undefined}>Unavailable</td></tr>; })}</tbody></table></div>}
   </Chapter>
 
-  <Chapter id="sitout" title="Passed but not taken" sub={`${so.rows.length} observations the book left out, each with its reason and what it did next. Shown so the record cannot hide the ones that would have helped.`}>
+  <Chapter id="sitout" title="Resolved observations not taken" sub={`${so.rows.length} resolved research observations the book left out. These replay results are not closed paper-book positions or part of book P&L.`}>
     {so.rows.length === 0 ? <p>None.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Why the book left it</th><th scope="col">What it did</th><th scope="col" class="r">Result</th></tr></thead>
       <tbody>{so.rows.map((x) => <tr><th scope="row">{x.sym}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}</td><td>{x.why}</td><td>{x.ended ?? (x.exitDay ? `out ${shortDate(x.exitDay)}` : 'still running')}</td><td class={`r ${dir(x.r)}`}>{r(x.r)}</td></tr>)}</tbody></table></div>}
   </Chapter>

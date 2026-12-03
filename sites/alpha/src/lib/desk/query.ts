@@ -17,7 +17,7 @@ export const FIELDS: Record<string, { label: string; unit: string; get: Get; ali
   debt_to_equity: { label: 'Debt/equity', unit: '', get: (r) => r.de, aliases: ['de', 'd_e', 'debt_equity'] },
   pe: { label: 'P/E', unit: '×', get: (r) => r.pe, aliases: ['p_e', 'price_to_earnings'] },
   pb: { label: 'P/B', unit: '×', get: (r) => r.pb, aliases: ['p_b', 'price_to_book'] },
-  pe_percentile: { label: 'P/E percentile of own history', unit: '', get: (r) => r.pe_pctile, aliases: ['pe_pctile'] },
+  pe_percentile: { label: 'Share with higher P/E (industry or screen, %)', unit: '', get: (r) => r.pe_pctile, aliases: ['pe_pctile'] },
   revenue_cagr: { label: 'Revenue CAGR', unit: '%', get: (r) => r.rev_cagr, aliases: ['rev_cagr', 'sales_growth', 'revenue_growth'] },
   eps_cagr: { label: 'EPS CAGR', unit: '%', get: (r) => r.eps_cagr, aliases: ['eps_growth', 'profit_growth'] },
   net_margin: { label: 'Net margin', unit: '%', get: (r) => r.net_margin },

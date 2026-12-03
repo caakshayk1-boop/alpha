@@ -5,7 +5,8 @@ import PriceChart from '../../../islands/PriceChart.tsx';
 import Follow from '../../../islands/Follow.tsx';
 import { screen, detail, swot, tripwireBySym, type Year, type Swot } from '../../../lib/load.ts';
 import { num, pct, dir, longDate, symToSlug } from '../../../lib/format.ts';
-import type { ScreenRow } from '@askakshay/data';
+import { priceDay, type ScreenRow } from '@askakshay/data';
+import { legacyValuationCopy, scoreWeights, valuationComparison } from '../../../lib/screen-trust.ts';
 
 /* A company (the new Alpha; the approved board "Alpha · Company page"): the price with its averages, the trend read plainly, price change,
    the business in figures and statements, strengths and risks, the score's parts, and the company in the family. Built for every company in
@@ -13,10 +14,10 @@ import type { ScreenRow } from '@askakshay/data';
    need it is left out. */
 export async function getStaticPaths() {
   const [s, d, w, tw] = await Promise.all([screen(), detail(), swot(), tripwireBySym()]);
-  return s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw?.get(row.sym) ?? null, tripwireAvailable: tw !== null, asOf: s.breadth?.as_of ?? null, basis: ((s as unknown as { ladder?: { basis?: string[] } }).ladder?.basis ?? []), peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })) } }));
+  return s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw?.get(row.sym) ?? null, tripwireAvailable: tw !== null, asOf: priceDay(s.breadth?.as_of), weights: scoreWeights((s as unknown as {weights?:unknown}).weights), valuation: valuationComparison(d[row.sym]?.val_scope,d[row.sym]?.peers,row.pe_pctile), basis: ((s as unknown as { ladder?: { basis?: string[] } }).ladder?.basis ?? []), peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })) } }));
 }
-interface Props { row: ScreenRow; years: Year[]; sw: Swot | null; tripwireAvailable: boolean; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; basis: string[]; peers: { sym: string; name: string; comp: number; r1d: number | null }[] }
-const { row: r, years, sw, tw, tripwireAvailable, asOf, basis, peers } = Astro.props;
+interface Props { row: ScreenRow; years: Year[]; sw: Swot | null; tripwireAvailable: boolean; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; weights: ReturnType<typeof scoreWeights>; valuation: ReturnType<typeof valuationComparison>; basis: string[]; peers: { sym: string; name: string; comp: number; r1d: number | null }[] }
+const { row: r, years, sw, tw, tripwireAvailable, asOf, weights, valuation, basis, peers } = Astro.props;
 const f = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /* ApexPro's evidence, rebuilt: the screen's own verdict, its vet checks for and against, how complete each score's inputs were, and the
    published level ladder. All as the screen publishes them; nothing is inferred, and a part the screen does not carry is left out. */
@@ -24,17 +25,22 @@ type Ev = { vd?: { c?: string; l?: string; o?: string; k?: string }; vet?: { s?:
 const ev = r as unknown as Ev;
 const conf = ([['Quality', ev.q_conf], ['Growth', ev.g_conf], ['Value', ev.v_conf], ['Trend', ev.tech_conf]] as const);
 const lad = ev.lad && f(ev.lad.e) && f(ev.lad.s) && ev.lad.e > ev.lad.s ? ev.lad : null;
-const vetFor = ev.vet?.c?.for ?? [], vetAgainst = ev.vet?.c?.against ?? [];
+const reliableText = (x:{t:string;k?:string})=>!legacyValuationCopy(x.t) && !legacyValuationCopy(x.k);
+const vetFor = (ev.vet?.c?.for ?? []).filter(reliableText), vetAgainst = (ev.vet?.c?.against ?? []).filter(reliableText);
 const name = String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
+const closeDay=priceDay(r.last_date);
+const closeMove=closeDay!==null && r.stale!==true && f(r.r1d) ? r.r1d : null;
+const basisLabel=r.stale===true ? 'Flagged stale screen price' : closeDay && asOf && closeDay<asOf ? 'Earlier screen price' : 'Published screen price';
 const atHigh = f(r.from_high) && r.from_high === 0;
 const changes = [['1 week', r.r1w], ['1 month', r.r1m], ['3 months', r.r3m], ['6 months', r.r6m], ['1 year', r.r1y]] as const;
 const figures = [
-  ['Price to earnings', f(r.pe) ? num(r.pe, 1) : '—', f(r.pe_pctile) ? `${num(r.pe_pctile, 1)} percentile of this company’s own P/E history, not peer rank` : 'times earnings'], ['Price to book', f(r.pb) ? num(r.pb, 1) : '—', 'times book value'],
+  ['Price to earnings', f(r.pe) ? num(r.pe, 1) : '—', valuation ? `Lower than ${num(valuation.percentile, 1)}% of positive P/Es in ${valuation.pool}${valuation.count ? ` (${num(valuation.count)} ratios)` : ''}. Higher share means cheaper on this measure.` : 'times earnings'], ['Price to book', f(r.pb) ? num(r.pb, 1) : '—', 'times book value'],
   ['Return on capital', f(r.roce_med) ? `${num(r.roce_med, 1)}%` : '—', 'median across the statement years'], ['Return on equity', f(r.roe) ? `${num(r.roe, 1)}%` : '—', 'latest year'],
   ['Debt to equity', f(r.de) ? num(r.de, 2) : '—', 'latest balance sheet'], ['Net margin', f(r.net_margin) ? `${num(r.net_margin, 1)}%` : '—', 'latest year'],
   ['Revenue growth', f(r.rev_cagr) ? `${num(r.rev_cagr, 1)}%` : '—', 'a year, compounded'], ['Piotroski score', f(r.piotroski) ? `${num(r.piotroski)} of 9` : '—', 'nine accounting checks'],
 ];
 const parts = [['Quality', r.q], ['Growth', r.g], ['Trend', r.tech], ['Value', r.v]] as const;
+const weightText=weights?.map(({label,weight})=>`${num(weight*100,weight*100%1===0?0:1)}% ${label.toLowerCase()}`).join(' · ');
 const ENG: Record<string, string> = { MOM: 'Momentum', QLT: 'Quality', ST: 'Short-term', LVT: 'Low volatility' };
 const ys = years.slice(0, 5);
 const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Weaknesses', 'w'], ['Opportunities', 'o'], ['Threats', 't']];
@@ -45,12 +51,12 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
       <nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/screen/">Companies</a><span aria-hidden="true">/</span><span>{r.sector ?? 'Unclassified'}</span></nav>
       <div class="co-top">
         <div class="co-id">
-          <h1 class="t-page co-name"><span class="rise"><span>{name}</span></span></h1>
+          <h1 class="t-page co-name">{name}</h1>
           <p class="t-small co-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, ${r.sector}` : ''}.{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
         </div>
         <div class="co-px">
-          <p><span class="t-figure" data-lp={r.sym}>{f(r.price) ? `₹${num(r.price, 2)}` : '—'}</span><span class={`num ${dir(r.r1d)}`} data-lc={r.sym} data-arrow data-dp="2">{f(r.r1d) ? `${r.r1d > 0 ? '▲ ' : r.r1d < 0 ? '▼ ' : ''}${pct(r.r1d, 1)}` : ''}</span></p>
-          <p class="asof" data-live-stamp>{r.last_date ? `Screen price · ${longDate(r.last_date)}${atHigh ? ', its 52-week high' : ''}.` : 'Screen price date not reported.'}</p>
+          <p><span class="t-figure">{closeDay && f(r.price) && r.price>0 ? `₹${num(r.price, 2)}` : '—'}</span>{closeMove!==null && <span class={`num ${dir(closeMove)}`}>{closeMove > 0 ? '▲ ' : closeMove < 0 ? '▼ ' : ''}{pct(closeMove, 1)}</span>}</p>
+          <p class="asof">{closeDay ? `${basisLabel} · ${longDate(closeDay)}${atHigh ? ', at its 52-week high' : ''}.` : 'No dated screen price.'} Check the price strip below for a delayed trade, when available.</p>
         </div>
       </div>
       <div class="co-act"><Follow sym={r.sym} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
@@ -58,13 +64,13 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
   </section>
 
   <section class="wrap co-chart" aria-label="Price">
-    <PriceChart sym={r.sym} snapshotDay={asOf ?? null} facts={{price:r.price, high:r.high52, low:r.low52, ma200:r.sma200, asOf:r.last_date}} client:visible />
+    <PriceChart sym={r.sym} snapshotDay={asOf ?? null} facts={{price:r.price, high:r.high52, low:r.low52, ma200:r.sma200, asOf:closeDay, flagged:r.stale===true}} client:visible />
     <div class="panel chg" role="list" aria-label="Price change">{changes.map(([k, v]) => <div role="listitem"><span class="asof">{k}</span><span class={`num ${dir(v)}`}>{pct(v, 1)}</span></div>)}</div>
   </section>
 
   <Chapter id="fig-h" title="The business in figures" sub="Published statement figures and ratios from the screen. Price-based ratios use its dated screen price, not the delayed quote.">
     <div class="panel kv">{figures.map(([k, v, d]) => <div><span class="asof">{k}</span><span class="t-figure kv-v">{v}</span><span class="t-small">{d}</span></div>)}</div>
-    {r.risk_top && <div class="panel pad risk"><p><b>Risk flag:</b> {r.risk_top}.</p>{r.risk_lvl && <p class="asof">The screen grades this company’s risk as {String(r.risk_lvl).toLowerCase()}: a count of screen flags, not a safety rating.</p>}</div>}
+    {r.risk_top && !legacyValuationCopy(r.risk_top) && <div class="panel pad risk"><p><b>Risk flag:</b> {r.risk_top}.</p>{r.risk_lvl && <p class="asof">The screen grades this company’s risk as {String(r.risk_lvl).toLowerCase()}: a count of screen flags, not a safety rating.</p>}</div>}
   </Chapter>
 
   {ys.length > 0 && <Chapter id="st-h" title="Statements" sub={`The last ${ys.length} financial years, ₹ crore unless marked.`}>
@@ -74,17 +80,18 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
     </table></div>
   </Chapter>}
 
-  {sw && <Chapter id="sw-h" title="Strengths and risks" sub="Each line is computed from the figures named beside it.">
-    <div class="grid-4">{swotGroups.map(([l, k]) => (sw[k]?.length ? <section class="panel" aria-label={l}><header><h3 class="t-heading">{l}</h3></header><ul class="rows" role="list">{sw[k]!.map((x) => <li class="sw"><span>{x.t}{x.k && <small class="asof">{x.k}</small>}</span></li>)}</ul></section> : null))}</div>
+  {sw && swotGroups.some(([,k])=>sw[k]?.some(reliableText)) && <Chapter id="sw-h" title="Strengths and risks" sub="Each line is computed from the figures named beside it. Relative P/E uses the comparison shown above.">
+    <div class="grid-4">{swotGroups.map(([l, k]) => {const items=(sw[k]??[]).filter(reliableText);return items.length ? <section class="panel" aria-label={l}><header><h3 class="t-heading">{l}</h3></header><ul class="rows" role="list">{items.map((x) => <li class="sw"><span>{x.t}{x.k && <small class="asof">{x.k}</small>}</span></li>)}</ul></section> : null;})}</div>
   </Chapter>}
 
-  {f(r.comp) && <Chapter id="sc-h" title={`Score ${num(r.comp, 1)}`} sub="The same published composite used in the screen: 35% quality, 25% growth, 25% trend and 15% value. Parts are rounded in the source, so recalculating from the display can differ slightly. A ranking aid, not a rating.">
+  {f(r.comp) && <Chapter id="sc-h" title={`Score ${num(r.comp, 1)}`} sub={`Same published composite as the Companies screen${asOf ? ` · ${longDate(asOf)}` : ''}. A ranking aid, not a rating.`}>
     <div class="grid-4">{parts.map(([k, v]) => <div class="panel pad part"><div class="part-h"><span class="t-heading">{k}</span><span class="t-figure part-v">{f(v) ? num(v, 1) : '—'}</span></div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div>
+    <p class="asof">{weightText ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.` : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.'} <a href="/about/#screen">How scores work</a></p>
   </Chapter>}
 
-  {(ev.vd?.c || ev.vet?.s || lad) && <Chapter id="ev-h" title="The evidence" sub="The screen’s own reading of this company: its verdict, the checks it ran, how complete each score’s inputs were, and its reference levels.">
+  {(ev.vd?.c || ev.vet?.s || lad) && <Chapter id="ev-h" title="The evidence" sub="The screen’s dated observations, the checks it ran, how complete each score’s inputs were, and its reference levels.">
     <div class="ev">
-      {ev.vd?.c && <div class="panel pad ev-vd"><p class="ev-c"><b>{ev.vd.c.charAt(0) + ev.vd.c.slice(1).toLowerCase()}</b>{ev.vd.l && <span>{ev.vd.l}</span>}</p>{ev.vd.o && !/\b(?:more|less) expensive than .*peer/i.test(ev.vd.o) && <p>{ev.vd.o}.</p>}<p class="asof">The source screen’s verdict{ev.vd.k ? `, with ${ev.vd.k} conviction as it grades it` : ''}. A label for research, not advice.</p></div>}
+      {ev.vd?.o && !legacyValuationCopy(ev.vd.o) && <div class="panel pad ev-vd"><h3 class="t-heading">What the screen found</h3><p>{ev.vd.o.replace(/\.$/, '')}.</p><p class="asof">A dated observation from the source screen, not a recommendation.</p></div>}
       {ev.vet?.s && <div class="panel pad ev-vet"><p class="ev-c"><b>Vet {ev.vet.s}</b>{f(ev.vet.p) && f(ev.vet.n) && <span>{ev.vet.p} of {ev.vet.n} checks passed</span>}</p>{ev.vet.w && <p>{ev.vet.w}</p>}
         {(vetFor.length > 0 || vetAgainst.length > 0) && <div class="ev-fa">{vetFor.length > 0 && <div><h3 class="t-small">For</h3><ul>{vetFor.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}{vetAgainst.length > 0 && <div><h3 class="t-small">Against</h3><ul>{vetAgainst.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}</div>}</div>}
       <div class="panel pad ev-conf"><h3 class="t-heading">Score confidence</h3><ul class="kvl">{conf.map(([k, v]) => <li><span>{k}</span><span class="num">{f(v) ? `${Math.round(v * 100)}%` : 'not published'}</span></li>)}</ul><p class="asof">The share of each score’s inputs the sources supplied. Below 100%, the score rests on fewer figures than it is built for.{ev.has_stmts === false ? ' The source marks annual statements as unavailable.' : ''}</p></div>

@@ -7,8 +7,8 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
   const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   try {
     const c = await b.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block', acceptDownloads: true });
-    let benchmarkFixture = null;
-    await c.route(`${base}/**`, (r) => { const url = new URL(r.request().url()); if (url.pathname === '/api/chart' && url.searchParams.get('s') === 'NIFTY50' && benchmarkFixture) return r.fulfill({ json: benchmarkFixture }); const p = decodeURIComponent(new URL(r.request().url()).pathname); if (p.startsWith('/api/')) return r.fulfill({ status: 503, body: '{}' });
+    let benchmarkFixture = null, quoteFixture = null;
+    await c.route(`${base}/**`, (r) => { const url = new URL(r.request().url()); if (url.pathname === '/api/chart' && url.searchParams.get('s') === 'NIFTY50' && benchmarkFixture) return r.fulfill({ json: benchmarkFixture }); const p = decodeURIComponent(url.pathname); if (p === '/api/intraday' && quoteFixture) return r.fulfill({ json: { quotes: quoteFixture } }); if (p.startsWith('/api/')) return r.fulfill({ status: 503, body: '{}' });
       if (p === '/data/screen.json' && !fs.existsSync(path.join(DIST, p))) return r.fulfill({ json: { rows: [{ sym: 'TCS', last_date: '2026-11-30', price: 3200, rsi: 55 }] } });
       const f = path.join(DIST, p, p.endsWith('/') ? 'index.html' : ''); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, path: path.join(DIST, '404.html') }); });
     const pg = await c.newPage(); pg.setDefaultTimeout(8000); const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
@@ -20,6 +20,41 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     // the cover: one line on what fired, and the two ways on
     await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /fired/); assert.deepEqual(await pg.locator('.cv-act a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['#board', '/record/']);
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'Tripwire links to no other askakshay site');
+    assert.match(await pg.locator('main').innerText(), /Rule observations[\s\S]*Book selections/);
+    assert.match(await pg.locator('main').innerText(), /Closed book · historical net/);
+    await pg.goto(base + '/edition/');
+    assert.match(await pg.locator('main').innerText(), /rule observations written[\s\S]*accepted by the paper book/);
+    assert.equal(await pg.locator('footer a[href="/data"], footer a[href="/data/"]').count(), 0);
+    await pg.goto(base + '/book/');
+    const peer = pg.locator('[data-book-quote][data-book-mark]:not([data-book-mark=""])').first();
+    if (await peer.count()) {
+      const { bookMark, bookQuote } = await peer.evaluate((e) => ({ ...e.dataset }));
+      // An ordinary session strictly after this mark in the fixture calendar.
+      const closedAt = new Date(bookMark + 'T11:00:00Z');
+      const holidays = new Set(['2026-12-25','2026-11-24','2026-11-10','2026-10-20','2026-10-02']);
+      do { closedAt.setUTCDate(closedAt.getUTCDate() + 1); }
+      while ([0,6].includes(closedAt.getUTCDay()) || holidays.has(closedAt.toISOString().slice(0, 10)));
+      const mark = await peer.locator('.book-ledger-mark').innerText();
+      const sort = await peer.getAttribute('data-pos-sort');
+      const row = peer.locator('..');
+      const net = await row.locator('[data-tw-net]').innerText();
+      const total = await pg.locator('[data-paper-pnl-value]').innerText();
+      await pg.clock.setFixedTime(closedAt);
+      quoteFixture = { [bookQuote]: { px: 9999, prev: 9000, pt: Math.floor(closedAt.getTime() / 1000) - 70 * 60 } };
+      await pg.reload();
+      await peer.locator('[data-quote-at]', { hasText: 'Last trade, unofficial' }).waitFor();
+      assert.equal(await peer.locator('[data-quote-figure]').getAttribute('data-pos-last-move'), 'up');
+      assert.equal(await peer.locator('.book-ledger-mark').innerText(), mark);
+      assert.equal(await peer.getAttribute('data-pos-sort'), sort);
+      assert.equal(await row.locator('[data-tw-net]').innerText(), net);
+      assert.equal(await pg.locator('[data-paper-pnl-value]').innerText(), total);
+      assert.equal(await pg.locator('[data-paper-estimate-value]').count(), 0);
+      quoteFixture = null;
+      await pg.reload();
+      assert.equal(await peer.locator('[data-delayed-price]').isVisible(), false);
+      assert.equal(await pg.locator('[data-paper-pnl-value]').innerText(), total);
+      await pg.clock.setFixedTime(new Date());
+    }
     // the Record: same-page navigation, four selected-book scorecards and distinct historical/live figures
     for (const width of [390, 1280]) {
       await pg.setViewportSize({ width, height: 800 });
@@ -34,6 +69,10 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     assert.deepEqual(await pg.locator('[data-engine-card]').evaluateAll((els) => els.map((el) => el.dataset.engineCard).sort()), ['ALL', 'MOM', 'QLT', 'ST']);
     assert.equal(await pg.locator('.paper-pnl').count(), 1);
     assert.match(await pg.locator('[data-engine-card="ALL"]').innerText(), /Closed · net[\s\S]+qualifying closes/);
+    const historicalRate = pg.getByRole('listitem').filter({ hasText: 'Win rate · current rules' });
+    const count = (await historicalRate.locator('small').innerText()).match(/(\d+) qualifying closes · minimum (\d+)/);
+    assert.ok(count);
+    if (Number(count[1]) < Number(count[2])) assert.equal(await historicalRate.locator('b').innerText(), 'Withheld');
     assert.match(await pg.locator('section[aria-labelledby="closed"]').innerText(), /archived swing gate/);
     // Record benchmark: a failed index request remains explicitly unavailable, then the exact
     // actual entry and exit dates from a closed row must resolve on a phone without widening the page.
