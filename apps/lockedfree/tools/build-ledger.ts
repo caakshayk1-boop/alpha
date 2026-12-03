@@ -5,13 +5,13 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { buildCatchUp, emptyLedger, validate, assertAppendOnly, type Ledger, type RunIn } from '../src/lib/ledger.ts';
-import { isSession, covered, formingSession } from '../src/lib/calendar.ts';
+import { isSession, covered, formingSession, prevSession } from '../src/lib/calendar.ts';
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'ledger');
 const read = <T,>(f: string): T | null => (existsSync(join(dir, f)) ? JSON.parse(readFileSync(join(dir, f), 'utf8')) : null);
 const fail = (m: string): never => { console.error('LEDGER NOT WRITTEN: ' + m); process.exit(1); };
 
 const prev = read<Ledger>('ledger.json') ?? emptyLedger();
-const raw = read<{ benchmark: Record<string, number>; bars: Record<string, Record<string, { o: number; h: number; l: number; c: number }>>; missing: string[]; fetched_at: string }>('bars.json');
+const raw = read<{ benchmark: Record<string, number>; bars: Record<string, Record<string, { o: number; h: number; l: number; c: number }>>; missing: string[]; fetched_at: string; cash_market_fallback?: null | { session: string; source: string; symbols: string[] } }>('bars.json');
 if (!raw) fail('ledger/bars.json is missing; run tools/fetch_bars.py first');
 // a bar for a session still trading is not a close: drop it (and every name's bar for that day) before anything is recorded
 const forming = formingSession(Date.now());
@@ -19,6 +19,15 @@ if (forming && raw!.benchmark[forming] !== undefined) { console.log(`dropping ${
 const asOf = Object.keys(raw!.benchmark).sort().pop()!;
 if (!covered(asOf)) fail(`the exchange calendar does not cover ${asOf}; refresh src/lib/calendar.ts`);
 if (!isSession(asOf)) fail(`${asOf} is not an NSE session by our calendar but the benchmark traded: check the calendar`);
+const fallback = raw!.cash_market_fallback;
+if (fallback && (fallback.session !== asOf || !prev.as_of || prevSession(asOf) !== prev.as_of)) {
+  fail('NSE fallback requires the immediately following completed exchange session');
+}
+if (fallback) {
+  const missingOpen = [...new Set(prev.picks.filter((p) =>
+    (p.status === 'open' || p.status === 'pending') && !raw!.bars[p.symbol]?.[asOf]).map((p) => p.symbol))];
+  if (missingOpen.length) fail(`NSE fallback could not verify every active paper position for ${asOf}: ${missingOpen.join(', ')}`);
+}
 if (prev.as_of && asOf < prev.as_of) fail(`as_of ${asOf} is older than the ledger's ${prev.as_of}`);
 const runsDir = join(dir, 'runs'); const seen = new Set(prev.runs.map((r) => `${r.screen_id}|${r.run_date}`));
 const runs: RunIn[] = existsSync(runsDir) ? readdirSync(runsDir).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(runsDir, f), 'utf8')) as RunIn).filter((r) => !seen.has(`${r.screen_id}|${r.run_date}`)) : [];
