@@ -9,7 +9,7 @@
  *    - the pick was voided in the record.
  *  Size is the ticket divided by the signal close, rounded down. Entry, stop, time exit and costs are the tracker's, unchanged. */
 import type { Ledger, LedgerPick, Outcome } from './ledger.ts';
-import { takenAtFor } from './ledger.ts';
+import { entryTiming, takenAtFor } from './ledger.ts';
 import { ENGINES } from './quant.ts';
 
 /** The limit on positions running at once. Nights before MAX_OPEN_FROM are judged under 30, as they always were, so no earlier night is re-planned; the 3 Nov 2026 night and later are judged under 50.
@@ -53,6 +53,7 @@ export const realised = (o: Outcome, qty: number): number | null => (o.status ==
 
 export function planAutoBook(l: Ledger, cfg: AutoCfg = DEFAULT_CFG): AutoPlan {
   const taken: AutoPos[] = []; const refused: Refusal[] = []; const log: LogEvent[] = [];
+  const oldReservations: { pick: LedgerPick; through: string }[] = [];
   const nights = [...new Set(l.picks.map((p) => p.asOf))].sort();
   for (const night of nights) {
     const picks = l.picks.filter((p) => p.asOf === night).sort((a, b) => b.score - a.score || (ENGINE_ORDER[a.engine] ?? 9) - (ENGINE_ORDER[b.engine] ?? 9) || a.sym.localeCompare(b.sym));
@@ -60,14 +61,21 @@ export function planAutoBook(l: Ledger, cfg: AutoCfg = DEFAULT_CFG): AutoPlan {
       const no = (why: string) => { refused.push({ pick: p, why }); log.push({ day: night, kind: 'refused', sym: p.sym, engine: p.engine, id: p.id, text: `Not taken: ${p.sym} (${p.engine}). ${why}` }); };
       const gone = ENGINES.find((e) => e.id === p.engine && e.retired);
       if (gone) { no(`${gone.name} is retired, and the entries it wrote before it was retired came from a rule bug.`); continue; }
-      const voidWhy = l.voided?.[p.id]; if (voidWhy) { no(`Voided in the record: ${voidWhy}`); continue; }
-      const held = taken.filter((t) => holdsSlot(l.outcomes[t.pick.id], night));
+      const voidWhy = l.voided?.[p.id];
+      if (voidWhy) {
+        const through = l.voidBookThrough?.[p.id];
+        if (through) oldReservations.push({ pick: p, through });
+        no(`Voided in the record: ${voidWhy}`); continue;
+      }
+      const timing = entryTiming(l, night);
+      if (timing.state === 'waiting' || timing.state === 'missed') { no(timing.reason); continue; }
+      const held = [...taken.filter((t) => holdsSlot(l.outcomes[t.pick.id], night)), ...oldReservations.filter((t) => night <= t.through)];
       if (held.some((t) => t.pick.sym === p.sym)) { no('The same name is already held.'); continue; }
       const ticket = ticketFor(p, cfg.ticket); const qty = Math.floor(ticket / p.ref);
       if (!(p.ref > 0) || qty < 1) { no(`One share costs more than the ${inr0(ticket)} ticket.`); continue; }
       const cap = maxOpenFor(night, cfg); if (held.length >= cap) { no(`The book is full: ${cap} positions are running.`); continue; }
       if (bookRulesOf(p.asOf) === 'book-2' && p.sector && held.filter((t) => t.pick.sector === p.sector).length >= SECTOR_CAP) { no(`${SECTOR_CAP} positions are already running in ${p.sector}; the book holds no more than that in one sector.`); continue; }
-      taken.push({ pick: p, qty, takenAt: takenAtFor(night) });
+      taken.push({ pick: p, qty, takenAt: timing.state === 'ready' ? timing.taken : takenAtFor(night) });
       log.push({ day: night, kind: 'taken', sym: p.sym, engine: p.engine, id: p.id, text: `Taken: ${p.sym} (${p.engine}), ${qty} shares, about ${inr0(qty * p.ref)} at the signal close of ${inr0(p.ref)}, stop ${inr0(p.stop)}. Enters at the next open.` });
     }
   }

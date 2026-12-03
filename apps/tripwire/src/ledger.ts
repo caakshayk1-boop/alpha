@@ -6,41 +6,82 @@ import type { Bar, Paper } from './tracker.ts';
 import { ENGINES, type Run } from './quant.ts';
 import { targetsFor } from './exits.ts';
 import { rulesFor } from './rules.ts';
-import { isTradingDay, lastFinishedSession } from './calendar.ts';
+import { covered, isSpecialDay, isTradingDay, lastFinishedSession, nextSession, OPEN_MIN } from './calendar.ts';
+import { entryProofHash, entryProofPayload } from './entryproof.ts';
 import { outcomeView, preservePosition } from './positionstate.ts';
 
 export interface LedgerPick { id: string; engine: string; sym: string; asOf: string; ref: number; stop: number; horizon: number; score: number; rank: number; sector?: string | null; targets?: import('./tracker.ts').PaperTargets | null; agreement?: import('./agreement.ts').Agreement }
 export interface Outcome { status: 'pending' | 'open' | 'closed' | 'skipped' | 'void'; final: boolean; entry?: number; entryDay?: string; exit?: number; exitDay?: string; reason?: string; r?: number | null; pct?: number | null; sessions?: number; mark?: number; niftyPct?: number | null; skipReason?: string; /** the profit ladder, when the pick traded under one */ t1Hit?: boolean; t2Hit?: boolean; /** the session (India date) and the price at which each target filled */ t1Day?: string; t1Px?: number; t2Day?: string; t2Px?: number; /** the India date of the last daily bar this outcome was replayed against: the session the outcome stage reached (absent on outcomes written before this field) */ markDay?: string }
-export interface Day { asOf: string; recorded: string; /** the eligibility rule version this night was written under; absent on nights written before versions existed (those are elig-1) */ rules?: string; engines: Record<string, { eligible: number; passed: number; picked: number; skippedWideStop: number }> }
+export interface EntryReceipt { artifactId: number; sealedAt: string; payloadSha256: string; artifactSha256: string }
+export interface EntryInput { screenSha256: string; codeSha: string }
+export interface Day { asOf: string; recorded: string; entryInput?: EntryInput; entryReceipt?: EntryReceipt; /** the eligibility rule version this night was written under; absent on nights written before versions existed (those are elig-1) */ rules?: string; engines: Record<string, { eligible: number; passed: number; picked: number; skippedWideStop: number }> }
 export interface Ledger { schema: 'tripwire-ledger/1'; started: string; updated: string; cost: number; days: Day[]; picks: LedgerPick[]; outcomes: Record<string, Outcome>;
   transitions?: { id: string; at: string; from: string; to: string; reason: string }[];
   /** picks struck from the record, with the reason. A pick is never deleted or edited: it is voided in the open and left out of every total. */
-  voided?: Record<string, string> }
+  voided?: Record<string, string>;
+  /** A void can reserve its already-used slot for later nights already decided before the correction. Never a result or live slot. */
+  voidBookThrough?: Record<string, string>;
+  correctionAudit?: { id: string; at: string; reason: string; sourceLedger: string; previousOutcome: Outcome }[] }
 /** A dated correction to the forward record. Without `sym` it voids every pick that engine wrote that night (a rule bug); with `sym`, only that
  *  company's pick (a corporate action that broke its levels). It voids; it never edits a pick or an outcome. */
-export interface Correction { engine: string; asOf: string; sym?: string; reason: string }
+export interface Correction { engine: string; asOf: string; sym?: string; reason: string; preserveBookThrough?: string }
 export const MIN_TRADES = 30;
 
 export const emptyLedger = (now: string, cost = 0.25): Ledger => ({ schema: 'tripwire-ledger/1', started: now.slice(0, 10), updated: now, cost, days: [], picks: [], outcomes: {} });
 export const pickId = (asOf: string, engine: string, sym: string) => `${asOf}|${engine}|${sym}`;
 
 /** Record one night's picks. Idempotent per data day; refuses a day older than the newest recorded one (the data did not move). */
-export function record(l: Ledger, runs: readonly Run[], asOf: string, now: string): { ledger: Ledger; added: number; skipped: null | 'already recorded' | 'stale data' } {
+export function record(l: Ledger, runs: readonly Run[], asOf: string, now: string, entryInput?: EntryInput): { ledger: Ledger; added: number; skipped: null | 'already recorded' | 'stale data' } {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return { ledger: l, added: 0, skipped: 'stale data' };
   if (l.days.some((d) => d.asOf === asOf)) return { ledger: l, added: 0, skipped: 'already recorded' };
   if (l.days.length && asOf < l.days[l.days.length - 1].asOf) return { ledger: l, added: 0, skipped: 'stale data' };
   const picks: LedgerPick[] = runs.flatMap((r) => r.picks.map((p) => ({ id: pickId(asOf, p.engine, p.sym), engine: p.engine, sym: p.sym, asOf, ref: p.ref, stop: p.stop, horizon: p.horizon, score: p.score, rank: p.rank, sector: p.sector ?? null, targets: targetsFor(p), ...(p.agreement ? { agreement: p.agreement } : {}) })));
   const engines: Day['engines'] = {}; for (const r of runs) engines[r.id] = { eligible: r.funnel.eligible, passed: r.funnel.passed, picked: r.funnel.picked, skippedWideStop: r.funnel.skippedWideStop };
-  return { ledger: { ...l, updated: now, days: [...l.days, { asOf, recorded: now, rules: runs[0]?.rules ?? rulesFor(asOf), engines }], picks: [...l.picks, ...picks], transitions: [...(l.transitions ?? []), ...picks.map((p) => ({ id: p.id, at: now, from: 'candidate', to: 'pending', reason: 'Entry qualification passed; fixed stop, horizon and targets recorded' }))] }, added: picks.length, skipped: null };
+  return { ledger: { ...l, updated: now, days: [...l.days, { asOf, recorded: now, rules: runs[0]?.rules ?? rulesFor(asOf), engines, ...(entryInput ? { entryInput } : {}) }], picks: [...l.picks, ...picks], transitions: [...(l.transitions ?? []), ...picks.map((p) => ({ id: p.id, at: now, from: 'candidate', to: 'pending', reason: 'Entry qualification passed; fixed stop, horizon and targets recorded' }))] }, added: picks.length, skipped: null };
 }
 /** Void the picks a correction names. Idempotent; nothing is removed, and the reason is kept beside the pick. */
 export function applyCorrections(l: Ledger, fixes: readonly Correction[]): Ledger {
-  const voided = { ...(l.voided ?? {}) }; let added = false;
-  for (const f of fixes) for (const p of l.picks) if (p.engine === f.engine && p.asOf === f.asOf && (!f.sym || p.sym === f.sym) && !voided[p.id]) { voided[p.id] = f.reason; added = true; }
-  return added ? { ...l, voided } : l;
+  const voided = { ...(l.voided ?? {}) }, voidBookThrough = { ...(l.voidBookThrough ?? {}) };
+  let added = false;
+  for (const f of fixes) for (const p of l.picks) {
+    if (p.engine !== f.engine || p.asOf !== f.asOf || (f.sym && p.sym !== f.sym)) continue;
+    if (!voided[p.id]) { voided[p.id] = f.reason; added = true; }
+    if (f.sym && f.preserveBookThrough && f.preserveBookThrough >= p.asOf && voidBookThrough[p.id] !== f.preserveBookThrough) {
+      voidBookThrough[p.id] = f.preserveBookThrough; added = true;
+    }
+  }
+  return added ? { ...l, voided, ...(Object.keys(voidBookThrough).length ? { voidBookThrough } : {}) } : l;
 }
 /** The moment a pick could first be acted on: the close of its data day, 15:30 India time (10:00 UTC). */
 export const takenAtFor = (asOf: string): number => { const [y, m, d] = asOf.split('-').map(Number); return Date.UTC(y, m - 1, d, 10, 0) / 1000; };
+/** Earlier cohorts retain the recorded policy. The specific December 1 incident is corrected separately.
+ * The December 2 set was already present in the protected remote at 23:26 UTC before the December 3 open. */
+export const ENTRY_PROOF_FROM = '2026-12-03';
+const sha = /^[a-f0-9]{64}$/;
+const utc = (value?: string) => value && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(value) ? Date.parse(value) : NaN;
+export function intendedOpen(asOf: string): { day: string; ms: number } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || !covered(asOf) || !isTradingDay(asOf) || isSpecialDay(asOf) || !Number.isFinite(Date.parse(asOf)) || new Date(asOf).toISOString().slice(0, 10) !== asOf) return null;
+  let day = nextSession(asOf);
+  while (covered(day) && isSpecialDay(day)) day = nextSession(day);
+  return covered(day) && isTradingDay(day) ? { day, ms: Date.parse(day + 'T00:00:00Z') + (OPEN_MIN - 330) * 60_000 } : null;
+}
+/** The receipt is written only after verified GitHub artifact creation, for the exact day, rule version and selected rows. */
+export function validEntryReceipt(day: Day, receipt: EntryReceipt): boolean {
+  const intended = intendedOpen(day.asOf), recorded = utc(day.recorded), sealed = utc(receipt.sealedAt);
+  return !!intended && !!day.rules && !!day.entryInput && sha.test(day.entryInput.screenSha256) && /^[a-f0-9]{40}$/.test(day.entryInput.codeSha) && Number.isFinite(recorded) && recorded >= takenAtFor(day.asOf) * 1000
+    && sealed >= recorded && sealed < intended.ms && Number.isSafeInteger(receipt.artifactId) && receipt.artifactId > 0
+    && sha.test(receipt.payloadSha256) && sha.test(receipt.artifactSha256);
+}
+export function entryTiming(l: Ledger, asOf: string, now = l.updated): { state: 'legacy' } | { state: 'ready'; day: string; taken: number } | { state: 'waiting' | 'missed'; reason: string } {
+  if (asOf < ENTRY_PROOF_FROM) return { state: 'legacy' };
+  const intended = intendedOpen(asOf), night = l.days.find((d) => d.asOf === asOf);
+  if (!intended) return { state: 'missed', reason: 'Research only: no verified ordinary NSE entry session in the covered calendar.' };
+  const recorded = utc(night?.recorded);
+  if (night?.entryReceipt && validEntryReceipt(night, night.entryReceipt) && entryProofHash(entryProofPayload(l, night)) === night.entryReceipt.payloadSha256) return { state: 'ready', day: intended.day, taken: recorded / 1000 };
+  if (recorded >= intended.ms || utc(now) >= intended.ms) return { state: 'missed', reason: `Missed entry · research only: no verified selection receipt before the ${intended.day} NSE open.` };
+  if (!Number.isFinite(recorded) || !night?.rules) return { state: 'missed', reason: 'Research only: the original selection timestamp or rules cannot be verified.' };
+  return { state: 'waiting', reason: 'Awaiting verified pre-open selection receipt. No position taken.' };
+}
 const dayKey = (t: number) => Math.floor((t + 19800) / 86400);
 const isoOf = (t: number) => new Date((t + 19800) * 1000).toISOString().slice(0, 10);
 
@@ -57,12 +98,24 @@ export function evaluateLedger(l: Ledger, bars: Record<string, Bar[] | null>, ni
   const transitions = [...(l.transitions ?? [])];
   for (const p of l.picks) {
     if (l.voided?.[p.id]) continue;                       // struck from the record: never replayed, and voidOutcomes() below leaves it with no live outcome
+    const timing = entryTiming(l, p.asOf, now);
+    if (timing.state === 'waiting') { outcomes[p.id] = { status: 'pending', final: false }; continue; }
+    if (timing.state === 'missed') {
+      if (outcomes[p.id]?.status !== 'skipped' || outcomes[p.id]?.skipReason !== timing.reason) transitions.push({ id: p.id, at: now, from: outcomes[p.id]?.status ?? 'pending', to: 'skipped', reason: timing.reason });
+      outcomes[p.id] = { status: 'skipped', final: true, skipReason: timing.reason };
+      continue;
+    }
     if (outcomes[p.id]?.final) continue;
     const b = bars[p.sym]; if (!b || !b.length) { outcomes[p.id] = outcomes[p.id] ?? { status: 'pending', final: false }; continue; }   // no bars (missing OR empty) leaves the pick exactly as recorded, markDay included
-    const paper: Paper = { id: p.id, sym: p.sym, engine: p.engine, asOf: p.asOf, ref: p.ref, stop: p.stop, horizon: p.horizon, qty: 100, takenAt: takenAtFor(p.asOf), targets: targetsFor(p) };
+    // Do not let a later bar substitute for the opening price of the intended session. A missing intended bar stays pending and fails the existing freshness check.
+    if (timing.state === 'ready' && isoOf(b[b.length - 1].t) >= timing.day && !b.some((bar) => isoOf(bar.t) === timing.day && bar.t > timing.taken && !bar.forming)) {
+      outcomes[p.id] ??= { status: 'pending', final: false };
+      continue;
+    }
+    const paper: Paper = { id: p.id, sym: p.sym, engine: p.engine, asOf: p.asOf, ref: p.ref, stop: p.stop, horizon: p.horizon, qty: 100, takenAt: timing.state === 'ready' ? timing.taken : takenAtFor(p.asOf), targets: targetsFor(p) };
     const previous = outcomes[p.id];
     const v = preservePosition(paper, b, null, l.cost, outcomeView(paper, previous));
-    if (v.dataNote) continue;
+    if (v.dataNote || (timing.state === 'ready' && (v.status === 'open' || v.status === 'closed') && (v.entryT == null || isoOf(v.entryT) !== timing.day))) continue;
     const markDay = b.length ? isoOf(b[b.length - 1].t) : undefined;
     const o: Outcome = { status: v.status === 'waiting' || v.status === 'pending' ? 'pending' : v.status, final: v.status === 'closed' || v.status === 'skipped' };
     if (markDay) o.markDay = markDay;

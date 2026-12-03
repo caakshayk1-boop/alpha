@@ -9,5 +9,92 @@
     "asOf": "2026-11-03",
     "sym": "TECHM",
     "reason": "Voided 1 Dec 2026: the price series halved after entry (a 1:1 bonus or split), and the recorded stop, targets and fill stayed on the old basis, so the stop sat above the price and the targets came out negative. The outcome cannot be judged on one basis; the pick is voided, not re-priced."
+  },
+  {
+    "engine": "MOM",
+    "asOf": "2026-12-01",
+    "sym": "AETHER",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "MOM",
+    "asOf": "2026-12-01",
+    "sym": "ATHERENERG",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "MOM",
+    "asOf": "2026-12-01",
+    "sym": "WOCKPHARMA",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result.",
+    "preserveBookThrough": "2026-12-02"
+  },
+  {
+    "engine": "MOM",
+    "asOf": "2026-12-01",
+    "sym": "CPPLUS",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "MOM",
+    "asOf": "2026-12-01",
+    "sym": "NAVINFLUOR",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "QLT",
+    "asOf": "2026-12-01",
+    "sym": "HINDPETRO",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "QLT",
+    "asOf": "2026-12-01",
+    "sym": "BEL",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "QLT",
+    "asOf": "2026-12-01",
+    "sym": "TECHM",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "QLT",
+    "asOf": "2026-12-01",
+    "sym": "UNITDSPR",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result.",
+    "preserveBookThrough": "2026-12-02"
+  },
+  {
+    "engine": "ST",
+    "asOf": "2026-12-01",
+    "sym": "GAIL",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result.",
+    "preserveBookThrough": "2026-12-02"
+  },
+  {
+    "engine": "ST",
+    "asOf": "2026-12-01",
+    "sym": "BLS",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "ST",
+    "asOf": "2026-12-01",
+    "sym": "APOLLOTYRE",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "ST",
+    "asOf": "2026-12-01",
+    "sym": "JSWSTEEL",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
+  },
+  {
+    "engine": "ST",
+    "asOf": "2026-12-01",
+    "sym": "LICI",
+    "reason": "Corrected 3 Dec 2026: the signal was first recorded at 10:23:54 IST on 2 Dec, after the 09:15 IST entry open. Kept as dated research only; no forward paper result."
   }
 ]

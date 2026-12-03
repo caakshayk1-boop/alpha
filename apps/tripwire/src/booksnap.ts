@@ -2,13 +2,13 @@
  *  later. One small row per session, written once by the nightly job after the ledger assertions pass, starts that history. Pure: no clock, no network, no React.
  *
  *  Counted exactly as `summarizeLedger` counts: voided picks and retired engines are out. `openR` is the sum of each open position's recorded mark in R (the position's own `r`
- *  on its latest `markDay`); a position with no mark yet adds nothing and is counted in `unmarked`, never estimated. A day, once written, is never rewritten. */
+ *  on its latest `markDay`); a position with no mark yet adds nothing and is counted in `unmarked`, never estimated. An ordinary nightly run never rewrites a date. Explicit corrections keep the superseded row and reason alongside the corrected data. */
 import type { Ledger } from './ledger.ts';
 import { RETIRED } from './ledger.ts';
 
 export interface EngineSnap { open: number; openR: number; t1: number; closed: number; closedR: number }
 export interface BookSnap { day: string; open: number; t1: number; openR: number; closed: number; closedR: number; unmarked: number; engines: Record<string, EngineSnap> }
-export interface SnapFile { schema: 'tripwire-book-snapshots/1'; started: string; days: BookSnap[] }
+export interface SnapFile { schema: 'tripwire-book-snapshots/1'; started: string; days: BookSnap[]; corrections?: { day: string; at: string; reason: string; sourceLedger: string; affectedIds: string[]; original: BookSnap }[] }
 
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
