@@ -1,0 +1,54 @@
+name: Telegram Worker release
+# First merge releases the already approved update. Later bot source changes do
+# not deploy automatically; use the main-only manual entry point.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/telegram-deploy.yml']
+  pull_request:
+    paths: ['.github/workflows/telegram-deploy.yml', 'apps/telegram-bot/**', 'wrangler.telegram.jsonc']
+  workflow_dispatch:
+concurrency:
+  group: owner-telegram-worker
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test apps/telegram-bot/tests/*.test.mjs
+      - run: npx --no-install wrangler deploy --dry-run --config wrangler.telegram.jsonc
+  release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify existing Worker and deploy in place
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          node apps/telegram-bot/tools/check-existing-worker.mjs
+          npx --no-install wrangler deploy --keep-vars --config wrangler.telegram.jsonc
+          node apps/telegram-bot/tools/check-existing-worker.mjs
