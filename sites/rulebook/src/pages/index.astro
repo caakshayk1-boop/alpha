@@ -136,3 +136,10 @@ const steps: [string, string][] = [
   <script>import { initCountUps } from '@askakshay/ui/count-up'; initCountUps();</script>
   <script src="../scripts/ledger-pill.ts"></script>
 </Shell>
+
+<style>
+  /* Keep the full paper equity amount readable on narrow phones without clipping it. */
+  @media (max-width: 380px) {
+    .account-figure { font-size: clamp(2rem, 11vw, 2.4rem); }
+  }
+</style>

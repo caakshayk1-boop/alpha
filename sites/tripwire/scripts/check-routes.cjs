@@ -14,17 +14,56 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     const pg = await c.newPage(); pg.setDefaultTimeout(8000); const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
     // Prime native-picker interception before the keyboard gesture; first-use subscription races the dialog in headless Chromium.
     pg.on('filechooser', () => {});
-    const pages = ['/', '/rules/', '/book/', '/record/', '/edition/', '/desk/', '/method/', '/status/', '/privacy/', '/terms/'];
+    const pages = ['/', '/rules/', '/book/', '/record/', '/edition/', '/terminal/', '/desk/', '/method/', '/status/', '/privacy/', '/terms/'];
     const wide = [];
     for (const w of [320, 390, 768, 1280]) { await pg.setViewportSize({ width: w, height: 800 }); for (const p of pages) { await pg.goto(base + p); assert.equal(await pg.locator('main h1').count(), 1, p); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > w + 1) wide.push([w, p, sw]); } }
-    // the cover: one line on what fired, and the two ways on
-    await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /fired/); assert.deepEqual(await pg.locator('.cv-act a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['#evidence-home']);
+    // Today leads with the dated work queue, not the old "fired" cover. Keep the four
+    // ledger groups independently checked so a quiet group cannot look like missing data.
+    await pg.goto(base + '/');
+    const cover = pg.locator('.tw-cover');
+    const noEdition = await cover.getByText('No published night available', { exact: true }).count();
+    if (noEdition) {
+      assert.equal(await cover.locator('h1').innerText(), 'Nightly rules lab');
+      assert.match(await cover.innerText(), /No edition is available yet[\s\S]*No night recorded yet/);
+      assert.equal(await pg.locator('section[aria-labelledby="q-h"]').count(), 0);
+    } else {
+      const queue = pg.locator('section[aria-labelledby="q-h"]');
+      assert.match(await cover.locator('.t-label').innerText(), /^Today · the queue for the close of /);
+      assert.match(await cover.locator('.t-standfirst').innerText(), /Paper only\./);
+      const groups = [
+        ['Closed at this close', /Nothing closed at this close/],
+        ['Taken tonight', /No observation was taken tonight/],
+        ['Passed over, with reasons', /Nothing was passed over tonight/],
+        ['Due at the next session', /Nothing is due at the next session/],
+      ];
+      assert.equal(await queue.locator('.q-group').count(), groups.length);
+      for (const [name, empty] of groups) {
+        const group = queue.getByRole('region', { name, exact: true });
+        assert.equal(await group.count(), 1, name);
+        const items = await group.locator('.q-item').count();
+        assert.equal(await group.locator('.q-count').getAttribute('aria-label'), `${items} items`, name);
+        assert.match(await group.locator('footer').innerText(), /Source: the nightly ledger[\s\S]*Close of /, name);
+        if (items) assert.equal(await group.locator('.q-empty').count(), 0, name);
+        else assert.match(await group.locator('.q-empty').innerText(), empty, name);
+      }
+      const due = await queue.getByRole('region', { name: 'Due at the next session', exact: true }).locator('.q-item').count();
+      assert.equal(await cover.locator('h1').innerText(), due ? 'The night’s queue' : 'The night’s queue, settled');
+    }
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'Tripwire links to no other askakshay site');
-    assert.match(await pg.locator('main').innerText(), /Rule observations[\s\S]*Book selections/);
+    assert.equal(await pg.locator('#evidence-home').innerText(), 'What the evidence says');
+    assert.equal(await pg.locator('a[href="/method/#evidence"]').count(), 1);
+    const observations = pg.locator('section[aria-labelledby="en-h"]');
+    assert.match(await observations.innerText(), /An observation is not an entry/);
+    assert.match(await observations.innerText(), /It does not create a paper position or an alert/);
+    if (noEdition) assert.equal(await observations.getByText('No edition is available yet.', { exact: true }).count(), 1);
+    else if (!(await observations.locator('.picks li').count())) {
+      assert.match(await observations.innerText(), /No rule observations at this recorded close[\s\S]*A recorded zero is not a missing edition/);
+    }
     assert.match(await pg.locator('main').innerText(), /Closed book · historical net/);
     assert.equal(await pg.locator('#board details').getAttribute('open'), null);
     await pg.locator('#board summary').click();
     assert.notEqual(await pg.locator('#board details').getAttribute('open'), null);
+    assert.equal(await pg.locator('#board th', { hasText: 'Observed' }).count(), 1);
     // Guard the reported overlap at medium desktop and narrow touch layouts,
     // including a representative long delayed timestamp even when the feed is offline.
     for (const w of [320, 390, 1024, 1280, 1440]) {
