@@ -114,12 +114,12 @@ export function rebuildSessions(res5, days) {
 
 /** Pure: Yahoo's long daily history reduced to epoch seconds, closes and, where Yahoo prints them, the day's open, high, low and volume.
  *  A day missing its close is dropped, never filled. A day missing an open, high, low or volume keeps the close and has null for the rest (never the close in their place). */
-export function parseChart(res, niftyRes) {
+export function parseChart(res, niftyRes, finishedIndexDay = null) {
   const ts = res?.timestamp; const q = res?.indicators?.quote?.[0]; const cl = q?.close;
   if (!Array.isArray(ts) || !Array.isArray(cl)) return null;
   const t = [], c = [], o = [], h = [], l = [], v = [];
   const pos = (x) => (x > 0 ? Math.round(x * 100) / 100 : null);
-  ts.forEach((x, i) => { if (cl[i] > 0 && x > 0) { t.push(x); c.push(Math.round(cl[i] * 100) / 100); o.push(pos(q.open?.[i])); h.push(pos(q.high?.[i])); l.push(pos(q.low?.[i])); v.push(q.volume?.[i] >= 0 && Number.isFinite(q.volume[i]) ? Math.round(q.volume[i]) : null); } });
+  ts.forEach((x, i) => { if (cl[i] > 0 && x > 0 && (!finishedIndexDay || (Number.isSafeInteger(x) && x < 253402214400 && istParts(x * 1000).day <= finishedIndexDay))) { t.push(x); c.push(Math.round(cl[i] * 100) / 100); o.push(pos(q.open?.[i])); h.push(pos(q.high?.[i])); l.push(pos(q.low?.[i])); v.push(q.volume?.[i] >= 0 && Number.isFinite(q.volume[i]) ? Math.round(q.volume[i]) : null); } });
   if (t.length < 30) return null;
   // the Nifty close on the same Indian calendar day; null where the index has no figure (never filled from another day)
   const day = (x) => Math.floor((x + 19800) / 86400); const nm = new Map();
@@ -131,8 +131,10 @@ export function parseChart(res, niftyRes) {
 }
 // GET /api/chart?s=TCS  ->  { ok, sym, t:[epoch s], c:[close] } : every daily close Yahoo holds (up to the whole listing), split-adjusted, dividends not included, with the Nifty 50 close of the same day in `n` (null where absent; the whole field is null if the index could not be read).
 // The page makes its own ranges and its monthly view from this one series. Cached six hours: a close does not change after the session.
+// The reserved `NIFTY50` symbol returns the index's own dated daily opens and closes for the public paper record; no company or parallel benchmark request.
 // An explicit date range, never `range=max`: for a long history Yahoo answers `range=max&interval=1d` with MONTHLY bars (TCS came back as 267 monthly bars from 2002), and daily and weekly candles cannot be built from months.
 const FROM = 631152000;   // 1 Jan 1990, before any NSE listing; Yahoo starts at the first trade
+const PAPER_NIFTY_FROM = Date.UTC(2026, 9, 1) / 1000; // before the first Tripwire paper entry; no unrelated decades in this response
 async function chart(url, ctx) {
   const sym = (url.searchParams.get('s') || '').toUpperCase().trim();
   if (!SYM.test(sym)) return json({ ok: false, error: 'bad symbol' }, 400);
@@ -140,20 +142,26 @@ async function chart(url, ctx) {
 }
 async function chartOne(sym, ctx) {
   const macro = Object.prototype.hasOwnProperty.call(MACRO, sym);          // an instrument, not an NSE share: its own Yahoo symbol, and no Nifty line
+  const bookIndex = sym === 'NIFTY50';                                     // fixed alias, not an arbitrary Yahoo ticker
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request(`https://tripwire.internal/__chart_v3/${sym}`);
+  const key = new Request(`https://tripwire.internal/${bookIndex ? '__book_index_v1' : '__chart_v3'}/${sym}`);
   try {
-    const hit = cache && await cache.match(key); if (hit) return new Response(hit.body, { status: hit.status, headers: { ...H, 'cache-control': hit.status === 200 ? 'public, max-age=1800, s-maxage=21600' : 'public, max-age=60, s-maxage=600' } });
-    const get = (s) => fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?period1=${FROM}&period2=${Math.floor(Date.now() / 1000) + 86400}&interval=1d`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
-    const [r, nr] = await Promise.all([get(macro ? MACRO[sym] : `${sym}.NS`), macro ? Promise.resolve(null) : get('^NSEI').catch(() => null)]);
+    const hit = cache && await cache.match(key); if (hit) return new Response(hit.body, { status: hit.status, headers: { ...H, 'cache-control': hit.status === 200 ? (bookIndex ? 'public, max-age=60, s-maxage=300' : 'public, max-age=1800, s-maxage=21600') : 'public, max-age=60, s-maxage=600' } });
+    const get = (s) => fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?period1=${bookIndex ? PAPER_NIFTY_FROM : FROM}&period2=${Math.floor(Date.now() / 1000) + 86400}&interval=1d`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+    const [r, nr] = await Promise.all([get(bookIndex ? '^NSEI' : macro ? MACRO[sym] : `${sym}.NS`), macro || bookIndex ? Promise.resolve(null) : get('^NSEI').catch(() => null)]);
     if (r.status === 404) {          // an unknown symbol is remembered for ten minutes, so a bad client cannot make one Yahoo call per request
       const miss = json({ ok: false, error: 'no price history for this symbol' }, 404, { 'cache-control': 'public, max-age=60, s-maxage=600' }); if (cache && ctx) ctx.waitUntil(cache.put(key, miss.clone())); return miss;
     }
     if (!r.ok) return json({ ok: false, error: 'the price source did not answer' }, 502);
     const niftyRes = nr && nr.ok ? (await nr.json().catch(() => null))?.chart?.result?.[0] : null;
-    const p = parseChart((await r.json())?.chart?.result?.[0], niftyRes);
+    const source = (await r.json())?.chart?.result?.[0];
+    if (bookIndex && (source?.meta?.symbol !== '^NSEI' || source?.meta?.dataGranularity !== '1d' || source?.meta?.gmtoffset !== 19800)) return json({ ok: false, error: 'daily Nifty 50 source was not verified' }, 502);
+    // Exclude a still-forming current index bar before caching. The Record also checks its ordinary-session calendar.
+    const now = Date.now(), asOf = istParts(now);
+    const finishedIndexDay = !bookIndex ? null : asOf.mins >= 16 * 60 ? asOf.day : istParts(now - 86400000).day;
+    const p = parseChart(source, niftyRes, finishedIndexDay);
     if (!p) return json({ ok: false, error: 'too little history' }, 404);
-    const res = json({ ok: true, sym, ...p }, 200, { 'cache-control': 'public, max-age=1800, s-maxage=21600' });
+    const res = json({ ok: true, sym, ...(bookIndex ? { source: 'Yahoo Finance (^NSEI)', interval: '1d' } : {}), ...p }, 200, { 'cache-control': bookIndex ? 'public, max-age=60, s-maxage=300' : 'public, max-age=1800, s-maxage=21600' });
     if (cache && ctx) ctx.waitUntil(cache.put(key, res.clone()));
     return res;
   } catch { return json({ ok: false, error: 'the price source did not answer' }, 502); }
