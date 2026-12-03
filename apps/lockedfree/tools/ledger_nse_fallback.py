@@ -63,29 +63,85 @@ def parse_csv(file, day):
     return result
 
 
-def patch_missing(bars, syms, day, previous_day, prior_prices, official):
-    pending = {}
+def committed_closes(bars, syms, previous_day, prior_prices):
+    linked = {}
     for sym in syms:
-        history = bars.get(sym)
-        if (history is None or day in history or previous_day not in history or
-                sym not in official or not SYMBOL.fullmatch(sym)):
+        history = bars.get(sym, {})
+        if previous_day not in history or not SYMBOL.fullmatch(sym):
             continue
-        filename = prior_prices / f"{sym}.json"
-        if not filename.is_file():
+        try:
+            stored = json.loads((prior_prices / f"{sym}.json").read_text())
+            last = stored[-1]
+            if last.get("date") == previous_day and comparable(history[previous_day].get("c"), last.get("c")):
+                linked[sym] = last["c"]
+        except (OSError, ValueError, TypeError, IndexError, AttributeError):
+            # This symbol cannot be bridged to an exact prior close; the ledger gate still decides.
             continue
-        committed = json.loads(filename.read_text())
+    return linked
+
+
+def fill_linked(bars, day, last_day, linked, official):
+    added = []
+    for sym, filed in linked.items():
+        history = bars[sym]
+        if day in history or sym not in official:
+            continue
         previous, bar = official[sym]
-        # Require the latest committed exact prior session AND the same Yahoo basis.
-        # A split/series change or stale/missing history fails closed.
-        if (not committed or committed[-1].get("date") != previous_day or
-                not comparable(committed[-1].get("c"), previous) or
-                not comparable(history[previous_day].get("c"), previous)):
-            continue
-        pending[sym] = dict(bar)
-    for sym, bar in pending.items():
-        bars[sym][day] = bar
-    return list(pending)
+        if comparable(filed, previous) and comparable(history.get(last_day, {}).get("c"), previous):
+            history[day] = dict(bar)
+            added.append(sym)
+    return added
+
+
+def patch_missing(bars, syms, day, previous_day, prior_prices, official):
+    """One exact date, anchored to matching committed and Yahoo prior closes."""
+    return fill_linked(bars, day, previous_day, committed_closes(bars, syms, previous_day, prior_prices), official)
+
+
+def recover_completed(bars, syms, benchmark, previous_day, prior_prices, at_ist, archive=load_archive, report=lambda _: None):
+    """Repair observations in date order. No fallback ahead of the fetch-start settlement cutoff.
+
+    Each symbol must be anchored in an exact committed prior mark. For later dates a missing price
+    uses the previous session admitted in this batch, and NSE must independently match that prior close.
+    A broken chain cannot be restarted. The TypeScript writer still validates the NSE calendar, complete
+    benchmark range, exact active OHLC and 85% breadth for each potential snapshot before any write.
+    """
+    cutoff = at_ist.date()
+    if (at_ist.hour, at_ist.minute) < (16, 30):
+        cutoff -= dt.timedelta(days=1)
+    cutoff = cutoff.isoformat()
+    if not previous_day or previous_day not in benchmark:
+        return []
+    dates = sorted(d for d, v in benchmark.items() if previous_day < d <= cutoff and positive(v))
+    if not dates:
+        return []
+    linked = committed_closes(bars, syms, previous_day, prior_prices)
+    result, last_day = [], previous_day
+    for day in dates:
+        if any(day not in bars[s] for s in linked):
+            try:
+                added = fill_linked(bars, day, last_day, linked, archive(day))
+                report(f"NSE exact-session fallback {day}: {len(added)} prices admitted")
+                if added:
+                    result.append({"session": day, "source": "NSE CM-UDiFF Final", "symbols": added})
+            except Exception as exc:
+                report(f"NSE fallback unavailable for {day} ({type(exc).__name__}); session still must pass coverage")
+        linked = {s: bars[s][day]["c"] for s in linked if day in bars[s] and valid_cash_bar(bars[s][day])}
+        last_day = day
+    return result
+
+
+def positive(value):
+    return type(value) in (float, int) and math.isfinite(value) and value > 0
+
+
+def valid_cash_bar(bar):
+    prices = [bar.get(k) for k in ("o", "h", "l", "c")]
+    if not all(positive(p) for p in prices):
+        return False
+    o, h, l, c = prices
+    return l <= min(o, c) <= max(o, c) <= h
 
 
 def comparable(value, previous):
-    return type(value) in (float, int) and math.isfinite(value) and value > 0 and abs(value - previous) <= 0.005
+    return positive(value) and positive(previous) and abs(value - previous) <= 0.005

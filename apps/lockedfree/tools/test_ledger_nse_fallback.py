@@ -1,10 +1,11 @@
+import datetime as dt
 import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
 import zipfile
-from ledger_nse_fallback import parse_archive, parse_csv, patch_missing
+from ledger_nse_fallback import parse_archive, parse_csv, patch_missing, recover_completed
 
 P, D = "2026-12-01", "2026-12-02"
 HEADER = "TradDt,BizDt,Sgmt,Src,FinInstrmTp,TckrSymb,SctySrs,OpnPric,HghPric,LwPric,ClsPric,PrvsClsgPric,TtlTradgVol\n"
@@ -47,6 +48,52 @@ class NseFallbackTest(unittest.TestCase):
             hist["ACME"][D]["c"] = 103
             self.assertEqual(patch_missing(hist,["ACME"],D,P,root,cash),[])
             self.assertEqual(hist["ACME"][D]["c"],103)
+
+    def test_forming_benchmark_never_suppresses_preceding_completed_archive(self):
+        d3 = "2026-12-03"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "ACME.json").write_text(json.dumps([{"date": P, "c": 100}]))
+            bars = {"ACME": {P: {"o":100,"h":100,"l":100,"c":100}}}
+            called = []
+            def archive(day):
+                called.append(day)
+                self.assertEqual(day, D)
+                return parse_csv(io.StringIO(HEADER+ROW),D)
+            records = recover_completed(bars, ["ACME"], {P: 1000, D: 1001, d3: 1002}, P, root,
+                                        dt.datetime.fromisoformat("2026-12-03T12:00:00+05:30"), archive)
+            self.assertEqual(called,[D])
+            self.assertEqual(records,[{"session": D, "source": "NSE CM-UDiFF Final", "symbols": ["ACME"]}])
+            self.assertNotIn(d3,bars["ACME"])
+
+    def test_two_completed_missing_dates_require_a_contiguous_anchored_price_chain(self):
+        d3 = "2026-12-03"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "ACME.json").write_text(json.dumps([{"date": P, "c": 100}]))
+            start = dt.datetime.fromisoformat("2026-12-03T16:30:00+05:30")
+            for prior_3, eligible in [(104, True), (103.99, False)]:
+                bars = {"ACME": {P: {"o":100,"h":100,"l":100,"c":100}}}
+                def archive(day):
+                    row = ROW if day == D else f"{d3},{d3},CM,NSE,STK,ACME,EQ,104,110,102,107,{prior_3},20\n"
+                    return parse_csv(io.StringIO(HEADER+row),day)
+                records = recover_completed(bars,["ACME"],{P:1000,D:1001,d3:1002},P,root,start,archive)
+                self.assertEqual([r["session"] for r in records], [D,d3] if eligible else [D])
+                self.assertEqual(d3 in bars["ACME"],eligible)
+
+    def test_missing_first_archive_cannot_start_a_later_chain(self):
+        d3 = "2026-12-03"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "ACME.json").write_text(json.dumps([{"date": P, "c": 100}]))
+            calls = []
+            def unavailable(day):
+                calls.append(day)
+                raise OSError("missing exact file")
+            bars = {"ACME": {P: {"o":100,"h":100,"l":100,"c":100}}}
+            self.assertEqual(recover_completed(bars,["ACME"],{P:1000,D:1001,d3:1002},P,root,
+                                                dt.datetime.fromisoformat("2026-12-03T16:31:00+05:30"),unavailable), [])
+            self.assertEqual(calls,[D])
 
 if __name__ == "__main__":
     unittest.main()
