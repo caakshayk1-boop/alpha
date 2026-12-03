@@ -96,21 +96,47 @@ export async function makeMarketTicker(req, env, ctx, options={}){
   if(ok&&cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(mirrorKey,res.clone()).catch(ignore));
   return res;
 }
-export async function relayMarketTicker(req, ctx, options={}) {
+async function boundTickerSnapshot(upstream, timeoutMs) {
+  const controller=new AbortController();
+  let timer;
+  const deadline=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+      controller.abort();
+      reject(Error('upstream deadline'));
+    },timeoutMs);
+  });
+  try {
+    // Only this public Alpha endpoint is reachable through the relay. Do not
+    // forward the caller's path, query, cookies, headers or redirect chain.
+    // workerd supports manual, not error; the status check rejects every 3xx.
+    const req=new Request(ROOT+PATH,{method:'GET',signal:controller.signal,redirect:'manual',headers:{accept:'application/json'}});
+    const deliver=async()=>{
+      const r=await upstream.fetch(req);
+      if(!r.ok)throw Error('upstream unavailable');
+      const raw=await r.text();
+      if(raw.length>26000)throw Error('upstream size');
+      const data=JSON.parse(raw);
+      if(data?.schema!==TICKER_SCHEMA||!Array.isArray(data.quotes)||!data.movers)throw Error('upstream schema');
+      return [data,r.headers.get('cache-control')??''];
+    };
+    // Bound response-body time as well as header time, even if the binding's
+    // implementation does not propagate a Request's abort to its response.
+    return await Promise.race([deliver(),deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function relayMarketTicker(req, env, ctx, options={}) {
   if(req.method!=='GET')return response({error:'GET only'},405,{allow:'GET','cache-control':'no-store'});
   const key=new URL(PATH,req.url);
   const cache=options.cache??globalThis.caches?.default;
   const hit=await cache?.match(key.href).catch(ignore);
   if(hit)return hit;
   try{
-    // Fixed first-party address, never cookies, user headers, query strings or arbitrary redirects.
-    const r=await (options.fetch??fetch)(ROOT+PATH,{signal:AbortSignal.timeout(10000),redirect:'error',headers:{accept:'application/json'}});
-    if(!r.ok)throw Error('upstream unavailable');
-    const raw=await r.text();
-    if(raw.length>26000)throw Error('upstream size');
-    const data=JSON.parse(raw);
-    if(data?.schema!==TICKER_SCHEMA||!Array.isArray(data.quotes)||!data.movers)throw Error('upstream schema');
-    const upstreamCache=r.headers.get('cache-control')??'';
+    const upstream=env?.MARKET_TICKER_UPSTREAM;
+    if(typeof upstream?.fetch!=='function')throw Error('upstream binding absent');
+    const [data,upstreamCache]=await boundTickerSnapshot(upstream,options.timeoutMs??10000);
     const out=response(data,200,upstreamCache.includes('s-maxage=900')?{}:{'cache-control':'public, max-age=30, s-maxage=60'});
     if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key.href,out.clone()).catch(ignore));
     return out;

@@ -7,6 +7,7 @@
   "assets": { "directory": "./sites/rulebook/dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/stock/*", "/screener", "/screener/", "/terminal", "/terminal/*", "/editions", "/editions/*"] },
   "routes": [{ "pattern": "lockedfree.askakshay.com", "custom_domain": true }],
   "workers_dev": true,
+  "services": [{ "binding": "MARKET_TICKER_UPSTREAM", "service": "alpha" }],
   "durable_objects": { "bindings": [{ "name": "SUBSCRIBERS", "class_name": "Subscribers" }] },
   "migrations": [{ "tag": "v1-subscribers", "new_sqlite_classes": ["Subscribers"] }],
   "ratelimits": [{ "name": "SUBSCRIBE_LIMIT", "namespace_id": "1101", "simple": { "limit": 3, "period": 60 } }, { "name": "QUOTE_LIMIT", "namespace_id": "1102", "simple": { "limit": 60, "period": 60 } }],
