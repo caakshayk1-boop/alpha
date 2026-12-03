@@ -8,6 +8,7 @@ import { SCREENS } from '@rb/screens.ts';
 import { METHOD, COMMON } from '@rb/methodology.ts';
 import { ruleText } from '@rb/exitrules.ts';
 import { RATES, CHARGES_VERSION } from '@rb/charges.ts';
+import { explainNearMiss } from '../lib/near-miss.ts';
 /* The four screens: each published rule set, its latest run (what passed, what was listed, what the book took), the stocks one rule away,
    the names that passed but were not taken and why, and every run so far. A listing is a screen's output, not a recommendation. */
 const feed = feedAvailable() ? loadFeed() : null;
@@ -22,7 +23,7 @@ const state = (sym: string, id: string) => (open.some((o) => o.symbol === sym &&
 ---
 <Shell title="The four screens" description="Rulebook's four published screens: their rules, origins and weaknesses, the latest run of each, and every name passed over with the reason." current="/screens/">
   <section class="wrap page-head"><h1 class="t-page">The four screens</h1>
-    <p class="t-standfirst">Each screen is a fixed, published rule set run on Friday’s close and published on Saturday. It lists at most five passing stocks; the book takes what fits its limits. If nothing passes, the paper account stays in cash.</p>
+    <p class="t-standfirst">The four screens use Friday’s close for the weekly list, normally published on Saturday. Daily market prices do not rerun the screens. Each lists at most five passing stocks; the book takes what fits its limits. If nothing passes, the paper account stays in cash.</p>
     <p class="asof">{feed ? `The source feed contains ${feed.rows.length} covered companies as of ${dmy(feed.asOf)}. Each archived run reports its own dated universe after the ₹2,000 crore base cut-off; the other screening rules apply after that.` : 'Each archived universe belongs to its own dated run, not today’s feed.'}</p><nav class="toc" aria-label="Screens">{SCREENS.map((s) => <a href={`#${s.id}`}>{s.name}</a>)}<a href="#not-taken">Not taken</a><a href="#runs">Every run</a></nav></section>
 
   <div class="wrap scr-list">{SCREENS.map((s, i) => { const r = runs[i], m = METHOD[s.id], a = agg(L, s.id), listed = r ? r.listed ?? r.passed : [];
@@ -34,7 +35,7 @@ const state = (sym: string, id: string) => (open.some((o) => o.symbol === sym &&
           {r && <div class="scr-k"><span><b>{r.passed.length}</b> passed</span><span><b>{listed.length}</b> listed</span><span><b>{open.filter((t) => t.status === 'open' && t.screen_id === s.id).length}</b> open incl. earlier runs</span><span><b>{a?.n_closed ?? 0}</b> closed</span></div>}
           {r && r.passed.length === 0 ? <p class="cash"><b>Nothing passed all the rules this week. Cash is a position.</b></p> :
             <ul class="chips" role="list">{listed.map((sym) => { const [k, l] = state(sym, s.id); return <li class={`chip-s ${k}`}><b>{sym}</b><span>{l}</span></li>; })}</ul>}
-          {r?.near_miss?.length ? <details><summary>Near misses and the failed rule</summary><ul class="t-small">{r.near_miss.slice(0, 8).map((n) => <li><b>{n.symbol}</b>: {n.failed_rule}{n.gap ? ` (${n.gap})` : ''}.</li>)}</ul></details> : null}
+          {r?.near_miss?.length ? <details><summary>Near misses and the failed rule</summary><ul class="t-small">{r.near_miss.slice(0, 8).map((n) => { const x = explainNearMiss(n); return <li><b>{n.symbol}:</b> {x.requirement && <>Did not meet: {x.requirement}. </>}{x.detail}</li>; })}</ul></details> : null}
           <p class="t-small"><b>Exit:</b> {ruleText(s.id)}</p>
           <p><a class="btn" href={`/plan/?screen=${s.id}`}>Follow this screen in a paper plan</a></p>
         </div>

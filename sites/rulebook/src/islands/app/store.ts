@@ -1,13 +1,23 @@
 // The visitor's own book and plan live in THEIR browser. Every storage call is guarded: private windows and blocked storage must not break the page.
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { emptyBook, type Book } from '@rb/gate.ts'; import type { Plan } from '@rb/plan.ts'; import { prevSession, isSession } from '@rb/calendar.ts';
 export const BOOK_KEY = 'rulebook-book/1', PLAN_KEY = 'rulebook-plan/1';
 function load<T>(k: string, fallback: T): T { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) as T) : fallback; } catch { return fallback; } }
-let storageOk = true; function save(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); storageOk = true; } catch { storageOk = false; } }
+let storageOk = true;
+function save(k: string, v: unknown): boolean {
+  try { const raw = JSON.stringify(v); localStorage.setItem(k, raw); storageOk = localStorage.getItem(k) === raw; }
+  catch { storageOk = false; }
+  return storageOk;
+}
 export const storageWorks = () => storageOk;
-export function useStored<T>(key: string, init: T): [T, (v: T) => void] {
-  const [v, set] = useState<T>(init); useEffect(() => { set(load(key, init)); }, []);
-  const put = useCallback((n: T) => { set(n); save(key, n); }, [key]); return [v, put];
+export function useStored<T>(key: string, init: T): [T, (v: T, requireStorage?: boolean) => boolean] {
+  const [v, set] = useState<T>(() => load(key, init));
+  const put = useCallback((n: T, requireStorage = false) => {
+    const saved = save(key, n);
+    if (saved || !requireStorage) set(n); // existing practice edits still work in memory
+    return saved;
+  }, [key]);
+  return [v, put];
 }
 export const useBook = () => useStored<Book>(BOOK_KEY, emptyBook());
 export const usePlan = () => useStored<Plan | null>(PLAN_KEY, null);

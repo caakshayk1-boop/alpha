@@ -1,25 +1,29 @@
 ---
 import { ENGINES } from '@tw/quant.ts';
 import type { Edition } from '@tw/edition.ts';
-import { longDate, px, n0 } from '../lib/fmt.ts';
+import { longDate, px, n0, timestampIst } from '../lib/fmt.ts';
 import { screenCoverage } from '../lib/screen-coverage.ts';
-import { screenForStatus } from '../lib/load.ts';
-import { eligibleLabel } from '../lib/review-display.ts';
+import { screenForStatus, tw } from '../lib/load.ts';
+import { bookSelectionLabel, eligibleLabel } from '../lib/review-display.ts';
 /* One ledger night as a dated page (lib/edition.ts): each rule's funnel, the entries, what is new against the night before, voids, and the
    market gate as published that night. Written once; the ledger never rewrites a night. */
 interface Props { e: Edition; gate: { on: boolean; checks?: { rule: string; ok: boolean; value: string }[] } | null }
 const { e, gate } = Astro.props;
 const screen = screenCoverage(screenForStatus());
 const name = (id: string) => ENGINES.find((x) => x.id === id)?.name ?? id;
+const selection = new Map(tw().lv.lifecycles.filter((p) => p.owner === 'engine' && p.asOf === e.asOf).map((p) => [p.pickId, p.state]));
+const voids = new Set(e.voided.map((v) => v.id));
+const bookStatus = (id: string) => bookSelectionLabel(selection.get(id), voids.has(id));
 const isNew = new Set(e.newNames.map((p) => p.id));
 ---
 <div class="ed">
-  <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Entered</th><th scope="col" class="r">Passed, not entered</th><th scope="col" class="r">Stop too wide</th></tr></thead>
+  <p class="asof">{e.picks.length} rule observations written · {selection.size} accepted by the paper book. Selections can later skip at the open. Voided research observations stay visible, but are not positions.</p>
+  <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Observations</th><th scope="col" class="r">Passed, not observed</th><th scope="col" class="r">Stop too wide</th></tr></thead>
     <tbody>{e.engines.map((x) => <tr><th scope="row">{name(x.engine)}</th><td class="r">{eligibleLabel(x.eligible, e.asOf, screen)}</td><td class="r">{n0(x.passed)}</td><td class="r"><b>{x.picked}</b></td><td class="r">{x.passedNotPicked}</td><td class="r">{x.skippedWideStop}</td></tr>)}</tbody></table></div>
-  {e.picks.length > 0 ? <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col" class="r">Rank</th><th scope="col" class="r">Score</th><th scope="col" class="r">Reference ₹</th><th scope="col" class="r">Stop ₹</th><th scope="col" class="r">Holds up to</th></tr></thead>
-    <tbody>{e.picks.map((p) => <tr><th scope="row">{p.sym}{isNew.has(p.id) && <small>new for this rule</small>}</th><td>{name(p.engine)}</td><td class="r">{p.rank}</td><td class="r">{Math.round(p.score)}</td><td class="r">{px(p.ref)}</td><td class="r">{px(p.stop)}</td><td class="r">{p.horizon} sessions</td></tr>)}</tbody></table></div>
-    : <p class="panel pad">No rule wrote an entry on this night.</p>}
+  {e.picks.length > 0 ? <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col" class="r">Rank</th><th scope="col" class="r">Score</th><th scope="col" class="r">Reference ₹</th><th scope="col" class="r">Stop ₹</th><th scope="col" class="r">Holds up to</th><th scope="col">Paper book</th></tr></thead>
+    <tbody>{e.picks.map((p) => <tr><th scope="row">{p.sym}{isNew.has(p.id) && <small>new for this rule</small>}</th><td>{name(p.engine)}</td><td class="r">{p.rank}</td><td class="r">{Math.round(p.score)}</td><td class="r">{px(p.ref)}</td><td class="r">{px(p.stop)}</td><td class="r">{p.horizon} sessions</td><td>{bookStatus(p.id)}</td></tr>)}</tbody></table></div>
+    : <p class="panel pad">No rule wrote an observation on this recorded night.</p>}
   {e.voided.length > 0 && <div class="panel pad"><h3 class="t-heading">Voided from this night</h3><ul>{e.voided.map((v) => <li><b>{v.id.split('|')[2]}</b>: {v.reason}</li>)}</ul></div>}
-  {gate && <div class="panel pad"><h3 class="t-heading">The market gate: {gate.on ? 'on' : 'off'}</h3>{gate.checks ? <ul class="gate">{gate.checks.map((c) => <li class={c.ok ? 'ok' : 'no'}><b>{c.ok ? 'Passes' : 'Fails'}</b> {c.rule}<small>{c.value}</small></li>)}</ul> : <p class="asof">The checks for this night are not kept; only whether the gate was on.</p>}</div>}
-  <p class="asof">Recorded {longDate(e.recorded)} under eligibility rules {e.rules ?? 'not recorded'}. Night {e.position} of {e.of}.</p>
+  {gate && <div class="panel pad"><h3 class="t-heading">Archived Swing gate: {gate.on ? 'on' : 'off'}</h3>{gate.checks ? <ul class="gate">{gate.checks.map((c) => <li class={c.ok ? 'ok' : 'no'}><b>{c.ok ? 'Passes' : 'Fails'}</b> {c.rule}<small>{c.value}</small></li>)}</ul> : <p class="asof">The checks for this night are not kept; only whether the gate was on.</p>}</div>}
+  <p class="asof">Recorded {timestampIst(e.recorded) ?? longDate(e.recorded)} under eligibility rules {e.rules ?? 'not recorded'}. Night {e.position} of {e.of}.</p>
 </div>

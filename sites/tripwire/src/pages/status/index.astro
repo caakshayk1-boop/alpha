@@ -1,6 +1,7 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import { tw, signals, universe, screenForStatus } from '../../lib/load.ts';
+import { unrecordedSessions } from '../../lib/review-display.ts';
 import { screenCoverage } from '../../lib/screen-coverage.ts';
 import { longDate, timestampIst } from '../../lib/fmt.ts';
 /* Data status: each source behind these pages and the market day it describes. Dates are written at build; how many sessions behind each is,
@@ -13,11 +14,12 @@ const describeCoverage = coverage ? [
   coverage.newer ? `${coverage.newer.toLocaleString('en-IN')} later` : '',
   coverage.undated ? `${coverage.undated.toLocaleString('en-IN')} undated` : '',
 ].filter(Boolean).join(' · ') + '.' : 'Date comes from the screen header; per-row dates are not available in this build.';
+const missing = unrecordedSessions(L.days.map((day) => day.asOf));
 const rows = [
-  ['The ledger, last night recorded', L.days.at(-1)?.asOf ?? null, 'The nightly record of what each rule wrote, and every outcome.'],
+  ['The ledger, last night recorded', L.days.at(-1)?.asOf ?? null, 'This is the most recent recorded close, not a claim that every session published.'],
   ['Oldest dated open mark', markCoverage.oldest, markCoverage.measured ? `${markCoverage.measured} of ${markCoverage.open} open positions with dated marks; newest ${longDate(markCoverage.newest)}. Checks the oldest mark, not when the ledger was updated.` : 'No dated open-position marks on file.'],
   ['The screen', coverage?.asOf ?? u?.as_of ?? null, describeCoverage, coverage ? coverage.current < coverage.total : undefined],
-  ['The swing feed and market gate', s?.data_through ?? null, 'The market gate’s four checks.'],
+  ['The swing feed and market gate', s?.data_through ?? null, 'The separate Swing feed; archived gate results do not trigger Tripwire’s three rules.'],
 ] as [string, string | null, string, boolean?][];
 ---
 <Shell title="Data status" description="Whether each source behind Tripwire describes the session it should." >
@@ -32,6 +34,7 @@ const rows = [
       </li>)}
     </ul>
     <p class="asof">Ledger file update: {timestampIst(L.updated) ? <time datetime={L.updated}>{timestampIst(L.updated)}</time> : 'not available'}. This is not a market date.</p>
-    <p class="asof">Weekends and exchange holidays are not sessions and never count as behind. Without scripts the dates are still correct as of the last build.</p></div>
+    <p class="asof">Archive since {longDate(L.days[0]?.asOf)}: {L.days.length} recorded sessions. {missing == null ? 'Interior gaps cannot be assessed outside the verified calendar.' : missing.length ? `${missing.length} ordinary sessions were not recorded: ${missing.map(longDate).join(', ')}.` : 'No missing ordinary sessions between the first and latest recorded dates.'} This is not a count of sessions after the latest edition.</p>
+    <p class="asof">Weekends and listed exchange holidays are not ordinary sessions. This page does not infer sessions outside the verified calendar.</p></div>
   <script src="../../scripts/status.ts"></script>
 </Shell>

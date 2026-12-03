@@ -65,7 +65,7 @@ test('visible equity and paper books poll more often, but flash only real compar
     clearTimeout: () => { timer = null; }
   };
   try {
-    const el = {dataset: {}, classList:new Set(), offsetWidth:20};
+    const el = {dataset: {}, classList:new Set(), get offsetWidth() { throw Error('quote pulse forced a layout read'); }};
     assert.equal(EQUITY_REFRESH_MS,30_000);
     assert.equal(PAPER_QUOTE_REFRESH_MS,20_000);
     glowPrice(el,null,10);
@@ -75,15 +75,30 @@ test('visible equity and paper books poll more often, but flash only real compar
     assert.equal(el.dataset.dir,'up');
     assert.ok(el.classList.has('glow'));
     assert.equal(timer.ms,PRICE_PULSE_MS);
+    assert.equal(timer.ms,1040);
+    const pulse = timer;
+    glowPrice(el,11,12);
+    assert.equal(timer,pulse,'a second gain must not restart the pulse');
+    glowPrice(el,12,10);
+    assert.equal(el.dataset.dir,'down','use the latest tick direction within the same pulse');
+    assert.equal(timer,pulse);
+    glowPrice(el,10,10);
+    assert.equal(timer,pulse,'an unchanged tick must not schedule a pulse or snap off the last real move');
     timer.fn();
     assert.equal(el.dataset.dir,undefined);
     glowPrice(el,11,10);
     assert.equal(el.dataset.dir,'down');
-    clearPriceGlow(el);
-    assert.equal(el.dataset.dir,undefined);
+    const cancelled = timer;
+    glowPrice(el,10,null);
+    assert.equal(el.dataset.dir,undefined,'withdraw the stale or missing mark and its active tint');
+    glowPrice(el,10,12);
+    cancelled.fn();
+    assert.equal(el.dataset.dir,'up','an old cleanup cannot clear a newer pulse');
     reduced = true;
-    glowPrice(el,11,12);
+    glowPrice(el,12,11);
     assert.equal(el.dataset.dir,undefined);
+    assert.equal(timer,null);
+    clearPriceGlow(el);
   } finally {
     if (saved === undefined) delete globalThis.window;
     else globalThis.window=saved;

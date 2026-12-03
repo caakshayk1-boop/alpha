@@ -1,19 +1,24 @@
 import { useEffect, useMemo, useState, type PointerEvent } from 'react';
-import { averageAt, chartBars, rsiAt, type ChartFeed, type Period } from '../lib/chart-periods.ts';
+import { averageAt, chartBars, rsiAt, type ChartFeed } from '../lib/chart-periods.ts';
 import '../styles/price-chart.css';
+import { chartView, readChartView, saveChartView, WINDOWS, DEFAULT_WINDOW, type ChartView } from '../lib/chart-view.ts';
 import CompanyPriceStrip, { type PriceFacts } from './CompanyPriceStrip.tsx';
 
 const periods=[['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']] as const;
-const WINDOWS:Record<Period,readonly number[]>={daily:[30,60,120],weekly:[13,26,52],monthly:[6,12,24]};
-const DEFAULT:Record<Period,number>={daily:60,weekly:26,monthly:12};
 const fmt=(v:number)=>'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const day=(v:number)=>new Date(v*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'});
 const mini=(v:number)=>new Date(v*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'});
 const pct=(v:number)=>`${v<0?'−':v>0?'+':''}${Math.abs(v).toFixed(2)}%`;
 
 export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotDay:string|null;facts?:PriceFacts}){
-  const [period, setPeriod]=useState<Period>('daily'), [count,setCount]=useState(60);
-  const [kind,setKind]=useState<'line'|'candles'>('line'), [average,setAverage]=useState(false), [ma200,setMa200]=useState(false), [showRsi,setShowRsi]=useState(false);
+  const [view,setView]=useState<ChartView>(()=>chartView(null));
+  const {period,count,kind,average,ma200,showRsi}=view;
+  useEffect(()=>{ try { setView(readChartView(window.localStorage)); } catch { /* restricted origin */ } },[]);
+  const updateView=(change:Partial<ChartView>)=>{
+    const next=chartView({...view,...change});
+    setView(next);
+    try { saveChartView(window.localStorage,next); } catch { /* restricted origin */ }
+  };
   const [data,setData]=useState<ChartFeed|null>(null), [error,setError]=useState(false), [retry,setRetry]=useState(0);
   const [selected,setSelected]=useState<number|null>(null);
   useEffect(()=>{
@@ -63,9 +68,9 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
       {last&&<div className="ap-last"><strong>{fmt(last.close)}</strong><span className="asof">Last included · {day(last.t)}</span></div>}
     </header>
     <div className="ap-controls">
-      <div className="ap-switch" role="group" aria-label="Candle period">{periods.map(([p,label])=><button key={p} type="button" aria-pressed={period===p} onClick={()=>{setPeriod(p);setCount(DEFAULT[p]);setSelected(null);}}>{label}</button>)}</div>
-      <div className="ap-switch" role="group" aria-label="Chart style"><button type="button" aria-pressed={kind==='line'} onClick={()=>setKind('line')}>Line</button><button type="button" aria-pressed={kind==='candles'} onClick={()=>setKind('candles')}>Candles</button></div>
-      <label className="ap-range"><span>Window</span><select value={count} onChange={e=>{setCount(Number(e.target.value));setSelected(null);}}>{WINDOWS[period].map(n=><option key={n} value={n}>{n} {units}</option>)}</select></label>
+      <div className="ap-switch" role="group" aria-label="Candle period">{periods.map(([p,label])=><button key={p} type="button" aria-pressed={period===p} onClick={()=>{updateView({period:p,count:DEFAULT_WINDOW[p]});setSelected(null);}}>{label}</button>)}</div>
+      <div className="ap-switch" role="group" aria-label="Chart style"><button type="button" aria-pressed={kind==='line'} onClick={()=>updateView({kind:'line'})}>Line</button><button type="button" aria-pressed={kind==='candles'} onClick={()=>updateView({kind:'candles'})}>Candles</button></div>
+      <label className="ap-range"><span>Window</span><select value={count} onChange={e=>{updateView({count:Number(e.target.value)});setSelected(null);}}>{WINDOWS[period].map(n=><option key={n} value={n}>{n} {units}</option>)}</select></label>
     </div>
     {error?<div className="ap-message" role="status">Price history could not load. <button className="btn" type="button" onClick={()=>setRetry(r=>r+1)}>Try again</button></div>
     :!data?<p className="ap-message" role="status">Loading price history…</p>
@@ -102,9 +107,9 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
         {bars.length>1&&<input type="range" aria-label="Inspect a price by date" min="0" max={bars.length-1} value={at} aria-valuetext={day(chosen.t)} onChange={e=>setSelected(Number(e.target.value))}/>}
         <p className="ap-read" aria-live="polite"><b>{day(chosen.t)}</b><span>Close {fmt(chosen.close)}</span>{kind==='candles'&&chosen.candle&&<span>Open {fmt(chosen.candle.open)} · High {fmt(chosen.candle.high)} · Low {fmt(chosen.candle.low)}</span>}</p>
       </fieldset>
-      <div className="ap-foot"><label><input type="checkbox" checked={average} onChange={e=>setAverage(e.target.checked)}/> 20-period average</label>
-        <label><input type="checkbox" checked={ma200} onChange={e=>setMa200(e.target.checked)}/> 200-day MA</label>
-        <label><input type="checkbox" checked={showRsi} onChange={e=>setShowRsi(e.target.checked)}/> RSI (14)</label>{changes!=null&&<span className="asof">Window change: {pct(changes)}</span>}</div>
+      <div className="ap-foot"><label><input type="checkbox" checked={average} onChange={e=>updateView({average:e.target.checked})}/> 20-period average</label>
+        <label><input type="checkbox" checked={ma200} onChange={e=>updateView({ma200:e.target.checked})}/> 200-day MA</label>
+        <label><input type="checkbox" checked={showRsi} onChange={e=>updateView({showRsi:e.target.checked})}/> RSI (14)</label>{changes!=null&&<span className="asof">Window change: {pct(changes)}</span>}</div>
       {ma200&&!dailyMa.some(v=>v!=null)&&<p className="asof">At least 200 completed daily closes are needed for the 200-day average.</p>}
       {average&&!ma.some(v=>v!=null)&&<p className="asof">At least 20 dated {units} are needed for the average.</p>}
     </>}
