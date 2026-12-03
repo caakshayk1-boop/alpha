@@ -25,7 +25,7 @@ test('quotes use the actual print time; missing or future stamps do not become l
 test('one family payload has six synchronized FX pairs, index timestamps and commodity source links but no unverified prices',async()=>{
  const data=await (await makeMarketTicker(new Request('https://alpha.askakshay.com/api/market-ticker'),{
   ASSETS:{fetch:async r=>{assert.equal(new URL(r.url).pathname,'/data/screen-lite.json');return Response.json(screen);}}},
-  {},{now,indices:()=>quotes,fetch:async (u,opt)=>{assert.match(u,/ecb.europa.eu/);assert.equal(opt.redirect,'error');return new Response(xml);}})).json();
+  {},{now,indices:()=>quotes,fetch:async (u,opt)=>{assert.match(u,/ecb.europa.eu/);assert.equal(opt.redirect,'manual');return new Response(xml);}})).json();
  assert.equal(data.schema,TICKER_SCHEMA);
  assert.equal(data.quotes.length,12);
  assert.equal(data.quotes.find(q=>q.id==='usdinr').asOf,D);
@@ -33,12 +33,58 @@ test('one family payload has six synchronized FX pairs, index timestamps and com
  assert.match(data.quotes.find(q=>q.id==='aedinr').basis,/USD peg/);
  for(const q of data.quotes.slice(-3)){assert.equal(q.value,null);assert.equal(q.asOf,null);assert.match(q.sourceUrl,/^https:/);}
 });
-test('a same-origin proxy uses a fixed public request without credentials or search; non-GET or malformed payload fail closed',async()=>{
+const publicSnapshot={schema:TICKER_SCHEMA,quotes:[],movers:{asOf:D,coverage:0,total:0,up:[],down:[]}};
+test('both sibling routes request the exact Alpha snapshot through the service without caller data',async()=>{
  let calls=0;
- const options={fetch:async (u,opt)=>{calls++;assert.equal(u,'https://alpha.askakshay.com/api/market-ticker');assert.deepEqual(Object.keys(opt.headers),['accept']);assert.equal(opt.redirect,'error');return Response.json({schema:TICKER_SCHEMA,quotes:[],movers:{}});}};
- const req=new Request('https://tripwire.askakshay.com/api/market-ticker?v=1',{headers:{cookie:'private=x',authorization:'Bearer test'}});
- assert.equal((await relayMarketTicker(req,{},options)).status,200);
- assert.equal((await relayMarketTicker(new Request(req.url,{method:'POST'}),{},options)).status,405);
- assert.equal(calls,1);
- assert.equal((await relayMarketTicker(req,{}, {fetch:()=>Response.json({schema:'bad'})})).status,503);
+ const env={MARKET_TICKER_UPSTREAM:{async fetch(r){
+  calls++;
+  assert.ok(r instanceof Request);
+  assert.equal(r.url,'https://alpha.askakshay.com/api/market-ticker');
+  assert.equal(r.method,'GET');
+  assert.deepEqual([...r.headers],[['accept','application/json']]);
+  assert.equal(r.redirect,'manual');
+  return Response.json(publicSnapshot,{headers:{'cache-control':'public, max-age=30, s-maxage=60'}});
+ }}};
+ for(const host of ['tripwire.askakshay.com','lockedfree.askakshay.com']){
+  const req=new Request('https://'+host+'/api/market-ticker/?v=1',{headers:{cookie:'private=x',authorization:'Bearer test','x-extra':'caller'}});
+  const data=await relayMarketTicker(req,env,{});
+  assert.equal(data.status,200);
+  assert.equal(data.headers.get('cache-control'),'public, max-age=30, s-maxage=60');
+  assert.deepEqual(await data.json(),publicSnapshot);
+  const post=await relayMarketTicker(new Request(req.url,{method:'POST'}),env,{});
+  assert.equal(post.status,405);
+  assert.equal(post.headers.get('allow'),'GET');
+ }
+ assert.equal(calls,2);
+});
+test('missing binding, bad upstream HTTP/body/schema and stalled body fail closed without a public fallback',async()=>{
+ const req=new Request('https://tripwire.askakshay.com/api/market-ticker');
+ const testUpstream=(fetch)=>relayMarketTicker(req,{MARKET_TICKER_UPSTREAM:{fetch}},{},{timeoutMs:20});
+ const cases=[await relayMarketTicker(req,{},{}),
+  await testUpstream(()=>new Response('blocked',{status:403})),
+  await testUpstream(()=>Response.redirect('https://another.example/api/fake',302)),
+  await testUpstream(()=>new Response('{bad')),
+  await testUpstream(()=>Response.json({schema:'bad'})),
+  await testUpstream(()=>Response.json({...publicSnapshot,big:'x'.repeat(26000)})),
+  await testUpstream(()=>new Promise(()=>{})),
+  await testUpstream(()=>new Response(new ReadableStream({start(){}})))];
+ for(const res of cases){
+  assert.equal(res.status,503);
+  assert.equal(res.headers.get('cache-control'),'no-store');
+  assert.equal((await res.json()).schema,TICKER_SCHEMA);
+ }
+});
+test('a healthy sibling relay caches the unmodified payload on its own query-free route',async()=>{
+ const req=new Request('https://lockedfree.askakshay.com/api/market-ticker?caller=random');
+ const key='https://lockedfree.askakshay.com/api/market-ticker';
+ let saved;
+ const cache={async match(k){assert.equal(k,key);return saved?.clone()},async put(k,r){assert.equal(k,key);saved=r}};
+ let put;
+ const env={MARKET_TICKER_UPSTREAM:{async fetch(){
+  return Response.json(publicSnapshot,{headers:{'cache-control':'public, max-age=120, s-maxage=900'}});
+ }}};
+ const response=await relayMarketTicker(req,env,{waitUntil:p=>{put=p}},{cache});
+ await put;
+ assert.equal(response.headers.get('cache-control'),'public, max-age=120, s-maxage=900');
+ assert.deepEqual(await (await relayMarketTicker(req,{}, {},{cache})).json(),publicSnapshot);
 });

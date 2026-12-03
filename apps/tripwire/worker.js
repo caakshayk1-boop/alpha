@@ -591,7 +591,7 @@ export default {
       return quotes(list, (s) => `${s}.NS`, ctx);
     }
     if (url.pathname === '/api/market-ticker' || url.pathname === '/api/market-ticker/') {
-      const r = await relayMarketTicker(request, ctx); const h = new Headers(r.headers);
+      const r = await relayMarketTicker(request, env, ctx); const h = new Headers(r.headers);
       for (const [k,v] of Object.entries(SECURITY)) h.set(k,v);
       return new Response(r.body,{status:r.status,headers:h});
     }
