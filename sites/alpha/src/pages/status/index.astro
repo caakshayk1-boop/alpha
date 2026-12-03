@@ -1,21 +1,46 @@
 ---
-import Shell from '../../layouts/Shell.astro';
+import SkyShell from '../../layouts/SkyShell.astro';
 import { feed } from '../../lib/load.ts';
-import { num } from '../../lib/format.ts';
+import { num, shortDate } from '../../lib/format.ts';
 import { dataStatus, statusCounts } from '../../lib/status.ts';
-/* Data status: every dataset the data-health feed reports, with its source, last good update, age, status and record count, as reported.
-   A degraded or stale dataset is shown as such; this page adds nothing to the feed's own verdict. */
+/* The Instruments: every dataset behind the sky, one line each — its name, the health feed's own verdict, and
+   the date it last updated well. Source, age, record counts and notes sit one tap down, in the expansion.
+   Same feed, same classification as the data-status page has always used (lib/status.ts) — a new presentation,
+   not a new source. A degraded or stale instrument is shown as such; this page adds nothing to the verdict. */
 type D = { dataset: string; source?: string; last_successful_update?: string; freshness_age?: string | number; status?: string; record_count?: number; expected_records?: number; note?: string };
 const h = await feed<{ generated_at?: string; datasets?: D[] }>('data-health');
 const ds = h?.datasets ?? [];
 const {healthy, total, issues, unknown} = statusCounts(ds);
 const tone = (s?: string) => ({healthy:'ok', warning:'warn', unhealthy:'bad', unknown:''})[dataStatus(s)];
 const when = (iso?: string) => { if (!iso) return '—'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
+const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'date not reported' : shortDate(d.toISOString().slice(0, 10)); };
 ---
-<Shell title="Data status" description="Whether each dataset behind Alpha is current, as its health check reports it.">
-  <section class="wrap page-head"><h1 class="t-page">Data status</h1><p class="t-standfirst">{!ds.length ? 'The health report could not be read for this build, so no dataset can be called current here.' : `${healthy} of ${total} datasets are reported healthy.${issues ? ` ${issues} ${issues === 1 ? 'has' : 'have'} a reported issue.` : ''}${unknown ? ` ${unknown} ${unknown === 1 ? 'has' : 'have'} no recognised status.` : ''}`} Read at build time{h?.generated_at ? `; the report was written ${when(h.generated_at)}` : ''}.</p></section>
-  {ds.length > 0 && <div class="wrap"><div class="panel table-box" tabindex="0"><table class="tbl">
-    <thead><tr><th scope="col">Dataset</th><th scope="col">Status</th><th scope="col">Last good update</th><th scope="col" class="r">Records</th><th scope="col">Source</th></tr></thead>
-    <tbody>{ds.map((d) => <tr><th scope="row">{d.dataset}</th><td><span class={`st ${tone(d.status)}`}>{d.status ?? '—'}</span></td><td>{when(d.last_successful_update)}</td><td class="r">{typeof d.record_count === 'number' ? `${num(d.record_count)}${typeof d.expected_records === 'number' ? ` of ${num(d.expected_records)}` : ''}` : '—'}</td><td class="asof">{d.source ?? '—'}</td></tr>)}</tbody>
-  </table></div><p class="asof note">Status is the health check’s own word. Expected counts are the check’s targets, not a promise of coverage.</p></div>}
-</Shell>
+<SkyShell title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the observatory's instruments, one line each." current="/status/">
+  <div class="obs-head"><div class="wrap">
+    <p class="obs-kicker">The Instruments</p>
+    <h1 class="t-page">What the observatory runs on</h1>
+    <p class="t-standfirst">{!ds.length ? 'The health report could not be read for this build, so no dataset can be called current here.' : `${healthy} of ${total} datasets are reported healthy.${issues ? ` ${issues} ${issues === 1 ? 'has' : 'have'} a reported issue.` : ''}${unknown ? ` ${unknown} ${unknown === 1 ? 'has' : 'have'} no recognised status.` : ''}`} Read at build time{h?.generated_at ? `; the report was written ${when(h.generated_at)}` : ''}. One line per instrument — tap one for its source, age and record count.</p>
+  </div></div>
+  <div class="obs-body">
+    <div class="wrap" style="padding-block: var(--s4) var(--s12)">
+      {ds.length > 0 ? <div class="inst-lamps">{ds.map((d) => (
+        <details class="inst-row">
+          <summary>
+            <span class={`inst-lamp ${tone(d.status)}`} aria-hidden="true"></span>
+            <span class="inst-name">{d.dataset}</span>
+            <span class="inst-date">{dayOf(d.last_successful_update)}</span>
+            <span class="inst-state">{d.status ?? '—'}</span>
+          </summary>
+          <div class="inst-detail">
+            <p>Last good update {when(d.last_successful_update)}.</p>
+            {d.source && <p>Source: {d.source}.</p>}
+            {(typeof d.freshness_age === 'string' || typeof d.freshness_age === 'number') && <p>Age as reported: {d.freshness_age}.</p>}
+            <p>{typeof d.record_count === 'number' ? `${num(d.record_count)}${typeof d.expected_records === 'number' ? ` of ${num(d.expected_records)} expected` : ''} records.` : 'Record count not reported.'}</p>
+            {d.note && <p>{d.note}</p>}
+          </div>
+        </details>
+      ))}</div> : <p>The instrument panel is empty for this build.</p>}
+      <p class="asof note" style="margin-top: var(--s4)">Status is the health check’s own word, classified the same way everywhere on Alpha. Expected counts are the check’s targets, not a promise of coverage. When an instrument is stale, the stars it feeds are drawn from older light — the sky itself carries the date.</p>
+    </div>
+  </div>
+</SkyShell>

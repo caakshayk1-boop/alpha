@@ -1,242 +1,51 @@
 ---
-import Shell from '../layouts/Shell.astro';
-import Chapter from '@askakshay/ui/components/Chapter.astro';
-import SessionBrief from '@askakshay/ui/components/SessionBrief.astro';
-import NiftyReading from '../islands/NiftyReading.tsx';
-import YourNames from '../islands/YourNames.tsx';
-import { day, screen, tripwireNight, rulebookBook } from '../lib/load.ts';
+import SkyShell from '../layouts/SkyShell.astro';
+import Sky from '../islands/Sky.tsx';
+import { screen } from '../lib/load.ts';
 import { priceDay } from '@askakshay/data';
-import { screenUniverse } from '../lib/screen-trust.ts';
-import { num, pct, dir, longDate, shortDate, weekday, companyHref, g1 } from '../lib/format.ts';
+import { num, pct, longDate, companyHref } from '../lib/format.ts';
 
-/* Today: delayed prices in the live panels, with a separately labelled sector participation summary at the published close. */
-const [{ summary: s, movers: m }, raw, tw, rb] = await Promise.all([day(), screen(), tripwireNight(), rulebookBook()]);
-const n = s.day.counted, rose = s.day.up > s.day.down, lead = rose ? s.day.up : s.day.down;
-const tie=s.day.up===s.day.down;
-const closure=weekday(s.as_of) ? `${weekday(s.as_of)}’s close` : 'the close';
-const universe=screenUniverse((raw as unknown as {universe_size?:unknown}).universe_size,s.count);
-const secs = s.sectors.filter((x) => x.n >= 10 && x.median != null);
-const screenSymbols = [...new Set(raw.rows.map(row => row.sym).filter(sym => typeof sym === 'string' && /^[A-Z0-9&-]{1,20}$/.test(sym)))];
-const closeMover = (side: 'up' | 'down') => {
-  const row = m[side][0];
-  return row ? { label: side === 'up' ? 'Large-cap rise' : 'Large-cap fall', value: row.sym, detail: pct(row.ch, 1), tone: side, href: companyHref(row.sym) }
-    : { label: side === 'up' ? 'Large-cap rise' : 'Large-cap fall', value: '—', detail: 'None in the dated sample' };
-};
-const top=secs[0]??null, low=secs.at(-1)??null;
-const w = (v: number) => `${g1(n ? (v / n) * 100 : 0)}%`;
-const scale = Math.max(1, ...s.sectors.map((x) => Math.abs(x.median ?? 0)));
-
-/* Measured means the price change is actually from the named session. Do not classify rounded chart data. */
-const groups = new Map<string, { sector:string; total:number; up:number; flat:number; down:number }>();
-for (const r of raw.rows) {
-  const sector = typeof r.sector === 'string' ? r.sector.trim() : '';
-  if (!sector) continue;
-  const group = groups.get(sector) ?? {sector,total:0,up:0,flat:0,down:0};
-  group.total++;
-  if (s.as_of && priceDay(r.last_date) === s.as_of && r.stale !== true && typeof r.r1d === 'number' && Number.isFinite(r.r1d)) {
-    if (r.r1d > 0) group.up++; else if (r.r1d < 0) group.down++; else group.flat++;
-  }
-  groups.set(sector,group);
+/* The flagship home: the market as a sky. The canvas is an enhancement — everything it shows is also written
+   below as the Catalogue, a plain list grouped by constellation, so the universe is fully here with no script,
+   no canvas and a screen reader. Figures follow the screen's own rules: the day move counts only when dated to
+   the published close, and a missing score is printed as missing. */
+const s = await screen();
+const asOf = priceDay(s.breadth?.as_of);
+const f = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const groups = new Map<string, typeof s.rows>();
+for (const r of s.rows) {
+  if (!/^[A-Za-z0-9&-]{1,20}$/.test(r.sym)) continue;
+  const name = typeof r.sector === 'string' && r.sector.trim() ? r.sector.trim() : 'Unclassified';
+  const g = groups.get(name); if (g) g.push(r); else groups.set(name, [r]);
 }
-const participation = [...groups.values()].map(x => ({...x, measured:x.up+x.flat+x.down}))
-  .filter(x=>x.measured>0).sort((a,b)=>b.measured-a.measured || a.sector.localeCompare(b.sector));
-const shown = participation.slice(0,6), more = participation.slice(6);
-const sectorCoverage = participation.reduce((n,x)=>n+x.measured,0);
-const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
-
+const constellations = [...groups.entries()]
+  .map(([name, rows]) => ({ name, rows: [...rows].sort((a, b) => (f(b.comp) ? b.comp : -1) - (f(a.comp) ? a.comp : -1) || a.sym.localeCompare(b.sym)) }))
+  .sort((a, b) => b.rows.length - a.rows.length || a.name.localeCompare(b.name));
+const counted = s.rows.filter((r) => asOf && priceDay(r.last_date) === asOf && r.stale !== true && f(r.r1d)).length;
 ---
-<Shell title="Alpha" description="What happened in Indian stocks at the last close, which companies moved, and where to look deeper. Every figure sourced and dated." current="/">
-  <section class="cover" aria-labelledby="cover-h">
-    <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="wrap">
-      <div class="today-lead">
-        <p class="t-label">{s.as_of ? <>Published screen · <time datetime={s.as_of}>{longDate(s.as_of)}</time> · Research only</> : 'Published screen unavailable'}</p>
-        <h1 id="cover-h" class="cover-h1">
-          {n ? tie ? `Rises and falls tied at ${closure}.` : `${num(lead)} companies ${rose?'rose':'fell'} at ${closure}.` : 'No dated breadth is available yet.'}
-        </h1>
-        <p class="t-standfirst">{n
-          ? `${num(n)} of ${num(s.count)} screened companies had a move dated to this close. Older, undated and missing moves do not count.`
-          : 'The closing screen did not provide a matching session. Delayed quotes are separate and are not a closing result.'}</p>
-        {n>0 && <div class="today-breadth" aria-label="Published breadth">
-          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} unchanged, ${num(s.day.down)} fell`}><b class="u" style={`width:${w(s.day.up)}`}></b><b class="f" style={`width:${w(s.day.flat)}`}></b><b class="d" style={`width:${w(s.day.down)}`}></b></div>
-          <dl><div><dt>Rose</dt><dd>{num(s.day.up)}</dd></div><div><dt>Unchanged</dt><dd>{num(s.day.flat)}</dd></div><div><dt>Fell</dt><dd>{num(s.day.down)}</dd></div></dl>
-        </div>}
-        <nav class="today-quick" aria-label="Start your research"><a class="btn today-main" href="/screen/">Open companies</a><a class="btn" href="/brief/#daily-edition">Daily edition</a><a class="btn" href="/map/">Sector heatmap</a></nav>
-      </div>
+<SkyShell title="Alpha" description="The Indian market drawn as a night sky: every company a star, every sector a constellation. Brightness is the published Alpha score; colour is measured heat. Educational research, not advice." current="/">
+  <Sky client:load />
+  <section class="catalogue" id="catalogue" aria-labelledby="catalogue-h">
+    <div class="catalogue-head">
+      <h2 id="catalogue-h">The catalogue — every star, as a list</h2>
+      <p>{asOf
+        ? <>The sky above is drawn from the published screen at the close of {longDate(asOf)}: {num(s.rows.length)} companies in {num(constellations.length)} constellations, {num(counted)} with a move dated to that close. This list is the same universe, in words — brightest (highest score) first in each constellation.</>
+        : <>The published screen’s date could not be verified for this build, so no close is claimed. This list is the screened universe, brightest (highest score) first in each constellation.</>}
+        A company without a published score is a dim star in the sky and reads “no score” here. <a href="/screen/">The working screen, with filters, is the Catalogue’s full table.</a></p>
     </div>
-  </section>
-
-  <section class="wrap today-detail" aria-label="More market evidence">
-    <h2 class="t-section">Go deeper</h2>
-    <p class="asof">Expand only what you need. Each view keeps its source, date and coverage.</p>
-    <details class="today-fold" id="session-detail">
-      <summary><span>Session monitor</span><small class="asof">Published close and separate delayed updates</small></summary>
-      <div class="today-session-card" data-hero-universe={screenSymbols.join(',')} data-hero-close={s.as_of ?? undefined}>
-        <SessionBrief edition="market" id="alpha-session" title="Session monitor" asOf={s.as_of}
-          basis={s.as_of ? `Last published close · ${longDate(s.as_of)}` : 'Published close unavailable'}
-          note="Dated screen moves only. During the NSE session, fresh delayed quotes appear here separately from the published close above."
-          metrics={[
-            {label: 'Screen coverage', value: s.as_of && n ? `${num(n)} / ${num(s.count)}` : '—', detail: 'Matching dated moves'},
-            closeMover('up'), closeMover('down'),
-            {label: 'Rose / fell', value: n ? `${num(s.day.up)} / ${num(s.day.down)}` : '—', detail: n ? `${num(s.day.flat)} unchanged` : undefined},
-          ]} action={{href:'/markets/',label:'Open Markets'}} />
-      </div>
-    </details>
-  </section>
-  <script>
-    import { subscribeLive, quoteStamp, phaseNote } from '../islands/live.ts';
-    import { heroSession } from '../lib/hero-session.ts';
-    import { num, pct, companyHref } from '../lib/format.ts';
-    const owner = document.querySelector<HTMLElement>('[data-hero-universe]');
-    const card = document.getElementById('alpha-session');
-    if (owner && card) {
-      const allowed = new Set((owner.dataset.heroUniverse ?? '').split(',').filter(Boolean));
-      const close = owner.dataset.heroClose ?? null;
-      const groups = [...card.querySelectorAll<HTMLElement>('[data-session-metric]')];
-      const basis = card.querySelector<HTMLElement>('[data-session-basis]')!;
-      const note = card.querySelector<HTMLElement>('[data-session-note]')!;
-      // Keep the server-rendered dated basis intact and restore it exactly after a failure or the close.
-      const originals = groups.map(el => [...el.childNodes].map(n => n.cloneNode(true)));
-      const originalBasis = basis.textContent, originalNote = note.textContent;
-      let showingDelayed = false;
-      function renderRow(i: number, label: string, value: string, detail: string, tone?: 'up'|'down', href?: string) {
-        const row = groups[i], term = row.querySelector('dt')!, amount = row.querySelector('dd')!;
-        const description = row.querySelector<HTMLElement>('.metric-detail')!;
-        term.textContent = label;
-        const elementName = href ? 'a' : 'span';
-        let figure = amount.firstElementChild;
-        if (figure?.localName !== elementName) {
-          figure = document.createElement(elementName);
-          amount.replaceChildren(figure);
-        }
-        if (href) figure.setAttribute('href', href);
-        figure.textContent = value;
-        amount.classList.toggle('up', tone === 'up'); amount.classList.toggle('down', tone === 'down');
-        description.textContent = detail;
-        description.removeAttribute('aria-hidden');
-      }
-      subscribeLive((state) => {
-        const snapshot = heroSession(state, allowed, close, Date.now());
-        if (!snapshot) {
-          if (showingDelayed) groups.forEach((el, i) => el.replaceChildren(...originals[i].map(n => n.cloneNode(true))));
-          basis.textContent = originalBasis; note.textContent = originalNote; showingDelayed = false;
-          return;
-        }
-        showingDelayed = true;
-        basis.textContent = `Delayed session · ${quoteStamp(snapshot.newest)} latest`;
-        note.textContent = `${phaseNote(state.phase)} Measures only the names with an accepted delayed move in the published screen. Not the closing screen.`;
-        renderRow(0, 'Delayed coverage', `${num(snapshot.measured)} / ${num(allowed.size)}`, 'Screened names with a usable move');
-        for (const [i, label, row, tone] of [[1,'Largest delayed rise',snapshot.high,'up'],[2,'Largest delayed fall',snapshot.low,'down']] as const) {
-          renderRow(i, label, row?.symbol ?? '—', row ? `${pct(row.move,1)} · ${quoteStamp(row.time)}` : 'None in the delayed sample', row ? tone : undefined, row ? companyHref(row.symbol) : undefined);
-        }
-        renderRow(3, 'Rose / fell', `${num(snapshot.up)} / ${num(snapshot.down)}`, `${num(snapshot.measured - snapshot.up - snapshot.down)} unchanged`);
-      }, close);
-    }
-  </script>
-
-  <div class="wrap today-evidence">
-    <details class="today-fold">
-      <summary><span>Sectors and movers</span><small class="asof">{s.as_of ? `Close of ${shortDate(s.as_of)} · median stock moves, not index returns` : 'No dated sector snapshot'}</small></summary>
-      {top && low && <p class="asof today-evidence-note">Highest sector median: {top.name} {pct(top.median, 2)}. Lowest: {low.name} {pct(low.median, 2)}. At least ten dated moves per sector in this comparison.</p>}
-  <Chapter id="moved-h" title="Sectors and movers" sub={`Sector medians and large-company moves. Dated close snapshot: ${longDate(s.as_of)}, ${num(n)} of ${num(s.count)} screened companies with a matching move.`} action={{ href: '/markets/', label: 'Open Markets' }}>
-    <div class="grid-3">
-      <section class="panel" aria-label="Sectors">
-        <header><h3 class="t-heading">Sectors</h3><span class="asof">Median stock, not the index · {shortDate(s.as_of)}</span></header>
-        <ul class="rows secs" role="list">
-          {s.sectors.map((x) => { const v = x.median ?? 0; const wd = Math.min(1, Math.abs(v) / scale) * 50; return <li><span class="sec-n">{x.name} <small={x.name}>{x.n}</small></span><span class="dbar" aria-hidden="true"><b={x.name} class={dir(v)} style={`left:${v >= 0 ? 50 : 50 - wd}%;width:${g1(wd)}%`}></b></span><span class={`num ${dir(v)}`}={x.name}>{pct(x.median, 2)}</span></li>; })}
+    {constellations.map((c) => (
+      <details>
+        <summary>{c.name}<small>{num(c.rows.length)} stars</small></summary>
+        <ul role="list">
+          {c.rows.map((r) => (
+            <li><a href={companyHref(r.sym)}>
+              <b>{r.sym}</b>
+              <span class="cat-name">{String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '')}</span>
+              <span class="cat-fig">{f(r.comp) ? `Score ${num(r.comp, 1)}` : 'No score'}{f(r.r1d) && asOf && priceDay(r.last_date) === asOf && r.stale !== true ? ` · ${pct(r.r1d, 1)}` : ''}</span>
+            </a></li>
+          ))}
         </ul>
-      </section>
-      {[['Rose most', m.up, 'up'], ['Fell most', m.down, 'down']].map(([label, list, d]) => (
-        <section class="panel" aria-label={label as string}>
-          <header><h3 class="t-heading">{label}</h3><span class="asof">Worth ₹20,000 cr or more</span><span class="asof">Close of {shortDate(s.as_of)}</span></header>
-          {(list as typeof m.up).length ? <ul class="rows" role="list"={d as string}>{(list as typeof m.up).map((x) => <li><a href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name}</small></a><span class={`num ${d}`}>{pct(x.ch, 1)}</span></li>)}</ul> : <p class="pad asof">No large company {d === 'up' ? 'rose' : 'fell'} at this close.</p>}
-        </section>
-      ))}
-    </div>
-  </Chapter>
-
-    </details>
-    <details class="today-fold">
-      <summary><span>Sector participation</span><small class="asof">Which moves were broad, not just large</small></summary>
-  <Chapter id="field-h" title="How each sector moved" action={{ href: '/map/', label: 'Explore the heatmap' }} sub="Count the companies that rose, held steady or fell. A sector median tells you the typical move; this shows how widespread it was.">
-    <div class="panel pad sector-participation">
-      <p class="asof sp-basis"><b>Published close only</b>{s.as_of ? ` · ${longDate(s.as_of)}` : ' · Date not available'}. {num(sectorCoverage)} of {num(totalWithSector)} sector-classified companies have a matching, dated move.</p>
-      {participation.length ? <>
-        {[shown,more].map((items,i)=>{
-          const cards = <ul class="sp-grid" role="list" aria-label={i===0?'Largest measured samples':'More sectors'}>{items.map(g=><li class="sp-item">
-            <div class="sp-head"><h3 class="t-heading">{g.sector}</h3><span class="asof">{num(g.measured)} of {num(g.total)} measured</span></div>
-            <div class="sp-bar" aria-hidden="true"><span class="sp-up" style={`flex-grow:${g.up}`}></span><span class="sp-flat" style={`flex-grow:${g.flat}`}></span><span class="sp-down" style={`flex-grow:${g.down}`}></span></div>
-            <dl class="sp-counts"><div><dt>Rose</dt><dd class="up">{num(g.up)}</dd></div><div><dt>Flat</dt><dd>{num(g.flat)}</dd></div><div><dt>Fell</dt><dd class="down">{num(g.down)}</dd></div></dl>
-          </li>)}</ul>;
-          return i === 0 ? cards : items.length ? <details class="sp-more"><summary>Show {num(items.length)} more {items.length===1?'sector':'sectors'}</summary>{cards}</details> : null;
-        })}
-        <p class="asof sp-legend">Each measured company counts once, regardless of size. Older, undated and missing moves are excluded. The heatmap offers filters and current-session quotes when available.</p>
-      </> : <p>No sector currently has a move dated to this published close. Use the heatmap to check for delayed quotes during the NSE session.</p>}
-    </div>
-  </Chapter>
-
-    </details>
-    <details class="today-fold">
-      <summary><span>Nifty 50 reading</span><small class="asof">Recent closes and the last delayed index quote</small></summary>
-  <Chapter id="read-h" title="Nifty 50, read plainly" sub="Recent closes and the last delayed index quote, shown separately from Alpha’s dated stock screen.">
-    <NiftyReading client:visible />
-  </Chapter>
-
-    </details>
-    <details class="today-fold">
-      <summary><span>Coverage and averages</span><small class="asof">Who counted in this edition</small></summary>
-      <div class="today-meta">
-        <p>{universe ? `${num(s.count)} of ${num(universe)} published universe members were screened.` : `${num(s.count)} companies were screened; the feed did not supply the full universe count.`} {n ? `${num(n)} had a move dated to the ${longDate(s.as_of)} close.` : 'None had a verified move on the edition date.'}</p>
-        {s.above200.withHistory > 0 && <p>{num(s.above200.above)} of {num(s.above200.withHistory)} companies with a dated price and a 200-day average closed above that average. <a href="/markets/">See market breadth</a>.</p>}
-      </div>
-    </details>
-    <details class="today-fold">
-      <summary><span>Your followed companies</span><small class="asof">This browser only</small></summary>
-      <Chapter id="you-h" title="Your names" sub="The companies you follow, at the same close. Kept in this browser only.">
-        <YourNames client:visible />
-      </Chapter>
-    </details>
-    <details class="today-fold">
-      <summary><span>How the three sites fit together</span><small class="asof">Research, nightly tests and a slower paper account</small></summary>
-      <div class="today-meta">
-        <p><b>Alpha</b> is the research screen. <a href="https://tripwire.askakshay.com/book/">Tripwire</a> tests nightly rules and reports in units of starting risk. <a href="https://lockedfree.askakshay.com/">Rulebook</a> follows a slower paper account. None places real trades.</p>
-        {tw && <p>Tripwire recorded {num(tw.observations)} rule observations for {longDate(tw.asOf)}; these are not selected paper positions.</p>}
-        {rb && <p>Rulebook published {longDate(rb.asOf)}: {rb.headline}</p>}
-      </div>
-    </details>
-  </div>
-</Shell>
-
-<style>
-  .today-lead { display:grid; gap:var(--s3); max-inline-size:57rem; padding-block:clamp(1.8rem,4vw,3rem); }
-  .today-lead .cover-h1 { font-size:clamp(2.1rem,7.1vw,4.5rem); line-height:1.02; max-inline-size:16ch; overflow-wrap:anywhere; }
-  .today-lead .t-standfirst { color:var(--night-2); max-inline-size:60ch; margin:0; }
-  .today-breadth { max-inline-size:26rem; }
-  .today-breadth .bar { height:7px; }
-  .today-breadth dl { display:flex; flex-wrap:wrap; gap:var(--s1) var(--s4); margin:.5rem 0 0; }
-  .today-breadth dl div { display:flex; gap:.35rem; align-items:baseline; }
-  .today-breadth dt { font-size:var(--t-small); color:var(--night-2); }
-  .today-breadth dd { margin:0; font-variant-numeric:tabular-nums; font-weight:650; }
-  .today-quick { display:flex; flex-wrap:wrap; gap:var(--s2); margin-block-start:var(--s1); }
-  .today-quick .btn { min-block-size:44px; border-color:var(--night-line); color:var(--night-ink); background:transparent; }
-  .today-quick .btn:not(.today-main):hover { background:rgba(242,243,245,.13); color:var(--night-ink); }
-  .today-quick .today-main,.today-quick .today-main:hover { background:var(--night-ink); border-color:var(--night-ink); color:var(--night); }
-  .today-quick .btn:focus-visible { outline:2px solid var(--night-ink); outline-offset:3px; }
-  .today-detail { margin-block-start:var(--s6); }
-  .today-detail > p { margin-block:.25rem .75rem; }
-  .today-evidence { margin-block-end:var(--s8); }
-  .today-fold { border-top:1px solid var(--line); }
-  .today-fold > summary { cursor:pointer; min-block-size:52px; align-content:center; padding-block:.45rem; font-weight:650; color:var(--ink); }
-  .today-fold > summary .asof { display:block; margin-inline-start:1.12rem; font-weight:400; }
-  .today-fold > summary:focus-visible { outline:2px solid var(--hue); outline-offset:3px; }
-  .today-fold[open] > summary { margin-block-end:var(--s2); }
-  .today-fold :global(.chapter) { margin-block:var(--s2) var(--s4); }
-  .today-fold :global(.wrap.chapter) { inline-size:100%; max-inline-size:none; padding-inline:0; }
-  .today-session-card { background:var(--night); color:var(--night-ink); padding:.25rem clamp(.75rem,3vw,1.5rem); margin-block-end:var(--s3); border-radius:var(--r-m); }
-  .today-session-card :global(.session-brief) { margin-block:.5rem; }
-  .today-meta,.today-evidence-note { max-inline-size:65ch; padding-block:.25rem var(--s3); }
-  .today-meta p + p { margin-top:.5rem; }
-  @media(max-width:440px) {
-    .today-quick .today-main { flex-basis:100%; }
-  }
-</style>
+      </details>
+    ))}
+  </section>
+</SkyShell>

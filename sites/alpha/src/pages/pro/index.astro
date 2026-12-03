@@ -1,10 +1,16 @@
 ---
-import Shell from '../../layouts/Shell.astro';
+import SkyShell from '../../layouts/SkyShell.astro';
 ---
-<Shell title="Alpha Pro" description="Alpha Pro is not open. There is no signup or payment on this page.">
-  <section class="wrap page-head"><h1 class="t-page">Alpha Pro is not open</h1><p class="t-standfirst">There’s no waitlist, signup or payment here. The public screen, studies and market tools are open to use now.</p></section>
-  <section class="wrap grid-2" aria-label="Alpha now and what is being explored">
-    <div class="panel pad"><h2 class="t-heading">Use Alpha now</h2><p>Compare companies, read the sources and check the date behind each price.</p><a class="btn" href="/screen/">Open the public screen</a></div>
-    <div class="panel pad"><h2 class="t-heading">What we’re considering</h2><p>Longer history, exports and change alerts. These are ideas, not features you can sign up for today. Alpha is research, not tips or buy and sell calls.</p></div>
-  </section>
-</Shell>
+<SkyShell title="Alpha Pro" description="Alpha Pro is not open. There is no signup or payment on this page." current="/pro/">
+  <div class="obs-head"><div class="wrap">
+    <p class="obs-kicker">Alpha Pro</p>
+    <h1 class="t-page">The bigger telescope is not built yet</h1>
+    <p class="t-standfirst">Alpha Pro is not open. There’s no waitlist, signup or payment here — when there is something real to offer, this page will say exactly what it is and what it costs, and not before. The public sky, the dossiers, the journal and the instruments are open to use now.</p>
+  </div></div>
+  <div class="obs-body">
+    <section class="wrap grid-2" style="padding-block: var(--s6) var(--s12)" aria-label="Alpha now and what is being explored">
+      <div class="panel pad"><h2 class="t-heading">Use Alpha now</h2><p>Look up at the whole market, open any star’s dossier, and check the date behind every figure.</p><a class="btn" href="/">Open the Sky</a> <a class="btn" href="/screen/">Open the Catalogue</a></div>
+      <div class="panel pad"><h2 class="t-heading">What we’re considering</h2><p>Longer history, exports and change alerts. These are ideas, not features you can sign up for today. Alpha is research, not tips or buy and sell calls — Pro would be more research, never a promise of returns.</p></div>
+    </section>
+  </div>
+</SkyShell>

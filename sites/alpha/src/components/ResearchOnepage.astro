@@ -1,10 +1,10 @@
 ---
-import Shell from '../layouts/Shell.astro';
+import SkyShell from '../layouts/SkyShell.astro';
 import '../styles/weekly-reads.css';
 interface Props { title: string; description: string; back: string; backLabel?: string; noindex?: boolean }
-const { title, description, back, backLabel = 'Back to Weekly Studies', noindex = false } = Astro.props;
+const { title, description, back, backLabel = 'Back to the Journal', noindex = false } = Astro.props;
 ---
-<Shell title={title} description={description} current="/research/" {noindex}>
+<SkyShell title={title} description={description} current="/reads/" {noindex}>
   <div class="wrap weekly-onepage">
     <nav class="onepage-tools" data-noprint aria-label="One-page view">
       <a href={back}>{backLabel}</a>
@@ -13,7 +13,7 @@ const { title, description, back, backLabel = 'Back to Weekly Studies', noindex 
     <noscript><p class="asof" data-noprint>Use your browser’s Print command to print or save this page as PDF.</p></noscript>
     <slot />
   </div>
-</Shell>
+</SkyShell>
 <script>
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-weekly-print]')) {
     b.hidden = false;
