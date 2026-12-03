@@ -112,7 +112,11 @@
 .cmp-tray-hint { color: var(--ink-3); font-size: var(--t-small); }
 .cmp-tray-act { display: flex; gap: var(--s2); margin: 0; }
 .cmp-tray-act .btn { min-height: 40px; }
-@media (max-width: 760px) { .cmp-tray { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width: 760px) {
+  .cmp-tray { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  /* Existing mobile tab bar: 52px link + 12px padding + 1px border. */
+  body:not(.sky-body) { --scroll-progress-dock: 65px; }
+}
 
 /* Markets */
 .qtile { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
