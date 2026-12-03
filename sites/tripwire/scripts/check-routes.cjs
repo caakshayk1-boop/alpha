@@ -119,6 +119,37 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     }
     // old hash links
     for (const [h, to] of [['#/signals', '/book/'], ['#/glass', '/record/'], ['#/edition', '/edition/'], ['#/desk', '/desk/'], ['#/methodology', '/method/'], ['#/c/TCS', '/'], ['#/discover', '/']]) { await pg.goto('about:blank'); await pg.goto(`${base}/${h}`); await pg.waitForURL((u) => u.pathname === to && !u.hash.startsWith('#/')); }
+    // First-use path: follow a real observation at phone width, persist, export, remove, and restore.
+    await pg.setViewportSize({ width: 390, height: 800 });
+    await pg.goto(base + '/');
+    const first = pg.locator('.picks [data-desk-follow]').first();
+    if (await first.count()) {
+      const sym = await first.getAttribute('data-desk-follow');
+      await first.focus(); await pg.keyboard.press('Enter');
+      await pg.locator('[data-follow-message]', { hasText: 'followed on this device' }).waitFor();
+      assert.equal(await first.getAttribute('aria-pressed'), 'true');
+      await pg.reload();
+      await pg.waitForFunction((symbol) => [...document.querySelectorAll('[data-desk-follow]')]
+        .filter(b => b.dataset.deskFollow === symbol).every(b => b.getAttribute('aria-pressed') === 'true'), sym);
+      await pg.goto(base + '/desk/');
+      const btn = pg.locator('#desk-follow button').first();
+      await btn.waitFor();
+      assert.equal(await btn.getAttribute('data-desk-follow'), sym);
+      assert.equal(await pg.locator('#desk-first-backup').isVisible(), true);
+      const gotBackup = pg.waitForEvent('download');
+      await pg.locator('#desk-backup').click();
+      const downloaded = await (await gotBackup).path();
+      assert.deepEqual(JSON.parse(fs.readFileSync(downloaded, 'utf8')).follows, [sym]);
+      await btn.click();
+      await pg.locator('[data-follow-message]', { hasText: 'removed' }).waitFor();
+      assert.equal(await pg.evaluate(() => document.activeElement.id), 'f-h');
+      await pg.locator('#desk-restore').setInputFiles(downloaded);
+      await pg.locator('#desk-msg', { hasText: 'Restored' }).waitFor();
+      await btn.waitFor();
+      assert.equal(await btn.getAttribute('aria-pressed'), 'true');
+      assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+      await pg.evaluate(() => { localStorage.removeItem('tripwire:v1'); localStorage.removeItem('tripwire:v1:earlier'); });
+    }
     // the Desk: reads saved state, checks a watch rule against the published screen, backs up and restores
     await pg.goto(base + '/desk/');
     await pg.locator('#desk-sum', { hasText: 'Nothing is saved on this device yet' }).waitFor();

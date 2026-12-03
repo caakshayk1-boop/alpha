@@ -1,0 +1,7 @@
+---
+interface Props { symbol: string }
+const { symbol } = Astro.props;
+---
+<button type="button" class="follow-toggle" data-desk-follow={symbol} aria-label={`Follow ${symbol}`} aria-pressed="false" hidden>
+  <span aria-hidden="true" data-follow-icon>☆</span><span data-follow-label>Follow</span>
+</button>

@@ -1,0 +1,10 @@
+/* Research actions should not compete with the price or ledger values. */
+.follow-toggle { display: inline-flex; min-block-size: 44px; align-items: center; gap: .36rem; background: transparent;
+  color: var(--ink); border: 1px solid var(--hair, currentColor); border-radius: 999px; padding: 0 .66rem; font: inherit; font-size: .75rem; cursor: pointer; white-space: nowrap; }
+.follow-toggle[hidden], .follow-notice [hidden] { display: none; }
+.follow-toggle[aria-pressed="true"] { font-weight: 700; }
+.follow-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.follow-toggle [data-follow-icon] { line-height: 1; font-size: 1rem; }
+.follow-notice { margin: 0; }
+.follow-notice:has([data-follow-message]:not(:empty)) { margin-block: .4rem .75rem; }
+.desk-follow-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
