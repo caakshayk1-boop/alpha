@@ -3,7 +3,6 @@ import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import SessionBrief from '@askakshay/ui/components/SessionBrief.astro';
 import Ticker from '../islands/Ticker.tsx';
-import Search from '../islands/Search.tsx';
 import NiftyReading from '../islands/NiftyReading.tsx';
 import YourNames from '../islands/YourNames.tsx';
 import { day, screen, tripwireNight, rulebookBook } from '../lib/load.ts';
@@ -24,7 +23,7 @@ const closeMover = (side: 'up' | 'down') => {
   return row ? { label: side === 'up' ? 'Large-cap rise' : 'Large-cap fall', value: row.sym, detail: pct(row.ch, 1), tone: side, href: companyHref(row.sym) }
     : { label: side === 'up' ? 'Large-cap rise' : 'Large-cap fall', value: '—', detail: 'None in the dated sample' };
 };
-const top = secs[0] ?? null, fell = secs.filter((x) => (x.median as number) < 0), low = secs.at(-1) ?? null;
+const top=secs[0]??null, low=secs.at(-1)??null;
 const w = (v: number) => `${g1(n ? (v / n) * 100 : 0)}%`;
 const scale = Math.max(1, ...s.sectors.map((x) => Math.abs(x.median ?? 0)));
 
@@ -52,29 +51,29 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
     <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap">
       <Ticker client:load />
-      <div class="cover-grid">
-        <div class="cover-copy">
-          {s.as_of && <p class="t-label">Published close · {longDate(s.as_of)}</p>}
-          <h1 id="cover-h" class="cover-h1">
-            <span>{n ? tie ? `${num(n)} measured companies` : `${num(lead)} of ${num(n)} companies` : 'No dated market breadth'}</span>{' '}
-            <span>{n ? tie ? `at ${closure}; rises and falls tied.` : `${rose ? 'rose' : 'fell'} at ${closure}.` : 'for this close.'}</span>
-          </h1>
-          <p class="t-standfirst settle">
-            {n > 0 && <>Last published close, {longDate(s.as_of)}: </>}
-            {top && (top.median as number) > 0 && <>{top.name} led with a median gain of {pct(top.median, 2, false)}. </>}
-            {fell.length === 1 ? <>{fell[0].name} {fell[0].name.endsWith('s') ? 'were' : 'was'} the only sector to slip. </> : low && (low.median as number) < 0 && low !== top ? <>{low.name} fell the most, at {pct(low.median, 2)}. </> : null}
-            Alpha is the research screen for Indian stocks. None of the sites in this family places real trades.
-          </p>
-          <div class="settle"><Search variant="cover" count={s.count} client:idle /></div>
-        </div>
-        <aside class="closed settle" aria-labelledby="closed-h">
-          <div class="closed-top"><h2 id="closed-h" class="t-heading">{n ? `How ${num(n)} companies closed` : 'No matching dated moves'}</h2><p class="asof">{n ? `Close of ${shortDate(s.as_of)} · ${num(n)} of ${num(s.count)} screened companies had a dated move${universe && universe !== s.count ? ` · ${num(s.count)} of ${num(universe)} published universe members were screened` : ''}` : 'No matching dated moves'}</p></div>
-          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u" style={`width:${w(s.day.up)}`}></b><b class="f" style={`width:${w(s.day.flat)}`}></b><b class="d" style={`width:${w(s.day.down)}`}></b></div>
-          <dl class="three" aria-label="Dated moves only"><div><dt>rose</dt><dd class="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd>{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down">{num(s.day.down)}</dd></div></dl>
-          {s.above200.withHistory > 0 && <div class="a200"><p><span>Above their 200-day average</span><b>{num(s.above200.above)} of {num(s.above200.withHistory)}</b></p><div class="meter" aria-hidden="true"><b style={`width:${g1((s.above200.above / s.above200.withHistory) * 100)}%`}></b></div><p class="asof">At the {shortDate(s.as_of)} close; {num(s.above200.withHistory)} of {num(s.count)} screened companies have a dated price and an average.</p></div>}
-        </aside>
+      <div class="today-lead">
+        <p class="t-label">{s.as_of ? <>Published screen · <time datetime={s.as_of}>{longDate(s.as_of)}</time> · Research only</> : 'Published screen unavailable'}</p>
+        <h1 id="cover-h" class="cover-h1">
+          {n ? tie ? `Rises and falls tied at ${closure}.` : `${num(lead)} companies ${rose?'rose':'fell'} at ${closure}.` : 'No dated breadth is available yet.'}
+        </h1>
+        <p class="t-standfirst">{n
+          ? `${num(n)} of ${num(s.count)} screened companies had a move dated to this close. Older, undated and missing moves do not count.`
+          : 'The closing screen did not provide a matching session. Delayed quotes are separate and are not a closing result.'}</p>
+        {n>0 && <div class="today-breadth" aria-label="Published breadth">
+          <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} unchanged, ${num(s.day.down)} fell`}><b class="u" style={`width:${w(s.day.up)}`}></b><b class="f" style={`width:${w(s.day.flat)}`}></b><b class="d" style={`width:${w(s.day.down)}`}></b></div>
+          <dl><div><dt>Rose</dt><dd>{num(s.day.up)}</dd></div><div><dt>Unchanged</dt><dd>{num(s.day.flat)}</dd></div><div><dt>Fell</dt><dd>{num(s.day.down)}</dd></div></dl>
+        </div>}
+        <nav class="today-quick" aria-label="Start your research"><a class="btn today-main" href="/screen/">Open companies</a><a class="btn" href="/brief/#daily-edition">Daily edition</a><a class="btn" href="/map/">Sector heatmap</a></nav>
       </div>
-      <div data-hero-universe={screenSymbols.join(',')} data-hero-close={s.as_of ?? undefined}>
+    </div>
+  </section>
+
+  <section class="wrap today-detail" aria-label="More market evidence">
+    <h2 class="t-section">Go deeper</h2>
+    <p class="asof">Expand only what you need. Each view keeps its source, date and coverage.</p>
+    <details class="today-fold" id="session-detail">
+      <summary><span>Session monitor</span><small class="asof">Published close and separate delayed updates</small></summary>
+      <div class="today-session-card" data-hero-universe={screenSymbols.join(',')} data-hero-close={s.as_of ?? undefined}>
         <SessionBrief edition="market" id="alpha-session" title="Session monitor"
           basis={s.as_of ? `Last published close · ${longDate(s.as_of)}` : 'Published close unavailable'}
           note="Dated screen moves only. During the NSE session, fresh delayed quotes appear here separately from the published close above."
@@ -84,7 +83,7 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
             {label: 'Rose / fell', value: n ? `${num(s.day.up)} / ${num(s.day.down)}` : '—', detail: n ? `${num(s.day.flat)} unchanged` : undefined},
           ]} action={{href:'/markets/',label:'Open Markets'}} />
       </div>
-    </div>
+    </details>
   </section>
   <script>
     import { subscribeLive, quoteStamp, phaseNote } from '../islands/live.ts';
@@ -137,6 +136,10 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
     }
   </script>
 
+  <div class="wrap today-evidence">
+    <details class="today-fold">
+      <summary><span>Sectors and movers</span><small class="asof">{s.as_of ? `Close of ${shortDate(s.as_of)} · median stock moves, not index returns` : 'No dated sector snapshot'}</small></summary>
+      {top && low && <p class="asof today-evidence-note">Highest sector median: {top.name} {pct(top.median, 2)}. Lowest: {low.name} {pct(low.median, 2)}. At least ten dated moves per sector in this comparison.</p>}
   <Chapter id="moved-h" title="Sectors and movers" sub={`Sector medians and large-company moves. Dated close snapshot: ${longDate(s.as_of)}, ${num(n)} of ${num(s.count)} screened companies with a matching move.`} action={{ href: '/markets/', label: 'Open Markets' }}>
     <div class="grid-3">
       <section class="panel" aria-label="Sectors">
@@ -154,6 +157,9 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
     </div>
   </Chapter>
 
+    </details>
+    <details class="today-fold">
+      <summary><span>Sector participation</span><small class="asof">Which moves were broad, not just large</small></summary>
   <Chapter id="field-h" title="How each sector moved" action={{ href: '/map/', label: 'Explore the heatmap' }} sub="Count the companies that rose, held steady or fell. A sector median tells you the typical move; this shows how widespread it was.">
     <div class="panel pad sector-participation">
       <p class="asof sp-basis"><b>Published close only</b>{s.as_of ? ` · ${longDate(s.as_of)}` : ' · Date not available'}. {num(sectorCoverage)} of {num(totalWithSector)} sector-classified companies have a matching, dated move.</p>
@@ -171,31 +177,68 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
     </div>
   </Chapter>
 
+    </details>
+    <details class="today-fold">
+      <summary><span>Nifty 50 reading</span><small class="asof">Recent closes and the last delayed index quote</small></summary>
   <Chapter id="read-h" title="Nifty 50, read plainly" sub="Recent closes and the last delayed index quote, shown separately from Alpha’s dated stock screen.">
     <NiftyReading client:visible />
   </Chapter>
 
-  <Chapter id="desk-h" title="Three ways to read the market" sub="Alpha is the research screen. Tripwire tests nightly rules and reports outcomes in units of initial risk (R). Rulebook follows a slower paper account in rupees.">
-    <div class="tiles">
-      <a class="tile" href="https://tripwire.askakshay.com/book/" style="--t: var(--hue-tripwire-n)">
-        <span class="shape" aria-hidden="true"></span><span class="name">Tripwire</span>
-        <span class="tile-body">{tw ? <><span class="fig">{num(tw.observations)} rule {tw.observations === 1 ? 'observation' : 'observations'}</span><p>{tw.fired} of {tw.rules} rules recorded observations for {shortDate(tw.asOf)}. Tripwire’s Book shows which positions were actually selected in the simulation.</p></> : <><span class="fig">The rule board</span><p>Tripwire’s ledger could not be read at this build.</p></>}</span>
-        <span class="go">Open Tripwire</span>
-      </a>
-      <a class="tile" href="https://lockedfree.askakshay.com/" style="--t: var(--hue-rulebook-n)">
-        <span class="shape round" aria-hidden="true"></span><span class="name">Rulebook</span>
-        <span class="tile-body"><span class="fig">{rb ? rb.headline.replace(/\.$/, '') : 'The paper book'}</span><p>{rb ? `Published book snapshot: ${shortDate(rb.asOf)}. ` : ''}Practise the same rules without money.</p></span>
-        <span class="go">Open Rulebook</span>
-      </a>
-      <a class="tile" href="/screen/" style="--t: var(--hue-alpha-n)">
-        <span class="shape square" aria-hidden="true"></span><span class="name">Alpha screen</span>
-        <span class="tile-body"><span class="fig">{num(s.count)} companies</span><p>Filter by sector, size, valuation and score; every figure carries its source date.</p></span>
-        <span class="go">Open the screen</span>
-      </a>
-    </div>
-  </Chapter>
-
-  <Chapter id="you-h" title="Your names" sub="The companies you follow, at the same close. Kept in this browser only.">
-    <YourNames client:visible />
-  </Chapter>
+    </details>
+    <details class="today-fold">
+      <summary><span>Coverage and averages</span><small class="asof">Who counted in this edition</small></summary>
+      <div class="today-meta">
+        <p>{universe ? `${num(s.count)} of ${num(universe)} published universe members were screened.` : `${num(s.count)} companies were screened; the feed did not supply the full universe count.`} {n ? `${num(n)} had a move dated to the ${longDate(s.as_of)} close.` : 'None had a verified move on the edition date.'}</p>
+        {s.above200.withHistory > 0 && <p>{num(s.above200.above)} of {num(s.above200.withHistory)} companies with a dated price and a 200-day average closed above that average. <a href="/markets/">See market breadth</a>.</p>}
+      </div>
+    </details>
+    <details class="today-fold">
+      <summary><span>Your followed companies</span><small class="asof">This browser only</small></summary>
+      <Chapter id="you-h" title="Your names" sub="The companies you follow, at the same close. Kept in this browser only.">
+        <YourNames client:visible />
+      </Chapter>
+    </details>
+    <details class="today-fold">
+      <summary><span>How the three sites fit together</span><small class="asof">Research, nightly tests and a slower paper account</small></summary>
+      <div class="today-meta">
+        <p><b>Alpha</b> is the research screen. <a href="https://tripwire.askakshay.com/book/">Tripwire</a> tests nightly rules and reports in units of starting risk. <a href="https://lockedfree.askakshay.com/">Rulebook</a> follows a slower paper account. None places real trades.</p>
+        {tw && <p>Tripwire recorded {num(tw.observations)} rule observations for {longDate(tw.asOf)}; these are not selected paper positions.</p>}
+        {rb && <p>Rulebook published {longDate(rb.asOf)}: {rb.headline}</p>}
+      </div>
+    </details>
+  </div>
 </Shell>
+
+<style>
+  .today-lead { display:grid; gap:var(--s3); max-inline-size:57rem; padding-block:clamp(1.8rem,4vw,3rem); }
+  .today-lead .cover-h1 { font-size:clamp(2.1rem,7.1vw,4.5rem); line-height:1.02; max-inline-size:16ch; overflow-wrap:anywhere; }
+  .today-lead .t-standfirst { color:var(--night-2); max-inline-size:60ch; margin:0; }
+  .today-breadth { max-inline-size:26rem; }
+  .today-breadth .bar { height:7px; }
+  .today-breadth dl { display:flex; flex-wrap:wrap; gap:var(--s1) var(--s4); margin:.5rem 0 0; }
+  .today-breadth dl div { display:flex; gap:.35rem; align-items:baseline; }
+  .today-breadth dt { font-size:var(--t-small); color:var(--night-2); }
+  .today-breadth dd { margin:0; font-variant-numeric:tabular-nums; font-weight:650; }
+  .today-quick { display:flex; flex-wrap:wrap; gap:var(--s2); margin-block-start:var(--s1); }
+  .today-quick .btn { min-block-size:44px; border-color:var(--night-line); color:var(--night-ink); background:transparent; }
+  .today-quick .btn:not(.today-main):hover { background:rgba(242,243,245,.13); color:var(--night-ink); }
+  .today-quick .today-main,.today-quick .today-main:hover { background:var(--night-ink); border-color:var(--night-ink); color:var(--night); }
+  .today-quick .btn:focus-visible { outline:2px solid var(--night-ink); outline-offset:3px; }
+  .today-detail { margin-block-start:var(--s6); }
+  .today-detail > p { margin-block:.25rem .75rem; }
+  .today-evidence { margin-block-end:var(--s8); }
+  .today-fold { border-top:1px solid var(--line); }
+  .today-fold > summary { cursor:pointer; min-block-size:52px; align-content:center; padding-block:.45rem; font-weight:650; color:var(--ink); }
+  .today-fold > summary .asof { display:block; margin-inline-start:1.12rem; font-weight:400; }
+  .today-fold > summary:focus-visible { outline:2px solid var(--hue); outline-offset:3px; }
+  .today-fold[open] > summary { margin-block-end:var(--s2); }
+  .today-fold :global(.chapter) { margin-block:var(--s2) var(--s4); }
+  .today-fold :global(.wrap.chapter) { inline-size:100%; max-inline-size:none; padding-inline:0; }
+  .today-session-card { background:var(--night); color:var(--night-ink); padding:.25rem clamp(.75rem,3vw,1.5rem); margin-block-end:var(--s3); border-radius:var(--r-m); }
+  .today-session-card :global(.session-brief) { margin-block:.5rem; }
+  .today-meta,.today-evidence-note { max-inline-size:65ch; padding-block:.25rem var(--s3); }
+  .today-meta p + p { margin-top:.5rem; }
+  @media(max-width:440px) {
+    .today-quick .today-main { flex-basis:100%; }
+  }
+</style>

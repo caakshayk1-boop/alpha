@@ -2,18 +2,22 @@
 import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
-import SessionBrief from '@askakshay/ui/components/SessionBrief.astro';
+import { paperPnl } from '../lib/paper-pnl.ts';
+import { reconcileAccount } from '../lib/record-trust.ts';
+import '../styles/plain-entrances.css';
 import { ledger, markFn } from '@rb/data.ts';
-import { agg, dmy, tradeRows, bookState, heroSeries, recordStarted } from '@rb/view.ts';
+import { agg, dmy, tradeRows, heroSeries, recordStarted } from '@rb/view.ts';
 import { SCREENS } from '@rb/screens.ts';
 import { MAX_OPEN, SECTOR_CAP, TICKET } from '@rb/book.ts';
 import { ruleText } from '@rb/exitrules.ts';
-import { rs, pct, dir, lines, g1, n0 } from '../lib/fmt.ts';
-/* Home (the new Rulebook, 2 Dec 2026). The cover is the record itself: the paper account's return against the Nifty 500 drawn over ruled
-   ledger lines, with the book's state beside it. Then the path from a rule to an entry, the four screens, the open book and the two
-   practice tools. Every figure is the ledger's; a missing one is a dash and the sentence that needs it is left out. */
+import { rs, pct, dir, lines, g1 } from '../lib/fmt.ts';
+/* The cover answers one question: what was the paper account worth at its recorded close? Charts and methodology are still one tap away. */
 const L = ledger(), mark = markFn();
-const all = agg(L, 'all'), book = bookState(L, mark), rows = tradeRows(L, mark);
+const all = agg(L, 'all'), rows = tradeRows(L, mark);
+const bridge = reconcileAccount(L, paperPnl().inputs);
+const exact = bridge?.status === 'tied';
+const shown = exact ? bridge?.equity : bridge?.filedEquity;
+const dateLabel = bridge?.date ? dmy(bridge.date) : null;
 const open = rows.filter((t) => t.status === 'open');
 const pts = heroSeries(L, 'all'), last = pts.at(-1), started = recordStarted(L);
 const W = 720, H = 260;
@@ -32,14 +36,29 @@ const steps: [string, string][] = [
 ];
 ---
 <Shell title="Rulebook" description="A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, and two tools to practise your own rules." current="/">
-  <section class="cover rb-cover" aria-labelledby="cv-h">
+  <section class="cover rb-cover rb-brief-cover" aria-labelledby="cv-h">
     <div class="wrap cv-grid">
       <div class="cv-copy">
         <p class="t-label">The public paper record{started ? `, ${pts.length} recorded sessions` : ''}</p>
         <h1 id="cv-h" class="t-page"><span class="rise"><span>Rules first.</span></span><span class="rise"><span>On paper. In public.</span></span></h1>
-        <p class="t-standfirst">The record is the product. Four weekly screens feed one ₹1 crore paper account, measured in rupees. Every result stays on the record, including losses. No real money is placed.</p>
-        <div class="cv-act"><a class="btn primary" href="/calls/">See the open entries</a><a class="btn ghost-n" href="/record/">Read the record</a></div>
+        <p class="t-standfirst">Four weekly screens, one ₹1 crore simulated account. Every result stays on the record, including losses. No real money is placed.</p>
       </div>
+      <aside class="rb-close-answer" aria-labelledby="rb-close-label" data-home-account={bridge?.status ?? 'unavailable'}>
+        <h2 class="t-label" id="rb-close-label">{exact ? 'Paper equity' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</h2>
+        <p class="rb-close-number">{shown != null ? rs(shown, 2) : '—'}</p>
+        <p class="asof">{dateLabel ? `Ledger close · ${dateLabel} · after recorded charges` : 'A dated ledger close is not yet available.'}</p>
+        {exact && bridge ? <p class="asof rb-close-formula">{rs(bridge.cash, 2)} cash + {rs(bridge.markedValue, 2)} open shares at that close.</p> :
+          shown != null && <p class="asof rb-close-formula">The filed figure is shown. The cash-and-shares total could not be confirmed from marks for this date.</p>}
+        {bridge && <a class="asof rb-account-link" href="/calls/#account-reconciliation">Check how the account balances</a>}
+      </aside>
+        <div class="cv-act"><a class="btn primary" href="/calls/">See the open entries</a><a class="btn ghost-n" href="/record/">Read the record</a></div>
+    </div>
+  </section>
+
+  <div class="wrap rb-home-more">
+    <details class="rb-optional" id="account-detail">
+      <summary>Account detail: returns, benchmark and paper P&amp;L</summary>
+      <div class="rb-optional-body">
       <figure class="cv-chart" aria-labelledby="cv-cap">
         <div class="cv-fig">
           <div><span class="asof">Paper account, since {pts[0] ? dmy(pts[0].date) : 'the start'}</span><span class={`t-figure ${dir(last?.ret)}`}>{pct(last?.ret, 2)}</span></div>
@@ -53,25 +72,17 @@ const steps: [string, string][] = [
         </svg> : <p class="cv-empty">{started ? `Day ${pts.length} of the record. A curve needs two days.` : 'The record has not started; nothing is drawn in its place.'}</p>}
         <figcaption id="cv-cap" class="asof">Cumulative return on the ₹1 crore paper account after charges, and the Nifty 500 price index from the first record day. n = {all?.n_closed ?? 0} closed{(all?.n_closed ?? 0) < 30 ? ', too few to conclude anything' : ''}. Simulated, not real returns.</figcaption>
       </figure>
-    </div>
-    <div class="wrap">
-      <SessionBrief edition="account" id="rulebook-session" title="Paper account at the close"
-        basis={L.as_of ? `Last published ledger · ${dmy(L.as_of)}` : 'Published ledger date unavailable'}
-        note="Cash means the balance after paper fills and recorded charges. Account counts are from the public ledger; delayed open P&L below is a separate estimate."
-        metrics={[
-          {label: 'Cash left', value: L.as_of ? rs(book?.cash) : '—', detail: 'After fills and charges'},
-          {label: 'Open entries', value: L.as_of && book ? `${n0(book.open)} / ${n0(MAX_OPEN)}` : '—', detail: 'Open / capacity'},
-          {label: 'Closed entries', value: L.as_of ? n0(all?.n_closed) : '—', detail: 'Since the record started'},
-          {label: 'Open entry cost', value: L.as_of ? rs(book?.deployed) : '—', detail: 'Booked cost, not market value'},
-        ]} action={{href:'/calls/',label:'See the open entries'}} />
-    </div>
-  </section>
-
-  <TradePnl />
-
-  <Chapter id="how-h" title="From a rule to an entry" sub="The same six steps for every entry in the book. Nothing is chosen by hand outside them.">
-    <ol class="steps">{steps.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}</ol>
-  </Chapter>
+        <TradePnl />
+      </div>
+    </details>
+    <details class="rb-optional" id="how-h">
+      <summary>How the weekly book works</summary>
+      <div class="rb-optional-body">
+        <ol class="steps">{steps.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}</ol>
+        <p class="asof"><a href="/method/#price-basis">Price basis, charges and other assumptions</a></p>
+      </div>
+    </details>
+  </div>
 
   <Chapter id="scr-h" title="The four screens" sub={`Open counts include earlier runs. Each screen has its own exit rule. Latest lists dated ${runs.find(Boolean)?.run_date ? dmy(runs.find(Boolean)!.run_date) : 'the last run'}.`} action={{ href: '/screens/', label: 'All four, in full' }}>
     <div class="screens">{SCREENS.map((s, i) => { const r = runs[i]; const nOpen = open.filter(t => t.screen_id === s.id).length; return <a class="scr" href={`/screens/#${s.id}`}>
@@ -82,16 +93,19 @@ const steps: [string, string][] = [
     </a>; })}</div>
   </Chapter>
 
-  <Chapter id="open-h" title="The open book" sub={`${open.length} paper entries at the ledger close of ${dmy(L.as_of)}, before charges.`} action={{ href: '/calls/', label: 'Every entry' }}>
+  <div class="wrap rb-home-more">
+    <details class="rb-optional">
+      <summary>Open entries at the dated close</summary>
+      <div class="rb-optional-body">
+      <Chapter id="open-h" title="The open book" sub={`${open.length} paper entries at the ledger close of ${dmy(L.as_of)}, before charges.`} action={{ href: '/calls/', label: 'Every entry' }}>
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
     <div class="grid-2 ab">{[['Furthest ahead', best.slice(0, 5)], ['Furthest behind', [...best].reverse().slice(0, 5)]].map(([h, xs]) => <section class="panel" aria-label={h as string}><header><h3 class="t-heading">{h}</h3></header><ul class="rows" role="list">{(xs as typeof best).map((t) => <li><span><b>{t.symbol}</b><small>{SCREENS.find((s) => s.id === t.screen_id)?.name ?? t.screen_id}, in {t.entry ? dmy(t.entry) : '—'}</small></span><span class={`num ${dir(t.gross_pct)}`}>{pct(t.gross_pct, 1)}</span></li>)}</ul></section>)}</div>}
     {open.length > 0 && <p class="asof note">Price change since entry at the ledger close, before charges.{open.length > best.length ? ` ${open.length - best.length} of the ${open.length} entries are not marked yet and are not shown.` : ''}</p>}
   </Chapter>
+      </div>
+    </details>
+  </div>
 
-  <Chapter id="pr-h" title="Practise your own rules" sub="Both tools keep everything in this browser. There is no broker connection.">
-    <div class="tiles rb-tiles">
-      <a class="tile" href="/gate/"><span class="name">The Gate</span><span class="tile-body"><span class="fig">No paper entry without a stop</span><p>A paper trade opens only after a five-item checklist, a stop and a size computed from your own risk limit. Breach your daily limit and the Gate blocks new practice entries until the next session.</p></span><span class="go">Open the Gate</span></a>
-      <a class="tile" href="/plan/"><span class="name">The Plan</span><span class="tile-body"><span class="fig">A plan you wrote while calm</span><p>Six questions give you a dated, one-page plan and a monthly paper amount split across a screen’s list.</p></span><span class="go">Write a plan</span></a>
-    </div>
-  </Chapter>
+  <Chapter id="pr-h" title="Practise your own rules" sub="Check one paper entry or write a monthly plan. Both stay on this device; no real trade is placed."
+    action={{href: '/practice/', label: 'Open Practice'}} />
 </Shell>

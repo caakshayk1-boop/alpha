@@ -18,10 +18,30 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     const wide = [];
     for (const w of [320, 390, 768, 1280]) { await pg.setViewportSize({ width: w, height: 800 }); for (const p of pages) { await pg.goto(base + p); assert.equal(await pg.locator('main h1').count(), 1, p); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > w + 1) wide.push([w, p, sw]); } }
     // the cover: one line on what fired, and the two ways on
-    await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /fired/); assert.deepEqual(await pg.locator('.cv-act a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['#board', '/record/']);
+    await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /fired/); assert.deepEqual(await pg.locator('.cv-act a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['#evidence-home']);
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'Tripwire links to no other askakshay site');
     assert.match(await pg.locator('main').innerText(), /Rule observations[\s\S]*Book selections/);
     assert.match(await pg.locator('main').innerText(), /Closed book · historical net/);
+    assert.equal(await pg.locator('#board details').getAttribute('open'), null);
+    await pg.locator('#board summary').click();
+    assert.notEqual(await pg.locator('#board details').getAttribute('open'), null);
+    // Guard the reported overlap at medium desktop and narrow touch layouts,
+    // including a representative long delayed timestamp even when the feed is offline.
+    for (const w of [320, 390, 1024, 1280, 1440]) {
+      await pg.setViewportSize({ width: w, height: 800 });
+      const bounds = await pg.locator('.picks li').evaluateAll((nodes) => nodes.map((row) => {
+        const quote = row.querySelector('[data-delayed-price]');
+        quote.hidden = false;
+        quote.querySelector('[data-quote-figure]').textContent = '₹1,25,987.55';
+        quote.querySelector('[data-quote-at]').textContent = 'Delayed · 3 December 2026, 15:27 IST';
+        const whole = row.getBoundingClientRect();
+        const parts = ['.candidate-head','.candidate-rules','.candidate-prices','.candidate-quote','.candidate-actions']
+          .map(s => row.querySelector(s).getBoundingClientRect());
+        return parts.every((r,i) => r.width > 0 && r.left >= whole.left && r.right <= whole.right + 1
+          && (!i || r.top >= parts[i-1].bottom - 1)) && row.scrollWidth <= row.clientWidth + 1;
+      }));
+      if (bounds.length) assert.ok(bounds.every(Boolean), 'candidate overlap at ' + w);
+    }
     await pg.goto(base + '/edition/');
     assert.match(await pg.locator('main').innerText(), /rule observations written[\s\S]*accepted by the paper book/);
     assert.equal(await pg.locator('footer a[href="/data"], footer a[href="/data/"]').count(), 0);
@@ -99,6 +119,37 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     }
     // old hash links
     for (const [h, to] of [['#/signals', '/book/'], ['#/glass', '/record/'], ['#/edition', '/edition/'], ['#/desk', '/desk/'], ['#/methodology', '/method/'], ['#/c/TCS', '/'], ['#/discover', '/']]) { await pg.goto('about:blank'); await pg.goto(`${base}/${h}`); await pg.waitForURL((u) => u.pathname === to && !u.hash.startsWith('#/')); }
+    // First-use path: follow a real observation at phone width, persist, export, remove, and restore.
+    await pg.setViewportSize({ width: 390, height: 800 });
+    await pg.goto(base + '/');
+    const first = pg.locator('.picks [data-desk-follow]').first();
+    if (await first.count()) {
+      const sym = await first.getAttribute('data-desk-follow');
+      await first.focus(); await pg.keyboard.press('Enter');
+      await pg.locator('[data-follow-message]', { hasText: 'followed on this device' }).waitFor();
+      assert.equal(await first.getAttribute('aria-pressed'), 'true');
+      await pg.reload();
+      await pg.waitForFunction((symbol) => [...document.querySelectorAll('[data-desk-follow]')]
+        .filter(b => b.dataset.deskFollow === symbol).every(b => b.getAttribute('aria-pressed') === 'true'), sym);
+      await pg.goto(base + '/desk/');
+      const btn = pg.locator('#desk-follow button').first();
+      await btn.waitFor();
+      assert.equal(await btn.getAttribute('data-desk-follow'), sym);
+      assert.equal(await pg.locator('#desk-first-backup').isVisible(), true);
+      const gotBackup = pg.waitForEvent('download');
+      await pg.locator('#desk-backup').click();
+      const downloaded = await (await gotBackup).path();
+      assert.deepEqual(JSON.parse(fs.readFileSync(downloaded, 'utf8')).follows, [sym]);
+      await btn.click();
+      await pg.locator('[data-follow-message]', { hasText: 'removed' }).waitFor();
+      assert.equal(await pg.evaluate(() => document.activeElement.id), 'f-h');
+      await pg.locator('#desk-restore').setInputFiles(downloaded);
+      await pg.locator('#desk-msg', { hasText: 'Restored' }).waitFor();
+      await btn.waitFor();
+      assert.equal(await btn.getAttribute('aria-pressed'), 'true');
+      assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+      await pg.evaluate(() => { localStorage.removeItem('tripwire:v1'); localStorage.removeItem('tripwire:v1:earlier'); });
+    }
     // the Desk: reads saved state, checks a watch rule against the published screen, backs up and restores
     await pg.goto(base + '/desk/');
     await pg.locator('#desk-sum', { hasText: 'Nothing is saved on this device yet' }).waitFor();

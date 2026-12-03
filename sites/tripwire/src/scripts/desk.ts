@@ -5,6 +5,7 @@
 import { checkWatchRules } from '@tw/watchrules.ts';
 import { checkBackup } from '@tw/store.ts';
 import { backupName, download, downloadBackup } from '@tw/backupfile.ts';
+import { FOLLOW_CHANGED } from '../lib/desk-follow.ts';
 import { DESK_KEY, restoreDesk } from '../lib/desk-restore.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s);
@@ -16,6 +17,27 @@ const read = () => {
     return { raw, state: backup?.ok ? backup.state : null, blocked: false };
   } catch { return { raw: null, state: null, blocked: true }; }
 };
+let downloadPrepared = false;
+function drawFollows(names: string[]) {
+  const box = $('#desk-follow'); if (!box) return;
+  box.replaceChildren();
+  if (!names.length) { box.append(el('p', 'You follow no names on this device.', 'pad empty')); return; }
+  const list = el('ul', undefined, 'rows');
+  list.setAttribute('role', 'list');
+  for (const sym of names) {
+    const li = el('li', undefined, 'desk-follow-row');
+    const button = el('button', undefined, 'follow-toggle');
+    button.setAttribute('type', 'button');
+    button.setAttribute('aria-label', `Follow ${sym}`);
+    button.setAttribute('aria-pressed', 'true');
+    button.dataset.deskFollow = sym;
+    const icon = el('span', '★'); icon.dataset.followIcon = ''; icon.setAttribute('aria-hidden', 'true');
+    const label = el('span', 'Following'); label.dataset.followLabel = '';
+    button.append(icon, label);
+    li.append(el('b', sym), button); list.append(li);
+  }
+  box.append(list);
+}
 const KIND: Record<string, string> = { 'price-above': 'closes above ₹', 'price-below': 'closes below ₹', 'rsi-above': 'RSI above ', 'rsi-below': 'RSI below ' };
 function list(id: string, rows: [string, string][], empty: string) {
   const box = $(`#${id}`); if (!box) return; box.replaceChildren();
@@ -35,8 +57,9 @@ async function render() {
   if (summary) summary.textContent = s ? `On this device: ${s.follows.length} followed, ${word(s.watchRules?.length ?? 0, 'watch rule')}, ${word(s.plans.length, 'plan')}, ${word(s.entries.length, 'journal entry', 'journal entries')}, ${word(s.paper.length, 'paper trade')}.`
     : blocked ? 'This browser is blocking access to saved Desk data.'
     : raw !== null ? 'Saved data could not be read and has not been changed. Download a recovery copy before trying a restore.'
-    : 'Nothing is saved on this device yet. Restore a Tripwire backup to view past work here.';
-  list('desk-follow', (s?.follows ?? []).map((x) => [x, 'Followed']), 'You follow no names on this device.');
+    : 'Nothing is saved on this device yet. Follow a name, or restore a Tripwire backup.';
+  drawFollows(s?.follows ?? []);
+  const nudge = $('#desk-first-backup'); if (nudge) nudge.hidden = downloadPrepared || !s?.follows.length;
   let rules = s?.watchRules ?? [];
   if (rules.length) {
     try { const reply = await fetch('/data/screen.json'); if (reply.ok) { const j = await reply.json(); rules = checkWatchRules(rules, j.rows ?? []); } } catch { /* listed unchecked */ }
@@ -53,7 +76,11 @@ $('#desk-backup')?.addEventListener('click', () => {
   if (blocked) { msg.textContent = 'Could not access this browser’s saved Desk.'; return; }
   if (raw === null) { msg.textContent = 'There is nothing saved on this device to back up.'; return; }
   try {
-    if (state) downloadBackup(state);
+    if (state) {
+      downloadBackup(state);
+      downloadPrepared = true;
+      const nudge = $('#desk-first-backup'); if (nudge) nudge.hidden = true;
+    }
     else download(backupName().replace('tripwire-backup-', 'tripwire-desk-recovery-'), raw, 'application/json');
     msg.textContent = state ? 'Backup sent to your browser. Check Downloads for the file.' : 'Raw recovery copy sent to your browser. Check Downloads for the file.';
   } catch { msg.textContent = 'Could not prepare a backup file. Your saved Desk was not changed.'; }
@@ -72,8 +99,10 @@ file?.addEventListener('change', async () => {
   try {
     const result = restoreDesk(localStorage, await f.text());
     msg.textContent = result.ok ? (result.earlierKept ? 'Restored. A previous Desk copy is kept on this device.' : 'Restored to this device.') : result.reason;
-    if (result.ok) void render();
+    if (result.ok) document.dispatchEvent(new CustomEvent(FOLLOW_CHANGED));
   } catch { msg.textContent = 'Could not read the file or access saved Desk data. Nothing was changed.'; }
   finally { restore.disabled = false; file.value = ''; }
 });
+document.addEventListener(FOLLOW_CHANGED, () => void render());
+window.addEventListener('storage', (event) => { if (event.key === null || event.key === DESK_KEY) void render(); });
 void render();
