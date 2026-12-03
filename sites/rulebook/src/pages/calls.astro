@@ -43,9 +43,9 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
     <div role="listitem"><span class="asof">Loss at original stops</span><b class="down">{risk ? rs(risk.riskAtStops) : '—'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
   </div>}
 
-  <TradePnl />
+  <TradePnl showEstimate />
 
-  {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the delayed P&L above.`}>
+  {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the separate delayed estimate above.`}>
     <div class="panel pad account-bridge" data-reconcile={bridge.status}>
       <dl>
         <div><dt>Cash after charges</dt><dd>{rs(bridge.cash, 2)}</dd></div>

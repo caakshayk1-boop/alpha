@@ -1,6 +1,7 @@
 import { pnlSummary } from '@askakshay/ui/components/paper-pnl.mjs';
 import { evaluate } from '@rb/accounting.ts';
 import { ledgerOpenMark } from '@rb/paper-mark.ts';
+import { closeOpenSummary } from './record-trust.ts';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import type { Pick } from '@rb/ledger.ts';
 
@@ -22,5 +23,5 @@ function buildPaperPnl() {
     const day = p.fills.filter((f) => f.side === 'sell').map((f) => f.date).sort().at(-1) ?? null;
     return { day, value: day && p.stop != null ? evaluate(p.fills, p.stop, null).realised : null };
   });
-  return { open: pnlSummary(opens), closed: pnlSummary(exits), inputs: opens.map((o) => o.input) };
+  return { day: L.as_of, open: closeOpenSummary(L.as_of, opens), closed: pnlSummary(exits), inputs: opens.map((o) => o.input) };
 }
