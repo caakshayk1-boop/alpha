@@ -18,9 +18,12 @@ async function getJSON(url) {
   return r.json();
 }
 
-async function getArchiveText(url) {
-  const r = await fetch(url,{headers:{accept:'text/csv,*/*','user-agent':UA},signal:AbortSignal.timeout(7000),redirect:'error'});
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+export async function getArchiveText(url, fetcher = fetch) {
+  // Only the archive URL constructed by scorecard.js is allowed.
+  if (typeof url !== 'string' || !/^https:\/\/nsearchives\.nseindia\.com\/content\/indices\/ind_close_all_\d{8}\.csv$/.test(url)) throw new Error('Unsupported NSE archive URL');
+  // At our Worker compatibility date, redirect: 'error' throws before I/O.
+  const r = await fetcher(url,{headers:{accept:'text/csv,*/*','user-agent':UA},signal:AbortSignal.timeout(7000),redirect:'manual'});
+  if (r.status !== 200 || r.redirected) throw new Error('Unusable NSE archive response');
   return r.text();
 }
 
