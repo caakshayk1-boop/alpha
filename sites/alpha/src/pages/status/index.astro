@@ -41,6 +41,10 @@ const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d =
         </details>
       ))}</div> : <p>The instrument panel is empty for this build.</p>}
       <p class="asof note" style="margin-top: var(--s4)">Status is the health check’s own word, classified the same way everywhere on Alpha. Expected counts are the check’s targets, not a promise of coverage. When an instrument is stale, the stars it feeds are drawn from older light — the sky itself carries the date.</p>
+      <div class="colophon">
+        <p class="colophon-h">Colophon</p>
+        <p>This page is set in Space Grotesk and Inter, its figures in JetBrains Mono, and drawn from the observatory’s health feed{h?.generated_at ? <> — this report written {when(h.generated_at)}</> : ''}. The Sky, the dossiers, the Journal and this panel all read the same feeds; when a feed disagrees with itself, the date on the figure is the one to trust.</p>
+      </div>
     </div>
   </div>
 </SkyShell>

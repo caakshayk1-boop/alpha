@@ -1,8 +1,12 @@
 ---
-import Shell from '../../layouts/Shell.astro';
+import SkyShell from '../../layouts/SkyShell.astro';
 import Compare from '../../islands/Compare.tsx';
 ---
-<Shell title="Compare" description="Two to four Indian companies side by side on the same measures." current="/screen/">
-  <section class="wrap page-head"><h1 class="t-page">Compare</h1><p class="t-standfirst">Two to four companies on the same measures, from the day’s screen. A dash is a figure the sources do not carry.</p></section>
-  <div class="wrap"><Compare client:load /></div>
-</Shell>
+<SkyShell title="Compare" description="Two to four Indian companies side by side on the same measures." current="/screen/">
+  <div class="obs-head"><div class="wrap">
+    <p class="obs-kicker">Compare</p>
+    <h1 class="t-page">Side by side</h1>
+    <p class="t-standfirst">Two to four companies on the same measures, from the day’s screen. A dash is a figure the sources do not carry.</p>
+  </div></div>
+  <div class="wrap obs-main"><Compare client:load /></div>
+</SkyShell>

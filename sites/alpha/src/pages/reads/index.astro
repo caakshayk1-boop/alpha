@@ -42,11 +42,20 @@ const indexLines = [...changes]
   .slice(0, 40);
 ---
 <SkyShell title="The Observatory Journal" description="Alpha's observatory journal: weekly company studies with dated evidence, current review status and a public record of what changed." current="/reads/">
-  <div class="obs-head obs-head--journal"><div class="wrap">
-    <p class="obs-kicker">The Observatory Journal</p>
-    <h1 class="t-page">Notes from the observatory</h1>
-    <p class="t-standfirst">{ed ? `Week of ${longDate(ed.week)}. Each entry studies one star up close: read the short view, check the figures, then open the full study.` : 'The studies feed could not be read for this build.'}</p>
+  <div class="mag-cover"><div class="wrap">
+    <p class="mag-folio-line"><span>The Observatory Journal</span><span>{ed ? <>Edition No. {eds.length} in the published archive · Week of <time datetime={ed.week}>{longDate(ed.week)}</time></> : 'The studies feed could not be read for this build'}</span></p>
+    <p class="obs-kicker">The cover story</p>
+    <h1 class="mag-cover-h">{leadSpotlight.title}</h1>
+    <p class="t-standfirst mag-deck">{leadSpotlight.summary}</p>
+    <p class="mag-byline">{leadSpotlight.name} · {leadSpotlight.sector} · Published <time datetime={leadSpotlight.published_at.slice(0, 10)}>{longDate(leadSpotlight.published_at.slice(0, 10))}</time> · <a href={spotlightHref(leadSpotlight)}>Read the cover story</a></p>
     <p class="asof">The regular studies below use language models to explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings. Every study names its star — open it from the journal, or from the star’s dossier in <a href="/">the Sky</a>.</p>
+    <nav class="mag-contents" aria-label="Contents">
+      <span class="mag-contents-h">In this edition</span>
+      <a href={`#${spotlightId(leadSpotlight)}`}>The cover story</a>
+      {ed && <a href="#this-edition">This edition’s studies</a>}
+      <a href="#journal-index">The index</a>
+      <a href="#corrections">Corrections</a>
+    </nav>
   </div></div>
   <div class="wrap weekly-reads">
     <WeeklySpotlight item={leadSpotlight} />
@@ -59,7 +68,7 @@ const indexLines = [...changes]
           <h3 class="t-heading" id={spotlightId(s)+'-title'}><a href={spotlightHref(s)}>{s.name}<span>{s.title}</span></a></h3>
         </article>)}</div> : <p class="asof">There are no earlier weekly Spotlights yet. The independent NHPC note is shown above.</p>}
     </section>
-    {indexLines.length > 0 && <section class="journal-index" aria-labelledby="journal-index-h">
+    {indexLines.length > 0 && <section class="journal-index" id="journal-index" aria-labelledby="journal-index-h">
       <h2 id="journal-index-h">The index — every study, one line each</h2>
       <p class="asof">Name, week and ticker; the full entries follow below. A line marked held is under review.</p>
       <ul role="list">{indexLines.map(({week, study, href}) => <li><a href={href}>
@@ -79,8 +88,8 @@ const indexLines = [...changes]
       <p class="weekly-jumps"><a href="#corrections">All corrections</a>{reviewOpen.length > 0 && <a href="#weekly-open-reviews">Open reviews</a>}</p>
     </section>}
 
-    {ed && <nav class="weekly-edition" aria-label="This edition" data-weekly-edition={ed.week} data-weekly-edition-sha={ed.edition_sha256}>
-      <h2 class="t-section">This edition</h2>
+    {ed && <nav class="weekly-edition" id="this-edition" aria-label="This edition" data-weekly-edition={ed.week} data-weekly-edition-sha={ed.edition_sha256}>
+      <h2 class="t-section">This edition’s studies</h2>
       <ul role="list">{ed.studies.map(s=><li><a href={fragment(s.sym)}><b>{nm(s.name)}</b><small>{s.sym} · {view(s)}</small></a></li>)}</ul>
     </nav>}
 

@@ -5,6 +5,7 @@ import Follow from '../../../islands/Follow.tsx';
 import CompareToggle from '../../../islands/CompareToggle.tsx';
 import DossierDivergence from '../../../islands/DossierDivergence.tsx';
 import DossierDesk from '../../../islands/DossierDesk.tsx';
+import DossierPrice from '../../../islands/DossierPrice.tsx';
 import { screen, detail, swot, tripwireBySym, feed, type Year, type Swot } from '../../../lib/load.ts';
 import { num, pct, dir, longDate, symToSlug, companyHref } from '../../../lib/format.ts';
 import { priceDay, type ScreenRow } from '@askakshay/data';
@@ -61,11 +62,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <p class="dossier-crumbs"><a href="/">THE SKY</a> / {r.sector ? `${r.sector.toUpperCase()} CONSTELLATION` : 'UNCLASSIFIED'} / {r.sym}</p>
       <h1 class="dossier-name"><svg class="dossier-star" id="dossier-star" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#8E9DB4"/></svg>{name}</h1>
       <p class="dossier-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, in the ${r.sector} constellation` : ''}.<span id="dossier-from-sky"></span>{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
-      <div class="dossier-price">
-        <span class="t-figure">{closeDay && f(r.price) && r.price>0 ? `₹${num(r.price, 2)}` : '—'}</span>
-        {closeMove!==null && <span class={`num ${dir(closeMove)}`}>{closeMove > 0 ? '▲ ' : closeMove < 0 ? '▼ ' : ''}{pct(closeMove, 1)}</span>}
-      </div>
-      <p class="asof">{closeDay ? `${basisLabel} · ${longDate(closeDay)}${atHigh ? ', at its 52-week high' : ''}.` : 'No dated screen price.'}</p>
+      <DossierPrice sym={r.sym} price={closeDay && f(r.price) && r.price > 0 ? r.price : null} closeDay={closeDay} basisLabel={basisLabel} atHigh={atHigh} closeMove={closeMove} client:load />
       <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
     </div>
   </section>

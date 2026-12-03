@@ -134,3 +134,19 @@
   .weekly-reads .prose, .weekly-onepage .prose, .weekly-lead,
   .spot-reading p:not(.brief-section-label), .spot-next p:not(.brief-section-label) { font-size: inherit; line-height: inherit; }
 }
+
+/* ── magazine features: the drop cap and the end mark ─────────────────────────
+   The full study text and the Spotlight's evidence open like magazine features: a drop cap on the first
+   paragraph (only when the text itself opens with a paragraph) and the observatory's star as the end mark.
+   No pull quotes: the cover and the deck already carry each piece's standfirst, and a quote pulled from
+   text the reader has not reached yet would only repeat it. */
+.weekly-study .prose > p:first-of-type::first-letter,
+.weekly-archive .prose > p:first-of-type::first-letter,
+.spot-reading > section:first-child > p:not(.brief-section-label)::first-letter {
+  font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 560;
+  font-size: 3.05em; line-height: 0.82; float: left; padding: 0.05em 0.12em 0 0; color: var(--editorial-ember);
+}
+.weekly-study .prose::after,
+.spot-body::after {
+  content: '✦'; display: block; margin-top: var(--s4); color: var(--editorial-ember); font-size: 0.85em;
+}

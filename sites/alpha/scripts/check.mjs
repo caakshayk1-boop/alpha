@@ -1,10 +1,13 @@
-// The built site's own audit (run after `npm run build`): every page the old Alpha had still answers, every internal link and asset in
+// The built site's own audit (run after `npm run build`): every page Alpha has still answers, every internal link and asset in
 // every page resolves to a built file, and no page shows NaN, undefined, null or [object Object] as text. Exit 1 on any failure.
+// The 3 Dec 2026 purge retired the legacy workspaces (/brief/, /markets/, /flows/, /map/, /rotation/, /funds/, /news/,
+// /tools/, /calendar/, /research/ and the /company/ finder stub) — they are deliberately absent from this list now;
+// their data files (/rotation.json, /signals.json, the /data endpoints) still publish for the family pipeline.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const dist = new URL('../dist/', import.meta.url).pathname;
 const fail = [];
-const must = ['/', '/brief/', '/markets/', '/flows/', '/screen/', '/company/', '/company/TCS/', '/map/', '/rotation/', '/reads/', '/funds/', '/news/', '/tools/', '/compare/', '/calendar/', '/watchlist/', '/journal/', '/about/', '/desk/', '/research/', '/pro/', '/status/', '/privacy/', '/404.html', '/sw.js', '/build.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
+const must = ['/', '/screen/', '/company/TCS/', '/reads/', '/compare/', '/watchlist/', '/journal/', '/about/', '/desk/', '/pro/', '/status/', '/privacy/', '/404.html', '/sw.js', '/build.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
 const file = (p) => { const f = join(dist, decodeURIComponent(p)); return p.endsWith('/') ? join(f, 'index.html') : f; };
 for (const p of must) if (!existsSync(file(p))) fail.push(`missing ${p}`);
 const redirects = readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/)[0]);
