@@ -1,0 +1,8 @@
+---
+/** The offline strip: present in the markup, visible only while the browser is offline (the offline script sets
+ *  data-offline on <html>; base.css does the rest). It names the date of the state on screen, so a cached page can
+ *  never pass itself off as today's. */
+interface Props { state: string }
+const { state } = Astro.props;
+---
+<div class="offline-strip" role="alert"><div class="wrap"><b>Offline</b><span>Showing the last published state received by this device — {state}. Figures keep their own dates.</span></div></div>

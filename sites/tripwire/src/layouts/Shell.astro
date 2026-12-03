@@ -1,9 +1,12 @@
 ---
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans-condensed/700.css';
-import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/700.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/tripwire.css';
@@ -14,6 +17,9 @@ import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
 import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
+import TabBar from '@askakshay/ui/components/TabBar.astro';
+import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
+import CommandPalette from '@askakshay/ui/components/CommandPalette.astro';
 import { lastDay } from '../lib/load.ts';
 import { longDate } from '../lib/fmt.ts';
 /* The new Tripwire's shell (2 Dec 2026). Tripwire stands alone: no links to the other askakshay sites (owner, 1 Dec 2026). The strip carries
@@ -32,24 +38,44 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={url} siteName="Tripwire" {noindex}
       image={{ path: '/og.png', alt: 'Tripwire, a paper-only record of rules at the close', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#F6F7F9" />
+    <meta name="theme-color" content="#0A0E16" />
     <script is:inline src={terminalTheme}></script>
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <OfflineStrip state={d ? `rules ran on the close of ${longDate(d.asOf)}` : 'no night recorded yet'} />
     <SiteHeader name="Tripwire" home="/" nav={NAV} current={current}
       context="Paper only. Rules, not tips."
       state={d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}>
-      <TerminalToggle slot="tools" />
+      <Fragment slot="tools"><CommandPalette id="tripwire-palette" label="Search Tripwire" items={[
+        { title: 'Today', hint: 'The latest published night', href: '/', group: 'Sections' },
+        { title: 'Book', hint: 'Open paper positions', href: '/book/', group: 'Sections' },
+        { title: 'Record', hint: 'Every closed result, in R', href: '/record/', group: 'Sections' },
+        { title: 'Edition', hint: 'Night by night', href: '/edition/', group: 'Sections' },
+        { title: 'Desk', hint: 'Your followed symbols, this device', href: '/desk/', group: 'Sections' },
+        { title: 'Rules', hint: 'The three rules, in full', href: '/rules/', group: 'Sections' },
+        { title: 'Momentum', hint: 'Rule · up to 20 sessions', href: '/rules/#MOM', group: 'Rules' },
+        { title: 'Quality at a fair price', hint: 'Rule · up to 60 sessions', href: '/rules/#QLT', group: 'Rules' },
+        { title: 'Short-Term', hint: 'Rule · up to 10 sessions', href: '/rules/#ST', group: 'Rules' },
+        ...(d ? [{ title: `Latest edition`, hint: longDate(d.asOf), href: `/edition/${d.asOf}/`, group: 'Editions' }] : []),
+        { title: 'Method and sources', hint: 'How the record is built', href: '/method/', group: 'About' },
+        { title: 'Data status', hint: 'What is fresh, what is not', href: '/status/', group: 'About' },
+        { title: 'Terms', hint: '', href: '/terms/', group: 'About' },
+      ]} /><TerminalToggle /></Fragment>
     </SiteHeader>
     <MarketTicker />
     <main id="main"><slot /></main>
     <Footer name="Tripwire" heading="Paper-only research, not investment advice."
       note="Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns."
       links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }]} />
+    <TabBar name="Tripwire" current={current} tabs={[
+      { href: '/', label: 'Today', icon: 'today' }, { href: '/book/', label: 'Book', icon: 'book' },
+      { href: '/record/', label: 'Record', icon: 'record' }, { href: '/desk/', label: 'Desk', icon: 'desk' },
+    ]} />
     <script src="../scripts/oldlinks.ts"></script>
     <script>import { attachTradeQuotes } from '@askakshay/ui/trade-quotes'; attachTradeQuotes('tripwire');</script>
+    <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
     <ScrollProgress />
   </body>
 </html>

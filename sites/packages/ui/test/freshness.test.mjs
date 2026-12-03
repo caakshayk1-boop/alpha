@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { freshnessAgeDays, freshnessOf } from '../src/freshness.mjs';
+
+const now = new Date(Date.UTC(2026, 11, 3, 12, 0, 0)); // Thu 3 Dec 2026
+
+test('a close from the latest session is fresh; a weekend-old close is still fresh', () => {
+  assert.equal(freshnessOf('2026-12-03', { now }).state, 'fresh');
+  assert.equal(freshnessOf('2026-12-02', { now }).state, 'fresh');
+  assert.equal(freshnessOf('2026-11-30', { now }).state, 'fresh'); // Monday reading Friday's close: 3 days
+  assert.equal(freshnessAgeDays('2026-12-02', now), 1);
+});
+
+test('four to seven days is stale; older is degraded', () => {
+  assert.equal(freshnessOf('2026-11-29', { now }).state, 'stale');
+  assert.equal(freshnessOf('2026-11-26', { now }).state, 'stale');
+  assert.equal(freshnessOf('2026-11-25', { now }).state, 'degraded');
+});
+
+test('a missing or malformed date is degraded, never guessed', () => {
+  assert.equal(freshnessOf(null, { now }).state, 'degraded');
+  assert.equal(freshnessOf(undefined, { now }).state, 'degraded');
+  assert.equal(freshnessOf('not a date', { now }).state, 'degraded');
+  assert.equal(freshnessOf('2026-02-30', { now }).state, 'degraded');
+  assert.equal(freshnessAgeDays(null, now), null);
+});
+
+test('live is only ever the state the caller asserts, and a future date is degraded', () => {
+  assert.equal(freshnessOf('2026-11-01', { now, live: true }).state, 'live');
+  assert.equal(freshnessOf('2026-12-25', { now }).state, 'degraded');
+});

@@ -1,42 +1,54 @@
-/* The askakshay family tokens (the approved design system "askakshay Family", 1 Dec 2026). The only place colours, type, space, radii and
-   motion are defined for the three sites. A site sets its own hue with data-site on <html>. Contrast: every text token meets 4.5:1 on
-   paper and on surface; on night, the -n tokens do. */
+/* The askakshay family tokens — renewed 3 Dec 2026: one dark, premium system for the three sites (the master document, Part 3).
+   The only place colours, type, space, radii and motion are defined. A site sets its own accent with data-site on <html>:
+   Alpha amber, Tripwire teal, Rulebook purple; every other token is shared, so a figure means the same thing on every site.
+   Ground rules carried from the spec: numbers are always tabular; JetBrains Mono is for labels, tickers and dates only and is
+   never asked to render ₹ (it has no ₹ glyph — the stack falls through to Inter, which does); semantic colours always travel
+   with a sign, an arrow or a word. Contrast: every text token meets 4.5:1 on paper and on surface. The spec's semantic hexes
+   (#15803d / #dc2626 / #d97706 / #64748b) are light-ground values; on this dark ground the family uses their dark-legible
+   counterparts, the same approach the Terminal theme already took with its -n tokens. */
 :root {
-  color-scheme: light;
-  /* ground */
-  --paper: #F6F7F9; --surface: #FFFFFF; --surface-2: #EEF1F5; --line: #DDE2EA; --line-strong: #B9C1CD;
+  color-scheme: dark;
+  /* ground: deep ink, glossy elevated surfaces, hairline borders */
+  --paper: #0A0E16; --surface: #101623; --surface-2: #171F30; --surface-3: #1F2A42;
+  --line: #26314A; --line-strong: #60779C;
   /* ink */
-  --ink: #0F1729; --ink-2: #3F4652; --ink-3: #5B6270;
-  /* the one action colour: a fill, the text on it, and its text form on paper */
-  --saffron: #E9A825; --saffron-ink: #1A1205; --saffron-text: #8A5200;
+  --ink: #F2F5FA; --ink-2: #C2CEDF; --ink-3: #8E9DB4;
+  /* the one action colour is the site accent; saffron remains as a data tint (meters, due chips), never the primary action */
+  --saffron: #F4B942; --saffron-ink: #1A1205; --saffron-text: #F4B942;
+  --on-accent: #071018;
   /* Editorial identity, never a quote, warning, or directional state. */
   --editorial-ember: #FF4965; --editorial-ember-hot: #FF7890; --editorial-ink: #19080D;
-  --editorial-red-print: #B7193A; --editorial-focus: var(--editorial-red-print); --editorial-night: #101014; --editorial-edge: #502832;
+  --editorial-red-print: #B7193A; --editorial-focus: var(--editorial-ember-hot); --editorial-night: #05080E; --editorial-edge: #502832;
   --editorial-halo: 0 0 12px rgb(255 73 101 / 0.29);
   /* direction and data state: never decoration, always with a sign, an arrow or a word */
-  --up: #0A7D52; --down: #C2334A; --state: #0B6E8A;
-  /* night: covers and desk tiles */
-  --night: var(--editorial-night); --night-ink: #F2F3F5; --night-2: #AEB4BD; --night-3: #8A919B; --night-line: rgba(242, 243, 245, 0.14);
-  --up-n: #3DDC97; --down-n: #FF7A7A; --saffron-n: #F4B942; --state-n: #6BCFEA;
-  /* site hues (fills and 24px+ type only) */
-  --hue-alpha: #E9A825; --hue-tripwire: #0E7FA3; --hue-rulebook: #4F5BD5;
-  --hue-alpha-n: #F4B942; --hue-tripwire-n: #6BCFEA; --hue-rulebook-n: #8C95F0;
-  /* type */
-  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --up: #3ECF8E; --down: #FF7A7A; --warn: #F2A93B; --state: #6BCFEA; --flat: #8E9DB4;
+  /* night: covers and desk tiles — a deeper ground than the page, so a cover still reads as a cover */
+  --night: var(--editorial-night); --night-ink: #F2F5FA; --night-2: #A9B6C9; --night-3: #7E8CA3; --night-line: rgba(226, 235, 255, 0.13);
+  --up-n: var(--up); --down-n: var(--down); --saffron-n: var(--saffron); --state-n: var(--state);
+  /* site accents: one per site, bright and deep stops plus a tint for washes */
+  --hue-alpha: #F4B942; --hue-tripwire: #2DD4BF; --hue-rulebook: #8C95F0;
+  --hue-alpha-n: var(--hue-alpha); --hue-tripwire-n: var(--hue-tripwire); --hue-rulebook-n: var(--hue-rulebook);
+  /* type: Space Grotesk displays, Inter works, JetBrains Mono labels. ₹ always resolves to Inter or Space Grotesk. */
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Inter", ui-monospace, Menlo, monospace;
   --t-cover: clamp(2.5rem, 1.2rem + 5.2vw, 5.5rem);
   --t-page: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
   --t-section: clamp(1.625rem, 1.3rem + 1.1vw, 2.125rem);
-  --t-figure: clamp(2.5rem, 1.9rem + 2.2vw, 4rem);
+  --t-figure: clamp(2.75rem, 2rem + 2.6vw, 4.5rem);
   --t-standfirst: 1.1875rem; --t-heading: 1.125rem; --t-body: 1rem; --t-small: 0.875rem; --t-label: 0.8125rem;
-  /* space and shape */
+  --t-micro: 0.6875rem;
+  /* space and shape: 16px cards, 12px widgets, 999px chips */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px; --s16: 64px;
-  --r-s: 4px; --r-m: 6px; --r-l: 10px;
+  --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-chip: 999px;
   --max: 1280px; --gutter: clamp(16px, 3vw, 32px);
-  /* motion */
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --d-fast: 120ms; --d-panel: 180ms; --d-glow: 1000ms;
-  --hue: var(--hue-alpha); --hue-n: var(--hue-alpha-n);
+  /* elevation: a hairline, a top gloss line, and a soft drop — depth without glass */
+  --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -16px rgba(0, 0, 0, 0.65);
+  /* motion: micro 120–200ms, entrances 250–350ms, page changes ~200ms, nothing over 400ms */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --d-fast: 120ms; --d-micro: 160ms; --d-panel: 180ms; --d-enter: 300ms; --d-page: 200ms; --d-glow: 1000ms;
+  --hue: var(--hue-alpha); --hue-n: var(--hue-alpha);
 }
-:root[data-site="tripwire"] { --hue: var(--hue-tripwire); --hue-n: var(--hue-tripwire-n); }
-:root[data-site="rulebook"] { --hue: var(--hue-rulebook); --hue-n: var(--hue-rulebook-n); }
+:root[data-site="tripwire"] { --hue: var(--hue-tripwire); --hue-n: var(--hue-tripwire); }
+:root[data-site="rulebook"] { --hue: var(--hue-rulebook); --hue-n: var(--hue-rulebook); }

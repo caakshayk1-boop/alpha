@@ -10,7 +10,7 @@ export default function Search({ variant = 'header', count, shortcut = true }: {
   const prefix = `alpha-search-${variant}`;
   const optionId = (symbol: string) => `${prefix}-option-${symbol}`;
   const btn = useRef<HTMLButtonElement>(null); const input = useRef<HTMLInputElement>(null); const dlg = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable && variant === 'header' && shortcut) { e.preventDefault(); setOpen(true); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [variant,shortcut]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (variant !== 'header' || !shortcut) return; const cmdk = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'; const slash = e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable; if (cmdk || slash) { e.preventDefault(); setOpen((v) => !v || slash); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [variant,shortcut]);
   useEffect(() => {
     const d = dlg.current; if (!d) return;
     if (open && !d.open) { d.showModal(); window.setTimeout(() => input.current?.focus(), 0); }
@@ -40,6 +40,12 @@ export default function Search({ variant = 'header', count, shortcut = true }: {
     const sym = rows.filter((r) => r[0].toLowerCase().startsWith(t)); const name = rows.filter((r) => !r[0].toLowerCase().startsWith(t) && r[2].toLowerCase().includes(t));
     return [...sym, ...name].slice(0, 8);
   }, [rows, q]);
+  const PAGES = [
+    { label: 'Today', href: '/' }, { label: 'Markets', href: '/markets/' }, { label: 'Screen', href: '/screen/' },
+    { label: 'Brief', href: '/brief/' }, { label: 'Research', href: '/research/' }, { label: 'Compare', href: '/compare/' },
+    { label: 'Desk', href: '/desk/' },
+  ];
+  const pageHits = useMemo(() => { const t = q.trim().toLowerCase(); return t ? PAGES.filter((p) => p.label.toLowerCase().includes(t)) : PAGES; }, [q]);
   useEffect(() => setI(0), [q]);
   const go = (r: Row) => { window.location.href = `/company/${slug(r[0])}/`; };
   return (
@@ -47,14 +53,15 @@ export default function Search({ variant = 'header', count, shortcut = true }: {
       <button ref={btn} type="button" className={variant === 'cover' ? 'cover-search' : 'btn'} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-controls={`${prefix}-dialog`} aria-keyshortcuts={variant === 'header' ? '/' : undefined}>
         <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
         <span>{variant === 'cover' ? `Search ${count ? count.toLocaleString('en-IN') + ' ' : ''}companies by name or symbol` : 'Search'}</span>
-        {variant === 'cover' && <kbd aria-hidden="true">/</kbd>}
+        {variant === 'cover' ? <kbd aria-hidden="true">/</kbd> : <kbd aria-hidden="true">⌘K</kbd>}
       </button>
       <dialog id={`${prefix}-dialog`} ref={dlg} className="search-dlg" aria-label="Search companies" onClose={() => setOpen(false)} onClick={(e) => { if (e.target === dlg.current) setOpen(false); }}>
         <div className="search-box">
           <label className="sr" htmlFor={`${prefix}-input`}>Company name or symbol</label>
           <input id={`${prefix}-input`} ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Company name or symbol" autoComplete="off" role="combobox" aria-expanded="true" aria-controls={`${prefix}-list`} aria-activedescendant={hits[i] ? optionId(hits[i][0]) : undefined}
             onKeyDown={(e) => { if (hits.length && e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, hits.length - 1)); } else if (hits.length && e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); } else if (e.key === 'Enter' && hits[i]) go(hits[i]); }} />
-          <ul id={`${prefix}-list`} role="listbox" className="search-list">
+          {pageHits.length > 0 && <div className="search-pages"><p className="search-group">Go to</p>{pageHits.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}</div>}
+          <ul id={`${prefix}-list`} role="listbox" className="search-list" aria-label="Companies">
             {err && <li className="search-msg">The company list could not be loaded. Check the connection and open search again.</li>}
             {!err && !rows && <li className="search-msg">Loading companies.</li>}
             {rows && !hits.length && <li className="search-msg">No company matches “{q}”.</li>}

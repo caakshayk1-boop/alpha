@@ -3,6 +3,7 @@ import Shell from '../../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import PriceChart from '../../../islands/PriceChart.tsx';
 import Follow from '../../../islands/Follow.tsx';
+import CompareToggle from '../../../islands/CompareToggle.tsx';
 import { screen, detail, swot, tripwireBySym, type Year, type Swot } from '../../../lib/load.ts';
 import { num, pct, dir, longDate, symToSlug } from '../../../lib/format.ts';
 import { priceDay, type ScreenRow } from '@askakshay/data';
@@ -59,7 +60,7 @@ const swotGroups: [string, 's' | 'w' | 'o' | 't'][] = [['Strengths', 's'], ['Wea
           <p class="asof">{closeDay ? `${basisLabel} · ${longDate(closeDay)}${atHigh ? ', at its 52-week high' : ''}.` : 'No dated screen price.'} Check the price strip below for a delayed trade, when available.</p>
         </div>
       </div>
-      <div class="co-act"><Follow sym={r.sym} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
+      <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
     </div>
   </section>
 

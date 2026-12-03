@@ -1,7 +1,8 @@
 ---
 /** The family bar: which site you are on, the other two one step away, and one line of data state. */
-interface Props { site: 'alpha' | 'tripwire' | 'rulebook'; state: string; live?: boolean }
-const { site, state, live = false } = Astro.props;
+interface Props { site: 'alpha' | 'tripwire' | 'rulebook'; state: string; live?: boolean; asOf?: string | null }
+const { site, state, live = false, asOf = null } = Astro.props;
+import FreshnessPill from './FreshnessPill.astro';
 const SITES = [
   { id: 'alpha', name: 'Alpha', href: 'https://alpha.askakshay.com/', c: 'var(--hue-alpha-n)' },
   { id: 'tripwire', name: 'Tripwire', href: 'https://tripwire.askakshay.com/', c: 'var(--hue-tripwire-n)' },
@@ -13,6 +14,6 @@ const SITES = [
     <nav aria-label="askakshay family">
       {SITES.map((s) => <a href={s.href} aria-current={s.id === site ? 'true' : undefined} style={`--c: ${s.c}`}><i></i>{s.name}</a>)}
     </nav>
-    <p class="state" data-live={live ? '' : undefined}><b></b><span>{state}</span></p>
+    <p class="state" data-live={live ? '' : undefined}><b></b><span>{state}</span>{asOf !== null && <FreshnessPill asOf={asOf} live={live} />}</p>
   </div>
 </div>

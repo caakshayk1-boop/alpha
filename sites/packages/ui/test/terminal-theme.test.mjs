@@ -35,7 +35,7 @@ test('clean origins start in light mode; toggle persists both states and ARIA mi
   assert.equal(restored.attr['aria-pressed'], 'true');
   restored.click();
   assert.equal(restored.dataset.theme, undefined);
-  assert.equal(restored.attr['meta:content'], '#F6F7F9');
+  assert.equal(restored.attr['meta:content'], '#0A0E16');
   assert.equal(page(store).dataset.theme, undefined);
 });
 test('storage unavailable or invalid stays light by default, and can still toggle on the page', () => {

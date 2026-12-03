@@ -12,7 +12,7 @@
     if (mode === 'terminal') root.dataset.theme = 'terminal';
     else delete root.dataset.theme;
     const chrome = document.querySelector('meta[name="theme-color"]');
-    chrome?.setAttribute('content', mode === 'terminal' ? '#0D0D11' : '#F6F7F9');
+    chrome?.setAttribute('content', mode === 'terminal' ? '#0D0D11' : '#0A0E16');
     toggle?.setAttribute('aria-pressed', String(mode === 'terminal'));
   }
   render();

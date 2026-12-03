@@ -1,5 +1,6 @@
 ---
 /** A presentation-only card. Each homepage owns the timing, coverage and provenance of its figures. */
+import FreshnessPill from './FreshnessPill.astro';
 interface Row { label: string; value: string; detail?: string; href?: string; tone?: 'up' | 'down' | 'flat' }
 interface Props {
   id: string;
@@ -9,8 +10,9 @@ interface Props {
   note: string;
   metrics: Row[];
   action: { label: string; href: string };
+  asOf?: string | null;
 }
-const { id, edition, title, basis, note, metrics, action } = Astro.props;
+const { id, edition, title, basis, note, metrics, action, asOf = null } = Astro.props;
 ---
 <section class="session-brief" data-edition={edition} id={id} aria-labelledby={`${id}-title`}>
   <header>
@@ -26,7 +28,7 @@ const { id, edition, title, basis, note, metrics, action } = Astro.props;
       <dd class="metric-detail" aria-hidden={m.detail ? undefined : 'true'}>{m.detail}</dd>
     </div>)}
   </dl>
-  <footer><p data-session-note>{note}</p><a class="more" href={action.href}>{action.label} <span aria-hidden="true">↗</span></a></footer>
+  <footer><p data-session-note>{note}</p>{asOf !== null && <FreshnessPill asOf={asOf} />}<a class="more" href={action.href}>{action.label} <span aria-hidden="true">↗</span></a></footer>
 </section>
 <style>
   .session-brief {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { comparePositionValues, openNetPercent, setPositionSort, parsePositionView, positionSearchShortcut } from '../src/components/position-table.mjs';
+import { comparePositionValues, openNetPercent, setPositionSort, parsePositionView, positionSearchShortcut, parseWatchList, toggleWatch } from '../src/components/position-table.mjs';
 test('numbers, negatives and zero sort numerically, with missing after every value', () => {
   const list=['7','-2','','0','101',undefined,'NaN'];
   assert.deepEqual([...list].sort((a,b)=>comparePositionValues(a,b,true,'ascending')), ['-2','0','7','101','','NaN',undefined]);
@@ -42,4 +42,13 @@ test('slash shortcut leaves native and custom editing, modifiers, and handled ev
   assert.equal(positionSearchShortcut({key:'/', composedPath:()=>[{isContentEditable:true}]}), false);
   assert.equal(positionSearchShortcut({key:'/', target:{closest:()=>({})}}), false);
   assert.equal(positionSearchShortcut({key:'f'}), false);
+});
+test('the watch list parses defensively and toggles by id', () => {
+  assert.deepEqual(parseWatchList('["TCS","INFY","TCS"]'), ['TCS', 'INFY']);
+  assert.deepEqual(parseWatchList('broken'), []);
+  assert.deepEqual(parseWatchList('{"a":1}'), []);
+  assert.deepEqual(parseWatchList(null), []);
+  assert.deepEqual(parseWatchList('["TCS", 4, ""]'), ['TCS']);
+  assert.deepEqual(toggleWatch(['TCS'], 'INFY'), ['TCS', 'INFY']);
+  assert.deepEqual(toggleWatch(['TCS', 'INFY'], 'TCS'), ['INFY']);
 });

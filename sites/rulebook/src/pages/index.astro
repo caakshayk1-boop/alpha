@@ -11,6 +11,9 @@ import { SCREENS } from '@rb/screens.ts';
 import { MAX_OPEN, SECTOR_CAP, TICKET } from '@rb/book.ts';
 import { ruleText } from '@rb/exitrules.ts';
 import { rs, pct, dir, lines, g1 } from '../lib/fmt.ts';
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
+const DAY = 86_400_000;
+const isNewEntry = (t: (typeof open)[number]) => !!t.entry && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY >= 0 && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY <= 7;
 /* The cover answers one question: what was the paper account worth at its recorded close? Charts and methodology are still one tap away. */
 const L = ledger(), mark = markFn();
 const all = agg(L, 'all'), rows = tradeRows(L, mark);
@@ -45,8 +48,9 @@ const steps: [string, string][] = [
       </div>
       <aside class="rb-close-answer" aria-labelledby="rb-close-label" data-home-account={bridge?.status ?? 'unavailable'}>
         <h2 class="t-label" id="rb-close-label">{exact ? 'Paper equity' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</h2>
-        <p class="rb-close-number">{shown != null ? rs(shown, 2) : '—'}</p>
+        <p class="rb-close-number" data-count-up={exact && shown != null ? shown : undefined} data-count-key={exact && shown != null ? 'rulebook:equity:v1' : undefined}>{shown != null ? rs(shown, 2) : '—'}</p>
         <p class="asof">{dateLabel ? `Ledger close · ${dateLabel} · after recorded charges` : 'A dated ledger close is not yet available.'}</p>
+        <p class="rb-close-pill"><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /></p>
         {exact && bridge ? <p class="asof rb-close-formula">{rs(bridge.cash, 2)} cash + {rs(bridge.markedValue, 2)} open shares at that close.</p> :
           shown != null && <p class="asof rb-close-formula">The filed figure is shown. The cash-and-shares total could not be confirmed from marks for this date.</p>}
         {bridge && <a class="asof rb-account-link" href="/calls/#account-reconciliation">Check how the account balances</a>}
@@ -99,7 +103,7 @@ const steps: [string, string][] = [
       <div class="rb-optional-body">
       <Chapter id="open-h" title="The open book" sub={`${open.length} paper entries at the ledger close of ${dmy(L.as_of)}, before charges.`} action={{ href: '/calls/', label: 'Every entry' }}>
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
-    <div class="grid-2 ab">{[['Furthest ahead', best.slice(0, 5)], ['Furthest behind', [...best].reverse().slice(0, 5)]].map(([h, xs]) => <section class="panel" aria-label={h as string}><header><h3 class="t-heading">{h}</h3></header><ul class="rows" role="list">{(xs as typeof best).map((t) => <li><span><b>{t.symbol}</b><small>{SCREENS.find((s) => s.id === t.screen_id)?.name ?? t.screen_id}, in {t.entry ? dmy(t.entry) : '—'}</small></span><span class={`num ${dir(t.gross_pct)}`}>{pct(t.gross_pct, 1)}</span></li>)}</ul></section>)}</div>}
+    <div class="grid-2 ab">{[['Furthest ahead', best.slice(0, 5)], ['Furthest behind', [...best].reverse().slice(0, 5)]].map(([h, xs]) => <section class="panel" aria-label={h as string}><header><h3 class="t-heading">{h}</h3></header><ul class="rows" role="list">{(xs as typeof best).map((t) => <li><span><b>{t.symbol}</b>{isNewEntry(t) && <span class="new-chip">New this week</span>}<small>{SCREENS.find((s) => s.id === t.screen_id)?.name ?? t.screen_id}, in {t.entry ? dmy(t.entry) : '—'}</small></span><span class={`num ${dir(t.gross_pct)}`}>{pct(t.gross_pct, 1)}</span></li>)}</ul></section>)}</div>}
     {open.length > 0 && <p class="asof note">Price change since entry at the ledger close, before charges.{open.length > best.length ? ` ${open.length - best.length} of the ${open.length} entries are not marked yet and are not shown.` : ''}</p>}
   </Chapter>
       </div>
@@ -108,4 +112,5 @@ const steps: [string, string][] = [
 
   <Chapter id="pr-h" title="Practise your own rules" sub="Check one paper entry or write a monthly plan. Both stay on this device; no real trade is placed."
     action={{href: '/practice/', label: 'Open Practice'}} />
+  <script>import { initCountUps } from '@askakshay/ui/count-up'; initCountUps();</script>
 </Shell>

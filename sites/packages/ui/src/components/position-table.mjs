@@ -41,6 +41,20 @@ export function parsePositionView(text, methods, columns) {
   };
 }
 
+/** The watch list: row ids (symbols) starred on this device, kept apart from the saved view so a view never carries
+ *  stars with it. Anything malformed reads as an empty list — a broken store must never hide a position. */
+export function parseWatchList(text) {
+  if (typeof text !== 'string' || text.length > 8192) return [];
+  let data;
+  try { data = JSON.parse(text); } catch { return []; }
+  if (!Array.isArray(data)) return [];
+  return [...new Set(data.filter((x) => typeof x === 'string' && x.length > 0 && x.length <= 64))];
+}
+
+export function toggleWatch(list, id) {
+  return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+}
+
 export function positionSearchShortcut(event) {
   if (event.key !== '/' || event.defaultPrevented || event.repeat || event.isComposing
       || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
@@ -63,6 +77,46 @@ export function initPositionTables(scope = document) {
       terms: (row.dataset.posTerms ?? '').normalize('NFKC').toLocaleLowerCase('en'),
       method: row.dataset.posMethod ?? '' }));
     if (!rows.length) continue;
+    const defaultEmpty = empty.textContent;
+    const rowId = (x) => x.cells.get('symbol')?.dataset.posSort ?? String(x.index);
+    let watched = new Set(), watchOnly = null;
+    if (view.dataset.positionWatch) {
+      try { watched = new Set(parseWatchList(window.localStorage.getItem(view.dataset.positionWatch))); } catch { watched = new Set(); }
+      watchOnly = view.querySelector('[data-pos-watch-toggle]');
+      for (const x of rows) {
+        const host = x.row.querySelector('th');
+        if (!host) continue;
+        const id = rowId(x);
+        const star = document.createElement('button');
+        star.type = 'button'; star.className = 'pos-star';
+        star.setAttribute('aria-label', `Watch ${id}`);
+        const paint = () => { const on = watched.has(id); star.setAttribute('aria-pressed', String(on)); star.textContent = on ? '★' : '☆'; };
+        paint();
+        star.addEventListener('click', () => {
+          watched = new Set(toggleWatch([...watched], id));
+          try { window.localStorage.setItem(view.dataset.positionWatch, JSON.stringify([...watched])); } catch { /* the filter still works for this page view */ }
+          paint(); apply(false);
+        });
+        host.append(star);
+      }
+      watchOnly?.addEventListener('change', () => apply(false));
+    }
+    const colsBox = view.querySelector('[data-pos-cols]');
+    if (colsBox) {
+      const heads = [...table.querySelectorAll('thead th')];
+      heads.forEach((th, i) => {
+        if (i === 0) return; // the sticky first column always stays
+        const item = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox'; box.checked = true;
+        item.append(box, document.createTextNode(th.textContent.trim().replace(/\s+/g, ' ')));
+        box.addEventListener('change', () => {
+          for (const row of table.rows) { const cell = row.cells[i]; if (cell) cell.style.display = box.checked ? '' : 'none'; }
+        });
+        colsBox.append(item);
+      });
+      if (colsBox.childElementCount) colsBox.hidden = false;
+    }
     const buttons = [...table.querySelectorAll('button[data-pos-head]')];
     const entries = [...new Set(rows.map(x => x.method).filter(Boolean))].sort(collator.compare);
     for (const value of entries) { const opt = document.createElement('option'); opt.value = value; opt.textContent = value; methods.append(opt); }
@@ -122,13 +176,17 @@ export function initPositionTables(scope = document) {
         const net = x.cells.get('netAmount')?.dataset.posSort;
         const result = !net || !Number.isFinite(Number(net)) ? 'unknown' : Number(net) > 0 ? 'up' : Number(net) < 0 ? 'down' : 'flat';
         x.row.hidden = (methods.value !== '' && x.method !== methods.value)
-          || (results.value !== '' && results.value !== result) || query.some(term => !x.terms.includes(term));
+          || (results.value !== '' && results.value !== result) || query.some(term => !x.terms.includes(term))
+          || (watchOnly?.checked && !watched.has(rowId(x)));
         if (!x.row.hidden) count++;
       }
       const label = `${count} of ${rows.length} ${rows.length === 1 ? 'position' : 'positions'}`;
       if (label !== status.textContent) status.textContent = label;
       empty.hidden = count > 0;
-      reset.disabled = !(column || search.value || methods.value || results.value);
+      if (count === 0) empty.textContent = watchOnly?.checked
+        ? (watched.size ? 'None of your watched positions match the other filters.' : 'You are not watching any positions yet. Star a row to watch it here.')
+        : defaultEmpty;
+      reset.disabled = !(column || search.value || methods.value || results.value || watchOnly?.checked);
       if (!reorder) return;
       const ordered = [...rows].sort((a, b) =>
         (column ? comparePositionValues(a.cells.get(column)?.dataset.posSort, b.cells.get(column)?.dataset.posSort, type === 'number', direction) : 0) || a.index - b.index);
@@ -153,6 +211,7 @@ export function initPositionTables(scope = document) {
     results.addEventListener('change', () => apply(false));
     reset.addEventListener('click', () => {
       search.value = ''; methods.value = ''; results.value = ''; column = ''; direction = '';
+      if (watchOnly) watchOnly.checked = false;
       announceSort();
       if (feedback) feedback.textContent = clear && !clear.disabled ? 'Current view reset. Your saved view is unchanged.' : '';
       apply();

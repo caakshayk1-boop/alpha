@@ -1,13 +1,18 @@
 ---
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans-condensed/700.css';
-import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/700.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/alpha.css';
 import FamilyBar from '@askakshay/ui/components/FamilyBar.astro';
+import TabBar from '@askakshay/ui/components/TabBar.astro';
+import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
@@ -16,6 +21,7 @@ import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import Search from '../islands/Search.tsx';
+import CompareTray from '../islands/CompareTray.tsx';
 import { day } from '../lib/load.ts';
 import { longDate } from '../lib/format.ts';
 
@@ -35,20 +41,29 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={new URL(Astro.url.pathname, Astro.site)} siteName="Alpha" {noindex}
       image={{ path: '/og/alpha.png', alt: 'Alpha, research on Indian stocks', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#F6F7F9" />
+    <meta name="theme-color" content="#0A0E16" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <script is:inline src={terminalTheme}></script>
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
     <SiteHeader name="Alpha" home="/" nav={NAV} current={current}>
-      <FamilyBar slot="ribbon" site="alpha" state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
+      <FamilyBar slot="ribbon" site="alpha" asOf={summary.as_of} state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
       <Fragment slot="tools"><Search client:idle shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} /><TerminalToggle /></Fragment>
     </SiteHeader>
     <MarketTicker />
     <main id="main"><slot /></main>
     <script src="../scripts/live-page.ts"></script>
     <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/about/', label: 'Method and sources' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]} />
+    <TabBar name="Alpha" current={current} tabs={[
+      { href: '/', label: 'Today', icon: 'today' }, { href: '/screen/', label: 'Screen', icon: 'screen' },
+      { href: '/brief/', label: 'Brief', icon: 'brief' }, { href: '/research/', label: 'Studies', icon: 'studies' },
+      { href: '/desk/', label: 'Desk', icon: 'desk' },
+    ]} />
+    <CompareTray client:idle />
+    <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
     <ScrollProgress />
   </body>
 </html>

@@ -71,7 +71,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .panel .rows li span small { white-space: normal; }
 .ed { display: grid; gap: var(--s6); padding-bottom: var(--s4); } .ed .panel ul { padding-left: 1.2em; display: grid; gap: var(--s2); }
 .gate { list-style: none; padding: 0 !important; } .gate li { display: grid; gap: 2px; padding-left: var(--s4); border-left: 3px solid var(--line-strong); } .gate li.ok { border-color: var(--up); } .gate li.no { border-color: var(--down); } .gate small { color: var(--ink-3); }
-.eds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); padding-bottom: var(--s12); } .eds a { display: inline-flex; min-height: 40px; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); color: var(--ink); text-decoration: none; }
+.eds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); padding-bottom: var(--s12); } .eds a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); color: var(--ink); text-decoration: none; }
 .pager { display: flex; justify-content: space-between; gap: var(--s3); padding-block: var(--s6); }
 .desk { padding-bottom: var(--s12); } .desk .empty { color: var(--ink-3); padding: var(--s6); }
 .row-b { display: flex; flex-wrap: wrap; gap: var(--s3); } label.btn { cursor: pointer; }

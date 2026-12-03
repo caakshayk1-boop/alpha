@@ -36,7 +36,7 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
     <p class="t-standfirst">Every measured paper-book close, wins and losses alike. Research observations that were not selected have their own log. Outcomes are kept with their filed dates; corrections are marked, not hidden.</p>
     <nav class="toc" aria-label="Record"><a href="#bars">Every result</a><a href="#lines">By rule</a><a href="#closed">Closed positions</a><a href="#sitout">Not taken</a><a href="#voids">Skips, voids and corrections</a></nav></section>
 
-  <div class="wrap acct" role="list" aria-label="The scoreboard">
+  <div class="wrap acct" role="list" aria-label="The scoreboard" data-record-total={sb.totalR} data-record-n={sb.n}>
     <div role="listitem"><span class="asof">Book closes with net R</span><b>{sb.n}</b><small>All rule versions · {longDate(L.days.at(-1)?.asOf)}</small></div>
     <div role="listitem"><span class="asof">Historical average per trade</span><b class={dir(sb.expectancy)}>{r(sb.expectancy)}</b></div>
     <div role="listitem"><span class="asof">Win rate · current rules</span><b>{current.winRate == null ? 'Withheld' : `${current.winRate.toFixed(1)}%`}</b><small>{current.qualifying} qualifying closes · minimum {current.needed}</small></div>
@@ -87,4 +87,5 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
     import { updateRecordBenchmark } from '../../lib/record-benchmark-client.ts';
     void updateRecordBenchmark();
   </script>
+  <script src="../../scripts/record-seen.ts"></script>
 </Shell>

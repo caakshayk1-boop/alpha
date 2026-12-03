@@ -18,6 +18,7 @@ const { name, home, nav, current, context, state } = Astro.props;
   <div class="wrap">
     <a class="mark" href={home}><i aria-hidden="true"></i>{name}</a>
     <nav aria-label={name} data-shared-nav>
+      <span class="nav-ind" aria-hidden="true"></span>
       {nav.map((n) => <a href={n.href} aria-current={n.href === current ? 'page' : undefined}
         aria-label={n.compact ? n.label : undefined} title={n.compact ? n.label : undefined}>
         {n.compact ? <><span class="nav-full" aria-hidden="true">{n.label}</span><span class="nav-compact" aria-hidden="true">{n.compact}</span></> : n.label}
@@ -27,6 +28,22 @@ const { name, home, nav, current, context, state } = Astro.props;
   </div>
 </header>
 <script>
+  // The sliding indicator glides to the current section's link. It is an enhancement: the inset underline in CSS
+  // already marks the current link when this script or its measurements are unavailable.
+  for (const nav of document.querySelectorAll<HTMLElement>('[data-shared-nav]')) {
+    const ind = nav.querySelector<HTMLElement>('.nav-ind');
+    const current = nav.querySelector<HTMLElement>('a[aria-current]');
+    if (ind && current) {
+      const place = () => {
+        ind.style.width = `${current.offsetWidth}px`;
+        ind.style.transform = `translateX(${current.offsetLeft}px)`;
+        ind.dataset.on = '';
+      };
+      place();
+      window.addEventListener('resize', place, { passive: true });
+      window.addEventListener('load', place, { once: true });
+    }
+  }
   // A focusable tab can be only partly visible, which does not trigger the browser's default scroll.
   // Reveal it horizontally without moving the document or changing reading progress.
   for (const nav of document.querySelectorAll<HTMLElement>('[data-shared-nav]')) {

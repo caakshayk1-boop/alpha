@@ -43,9 +43,9 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
     <div role="listitem"><span class="asof">Loss at original stops</span><b class="down">{risk ? rs(risk.riskAtStops) : '—'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
   </div>}
 
-  <TradePnl showEstimate />
+  <TradePnl />
 
-  {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the separate delayed estimate above.`}>
+  {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the delayed P&L above.`}>
     <div class="panel pad account-bridge" data-reconcile={bridge.status}>
       <dl>
         <div><dt>Cash after charges</dt><dd>{rs(bridge.cash, 2)}</dd></div>
@@ -65,7 +65,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
   <section class="wrap chapter-lite" aria-labelledby="open-h">
     <h2 id="open-h" class="t-section">Open entries</h2>
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
-    <PositionTable caption="Open paper entries with delayed quotes when available and dated ledger marks" methodLabel="Screen" tableClass="ent" viewKey="rulebook">
+    <PositionTable caption="Open paper entries with delayed quotes when available and dated ledger marks" methodLabel="Screen" tableClass="ent" viewKey="rulebook" watchKey="rulebook:watch:v1">
       <thead><tr><PositionHead field="symbol">Stock</PositionHead><PositionHead field="engine">Method</PositionHead><PositionHead field="entered">Entry date</PositionHead>
         <PositionHead field="qty" numeric>Shares open</PositionHead><PositionHead field="entry" numeric>Entry ₹</PositionHead><PositionHead field="last" numeric>Last price ₹</PositionHead>
         <PositionHead field="priceMove" numeric>Price move %</PositionHead><PositionHead field="netAmount" numeric>Net P&amp;L ₹</PositionHead><PositionHead field="netPercent" numeric>Net P&amp;L %</PositionHead><PositionHead field="stop" numeric>Stop ₹</PositionHead>

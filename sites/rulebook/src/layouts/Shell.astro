@@ -1,9 +1,12 @@
 ---
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans-condensed/700.css';
-import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/700.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/rulebook.css';
@@ -14,7 +17,11 @@ import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
 import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
+import TabBar from '@askakshay/ui/components/TabBar.astro';
+import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
+import CommandPalette from '@askakshay/ui/components/CommandPalette.astro';
 import { ledger } from '@rb/data.ts';
+import { SCREENS } from '@rb/screens.ts';
 import { dmy } from '@rb/view.ts';
 import { CONTACT } from '@rb/site.ts';
 /* The new Rulebook's shell (2 Dec 2026). Rulebook stands alone: no links to the other askakshay sites (owner, 1 Dec 2026). The strip above
@@ -33,23 +40,43 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={url} siteName="Rulebook" {noindex} showNoindexSocial
       image={{ path: image, alt: title === 'Rulebook' ? 'Rulebook, simulated results in a public record' : title + ', a paper-only Rulebook card', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#F6F7F9" />
+    <meta name="theme-color" content="#0A0E16" />
     <script is:inline src={terminalTheme}></script>
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <OfflineStrip state={`the ledger close of ${dmy(L.as_of)}`} />
     <SiteHeader name="Rulebook" home="/" nav={NAV} current={current}
       context="Rulebook was formerly called Locked Free. The web address is unchanged."
       state={`Ledger close ${dmy(L.as_of)}`}>
-      <TerminalToggle slot="tools" />
+      <Fragment slot="tools"><CommandPalette id="rulebook-palette" label="Search Rulebook" items={[
+        { title: 'Today', hint: 'The paper account at its close', href: '/', group: 'Sections' },
+        { title: 'Entries', hint: 'The open paper book', href: '/calls/', group: 'Sections' },
+        { title: 'Screens', hint: 'The four weekly screens', href: '/screens/', group: 'Sections' },
+        { title: 'Record', hint: 'Every result, kept', href: '/record/', group: 'Sections' },
+        { title: 'Practice', hint: 'The Gate and the Plan', href: '/practice/', group: 'Sections' },
+        { title: 'The Gate', hint: 'Check one paper entry', href: '/gate/', group: 'Practice' },
+        { title: 'The Plan', hint: 'Write a monthly plan', href: '/plan/', group: 'Practice' },
+        ...SCREENS.map((s) => ({ title: s.name, hint: 'Screen', href: `/screens/#${s.id}`, group: 'Screens' })),
+        { title: 'Method and glossary', hint: 'How the book works', href: '/method/', group: 'About' },
+        { title: 'Data status', hint: 'What is fresh, what is not', href: '/status/', group: 'About' },
+        { title: 'About', hint: '', href: '/about/', group: 'About' },
+        { title: 'Terms', hint: '', href: '/terms/', group: 'About' },
+      ]} /><TerminalToggle /></Fragment>
     </SiteHeader>
     <MarketTicker />
     <main id="main"><slot /></main>
     <Footer name="Rulebook" heading="Educational and paper-only."
       note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
       links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/editions/', label: 'Daily editions (invite-only)' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]} />
+    <TabBar name="Rulebook" current={current} tabs={[
+      { href: '/', label: 'Today', icon: 'today' }, { href: '/screens/', label: 'Screens', icon: 'screen' },
+      { href: '/calls/', label: 'Entries', icon: 'book' }, { href: '/record/', label: 'Record', icon: 'record' },
+      { href: '/practice/', label: 'Practice', icon: 'practice' },
+    ]} />
     <script src="../scripts/entries-live.ts"></script>
+    <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
     <ScrollProgress />
   </body>
 </html>

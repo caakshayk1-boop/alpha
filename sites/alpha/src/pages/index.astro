@@ -72,7 +72,7 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
     <details class="today-fold" id="session-detail">
       <summary><span>Session monitor</span><small class="asof">Published close and separate delayed updates</small></summary>
       <div class="today-session-card" data-hero-universe={screenSymbols.join(',')} data-hero-close={s.as_of ?? undefined}>
-        <SessionBrief edition="market" id="alpha-session" title="Session monitor"
+        <SessionBrief edition="market" id="alpha-session" title="Session monitor" asOf={s.as_of}
           basis={s.as_of ? `Last published close · ${longDate(s.as_of)}` : 'Published close unavailable'}
           note="Dated screen moves only. During the NSE session, fresh delayed quotes appear here separately from the published close above."
           metrics={[

@@ -1,9 +1,9 @@
 ---
 import './position-table.css';
-interface Props { caption: string; methodLabel: string; tableClass?: string; viewKey: string }
-const { caption, methodLabel, tableClass, viewKey } = Astro.props;
+interface Props { caption: string; methodLabel: string; tableClass?: string; viewKey: string; watchKey?: string }
+const { caption, methodLabel, tableClass, viewKey, watchKey } = Astro.props;
 ---
-<div class="positions-view" data-position-view data-position-view-key={`askakshay.paper-book.${viewKey}`}>
+<div class="positions-view" data-position-view data-position-view-key={`askakshay.paper-book.${viewKey}`} data-position-watch={watchKey}>
   <div class="panel pos-tools" data-pos-controls hidden>
     <label>Find a position<input data-pos-search type="search" placeholder="Stock, company or sector" autocomplete="off" /></label>
     <label>{methodLabel}<select data-pos-method><option value="">All methods</option></select></label>
@@ -11,6 +11,8 @@ const { caption, methodLabel, tableClass, viewKey } = Astro.props;
       <option value="">All results</option><option value="up">Positive</option><option value="down">Negative</option>
       <option value="flat">Flat</option><option value="unknown">Unavailable</option>
     </select></label>
+    {watchKey && <label class="pos-watch-toggle">Watched only<input type="checkbox" data-pos-watch-toggle /></label>}
+    <details class="pos-cols-wrap"><summary>Columns</summary><div class="pos-cols" data-pos-cols hidden></div></details>
     <button type="button" class="btn" data-pos-clear disabled>Reset</button>
     <p class="asof" data-pos-count role="status"></p>
     <div class="pos-view-tools">

@@ -37,7 +37,7 @@ const statusOf = (id: string) => bookSelectionLabel(selectedById.get(id), !!L.vo
       <p class="home-sample">{coverageText(lv.validation.qualifying, lv.validation.needed)}</p>
     </div>
     <div class="wrap">
-      <SessionBrief edition="rules" id="tripwire-session" title="Signals to paper book"
+      <SessionBrief edition="rules" id="tripwire-session" title="Signals to paper book" asOf={d?.asOf ?? null}
         basis={d ? `Last published night · ${longDate(d.asOf)} close` : 'Published night unavailable'}
         note="A rule observation is not an entry. A book selection is not a fill: it still has to pass the entry checks. Counts here do not use delayed quotes."
         metrics={[
@@ -99,9 +99,10 @@ const statusOf = (id: string) => bookSelectionLabel(selectedById.get(id), !!L.vo
   <Chapter id="bk-h" title="The book now" sub={markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} action={{ href: '/book/', label: 'Every position' }}>
     <div class="grid-3">
       <div class="panel pad"><span class="asof">Open positions</span><b class="big">{lv.open}</b><p>Each with its written stop and time limit. The book holds at most the positions its sector and size limits allow.</p></div>
-      <div class="panel pad"><span class="asof">Closed book · historical net</span><b class={`big ${dir(sb.totalR)}`}>{r(sb.totalR)}</b><p>{sb.n} book closes with recorded net R, across rule versions. This is a historical total, not evidence of an edge.</p></div>
+      <div class="panel pad" data-record-total={sb.totalR} data-record-n={sb.n}><span class="asof">Closed book · historical net</span><b class={`big ${dir(sb.totalR)}`}>{r(sb.totalR)}</b><p>{sb.n} book closes with recorded net R, across rule versions. This is a historical total, not evidence of an edge.</p></div>
       <div class="panel pad"><span class="asof">Resolved observations not taken</span><b class="big">{n0(so.rows.length)}</b><p>Observations the book left out, each with its reason and what it did next. <a href="/record/#sitout">The sit-out log</a>.</p></div>
     </div>
   </Chapter>
   <p class="wrap asof note family-role">Alpha is the research screen. Tripwire tests nightly rules in R. Rulebook follows a separate, slower paper account, measured in rupees.</p>
+  <script src="../scripts/record-seen.ts"></script>
 </Shell>

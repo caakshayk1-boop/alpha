@@ -1,0 +1,9 @@
+---
+/** The family's freshness signature: a dot and a word, computed from the date the figure itself carries.
+ *  Server-rendered at build time from the published date; the offline script re-reads every pill as stale. */
+import { freshnessOf } from '../freshness.mjs';
+interface Props { asOf?: string | null; live?: boolean; source?: string }
+const { asOf = null, live = false, source } = Astro.props;
+const f = freshnessOf(asOf, { live });
+---
+<span class="pill" data-fresh={f.state} role="status"><i aria-hidden="true"></i>{f.label}{source ? ` · ${source}` : ''}</span>

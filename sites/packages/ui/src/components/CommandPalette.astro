@@ -1,0 +1,26 @@
+---
+/** The family command palette (master document §3.3): ⌘K on desktop, a full-screen sheet on mobile. It searches what the
+ *  site itself publishes as destinations — sections, rules, editions — supplied by the shell as data. It invents nothing:
+ *  no item exists here that the site does not already link somewhere. Alpha keeps its richer company search island and
+ *  gains the same ⌘K habit there. */
+import './command-palette.css';
+export interface PaletteItem { title: string; hint?: string; href: string; group: string }
+interface Props { id: string; label: string; items: PaletteItem[]; slash?: boolean }
+const { id, label, items, slash = false } = Astro.props;
+---
+<button type="button" class="palette-open" data-palette-open={id} aria-haspopup="dialog" aria-controls={`${id}-dialog`}>
+  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+  <span>Search</span><kbd aria-hidden="true">⌘K</kbd>
+</button>
+<dialog class="palette" id={`${id}-dialog`} data-palette data-items={JSON.stringify(items)} data-slash={slash ? 'true' : undefined} aria-label={label}>
+  <div class="palette-box">
+    <label class="sr" for={`${id}-input`}>{label}</label>
+    <input id={`${id}-input`} data-palette-input type="text" placeholder={label} autocomplete="off" role="combobox" aria-expanded="true" aria-controls={`${id}-list`} />
+    <div id={`${id}-list`} data-palette-list role="listbox" class="palette-list"></div>
+    <p class="palette-foot">↑↓ to move · Enter opens · Escape closes</p>
+  </div>
+</dialog>
+<script>
+  import { initPalettes } from './command-palette.mjs';
+  initPalettes();
+</script>
