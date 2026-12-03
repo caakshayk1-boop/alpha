@@ -10,7 +10,7 @@ const h = await feed<{ generated_at?: string; datasets?: D[] }>('data-health');
 const ds = h?.datasets ?? [];
 const {healthy, total, issues, unknown} = statusCounts(ds);
 const tone = (s?: string) => ({healthy:'ok', warning:'warn', unhealthy:'bad', unknown:''})[dataStatus(s)];
-const when = (iso?: string) => { if (!iso) return '—'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
+const when = (iso?: string) => { if (!iso) return '—'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
 ---
 <Shell title="Data status" description="Whether each dataset behind Alpha is current, as its health check reports it.">
   <section class="wrap page-head"><h1 class="t-page">Data status</h1><p class="t-standfirst">{!ds.length ? 'The health report could not be read for this build, so no dataset can be called current here.' : `${healthy} of ${total} datasets are reported healthy.${issues ? ` ${issues} ${issues === 1 ? 'has' : 'have'} a reported issue.` : ''}${unknown ? ` ${unknown} ${unknown === 1 ? 'has' : 'have'} no recognised status.` : ''}`} Read at build time{h?.generated_at ? `; the report was written ${when(h.generated_at)}` : ''}.</p></section>

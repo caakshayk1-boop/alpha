@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chartView, readChartView, saveChartView, CHART_VIEW_KEY } from '../src/lib/chart-view.ts';
+import { initialScreenView,readScreenView,saveScreenView,screenView,screenViewParams,SCREEN_VIEW_KEY } from '../src/lib/screen-view.ts';
+import { editionDayMove,moreRecentScreenPrice } from '../src/lib/screener-price.ts';
+import { legacyValuationCopy,screenUniverse,scoreWeights,valuationComparison } from '../src/lib/screen-trust.ts';
+import { statusCounts } from '../src/lib/status.ts';
+
+const mem=()=>{ const m=new Map<string,string>();return {getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v);}}; };
+test('keeps the current screen on this device without replacing any old Desk backups',()=>{
+  const s=mem();
+  const old=JSON.stringify([{name:'Long-term setup',sector:'',tier:'',conds:[],flags:[]}]);
+  s.setItem('alpha-screen-saved',old);
+  const v=screenView({sector:'Financial Services',size:'large',sort:'pe',q:'BSE',publishedOnly:true});
+  assert.equal(readScreenView(s),null);
+  assert.equal(saveScreenView(s,v),true);
+  assert.deepEqual(readScreenView(s),v);
+  assert.equal(s.getItem('alpha-screen-saved'),old);
+  assert.equal(JSON.parse(s.getItem(SCREEN_VIEW_KEY)!).version,1);
+  assert.equal(saveScreenView({getItem:()=>null,setItem:()=>{}},v),false);
+  assert.equal(saveScreenView({getItem:()=>null,setItem:()=>{throw Error('denied');}},v),false);
+});
+test('reads existing simple filter settings; a partial shared URL never inherits unrelated private filters',()=>{
+  const s=mem();
+  s.setItem('alpha-screen-saved',JSON.stringify({sector:'Industrials',size:'mid',sort:'r1m'}));
+  const v=readScreenView(s)!;
+  assert.deepEqual(initialScreenView(new URLSearchParams(),v),screenView({sector:'Industrials',size:'mid',sort:'r1m'}));
+  assert.deepEqual(initialScreenView(new URLSearchParams('q=TCS&sort=bogus'),v),screenView({q:'TCS'}));
+  assert.equal(screenViewParams(new URLSearchParams('utm=x&size=micro'),screenView({q:'TCS',publishedOnly:true})).toString(),'utm=x&q=TCS&basis=published');
+});
+test('persists chart period, window, style and indicators without changing clean defaults',()=>{
+  const s=mem();
+  const d=readChartView(s);
+  assert.deepEqual(d,{period:'daily',kind:'line',count:60,average:false,ma200:false,showRsi:false});
+  const v=chartView({period:'monthly',count:24,kind:'candles',showRsi:true,ma200:true});
+  saveChartView(s,v);
+  assert.deepEqual(readChartView(s),v);
+  s.setItem(CHART_VIEW_KEY,JSON.stringify({version:1,view:{period:'weekly',count:24,average:'true',kind:'not-a-chart'}}));
+  assert.deepEqual(readChartView(s),{...d,period:'weekly',count:26});
+  s.setItem(CHART_VIEW_KEY, "{");
+  assert.deepEqual(readChartView(s),d);
+});
+test('edition Day excludes mismatched, missing, future and flagged stale prices; flat zero is real',()=>{
+  assert.equal(editionDayMove(0,'2026-12-02','2026-12-02'),0);
+  assert.equal(editionDayMove(9,'2026-12-02','2026-12-02',true),null);
+  assert.equal(editionDayMove(11,'2026-12-01','2026-12-02'),null);
+  assert.equal(editionDayMove(17,'2026-12-03','2026-12-02'),null);
+  assert.equal(editionDayMove(17,null,null),null);
+  assert.equal(editionDayMove(NaN,'2026-12-02','2026-12-02'),null);
+  const q={px:120,t:Date.parse('2026-12-03T05:25:00Z')/1000,prev:101,pct:10};
+  assert.equal(moreRecentScreenPrice(q,100,'2026-12-02','2026-12-03',true)?.pct,null);
+});
+test('only published source weights, valid coverage and correct higher-P/E scope are displayable',()=>{
+  const parts=scoreWeights({quality:.35,growth:.25,technical:.25,valuation:.15})!;
+  assert.deepEqual(parts.map(x=>x.label),['Quality','Growth','Trend','Value']);
+  const bse=[92.2,100,64.2,7.2];
+  assert.equal(Math.round(parts.reduce((sum,p,i)=>sum+p.weight*bse[i],0)*10)/10,74.4);
+  assert.equal(scoreWeights({quality:.4,growth:.25,technical:.2,valuation:-.15}),null);
+  assert.equal(scoreWeights({quality:.45,growth:.25,technical:.25,valuation:.15}),null);
+  assert.equal(screenUniverse(1000,989),1000);
+  assert.equal(screenUniverse(992,993),null);
+  assert.deepEqual(valuationComparison('industry',42,11.9),{pool:'the industry group',count:42,percentile:11.9});
+  assert.deepEqual(valuationComparison('universe',450,0),{pool:'the broader screen',count:450,percentile:0});
+  assert.deepEqual(valuationComparison('guessed',10,100),{pool:'its comparison group',count:null,percentile:100});
+  assert.equal(valuationComparison('industry',32,101),null);
+  assert.equal(legacyValuationCopy('More expensive than 88% of its industry peers'),true);
+  assert.equal(legacyValuationCopy('Cheaper than 70% of its industry peers'),true);
+  assert.equal(legacyValuationCopy('PE percentile 12'),true);
+  assert.equal(legacyValuationCopy('ROCE 35% (3-year median)'),false);
+  assert.deepEqual(statusCounts([{status:'healthy'},{status:'ok'},{status:'stale'},{status:'?'},{status:'degraded'}]),{healthy:2,total:5,issues:2,unknown:1});
+});

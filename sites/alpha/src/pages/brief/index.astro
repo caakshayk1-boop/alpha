@@ -15,12 +15,12 @@ const [{ summary: s }, b, r, p, sourceScreen] = await Promise.all([day(), feed<B
 const edition = dailyEdition(sourceScreen,lastFinishedSession());
 ---
 <Shell title="Daily edition and market brief" description="Daily research from Alpha’s dated Indian equities screen: one trend finding, emerging rebounds with company evidence, coverage, and the full market brief." current="/">
-  <section class="wrap page-head"><h1 class="t-page">The brief</h1><p class="t-standfirst">The market’s state in one page, each block dated by its source. A description of conditions, never a forecast or a call.</p></section>
+  <section class="wrap page-head"><h1 class="t-page">The brief</h1><p class="t-standfirst">The market’s state in one page, each block dated by its source. The Barometer is a weighted score; the Regime separately reports the index’s distance from its high. A description of conditions, never a forecast or a call.</p></section>
   <DailyEdition {edition} />
   <div class="wrap grid-3">
     <section class="panel pad brief-b" aria-labelledby="baro-h">
       <h2 id="baro-h" class="t-heading">The Barometer</h2>
-      {b ? <><p><span class="t-figure">{b.today.score}</span> <span class="of">of 100, {b.today.band.t.toLowerCase()}</span></p>
+      {b ? <><p><span class="t-figure">{b.today.score}</span>{' '}<span class="of">of 100, {b.today.band.t.toLowerCase()}</span></p>
         <ul class="parts" role="list">{b.today.parts.map((x) => <li><div class="part-row"><span>{x.label}</span><span class="num">{num(x.score, 0)}/100</span></div><div class="meter-l" aria-hidden="true"><b style={`width:${g1(Math.max(0, Math.min(100, x.score)))}%`}></b></div><p class="asof">{x.key === 'trend' ? 'Position of the Nifty 50 inside the Barometer’s 52-week range' : x.key === 'participation' ? `${x.detail} in the Barometer’s broader source sample; not the matching-close count below` : x.detail}. Weight {x.weight}%.</p></li>)}</ul>
         <p class="asof">Five measured parts, weighted, from the barometer feed{b.today.nifty_date ? ` of ${longDate(b.today.nifty_date)}` : ''}.</p></> : <p>The barometer feed could not be read for this build, so nothing is shown in its place.</p>}
     </section>
@@ -32,7 +32,7 @@ const edition = dailyEdition(sourceScreen,lastFinishedSession());
     </section>
     <section class="panel pad brief-b" aria-labelledby="br-h">
       <h2 id="br-h" class="t-heading">Breadth at the close</h2>
-      <p><span class="t-figure up">{num(s.day.up)}</span> <span class="of">rose of {num(s.day.counted)}</span></p>
+      <p><span class="t-figure up">{num(s.day.up)}</span>{' '}<span class="of">of {num(s.day.counted)} rose</span></p>
       <p>{num(s.day.down)} fell and {num(s.day.flat)} were flat at the close of {longDate(s.as_of)}. {num(s.day.counted)} of {num(s.count)} screened companies had a matching dated move. {num(s.above200.above)} of {num(s.above200.withHistory)} sit above their 200-day average.</p>
       <a class="btn" href="/screen/">See every company</a>
     </section>
@@ -40,7 +40,7 @@ const edition = dailyEdition(sourceScreen,lastFinishedSession());
   {p && <Chapter id="lead-h" title="Sector leaders" sub={`Median day change by sector and its three strongest names, from the pulse of ${longDate(p.built_on)}.`}>
     <div class="grid-4">{p.sectors_day.slice(0, 8).map((x) => <section class="panel" aria-label={x.name}><header><h3 class="t-heading">{x.name}</h3><span class={`num ${dir(x.median)}`}>{pct(x.median, 1)}</span></header><ul class="rows" role="list">{x.top.slice(0, 3).map((t) => <li><a href={companyHref(t.sym)}><b>{t.sym}</b><small>{t.name.replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class={`num ${dir(t.r1d)}`}>{pct(t.r1d, 1)}</span></li>)}</ul><footer class="asof">{x.up} of {x.n} rose</footer></section>)}</div>
   </Chapter>}
-  {p && p.breakouts.length > 0 && <Chapter id="bo-h" title="Breakouts" sub="The companies the pulse feed lists as breakouts, with the month’s change and RSI beside them. An observation, not a recommendation.">
+  {p && p.breakouts.length > 0 && <Chapter id="bo-h" title="Breakouts" sub={`Pulse published ${longDate(p.built_on)}. The feed’s breakouts with their one-month change and RSI. An observation, not a recommendation.`}>
     <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" class="r">Price ₹</th><th scope="col" class="r">1 month</th><th scope="col" class="r">RSI</th></tr></thead>
     <tbody>{p.breakouts.map((x) => <tr><th scope="row"><a class="co" href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name.replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a></th><td class="sec">{x.sector}</td><td class="r">{num(x.price, 2)}</td><td class={`r ${dir(x.r1m)}`}>{pct(x.r1m, 1)}</td><td class="r">{num(x.rsi, 1)}</td></tr>)}</tbody></table></div>
   </Chapter>}

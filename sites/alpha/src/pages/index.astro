@@ -8,11 +8,15 @@ import NiftyReading from '../islands/NiftyReading.tsx';
 import YourNames from '../islands/YourNames.tsx';
 import { day, screen, tripwireNight, rulebookBook } from '../lib/load.ts';
 import { priceDay } from '@askakshay/data';
+import { screenUniverse } from '../lib/screen-trust.ts';
 import { num, pct, dir, longDate, shortDate, weekday, companyHref, g1 } from '../lib/format.ts';
 
 /* Today: delayed prices in the live panels, with a separately labelled sector participation summary at the published close. */
 const [{ summary: s, movers: m }, raw, tw, rb] = await Promise.all([day(), screen(), tripwireNight(), rulebookBook()]);
-const n = s.day.counted, rose = s.day.up >= s.day.down, lead = rose ? s.day.up : s.day.down;
+const n = s.day.counted, rose = s.day.up > s.day.down, lead = rose ? s.day.up : s.day.down;
+const tie=s.day.up===s.day.down;
+const closure=weekday(s.as_of) ? `${weekday(s.as_of)}’s close` : 'the close';
+const universe=screenUniverse((raw as unknown as {universe_size?:unknown}).universe_size,s.count);
 const secs = s.sectors.filter((x) => x.n >= 10 && x.median != null);
 const screenSymbols = [...new Set(raw.rows.map(row => row.sym).filter(sym => typeof sym === 'string' && /^[A-Z0-9&-]{1,20}$/.test(sym)))];
 const closeMover = (side: 'up' | 'down') => {
@@ -52,8 +56,8 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
         <div class="cover-copy">
           {s.as_of && <p class="t-label">Published close · {longDate(s.as_of)}</p>}
           <h1 id="cover-h" class="cover-h1">
-            <span class="rise"><span>{n ? `${num(lead)} of ${num(n)} companies` : 'No dated market breadth'}</span></span>
-            <span class="rise"><span>{n ? `${rose ? 'rose' : 'fell'} at ${weekday(s.as_of) ? `${weekday(s.as_of)}’s` : 'the'} close.` : 'for this close.'}</span></span>
+            <span>{n ? tie ? `${num(n)} measured companies` : `${num(lead)} of ${num(n)} companies` : 'No dated market breadth'}</span>{' '}
+            <span>{n ? tie ? `at ${closure}; rises and falls tied.` : `${rose ? 'rose' : 'fell'} at ${closure}.` : 'for this close.'}</span>
           </h1>
           <p class="t-standfirst settle">
             {n > 0 && <>Last published close, {longDate(s.as_of)}: </>}
@@ -64,10 +68,10 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
           <div class="settle"><Search variant="cover" count={s.count} client:idle /></div>
         </div>
         <aside class="closed settle" aria-labelledby="closed-h">
-          <div class="closed-top"><h2 id="closed-h" class="t-heading">{n ? `How ${num(n)} companies closed` : 'No matching dated moves'}</h2><p class="asof">{n ? `Close of ${shortDate(s.as_of)} · ${num(n)} of ${num(s.count)} screened companies had a dated move` : 'No matching dated moves'}</p></div>
+          <div class="closed-top"><h2 id="closed-h" class="t-heading">{n ? `How ${num(n)} companies closed` : 'No matching dated moves'}</h2><p class="asof">{n ? `Close of ${shortDate(s.as_of)} · ${num(n)} of ${num(s.count)} screened companies had a dated move${universe && universe !== s.count ? ` · ${num(s.count)} of ${num(universe)} published universe members were screened` : ''}` : 'No matching dated moves'}</p></div>
           <div class="bar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} were flat, ${num(s.day.down)} fell`}><b class="u" style={`width:${w(s.day.up)}`}></b><b class="f" style={`width:${w(s.day.flat)}`}></b><b class="d" style={`width:${w(s.day.down)}`}></b></div>
           <dl class="three" aria-label="Dated moves only"><div><dt>rose</dt><dd class="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd>{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down">{num(s.day.down)}</dd></div></dl>
-          {s.above200.withHistory > 0 && <div class="a200"><p><span>Above their 200-day average</span><b>{num(s.above200.above)} of {num(s.above200.withHistory)}</b></p><div class="meter" aria-hidden="true"><b style={`width:${g1((s.above200.above / s.above200.withHistory) * 100)}%`}></b></div><p class="asof">At the {shortDate(s.as_of)} close; {num(s.above200.withHistory)} have a dated price and an average.</p></div>}
+          {s.above200.withHistory > 0 && <div class="a200"><p><span>Above their 200-day average</span><b>{num(s.above200.above)} of {num(s.above200.withHistory)}</b></p><div class="meter" aria-hidden="true"><b style={`width:${g1((s.above200.above / s.above200.withHistory) * 100)}%`}></b></div><p class="asof">At the {shortDate(s.as_of)} close; {num(s.above200.withHistory)} of {num(s.count)} screened companies have a dated price and an average.</p></div>}
         </aside>
       </div>
       <div data-hero-universe={screenSymbols.join(',')} data-hero-close={s.as_of ?? undefined}>
@@ -136,7 +140,7 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
   <Chapter id="moved-h" title="Sectors and movers" sub={`Sector medians and large-company moves. Dated close snapshot: ${longDate(s.as_of)}, ${num(n)} of ${num(s.count)} screened companies with a matching move.`} action={{ href: '/markets/', label: 'Open Markets' }}>
     <div class="grid-3">
       <section class="panel" aria-label="Sectors">
-        <header><h3 class="t-heading">Sectors</h3><span class="asof">Median, close of {shortDate(s.as_of)}</span></header>
+        <header><h3 class="t-heading">Sectors</h3><span class="asof">Median stock, not the index · {shortDate(s.as_of)}</span></header>
         <ul class="rows secs" role="list">
           {s.sectors.map((x) => { const v = x.median ?? 0; const wd = Math.min(1, Math.abs(v) / scale) * 50; return <li><span class="sec-n">{x.name} <small={x.name}>{x.n}</small></span><span class="dbar" aria-hidden="true"><b={x.name} class={dir(v)} style={`left:${v >= 0 ? 50 : 50 - wd}%;width:${g1(wd)}%`}></b></span><span class={`num ${dir(v)}`}={x.name}>{pct(x.median, 2)}</span></li>; })}
         </ul>
