@@ -91,7 +91,7 @@ export async function makeMarketTicker(req, env, ctx, options={}){
     ...existingIndexRows(index, (options.now??new Date()).valueOf()),...fxAdapt(fx,today),
     ...unavailableCommodities()]};
   const ok=out.movers.coverage>0||out.quotes.some(x=>x.value!==null);
-  const complete=out.quotes.filter(x=>!['gold','silver'].includes(x.id)).every(x=>x.value!==null)&&out.movers.coverage>0;
+  const complete=out.quotes.filter(x=>!commodities.some(([id])=>id===x.id)).every(x=>x.value!==null)&&out.movers.coverage>0;
   const res=response(out,ok?200:503,complete?{}:{'cache-control':'public, max-age=30, s-maxage=60'});
   if(ok&&cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(mirrorKey,res.clone()).catch(ignore));
   return res;
