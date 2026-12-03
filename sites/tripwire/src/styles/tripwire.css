@@ -103,3 +103,9 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 
 .candidate-funnel summary { cursor: pointer; padding: .45rem 0; min-block-size: 44px; }
 .candidate-funnel summary h2 { display: inline; }
+
+/* The mobile tab dock is 65px (52px links, 12px padding, 1px border).
+   The shared scroll control adds the device safe-area inset itself. */
+@media (max-width: 760px) {
+  body { --scroll-progress-dock: 65px; }
+}
