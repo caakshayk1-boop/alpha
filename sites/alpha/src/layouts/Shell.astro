@@ -11,6 +11,7 @@ import FamilyBar from '@askakshay/ui/components/FamilyBar.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
+import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
 import Footer from '@askakshay/ui/components/Footer.astro';
@@ -44,6 +45,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
       <FamilyBar slot="ribbon" site="alpha" state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
       <Fragment slot="tools"><Search client:idle shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} /><TerminalToggle /></Fragment>
     </SiteHeader>
+    <MarketTicker />
     <main id="main"><slot /></main>
     <script src="../scripts/live-page.ts"></script>
     <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/about/', label: 'Method and sources' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]} />

@@ -1,0 +1,46 @@
+---
+import './market-ticker.css';
+const preview = [['nifty', 'Nifty 50'], ['banknifty', 'Nifty Bank'], ['vix', 'India VIX']] as const;
+---
+<section class="market-ticker" data-market-ticker aria-label="Market ticker">
+  <details class="market-ticker-disclosure">
+    <summary class="market-ticker-summary wrap">
+      <span class="market-ticker-title">Market tape</span>
+      <span class="market-ticker-preview">
+        {preview.map(([id, label]) => <span class="market-ticker-quick" data-ticker-quick={id}>
+          <span>{label}</span> <span class="market-ticker-quick-data"><strong data-ticker-quick-value>—</strong><small data-ticker-quick-date></small></span>
+        </span>)}
+      </span>
+      <span class="market-ticker-open">
+        <span data-ticker-closed-label>All quotes</span><span data-ticker-open-label>Hide quotes</span>
+        <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14"><path d="m3 5 4 4 4-4" /></svg>
+      </span>
+    </summary>
+    <div class="market-ticker-panel wrap">
+      <p class="market-ticker-note" data-ticker-status role="status">Waiting for market data.</p>
+      <div class="market-ticker-groups">
+        <div class="market-ticker-group">
+          <p class="market-ticker-group-label">Indices and volatility</p>
+          <ul role="list" aria-label="Indices and volatility" data-ticker-group="indices"></ul>
+        </div>
+        <div class="market-ticker-group">
+          <p class="market-ticker-group-label">Currencies</p>
+          <ul role="list" aria-label="Currencies" data-ticker-group="fx"></ul>
+        </div>
+        <div class="market-ticker-group">
+          <p class="market-ticker-group-label">Commodities</p>
+          <ul role="list" aria-label="Commodities" data-ticker-group="commodities"></ul>
+        </div>
+      </div>
+      <div class="market-ticker-movers" aria-label="Stocks that moved most">
+        <p class="market-ticker-note" data-ticker-coverage>Published close and coverage not available yet.</p>
+        <div class="market-ticker-lists">
+          <div><p class="market-ticker-group-label">Largest rises</p><ol role="list" aria-label="Largest rises at the published close" data-ticker-movers="up"></ol></div>
+          <div><p class="market-ticker-group-label">Largest falls</p><ol role="list" aria-label="Largest falls at the published close" data-ticker-movers="down"></ol></div>
+        </div>
+      </div>
+    </div>
+  </details>
+  <noscript><p class="market-ticker-note wrap">Enable JavaScript to load the market ticker.</p></noscript>
+</section>
+<script src="./market-ticker-client.mjs"></script>

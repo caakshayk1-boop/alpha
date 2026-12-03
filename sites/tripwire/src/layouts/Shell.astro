@@ -11,6 +11,7 @@ import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
+import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
 import { lastDay } from '../lib/load.ts';
@@ -42,6 +43,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       state={d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}>
       <TerminalToggle slot="tools" />
     </SiteHeader>
+    <MarketTicker />
     <main id="main"><slot /></main>
     <Footer name="Tripwire" heading="Paper-only research, not investment advice."
       note="Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns."
