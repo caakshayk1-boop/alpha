@@ -18,10 +18,30 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     const wide = [];
     for (const w of [320, 390, 768, 1280]) { await pg.setViewportSize({ width: w, height: 800 }); for (const p of pages) { await pg.goto(base + p); assert.equal(await pg.locator('main h1').count(), 1, p); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > w + 1) wide.push([w, p, sw]); } }
     // the cover: one line on what fired, and the two ways on
-    await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /fired/); assert.deepEqual(await pg.locator('.cv-act a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['#board', '/record/']);
+    await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /fired/); assert.deepEqual(await pg.locator('.cv-act a').evaluateAll((as) => as.map((a) => a.getAttribute('href'))), ['#evidence-home']);
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'Tripwire links to no other askakshay site');
     assert.match(await pg.locator('main').innerText(), /Rule observations[\s\S]*Book selections/);
     assert.match(await pg.locator('main').innerText(), /Closed book · historical net/);
+    assert.equal(await pg.locator('#board details').getAttribute('open'), null);
+    await pg.locator('#board summary').click();
+    assert.notEqual(await pg.locator('#board details').getAttribute('open'), null);
+    // Guard the reported overlap at medium desktop and narrow touch layouts,
+    // including a representative long delayed timestamp even when the feed is offline.
+    for (const w of [320, 390, 1024, 1280, 1440]) {
+      await pg.setViewportSize({ width: w, height: 800 });
+      const bounds = await pg.locator('.picks li').evaluateAll((nodes) => nodes.map((row) => {
+        const quote = row.querySelector('[data-delayed-price]');
+        quote.hidden = false;
+        quote.querySelector('[data-quote-figure]').textContent = '₹1,25,987.55';
+        quote.querySelector('[data-quote-at]').textContent = 'Delayed · 3 December 2026, 15:27 IST';
+        const whole = row.getBoundingClientRect();
+        const parts = ['.candidate-head','.candidate-rules','.candidate-prices','.candidate-quote','.candidate-actions']
+          .map(s => row.querySelector(s).getBoundingClientRect());
+        return parts.every((r,i) => r.width > 0 && r.left >= whole.left && r.right <= whole.right + 1
+          && (!i || r.top >= parts[i-1].bottom - 1)) && row.scrollWidth <= row.clientWidth + 1;
+      }));
+      if (bounds.length) assert.ok(bounds.every(Boolean), 'candidate overlap at ' + w);
+    }
     await pg.goto(base + '/edition/');
     assert.match(await pg.locator('main').innerText(), /rule observations written[\s\S]*accepted by the paper book/);
     assert.equal(await pg.locator('footer a[href="/data"], footer a[href="/data/"]').count(), 0);

@@ -29,15 +29,25 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .rb tr.fired td b { color: var(--hue); font-size: 1.125rem; }
 
 /* entries in ranked columns */
-.cols { display: grid; gap: var(--s6); grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); align-items: start; }
+.cols { display: grid; gap: var(--s6); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 58rem) { .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 82rem) { .cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .picks { list-style: none; margin: 0; padding: 0; }
-.picks li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "rk who lv" "rk who st"; gap: 2px var(--s3); align-items: center; padding: var(--s3) var(--s6); border-top: 1px solid var(--line); }
+.picks li { display: grid; min-width: 0; gap: .55rem; padding: clamp(.7rem, 2vw, 1.1rem); border-top: 1px solid var(--line); line-height: 1.35; }
 .picks li:first-child { border-top: 0; }
-.rk { grid-area: rk; font: 700 1.25rem/1 var(--font-display); color: var(--hue); }
-.who { grid-area: who; display: grid; min-width: 0; } .who small { color: var(--ink-3); font-size: var(--t-label); }
-.lv { grid-area: lv; display: grid; justify-items: end; font-variant-numeric: tabular-nums; } .lv small { color: var(--ink-3); font-size: var(--t-label); }
-.st { grid-area: st; justify-self: end; font-size: var(--t-label); font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); text-transform: capitalize; }
-.st.open { background: color-mix(in srgb, var(--hue) 12%, transparent); color: #0B6382; } .st.closed { background: var(--ink); color: #fff; } .st.skipped, .st.void { background: color-mix(in srgb, var(--down) 10%, transparent); color: var(--down); }
+.picks .candidate-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .65rem; }
+.picks .rk { min-inline-size: 2ch; font: 700 1rem/1.35 var(--font-display); color: var(--hue); font-variant-numeric: tabular-nums; }
+.picks .who { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
+.picks .who b { font-size: 1.12rem; line-height: 1.25; }
+.picks .who small, .picks dt, .picks .candidate-rules, .picks .candidate-quote small { color: var(--ink-2); font-size: .78rem; }
+.picks .candidate-rules, .picks .candidate-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .7rem; }
+.picks .candidate-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; gap: .65rem; }
+.picks dd { margin: .12rem 0 0; font-variant-numeric: tabular-nums; font-weight: 650; overflow-wrap: anywhere; }
+.picks dd small { display: block; color: var(--ink-2); font-size: .75rem; font-weight: 500; }
+.picks .candidate-quote:not(:has([data-delayed-price]:not([hidden]))) { display: none; }
+.picks .candidate-quote [data-delayed-price]:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem .75rem; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: .4rem; font-variant-numeric: tabular-nums; }
+.picks .candidate-quote small { overflow-wrap: anywhere; }
+.picks .st { max-inline-size: 100%; font-size: .75rem; font-weight: 650; padding: .2rem .55rem; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
 .rules { display: grid; gap: var(--s6); padding-bottom: var(--s4); }
 .rule { padding: var(--s8); display: grid; gap: var(--s6); scroll-margin-top: max(90px, var(--terminal-anchor-offset, 0px)); } .rule.retired { opacity: .85; border-style: dashed; }
 .rule-top { display: flex; justify-content: space-between; gap: var(--s4); align-items: start; flex-wrap: wrap; } .rule-top .t-standfirst { margin-top: var(--s2); }
@@ -90,3 +100,6 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .status-row p { margin: 0; }
 .status-row p:last-child { color: var(--ink-2); }
 .record-voids .rows li small { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+
+.candidate-funnel summary { cursor: pointer; padding: .45rem 0; min-block-size: 44px; }
+.candidate-funnel summary h2 { display: inline; }
