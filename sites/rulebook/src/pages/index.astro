@@ -50,7 +50,7 @@ const steps: [string, string][] = [
         <h2 class="t-label" id="rb-close-label">{exact ? 'Paper equity' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</h2>
         <p class="rb-close-number" data-count-up={exact && shown != null ? shown : undefined} data-count-key={exact && shown != null ? 'rulebook:equity:v1' : undefined}>{shown != null ? rs(shown, 2) : '—'}</p>
         <p class="asof">{dateLabel ? `Ledger close · ${dateLabel} · after recorded charges` : 'A dated ledger close is not yet available.'}</p>
-        <p class="rb-close-pill"><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /></p>
+        <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined}><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /></p>
         {exact && bridge ? <p class="asof rb-close-formula">{rs(bridge.cash, 2)} cash + {rs(bridge.markedValue, 2)} open shares at that close.</p> :
           shown != null && <p class="asof rb-close-formula">The filed figure is shown. The cash-and-shares total could not be confirmed from marks for this date.</p>}
         {bridge && <a class="asof rb-account-link" href="/calls/#account-reconciliation">Check how the account balances</a>}
@@ -113,4 +113,5 @@ const steps: [string, string][] = [
   <Chapter id="pr-h" title="Practise your own rules" sub="Check one paper entry or write a monthly plan. Both stay on this device; no real trade is placed."
     action={{href: '/practice/', label: 'Open Practice'}} />
   <script>import { initCountUps } from '@askakshay/ui/count-up'; initCountUps();</script>
+  <script src="../scripts/ledger-pill.ts"></script>
 </Shell>

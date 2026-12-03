@@ -4,8 +4,16 @@ import { readFeed, summarise, field, universe, movers, type Screen } from '@aska
 let screenP: Promise<Screen> | null = null;
 export const screen = () => (screenP ??= readFeed<Screen>('screen').then(s => ({
   ...s,
-  rows: s.rows.map(r => r.sym === 'MAZDOCK' && r.name?.startsWith('Mazagoan Dock Shipbuilders')
-    ? {...r, name: r.name.replace('Mazagoan Dock', 'Mazagon Dock')} : r)
+  rows: s.rows.map(r => {
+    // Two upstream feed errors corrected at read time, until the feed itself is fixed:
+    // MAZDOCK's name is misspelled "Mazagoan" in the feed; LOTUSDEV's industry is Realty and every
+    // other Realty name in the feed is grouped under Real Estate, but its sector says Industrials.
+    if (r.sym === 'MAZDOCK' && r.name?.startsWith('Mazagoan Dock Shipbuilders'))
+      return {...r, name: r.name.replace('Mazagoan Dock', 'Mazagon Dock')};
+    if (r.sym === 'LOTUSDEV' && r.ind === 'Realty' && r.sector === 'Industrials')
+      return {...r, sector: 'Real Estate'};
+    return r;
+  })
 })));
 export const day = async () => { const s = await screen(); return { summary: summarise(s), field: field(s), universe: universe(s), movers: movers(s) }; };
 
