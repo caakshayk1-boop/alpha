@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {quoteClock, selectQuotes, siteQuotes, glowPrice, clearPriceGlow, PRICE_PULSE_MS, EQUITY_REFRESH_MS, PAPER_QUOTE_REFRESH_MS} from '../src/nse-quotes.mjs';
+import {quoteClock, quoteChannel, selectQuotes, siteQuotes, glowPrice, clearPriceGlow, PRICE_PULSE_MS, EQUITY_REFRESH_MS, PAPER_QUOTE_REFRESH_MS} from '../src/nse-quotes.mjs';
 
 const m = (day, hhmm) => Date.parse(day + 'T' + hhmm + ':00+05:30');
 const quote = (sym, day, time, px = 102, prev = 100) => [sym, [px, prev, m(day, time) / 1000]];
@@ -115,4 +115,68 @@ test('paper-only close preview accepts recent last trades, never a midday or old
   assert.equal(selectQuotes(raw,m(day,'16:42')).size,0);
   assert.equal(selectQuotes(raw,m('2026-12-03','09:05'),{closePreview:true}).get('A').px,120);
   assert.equal(selectQuotes(raw,m('2026-12-03','09:35'),{closePreview:true}).size,0);
+});
+
+test('live channel survives partial and failed batches, rejects backward prints, expires and rolls over', async () => {
+  const before = { now:Date.now, window:globalThis.window, document:globalThis.document };
+  const day = '2026-12-03', next = '2026-12-04';
+  const start = m(day,'10:05');
+  let now = start, timer, state, requests = 0;
+  const captures = [
+    [quote('TCS', day, '10:04', 105), quote('INFY', day, '10:01', 211)],
+    [quote('TCS', day, '10:03', 101)], // missing second half and a stale cached first half
+    [],                                // both shard helpers return null
+    new Error('poll failed'),
+    [quote('TCS', day, '10:04', 999), quote('INFY', day, '10:06', 214)], // conflicting repeat, real newer print
+    [quote('TCS', day, '15:29', 108)],
+    [quote('TCS', day, '15:29', 108), quote('INFY', next, '09:15', 220)],
+  ];
+  const marks = () => [...state.quotes].map(([sym,q])=>[sym,q.px,q.t]);
+  Date.now = () => now;
+  globalThis.window = {setInterval(fn, ms) { assert.equal(ms,3000); timer=fn;return 1; }, clearInterval() {}};
+  const doc = globalThis.document = {visibilityState:'visible',addEventListener() {},removeEventListener() {}};
+  let stop;
+  try {
+    stop = quoteChannel(async () => {
+      const answer=captures[requests++];
+      if (answer instanceof Error) throw answer;
+      assert.ok(answer, 'unexpected extra poll');
+      return answer;
+    }, EQUITY_REFRESH_MS)(s => { state=s; });
+    await new Promise(setImmediate);
+    const initial=marks();
+    assert.deepEqual(initial.map(x=>x[0]),['TCS','INFY']);
+    const to=async(t)=>{now=t;await timer();};
+    for (const elapsed of [30_000,60_000,90_000]) {
+      await to(start+elapsed);
+      assert.deepEqual(marks(),initial,'partial, empty and failed polls keep validated independent prints');
+      assert.equal(state.fresh,true);
+    }
+    await to(start+120_000);
+    assert.deepEqual(marks().map(x=>x.slice(0,2)),[['TCS',105],['INFY',214]]);
+    assert.equal(state.at,m(day,'10:06')/1000);
+    doc.visibilityState='hidden';
+    await to(m(day,'10:34')+1);
+    assert.deepEqual(marks().map(x=>x[0]),['INFY']);
+    await to(m(day,'10:36')+1);
+    assert.equal(state.quotes.size,0);
+    assert.equal(state.fresh,false);
+    assert.equal(state.at,null);
+    assert.equal(requests,5,'expiry did not trigger any poll in a hidden tab');
+    doc.visibilityState='visible';
+    await to(m(day,'15:29'));
+    assert.deepEqual(marks().map(x=>x[0]),['TCS']);
+    await to(m(day,'15:30'));
+    assert.equal(state.phase,'closed');
+    assert.equal(state.quotes.size,0,'normal mode must never paint after-hours context');
+    assert.equal(requests,6);
+    await to(m(next,'09:16'));
+    assert.equal(state.markSession,next);
+    assert.deepEqual(marks().map(x=>x[0]),['INFY'],'no same-symbol trade can carry across the session');
+    assert.equal(requests,7);
+  } finally {
+    stop?.();
+    Date.now=before.now;
+    for (const key of ['window','document']) if (before[key]===undefined) delete globalThis[key]; else globalThis[key]=before[key];
+  }
 });

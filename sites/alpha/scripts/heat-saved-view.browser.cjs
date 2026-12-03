@@ -63,6 +63,7 @@ const initialized=p=>p.waitForFunction(()=>Boolean(history.state?.alphaMap));
     await p.locator('#heat-results a[href="/company/TCS/"]').click();
     const pane=p.getByRole('dialog');
     await pane.getByRole('heading',{name:'TCS',exact:true}).waitFor();
+    await pane.locator('.hm-inspector-history summary').press('Enter');
     const chart=pane.getByRole('button',{name:'Daily',exact:true});
     await chart.focus();
     await p.keyboard.press('/');

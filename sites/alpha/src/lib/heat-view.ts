@@ -14,6 +14,7 @@ function decodeMapView(value:unknown, sectors:readonly string[]):MapPreferences|
   const bands=Array.isArray(f.bands)?f.bands:[];
   return {
     filters:{
+      scope:choices(f.scope,['all','top50','mid'],'all'),
       q:typeof f.q==='string'?f.q.slice(0,60):'',
       sector:typeof f.sector==='string'&&sectors.includes(f.sector)?f.sector:'',
       size:choices(f.size,['','large','mid','small','micro','unknown'],''),
@@ -22,7 +23,7 @@ function decodeMapView(value:unknown, sectors:readonly string[]):MapPreferences|
       order:choices(f.order,['cap','swing','up','down'],'cap'),
       bands:HEAT_BANDS.filter(([band])=>bands.includes(band)).map(([band])=>band),
     },
-    source:choices(v.source,['auto','live','close'],'auto'),
+    source:choices(v.source,['auto','live','close','week'],'auto'),
     view:choices(v.view,['compact','tiles','list'],'compact'),
   };
 }
@@ -37,13 +38,13 @@ export function parseSavedMapView(raw:string|null, sectors:readonly string[]):Ma
 
 export function stringifyMapView({filters,source,view}:MapPreferences) {
   // A view stores only preferences: never the open inspection, page or quotes.
-  const {q,sector,size,direction,floor,order,bands}=filters;
-  return JSON.stringify({version:1,filters:{q,sector,size,direction,floor,order,bands},source,view});
+  const {q,sector,size,direction,floor,order,bands,scope}=filters;
+  return JSON.stringify({version:1,filters:{q,sector,size,direction,floor,order,bands,scope},source,view});
 }
 
 export function parseMapLocation(search:string, state:unknown, sectors:readonly string[]) {
   const params=new URLSearchParams(search);
-  const qFilters=['q','sector','size','direction','floor','order','bands'];
+  const qFilters=['q','sector','size','direction','floor','order','bands','scope'];
   const history=object(state);
   // A same-entry history snapshot includes edits made after arriving via a link. Mismatched URL snapshots aren't reused.
   const historyView=(history?.search===search || (history?.search===undefined&&!search))?decodeMapView(history,sectors):null;

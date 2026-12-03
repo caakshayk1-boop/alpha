@@ -16,6 +16,7 @@ export function paperQuoteSession(now = Date.now()) {
   const {day, mins} = istClock(now);
   return isTradingDay(day) && mins >= 555 ? day : prevSession(day);
 }
+const MAX_ACTIVE_QUOTE_AGE_MS = 30 * 60_000;
 export function selectQuotes(raw, now = Date.now(), {closePreview = false} = {}) {
   const {session, phase} = quoteClock(now);
   const quotes = new Map();
@@ -28,7 +29,7 @@ export function selectQuotes(raw, now = Date.now(), {closePreview = false} = {})
     const {day, mins} = istClock(t * 1000);
     const closeLimit = desired >= '2026-12-07' ? 945 : 930;
     if (day !== desired || mins < (phase === 'closed' ? 900 : 555) || mins > closeLimit
-      || (closePreview && phase !== 'closed' && now - t * 1000 > 1800000)) continue;
+      || (phase !== 'closed' && now - t * 1000 > MAX_ACTIVE_QUOTE_AGE_MS)) continue;
     if ((quotes.get(sym)?.t ?? -1) > t) continue;
     const prior = Number.isFinite(prev) && prev > 0 ? prev : null;
     quotes.set(sym, {px, prev: prior, t, pct: prior === null ? null : (px / prior - 1) * 100});
@@ -99,7 +100,6 @@ export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {})
   function publish(force = false) {
     const now = Date.now(), clock = quoteClock(now), key = clock.session + ':' + clock.phase;
     const same = key === stamp;
-    if (!force && same && !closePreview) return;
     const markSession = closePreview ? paperQuoteSession(now) : clock.session;
     if (markSession !== state?.markSession) raw.clear();
     if (key !== stamp) attempt = -Infinity;
@@ -123,17 +123,19 @@ export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {})
     try {
       const result = await fetchQuotes();
       if ((closePreview ? paperQuoteSession() : quoteClock().session) === session) {
-        if (!closePreview) raw.clear();
-        // Keep accepted observations through partial vendor responses. Later
-        // checks apply quote age and never roll a symbol backwards in time.
+        // A partial/failed response is not a withdrawal of other names.
+        // Keep the last accepted timestamp even after it ages out of the view,
+        // so a late edge response cannot bring an earlier print back into view.
         for (const [symbol, q] of result) {
+          const prior = raw.get(symbol);
           if (Array.isArray(q) && Number.isFinite(q[0]) && q[0] > 0 && Number.isFinite(q[2])
             && q[2] > 0 && q[2] * 1000 <= Date.now() && istClock(q[2]*1000).day === session
-            && (!(raw.get(symbol)) || q[2] >= raw.get(symbol)[2])) raw.set(symbol, q);
+            // Same-second paper preview updates keep the pre-existing policy.
+            && (!prior || q[2] > prior[2] || (closePreview && q[2] === prior[2]))) raw.set(symbol, q);
         }
         if (closed && result.length) lastSuccessfulClose = session;
       }
-    } catch { if (!closePreview) raw.clear(); }
+    } catch { /* Keep accepted same-session prints until each expires. */ }
     finally { pending = false; publish(true); }
   }
   return function subscribe(listener) {
