@@ -4,7 +4,7 @@ A bar missing any of open/high/low/close is dropped, never filled. Prices are sp
 Yahoo's split-adjusted Close), not dividend-adjusted, because paper fills must be prices a person could have seen. Unofficial source; may fail."""
 import json, pathlib, sys, datetime as dt
 import yfinance as yf
-from ledger_nse_fallback import load_archive, patch_missing
+from ledger_nse_fallback import recover_completed, valid_cash_bar
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "ledger"
 BENCH = "^CRSLDX"
 
@@ -31,10 +31,13 @@ def series(df, sym):
     for ts, row in df.iterrows():
         v = [row.get(c) for c in ("Open", "High", "Low", "Close")]
         if any(x is None or x != x for x in v): continue
-        out[ts.strftime("%Y-%m-%d")] = {"o": round(float(v[0]), 2), "h": round(float(v[1]), 2), "l": round(float(v[2]), 2), "c": round(float(v[3]), 2)}
+        bar = dict(zip(("o", "h", "l", "c"), (round(float(x), 2) for x in v)))
+        if valid_cash_bar(bar):
+            out[ts.strftime("%Y-%m-%d")] = bar
     return out
 
 def main():
+    started = dt.datetime.now(dt.timezone.utc)
     syms = needed(); bars, missing = {}, []
     for s in syms:
         try:
@@ -48,21 +51,16 @@ def main():
     if hasattr(bd.columns, "levels"): bd.columns = bd.columns.get_level_values(0)
     bench = {d: v["c"] for d, v in series(bd, BENCH).items()}
     if not bench: sys.exit("benchmark returned no bars; refusing to write")
-    days = sorted(bench)
-    as_of = days[-1]
     prev = json.loads((ROOT / "ledger.json").read_text()).get("as_of") if (ROOT / "ledger.json").exists() else None
-    now_ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
-    official = []
-    # Only fill one new completed date directly after the last committed benchmark date.
-    # Historical catch-ups and new/no-history symbols never use inferred fallback bars.
-    settled = as_of < now_ist.date().isoformat() or (as_of == now_ist.date().isoformat() and (now_ist.hour, now_ist.minute) >= (16, 30))
-    if settled and len(days) >= 2 and days[-2] == prev and any(as_of not in bars.get(s, {}) for s in syms):
-        try:
-            official = patch_missing(bars, syms, as_of, prev, ROOT / "prices", load_archive(as_of))
-            print(f"NSE exact-session fallback {as_of}: {len(official)} prices admitted")
-        except Exception as e:
-            print(f"NSE fallback unavailable for {as_of} ({type(e).__name__}); existing coverage gate remains", file=sys.stderr)
-    (ROOT / "bars.json").write_text(json.dumps({"fetched_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "benchmark_symbol": BENCH, "benchmark": bench, "bars": bars, "missing": missing, "cash_market_fallback": {"session": as_of, "source": "NSE CM-UDiFF Final", "symbols": official} if official else None}))
+    official = recover_completed(bars, syms, bench, prev, ROOT / "prices",
+                                 started.astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30))),
+                                 report=lambda msg: print(msg, file=sys.stderr))
+    (ROOT / "bars.json").write_text(json.dumps({
+        "fetched_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "fetch_started_at": started.isoformat(timespec="seconds"),
+        "benchmark_symbol": BENCH, "benchmark": bench, "bars": bars, "missing": missing,
+        "cash_market_fallbacks": official,
+    }))
     print(f"{len(bars)} symbols, {len(missing)} missing, benchmark {len(bench)} days, last {max(bench)}")
 if __name__ == "__main__":
     main()
