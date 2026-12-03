@@ -1,14 +1,8 @@
 ---
 import PaperPnl from '@askakshay/ui/components/PaperPnl.astro';
 import { paperPnl } from '../lib/paper-pnl.ts';
-const model = paperPnl();
+const { open, closed } = paperPnl();
 ---
-<PaperPnl {...model} openHref="/book/#op-h" closedHref="/record/#closed"
-  openBasis="Estimated after modelled costs and slippage, including any recorded partial exits."
+<PaperPnl {open} {closed} openHref="/book/#op-h" closedHref="/record/#closed"
+  openBasis="From published ledger marks, after modelled costs and including recorded partial exits. Delayed prices are separate and do not change this total."
   closedBasis="Booked on paper after modelled costs and slippage. Rounded ledger returns can make rupee totals approximate." />
-<script>
-  import { bindPnl } from '@askakshay/ui/components/paper-pnl.mjs';
-  import { bindBookMarks, repriceTripwire } from '../scripts/book-marks.ts';
-  bindPnl((row: Parameters<typeof repriceTripwire>[0], q: Parameters<typeof repriceTripwire>[1]) => repriceTripwire(row, q)?.pnl ?? null);
-  bindBookMarks();
-</script>
