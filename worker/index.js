@@ -8,6 +8,7 @@
 import { SYSTEM_PROMPT, answerText, limitKey, buildUserMessage, factsFor, factsForMarket, factsForSignal, parseClaims, validateClaims, validateQuestion } from './explain.js';
 import { Rum, validateBeacon } from './rum.js';
 import { marketRoute } from './market.js';
+import { makeMarketTicker } from './market-ticker.mjs';
 import { equityQuoteCache } from './quote-cache.js';
 import { Waitlist, waitlist } from './waitlist.js';
 import { readFamily, readHub, useMirror } from './family.js';
@@ -868,6 +869,9 @@ export default {
     }
     if (url.pathname === '/api/waitlist' || url.pathname.startsWith('/api/waitlist/')) {
       return withHeaders(await waitlist(request, env, url, { json, limitKey }));
+    }
+    if (url.pathname === '/api/market-ticker' || url.pathname === '/api/market-ticker/') {
+      return withHeaders(await makeMarketTicker(request, env, ctx, { indices: async () => (await quotes(ctx)).json() }));
     }
     if (url.pathname === '/api/quotes' || url.pathname === '/api/quotes/') {
       return quotes(ctx);

@@ -7,6 +7,9 @@ on:
       - 'sites/packages/ui/src/components/ScrollProgress.astro'
       - 'sites/packages/ui/src/components/scroll-progress*'
       - 'sites/packages/ui/test/scroll-progress*'
+      - 'sites/packages/ui/src/components/MarketTicker.astro'
+      - 'sites/packages/ui/src/components/market-ticker*'
+      - 'sites/packages/ui/test/market-ticker*'
       - 'sites/alpha/src/layouts/Shell.astro'
       - 'sites/rulebook/src/layouts/Shell.astro'
       - 'sites/tripwire/src/layouts/Shell.astro'
@@ -50,3 +53,7 @@ jobs:
           CI='' npm --prefix sites run build -w tripwire
       - name: Verify the scroll control across all three sites
         run: NODE_PATH="$PWD/node_modules" node sites/packages/ui/test/scroll-progress.browser.cjs
+      - name: Verify the shared market ticker with dated and unavailable data
+        run: |
+          node --test sites/packages/ui/test/market-ticker.test.mjs
+          NODE_PATH="$PWD/node_modules" node sites/packages/ui/test/market-ticker.browser.cjs

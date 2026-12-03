@@ -5,6 +5,7 @@
 // is marked `forming` while its session is still open (IST), so the tracker never treats it as a close. Cached five minutes per
 // symbol. No secrets, no storage, no user data: the request carries only symbols.
 import { runPipeline, compactEvent } from './news/pipeline.js';
+import { relayMarketTicker } from '../../worker/market-ticker.mjs';
 import { buildRegistry } from './news/entities.js';
 import { parseFeed } from './news/feed.js';
 import { FEEDS, QUERY_SCHEMA } from './news/config.js';
@@ -31,7 +32,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 /** Per-client allowances, [requests, window in seconds]. Set well above what a person does (the Today poll is one /api/tick every 8 s, about 8 a minute; a compare of three names is three chart reads). */
 export const LIMITS = { quote: [90, 60], history: [40, 60], news: [20, 60], file: [60, 60], health: [20, 60] };
 /** The route -> allowance class table. A route that calls an upstream is listed here or it is not served. */
-export const ROUTE_CLASS = { '/api/tick': 'quote', '/api/intraday': 'quote', '/api/pulse': 'quote', '/api/macro': 'quote', '/api/breadth': 'quote', '/api/news/catchup': 'quote',
+export const ROUTE_CLASS = { '/api/tick': 'quote', '/api/market-ticker': 'quote', '/api/intraday': 'quote', '/api/pulse': 'quote', '/api/macro': 'quote', '/api/breadth': 'quote', '/api/news/catchup': 'quote',
   '/api/chart': 'history', '/api/bars': 'history', '/api/news': 'news', '/api/news/version': 'file', '/api/ledger': 'file', '/api/factors': 'file', '/api/rsi': 'file', '/api/fiidii': 'file', '/api/snapshots': 'file', '/api/health': 'health' };
 const MAX_RAW_LIST = 1400;           // characters of a symbol list: sixty 20-character symbols and their commas, so a hundred-thousand-comma list is refused before it is split
 const MAX_SEARCH = 2000;             // characters of any /api query string
@@ -588,6 +589,11 @@ export default {
       const list = normSymbols(url.searchParams.get('s'), MAX_QUOTES);
       if (!list) return json({ ok: false, error: `give 1 to ${MAX_QUOTES} valid symbols` }, 400);
       return quotes(list, (s) => `${s}.NS`, ctx);
+    }
+    if (url.pathname === '/api/market-ticker' || url.pathname === '/api/market-ticker/') {
+      const r = await relayMarketTicker(request, ctx); const h = new Headers(r.headers);
+      for (const [k,v] of Object.entries(SECURITY)) h.set(k,v);
+      return new Response(r.body,{status:r.status,headers:h});
     }
     if (url.pathname === '/api/pulse' || url.pathname === '/api/pulse/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
