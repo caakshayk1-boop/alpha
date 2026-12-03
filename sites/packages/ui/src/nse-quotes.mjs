@@ -46,21 +46,33 @@ export const phaseNote = phase => phase === 'auction' ? 'Closing auction window;
 const effects = new WeakMap();
 export const EQUITY_REFRESH_MS = 30_000;
 export const PAPER_QUOTE_REFRESH_MS = 20_000;
-export const PRICE_PULSE_MS = 1850;
+// CSS fades to zero at one second. The small cleanup tail is invisible.
+export const PRICE_PULSE_MS = 1040;
 export function clearPriceGlow(el) {
-  window.clearTimeout(effects.get(el));
+  const active = effects.get(el);
+  if (active) window.clearTimeout(active.timer);
   effects.delete(el);
   delete el.dataset.dir;
 }
 export function glowPrice(el, prior, next) {
-  if (![prior, next].every(Number.isFinite) || prior === next
-    || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  window.clearTimeout(effects.get(el));
+  if (![prior, next].every(Number.isFinite)
+    || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    clearPriceGlow(el);
+    return;
+  }
+  if (prior === next) return;
   el.classList.add('glow');
-  delete el.dataset.dir;
-  void el.offsetWidth; // restart the same-direction halo on a new print
   el.dataset.dir = next > prior ? 'up' : 'down';
-  effects.set(el, window.setTimeout(() => { delete el.dataset.dir; effects.delete(el); }, PRICE_PULSE_MS));
+  // A burst uses the latest direction but shares a single motion envelope:
+  // don't reset opacity, force layout or extend a pulse on every tick.
+  if (effects.has(el)) return;
+  const active = {};
+  effects.set(el, active);
+  active.timer = window.setTimeout(() => {
+    if (effects.get(el) !== active) return;
+    effects.delete(el);
+    delete el.dataset.dir;
+  }, PRICE_PULSE_MS);
 }
 export async function jsonQuote(url) {
   try {
