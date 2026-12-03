@@ -2,7 +2,6 @@
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import SessionBrief from '@askakshay/ui/components/SessionBrief.astro';
-import Ticker from '../islands/Ticker.tsx';
 import Search from '../islands/Search.tsx';
 import NiftyReading from '../islands/NiftyReading.tsx';
 import YourNames from '../islands/YourNames.tsx';
@@ -47,7 +46,6 @@ const totalWithSector = [...groups.values()].reduce((n,x)=>n+x.total,0);
   <section class="cover" aria-labelledby="cover-h">
     <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap">
-      <Ticker client:load />
       <div class="cover-grid">
         <div class="cover-copy">
           {s.as_of && <p class="t-label">Published close · {longDate(s.as_of)}</p>}
