@@ -1,4 +1,6 @@
 ---
+import FollowButton from '../components/FollowButton.astro';
+import FollowNotice from '../components/FollowNotice.astro';
 import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
@@ -29,11 +31,11 @@ const statusOf = (id: string) => bookSelectionLabel(selectedById.get(id), !!L.vo
     <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wrap cv">
       <p class="t-label">{d ? `Latest published night · close of ${longDate(d.asOf)}` : 'No published night available'}</p>
-      <h1 id="cv-h" class="t-page"><span class="rise"><span>{!d ? 'Nightly rules lab.' : fired === 0 ? 'No rule fired.' : `${fired} ${fired === 1 ? 'rule' : 'rules'} fired.`}</span></span><span class="rise"><span>{!d ? 'The night is not recorded yet.' : observed === 0 ? 'No observations at that close.' : `${observed} rule ${observed === 1 ? 'observation' : 'observations'} written.`}</span></span></h1>
-      <p class="t-standfirst">Tripwire is the nightly rules lab: {SIGNAL_ENGINES.length} published swing rules, tested in public and judged in R (the original risk on each position). Paper only.</p>
-      <div class="cv-act"><a class="btn primary" href="#board">See what fired</a><a class="btn ghost-n" href="/record/">Read the record</a></div>
+      <h1 id="cv-h" class="t-page">{!d ? 'Nightly rules lab' : fired === 0 ? 'No rule fired' : `${fired} ${fired === 1 ? 'rule' : 'rules'} fired`}</h1>
+      <p class="t-standfirst">{d ? `${observed} recorded rule ${observed === 1 ? 'observation' : 'observations'}. These are not fills.` : 'No edition is available yet.'} Paper only.</p>
+      <div class="cv-act"><a class="btn primary" href="#evidence-home">See the evidence</a></div>
+      <p class="home-sample">{coverageText(lv.validation.qualifying, lv.validation.needed)}</p>
     </div>
-    <p class="wrap home-sample">{coverageText(lv.validation.qualifying, lv.validation.needed)} Older and corrected results stay in the historical book; a minimum sample does not establish an edge.</p>
     <div class="wrap">
       <SessionBrief edition="rules" id="tripwire-session" title="Signals to paper book"
         basis={d ? `Last published night · ${longDate(d.asOf)} close` : 'Published night unavailable'}
@@ -54,30 +56,45 @@ const statusOf = (id: string) => bookSelectionLabel(selectedById.get(id), !!L.vo
     <p class="asof">These are evidence grades, not forecasts. <a href="/method/#evidence">Read the tests and limits</a>.</p>
   </section>
 
-  <TradePnl />
-
   <section class="wrap chapter-lite" id="board" aria-labelledby="rb-h">
-    <h2 id="rb-h" class="t-section">The rule board</h2>
+    <details class="candidate-funnel"><summary><h2 id="rb-h" class="t-heading">Rule funnel and coverage</h2></summary>
     <p class="asof">{d ? `Funnel at the close of ${longDate(d.asOf)}: eligible names, names that passed the tests, and observations written before book selection.` : 'No edition is available; rule counts are not yet known.'}</p>
     <div class="panel table-box" tabindex="0"><table class="tbl rb">
       <thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Observed</th><th scope="col">Holds for</th></tr></thead>
       <tbody>{rows.map(({ e, f }) => <tr class={(f?.picked ?? 0) > 0 ? 'fired' : ''}><th scope="row"><a href={`/rules/#${e.id}`}>{e.name}</a><small>{e.line}</small></th><td class="r">{eligibleLabel(f?.eligible, d?.asOf, screen)}</td><td class="r">{n0(f?.passed)}</td><td class="r">{f?.picked ? <b>{f.picked}</b> : f ? 'none' : '—'}</td><td>up to {e.horizon} sessions</td></tr>)}</tbody>
     </table></div>
+    </details>
   </section>
 
   <Chapter id="en-h" title="The observations, rule by rule" sub={`Ranked by the rule’s own score. An observation is not an entry. Its reference is the signal close; any delayed quote is labelled separately. ${entryGapRule}`}>
+    <p class="asof">Follow a symbol to save it to My Desk on this device. It does not create a paper position or an alert.</p>
+    <FollowNotice />
     {picks.length === 0 ? <div class="panel pad"><p><b>{d ? 'No rule observations at this recorded close.' : 'No edition is available yet.'}</b> {d && 'A recorded zero is not a missing edition.'}</p></div> :
     <div class="cols">{rows.filter((x) => x.ps.length).map(({ e, ps }) => <section class="panel col" aria-label={e.name}>
       <header><h3 class="t-heading">{e.name}</h3><span class="asof">{ps.length} {ps.length === 1 ? 'observation' : 'observations'}</span></header>
       <ol class="picks">{ps.map((p) => <li>
-        <span class="rk" aria-hidden="true">{p.rank}</span>
-        <span class="who"><b>{p.sym}</b><small>{p.sector ?? 'Unclassified'}, score {Math.round(p.score)}{p.agreement ? `, ${p.agreement.count} of ${p.agreement.models.length} checks agree` : ''}</small></span>
-        <span class="lv" data-quote-symbol={!['Closed in book', 'Voided'].includes(statusOf(p.id)) ? p.sym : undefined} data-quote-close={p.asOf}><span>₹{px(p.ref)}</span><small>Signal close</small><small>stop ₹{px(p.stop)}, {pct(-stopPct(p), 1)}</small><span data-delayed-price hidden><span data-quote-figure></span><small data-quote-at></small></span></span>
-        <span class="st">{statusOf(p.id)}</span>
+        <div class="candidate-head">
+          <span class="rk" aria-label={`Rank ${p.rank}`}>{p.rank.toString().padStart(2, '0')}</span>
+          <div class="who"><b>{p.sym}</b><small>{p.sector ?? 'Unclassified'}</small></div>
+        </div>
+        <div class="candidate-rules">
+          <small>Score <b>{Math.round(p.score)}</b></small>
+          {p.agreement && <small><b>{p.agreement.count} of {p.agreement.models.length}</b> checks agree</small>}
+        </div>
+        <dl class="candidate-prices">
+          <div><dt>Signal close</dt><dd>₹{px(p.ref)}</dd></div>
+          <div><dt>Paper stop</dt><dd>₹{px(p.stop)} <small>{pct(-stopPct(p), 1)}</small></dd></div>
+        </dl>
+        <div class="candidate-quote" data-quote-symbol={!['Closed in book', 'Voided'].includes(statusOf(p.id)) ? p.sym : undefined} data-quote-close={p.asOf}>
+          <div data-delayed-price hidden><b data-quote-figure></b><small data-quote-at></small></div>
+        </div>
+        <div class="candidate-actions"><span class="st">{statusOf(p.id)}</span><FollowButton symbol={p.sym} /></div>
       </li>)}</ol>
     </section>)}</div>}
     <p class="asof note">Rows include observations the book did not select. Awaiting entry means the book selected the observation, but a fill is not yet recorded.</p>
   </Chapter>
+
+  <TradePnl />
 
   <Chapter id="bk-h" title="The book now" sub={markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} action={{ href: '/book/', label: 'Every position' }}>
     <div class="grid-3">

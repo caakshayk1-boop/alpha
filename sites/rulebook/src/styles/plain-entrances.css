@@ -1,0 +1,32 @@
+/* First-view hierarchy stays local to Rulebook home and Practice. */
+.rb-cover.rb-brief-cover { padding-block: var(--s12); }
+.rb-brief-cover .cv-grid { grid-template-areas: "copy answer" "actions answer"; row-gap: var(--s4); }
+.rb-brief-cover .cv-copy { grid-area: copy; }
+.rb-brief-cover .cv-act { grid-area: actions; }
+.rb-close-answer {
+  grid-area: answer; display: grid; gap: var(--s2); min-width: 0; align-content: center;
+  padding: var(--s6); border-inline-start: 1px solid var(--night-line);
+}
+.rb-close-number {
+  font: 700 clamp(1.9rem, 4.5vw, 3.2rem)/1.05 var(--font-display);
+  font-variant-numeric: tabular-nums; letter-spacing: -.025em; white-space: nowrap;
+}
+.rb-close-formula { max-width: 36ch; }
+.rb-account-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .2em; }
+.rb-home-more { display: grid; gap: var(--s3); margin-top: var(--s6); }
+.rb-optional { border-block-start: 1px solid var(--line); }
+.rb-optional > summary { min-height: 44px; padding-block: var(--s3); line-height: 1.4; }
+.rb-optional > summary:focus-visible { outline: 2px solid var(--hue); outline-offset: 3px; }
+.rb-optional-body { display: grid; gap: var(--s4); padding-block: var(--s3) var(--s6); color: var(--ink-2); min-width: 0; }
+.rb-optional-body > .wrap { padding-inline: 0; }
+.rb-optional-body > .chapter { margin-top: 0; }
+.rb-optional-body .cv-chart { margin: 0; padding: var(--s6); color: var(--night-ink); background: var(--night); border-radius: var(--r-m); }
+.rb-optional-body .cv-chart .asof { color: var(--night-2); }
+.rb-practice-short .tile { min-height: 0; gap: var(--s4); }
+.rb-practice-short .tile .fig { font-size: var(--t-section); margin-bottom: var(--s1); }
+.rb-practice-short .tile .go { margin-top: var(--s1); }
+.rb-practice-more { display: grid; gap: var(--s3); padding-bottom: var(--s6); }
+@media (max-width: 900px) {
+  .rb-brief-cover .cv-grid { grid-template-areas: "copy" "answer" "actions"; }
+  .rb-close-answer { border-inline-start: 0; border-block-start: 1px solid var(--night-line); padding: var(--s5) 0 0; }
+}

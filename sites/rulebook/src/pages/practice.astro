@@ -1,12 +1,24 @@
 ---
 import Shell from '../layouts/Shell.astro';
+import '../styles/plain-entrances.css';
 /* Practice: the two tools, both kept in this browser only. */
 ---
 <Shell title="Practice" description="Practise a paper trade with a stop and a risk limit, or write a monthly paper investment plan. Both stay in this browser." current="/practice/">
-  <section class="wrap page-head"><h1 class="t-page">Practise your own rules</h1><p class="t-standfirst">Two tools, one decision each: a single trade, or a monthly plan. Everything stays in this browser; there is no broker connection and no real money. Download a backup before you clear site data or change device.</p></section>
-  <div class="wrap tiles rb-tiles pr-tiles">
-    <a class="tile" href="/gate/"><span class="name">The Gate</span><span class="tile-body"><span class="fig">No paper entry without a stop</span><p>Set your account size, risk per trade and daily limits while calm. The Gate will not record a practice entry until the checklist, stop and position size are complete. Reaching your daily limit blocks new practice entries until the next session; it does not control any real trade. A journal tracks whether you followed your own plan.</p></span><span class="go">Open the Gate</span></a>
-    <a class="tile" href="/plan/"><span class="name">The Plan</span><span class="tile-body"><span class="fig">A plan you wrote while calm</span><p>Six questions give a dated, one-page plan: the goal, the horizon, the monthly amount, the fall you can sit through, what would make you stop, and the rhythm. The monthly paper amount is split across a screen’s list.</p></span><span class="go">Write a plan</span></a>
+  <section class="wrap page-head"><h1 class="t-page">Practise your own rules</h1><p class="t-standfirst">Choose one task. Both tools stay in this browser and place no real trades.</p></section>
+  <div class="wrap tiles rb-tiles pr-tiles rb-practice-short">
+    <a class="tile" href="/gate/"><span class="name">The Gate</span><span class="tile-body"><span class="fig">Check one paper entry</span><p>Set your stop, position size and loss limit before recording a practice trade.</p></span><span class="go">Open the Gate</span></a>
+    <a class="tile" href="/plan/"><span class="name">The Plan</span><span class="tile-body"><span class="fig">Write a monthly plan</span><p>Pick a goal and a monthly amount, then keep a one-page paper plan.</p></span><span class="go">Write a plan</span></a>
   </div>
-  <section class="wrap chapter-lite"><p class="asof">SEBI’s study published on 23 September 2024 found that 93% of individual equity derivatives traders lost money in FY22 to FY24. These tools rehearse limits on paper; they cannot prevent real losses.</p></section>
+  <div class="wrap rb-practice-more">
+    <p class="asof">No broker connection. Practising on paper does not prevent real losses.</p>
+    <details class="rb-optional">
+      <summary>How the tools work and what stays here</summary>
+      <div class="rb-optional-body">
+        <p>The Gate checks your limits before it records a practice entry. Its journal helps you review whether you followed your own rules. It does not control real trades.</p>
+        <p>The Plan records a goal, horizon, monthly amount, risk limits and review schedule. It can model an equal paper split across a screen’s list. Nothing is bought or transferred.</p>
+        <p>Download a backup before clearing browser data or changing devices. There is no account sync.</p>
+        <p class="asof">SEBI’s study published on 23 September 2024 found that 93% of individual equity derivatives traders lost money in FY22 to FY24.</p>
+      </div>
+    </details>
+  </div>
 </Shell>

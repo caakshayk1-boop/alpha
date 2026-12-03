@@ -1,8 +1,9 @@
 ---
+import FollowNotice from '../../components/FollowNotice.astro';
 import Shell from '../../layouts/Shell.astro';
 import '../../styles/desk.css';
 ---
-<Shell title="My Desk" description="Your browser-local Tripwire research: saved plans, watch rules, journal and paper trades. No account or sync." current="/desk/">
+<Shell title="My Desk" description="Follow names and keep a portable copy of your saved Tripwire research in this browser. No account or sync." current="/desk/">
   <div class="wrap desk" data-desk-state="loading">
     <section class="desk-lead" aria-labelledby="desk-title">
       <div class="desk-lead-copy">
@@ -19,6 +20,7 @@ import '../../styles/desk.css';
           <button type="button" class="btn" id="desk-backup">Download backup</button>
           <input id="desk-restore" type="file" accept="application/json,.json" hidden />
         </div>
+        <p id="desk-first-backup" hidden>First follow saved? Download a Tripwire backup and keep the file where you can find it. Clearing browser data can erase this list.</p>
         <p id="desk-msg" class="desk-feedback" role="status"></p>
       </section>
     </section>
@@ -27,8 +29,8 @@ import '../../styles/desk.css';
 
     <section class="desk-welcome" aria-labelledby="desk-first-visit">
       <div><p class="t-label">First visit</p><h2 id="desk-first-visit" class="t-section">This Desk is empty</h2>
-        <p>A Tripwire backup brings back your journal, plans, watch rules, and paper trades in this browser.</p></div>
-      <a class="desk-link" href="/book/">Explore the public Book <span aria-hidden="true">→</span></a>
+        <p>Follow a name on Today or in the Book to start. A Tripwire backup can also restore follows, past notes, plans, watch rules and paper trades.</p></div>
+      <a class="desk-link" href="/#en-h">Find a name to follow <span aria-hidden="true">→</span></a>
     </section>
 
     <div class="desk-workspace">
@@ -55,7 +57,8 @@ import '../../styles/desk.css';
           <div id="desk-watch"></div>
         </section>
         <section class="panel desk-panel" aria-labelledby="f-h">
-          <header><h3 id="f-h" class="t-heading">Following</h3></header>
+          <header><h3 id="f-h" class="t-heading" tabindex="-1">Following</h3></header>
+          <FollowNotice />
           <div id="desk-follow"></div>
         </section>
         <section class="desk-public" aria-labelledby="desk-public-book">
