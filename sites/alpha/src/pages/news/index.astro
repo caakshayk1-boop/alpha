@@ -1,0 +1,33 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import NewsDesk from '../../islands/NewsDesk.tsx';
+import { feed } from '../../lib/load.ts';
+import type { RawItem } from '../../lib/news-desk.ts';
+const payload=await feed<RawItem[]>('news');
+const items=Array.isArray(payload)?payload.slice(0,80):[];
+---
+<Shell title="News" description="Dated market stories with source links and clear prompts for checking company, policy and economic developments." current="/research/">
+  <section class="wrap page-head"><h1 class="t-page">Market news</h1><p class="t-standfirst">See what was published recently, then follow the source. When the feeds fall behind, we show the gap instead of presenting old stories as new.</p></section>
+  <div class="wrap"><NewsDesk initial={items} buildAt={Date.now()} client:load /></div>
+</Shell>
+<style is:global>
+.newsdesk { display:grid;gap:1.25rem;padding-block-end:2.5rem; }
+.newsdesk-provenance { margin:0; }
+.newsdesk-focus { padding:clamp(1rem,3vw,1.75rem); background:var(--surface);border:1px solid var(--line);border-inline-start:3px solid var(--hue);border-radius:var(--r-m); }
+.newsdesk-focus h2,.newsdesk-wire-head h2 {font-size:clamp(1.3rem,2.6vw,1.7rem);margin:0;}
+.newsdesk-focus > p {margin:.5rem 0;}
+.newsdesk-list {list-style:none;padding:0;margin:.5rem 0;}
+.newsdesk-story,.newsdesk-focus-item {padding:1rem 0;border-block-end:1px solid var(--line);overflow-wrap:anywhere;}
+.newsdesk-focus-item:last-child {border:0;padding-block-end:0;}
+.newsdesk-story h3,.newsdesk-focus-item h3 {margin:.35rem 0;}
+.newsdesk-list .asof,.newsdesk-cue {margin:.2rem 0;}
+.newsdesk-cue {color:var(--ink-2);}
+.newsdesk-related {display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin:.5rem 0 0;font-size:var(--t-small);}
+.newsdesk-wire-head,.newsdesk-modes,.newsdesk-controls {display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;}
+.newsdesk-wire-head {justify-content:space-between;margin-block-end:.75rem;}
+.newsdesk-controls {align-items:end;margin-block-start:.75rem;}
+.newsdesk-controls label {display:grid;gap:.25rem;min-width:0;}
+.newsdesk-controls label:first-child {flex:1 1 250px;}
+.newsdesk-controls label:nth-child(2) {flex:1 1 140px;}
+.newsdesk-controls .input {min-width:0;width:100%;}
+</style>

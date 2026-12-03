@@ -1,0 +1,40 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import MarketsBoard from '../../islands/MarketsBoard.tsx';
+import { day } from '../../lib/load.ts';
+import { num, pct, dir, longDate, g1 } from '../../lib/format.ts';
+const { summary: s } = await day();
+const n = s.day.counted;
+const width = (x: number) => g1(n ? x / n * 100 : 0);
+---
+<Shell title="Markets" description="Indian indices, sector indices, world markets, commodities and the rupee, live; with dated breadth from the last published close." current="/markets/">
+  <section class="wrap page-head">
+    <h1 class="t-page">Markets</h1>
+    <p class="t-standfirst">India’s indices and sectors, the world’s markets, commodities and the rupee, from delayed and unofficial price feeds. Below, the companies with a dated move at the last published close.</p>
+    <nav aria-label="Ways to explore markets" style="display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s4)">
+      <a class="btn" href="/map/">Open the heatmap</a>
+      <a class="btn" href="/rotation/">Compare sector rotation</a>
+      <a class="btn" href="/flows/">Explore institutional flows</a>
+    </nav>
+  </section>
+  <div class="wrap"><MarketsBoard client:load /></div>
+  <Chapter id="breadth-h" title="Breadth at the close" sub={`Close of ${longDate(s.as_of)}: ${num(n)} of ${num(s.count)} screened names have a matching dated move. Older, undated or missing moves are excluded.`} action={{ href: '/map/', label: 'Explore the heatmap' }}>
+    <div class="grid-3">
+      <section class="panel pad breadth">
+        <h3 class="t-heading">{n ? `How ${num(n)} companies closed` : 'No matching dated moves'}</h3>
+        <div class="lbar" role="img" aria-label={`${num(s.day.up)} rose, ${num(s.day.flat)} flat, ${num(s.day.down)} fell`}><b class="u" style={`width:${width(s.day.up)}%`}></b><b class="f" style={`width:${width(s.day.flat)}%`}></b><b class="d" style={`width:${width(s.day.down)}%`}></b></div>
+        <dl class="lthree"><div><dt>rose</dt><dd class="up">{num(s.day.up)}</dd></div><div><dt>flat</dt><dd>{num(s.day.flat)}</dd></div><div><dt>fell</dt><dd class="down">{num(s.day.down)}</dd></div></dl>
+      </section>
+      <section class="panel pad breadth">
+        <h3 class="t-heading">Above the 200-day average</h3>
+        <p class="t-figure">{num(s.above200.above)} <span class="of">of {num(s.above200.withHistory)}</span></p>
+        <p class="asof">{s.above200.withHistory ? `${pct((s.above200.above / s.above200.withHistory) * 100, 0, false)} of the companies with enough history.` : 'No same-session price and 200-day average were available.'}</p>
+      </section>
+      <section class="panel" aria-label="Sector medians">
+        <header><h3 class="t-heading">Sector medians</h3><span class="asof">Median stock, not the index</span></header>
+        <ul class="rows" role="list">{s.sectors.map((x) => <li><span>{x.name}</span><span class={`num ${dir(x.median)}`}>{pct(x.median, 2)}</span></li>)}</ul>
+      </section>
+    </div>
+  </Chapter>
+</Shell>

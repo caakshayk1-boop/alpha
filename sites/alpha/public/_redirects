@@ -3,11 +3,5 @@
 /method/ /about/ 301
 /magic /screen/ 301
 /magic/ /screen/ 301
-# The 3 Dec 2026 purge: /discover/ pointed at the retired Research hub; the Journal is its successor.
-# The /company/ finder stub's whole job — find a company — lives in the Catalogue now.
-# The other retired workspaces (/brief/, /markets/, /flows/, /map/, /rotation/, /funds/, /news/, /tools/,
-# /calendar/, /research/) answer with the sky-styled 404; nothing they held lives at another address.
-/discover /reads/ 301
-/discover/ /reads/ 301
-/company /screen/ 301
-/company/ /screen/ 301
+/discover /research/ 301
+/discover/ /research/ 301

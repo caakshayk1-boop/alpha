@@ -1,0 +1,27 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import { feed } from '../../lib/load.ts';
+import { longDate, companyHref } from '../../lib/format.ts';
+/* Research: the ways into the evidence. Each entry says what it holds, with a live count where the build can read one. */
+type Ed = { week: string; studies: { sym: string; name: string; sector?: string; read_minutes?: number }[] };
+const reads = await feed<{ editions?: Ed[] }>('weekly_reads');
+const ed = reads?.editions?.[0];
+const ways = [
+  ['/screen/', 'Companies', 'Every screened company on four separate scores, with the figures each rests on. Filter, sort and save a screen.'],
+  ['/compare/', 'Compare', 'Two to four companies side by side on the same measures.'],
+  ['/reads/', 'Weekly studies', ed ? `Week of ${longDate(ed.week)}: ${ed.studies.length} machine-written case studies built from the figures.` : 'Machine-written case studies built from the figures. The latest edition did not load for this build.'],
+  ['/brief/', 'The brief', 'The day’s barometer, regime, breadth, sector leaders and breakouts on one page.'],
+  ['/map/', 'Sector map', 'Filter the sector heatmap by company, size and move, using delayed prices or a dated close.'],
+  ['/rotation/', 'Rotation', 'How sector groups moved against the Nifty 50 over 4 and 13 complete weeks.'],
+  ['/calendar/', 'Results calendar', 'Results dates on file for the next six weeks.'],
+  ['/funds/', 'Funds', 'Mutual funds by category with their returns, from AMFI’s published NAVs.'],
+  ['/news/', 'News', 'Stories from the publishers, linked as published.'],
+  ['/tools/', 'Tools', 'Position size, recovery, compound rate and a reverse DCF. Arithmetic on your own assumptions.'],
+] as const;
+---
+<Shell title="Research" description="Ways into Alpha's evidence: companies, comparisons, weekly studies, sector maps, rotation, results dates, funds, news and tools." current="/research/">
+  <section class="wrap page-head"><h1 class="t-page">Research</h1><p class="t-standfirst">Start from a company, a sector or a question. Each tool labels its own date and coverage. Delayed prices are not the published close. Press / to search for a company.</p></section>
+  <div class="wrap ways">{ways.map(([href, t, s]) => <a class="way panel pad" href={href}><span class="t-heading">{t}</span><span>{s}</span></a>)}</div>
+  {ed && <Chapter id="wk-h" title={`This week’s studies`} sub={`Week of ${longDate(ed.week)}.`}><div class="panel"><ul class="rows" role="list">{ed.studies.slice(0, 8).map((x) => <li><a href={`/reads/#${encodeURIComponent(x.sym)}`}><b>{x.sym}</b><small>{x.name}</small></a><span class="asof">{x.read_minutes ? `${x.read_minutes} min` : ''}</span></li>)}</ul></div></Chapter>}
+</Shell>
