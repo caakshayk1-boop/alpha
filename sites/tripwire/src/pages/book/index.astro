@@ -1,4 +1,6 @@
 ---
+import FollowButton from '../../components/FollowButton.astro';
+import FollowNotice from '../../components/FollowNotice.astro';
 import TradePnl from '../../components/TradePnl.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
@@ -48,12 +50,13 @@ const sumR = storedR.length > 0 && storedR.every((v) => Number.isFinite(v)) ? st
 
   <section class="wrap chapter-lite" aria-labelledby="op-h">
     <h2 id="op-h" class="t-section">Open positions</h2>
+    <FollowNotice />
     {open.length === 0 ? <div class="panel pad"><p>Nothing is open. The book is in cash.</p></div> :
     <PositionTable caption="Open paper positions. Ledger prices and official modelled results, with unofficial quote context where available" methodLabel="Rule" tableClass="bk" viewKey="tripwire">
       <thead><tr><PositionHead field="symbol">Stock</PositionHead><PositionHead field="engine">Method</PositionHead><PositionHead field="entered">Entry date</PositionHead>
         <PositionHead field="qty" numeric>Shares open</PositionHead><PositionHead field="entry" numeric>Entry ₹</PositionHead><PositionHead field="last" numeric>Last price ₹</PositionHead>
         <PositionHead field="priceMove" numeric>Price move %</PositionHead><PositionHead field="netAmount" numeric>Net P&amp;L ₹</PositionHead><PositionHead field="netPercent" numeric>Net P&amp;L %</PositionHead><PositionHead field="stop" numeric>Stop ₹</PositionHead>
-        <PositionHead field="netR" numeric>Net R</PositionHead><PositionHead field="held" numeric>Sessions held</PositionHead><PositionHead field="target1" numeric>First target</PositionHead></tr></thead>
+        <PositionHead field="netR" numeric>Net R</PositionHead><PositionHead field="held" numeric>Sessions held</PositionHead><PositionHead field="target1" numeric>First target</PositionHead><th scope="col">My Desk</th></tr></thead>
       <tbody>{open.map(({ p, o }) => {
         const valuation = openRows.get(p.id);
         const change = markedPriceChange(o.entry, valuation?.price), t = taken.get(p.id), engine = name(p.engine);
@@ -77,7 +80,7 @@ const sumR = storedR.length > 0 && storedR.every((v) => Number.isFinite(v)) ? st
           <td class="r" data-pos-key="stop" data-pos-sort={p.stop}>{px(p.stop)}</td>
           <td class={`r ${dir(resultR)}`} data-tw-net-r data-pos-key="netR" data-pos-sort={resultR ?? ''}>{r(resultR)}</td>
           <td data-pos-key="held" data-pos-sort={o.sessions ?? ''}>{o.sessions ?? '—'} of {p.horizon}</td>
-          <td data-pos-key="target1" data-pos-sort={o.t1Hit === true ? 1 : o.t1Hit === false ? 0 : ''}>{o.t1Hit === true ? <>Part sold{o.t1Day && <small>{shortDate(o.t1Day)}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</> : o.t1Hit === false ? 'Not reached' : 'Not recorded'}</td>
+          <td data-pos-key="target1" data-pos-sort={o.t1Hit === true ? 1 : o.t1Hit === false ? 0 : ''}>{o.t1Hit === true ? <>Part sold{o.t1Day && <small>{shortDate(o.t1Day)}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</> : o.t1Hit === false ? 'Not reached' : 'Not recorded'}</td><td><FollowButton symbol={p.sym} /></td>
         </tr>;
       })}</tbody>
     </PositionTable>}
