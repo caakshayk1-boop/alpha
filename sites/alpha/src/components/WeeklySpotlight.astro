@@ -1,0 +1,61 @@
+---
+const filing = 'https://www.nhpcindia.com/assests/pzi_public/gallery/17938035090.pdf';
+const docket = 'https://cercind.gov.in/Current_petitions_status_active.html';
+const register = 'https://cercind.gov.in/Order-Reserved.html';
+const stats = [
+  { figure: '+33.2%', context: 'Group operating revenue, September quarter year over year', href: filing + '#page=11', source: 'Income statement' },
+  { figure: '₹678.17 cr', context: 'Provisional Subansiri Lower sales, same quarter', href: filing + '#page=15', source: 'Filing note 6' },
+  { figure: '₹3,179.16 cr', context: 'Group operating cash flow, six months to September', href: filing + '#page=14', source: 'Cash-flow statement' },
+];
+---
+<article class="weekly-spot" id="research-spotlight" aria-labelledby="research-spotlight-title">
+  <header class="spot-cover">
+    <p class="spot-kicker">Research Spotlight <span aria-hidden="true">/</span> <time datetime="2026-12-03">3 Dec 2026</time></p>
+    <p class="spot-company">NHPC Limited <span aria-hidden="true">·</span> Hydropower</p>
+    <h2 class="t-section" id="research-spotlight-title">How much of NHPC’s growth came from sales booked before tariff approval?</h2>
+    <p>About 61%. NHPC booked ₹678.17 crore of Subansiri Lower sales provisionally, from zero a year earlier. That equals 60.7% of the ₹1,117.29 crore increase in group operating revenue. It does not tell us what will be billed, collected or revised.</p>
+  </header>
+  <div class="spot-body">
+    <ul class="spot-figures" role="list" aria-label="Three numbers from NHPC’s September 2026 filing">
+      {stats.map(({figure, context, href, source}) => <li>
+        <b>{figure}</b><p>{context}</p><a href={href}>{source}</a>
+      </li>)}
+    </ul>
+    <div class="spot-reading">
+      <div>
+        <h3 class="t-heading">What the filing shows</h3>
+        <p>Four Subansiri Lower units were in commercial operation at quarter-end. NHPC reported the quarter’s project sales provisionally while the electricity tariff awaited approval.</p>
+      </div>
+      <div>
+        <h3 class="t-heading">What it doesn’t show</h3>
+        <p>Group operating cash flow was about twice the ₹1,583.21 crore recorded in the same six months a year earlier. Current trade receivables still rose from ₹2,629.40 crore in March to <a href={filing + '#page=13'}>₹4,283.37 crore in September</a>. The group totals do not tell us which bills were overdue or how much belonged to Subansiri.</p>
+      </div>
+    </div>
+    <div class="spot-next">
+      <h3 class="t-heading">What to check next</h3>
+      <p>Watch for the interim tariff order in CERC petition 258/GT/2026, listed in the <a href={docket}>active petitions register</a>. Compare the allowed billing basis, units and effective dates with the company’s filing. Then look for actual billing and collection disclosures. The <a href={register}>CERC register</a> listed the order as reserved when checked on 3 Dec 2026.</p>
+    </div>
+    <p class="spot-note">Calculation: ₹678.17 cr ÷ (₹4,482.55 cr − ₹3,365.26 cr) = 60.7%. Business research, not a trade recommendation.</p>
+  </div>
+</article>
+<style>
+  .weekly-spot { min-inline-size: 0; border: 1px solid var(--line); background: var(--surface); scroll-margin-block-start: 8rem; }
+  .spot-cover { padding: clamp(var(--s4), 4vw, var(--s8)); background: var(--night); color: var(--night-ink); border-block-start: var(--s1) solid var(--editorial-ember); display: grid; gap: var(--s2); }
+  .spot-cover h2 { color: inherit; max-inline-size: 32ch; }
+  .spot-cover p:last-child { color: var(--night-2); max-inline-size: 66ch; }
+  .spot-kicker { color: var(--editorial-ember-hot); font: 600 var(--t-label)/1.4 var(--font-mono); }
+  .spot-company { color: var(--night-ink); }
+  .spot-body { padding: var(--s4) clamp(var(--s4), 4vw, var(--s8)) var(--s6); display: grid; gap: var(--s4); }
+  .spot-figures { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--s3); margin: 0; padding: 0; }
+  .spot-figures li { min-inline-size: 0; border-inline-start: 2px solid var(--editorial-focus); padding-inline-start: var(--s3); }
+  .spot-figures b { font: 600 var(--t-section)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+  .spot-figures p, .spot-note { color: var(--ink-2); font-size: var(--t-small); }
+  .spot-figures p { margin-block: var(--s1); }
+  .spot-figures a { display: inline-flex; align-items: center; min-block-size: 44px; }
+  .spot-body a { text-decoration: underline; text-underline-offset: .18em; }
+  .spot-reading { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--s4) var(--s8); border-block-start: 1px solid var(--line); padding-block-start: var(--s3); }
+  .spot-reading p, .spot-next p { margin-block-start: var(--s1); max-inline-size: 70ch; }
+  .spot-next { background: var(--surface-2); padding: var(--s3) var(--s4); border-inline-start: 2px solid var(--editorial-focus); }
+  .spot-body p { overflow-wrap: anywhere; }
+  @media (max-width: 590px) { .spot-figures, .spot-reading { grid-template-columns: minmax(0,1fr); } }
+</style>

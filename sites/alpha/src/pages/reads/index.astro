@@ -1,5 +1,6 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import WeeklySpotlight from '../../components/WeeklySpotlight.astro';
 import { feed } from '../../lib/load.ts';
 import { md } from '../../lib/md.ts';
 import { longDate, companyHref } from '../../lib/format.ts';
@@ -37,8 +38,9 @@ const splitSummary = (s: St) => {
       <p class="asof">Alpha Research / Weekend edition</p>
       <h1 class="t-page">Weekly studies</h1>
       <p class="t-standfirst">{ed ? `Week of ${longDate(ed.week)}. Read the short view, check the figures, then open the full study.` : 'The studies feed could not be read for this build.'}</p>
-      <p class="asof">These language-model studies explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings.</p>
+      <p class="asof">The regular studies below use language models to explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings.</p>
     </header>
+    <WeeklySpotlight />
     {r && <section class="weekly-changes" aria-labelledby="changes-title">
       <div><h2 class="t-section" id="changes-title">What’s changed</h2>
         <p><b>{corrected.length}</b> studies have a dated correction · <b>{reviewOpen.length}</b> still under review in the published archive.</p>

@@ -26,6 +26,21 @@ for (const pg of pages) {
 }
 // The CSP allows fonts and images from 'self' only: an inlined data: URL in the built CSS would be blocked in production.
 for (const n of readdirSync(join(dist, '_astro'))) if (n.endsWith('.css') && /url\(\s*["']?data:/.test(readFileSync(join(dist, '_astro', n), 'utf8'))) fail.push(`_astro/${n} inlines a data: URL, which the CSP blocks`);
+// The independent, source-linked lead should render once, before the unchanged weekly studies and archive.
+const reads = readFileSync(file('/reads/'), 'utf8');
+const spotlight = reads.match(/<article\b[^>]*id="research-spotlight"[^>]*>[\s\S]*?<\/article>/g) ?? [];
+if (spotlight.length !== 1) fail.push('/reads/ should have one Research Spotlight');
+const lead = spotlight[0] ?? '';
+for (const marker of ['id="research-spotlight-title"', '<time datetime=', 'class="spot-figures', 'What to check next']) {
+  if (!lead.includes(marker)) fail.push(`/reads/ Spotlight omits ${marker}`);
+}
+if ((lead.match(/href="https:\/\//g) ?? []).length < 3) fail.push('/reads/ Spotlight needs direct evidence links');
+if (!reads.includes('id="corrections"') || reads.indexOf('id="research-spotlight"') > reads.indexOf('id="corrections"')) {
+  fail.push('/reads/ must keep the corrections log after the Spotlight');
+}
+if (reads.includes('aria-label="This edition"') && reads.indexOf('id="research-spotlight"') > reads.indexOf('aria-label="This edition"')) {
+  fail.push('/reads/ Spotlight should precede the regular edition');
+}
 const uniq = [...new Set(fail)];
 console.log(`${pages.length} pages, ${links} internal links checked`);
 if (uniq.length) { console.error(uniq.slice(0, 40).join('\n')); console.error(`${uniq.length} problems`); process.exit(1); }
