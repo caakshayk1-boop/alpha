@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { companyHref, longDate, num, pct } from '../lib/format.ts';
-import { DEFAULT_FILTERS, filterHeat, heatMoves, heatTone, PER_PAGE, type Filters, type HeatRow, type HeatBand, type HeatView, type Movement, type Source } from '../lib/heat-map.ts';
-import { istTime, phaseNote, quoteStamp, subscribeLive, type LiveState } from './live.ts';
+import { DEFAULT_FILTERS, filterHeat, heatMoves, heatTone, scopeHeatRows, usableMapQuote, PER_PAGE, type Filters, type HeatRow, type HeatBand, type HeatView, type Movement, type Source } from '../lib/heat-map.ts';
+import { istTime, phaseNote, quoteStamp, subscribeHeatMap, type LiveState } from './live.ts';
 import HeatControls from './HeatControls.tsx';
 import { DEFAULT_MAP_VIEW, parseMapLocation, parseSavedMapView, SAVED_MAP_VIEW_KEY, stringifyMapView, type MapPreferences } from '../lib/heat-view.ts';
 import HeatInspector, { INSPECTOR_ID } from './HeatInspector.tsx';
@@ -37,7 +37,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   const sectors=useMemo(()=>[...new Set(rows.map(r=>r[2]))].sort(),[rows]);
   const applyView=({filters,source,view}:MapPreferences, page=0)=>{
     setFilters(filters);setSource(source);setView(view);setPage(page);
-    if(source==='close')setFeed(null);
+    if(source==='close'||source==='week')setFeed(null);
   };
   useEffect(()=>{
     const entry=parseMapLocation(window.location.search,window.history.state?.[mapStateKey],sectors);
@@ -99,13 +99,15 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
     target?.focus({preventScroll:true});
   },[selected]);
   useEffect(()=>{
-    if(source==='close') return;
-    return subscribeLive(state=>setFeed({state,now:Date.now()}), asOf);
-  },[asOf,source]);
+    if(!restored||source==='close'||source==='week') return;
+    return subscribeHeatMap(state=>setFeed({state,now:Date.now()}),asOf);
+  },[restored,asOf,source]);
   const change=<K extends keyof Filters>(k:K,v:Filters[K])=>{setFilters(f=>({...f,[k]:v}));setPage(0);};
-  const choose=(v:Source)=>{if(v==='close')setFeed(null);setSource(v);setPage(0);};
+  const choose=(v:Source)=>{if(v==='close'||v==='week')setFeed(null);setSource(v);setPage(0);};
   const reset=()=>applyView(DEFAULT_MAP_VIEW);
-  const data=useMemo(()=>heatMoves(rows,asOf,feed?.state??null,feed?.now??0,source),[rows,asOf,feed,source]);
+  const scopes=useMemo(()=>({all:rows.length,top50:Math.min(rows.length,50),mid:scopeHeatRows(rows,'mid').length}),[rows]);
+  const scoped=useMemo(()=>scopeHeatRows(rows,filters.scope),[rows,filters.scope]);
+  const data=useMemo(()=>heatMoves(scoped,asOf,feed?.state??null,feed?.now??0,source),[scoped,asOf,feed,source]);
   const top=useMemo(()=>Math.max(1,...rows.map(r=>r[4])),[rows]);
   const filtered=useMemo(()=>filterHeat(data.rows,filters),[data.rows,filters]);
   const compact=view==='compact',list=view==='list';
@@ -125,11 +127,12 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   }
   const inSession=!!feed && feed.state.phase!=='closed';
   let caption:string;
-  if(data.view==='live') caption=data.at
-    ? `Current session, delayed · ${num(data.liveCount)} of ${num(data.eligible)} map-eligible stocks. Latest quote: ${quoteStamp(data.at)}. ${phaseNote(feed?.state.phase)}`
+  if(data.view==='week') caption=`Last 5 completed sessions · through ${dateWord(asOf)} · ${num(data.weekCount)} of ${num(data.eligible)} companies in scope. From adjusted closes; no current-session quotes.`;
+  else if(data.view==='live') caption=data.at
+    ? `Current session, delayed · ${num(data.liveCount)} of ${num(data.eligible)} companies in scope with a usable move. Latest trade: ${quoteStamp(data.at)}. ${phaseNote(feed?.state.phase)}`
     : inSession ? 'No usable current-session delayed quotes yet. Choose Last published close to see the snapshot.'
     : 'No current-session map outside the scheduled market window. Choose Last published close for the snapshot.';
-  else caption=`Last published close · ${dateWord(asOf)} · ${num(data.closeCount)} of ${num(data.eligible)} map-eligible stocks with a matching move.${source==='auto'&&inSession?' Current delayed coverage is unavailable; no earlier quotes were mixed in.':''}`;
+  else caption=`Last published close · ${dateWord(asOf)} · ${num(data.closeCount)} of ${num(data.eligible)} companies in scope with a matching move.${source==='auto'&&inSession?' Current delayed coverage is unavailable; no earlier quotes were mixed in.':''}`;
   const activeBasis=data.view==='live' ? feed?.state.session ?? null : null;
   const stampByMinute=useMemo(()=>{
     const labels=new Map<number,string>();
@@ -141,13 +144,27 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   const quoteLabel=(t:number)=>stampByMinute.get(Math.floor(t/60))??'time unavailable';
   const closeDate=dateWord(asOf);
   const inspection=selected?bySymbol.get(selected):undefined;
-  const inspectedMove=inspection?data.rows.find(x=>x.row[0]===selected):undefined;
-  const listLabel=data.view==='live' ? 'Current session, delayed' : 'Last published close '+dateWord(asOf);
+  // An open inspection stays independent of search/scope edits, so the selected stock still has its own evidence.
+  const inspectedMove=inspection?heatMoves([inspection],asOf,feed?.state??null,feed?.now??0,data.view).rows[0]:undefined;
+  const selectedQuote=inspection&&data.view==='live'?usableMapQuote(inspection,asOf,feed?.state??null,feed?.now??0):null;
+  const datedPrice=inspection?.[7]??null;
+  const listLabel=data.view==='live' ? 'Current session, delayed'
+    : data.view==='week' ? 'Last 5 completed sessions through '+dateWord(asOf) : 'Last published close '+dateWord(asOf);
+  const datedTileLabel=data.view==='week' ? '5 sessions through '+closeDate : 'last published close '+closeDate;
+  const checkedAt=inSession && (source==='auto'||source==='live') && feed?.state.checkedAt;
   return <section className="hm wrap" aria-label="Sector map explorer">
-    <HeatControls savedStatus={savedStatus} hasSaved={hasSaved} onSave={saveView} onRestore={restoreView} onClear={clearView} filters={filters} source={source} sectors={sectors} view={view} counts={counts} change={change} selectSource={choose} selectView={v=>{setView(v);setPage(0);}} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v,bands:[]}));setPage(0);}}/>
-    <p className="hm-provenance asof" role="status" data-heat-source={data.view}>{caption}</p>
+    <HeatControls savedStatus={savedStatus} hasSaved={hasSaved} onSave={saveView} onRestore={restoreView} onClear={clearView} filters={filters} source={source} sectors={sectors} view={view} counts={counts} scopes={scopes} change={change} selectSource={choose} selectView={v=>{setView(v);setPage(0);}} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v,bands:[]}));setPage(0);}}/>
+    <div className="hm-source-note">
+      <p className="hm-provenance asof" data-heat-source={data.view}>{caption}</p>
+      {(source==='auto'||source==='live')&&<p className="asof hm-check-stamp">
+        Checks about every 15 sec while this tab is visible during the session. Quotes may still be delayed.
+        <span className="hm-last-checked">Last checked: {checkedAt
+          ? <time data-heat-last-checked dateTime={new Date(checkedAt).toISOString()}>{new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(checkedAt)} IST</time>
+          : inSession ? 'Waiting for feed' : 'No session check'}.</span>
+      </p>}
+    </div>
     <nav className="hm-context" aria-label="Market time horizons"><a href="/rotation/">Compare weekly sector rotation</a><span className="asof">4- and 13-week returns versus the Nifty 50</span></nav>
-    <p className="asof hm-method">Compact tiles use equal size. Larger tiles use published market value; reported prices are not exchange-confirmed closes. A delayed trade must be from this NSE session and no more than 30 minutes old. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>
+    <p className="asof hm-method">Open a company tile for price and source details. Compact tiles use equal size; larger tiles use published market value. Delayed trades older than 30 minutes are left out. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>
     <div className={`hm-inspection-layout ${inspection?'hm-has-inspector':''}`}>
     <section id="heat-results" aria-labelledby="hm-h" className="hm-results">
       <header className="hm-toolbar"><h2 id="hm-h" ref={resultsTitle} tabIndex={-1} className="t-heading">Map results</h2><p className="asof" role="status">{num(filtered.length)} match{filtered.length===1?'':'es'}{visible.length ? compact ? ' · all on this page' : ` · showing ${num(here*PER_PAGE+1)}–${num(here*PER_PAGE+visible.length)}` : ''}</p></header>
@@ -167,7 +184,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
                   onClick={e=>inspect(e,sym)} aria-haspopup="dialog" aria-expanded={selected===sym} aria-controls={inspection?INSPECTOR_ID:undefined}
                   style={compact?undefined:{inlineSize: `min(100%, ${Math.round(108+112*Math.sqrt(cap/top))}px)`}}
                   title={compact?`${sym} · ${pct(move,2)} · ${t==null?closeDate:quoteLabel(t)}`:undefined}
-                  aria-label={`${name}, ${sym}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?'last published close '+closeDate:'delayed '+quoteLabel(t)}`}>
+                  aria-label={`${name}, ${sym}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?datedTileLabel:'delayed '+quoteLabel(t)}`}>
                   <b>{sym}</b><MoveFigure move={move} basis={activeBasis}/>{!compact&&time(t)}
                 </a>)}
               </div>
@@ -175,6 +192,8 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
       {pages>1 && <nav className="hm-pages" aria-label="Map pages"><button type="button" className="btn" disabled={here===0} onClick={()=>setPage(here-1)}>Previous</button><span className="asof">Page {here+1} of {pages}</span><button type="button" className="btn" disabled={here>=pages-1} onClick={()=>setPage(here+1)}>Next</button></nav>}
     </section>
     {inspection&&<HeatInspector row={inspection} movement={inspectedMove} view={data.view} asOf={asOf}
+      price={data.view==='live'?selectedQuote?.px??null:datedPrice}
+      quoteAt={selectedQuote?.t??null} checkedAt={feed?.now??null}
       outsideFilters={!filtered.some(x=>x.row[0]===selected)} onClose={closeInspector}/>}
     </div>
     <noscript><p className="asof">JavaScript is required to update prices or filter the map. The dated tiles are shown above.</p></noscript>

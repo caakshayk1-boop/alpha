@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, type MouseEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { companyHref, longDate, num, pct } from '../lib/format.ts';
 import type { HeatRow, Movement } from '../lib/heat-map.ts';
 import { quoteStamp } from './live.ts';
@@ -8,10 +8,13 @@ const PriceChart = lazy(() => import('./PriceChart.tsx'));
 export const INSPECTOR_ID = 'hm-company-inspector';
 const sheetQuery = '(max-width: 850px)';
 
-export default function HeatInspector({row, movement, view, asOf, outsideFilters, onClose}: {
+export default function HeatInspector({row, movement, view, asOf, price, quoteAt, checkedAt, outsideFilters, onClose}: {
   row: HeatRow;
   movement: Movement | undefined;
-  view: 'live' | 'close';
+  view: 'live' | 'close' | 'week';
+  price: number | null;
+  quoteAt: number | null;
+  checkedAt: number | null;
   asOf: string | null;
   outsideFilters: boolean;
   onClose: () => void;
@@ -19,9 +22,12 @@ export default function HeatInspector({row, movement, view, asOf, outsideFilters
   const el = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  const [showChart,setShowChart] = useState(false);
   const [sym,name,sector,size,cap] = row;
-  const at = movement?.t ?? null;
+  const at = quoteAt;
   const delayed = view === 'live';
+  const weekly = view === 'week';
+  const age = delayed && at !== null && checkedAt !== null ? Math.max(0, Math.floor((checkedAt / 1000 - at) / 60)) : null;
   useEffect(() => {
     const dialog = el.current;
     if (!dialog) return;
@@ -71,19 +77,29 @@ export default function HeatInspector({row, movement, view, asOf, outsideFilters
         <p className="asof">{sector}{size!=='unknown' ? ' · '+size+' cap' : ''} · ₹{num(cap)} crore published market value</p>
         {outsideFilters && <p className="asof">Selected company is outside the current map results.</p>}
         <div data-inspector-basis={view}>
-          <h3 className="t-small">{delayed?'Current session, delayed':'Last published close'}</h3>
-          {movement && <strong data-inspector-move className={movement.move>0?'up':movement.move<0?'down':'flat'}>{pct(movement.move,2)}</strong>}
+          <h3 className="t-small">{delayed?'Current session, delayed':weekly?'Last 5 completed sessions':'Last published close'}</h3>
+          <dl className="hm-inspector-values">
+            <div><dt>{delayed?'Last quoted price':'Published close price'}</dt>
+              <dd data-inspector-price>{price!=null?`₹${num(price,2)}`:'Unavailable'}</dd></div>
+            <div><dt>{weekly?'Five-session return':'Change'}</dt>
+              <dd data-inspector-move className={movement ? movement.move>0?'up':movement.move<0?'down':'flat' : undefined}>{movement?pct(movement.move,2):'Unavailable'}</dd></div>
+          </dl>
           {delayed
             ? at!=null
-              ? <p className="asof">Alpha delayed NSE quote feed · <time dateTime={new Date(at*1000).toISOString()}>{quoteStamp(at)}</time>. Change from the feed’s previous-close reference; not an exchange-confirmed close.</p>
+              ? <p className="asof">Alpha delayed NSE quote feed · <time dateTime={new Date(at*1000).toISOString()}>{quoteStamp(at)}</time>{age!==null ? ` · ${age===0?'less than 1 min':`${age} min`} old when checked` : ''}. {movement?'Change from the feed’s previous-close reference; not an exchange-confirmed close.':'Previous-close comparison unavailable.'}</p>
               : <p className="asof">No usable current-session quote for {sym}. An earlier quote or close is not substituted.</p>
-            : <p className="asof">Alpha screen snapshot{asOf && <> · <time dateTime={asOf}>{longDate(asOf)}</time></>}.{movement?' Published daily move, not a live quote.':' No matching daily move for this company.'}</p>}
+            : <p className="asof">Alpha screen snapshot{asOf && <> · <time dateTime={asOf}>{longDate(asOf)}</time></>}.{weekly
+              ? movement?' Five-session return from adjusted closes; the rupee price is the published close.':' No matching five-session return for this company.'
+              : movement?' Published daily move, not a live quote.':' No matching daily move for this company.'}</p>}
         </div>
       </section>
       <a className="btn hm-inspector-evidence" href={companyHref(sym)}>Open full company evidence <span aria-hidden="true">↗</span></a>
-      <Suspense fallback={<p className="asof" role="status">Loading price history…</p>}>
-        <PriceChart key={sym} sym={sym} snapshotDay={asOf}/>
-      </Suspense>
+      <details className="hm-inspector-history" onToggle={e=>{if(e.currentTarget.open)setShowChart(true);}}>
+        <summary>Price history</summary>
+        {showChart&&<Suspense fallback={<p className="asof" role="status">Loading price history…</p>}>
+          <PriceChart key={sym} sym={sym} snapshotDay={asOf}/>
+        </Suspense>}
+      </details>
     </div>
   </dialog>;
 }
