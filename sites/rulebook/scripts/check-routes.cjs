@@ -36,6 +36,13 @@ await pg.goto('https://lockedfree.test/gate/');const gate=pg.getByRole('tab').fi
 await pg.goto('https://lockedfree.test/calls/');
 assert.ok(await pg.getByRole('heading',{name:'How the account balances'}).isVisible());
 assert.ok(await pg.getByText('Open shares at dated market value',{exact:false}).isVisible());
+await pg.goto('https://lockedfree.test/screens/');
+const near=pg.locator('.scr-run details').filter({hasText:'Near misses and the failed rule'});
+if(await near.count()){
+  await near.first().locator('summary').click();
+  assert.match(await near.first().locator('li').first().innerText(),/Did not meet|did not archive/i);
+  assert.ok(!(await near.first().innerText()).includes('failed vs test passed'));
+}
 await pg.goto('https://lockedfree.test/calls/#record');await pg.waitForURL('**/record/');assert.equal(await pg.locator('main h1').innerText(),'The public record');
 assert.match(await pg.locator('.eq-k').innerText(), /Worst drawdown/);
 assert.match(await pg.locator('.eq-k').innerText(), /Current drawdown/);
@@ -45,13 +52,33 @@ assert.match(await pg.locator('#plan-next-hint').innerText(),/Choose a goal/);
 for(let step=0;step<5;step++){await pg.getByRole('radio').first().click();await pg.getByRole('button',{name:'Next',exact:true}).click();}
 const list=await pg.locator('#plan-data').textContent();const chosen=Object.entries(JSON.parse(list)).find(([,x])=>x.symbols.length);if(chosen)await pg.locator('#scr').selectOption(chosen[0]);
 await pg.getByRole('button',{name:'Finish'}).click();await pg.getByRole('heading',{name:'Your plan',exact:true}).waitFor();
-if(chosen){await pg.getByRole('button',{name:/Record this month/}).click();assert.equal(await pg.locator('.cards tbody tr').count(),chosen[1].symbols.length);}
+if(chosen){
+  await pg.getByRole('button',{name:/Record this month/}).click();
+  const recorded=pg.getByRole('status').filter({hasText:'Paper deployment recorded for'});
+  await recorded.waitFor();
+  assert.match(await recorded.innerText(),/₹5,000.*Saved in this browser\. No money moved\./);
+  assert.equal(await pg.locator('.cards tbody tr').count(),chosen[1].symbols.length);
+  await pg.reload();
+  await recorded.waitFor();
+  assert.equal(await pg.getByRole('button',{name:/Record this month/}).count(),0);
+}
 const saved=pg.waitForEvent('download');await pg.getByRole('button',{name:'Download my plan'}).click();const plan=JSON.parse(fs.readFileSync(await (await saved).path()));assert.equal(plan.plan.monthly,5000);if(chosen){const split=plan.deployments[0].split;assert.equal(split.length,chosen[1].symbols.length);assert.ok(split.every(x=>Math.round(x.amount*100)===Math.floor(500000/split.length)));}await pg.emulateMedia({media:'print'});assert.ok(await pg.getByRole('heading',{name:'Your plan',exact:true}).isVisible());const pdf=await pg.pdf();assert.equal((pdf.toString('latin1').match(/\/Type \/Page\b/g)||[]).length,1,'completed plan prints on one page');await pg.emulateMedia({media:'screen'});
 await pg.clock.setFixedTime(new Date('2026-11-17T06:30:00Z'));
 const book={schema:'rulebook-book/1',rules:{accountSize:500000,riskPct:1,dailyLossLimit:100,maxTradesPerDay:3,ruleText:'Stop after a loss.',strictUntil:null,setOn:'2026-11-16'},trades:[]};await pg.evaluate(b=>localStorage.setItem('rulebook-book/1',JSON.stringify(b)),book);await pg.goto('https://lockedfree.test/gate/');
 const enter=pg.getByRole('button',{name:/Enter paper trade/});assert.ok(await enter.isDisabled());await pg.fill('#sym','TCS');await pg.selectOption('#setup','Breakout from a base');await pg.fill('#trigger','Close above entry');await pg.fill('#stop','90');await pg.fill('#target','130');await pg.fill('#entry','100');assert.equal(await pg.inputValue('#qty'),'500');await enter.click();await pg.fill('input[aria-label^="Exit price"]','85');await pg.getByRole('button',{name:'Close',exact:true}).click();await pg.getByRole('button',{name:/Skip/}).click();await pg.locator('.lock').waitFor();
 const backup=pg.waitForEvent('download');await pg.getByRole('button',{name:'Download my book'}).click();const file=await (await backup).path();await pg.evaluate(()=>localStorage.removeItem('rulebook-book/1'));await pg.reload();await pg.locator('input[type=file]').setInputFiles(file);await pg.locator('.lock').waitFor();await pg.clock.setFixedTime(new Date('2026-11-18T06:30:00Z'));await pg.reload();await pg.locator('#sym').waitFor();
-await pg.addInitScript(()=>{Storage.prototype.setItem=()=>{throw new Error('Storage disabled')};});await pg.goto('https://lockedfree.test/plan/');await pg.locator('#tb0').fill('12345');await pg.getByRole('alert').filter({hasText:'blocked storage'}).waitFor();const emergency=pg.waitForEvent('download');await pg.getByRole('button',{name:'Download my plan'}).click();assert.equal(JSON.parse(fs.readFileSync(await(await emergency).path())).plan.buckets[0].target,12345);
+await pg.evaluate(()=>localStorage.removeItem('rulebook-sip/1'));
+await pg.addInitScript(()=>{Storage.prototype.setItem=()=>{throw new Error('Storage disabled')};});
+await pg.goto('https://lockedfree.test/plan/');
+if(chosen){
+  const record=pg.getByRole('button',{name:/Record this month/});
+  await record.click();
+  await pg.getByRole('alert').filter({hasText:'did not confirm the save'}).waitFor();
+  assert.ok(await record.isVisible());
+  assert.equal(await pg.getByRole('status').filter({hasText:'Paper deployment recorded for'}).count(),0);
+  assert.equal(await pg.evaluate(()=>localStorage.getItem('rulebook-sip/1')),null);
+}
+await pg.locator('#tb0').fill('12345');await pg.getByRole('alert').filter({hasText:'blocked storage'}).waitFor();const emergency=pg.waitForEvent('download');await pg.getByRole('button',{name:'Download my plan'}).click();assert.equal(JSON.parse(fs.readFileSync(await(await emergency).path())).plan.buckets[0].target,12345);
 const nojs=await b.newContext({javaScriptEnabled:false});await nojs.route('https://lockedfree.test/**',r=>r.request().resourceType()==='document'?r.fulfill({path:path.join(DIST,decodeURIComponent(new URL(r.request().url()).pathname),'index.html')}):r.abort());const fallback=await nojs.newPage();await fallback.goto('https://lockedfree.test/calls/');assert.equal(await fallback.locator('main h1').count(),1);assert.ok(await fallback.locator('table.ent, .panel').count()>0,'the entries page reads without script');await nojs.close();
 console.log({widthProblems:problems,errors});assert.equal(errors.length,0);assert.equal(problems.length,0);
 }finally{await b.close()}
