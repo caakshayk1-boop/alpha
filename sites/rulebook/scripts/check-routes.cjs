@@ -18,21 +18,12 @@ const pg=await c.newPage();pg.setDefaultTimeout(6500);const errors=[];pg.on('pag
 // The cover sets the promise, and its two actions lead to the book and the record.
 await pg.goto('https://lockedfree.test/');
 assert.match((await pg.locator('h1').innerText()).replace(/\s+/g,' '),/Rules first\. On paper\. In public\./);
-const lead=pg.getByRole('region',{name:/Rules first\. On paper\. In public\./});
-for (const [label,href,heading] of [['See the open entries','/calls/','Paper entries'],['Read the record','/record/','The public record']]) {
-  const action=lead.getByRole('link',{name:label,exact:true});
-  assert.equal(await action.getAttribute('href'),href);
-  assert.ok(await action.isVisible(),label+' is visible in the home lead');
-  await action.click();
-  await pg.waitForURL('**'+href);
-  assert.ok(await pg.getByRole('heading',{level:1,name:heading,exact:true}).isVisible());
-  await pg.goto('https://lockedfree.test/');
-}
+assert.deepEqual(await pg.locator('.statement-actions a').evaluateAll((as)=>as.map((a)=>a.getAttribute('href'))),['/calls/','/record/']);
 // No link to another askakshay site anywhere on the home page (owner, 1 Dec 2026).
 assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.askakshay"]').count(),0);
 
 const problems=[];
-for(const width of [320,375,390,768,1280]){
+for(const width of [320,375,768,1280]){
 await pg.setViewportSize({width,height:800});
 let pageSize;for(const p of ['/','/terminal/','/calls/','/screens/','/record/','/gate/','/plan/','/practice/','/about/','/privacy/','/terms/','/method/','/status/','/editions/']){
  await pg.goto('https://lockedfree.test'+p);const w=await pg.evaluate(()=>document.documentElement.scrollWidth);

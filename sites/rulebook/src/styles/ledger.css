@@ -13,7 +13,7 @@
 /* ── the account card: title → hero figure → the lines that add up to it → source + date footer ── */
 .account-card { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding-block: var(--s6) var(--s4); display: grid; gap: var(--s3); }
 .account-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3); }
-.account-figure { font: 700 clamp(2.4rem, 1.2rem + 7vw, 5.25rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.account-figure { font: 700 clamp(2.2rem, 1.2rem + 5.5vw, 5.25rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .account-delta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
 .account-open-count { font-size: var(--t-small); color: var(--ink-2); }
 .account-lines { display: grid; margin-top: var(--s2); }
