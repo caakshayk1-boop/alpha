@@ -9,8 +9,8 @@ const e = edition(L, undefined, s?.gate_history);
 const days = editionDays(L);
 const gate = e && s?.gate?.date === e.asOf ? s.gate : e?.gate != null ? { on: e.gate } : null;
 ---
-<Shell title="Daily edition" description="The latest night of Tripwire's ledger as a dated page: each rule's funnel, the entries, what was new and the market gate." current="/edition/">
-  <section class="wrap page-head"><h1 class="t-page">{e ? `Edition, ${longDate(e.asOf)}` : 'Daily edition'}</h1><p class="t-standfirst">One night of the public ledger, written once after the close and never edited.</p></section>
+<Shell title="Daily edition" description="The latest night of Tripwire's ledger as a dated page: each rule's funnel, the entries, observations, paper-book status and the archived Swing gate." current="/edition/">
+  <section class="wrap page-head"><h1 class="t-page">{e ? `Edition, ${longDate(e.asOf)}` : 'Daily edition'}</h1><p class="t-standfirst">One recorded session in the public ledger. New editions identify their market close; a missing edition is not a quiet session. Voids stay visible with their reasons.</p></section>
   <div class="wrap">{e ? <EditionView e={e} gate={gate} /> : <p>No night has been recorded yet.</p>}</div>
   <section class="wrap chapter-lite" aria-labelledby="all-h"><h2 id="all-h" class="t-section">Every edition</h2><ul class="eds" role="list">{days.map((d) => <li><a href={`/edition/${d}/`}>{longDate(d)}</a></li>)}</ul></section>
 </Shell>

@@ -9,13 +9,15 @@ import { outcomeView } from '@tw/positionstate.ts';
 import { tw, universe } from '../../lib/load.ts';
 import { ENGINES } from '@tw/quant.ts';
 import { entryGapRule, openResultCounts } from '../../lib/review-display.ts';
-import { SECTOR_CAP, TICKET } from '@tw/autobook.ts';
+import { paperPnl } from '../../lib/paper-pnl.ts';
+import { BOOK_POLICY_FROM, MAX_OPEN_NOW, SECTOR_CAP, TICKET, TICKET_WEIGHT } from '@tw/autobook.ts';
 import { longDate, shortDate, markDates, px, pct, r, dir, n0 } from '../../lib/fmt.ts';
 import { markedPriceChange } from '../../lib/book-provenance.ts';
 /* The book: the paper positions the rules' entries became, from the ledger view (buildLedgerView) and the auto book (planAutoBook). Each
    open position with its entry, its last recorded mark, its result so far in R and the written exits; those taken and awaiting the open;
    and the most recent exits. Ledger marks are nightly closes. The delayed quote is a separately labelled display. */
 const { L, lv, plan, markCoverage } = tw();
+const { openRows } = paperPnl();
 type O = { status: string; entry?: number; entryDay?: string; mark?: number; markDay?: string; pct?: number; r?: number; sessions?: number; t1Hit?: boolean; t1Day?: string; t1Px?: number; exit?: number; exitDay?: string; reason?: string };
 const out = L.outcomes as Record<string, O>;
 const pickOf = new Map(L.picks.map((p) => [p.id, p]));
@@ -26,12 +28,13 @@ const book = lv.lifecycles.filter((x) => x.owner === 'engine');
 const open = book.filter((x) => x.state === 'open').map((x) => ({ x, p: pickOf.get(x.pickId)!, o: out[x.pickId] ?? { status: 'open' } })).sort((a, b) => (b.o.r ?? -99) - (a.o.r ?? -99));
 const waiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: pickOf.get(x.pickId)! }));
 const closed = book.filter((x) => x.state === 'closed').map((x) => ({ x, p: pickOf.get(x.pickId)!, o: out[x.pickId] ?? { status: 'closed' } })).sort((a, b) => String(b.x.exitDay).localeCompare(String(a.x.exitDay))).slice(0, 10);
-const { ahead, behind, flat, unknown } = openResultCounts(open.map((y) => y.o.r));
-const sumR = open.length > 0 && open.every((y) => Number.isFinite(y.o.r)) ? open.reduce((a, y) => a + (y.o.r as number), 0) : null;
+const storedR = open.map(({ p, o }) => openRows.get(p.id)?.value != null ? o.r : null);
+const { ahead, behind, flat, unknown } = openResultCounts(storedR);
+const sumR = storedR.length > 0 && storedR.every((v) => Number.isFinite(v)) ? storedR.reduce((a, v) => a + (v as number), 0) : null;
 ---
 <Shell title="The book" description="Tripwire's paper book: every open position with its entry, last mark, result in R and written exits, those awaiting entry, and the latest exits." current="/book/">
   <section class="wrap page-head"><h1 class="t-page">The paper book</h1>
-    <p class="t-standfirst">{lv.open} positions are open: {ahead} ahead, {behind} behind and {flat} flat on the stored net R{unknown > 0 && `; ${unknown} without a net result`}. {markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} Each entry was sized from a {px(TICKET).replace('.00', '')} rupee ticket. Each last price shows its source and time or date.</p></section>
+    <p class="t-standfirst">{lv.open} positions are open: {ahead} ahead, {behind} behind and {flat} flat on the stored net R{unknown > 0 && `; ${unknown} without a net result`}. {markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} The book uses a base ticket of ₹{n0(TICKET)}, not account equity. Since {longDate(BOOK_POLICY_FROM)} it allocates {TICKET_WEIGHT.MOM * 100}% for Momentum and {TICKET_WEIGHT.ST * 100}% for Short-Term, {TICKET_WEIGHT.QLT * 100}% for Quality. Up to {MAX_OPEN_NOW} can be running at once. <a href="/method/#entries">Sizing and dates</a>.</p></section>
 
   <div class="wrap acct" role="list" aria-label="The book">
     <div role="listitem"><span class="asof">Open</span><b>{lv.open}</b></div>
@@ -46,38 +49,40 @@ const sumR = open.length > 0 && open.every((y) => Number.isFinite(y.o.r)) ? open
   <section class="wrap chapter-lite" aria-labelledby="op-h">
     <h2 id="op-h" class="t-section">Open positions</h2>
     {open.length === 0 ? <div class="panel pad"><p>Nothing is open. The book is in cash.</p></div> :
-    <PositionTable caption="Open paper positions with delayed quotes where available and separate dated ledger marks" methodLabel="Rule" tableClass="bk" viewKey="tripwire">
+    <PositionTable caption="Open paper positions. Ledger prices and official modelled results, with unofficial quote context where available" methodLabel="Rule" tableClass="bk" viewKey="tripwire">
       <thead><tr><PositionHead field="symbol">Stock</PositionHead><PositionHead field="engine">Method</PositionHead><PositionHead field="entered">Entry date</PositionHead>
         <PositionHead field="qty" numeric>Shares open</PositionHead><PositionHead field="entry" numeric>Entry ₹</PositionHead><PositionHead field="last" numeric>Last price ₹</PositionHead>
         <PositionHead field="priceMove" numeric>Price move %</PositionHead><PositionHead field="netAmount" numeric>Net P&amp;L ₹</PositionHead><PositionHead field="netPercent" numeric>Net P&amp;L %</PositionHead><PositionHead field="stop" numeric>Stop ₹</PositionHead>
         <PositionHead field="netR" numeric>Net R</PositionHead><PositionHead field="held" numeric>Sessions held</PositionHead><PositionHead field="target1" numeric>First target</PositionHead></tr></thead>
       <tbody>{open.map(({ p, o }) => {
-        const change = markedPriceChange(o.entry, o.mark), t = taken.get(p.id), engine = name(p.engine);
+        const valuation = openRows.get(p.id);
+        const change = markedPriceChange(o.entry, valuation?.price), t = taken.get(p.id), engine = name(p.engine);
         const detail = t ? outcomeView({ ...t.pick, qty: t.qty, takenAt: t.takenAt, targets: targetsFor(t.pick) }, L.outcomes[p.id]) : undefined;
         const qty = detail?.ladder?.qtyLeft ?? (o.t1Hit ? null : t?.qty);
-        const net = detail?.mark && detail.mark > 0 ? detail.pnl : null;
+        const net = valuation?.value ?? null;
+        const resultPct = net != null ? o.pct : null, resultR = net != null ? o.r : null;
         return <tr data-pos-row data-pnl-id={p.id} data-pos-method={engine} data-pos-terms={`${p.sym} ${companies.get(p.sym) ?? p.name ?? ''} ${p.sector ?? ''} ${engine}`}>
           <th scope="row" data-pos-key="symbol" data-pos-sort={p.sym}>{p.sym}<small>{p.sector ?? 'Unclassified'}</small></th>
           <td data-pos-key="engine" data-pos-sort={engine}>{engine}</td>
           <td data-pos-key="entered" data-pos-sort={o.entryDay ?? ''}>{shortDate(o.entryDay)}</td>
           <td class="r" data-pos-key="qty" data-pos-sort={qty ?? ''}>{n0(qty)}</td>
           <td class="r" data-pos-key="entry" data-pos-sort={o.entry ?? ''}>{px(o.entry)}</td>
-          <td class="r book-price" data-pos-key="last" data-pos-sort={o.mark ?? ''} data-quote-symbol={p.sym} data-quote-close={o.markDay ?? ''}>
+          <td class="r book-price" data-pos-key="last" data-pos-sort={valuation?.price ?? ''} data-book-quote={p.sym} data-book-entry={o.entryDay ?? ''} data-book-mark={valuation?.day ?? ''}>
+            <span class="book-ledger-mark">{px(valuation?.price)}<small>{valuation?.day ? `Ledger · ${longDate(valuation.day)}` : 'Ledger mark unavailable'}</small></span>
             <span data-delayed-price hidden><span data-quote-figure></span><small data-quote-at></small></span>
-            <span class="book-ledger-mark">{px(o.mark)}<small>Ledger · {shortDate(o.markDay)}</small></span>
           </td>
           <td class={`r ${dir(change)}`} data-tw-move data-pos-key="priceMove" data-pos-sort={change ?? ''}>{pct(change, 2)}</td>
           <td class={`r ${dir(net)}`} data-tw-net data-pos-key="netAmount" data-pos-sort={net ?? ''}>{net == null ? '—' : `${net > 0 ? '+' : net < 0 ? '−' : ''}₹${px(Math.abs(net))}`}</td>
-          <td class={`r ${dir(o.pct)}`} data-tw-net-pct data-pos-key="netPercent" data-pos-sort={o.pct ?? ''}>{pct(o.pct, 2)}</td>
+          <td class={`r ${dir(resultPct)}`} data-tw-net-pct data-pos-key="netPercent" data-pos-sort={resultPct ?? ''}>{pct(resultPct, 2)}</td>
           <td class="r" data-pos-key="stop" data-pos-sort={p.stop}>{px(p.stop)}</td>
-          <td class={`r ${dir(o.r)}`} data-tw-net-r data-pos-key="netR" data-pos-sort={o.r ?? ''}>{r(o.r)}</td>
+          <td class={`r ${dir(resultR)}`} data-tw-net-r data-pos-key="netR" data-pos-sort={resultR ?? ''}>{r(resultR)}</td>
           <td data-pos-key="held" data-pos-sort={o.sessions ?? ''}>{o.sessions ?? '—'} of {p.horizon}</td>
           <td data-pos-key="target1" data-pos-sort={o.t1Hit === true ? 1 : o.t1Hit === false ? 0 : ''}>{o.t1Hit === true ? <>Part sold{o.t1Day && <small>{shortDate(o.t1Day)}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</> : o.t1Hit === false ? 'Not reached' : 'Not recorded'}</td>
         </tr>;
       })}</tbody>
     </PositionTable>}
-    <p class="asof note" data-book-mark-status>Open results use dated ledger values until a comparable last price is available.</p>
-    <p class="asof note">Price move compares the displayed valuation mark with the original fill, ignoring partial exits and costs. Net P&amp;L includes recorded partial exits and modelled costs; net % uses the original entry cost. R uses the original risk to the written stop. The book holds at most {SECTOR_CAP} positions in one sector.</p>
+    <p class="asof note" data-book-mark-status>Totals, rows and sort use only published ledger marks. Compatible newer quotes appear below the ledger price as context.</p>
+    <p class="asof note">Price move compares the dated ledger mark with the original fill, ignoring partial exits and costs. Net P&amp;L includes recorded partial exits and modelled costs; net % uses the original entry cost. R uses the original risk to the written stop. The book holds at most {SECTOR_CAP} positions in one sector.</p>
   </section>
 
   {waiting.length > 0 && <Chapter id="aw-h" title="Taken, awaiting entry" sub={entryGapRule}>
@@ -87,4 +92,5 @@ const sumR = open.length > 0 && open.every((y) => Number.isFinite(y.o.r)) ? open
   <Chapter id="cl-h" title="Latest exits" sub="The ten most recent. Every exit is on the record." action={{ href: '/record/#closed', label: 'Every closed position' }}>
     {closed.length === 0 ? <p>No position has closed yet.</p> : <div class="panel"><ul class="rows" role="list">{closed.map(({ p, o, x }) => <li><span><b>{p.sym}</b><small>{name(p.engine)}, out {longDate(x.exitDay)}{o.reason ? `: ${o.reason}` : ''}</small></span><span class={`num ${dir(x.r)}`}>{r(x.r)}</span></li>)}</ul></div>}
   </Chapter>
+  <script src="../../scripts/book-marks.ts"></script>
 </Shell>

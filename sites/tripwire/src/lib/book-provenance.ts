@@ -22,3 +22,9 @@ export function markedPriceChange(entry: unknown, mark: unknown) {
   const value = (mark / entry - 1) * 100;
   return Number.isFinite(value) ? value : null;
 }
+
+/** The aggregate and table consume the same dated open valuation. No undated or unpriced partial exit can produce a net amount. */
+export function openLedgerBasis(o: { entryDay?: string; markDay?: string; mark?: number; t1Hit?: boolean; t1Px?: number } | null | undefined) {
+  if (!o || !positive(o.mark) || !isoDay(o.entryDay) || !isoDay(o.markDay) || o.markDay < o.entryDay) return { day: null, price: null, netReady: false };
+  return { day: o.markDay, price: o.mark, netReady: o.t1Hit !== true || positive(o.t1Px) };
+}

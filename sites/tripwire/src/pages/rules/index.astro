@@ -2,10 +2,11 @@
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw, lastDay, backtest, screenForStatus } from '../../lib/load.ts';
+import { engineScorecards } from '@tw/performance.ts';
 import { engineEvidence } from '@tw/evidence.ts';
 import { DEFAULT_AGREEMENT } from '@tw/agreement.ts';
 import { screenCoverage } from '../../lib/screen-coverage.ts';
-import { eligibleLabel } from '../../lib/review-display.ts';
+import { coverageText, eligibleLabel } from '../../lib/review-display.ts';
 import { ENGINES } from '@tw/quant.ts';
 import { RULES, CURRENT_RULES } from '@tw/rules.ts';
 import { STYLES, styleOf } from '@tw/exits.ts';
@@ -13,29 +14,30 @@ import { TICKET_WEIGHT, SECTOR_CAP } from '@tw/autobook.ts';
 import { longDate, n0, r } from '../../lib/fmt.ts';
 /* The rules: who may be considered (eligibility, versioned), each rule's score, tests, stop and holding period, its exits, and its forward
    record so far. The retired rule stays listed with its date, because its trades stay on the record. Text is the rules' own (quant.ts). */
-const { sb, corrections } = tw(); const d = lastDay();
+const { sb, L, lv, corrections } = tw(); const d = lastDay();
 const bt = backtest();
 const screen = screenCoverage(screenForStatus());
 const cur = RULES.find((x) => x.id === CURRENT_RULES)!;
 const line = (id: string) => sb.engines.find((x) => x.engine === id);
+const current = new Map(engineScorecards(L, lv).map((c) => [c.id, c]));
 ---
 <Shell title="The rules" description="Tripwire's published rules: who may be considered, how each rule scores and tests a stock, where its stop goes, how long it holds, and its record so far." current="/rules/">
   <section class="wrap page-head"><h1 class="t-page">The rules</h1>
-    <p class="t-standfirst">Every entry Tripwire writes comes from one of these rules, run on the close. The tests are fixed before results are seen; a change gets a new version and a date, and the old trades keep the version they ran under.</p>
+    <p class="t-standfirst">Every observation starts with one of these rules on a recorded close. Settings are fixed for the published run; changes are versioned, and past trades keep the version they ran under.</p>
     <nav class="toc" aria-label="Rules">{ENGINES.map((e) => <a href={`#${e.id}`}>{e.name}{e.retired ? ' (retired)' : ''}</a>)}<a href="#elig">Who may be considered</a><a href="#exits">Exits</a></nav></section>
 
-  <div class="wrap rules">{ENGINES.map((e) => { const s = line(e.id), f = d?.engines?.[e.id]; const ev = engineEvidence(e.id, bt);
-    const how = e.id === 'ST' ? e.how.map((point, i) => i === 1 ? `The nightly book requires ${DEFAULT_AGREEMENT.ST} of 3 checks to support a long entry, along with liquidity and a stop within ${e.maxStopPct}%.` : point) : e.how;
+  <div class="wrap rules">{ENGINES.map((e) => { const s = line(e.id), f = d?.engines?.[e.id], card = current.get(e.id); const ev = engineEvidence(e.id, bt);
+    const how = e.id === 'ST' ? e.how.map((point, i) => i === 1 ? `The nightly book requires ${DEFAULT_AGREEMENT.ST} of 3 checks to support a long entry, along with liquidity and a stop within ${e.maxStopPct}%. This is the published nightly setting, not a visitor control.` : point) : e.how;
     const correction = (Array.isArray(corrections) ? corrections : []).find((c) => c?.engine === e.id);
     return <article class={`panel rule ${e.retired ? 'retired' : ''}`} id={e.id} aria-labelledby={`${e.id}-h`}>
       <header class="rule-top"><div><h2 id={`${e.id}-h`} class="t-section">{e.name}</h2><p class="t-standfirst">{e.line}</p></div>
         <span class="asof">{e.retired ? `Retired ${longDate(e.retired)}; its trades stay on the record` : `Holds up to ${e.horizon} sessions`}</span></header>
       <div class="rule-body">
-        <div><h3 class="t-heading">How it works</h3><ul>{how.map((x) => <li>{x}</li>)}</ul>{e.retired && correction && <p class="asof">Its filed entries were voided after a risk-grade filter bug. <a href="/record/#voids">Read the correction</a>.</p>}{!e.retired && <p class="asof"><b>{ev.word}.</b>{ev.state === 'unsupported' && e.id === 'MOM' && ' The published Momentum back-test lagged its equal-weight benchmark in the latest test period.'} <a href="/method/#evidence">See the evidence</a>.</p>}<p class="asof">Basis: {e.theory}. At most {e.top} entries a night, {e.perSector} per sector.{TICKET_WEIGHT[e.id] ? ` Each takes ${Math.round(TICKET_WEIGHT[e.id] * 100)}% of a full ticket in the book.` : ''}</p></div>
+        <div><h3 class="t-heading">How it works</h3><ul>{how.map((x) => <li>{x}</li>)}</ul>{e.retired && correction && <p class="asof">Its filed entries were voided after a risk-grade filter bug. <a href="/record/#voids">Read the correction</a>.</p>}{!e.retired && <p class="asof"><b>{ev.word}.</b>{ev.state === 'unsupported' && e.id === 'MOM' && ' The published Momentum back-test lagged its equal-weight benchmark in the latest test period.'} <a href="/method/#evidence">See the evidence</a>.</p>}<p class="asof">Basis: {e.theory}. At most {e.top} observations per recorded night, {e.perSector} per sector.{TICKET_WEIGHT[e.id] ? ` Each takes ${Math.round(TICKET_WEIGHT[e.id] * 100)}% of a full ticket in the book.` : ''}</p></div>
         <div class="rule-nums">
-          {!e.retired && <div><span class="asof">Last close, {longDate(d?.asOf)}</span><b>{f ? `${n0(f.passed)} passed, ${n0(f.picked)} entered` : 'not recorded'}</b><small>{eligibleLabel(f?.eligible, d?.asOf, screen)} eligible</small></div>}
-          <div><span class="asof">Closed in the book</span><b>{s?.n ?? 0}</b><small>{(s?.n ?? 0) < sb.needed ? `of the ${sb.needed} a sample needs` : 'the minimum sample is reached'}</small></div>
-          <div><span class="asof">Average result</span><b>{r(s?.avgR)}</b><small>{s?.winRate == null ? 'no closed trade yet' : `${Math.round(s.winRate)}% of closed positions ended above zero`}</small></div>
+          {!e.retired && <div><span class="asof">Last close, {longDate(d?.asOf)}</span><b>{f ? `${n0(f.passed)} passed, ${n0(f.picked)} observed` : 'not recorded'}</b><small>{eligibleLabel(f?.eligible, d?.asOf, screen)} eligible</small></div>}
+          <div><span class="asof">Historical book closes with net R</span><b>{s?.n ?? 0}</b><small>{card ? coverageText(card.qualifying, card.needed) : 'Retired rule; no current-rules rate'}</small></div>
+          <div><span class="asof">Historical average per closed position</span><b>{r(s?.avgR)}</b>{card?.winRate != null && <small>{card.winRate.toFixed(1)}% win rate · current rules only</small>}</div>
         </div>
       </div>
     </article>; })}</div>

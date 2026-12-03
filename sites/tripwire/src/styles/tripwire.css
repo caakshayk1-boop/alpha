@@ -74,10 +74,10 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .rule.retired { opacity: 1; background: var(--surface-2); }
 .evw.unsupported, .evw.mixed { color: #9C2236; }
 
-.book-price [data-delayed-price]:not([hidden]) { margin-block: 0 var(--s1); }
+.book-price [data-delayed-price]:not([hidden]) { display: block; margin-block-start: var(--s1); color: var(--ink-2); }
 .book-price [data-quote-figure] { font-weight: 700; }
 .book-price .book-ledger-mark { display: block; }
-.book-price [data-delayed-price]:not([hidden]) + .book-ledger-mark { color: var(--ink-2); }
+
 
 /* Trust pages: give explanations room to wrap; keep status readable without horizontal scrolling. */
 .cv-strip { margin-top: var(--s4); }
