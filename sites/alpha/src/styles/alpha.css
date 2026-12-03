@@ -11,6 +11,7 @@
 
 .cover-grid { display: flex; flex-wrap: wrap; gap: var(--s12) var(--s16); align-items: end; padding-block: 72px 64px; }
 .cover-copy { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.cover-h1 > span { display:block; }
 .cover-h1 { font: 700 var(--t-cover)/0.96 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; }
 .cover-search { display: flex; align-items: center; gap: var(--s3); width: 100%; max-width: 640px; min-height: 56px; padding: 0 12px 0 16px; border: 0; border-radius: var(--r-l); background: var(--night-ink); color: var(--editorial-ink); font: 500 1.0625rem var(--font-sans); text-align: left; cursor: text; transition: box-shadow var(--d-fast); }
 .cover-search span { flex: 1; min-width: 0; text-wrap: pretty; }

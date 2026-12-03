@@ -36,8 +36,9 @@ import { parseFeed, FEEDS } from '@askakshay/data';
 export interface Year { fy: string; end: string; rev_cr: number | null; ebit_cr: number | null; pat_cr: number | null; eps: number | null; roe: number | null; roce: number | null; ebit_margin: number | null; de: number | null; cfo_cr: number | null; fcf_cr: number | null }
 export interface Swot { s?: { t: string; k?: string }[]; w?: { t: string; k?: string }[]; o?: { t: string; k?: string }[]; t?: { t: string; k?: string }[] }
 const big = async <T,>(name: keyof typeof FEEDS): Promise<T | null> => { try { const r = await fetch(FEEDS[name], { signal: AbortSignal.timeout(120000) }); return r.ok ? parseFeed<T>(await r.text()) : null; } catch { return null; } };
-let detailP: Promise<Record<string, { years?: Year[] }>> | null = null, swotP: Promise<Record<string, Swot>> | null = null;
-export const detail = () => (detailP ??= big<{ detail: Record<string, { years?: Year[] }> }>('screen-detail').then((j) => j?.detail ?? {}));
+type CompanyDetail = { years?: Year[]; val_scope?: string; peers?: number };
+let detailP: Promise<Record<string, CompanyDetail>> | null = null, swotP: Promise<Record<string, Swot>> | null = null;
+export const detail = () => (detailP ??= big<{ detail: Record<string, CompanyDetail> }>('screen-detail').then((j) => j?.detail ?? {}));
 export const swot = () => (swotP ??= big<{ swot: Record<string, Swot> }>('swot').then((j) => j?.swot ?? {}));
 
 /** The latest observation for each company; an observation does not imply the paper book took it. */
