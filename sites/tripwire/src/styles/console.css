@@ -1,0 +1,152 @@
+/* ── The Control Room (4 Dec 2026): Tripwire's own design system, layered over the family spine. The family tokens stay the
+   spine (ink, semantics, spacing); everything that makes this site itself lives here: the type, the ground, the accent, the glass.
+ *
+ * TYPE — two self-hosted variable faces, chosen against the generic dev stack (Space Grotesk / Inter / JetBrains Mono):
+ *   Bricolage Grotesque (variable: weight + optical size) for display — wide apertures, a drawn grotesque with real character
+ *   at page and figure sizes. Instrument Sans (variable) for text and UI — a refined grotesque that is not Inter. Numbers are
+ *   set with the fonts' own tabular figures (font-feature-settings "tnum"), role by role; there is no mono — labels are
+ *   letterspaced Instrument Sans, the way shipped apps set them.
+ *
+ * COLOUR — derived from the data's semantics, not a template theme. The ground is re-based from blue-grey to a green-black
+ *   console ink. The accent is the family's state colour (information, never direction) deepened into a console blue: it can
+ *   mark the selected, the linked and the gate without ever being mistaken for a gain (up green) or a loss (down red), which
+ *   stay pure data colours. Glass is the surface language: translucent token surfaces over the ambient ground, a hairline
+ *   border, a top gloss line, blur behind.
+ *
+ * MOTION — interaction feedback only (border, shadow, background, ≤180ms). Nothing animates a figure; the record does not move. */
+
+:root[data-site="tripwire"] {
+  --font-display: "Bricolage Grotesque Variable", "Instrument Sans Variable", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Instrument Sans Variable", system-ui, sans-serif;
+  --paper: #070B0A;
+  --hue: #4EA8E8; --hue-n: #4EA8E8;
+  /* glass: translucent surfaces over the ambient ground */
+  --glass: color-mix(in srgb, var(--surface) 72%, transparent);
+  --glass-2: color-mix(in srgb, var(--surface-2) 66%, transparent);
+  --glass-brd: color-mix(in srgb, white 10%, var(--line));
+  --glass-blur: blur(18px) saturate(1.5);
+  --glass-elev: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 1px rgb(255 255 255 / 0.02), 0 24px 48px -24px rgb(0 0 0 / 0.55);
+  --glass-tint: color-mix(in srgb, var(--hue) 8%, transparent);
+}
+
+/* the ambient ground: two quiet pools of light for the glass to sit over, fixed so panels refract the same field everywhere */
+body {
+  background-image:
+    radial-gradient(58rem 30rem at 85% -8%, color-mix(in srgb, var(--hue) 7%, transparent), transparent 62%),
+    radial-gradient(46rem 26rem at -10% 22%, color-mix(in srgb, var(--up) 4%, transparent), transparent 60%);
+  background-attachment: fixed;
+}
+::selection { background: color-mix(in srgb, var(--hue) 38%, transparent); }
+
+/* ── type, art-directed per role ── */
+.t-page { letter-spacing: -0.032em; font-optical-sizing: auto; }
+.t-section { letter-spacing: -0.026em; font-optical-sizing: auto; }
+.t-heading { letter-spacing: -0.011em; }
+.t-standfirst { line-height: 1.58; }
+.wgt-label, .t-label { letter-spacing: 0.085em; }
+.wgt-hero, .big, .q-count, .eng-fig, .ring-num, .acct b, .cv-strip b, .rule-nums b { font-feature-settings: "tnum" 1; }
+.tbl, .num, .q-r, .q-count, .term-meta, .term-day, .wall, .pos-card, .statusline { font-feature-settings: "tnum" 1; }
+
+/* ── glass surfaces: every panel on every surface is the same material ── */
+.panel {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0) 44%), var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-brd); box-shadow: var(--glass-elev);
+}
+.panel > header { border-bottom-color: color-mix(in srgb, white 7%, var(--line)); }
+.panel > footer { border-top-color: color-mix(in srgb, white 7%, var(--line)); }
+.tbl th { background: color-mix(in srgb, var(--surface-2) 78%, transparent); }
+.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
+.acct > div { background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0) 46%), var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-brd); border-radius: var(--r-m); box-shadow: var(--glass-elev); }
+.rule-nums { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
+.rule-nums > div { background: var(--glass-2); border: 1px solid var(--glass-brd); border-radius: var(--r-s); }
+.btn { background: var(--glass-2); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-color: var(--glass-brd); transition: background-color var(--d-fast), border-color var(--d-fast), box-shadow var(--d-fast); }
+.btn:hover { background: color-mix(in srgb, var(--surface-2) 82%, transparent); box-shadow: var(--glass-elev); }
+.eds a { background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-color: var(--glass-brd); box-shadow: var(--glass-elev); transition: border-color var(--d-fast), background-color var(--d-fast); }
+.eds a:hover { border-color: color-mix(in srgb, var(--hue) 45%, var(--glass-brd)); }
+.desk .desk-port { background: color-mix(in srgb, white 5%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-color: color-mix(in srgb, white 12%, var(--night-line)); }
+.table-box { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+/* ── chips: a dot and a word, never colour alone (the family's pill discipline, in the console's voice) ── */
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 9px; border: 1px solid var(--glass-brd); border-radius: var(--r-chip);
+  background: var(--glass-2); color: var(--ink-2); font: 600 var(--t-micro)/1.5 var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--flat); flex: none; }
+.chip[data-state="active"] { color: var(--up); border-color: color-mix(in srgb, var(--up) 42%, var(--line)); } .chip[data-state="active"] i { background: var(--up); }
+.chip[data-state="drawdown"] { color: var(--down); border-color: color-mix(in srgb, var(--down) 42%, var(--line)); } .chip[data-state="drawdown"] i { background: var(--down); }
+.chip[data-state="cooling"] { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 42%, var(--line)); } .chip[data-state="cooling"] i { background: var(--warn); }
+.chip[data-state="gate-on"] { color: var(--up); border-color: color-mix(in srgb, var(--up) 42%, var(--line)); } .chip[data-state="gate-on"] i { background: var(--up); }
+.chip[data-state="gate-off"] { color: var(--ink-2); } .chip[data-state="gate-off"] i { background: var(--flat); }
+
+/* ── the status line: one glass bar under the cover — the gate, the night, the sample ── */
+.statusline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s6); padding: var(--s4) var(--s6); margin-top: var(--s8); }
+.statusline .sl-main { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.statusline p { color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; min-width: 0; }
+.statusline p b { color: var(--ink); font-weight: 600; }
+.statusline .sl-side { margin-left: auto; color: var(--ink-3); font-size: var(--t-label); }
+@media (max-width: 760px) { .statusline .sl-side { margin-left: 0; } }
+@media (max-width: 640px) {
+  .statusline .sl-main { flex-direction: column; align-items: flex-start; gap: var(--s2); }
+  .q-item .follow-toggle { justify-self: start; }
+}
+
+/* ── the engine wall: compact agent cards at natural width ── */
+.wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s6); align-items: start; }
+.eng-card { padding: var(--s6); display: grid; gap: var(--s4); align-content: start; }
+.eng-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.eng-top .t-heading { font-size: 1.25rem; }
+.eng-line { color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; margin-top: calc(-1 * var(--s2)); }
+.eng-figs { display: flex; gap: var(--s6); flex-wrap: wrap; }
+.eng-figs > div { display: grid; gap: 2px; }
+.eng-figs dt { font-size: var(--t-micro); letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.eng-figs dd { margin: 0; font: 700 1.375rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.eng-figs dd.up { color: var(--up); } .eng-figs dd.down { color: var(--down); }
+.eng-rate { color: var(--ink-3); font-size: var(--t-label); line-height: 1.5; border-top: 1px solid color-mix(in srgb, white 6%, var(--line)); padding-top: var(--s3); }
+.eng-rate b { color: var(--ink-2); font-weight: 600; }
+.eng-link { font-weight: 600; font-size: var(--t-small); color: var(--ink); text-decoration-color: var(--hue); text-underline-offset: 4px; }
+
+/* ── the live ring: tonight's queue, settled against due. Static by design — a record figure does not move. ── */
+.queue-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s6); }
+.ring-wrap { display: grid; justify-items: center; gap: var(--s2); flex: none; }
+.ring { position: relative; width: 96px; height: 96px; }
+.ring svg { transform: rotate(-90deg); }
+.ring .ring-track { stroke: color-mix(in srgb, white 9%, var(--line)); }
+.ring .ring-value { stroke: var(--hue); }
+.ring-num { position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.0625rem/1 var(--font-display); letter-spacing: -0.01em; }
+.ring-cap { font-size: var(--t-micro); letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; text-align: center; }
+.queue-hero .qh-main { display: grid; gap: var(--s2); align-content: start; min-width: min(420px, 100%); flex: 1; }
+.queue-hero .wgt-foot { flex-basis: 100%; }
+
+/* ── the book as position cards: the Terminal's calm summary, as a card ── */
+.pos-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--s4); align-items: start; }
+.pos-card { display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s6); }
+.pos-main { display: grid; gap: 2px; min-width: 0; flex: 1; text-decoration: none; }
+.pos-main b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.pos-main small { color: var(--ink-3); font-size: var(--t-label); }
+.pos-main .pos-meta { color: var(--ink-2); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.pos-card .q-r { flex: none; }
+.pos-more { display: grid; place-items: center; padding: var(--s6); text-align: center; color: var(--ink-2); }
+.pos-more a { color: var(--ink); font-weight: 600; text-decoration-color: var(--hue); text-underline-offset: 4px; }
+.book-strip { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s8); padding: var(--s4) var(--s6); align-items: baseline; }
+.book-strip > div { display: grid; gap: 1px; }
+.book-strip .asof { text-transform: none; letter-spacing: 0; }
+.book-strip b { font: 700 1.25rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* ── the improvement loop (Method): five quiet steps, each with its artefact ── */
+.loop { display: grid; gap: var(--s4); margin-top: var(--s6); }
+.loop-step { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: var(--s4); padding: var(--s6); align-items: start; }
+.loop-n { font: 700 1.5rem/1 var(--font-display); color: var(--hue); font-variant-numeric: tabular-nums; }
+.loop-step h3 { font: 600 var(--t-heading)/1.35 var(--font-sans); letter-spacing: -0.011em; }
+.loop-step p { color: var(--ink-2); line-height: 1.6; margin-top: var(--s2); max-width: 68ch; }
+.loop-step .asof { margin-top: var(--s2); }
+
+/* ── section rhythm on the control room home ── */
+.cr-head { display: flex; align-items: end; justify-content: space-between; gap: var(--s3) var(--s6); flex-wrap: wrap; margin-bottom: var(--s6); }
+.cr-head .asof { padding-bottom: 6px; }
+.cr { padding-top: var(--s12); }
+.cr:first-of-type { padding-top: var(--s8); }
+.cr .queue { margin-top: var(--s6); }
+.cr .book-strip { margin-bottom: var(--s6); }
+.cr .pos-cards { margin-top: var(--s6); }
+.cr .pos-cards + .q-group { margin-top: var(--s6); }
+.cr .empty-state { margin-top: var(--s2); }

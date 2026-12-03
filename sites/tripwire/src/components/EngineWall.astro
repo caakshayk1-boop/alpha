@@ -1,0 +1,32 @@
+---
+import { engineScorecards } from '@tw/performance.ts';
+import { SIGNAL_ENGINES } from '@tw/quant.ts';
+import { tw, lastDay } from '../lib/load.ts';
+import { engineStatus } from '../lib/engine-wall.ts';
+import { dir, longDate, n0, r } from '../lib/fmt.ts';
+/* The engine wall (the Control Room's hero, 4 Dec 2026): the three rules as agents — one compact card each. Every figure is
+   the canonical scoreboard module's (engineScorecards over the ledger view); the status chip is lib/engine-wall.ts's
+   deterministic reading of the same lifecycles. Nothing is recomputed here: the wall is a window, not a second record.
+   The full scoreboard — gross, unrealised, the sample notes — stays on the Record, one tap down from each card. */
+const { L, lv } = tw(); const d = lastDay();
+const sessions = L.days.map((day) => day.asOf);
+const byId = new Map(engineScorecards(L, lv).map((card) => [card.id, card]));
+const defs = new Map(SIGNAL_ENGINES.map((e) => [e.id, e]));
+const cards = SIGNAL_ENGINES.map((e) => ({ def: e, card: byId.get(e.id)!, status: engineStatus(e.id, lv.lifecycles, sessions) }));
+---
+<div class="wall">
+  {cards.map(({ def, card, status }) => <article class="panel eng-card" data-wall-card={def.id} aria-labelledby={`wall-${def.id}`}>
+    <div class="eng-top"><h3 class="t-heading" id={`wall-${def.id}`}>{def.name}</h3><span class="chip" data-state={status.state}><i aria-hidden="true"></i>{status.word}</span></div>
+    <p class="eng-line">{def.line} · holds up to {def.horizon} sessions</p>
+    <dl class="eng-figs">
+      <div><dt>Closed · net</dt><dd class={dir(card.net.value)}>{r(card.net.value)}</dd></div>
+      <div><dt>Closed</dt><dd>{n0(card.closed)}</dd></div>
+      <div><dt>Open</dt><dd>{n0(card.open)}</dd></div>
+    </dl>
+    <p class="eng-rate">{card.winRate != null
+      ? <>Win rate <b>{card.winRate.toFixed(1)}%</b> · profit factor <b>{card.profitFactor == null ? (card.noLosses ? 'no losses' : '—') : `${card.profitFactor.toFixed(2)}×`}</b> · current rules</>
+      : <>Win rate and profit factor withheld · <b>{card.qualifying} of {card.needed}</b> qualifying closes so far</>}</p>
+    <p><a class="eng-link" href={`/record/#engine-card-${def.id}`}>Its full scoreboard</a></p>
+  </article>)}
+</div>
+<p class="asof note">Status is read from the record itself: an engine is <b>cooling down</b> when it holds nothing and its last close, a loss, is at most five sessions old; <b>in drawdown</b> when its last five closes sum negative; otherwise <b>active</b>. Source: the nightly ledger{d ? ` · close of ${longDate(d.asOf)}` : ''}.</p>

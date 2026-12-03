@@ -1,116 +1,116 @@
 ---
 import FollowButton from '../components/FollowButton.astro';
 import FollowNotice from '../components/FollowNotice.astro';
-import TradePnl from '../components/TradePnl.astro';
 import QueueView from '../components/QueueView.astro';
-import EngineScorecards from '../components/EngineScorecards.astro';
+import EngineWall from '../components/EngineWall.astro';
 import Shell from '../layouts/Shell.astro';
-import Chapter from '@askakshay/ui/components/Chapter.astro';
-import { tw, lastDay, backtest, screenForStatus, signals } from '../lib/load.ts';
-import { engineEvidence } from '@tw/evidence.ts';
+import { tw, lastDay, signals } from '../lib/load.ts';
 import { nextSession } from '@tw/calendar.ts';
-import { screenCoverage } from '../lib/screen-coverage.ts';
-import { bookSelectionLabel, coverageText, eligibleLabel, entryGapRule, nightCoverage } from '../lib/review-display.ts';
 import { buildTodayQueue } from '../lib/today-queue.ts';
-import { ENGINES, SIGNAL_ENGINES } from '@tw/quant.ts';
-import { longDate, markDates, px, pct, r, dir, n0, timestampIst } from '../lib/fmt.ts';
-/* Today (the Phase 3 rebuild, 3 Dec 2026): the night's work queue first (Ramp pattern) — what closed, what was taken, what was
-   passed over and why, what falls due at the next session. One hero figure, the source + date on every widget, and the detail
-   (the observations themselves, the funnel in counts, the scoreboards) one layer down. Every figure is the nightly ledger's,
-   through Tripwire's own modules; the queue is built by lib/today-queue.ts from the same plan and view the Book reads. */
-const { L, plan, lv, sb, markCoverage, so } = tw(); const d = lastDay();
-const bt = backtest(); const screen = screenCoverage(screenForStatus()); const swing = signals();
-const history = nightCoverage(L.days.map((day) => day.asOf), swing?.gate_history, swing?.data_through);
-const picks = d ? L.picks.filter((p) => p.asOf === d.asOf) : [];
-const rows = SIGNAL_ENGINES.map((e) => ({ e, f: d?.engines?.[e.id] ?? null, ps: picks.filter((p) => p.engine === e.id).sort((a, b) => a.rank - b.rank) }));
+import { ENGINES } from '@tw/quant.ts';
+import { longDate, px, r, dir, n0, timestampIst } from '../lib/fmt.ts';
+/* Today is the Control Room (4 Dec 2026): mission control for the three engines. Four surfaces, in the order a decision
+   needs them — the status line (the market gate, stated plainly with its date), the engine wall (each rule as an agent:
+   its status, its closed record, its open count), tonight's queue as an approval list with the live ring, and the book as
+   compact position cards that open in the Terminal. Every figure is the nightly ledger's, through Tripwire's own modules;
+   the detail — observations, the funnel, the full scoreboards — lives one tap down on Rules, the Record and the Book. */
+const { L, plan, lv, sb, so } = tw(); const d = lastDay();
+const swing = signals();
+const gate = swing?.gate && typeof swing.gate.on === 'boolean' ? swing.gate : null;
 const engineName = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
 const queue = d ? buildTodayQueue({ day: d, nextDay: nextSession(d.asOf), log: plan.log, lifecycles: lv.lifecycles.filter((x) => x.owner === 'engine'), outcomes: L.outcomes, picksById: new Map(L.picks.map((p) => [p.id, p])), taken: plan.taken, engineName }) : null;
-const selectedById = new Map(lv.lifecycles.filter((position) => position.owner === 'engine').map((position) => [position.pickId, position.state]));
-const stopPct = (p: { ref: number; stop: number }) => ((p.ref - p.stop) / p.ref) * 100;
-const statusOf = (id: string) => bookSelectionLabel(selectedById.get(id), !!L.voided?.[id]);
 const c = queue?.counts;
 const heroR = queue?.closedNetR;
+const ringTotal = c ? c.closed + c.due : 0;
+const ringFrac = ringTotal > 0 ? (c!.closed / ringTotal) : null;
+const pickOf = new Map(L.picks.map((p) => [p.id, p]));
+const book = lv.lifecycles.filter((x) => x.owner === 'engine');
+const openCards = book.filter((x) => x.state === 'open').map((x) => {
+  const p = pickOf.get(x.pickId)!; const o = L.outcomes[x.pickId] ?? {};
+  const left = typeof o.sessions === 'number' ? p.horizon - o.sessions : null;
+  return { x, p, o, left };
+}).sort((a, b) => (a.left ?? 9999) - (b.left ?? 9999) || a.p.sym.localeCompare(b.p.sym));
+const shownCards = openCards.slice(0, 8);
+const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: pickOf.get(x.pickId)! })).sort((a, b) => a.p.sym.localeCompare(b.p.sym));
 ---
-<Shell title="Tripwire" description="Tripwire's work queue for the last close: what the rules closed, took, passed over and what falls due next, with the paper book and the public record behind it." current="/">
-  <section class="cover tw-cover" aria-labelledby="cv-h">
-    <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="wrap cv">
-      <p class="t-label">{d ? `Today · the queue for the close of ${longDate(d.asOf)}` : 'No published night available'}</p>
-      <h1 id="cv-h" class="t-page">{!d ? 'Nightly rules lab' : c && c.due > 0 ? 'The night’s queue' : 'The night’s queue, settled'}</h1>
-      <p class="t-standfirst">{d && c ? `At this close the rules closed ${c.closed} ${c.closed === 1 ? 'position' : 'positions'}, took ${c.taken} new ${c.taken === 1 ? 'one' : 'ones'} and passed over ${c.skipped}, each with its reason. ${c.due > 0 ? `${c.due} ${c.due === 1 ? 'thing falls' : 'things fall'} due at the next session.` : 'Nothing falls due at the next session.'}` : 'No edition is available yet.'} Paper only.</p>
-      <p class="home-sample">{coverageText(lv.validation.qualifying, lv.validation.needed)}</p>
+<Shell title="Tripwire" description="Tripwire's control room: the three engines on one wall, tonight's queue with its reasons, and the paper book — every figure from the nightly ledger, paper only." current="/">
+  <section class="wrap page-head">
+    <p class="t-label">{d ? `The control room · close of ${longDate(d.asOf)}` : 'The control room'}</p>
+    <h1 class="t-page">The control room</h1>
+    <p class="t-standfirst">Three rules run at every close. This is where you watch them — what each engine is doing, what tonight's queue holds, and what the book is carrying. Paper only.</p>
+    <div class="panel statusline">
+      <div class="sl-main">
+        {gate ? <span class="chip" data-state={gate.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {gate.on ? 'on' : 'off'}</span>
+              : <span class="chip"><i aria-hidden="true"></i>Gate not published</span>}
+        <p>{gate ? <><b>Market gate {gate.on ? 'on' : 'off'}</b> · {gate.passed} of {gate.checks?.length ?? 0} checks passed, at the close of {longDate(gate.date)}. The Swing feed's gate is context for the engines, never their switch.</> : 'The Swing feed has not published a gate state.'}</p>
+      </div>
+      <span class="sl-side">{d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}</span>
     </div>
-    <div class="wrap">
+  </section>
+
+  <section class="wrap cr" aria-labelledby="wall-h">
+    <div class="cr-head"><h2 class="t-section" id="wall-h">The engines</h2><span class="asof">Status and record at the last recorded close</span></div>
+    <EngineWall />
+  </section>
+
+  <section class="wrap cr" aria-labelledby="q-h">
+    <div class="cr-head"><h2 class="t-section" id="q-h">Tonight's queue</h2>{d && <span class="asof">For the close of {longDate(d.asOf)}</span>}</div>
+    {queue && c ? <>
       <div class="panel wgt queue-hero">
-        <span class="wgt-label">{heroR != null ? 'Net result of the closes at this close' : 'Falls due at the next session'}</span>
-        <b class={`wgt-hero ${heroR != null ? dir(heroR) : ''}`}>{heroR != null ? r(heroR) : n0(c?.due)}</b>
-        <p class="q-hero-line">{d && c ? `${n0(c.closed)} closed · ${n0(c.taken)} taken · ${n0(c.skipped)} passed over · ${n0(c.due)} due` : 'No night recorded yet.'}</p>
+        <div class="ring-wrap">
+          <div class="ring" role="img" aria-label={ringFrac != null ? `Tonight's queue: ${c.closed} of ${ringTotal} settled at this close; ${c.due} fall due at the next session.` : 'Tonight\u2019s queue: nothing closed and nothing due at this close.'}>
+            <svg viewBox="0 0 96 96" width="96" height="96" aria-hidden="true">
+              <circle class="ring-track" cx="48" cy="48" r="40" fill="none" stroke-width="9" />
+              {ringFrac != null && <circle class="ring-value" cx="48" cy="48" r="40" fill="none" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray={`${Math.round(ringFrac * 100)} 100`} />}
+            </svg>
+            <span class="ring-num">{ringFrac != null ? `${c.closed} of ${ringTotal}` : '—'}</span>
+          </div>
+          <span class="ring-cap">Settled vs due</span>
+        </div>
+        <div class="qh-main">
+          <span class="wgt-label">{heroR != null ? 'Net result of the closes at this close' : 'Falls due at the next session'}</span>
+          <b class={`wgt-hero ${heroR != null ? dir(heroR) : ''}`}>{heroR != null ? r(heroR) : n0(c.due)}</b>
+          <p class="q-hero-line">{`${n0(c.closed)} closed · ${n0(c.taken)} taken · ${n0(c.skipped)} passed over · ${n0(c.due)} due`}</p>
+        </div>
         <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Close of {longDate(d.asOf)}{timestampIst(d.recorded) ? ` · recorded ${timestampIst(d.recorded)}` : ''}</span>}</footer>
       </div>
-    </div>
+      <QueueView queue={queue} />
+    </> : <div class="empty-state"><b>No edition is available yet</b><p>When the first night is recorded, its queue will stand here — what closed, what was taken, what was passed over and why.</p></div>}
   </section>
 
-  {queue && <section class="wrap chapter-lite" aria-labelledby="q-h">
-    <h2 class="t-section" id="q-h">The queue</h2>
-    <QueueView queue={queue} />
-  </section>}
-
-  <div class="wrap"><TradePnl /></div>
-
-  <Chapter id="en-h" title="Tonight’s observations, rule by rule" sub={`Ranked by the rule’s own score. An observation is not an entry. Its reference is the signal close; any delayed quote is labelled separately. ${entryGapRule}`}>
-    <p class="asof">Follow a symbol to save it to My Desk on this device. It does not create a paper position or an alert.</p>
+  <section class="wrap cr" aria-labelledby="bk-h">
+    <div class="cr-head"><h2 class="t-section" id="bk-h">The book now</h2><a class="eng-link" href="/book/">Every position, in the Book</a></div>
+    <div class="panel book-strip" data-record-total={sb.totalR} data-record-n={sb.n}>
+      <div><span class="asof">Open positions</span><b>{lv.open}</b></div>
+      <div><span class="asof">Closed book · historical net</span><b class={dir(sb.totalR)}>{r(sb.totalR)}</b></div>
+      <div><span class="asof">Observations not taken, resolved</span><b>{n0(so.rows.length)}</b></div>
+    </div>
     <FollowNotice />
-    {picks.length === 0 ? <div class="panel pad"><p><b>{d ? 'No rule observations at this recorded close.' : 'No edition is available yet.'}</b> {d && 'A recorded zero is not a missing edition.'}</p></div> :
-    <div class="cols">{rows.filter((x) => x.ps.length).map(({ e, ps }) => <section class="panel col" aria-label={e.name}>
-      <header><h3 class="t-heading">{e.name}</h3><span class="asof">{ps.length} {ps.length === 1 ? 'observation' : 'observations'}</span></header>
-      <ol class="picks">{ps.map((p) => <li>
-        <div class="candidate-head">
-          <span class="rk" aria-label={`Rank ${p.rank}`}>{p.rank.toString().padStart(2, '0')}</span>
-          <div class="who"><b>{p.sym}</b><small>{p.sector ?? 'Unclassified'}</small></div>
-        </div>
-        <div class="candidate-rules">
-          <small>Score <b>{Math.round(p.score)}</b></small>
-          {p.agreement && <small><b>{p.agreement.count} of {p.agreement.models.length}</b> checks agree</small>}
-        </div>
-        <dl class="candidate-prices">
-          <div><dt>Signal close</dt><dd>₹{px(p.ref)}</dd></div>
-          <div><dt>Paper stop</dt><dd>₹{px(p.stop)} <small>{pct(-stopPct(p), 1)}</small></dd></div>
-        </dl>
-        <div class="candidate-quote" data-quote-symbol={!['Closed in book', 'Voided'].includes(statusOf(p.id)) ? p.sym : undefined} data-quote-close={p.asOf}>
-          <div data-delayed-price hidden><b data-quote-figure></b><small data-quote-at></small></div>
-        </div>
-        <div class="candidate-actions"><span class="st">{statusOf(p.id)}</span><FollowButton symbol={p.sym} /></div>
-      </li>)}</ol>
-    </section>)}</div>}
-    <p class="asof note">Rows include observations the book did not select. Awaiting entry means the book selected the observation, but a fill is not yet recorded.</p>
-  </Chapter>
-
-  <section class="wrap chapter-lite" id="board" aria-labelledby="rb-h">
-    <details class="candidate-funnel"><summary><h2 id="rb-h" class="t-heading">The funnel, in counts</h2></summary>
-    <p class="asof">{d ? `Funnel at the close of ${longDate(d.asOf)}: eligible names, names that passed the tests, and observations written before book selection. The names behind tonight’s counts are in the queue above where the funnel record kept them.` : 'No edition is available; rule counts are not yet known.'}</p>
-    <div class="panel table-box" tabindex="0"><table class="tbl rb">
-      <thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Observed</th><th scope="col">Holds for</th></tr></thead>
-      <tbody>{rows.map(({ e, f }) => <tr class={(f?.picked ?? 0) > 0 ? 'fired' : ''}><th scope="row"><a href={`/rules/#${e.id}`}>{e.name}</a><small>{e.line}</small></th><td class="r">{eligibleLabel(f?.eligible, d?.asOf, screen)}</td><td class="r">{n0(f?.passed)}</td><td class="r">{f?.picked ? <b>{f.picked}</b> : f ? 'none' : '—'}</td><td>up to {e.horizon} sessions</td></tr>)}</tbody>
-    </table></div>
-    </details>
+    {openCards.length === 0 && awaiting.length === 0
+      ? <div class="empty-state"><b>The book is in cash</b><p>Nothing is open and nothing is waiting to enter. When a rule's observation is taken, it will appear here first as a one-line card.</p></div>
+      : <>
+        {shownCards.length > 0 && <div class="pos-cards">{shownCards.map(({ p, o, left }) => <article class="panel pos-card">
+          <a class="pos-main" href={`/terminal/#pos-${p.sym}`}>
+            <b>{p.sym}</b><small>{engineName(p.engine)} · {p.sector ?? 'Unclassified'}</small>
+            <span class="pos-meta">{typeof o.sessions === 'number' ? <>Session {n0(o.sessions)} of {p.horizon}{left != null && left > 0 ? <> · {left} left</> : ''}</> : 'Sessions not recorded'}</span>
+          </a>
+          <span class={`q-r ${dir(o.r)}`}>{r(o.r)}</span>
+          <FollowButton symbol={p.sym} />
+        </article>)}
+        {openCards.length > shownCards.length && <div class="panel pos-more"><p><b>{openCards.length - shownCards.length} more open</b>, soonest exits first above.<br /><a href="/terminal/">Open them in the Terminal</a></p></div>}
+        </div>}
+        {awaiting.length > 0 && <div class="panel q-group">
+          <header class="q-head"><h3 class="t-heading">At the next open</h3><span class="q-count">{awaiting.length}</span></header>
+          <ul class="q-items" role="list">{awaiting.map(({ p }) => <li class="q-item">
+            <span class="q-sym"><b>{p.sym}</b><small>{engineName(p.engine)}</small></span>
+            <span class="q-detail">Taken on {longDate(p.asOf)} · signal close ₹{px(p.ref)} · stop ₹{px(p.stop)} · enters if the entry gap rule allows</span>
+            <FollowButton symbol={p.sym} />
+          </li>)}</ul>
+          <footer class="wgt-foot"><span>Source: the nightly ledger</span><span>Close of {longDate(d?.asOf)}</span></footer>
+        </div>}
+      </>}
+    <p class="asof note">The cards are the Terminal's first layer: open one for its written levels and its whole story. The Book keeps every position in one table; the Record keeps every result.</p>
   </section>
-
-  <EngineScorecards />
-
-  <section class="wrap chapter-lite" aria-labelledby="evidence-home">
-    <h2 class="t-section" id="evidence-home">What the evidence says</h2>
-    <div class="grid-3 evidence-home">{SIGNAL_ENGINES.map((e) => { const ev = engineEvidence(e.id, bt); return <div class="panel pad"><span class="asof">{e.name}</span><b>{ev.word}</b>{e.id === 'MOM' && ev.state === 'unsupported' && <small>Lagged the equal-weight benchmark in the latest back-test period.</small>}</div>; })}</div>
-    {history.gateDays > 0 && <p class="asof">Separate Swing feed: the market gate opened on {history.gateOn} of {history.gateDays} published gate days ({markDates(history.gateFirst, history.gateLatest)}). It is context, not the trigger for these three rules.</p>}
-    <p class="asof">These are evidence grades, not forecasts. <a href="/method/#evidence">Read the tests and limits</a>.</p>
-  </section>
-
-  <Chapter id="bk-h" title="The book now" sub={markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} action={{ href: '/book/', label: 'Every position' }}>
-    <div class="grid-3">
-      <div class="panel pad"><span class="asof">Open positions</span><b class="big">{lv.open}</b><p>Each with its written stop and time limit. <a href="/terminal/">Open one at a time in the Terminal</a> — entry, mark, stop and its whole story in layers.</p></div>
-      <div class="panel pad" data-record-total={sb.totalR} data-record-n={sb.n}><span class="asof">Closed book · historical net</span><b class={`big ${dir(sb.totalR)}`}>{r(sb.totalR)}</b><p>{sb.n} book closes with recorded net R, across rule versions. This is a historical total, not evidence of an edge.</p></div>
-      <div class="panel pad"><span class="asof">Resolved observations not taken</span><b class="big">{n0(so.rows.length)}</b><p>Observations the book left out, each with its reason and what it did next. <a href="/record/#sitout">The sit-out log</a>.</p></div>
-    </div>
-  </Chapter>
   <p class="wrap asof note family-role">Alpha is the research screen. Tripwire tests nightly rules in R. Rulebook follows a separate, slower paper account, measured in rupees.</p>
   <script src="../scripts/record-seen.ts"></script>
 </Shell>
