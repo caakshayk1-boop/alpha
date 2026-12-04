@@ -9,7 +9,7 @@ import '../styles/company-price-strip.css';
 export type PriceFacts = { price?: number | null; high?: number | null; low?: number | null; ma200?: number | null; asOf?: string | null; flagged?: boolean };
 function money(v: number | null | undefined) {
   return typeof v === 'number' && Number.isFinite(v) && v > 0
-    ? '₹' + v.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '—';
+    ? '₹' + v.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : 'Not published';
 }
 
 export default function CompanyPriceStrip({sym, facts, snapshotDay, chart, loadError}: {sym:string; facts:PriceFacts; snapshotDay:string|null; chart:ChartFeed|null; loadError:boolean}) {

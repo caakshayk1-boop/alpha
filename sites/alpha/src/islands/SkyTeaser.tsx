@@ -20,12 +20,12 @@ export default function SkyTeaser({ star, onClose, onOpen }: { star: PlacedStar;
       <p className="sky-teaser-sym">{star.sym} · {star.sector ?? 'Unclassified'}</p>
       <h2 className="sky-teaser-name">{star.name}</h2>
       <dl className="sky-teaser-grid">
-        <div><dt>Price</dt><dd>{quote ? <>₹{num(quote.px, 2)}<small> {afterHours ? 'Delayed last trade' : 'Delayed quote'} · {quoteStamp(quote.t)}</small></> : fin(star.price) ? <>₹{num(star.price, 2)}{star.lastDate ? <small> {longDate(star.lastDate)}{star.stale ? ' · flagged stale' : ''}</small> : ''}</> : '—'}</dd></div>
+        <div><dt>Price</dt><dd>{quote ? <>₹{num(quote.px, 2)}<small> {afterHours ? 'Delayed last trade' : 'Delayed quote'} · {quoteStamp(quote.t)}</small></> : fin(star.price) ? <>₹{num(star.price, 2)}{star.lastDate ? <small> {longDate(star.lastDate)}{star.stale ? ' · flagged stale' : ''}</small> : ''}</> : 'Not published'}</dd></div>
         {quote && fin(star.price) && <div><dt>Screen price</dt><dd>₹{num(star.price, 2)}{star.lastDate ? <small> {longDate(star.lastDate)}{star.stale ? ' · flagged stale' : ''}</small> : ''}</dd></div>}
         <div><dt>Alpha score</dt><dd>{fin(star.comp) ? num(star.comp, 1) : 'Not published'}</dd></div>
-        <div><dt>RSI</dt><dd>{fin(star.rsi) ? num(star.rsi, 1) : '—'}</dd></div>
-        <div><dt>Day move</dt><dd>{pct(star.r1d, 1)}{moveDated ? <small> at the {longDate(star.lastDate)} close</small> : ''}</dd></div>
-        <div><dt>Score change</dt><dd>{fin(star.dComp) ? `${star.dComp > 0 ? '+' : ''}${num(star.dComp, 1)}` : '—'}</dd></div>
+        <div><dt>RSI</dt><dd>{fin(star.rsi) ? num(star.rsi, 1) : 'Not published'}</dd></div>
+        <div><dt>Day move</dt><dd>{fin(star.r1d) ? <>{pct(star.r1d, 1)}{moveDated ? <small> at the {longDate(star.lastDate)} close</small> : ''}</> : 'Not published'}</dd></div>
+        <div><dt>Score change</dt><dd>{fin(star.dComp) ? `${star.dComp > 0 ? '+' : ''}${num(star.dComp, 1)}` : 'Not published'}</dd></div>
       </dl>
       <p className="sky-teaser-note">Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
       <a className="sky-teaser-link" href={companyHref(star.sym)} onClick={onOpen}>Open the full dossier</a>

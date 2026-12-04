@@ -24,7 +24,7 @@ const SECTIONS: [string, string, string[]][] = [
   <div class="obs-head obs-head--journal"><div class="wrap">
     <p class="obs-kicker">How we work</p>
     <h1 class="t-page">How every number is made</h1>
-    <p class="t-standfirst">Alpha is research tools, not advice. It places no order and recommends nothing. An unavailable figure shows a dash; a source estimate, where available, is labelled as such.</p>
+    <p class="t-standfirst">Alpha is research tools, not advice. It places no order and recommends nothing. An unavailable figure is named in words — not published, or not dated to the close in question — never silently estimated; a source estimate, where available, is labelled as such.</p>
     <nav class="toc" aria-label="Sections">{SECTIONS.map(([id, t]) => <a href={`#${id}`}>{t}</a>)}<a href="#sources">Sources</a></nav>
   </div></div>
   <div class="wrap about">{SECTIONS.map(([id, t, ps]) => <section class="panel pad" id={id} aria-labelledby={`${id}-h`}><h2 id={`${id}-h`} class="t-heading mag-sec-h">{t}</h2>{ps.map((p) => <p>{p}</p>)}</section>)}</div>

@@ -103,7 +103,8 @@ export function bindPnl(mark) {
       const key = full ? latest.phase + ':' + c.basis : null;
       const value = completeEstimate(c);
       write(widget.label, label);
-      write(widget.value, money(value));
+      write(widget.value, value == null ? 'Not available' : money(value));
+      widget.value.classList.toggle('is-waiting', value == null);
       if (key && key === widget.basis) glowPrice(widget.value, widget.previous, value);
       else clearPriceGlow(widget.value);
       widget.basis = key;

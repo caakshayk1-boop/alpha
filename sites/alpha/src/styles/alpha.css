@@ -152,6 +152,8 @@
 .results { flex: 999 1 640px; min-width: 0; }
 /* A row's price and its basis label stack: run together on one line they read as a single token ("222.99Published…"). */
 .results .tbl .asof { display: block; margin-top: 2px; }
+/* The same stacking in the Compare table's price row (Wave 4B). */
+.cmp-t td .asof { display: block; margin-top: 2px; }
 .results > header { flex-wrap: wrap; }
 .sortbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; min-height: 32px; }
 .sortbtn[aria-pressed="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -159,6 +161,10 @@
 .tbl td.sec { color: var(--ink-2); }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 .btn:disabled { opacity: 0.45; cursor: default; }
+/* A missing figure in a table cell, named rather than dashed (Wave 4B): the word says what the dash
+   could not — the screen did not publish it, or it is not dated to this close. Set small and quiet so
+   a sparse row reads as labelled absence, not as noise. */
+.empty-cell { color: var(--ink-3); font-size: var(--t-label); font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
 
 /* company */
 .co-head { background: var(--surface); border-bottom: 1px solid var(--line); padding-block: var(--s8) var(--s6); }
@@ -187,6 +193,7 @@
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
 .kv > div { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .kv-v { font-size: 2rem; }
+.kv-v.is-empty { font-size: 1.15rem; color: var(--ink-3); font-weight: 500; }
 .risk { margin-top: var(--s6); border-color: var(--down); display: flex; flex-direction: column; gap: var(--s2); }
 .rows > li.sw { grid-template-columns: minmax(0, 1fr); } .sw small { display: block; margin-top: 2px; }
 .part { display: flex; flex-direction: column; gap: var(--s3); } .part-h { display: flex; justify-content: space-between; align-items: baseline; } .part-v { font-size: 2.25rem; }

@@ -58,15 +58,15 @@ export default function MarketsBoard() {
           <tbody>{sectors.map((q) => { const s = q.series ?? []; const p20 = s.length > 1 ? (s[s.length - 1] / s[0] - 1) * 100 : null; return (
             <tr key={q.id}><th scope="row" className="tname">{q.name}</th>
               <td className="hide-s">{s.length > 1 ? <svg viewBox="0 0 200 32" preserveAspectRatio="none" className={`row-spark ${cls(p20)}`} aria-hidden="true"><polyline points={spark(s, 200, 32)} vectorEffect="non-scaling-stroke" /></svg> : <span className="asof">Series not published</span>}</td>
-              <td className={`r ${cls(q.pct)}`}>{q.pct != null ? sgn(q.pct) : '—'}</td><td className="r hide-s">{p20 != null ? sgn(p20) : '—'}</td><td className="r"><Live q={q}>{fmt(q.price!)}</Live><small className="asof" style={{display:"block"}}>{quoteTime(q)}</small></td></tr>); })}</tbody>
+              <td className={`r ${cls(q.pct)}`}>{q.pct != null ? sgn(q.pct) : <span className="empty-cell">Not published</span>}</td><td className="r hide-s">{p20 != null ? sgn(p20) : <span className="empty-cell">Not published</span>}</td><td className="r"><Live q={q}>{fmt(q.price!)}</Live><small className="asof" style={{display:"block"}}>{quoteTime(q)}</small></td></tr>); })}</tbody>
         </table></div>
       </section>
       <section className="chapter" aria-labelledby="world-h">
-        <header className="ch-h"><div><h2 id="world-h" className="t-section">The world, commodities and the rupee</h2><p className="asof">Prices are delayed and unofficial. Times are shown in IST; a dash means the source didn’t send a change.</p></div></header>
+        <header className="ch-h"><div><h2 id="world-h" className="t-section">The world, commodities and the rupee</h2><p className="asof">Prices are delayed and unofficial. Times are shown in IST; where the source sent no change, the row says Not published.</p></div></header>
         <div className="grid-3">{GROUPS.map(([name, unit, g]) => (
           <section key={g} className="panel" aria-label={name}>
             <header><h3 className="t-heading">{name}</h3><span className="asof">{unit}</span></header>
-            <ul className="rows" role="list">{rows(g).map((q) => <li key={q.id} className="qrow"><span>{q.name}</span>{(q.series ?? []).length > 1 ? <svg viewBox="0 0 200 32" preserveAspectRatio="none" className={`row-spark ${cls(q.series![q.series!.length - 1] - q.series![0])}`} aria-hidden="true"><polyline points={spark(q.series!, 200, 32)} vectorEffect="non-scaling-stroke" /></svg> : <span />}<span className="qrow-v"><Live q={q}><b className="num">{fmt(q.price!)}</b></Live><span className={`num ${cls(q.pct)}`}>{q.pct != null ? sgn(q.pct) : '—'}</span><small className="asof" style={{gridColumn:'1 / -1'}}>{quoteTime(q)}</small></span></li>)}</ul>
+            <ul className="rows" role="list">{rows(g).map((q) => <li key={q.id} className="qrow"><span>{q.name}</span>{(q.series ?? []).length > 1 ? <svg viewBox="0 0 200 32" preserveAspectRatio="none" className={`row-spark ${cls(q.series![q.series!.length - 1] - q.series![0])}`} aria-hidden="true"><polyline points={spark(q.series!, 200, 32)} vectorEffect="non-scaling-stroke" /></svg> : <span />}<span className="qrow-v"><Live q={q}><b className="num">{fmt(q.price!)}</b></Live><span className={`num ${cls(q.pct)}`}>{q.pct != null ? sgn(q.pct) : <span className="empty-cell">Not published</span>}</span><small className="asof" style={{gridColumn:'1 / -1'}}>{quoteTime(q)}</small></span></li>)}</ul>
           </section>))}</div>
       </section>
     </>

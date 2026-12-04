@@ -24,7 +24,7 @@ export default function YourNames() {
   return (
     <section className="panel" aria-label="Companies you follow">
       <header><h3 className="t-heading">{list.length} followed</h3><a className="asof" href="/desk/">Open your desk</a></header>
-      <ul className="rows" role="list">{list.slice(0, 12).map((sym) => { const r = by.get(sym); const lq = live?.fresh ? live.quotes.get(sym) : undefined; const ch = lq ? lq.pct : r?.[3] ?? null; return <li key={sym}><a href={`/company/${slug(sym)}/`}><b>{sym}</b><small>{r ? field!.sectors[r[1]] : field ? 'Not in today’s screen' : ''}</small></a><span className={`num ${ch == null ? 'flat' : ch > 0 ? 'up' : ch < 0 ? 'down' : 'flat'}`}>{ch == null ? '—' : sgn(ch)}{lq?.pct != null && <small className="asof">Delayed · {quoteStamp(lq.t)}</small>}</span></li>; })}</ul>
+      <ul className="rows" role="list">{list.slice(0, 12).map((sym) => { const r = by.get(sym); const lq = live?.fresh ? live.quotes.get(sym) : undefined; const ch = lq ? lq.pct : r?.[3] ?? null; return <li key={sym}><a href={`/company/${slug(sym)}/`}><b>{sym}</b><small>{r ? field!.sectors[r[1]] : field ? 'Not in today’s screen' : ''}</small></a><span className={`num ${ch == null ? 'flat' : ch > 0 ? 'up' : ch < 0 ? 'down' : 'flat'}`}>{ch == null ? <span className="empty-cell">No move published</span> : sgn(ch)}{lq?.pct != null && <small className="asof">Delayed · {quoteStamp(lq.t)}</small>}</span></li>; })}</ul>
     </section>
   );
 }

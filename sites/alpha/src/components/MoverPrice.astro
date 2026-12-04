@@ -10,11 +10,13 @@ import { screenPriceBasis } from '../lib/screener-price.ts';
 interface Props { sym: string; price: number | null; close: string | null; editionDay: string | null; flagged?: boolean }
 const { sym, price, close, editionDay, flagged = false } = Astro.props;
 const fmt = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const label = price != null ? screenPriceBasis(close, editionDay, flagged) : null;
+/* No published price: the absence is named on both lines (Wave 4B) — the value line says what is
+   missing, the note says where it is missing from. A delayed quote can still take the cell. */
+const label = price != null ? screenPriceBasis(close, editionDay, flagged) : 'No price in this edition';
 ---
 <span class="mover-price" data-mover-price data-sym={sym} data-price={price ?? undefined} data-close={close ?? undefined} data-edition-day={editionDay ?? undefined} data-flagged={flagged ? 'true' : undefined}>
-  <span data-price-pulse data-price-basis="published" data-mover-value>{price == null ? '—' : fmt(price)}</span>
-  <small class="asof" data-mover-note hidden={label == null}>{label}</small>
+  <span data-price-pulse data-price-basis="published" data-mover-value>{price == null ? 'Not published' : fmt(price)}</span>
+  <small class="asof" data-mover-note>{label}</small>
 </span>
 <style>
   .mover-price { display: contents; }
@@ -48,11 +50,11 @@ const label = price != null ? screenPriceBasis(close, editionDay, flagged) : nul
         else clearPriceGlow(value);
         last.set(el, quote ? { px: quote.px, basis } : null);
         const px = quote?.px ?? published;
-        value.textContent = px == null ? '—' : fmt(px);
+        value.textContent = px == null ? 'Not published' : fmt(px);
         value.dataset.priceBasis = quote ? (afterHours ? 'last-trade' : 'delayed') : 'published';
         if (quote) { note.textContent = `${afterHours ? 'Delayed last trade' : 'Delayed'} · ${quoteStamp(quote.t)}`; note.hidden = false; }
         else if (published != null) { note.textContent = screenPriceBasis(close, editionDay, flagged); note.hidden = false; }
-        else note.hidden = true;
+        else { note.textContent = 'No price in this edition'; note.hidden = false; }
       }
     }
   };

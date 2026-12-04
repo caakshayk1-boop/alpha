@@ -2,6 +2,7 @@
 import Shell from '../layouts/Shell.astro';
 import '../styles/sky.css';
 import MoverPrice from '../components/MoverPrice.astro';
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import { screen } from '../lib/load.ts';
 import { num, pct, longDate, companyHref } from '../lib/format.ts';
 import { vitals, movers, sectorWall, editionCompleteness } from '../lib/desk.ts';
@@ -27,13 +28,14 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
       ? <>The screen at the close of {longDate(asOf)} — {num(v.screened)} companies, one edition, read four ways. Every figure below is the published screen's own; nothing here is a recommendation.</>
       : <>The published screen’s date could not be verified for this build, so no close is claimed. The figures below are the screened universe as published.</>}{' '}
       Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
+    <p class="desk-fresh"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /></p>
   </section>
 
   <section class="desk-vitals" aria-label="This edition's vital signs">
     <div class="vital glass"><span class="vital-k">Companies screened</span><span class="vital-v">{num(v.screened)}</span><span class="vital-s">{num(v.scored)} carry a published score</span></div>
-    <div class="vital glass"><span class="vital-k">Median score</span><span class="vital-v">{v.median !== null ? num(v.median, 1) : '—'}</span><span class="vital-s">The middle company of the edition</span></div>
+    <div class="vital glass"><span class="vital-k">Median score</span><span class="vital-v">{v.median !== null ? num(v.median, 1) : 'Not published'}</span><span class="vital-s">{v.median !== null ? 'The middle company of the edition' : 'No company in this edition carries a published score'}</span></div>
     <div class="vital glass"><span class="vital-k">Held by the vet</span><span class="vital-v">{num(v.held)}</span><span class="vital-s">Failed or un-runnable checks</span></div>
-    <div class="vital glass"><span class="vital-k">Above the 200-day average</span><span class="vital-v">{v.above200 !== null ? `${num(v.above200, 1)}%` : '—'}</span><span class="vital-s">{v.counted !== null ? `Of ${num(v.counted)} counted companies` : 'Breadth not published'}</span></div>
+    <div class="vital glass"><span class="vital-k">Above the 200-day average</span><span class="vital-v">{v.above200 !== null ? `${num(v.above200, 1)}%` : 'Not published'}</span><span class="vital-s">{v.counted !== null ? `Of ${num(v.counted)} counted companies` : 'Breadth not published in this edition'}</span></div>
   </section>
 
   <section class="desk-movers" aria-label="The movers board">

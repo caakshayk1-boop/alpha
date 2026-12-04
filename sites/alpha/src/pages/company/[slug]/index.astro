@@ -7,6 +7,7 @@ import CompareToggle from '../../../islands/CompareToggle.tsx';
 import DossierDivergence from '../../../islands/DossierDivergence.tsx';
 import DossierDesk from '../../../islands/DossierDesk.tsx';
 import DossierPrice from '../../../islands/DossierPrice.tsx';
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import { screen, detail, swot, tripwireBySym, feed, type Year, type Swot } from '../../../lib/load.ts';
 import { num, pct, dir, longDate, symToSlug, companyHref } from '../../../lib/format.ts';
 import { priceDay, type ScreenRow } from '@askakshay/data';
@@ -19,7 +20,7 @@ import { readSpotlights, spotlightHref, NHPC_SPOTLIGHT } from '../../../lib/week
    change a decision first — the score, the RSI state, the dated day move, and your own Desk's one-line
    verdict — and everything else one tap down, behind labelled layers (the orbit, the evidence, the figures,
    the statements, the journal, the full Desk). Same address as always (/company/<slug>/), same data, same
-   honesty rules: a figure the sources do not carry is a dash, and a sentence that would need it is left out. */
+   honesty rules: a figure the sources do not carry is named as not published, and a sentence that would need it is left out. */
 export async function getStaticPaths() {
   const [s, d, w, tw, reads] = await Promise.all([screen(), detail(), swot(), tripwireBySym(), feed('weekly_reads')]);
   const studies = fileableStudies(reads);
@@ -43,11 +44,12 @@ const closeMove=closeDay!==null && r.stale!==true && f(r.r1d) ? r.r1d : null;
 const basisLabel=screenPriceBasisWord(closeDay, asOf, r.stale===true);
 const atHigh = f(r.from_high) && r.from_high === 0;
 const changes = [['1 week', r.r1w], ['1 month', r.r1m], ['3 months', r.r3m], ['6 months', r.r6m], ['1 year', r.r1y]] as const;
+const NP = 'Not published';
 const figures = [
-  ['Price to earnings', f(r.pe) ? num(r.pe, 1) : '—', valuation ? `Lower than ${num(valuation.percentile, 1)}% of positive P/Es in ${valuation.pool}${valuation.count ? ` (${num(valuation.count)} ratios)` : ''}. Higher share means cheaper on this measure.` : 'times earnings'], ['Price to book', f(r.pb) ? num(r.pb, 1) : '—', 'times book value'],
-  ['Return on capital', f(r.roce_med) ? `${num(r.roce_med, 1)}%` : '—', 'median across the statement years'], ['Return on equity', f(r.roe) ? `${num(r.roe, 1)}%` : '—', 'latest year'],
-  ['Debt to equity', f(r.de) ? num(r.de, 2) : '—', 'latest balance sheet'], ['Net margin', f(r.net_margin) ? `${num(r.net_margin, 1)}%` : '—', 'latest year'],
-  ['Revenue growth', f(r.rev_cagr) ? `${num(r.rev_cagr, 1)}%` : '—', 'a year, compounded'], ['Piotroski score', f(r.piotroski) ? `${num(r.piotroski)} of 9` : '—', 'nine accounting checks'],
+  ['Price to earnings', f(r.pe) ? num(r.pe, 1) : NP, valuation ? `Lower than ${num(valuation.percentile, 1)}% of positive P/Es in ${valuation.pool}${valuation.count ? ` (${num(valuation.count)} ratios)` : ''}. Higher share means cheaper on this measure.` : 'times earnings'], ['Price to book', f(r.pb) ? num(r.pb, 1) : NP, 'times book value'],
+  ['Return on capital', f(r.roce_med) ? `${num(r.roce_med, 1)}%` : NP, 'median across the statement years'], ['Return on equity', f(r.roe) ? `${num(r.roe, 1)}%` : NP, 'latest year'],
+  ['Debt to equity', f(r.de) ? num(r.de, 2) : NP, 'latest balance sheet'], ['Net margin', f(r.net_margin) ? `${num(r.net_margin, 1)}%` : NP, 'latest year'],
+  ['Revenue growth', f(r.rev_cagr) ? `${num(r.rev_cagr, 1)}%` : NP, 'a year, compounded'], ['Piotroski score', f(r.piotroski) ? `${num(r.piotroski)} of 9` : NP, 'nine accounting checks'],
 ];
 const parts = [['Quality', r.q], ['Growth', r.g], ['Trend', r.tech], ['Value', r.v]] as const;
 const weightText=weights?.map(({label,weight})=>`${num(weight*100,weight*100%1===0?0:1)}% ${label.toLowerCase()}`).join(' · ');
@@ -66,24 +68,25 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <h1 class="dossier-name"><svg class="dossier-star" id="dossier-star" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#8E9DB4"/></svg>{name}</h1>
       <p class="dossier-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, in the ${r.sector} sector` : ''}.{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
       <DossierPrice sym={r.sym} price={closeDay && f(r.price) && r.price > 0 ? r.price : null} closeDay={closeDay} basisLabel={basisLabel} atHigh={atHigh} closeMove={closeMove} client:load />
+      <p class="dossier-fresh"><FreshnessPill asOf={closeDay} source="Alpha screen" basis={closeDay ? `${basisLabel} · ${longDate(closeDay)}` : basisLabel} /></p>
       <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
     </div>
   </section>
   <section class="dossier-decide" aria-label="The decision layer">
     <div class="decide">
       <h2>Score</h2>
-      <p class="d-big">{f(r.comp) ? num(r.comp, 1) : '—'}</p>
+      <p class={`d-big${f(r.comp) ? '' : ' is-empty'}`}>{f(r.comp) ? num(r.comp, 1) : 'Not published'}</p>
       <p class="d-sub">{f(r.comp) ? <>{dComp !== null ? `${dComp > 0 ? 'Up' : dComp < 0 ? 'Down' : 'Unchanged'} ${num(Math.abs(dComp), 1)} since the previous screen.` : 'The published composite.'} A ranking aid, not a rating.</> : 'Not published by the screen.'}</p>
       <p class="d-sub">Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
     </div>
     <div class="decide">
       <h2>RSI state</h2>
-      <p class="d-big">{f(r.rsi) ? num(r.rsi, 1) : '—'}</p>
+      <p class={`d-big${f(r.rsi) ? '' : ' is-empty'}`}>{f(r.rsi) ? num(r.rsi, 1) : 'Not published'}</p>
       <p class="d-sub">{f(r.rsi) ? <>{heatWord ? `${heatWord[0].toUpperCase()}${heatWord.slice(1)}` : ''}, by RSI 14{closeDay ? ` at ${longDate(closeDay)}` : ''}.</> : 'Not published by the screen.'}</p>
     </div>
     <div class="decide">
       <h2>The day’s move</h2>
-      <p class="d-big">{closeMove !== null ? pct(closeMove, 1) : '—'}</p>
+      <p class={`d-big${closeMove !== null ? '' : ' is-empty'}`}>{closeMove !== null ? pct(closeMove, 1) : 'Not published'}</p>
       <p class="d-sub">{closeMove !== null ? `${basisLabel}, ${longDate(closeDay)}.` : 'No move dated to the published close.'}</p>
     </div>
     <div class="decide">
@@ -109,7 +112,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <summary><span class="dl-title">The orbit</span><span class="dl-hint">Price history, averages, RSI — and the divergence reading</span></summary>
       <div class="dl-body">
         <PriceChart sym={r.sym} snapshotDay={asOf ?? null} facts={{price:r.price, high:r.high52, low:r.low52, ma200:r.sma200, asOf:closeDay, flagged:r.stale===true}} client:visible />
-        <div class="panel chg" role="list" aria-label="Price change">{changes.map(([k, v]) => <div role="listitem"><span class="asof">{k}</span><span class={`num ${dir(v)}`}>{pct(v, 1)}</span></div>)}</div>
+        <div class="panel chg" role="list" aria-label="Price change">{changes.map(([k, v]) => <div role="listitem"><span class="asof">{k}</span>{f(v) ? <span class={`num ${dir(v)}`}>{pct(v, 1)}</span> : <span class="empty-word">Not published</span>}</div>)}</div>
         <h3 class="t-heading" style="margin-top: var(--s6)">Divergence</h3>
         <DossierDivergence sym={r.sym} price={f(r.price) ? r.price : null} day={closeDay} client:visible />
       </div>
@@ -122,7 +125,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
         {ev.vet?.s && <div class="panel pad ev-vet"><p class="ev-c"><b>Vet {ev.vet.s}</b>{f(ev.vet.p) && f(ev.vet.n) && <span>{ev.vet.p} of {ev.vet.n} checks passed</span>}</p>{ev.vet.w && <p>{ev.vet.w}</p>}
           {(vetFor.length > 0 || vetAgainst.length > 0) && <div class="ev-fa">{vetFor.length > 0 && <div><h3 class="t-small">For</h3><ul>{vetFor.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}{vetAgainst.length > 0 && <div><h3 class="t-small">Against</h3><ul>{vetAgainst.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}</div>}</div>}
         <div class="panel pad ev-conf"><h3 class="t-heading">Score confidence — the source ladder</h3><ul class="kvl">{conf.map(([k, v]) => <li><span>{k}</span><span class="num">{f(v) ? `${Math.round(v * 100)}%` : 'not published'}</span></li>)}</ul><p class="asof">The share of each score’s inputs the sources supplied. Below 100%, the score rests on fewer figures than it is built for.{ev.has_stmts === false ? ' The source marks annual statements as unavailable.' : ''}{confKnown.length ? ` Across the four parts, inputs run from ${Math.round(Math.min(...confKnown) * 100)}% to ${Math.round(Math.max(...confKnown) * 100)}% complete.` : ''}</p></div>
-        {f(r.comp) && <div class="panel pad"><h3 class="t-heading">How the score is built</h3><div class="grid-4">{parts.map(([k, v]) => <div><span class="asof">{k}</span><div class="t-heading">{f(v) ? num(v, 1) : '—'}</div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div><p class="asof">{weightText ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.` : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.'} <a href="/about/#screen">How scores work</a></p></div>}
+        {f(r.comp) && <div class="panel pad"><h3 class="t-heading">How the score is built</h3><div class="grid-4">{parts.map(([k, v]) => <div><span class="asof">{k}</span><div class="t-heading">{f(v) ? num(v, 1) : <span class="empty-word">Not published</span>}</div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div><p class="asof">{weightText ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.` : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.'} <a href="/about/#screen">How scores work</a></p></div>}
         {lad && <div class="panel pad ev-lad"><h3 class="t-heading">Reference levels</h3><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">R</th><th scope="col">Why there</th></tr></thead><tbody>
           <tr><th scope="row">Stop</th><td class="r">₹{num(lad.s, 2)}</td><td class="r">−1.0</td><td>Risk per share ₹{num((lad.e as number) - (lad.s as number), 2)}</td></tr>
           <tr><th scope="row">Entry</th><td class="r">₹{num(lad.e, 2)}</td><td class="r">0</td><td>The reference price</td></tr>
@@ -135,7 +138,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
     <details class="dossier-layer" id="fig-h">
       <summary><span class="dl-title">The business in figures</span><span class="dl-hint">Ratios and statement figures from the screen</span></summary>
       <div class="dl-body">
-        <div class="panel kv">{figures.map(([k, v, d]) => <div><span class="asof">{k}</span><span class="t-figure kv-v">{v}</span><span class="t-small">{d}</span></div>)}</div>
+        <div class="panel kv">{figures.map(([k, v, d]) => <div><span class="asof">{k}</span><span class={`t-figure kv-v${v === NP ? ' is-empty' : ''}`}>{v}</span><span class="t-small">{v === NP ? 'The screen did not publish this figure' : d}</span></div>)}</div>
         {r.risk_top && !legacyValuationCopy(r.risk_top) && <div class="panel pad risk"><p><b>Risk flag:</b> {r.risk_top}.</p>{r.risk_lvl && <p class="asof">The screen grades this company’s risk as {String(r.risk_lvl).toLowerCase()}: a count of screen flags, not a safety rating.</p>}</div>}
       </div>
     </details>
@@ -144,7 +147,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <summary><span class="dl-title">Statements</span><span class="dl-hint">{`The last ${ys.length} financial years, ₹ crore unless marked`}</span></summary>
       <div class="dl-body"><div class="panel table-box" tabindex="0"><table class="tbl">
         <thead><tr><th scope="col">Year</th>{ys.map((y) => <th scope="col" class="r">{y.fy}{/^\d{4}-\d{2}-\d{2}$/.test(y.end ?? '') && <small class="asof" style="display:block">Ended {longDate(y.end)}</small>}</th>)}</tr></thead>
-        <tbody>{([['Revenue', 'rev_cr', 0], ['Operating profit (EBIT)', 'ebit_cr', 0], ['Net profit', 'pat_cr', 0], ['EPS, ₹', 'eps', 2], ['Operating margin, %', 'ebit_margin', 1], ['Return on equity, %', 'roe', 1], ['Return on capital, %', 'roce', 1], ['Debt to equity', 'de', 2], ['Operating cash flow', 'cfo_cr', 0], ['Free cash flow', 'fcf_cr', 0]] as const).map(([l, k, dp]) => <tr><th scope="row">{l}</th>{ys.map((y) => <td class="r">{num(y[k], dp)}</td>)}</tr>)}</tbody>
+        <tbody>{([['Revenue', 'rev_cr', 0], ['Operating profit (EBIT)', 'ebit_cr', 0], ['Net profit', 'pat_cr', 0], ['EPS, ₹', 'eps', 2], ['Operating margin, %', 'ebit_margin', 1], ['Return on equity, %', 'roe', 1], ['Return on capital, %', 'roce', 1], ['Debt to equity', 'de', 2], ['Operating cash flow', 'cfo_cr', 0], ['Free cash flow', 'fcf_cr', 0]] as const).map(([l, k, dp]) => <tr><th scope="row">{l}</th>{ys.map((y) => <td class="r">{f(y[k]) ? num(y[k], dp) : <span class="empty-cell">Not published</span>}</td>)}</tr>)}</tbody>
       </table></div></div>
     </details>}
 

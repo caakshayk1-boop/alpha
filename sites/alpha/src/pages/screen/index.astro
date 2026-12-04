@@ -2,8 +2,9 @@
 import Shell from '../../layouts/Shell.astro';
 import '../../styles/sky.css';
 import Screener from '../../islands/Screener.tsx';
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import { day, screen } from '../../lib/load.ts';
-import { num } from '../../lib/format.ts';
+import { num, longDate } from '../../lib/format.ts';
 import { screenCoverage } from '@askakshay/data';
 import { funnelStages } from '../../lib/desk.ts';
 const { summary: s } = await day();
@@ -13,7 +14,11 @@ const { summary: s } = await day();
    counter in @askakshay/data (screenCoverage), the same computation the family status surfaces read,
    so the Catalogue's sentence can never drift from theirs (review A7). */
 const full = await screen();
-const coverage = screenCoverage(full);
+/* The canonical counter's field names (asOf/current/older) are adapted here to the Screener island's
+   prop vocabulary (editionDay/atEdition/behind) — the two had drifted apart, which left the island's
+   header claiming the screen supplied no date and the map printing a dash for its priced count. */
+const covRaw = screenCoverage(full);
+const coverage = covRaw ? { total: covRaw.total, atEdition: covRaw.current, behind: covRaw.older, behindDay: covRaw.behindDay, undated: covRaw.undated, editionDay: covRaw.asOf } : undefined;
 const funnel = funnelStages(full);
 const funnelMax = Math.max(funnel.tracked ?? 0, ...funnel.stages.map((x) => x.n), 1);
 const counts = new Map<string, number>();
@@ -28,6 +33,20 @@ const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].locale
     <p class="obs-kicker">The Catalogue</p>
     <h1 class="t-page">The market, as a table</h1>
     <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating. The same universe opens on <a href="/">the Market Desk</a>; this is its catalogue, for when a table serves better than a console.</p>
+    {/* The edition, stated where the figures are (Wave 4B): which close built this table, and on what
+        basis its prices stand — the same delayed-quote basis the Heat map states. The next edition is
+        built overnight from the next completed close; until it lands, this one is the latest. */}
+    {coverage.editionDay ? (
+      <div class="edition-band">
+        <FreshnessPill asOf={coverage.editionDay} source="Alpha screen" basis={`Nightly edition · close of ${longDate(coverage.editionDay)}`} />
+        <p class="edition-note"><strong>Edition of {longDate(coverage.editionDay)}</strong> — built from the close of {longDate(coverage.editionDay)}. Prices in the table are that close’s published screen prices. Where this session’s delayed quote is newer, it takes the price cell and is labelled Delayed, with its time — never live. The next edition is built overnight from the next completed close.</p>
+      </div>
+    ) : (
+      <div class="edition-band">
+        <FreshnessPill asOf={null} source="Alpha screen" basis="Nightly edition" />
+        <p class="edition-note">The published screen did not supply a date for this build, so no close is claimed for this edition and day moves are withheld in the table.</p>
+      </div>
+    )}
     <section class="funnel" aria-label="How the stock list narrows">
       <h2 class="t-heading">How the list narrows</h2>
       <ol role="list">

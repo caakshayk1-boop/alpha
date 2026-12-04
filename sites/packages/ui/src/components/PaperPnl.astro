@@ -25,7 +25,7 @@ const symbols = [...new Set(inputs.map((row) => row.sym))];
       <p class="paper-pnl-basis">{openBasis}</p>
       {inputs.length > 0 && <div class="paper-estimate">
         <p class="paper-estimate-label" data-paper-estimate-label>Delayed estimate</p>
-        <p class="paper-estimate-value" data-paper-estimate-value data-tone="flat">—</p>
+        <p class="paper-estimate-value is-waiting" data-paper-estimate-value data-tone="flat">Awaiting delayed prices</p>
         <p class="asof" data-paper-estimate-note>Uses a comparable price for every open position or withholds the estimate. Does not book or close trades.</p>
       </div>}
       <a href={openHref}>Review open positions</a>

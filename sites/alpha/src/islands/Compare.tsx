@@ -10,7 +10,7 @@ const ROWS: [string, string, number, ('hi' | 'lo' | null)][] = [
   ['de', 'Debt to equity', 2, 'lo'], ['net_margin', 'Net margin, %', 1, 'hi'], ['rev_cagr', 'Revenue growth, % a year', 1, null], ['piotroski', 'Piotroski, of 9', 0, 'hi'],
   ['comp', 'Score', 1, null], ['q', 'Quality', 1, null], ['g', 'Growth', 1, null], ['v', 'Value', 1, null], ['tech', 'Trend', 1, null],
 ];
-const fmt = (v: unknown, dp: number) => (typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace('-', '−') : '—');
+const fmt = (v: unknown, dp: number) => (typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace('-', '−') : '');
 const slug = (s: string) => s.replace(/&/g, '_');
 export default function Compare() {
   const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState(false);
@@ -36,8 +36,8 @@ export default function Compare() {
       {cos.length < 2 ? <p className="panel pad">{d ? 'Add at least two companies to compare them.' : 'Loading the companies…'}</p> :
         <div className="panel table-box" tabIndex={0}><table className="tbl cmp-t">
           <thead><tr><th scope="col">Measure</th>{cos.map((c) => <th key={c[0] as string} scope="col" className="r"><a href={`/company/${slug(c[0] as string)}/`}>{c[0]}</a><small className="asof">{c[2] ?? ''}</small></th>)}</tr></thead>
-          <tbody>{ROWS.map(([k, l, dp, better]) => { const priceDay = (row: (string | number | null)[]) => { const d = row[idx.price_as_of]; return typeof d === 'string' ? d : null; }; const vals = cos.map((c) => c[idx[k]] as number | null); const ok = vals.filter((v): v is number => typeof v === 'number'); const best = better && ok.length > 1 ? (better === 'hi' ? Math.max(...ok) : Math.min(...ok)) : null; return <tr key={k}><th scope="row">{l}</th>{vals.map((v, i) => <td key={i} className={`r${best != null && v === best ? ' best' : ''}`}>{k === 'price' ? <ScreenPrice price={live?.quotes.get(String(cos[i][0]))?.px ?? v} quote={live?.quotes.get(String(cos[i][0]))} close={priceDay(cos[i])} /> : fmt(v, dp)}</td>)}</tr>; })}</tbody>
-        </table><p className="asof pad-x">Snapshot published for {d?.as_of ?? '—'}. Each price has its own source date or delayed-quote timestamp. Bold marks the higher return on capital, equity, margin and Piotroski, and the lower debt; other rows have no single better direction.</p></div>}
+          <tbody>{ROWS.map(([k, l, dp, better]) => { const priceDay = (row: (string | number | null)[]) => { const d = row[idx.price_as_of]; return typeof d === 'string' ? d : null; }; const vals = cos.map((c) => c[idx[k]] as number | null); const ok = vals.filter((v): v is number => typeof v === 'number'); const best = better && ok.length > 1 ? (better === 'hi' ? Math.max(...ok) : Math.min(...ok)) : null; return <tr key={k}><th scope="row">{l}</th>{vals.map((v, i) => <td key={i} className={`r${best != null && v === best ? ' best' : ''}`}>{k === 'price' ? <ScreenPrice price={live?.quotes.get(String(cos[i][0]))?.px ?? v} quote={live?.quotes.get(String(cos[i][0]))} close={priceDay(cos[i])} /> : (typeof v === 'number' && Number.isFinite(v) ? fmt(v, dp) : <span className="empty-cell">Not published</span>)}</td>)}</tr>; })}</tbody>
+        </table><p className="asof pad-x">{d?.as_of ? <>Snapshot published for {d.as_of}.</> : <>The snapshot’s date was not published.</>} Each price has its own source date or delayed-quote timestamp; a measure the screen did not publish is named Not published, never filled in. Bold marks the higher return on capital, equity, margin and Piotroski, and the lower debt; other rows have no single better direction.</p></div>}
     </div>
   );
 }

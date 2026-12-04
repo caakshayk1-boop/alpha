@@ -6,15 +6,19 @@ import {initialScreenView,readScreenView,saveScreenView,screenView,screenViewPar
 import {longDate, num} from '../lib/format.ts';
 
 /** The screen: every company, filtered by sector and size, sorted by any column, 50 to a page. Filters live in the URL (?sector=&size=&sort=)
- *  so a screen can be shared; an explicitly saved view is local to this browser. Missing figures sort last and show a dash. */
+ *  so a screen can be shared; an explicitly saved view is local to this browser. Missing figures sort last and are named, not dashed. */
 type Row = [string, string, string | null, string | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null, (string | null)?, boolean?];
+/* A missing figure is a named absence, never a bare dash (Wave 4B): the word says which absence it is.
+   The Day column's absence is a dating fact — the edition did not measure this company at its close
+   (priced at the previous close, or flagged) and no delayed quote has supplied a move — so it is named
+   for the close it is not dated to. The rest are simply figures the screen did not publish. */
 const COLS = [
-  { k: 'comp', i: 9, label: 'Score', fmt: (v: number) => v.toFixed(1) },
-  { k: 'r1d', i: 5, label: 'Day', fmt: (v: number) => sgn(v) },
-  { k: 'r1m', i: 6, label: '1 month', fmt: (v: number) => sgn(v) },
-  { k: 'pe', i: 7, label: 'P/E', fmt: (v: number) => v.toFixed(1) },
-  { k: 'roce', i: 8, label: 'ROCE, median', fmt: (v: number) => `${v.toFixed(1)}%` },
-  { k: 'mcap', i: 10, label: 'Market value ₹ cr', fmt: (v: number) => v.toLocaleString('en-IN', { maximumFractionDigits: 0 }) },
+  { k: 'comp', i: 9, label: 'Score', fmt: (v: number) => v.toFixed(1), empty: 'Not scored' },
+  { k: 'r1d', i: 5, label: 'Day', fmt: (v: number) => sgn(v), empty: 'Not at this close' },
+  { k: 'r1m', i: 6, label: '1 month', fmt: (v: number) => sgn(v), empty: 'Not published' },
+  { k: 'pe', i: 7, label: 'P/E', fmt: (v: number) => v.toFixed(1), empty: 'Not published' },
+  { k: 'roce', i: 8, label: 'ROCE, median', fmt: (v: number) => `${v.toFixed(1)}%`, empty: 'Not published' },
+  { k: 'mcap', i: 10, label: 'Market value ₹ cr', fmt: (v: number) => v.toLocaleString('en-IN', { maximumFractionDigits: 0 }), empty: 'Not published' },
 ] as const;
 const sgn = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
 const cls = (v: number | null) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '');
@@ -22,7 +26,7 @@ const slug = (s: string) => s.toUpperCase().replace(/&/g, '_');
 const SIZES: [ScreenView['size'], string][] = [['', 'All sizes'], ['large', 'Large'], ['mid', 'Mid'], ['small', 'Small'], ['micro', 'Micro']];
 const PAGE = 50;
 
-type Coverage = { asOf: string; total: number; current: number; older: number; newer: number; undated: number; stale: number; behindDay: string | null };
+type Coverage = { total: number; atEdition: number; behind: number; behindDay: string | null; undated: number; editionDay: string | null };
 export default function Screener({ coverage }: { coverage?: Coverage }) {
   const [data, setData] = useState<{ as_of: string | null; rows: Row[] } | null>(null); const [err, setErr] = useState(false);
   const [view,setView]=useState<ScreenView>(()=>screenView(null));
@@ -64,7 +68,7 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
     /* The Day column: a newer delayed quote's move when this session produced one, otherwise the
        edition's own published move for the row — never a silent dash for a row the screen measured
        (review A4: the overlay used to blank every unquoted row's move). Rows the edition did not
-       measure at its close keep the dash editionDayMove gives them. */
+       measure at its close keep the null editionDayMove gives them, which the cell names. */
     r[5]=q?.pct ?? editionDayMove(r[5],r[11]??null,data?.as_of??null,r[12]===true);
     return r;
   })??[],[data,quotes]);
@@ -90,7 +94,7 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
       </aside>
       <section className="panel results" aria-label="Results">
         <header><p aria-live="polite"><b className="num">{data ? rows.length.toLocaleString('en-IN') : '…'}</b>{' '}companies, sorted by {col.label.toLowerCase()}</p>
-          {data && <p className="asof">{coverage ? <>Published screen · {longDate(coverage.asOf)} · {num(coverage.current)} of {num(coverage.total)} companies are priced at this close{coverage.older ? <>; {num(coverage.older)} carry an earlier close{coverage.behindDay ? <>, the latest dated {longDate(coverage.behindDay)}</> : ''}</> : ''}{coverage.newer ? <>; {num(coverage.newer)} carry a later date and are not counted as this close</> : ''}{coverage.stale ? <>; {num(coverage.stale)} are flagged stale</> : ''}{coverage.undated ? <>; {num(coverage.undated)} carry no price date</> : ''}. The Day column shows the move at this close; a company priced at the previous close shows a move only when this session’s delayed quote supplies one.</> : 'The published screen did not supply a date; day moves are withheld.'}
+          {data && <p className="asof">{coverage?.editionDay ? <>Published screen · {longDate(coverage.editionDay)} · {num(coverage.atEdition)} of {num(coverage.total)} companies are priced at this close{coverage.behind ? <>; {num(coverage.behind)} carry the previous close{coverage.behindDay ? <>, dated {longDate(coverage.behindDay)}</> : ''}</> : ''}{coverage.undated ? <>; {num(coverage.undated)} carry no price date</> : ''}. The Day column shows the move at this close; a company priced at the previous close shows a move only when this session’s delayed quote supplies one.</> : 'The published screen did not supply a date; day moves are withheld.'}
             {quotes.size > 0 ? <>{' '}This session overlays {num(quotes.size)} newer {live?.phase === 'closed' ? 'delayed last trades' : 'delayed quotes'} on the published prices.</> : ''}</p>}
         </header>
         <div className="table-box" tabIndex={0}><table className="tbl">
@@ -98,7 +102,7 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
           <tbody>{!data ? <tr><td colSpan={9} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
             <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a></th>
             <td className="sec">{r[2] ?? 'Unclassified'}</td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} editionDay={data.as_of} flagged={r[12]===true} afterHours={live?.phase==='closed'} /></td>
-            {COLS.map((c) => { const v = r[c.i] as number | null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? '—' : c.fmt(v)}</td>; })}</tr>)}
+            {COLS.map((c) => { const v = r[c.i] as number | null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? <span className="empty-cell">{c.empty}</span> : c.fmt(v)}</td>; })}</tr>)}
           </tbody>
         </table></div>
         {data && !rows.length && <div className="pad"><p>No company matches these filters.</p><button type="button" className="btn" onClick={() => { updateView({sector:'',size:'',q:''}); }}>Clear filters</button></div>}

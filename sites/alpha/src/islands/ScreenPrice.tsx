@@ -15,6 +15,9 @@ export default function ScreenPrice({ price, quote: rawQuote, close, editionDay,
     last.current=quote?{px:quote.px,basis}:null;
   }, [quote?.px,basis]);
   const px=quote?.px??price;
-  return <><span ref={ref} data-price-pulse data-price-basis={quote?(afterHours?'last-trade':'delayed'):'published'}>{px == null ? '—' : px.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+  /* No published price and no quote: a named absence, with its reason on the basis line — the screen
+     carries no price for this company in this edition (Wave 4B). */
+  if (px == null) return <><span className="empty-cell" data-price-basis="missing">No price published</span> <small className="asof">Not carried in this edition</small></>;
+  return <><span ref={ref} data-price-pulse data-price-basis={quote?(afterHours?'last-trade':'delayed'):'published'}>{px.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
     {quote ? <small className="asof">{afterHours?'Delayed last trade':'Delayed'} · {quoteStamp(quote.t)}</small> : price != null ? <small className="asof">{screenPriceBasis(close, editionDay, flagged)}</small> : null}</>;
 }

@@ -1,9 +1,13 @@
 ---
 /** The family's freshness signature: a dot and a word, computed from the date the figure itself carries.
- *  Server-rendered at build time from the published date; the offline script re-reads every pill as stale. */
+ *  Server-rendered at build time from the published date; the offline script re-reads every pill as stale.
+ *  `basis` names what the date is the date OF — the edition, the quote delay, the close the figures were
+ *  built from — so a surface can state its price basis in the same breath as its freshness, e.g.
+ *  basis="Nightly edition · close of 3 Dec 2026" or basis="Delayed quotes · 15 min". It is a label the
+ *  caller composes from the same published date, never a second date of its own. */
 import { freshnessOf } from '../freshness.mjs';
-interface Props { asOf?: string | null; live?: boolean; source?: string }
-const { asOf = null, live = false, source } = Astro.props;
+interface Props { asOf?: string | null; live?: boolean; source?: string; basis?: string }
+const { asOf = null, live = false, source, basis } = Astro.props;
 const f = freshnessOf(asOf, { live });
 ---
-<span class="pill" data-fresh={f.state} role="status"><i aria-hidden="true"></i>{f.label}{source ? ` · ${source}` : ''}</span>
+<span class="pill" data-fresh={f.state} role="status"><i aria-hidden="true"></i>{f.label}{basis ? ` · ${basis}` : ''}{source ? ` · ${source}` : ''}</span>

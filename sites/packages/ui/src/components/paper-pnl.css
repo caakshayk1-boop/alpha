@@ -15,3 +15,4 @@
 .paper-estimate-value { width: fit-content; max-width: 100%; font: 700 1.375rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .paper-estimate-value[data-tone="up"] { color: var(--up); }
 .paper-estimate-value[data-tone="down"] { color: var(--down); }
+.paper-estimate-value.is-waiting { font: 600 1rem/1.3 var(--font-sans); color: var(--ink-2); }

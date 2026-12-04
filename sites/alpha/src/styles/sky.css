@@ -175,6 +175,7 @@
 .dossier-meta { color: var(--night-2); margin: 8px 0 0; max-width: 65ch; }
 .dossier-price { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s4); }
 .dossier-price .t-figure { font: 700 var(--t-figure)/1 var(--font-display); letter-spacing: -0.02em; }
+.dossier-price .t-figure.is-empty { font-size: var(--t-section); color: var(--ink-3); font-weight: 600; }
 .dossier-star { vertical-align: -4px; margin-right: 10px; }
 /* The decision layer: four figures, large and quiet. Everything else is one tap down. */
 .dossier-decide { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s3); padding: var(--s6) var(--gutter) var(--s2); max-width: var(--max); margin: 0 auto; width: 100%; box-sizing: border-box; }
@@ -279,6 +280,21 @@
 .funnel li strong { font: 600 var(--t-small) var(--font-mono); color: var(--night-ink); font-variant-numeric: tabular-nums; }
 .funnel li i { grid-column: 1 / -1; display: block; height: 3px; background: var(--saffron); border-radius: 2px; opacity: .55; }
 .funnel .asof { margin-top: var(--s3); }
+/* ── the edition band (Wave 4B): the date and the price basis, stated where the figures are — not
+   whispered in the header. One band per surface: the freshness pill (state · basis · source) over a
+   sentence that says which close built the page and how any newer figure is labelled. */
+.edition-band { margin-top: var(--s5); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  background: var(--paper-2); border-radius: var(--r-m); padding: var(--s3) var(--s4); display: grid; gap: var(--s2); max-width: 760px; }
+.edition-band .pill { justify-self: start; white-space: normal; }
+.edition-note { margin: 0; color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; max-width: 72ch; }
+.edition-note strong { color: var(--ink); }
+/* The dossier's freshness line, under the headline price. */
+.dossier-fresh { margin: var(--s3) 0 0; }
+.dossier-fresh .pill { white-space: normal; }
+/* A missing figure, named rather than dashed, where prose-sized text carries it (decide cards,
+   statement cells, change panels). Table cells use .empty-cell (alpha.css). */
+.empty-word { color: var(--ink-3); font-weight: 500; }
+.decide .d-big.is-empty { font-size: 1.35rem; line-height: 1.2; }
 /* Quiet sign-offs and the Instruments' colophon (light surfaces). */
 .mag-folio { color: var(--ink-3); font-size: var(--t-small); border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s6); }
 .mag-folio a { color: var(--ink-2); }
@@ -307,6 +323,8 @@
 .desk-kicker { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
 .desk-h1 { font: 700 var(--t-page)/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; max-width: 22ch; }
 .desk-edition { color: var(--night-2); margin: var(--s3) 0 0; max-width: 68ch; }
+.desk-fresh { margin: var(--s4) 0 0; }
+.desk-fresh .pill { white-space: normal; }
 .desk-edition a, .desk-source a, .sector-top a, .wall-map a { color: var(--accent); }
 .wall-map { color: var(--night-2); margin: var(--s5) 0 0; max-width: 78ch; }
 .desk-h2 { font: 700 var(--t-section)/1.05 var(--font-display); margin: 0; }

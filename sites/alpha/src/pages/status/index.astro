@@ -18,7 +18,7 @@ const h = await feed<{ generated_at?: string; datasets?: D[] }>('data-health');
 const ds = (h?.datasets ?? []).filter((d) => !NOT_PRESENTED.has(d.dataset));
 const {healthy, total, issues, unknown} = statusCounts(ds);
 const tone = (s?: string) => ({healthy:'ok', warning:'warn', unhealthy:'bad', unknown:''})[dataStatus(s)];
-const when = (iso?: string) => { if (!iso) return '—'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
+const when = (iso?: string) => { if (!iso) return 'Date not reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
 const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'date not reported' : shortDate(d.toISOString().slice(0, 10)); };
 ---
 <Shell bodyClass="sky-body" title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the desk's instruments, one line each." current="/status/">

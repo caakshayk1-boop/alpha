@@ -63,13 +63,13 @@ const hiddenWeekText = model.withheld.length
             <tbody data-r-body>{ordered(model, current, 'short').map(i=>{ const g=model.groups[i], p=current.points[i], rowReading=rotationReading(model,0,i); return <tr data-r-row={i}>
               <th scope="row"><span data-r-name-static>{g.name}</span><button type="button" class="r-inspect" data-r-inspect={i} data-rotation-controls aria-controls="rotation-focus" aria-pressed={String(i===selected)} hidden>{g.name}</button><small>{sourceName(g)}</small>
                 <div class="r-position-compact" data-r-reading><strong data-r-reading-label>{rowReading.label}</strong><small data-r-reading-clue>{rowReading.clue}</small></div></th>
-              <td class="r" data-r-value4>{p ? pp(p[0]) : '—'}<small data-r-price4>{p ? `${pricePct(p[2])} price` : ''}</small></td>
-              <td class="r" data-r-value13>{p ? pp(p[1]) : '—'}<small data-r-price13>{p ? `${pricePct(p[3])} price` : ''}</small></td>
+              <td class="r" data-r-value4>{p ? pp(p[0]) : 'Not comparable'}<small data-r-price4>{p ? `${pricePct(p[2])} price` : ''}</small></td>
+              <td class="r" data-r-value13>{p ? pp(p[1]) : 'Not comparable'}<small data-r-price13>{p ? `${pricePct(p[3])} price` : ''}</small></td>
               <td data-r-position data-r-reading><strong data-r-reading-label>{rowReading.label}</strong><small data-r-reading-clue>{rowReading.clue}</small></td>
             </tr>; })}</tbody>
           </table>
         </div>
-        <p class="asof" data-r-count>{model.groups.length} groups shown. Groups without both date-aligned returns have dashes.</p>
+        <p class="asof" data-r-count>{model.groups.length} groups shown. Groups without both date-aligned returns are marked Not comparable.</p>
         <p class="asof rotation-rank-note">Default order: 4-week gap versus Nifty 50, highest first. “pp” means percentage points, not the group’s price return. </p>
         <details class="rotation-method"><summary>How the comparison is built</summary>
           <p>Relative return = group price return − Nifty 50 price return, in percentage points (pp), using the same week-ending dates. The feed labels weekly buckets on Friday. A bucket ending on or after its publication date is omitted.</p>
@@ -92,8 +92,8 @@ const hiddenWeekText = model.withheld.length
             <p class="rotation-kicker">Group in focus</p><h3 class="t-heading" id="rotation-focused-name" tabindex="-1" data-r-name>{model.groups[selected].name}</h3>
             <p class="asof" data-r-source>{sourceName(model.groups[selected])}</p>
             <dl class="rotation-measures">
-              <div><dt>4 weeks vs Nifty</dt><dd data-r-rel4>{start ? pp(start[0]) : '—'}</dd></div>
-              <div><dt>13 weeks vs Nifty</dt><dd data-r-rel13>{start ? pp(start[1]) : '—'}</dd></div>
+              <div><dt>4 weeks vs Nifty</dt><dd data-r-rel4>{start ? pp(start[0]) : 'Not comparable'}</dd></div>
+              <div><dt>13 weeks vs Nifty</dt><dd data-r-rel13>{start ? pp(start[1]) : 'Not comparable'}</dd></div>
             </dl>
             <div class="rotation-explain">
               <p data-r-reading><strong data-r-reading-label>{reading.label}</strong><span class="r-reading-clue" data-r-reading-clue>{reading.clue}</span></p>

@@ -43,7 +43,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
   const cell = (row: HTMLTableRowElement, key: '4' | '13', p: RotationPoint | null, index: 0 | 1) => {
     const wrapper = row.querySelector(`[data-r-value${key}]`);
     if (!wrapper?.firstChild || wrapper.firstChild.nodeType !== Node.TEXT_NODE) return;
-    wrapper.firstChild.textContent = p ? pp(p[index]) : '—';
+    wrapper.firstChild.textContent = p ? pp(p[index]) : 'Not comparable';
     const side = wrapper.querySelector(`[data-r-price${key}]`);
     if (side) side.textContent = p ? `${pricePct(p[index + 2])} price` : '';
   };
@@ -75,8 +75,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
     }
     text('[data-r-name]', focused.name);
     text('[data-r-source]', sourceName(focused));
-    text('[data-r-rel4]', point ? pp(point[0]) : '—');
-    text('[data-r-rel13]', point ? pp(point[1]) : '—');
+    text('[data-r-rel4]', point ? pp(point[0]) : 'Not comparable');
+    text('[data-r-rel13]', point ? pp(point[1]) : 'Not comparable');
     text('[data-r-phase]', point ? phase(point) : 'Not comparable for this week.');
     text('[data-r-explain]', explainRotation(point,frame.n4));
     if(focusPanel)writeReading(focusPanel,rotationReading(model,frameIndex,id));
@@ -103,7 +103,7 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-rotation-root]'
       for (const reading of row.querySelectorAll('[data-r-reading]')) writeReading(reading,rotationReading(model,frameIndex,i));
       body.append(row);
     }
-    text('[data-r-count]', shown ? `${shown} ${shown === 1 ? 'group' : 'groups'} shown. Groups without both date-aligned returns have dashes.` : 'No groups match these filters. Select All groups to reset.');
+    text('[data-r-count]', shown ? `${shown} ${shown === 1 ? 'group' : 'groups'} shown. Groups without both date-aligned returns are marked Not comparable.` : 'No groups match these filters. Select All groups to reset.');
     const selectedBlurb = point ? `${pp(point[0])} over 4 weeks, ${pp(point[1])} over 13 weeks` : 'not comparable';
     text('[data-r-update]', `${focused.name}: ${selectedBlurb}. Week ending ${longDate(frame.date)}. ${shown} groups shown.`);
   };
