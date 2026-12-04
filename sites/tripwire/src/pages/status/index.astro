@@ -15,7 +15,9 @@ const describeCoverage = coverage ? [
   coverage.stale ? `${coverage.stale.toLocaleString('en-IN')} flagged stale` : '',
   coverage.undated ? `${coverage.undated.toLocaleString('en-IN')} undated` : '',
 ].filter(Boolean).join(' · ') + '.' : 'Date comes from the screen header; per-row dates are not available in this build.';
-const swingNote = `The separate Swing feed; archived gate results do not trigger Tripwire’s three rules.${s?.gate ? ` Its gate is ${s.gate.on ? 'on' : 'off'} at the close of ${longDate(s.gate.date)} — ${s.gate.passed} of ${s.gate.checks?.length ?? 0} checks passed.` : ' It has not published a gate state.'}`;
+const swingLead = 'The separate Swing feed; archived gate results do not trigger Tripwire’s three rules.';
+const swingGateSentence = s?.gate ? ` Its gate is ${s.gate.on ? 'on' : 'off'} at the close of ${longDate(s.gate.date)} — ${s.gate.passed} of ${s.gate.checks?.length ?? 0} checks passed.` : ' It has not published a gate state.';
+const swingNote = swingLead + swingGateSentence;
 const missing = unrecordedSessions(L.days.map((day) => day.asOf));
 const rows = [
   ['The ledger, last night recorded', L.days.at(-1)?.asOf ?? null, 'This is the most recent recorded close, not a claim that every session published.'],
@@ -32,11 +34,12 @@ const rows = [
         <h2 class="t-heading">{n}</h2>
         <p class="asof">Market date: {d ? <time datetime={d}>{longDate(d)}</time> : 'not available'}</p>
         <p data-state>{d ? 'Compared when this page loads' : 'Not available'}</p>
-        <p>{w}</p>
+        <p>{n === 'The swing feed and market gate' ? <>{swingLead}<span data-gate-region="statusgate" data-gate-date={s?.gate?.date ?? ''}>{swingGateSentence}</span></> : w}</p>
       </li>)}
     </ul>
     <p class="asof">Ledger file update: {timestampIst(L.updated) ? <time datetime={L.updated}>{timestampIst(L.updated)}</time> : 'not available'}. This is not a market date.</p>
     <p class="asof">Archive since {longDate(L.days[0]?.asOf)}: {L.days.length} recorded sessions. {missing == null ? 'Interior gaps cannot be assessed outside the verified calendar.' : missing.length ? `${missing.length} ordinary sessions were not recorded: ${missing.map(longDate).join(', ')}.` : 'No missing ordinary sessions between the first and latest recorded dates.'} This is not a count of sessions after the latest edition.</p>
     <p class="asof">Weekends and listed exchange holidays are not ordinary sessions. This page does not infer sessions outside the verified calendar.</p></div>
   <script src="../../scripts/status.ts"></script>
+  <script src="../../scripts/gate-live.ts"></script>
 </Shell>

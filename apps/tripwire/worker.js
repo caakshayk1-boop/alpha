@@ -383,6 +383,28 @@ async function snapshots(ctx) {
   } catch { return json({ ok: false, error: 'the book snapshots could not be read' }, 502); }
 }
 
+// GET /api/gate -> the Swing feed's market gate (its state, its checks, its recent history), read from the repository like the ledger:
+// { gate: { date, on, passed, checks }, gate_history, data_through, generated }. The engines job commits public/signals.json and
+// dispatches Alpha's deploy, never this site's rebuild, so the gate the pages bake in at build time can sit a generation behind the
+// feed; this route is how the pages state the gate the feed currently carries, without waiting for a rebuild. Only the gate slice
+// is returned — the signals themselves stay with the feed's own file.
+const SIGNALS = 'https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/public/signals.json';
+async function gate(ctx) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null; const key = new Request('https://tripwire.internal/__gate_v1');
+  try {
+    const hit = cache && await cache.match(key); if (hit) return new Response(hit.body, { headers: { ...H, 'cache-control': 'public, max-age=300, s-maxage=1800' } });
+    const r = await fetch(SIGNALS, { signal: AbortSignal.timeout(12000) });
+    if (r.status === 404) return json({ ok: false, error: 'the swing feed has not been published yet' }, 404);
+    if (!r.ok) return json({ ok: false, error: 'the swing feed could not be read' }, 502);
+    const d = await r.json();
+    const g = d?.gate;
+    if (d?.schema !== 'alpha-signals/2' || !g || typeof g.on !== 'boolean' || typeof g.date !== 'string' || !Array.isArray(g.checks)) return json({ ok: false, error: 'the swing feed is not in the expected shape' }, 502);
+    const res = json({ ok: true, gate: g, gate_history: Array.isArray(d.gate_history) ? d.gate_history : [], data_through: d.data_through ?? null, generated: d.generated ?? null }, 200, { 'cache-control': 'public, max-age=300, s-maxage=1800' });
+    if (cache && ctx) ctx.waitUntil(cache.put(key, res.clone()));
+    return res;
+  } catch { return json({ ok: false, error: 'the swing feed could not be read' }, 502); }
+}
+
 // ---- News -------------------------------------------------------------------------------------------------------------------------
 // THREE routes, one pipeline (apps/tripwire/news/*, shared with the scheduled job):
 //   GET /api/news/version  -> the tiny status document the job writes every run: { ok, snapshotVersion, status, checkedAt, lastSuccessfulAt, nextScheduledAt, ... }  (edge copy 60 s)
@@ -631,6 +653,10 @@ export default {
     if (url.pathname === '/api/factors' || url.pathname === '/api/factors/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
       return factors(ctx);
+    }
+    if (url.pathname === '/api/gate' || url.pathname === '/api/gate/') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
+      return gate(ctx);
     }
     if (url.pathname === '/api/snapshots' || url.pathname === '/api/snapshots/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);

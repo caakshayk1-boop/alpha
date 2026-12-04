@@ -10,7 +10,7 @@ import { longDate, n0 } from '../lib/fmt.ts';
    feed published. */
 const b = composeBarometer(signals());
 ---
-{b ? <section class="panel baro" aria-labelledby="baro-h">
+{b ? <section class="panel baro" aria-labelledby="baro-h" data-gate-region="barometer" data-gate-date={b.date}>
   <header class="baro-head">
     <h3 class="t-heading" id="baro-h">The market barometer</h3>
     <span class="chip" data-state={b.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {b.on ? 'on' : 'off'}</span>
@@ -31,7 +31,7 @@ const b = composeBarometer(signals());
   </div>}
   <p class="asof note">Breadth reaches Tripwire only as one of the gate's own checks — the share of stocks above their own 50-day average. No separate breadth series is published here, so this barometer is the gate's checks alone, composed. The gate is context for the engines, never their switch.</p>
   <footer class="wgt-foot"><span>Source: the Swing feed</span><span>Gate at the close of {longDate(b.date)}{b.dataThrough ? ` · feed data through ${longDate(b.dataThrough)}` : ''}</span></footer>
-</section> : <section class="panel baro" aria-labelledby="baro-h">
+</section> : <section class="panel baro" aria-labelledby="baro-h" data-gate-region="barometer" data-gate-date="">
   <header class="baro-head"><h3 class="t-heading" id="baro-h">The market barometer</h3>
   <span class="chip"><i aria-hidden="true"></i>Not published</span></header>
   <div class="empty-state"><b>No gate state is published</b><p>The Swing feed has not published a market gate state. When it does, its checks will stand here as one barometer — the gate's own checks, nothing added.</p></div>

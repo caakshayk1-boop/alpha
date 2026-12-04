@@ -108,7 +108,7 @@ const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
         <p class="x-links"><a class="eng-link" href={`/rules/#${def.id}`}>The rule in full</a> · <a class="eng-link" href={`/record/#engine-card-${def.id}`}>Its full scoreboard</a></p>
       </article>)}
 
-      <article class={`panel eng-card x-card x-rise x-d${cards.length + 1}`} aria-labelledby="x-GATE">
+      <article class={`panel eng-card x-card x-rise x-d${cards.length + 1}`} aria-labelledby="x-GATE" data-gate-region="gatecard" data-gate-date={gate?.date ?? ''}>
         <div class="eng-top x-head">
           <span class="x-id"><span class="x-mark">GATE</span><span class="x-name">Market gate</span></span>
           {gate ? <span class="chip" data-state={gate.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {gate.on ? 'on' : 'off'}</span>
@@ -163,4 +163,5 @@ const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
     <p class="asof note">{sb.sampleLine} Every close behind these bars is listed, one by one, in the Record — the spread adds no figure of its own.</p>
     <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Rules ran on the close of {longDate(d.asOf)}</span>}</footer>
   </section>
+  <script src="../../scripts/gate-live.ts"></script>
 </Shell>

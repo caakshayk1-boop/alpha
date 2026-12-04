@@ -43,7 +43,7 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
     <p class="t-label">{d ? `The control room · close of ${longDate(d.asOf)}` : 'The control room'}</p>
     <h1 class="t-page">The control room</h1>
     <p class="t-standfirst">Three rules run at every close. This is where you watch them — what each engine is doing, what tonight's queue holds, and what the book is carrying. Paper only.</p>
-    <div class="panel statusline">
+    <div class="panel statusline" data-gate-region="statusline" data-gate-date={gate?.date ?? ''}>
       <div class="sl-main">
         {gate ? <span class="chip" data-state={gate.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {gate.on ? 'on' : 'off'}</span>
               : <span class="chip"><i aria-hidden="true"></i>Gate not published</span>}
@@ -120,4 +120,5 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
   <p class="wrap asof note family-role">Alpha is the research screen. Tripwire tests nightly rules in R. Rulebook follows a separate, slower paper account, measured in rupees.</p>
   <script src="../scripts/record-seen.ts"></script>
   <script src="../scripts/review-queue.ts"></script>
+  <script src="../scripts/gate-live.ts"></script>
 </Shell>

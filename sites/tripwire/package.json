@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev --port 4323",
     "build": "astro build && node scripts/postbuild.mjs",
-    "check": "node --experimental-strip-types --test scripts/book-provenance.test.mjs test/screen-coverage.test.ts test/review-display.test.ts test/desk-follow.test.ts test/today-queue.test.ts test/engine-wall.test.ts test/ticker-strip.test.ts test/book-totals.test.ts test/evaluation.test.ts test/widget-batch3.test.ts && node scripts/check.mjs"
+    "check": "node --experimental-strip-types --test scripts/book-provenance.test.mjs test/screen-coverage.test.ts test/review-display.test.ts test/desk-follow.test.ts test/today-queue.test.ts test/engine-wall.test.ts test/ticker-strip.test.ts test/book-totals.test.ts test/evaluation.test.ts test/widget-batch3.test.ts test/gate-live.test.ts && node scripts/check.mjs"
   },
   "dependencies": {
     "@askakshay/data": "*",
