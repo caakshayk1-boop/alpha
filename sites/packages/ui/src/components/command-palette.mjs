@@ -1,10 +1,17 @@
-/** The command palette's behaviour: filter the shell-supplied destinations, move with the keyboard, open with Enter.
- *  A real <dialog> holds focus and returns it on close. No results is a designed state, not a void. */
+/** The command palette's behaviour: filter the shell-supplied destinations and verbs, move with the keyboard,
+ *  open with Enter. A real <dialog> holds focus and returns it on close. No results is a designed state, not
+ *  a void. Verbs (widget revival item 22) perform actions the page itself already offers — pressing its own
+ *  control, or dispatching PALETTE_ACTION_EVENT for the widget that owns the action — and a verb whose
+ *  `requires` selector matches nothing in the document is never offered: no dead menu items. */
+
+/** The event a palette verb dispatches on window; the owning widget listens for its own action name. */
+export const PALETTE_ACTION_EVENT = 'family:palette-action';
 
 function itemsOf(dlg) {
   try {
     const v = JSON.parse(dlg.dataset.items ?? '[]');
-    return Array.isArray(v) ? v.filter((x) => x && typeof x.title === 'string' && typeof x.href === 'string') : [];
+    return Array.isArray(v) ? v.filter((x) => x && typeof x.title === 'string'
+      && (typeof x.href === 'string' || (x.action && (typeof x.action.click === 'string' || typeof x.action.event === 'string')))) : [];
   } catch { return []; }
 }
 
@@ -14,6 +21,19 @@ export function filterPaletteItems(items, query) {
   return items.filter((x) => x.title.toLowerCase().includes(t) || (x.hint ?? '').toLowerCase().includes(t));
 }
 
+/** Whether a palette item can act in this document: destinations always can; a verb only when what it needs
+ *  is on the page — its stated `requires` selector, or for a click verb its own target. `has` is injected
+ *  (a selector → boolean probe) so the rule is testable without a DOM. */
+export function paletteItemAvailable(item, has) {
+  if (!item.action) return true;
+  const need = item.requires ?? item.action.click;
+  return !need || has(need);
+}
+
+export function availablePaletteItems(items, has) {
+  return items.filter((item) => paletteItemAvailable(item, has));
+}
+
 export function initPalettes(scope = document) {
   for (const dlg of scope.querySelectorAll('[data-palette]:not([data-palette-ready])')) {
     dlg.dataset.paletteReady = '';
@@ -21,7 +41,8 @@ export function initPalettes(scope = document) {
     const list = dlg.querySelector('[data-palette-list]');
     if (!input || !list) continue;
     const items = itemsOf(dlg);
-    let hits = items, active = 0;
+    const available = () => availablePaletteItems(items, (sel) => { try { return !!document.querySelector(sel); } catch { return false; } });
+    let hits = available(), active = 0;
 
     function render() {
       list.replaceChildren();
@@ -38,6 +59,7 @@ export function initPalettes(scope = document) {
         opt.setAttribute('aria-selected', String(i === active));
         const b = document.createElement('b'); b.textContent = item.title;
         opt.append(b);
+        if (item.action) { const tag = document.createElement('small'); tag.className = 'palette-verb'; tag.textContent = 'Action'; opt.append(tag); }
         if (item.hint) { const s = document.createElement('small'); s.textContent = item.hint; opt.append(s); }
         opt.addEventListener('mouseenter', () => { active = i; mark(); });
         opt.addEventListener('click', () => go(item));
@@ -55,9 +77,24 @@ export function initPalettes(scope = document) {
       [...list.querySelectorAll('.palette-item')].forEach((el, i) => el.setAttribute('aria-selected', String(i === active)));
       input.setAttribute('aria-activedescendant', hits[active] ? `${dlg.id}-opt-${active}` : '');
     }
-    function go(item) { if (item) window.location.href = item.href; }
+    function go(item) {
+      if (!item) return;
+      if (item.action?.click) {
+        const el = document.querySelector(item.action.click);
+        close();
+        el?.click();
+        return;
+      }
+      if (item.action?.event) {
+        const name = item.action.event;
+        close();
+        window.dispatchEvent(new CustomEvent(PALETTE_ACTION_EVENT, { detail: name }));
+        return;
+      }
+      if (item.href) window.location.href = item.href;
+    }
     function open() {
-      if (!dlg.open) { input.value = ''; hits = items; active = 0; render(); dlg.showModal(); }
+      if (!dlg.open) { input.value = ''; hits = available(); active = 0; render(); dlg.showModal(); }
       window.setTimeout(() => input.focus(), 0);
     }
     function close() { if (dlg.open) dlg.close(); }
@@ -70,7 +107,7 @@ export function initPalettes(scope = document) {
       const btn = scope.querySelector(`[data-palette-open="${dlg.id.replace('-dialog', '')}"]`);
       btn?.focus?.();
     });
-    input.addEventListener('input', () => { hits = filterPaletteItems(items, input.value); active = 0; render(); });
+    input.addEventListener('input', () => { hits = filterPaletteItems(available(), input.value); active = 0; render(); });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, hits.length - 1); mark(); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); mark(); }

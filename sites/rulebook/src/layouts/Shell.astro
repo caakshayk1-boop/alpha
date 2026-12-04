@@ -61,6 +61,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
         { title: 'The Gate', hint: 'Check one paper entry', href: '/gate/', group: 'Practice' },
         { title: 'The Plan', hint: 'Write a monthly plan', href: '/plan/', group: 'Practice' },
         ...SCREENS.map((s) => ({ title: s.name, hint: 'Screen', href: `/screens/#${s.id}`, group: 'Screens' })),
+        { title: 'Download my Gate book', hint: 'Your paper book, from this device', action: { click: '#gate-download-book' }, group: 'Actions' },
+        { title: 'Download my plan', hint: 'Your plan and deployments, from this device', action: { click: '#plan-download' }, group: 'Actions' },
         { title: 'Method and glossary', hint: 'How the book works', href: '/method/', group: 'About' },
         { title: 'Data status', hint: 'What is fresh, what is not', href: '/status/', group: 'About' },
         { title: 'About', hint: '', href: '/about/', group: 'About' },
@@ -71,7 +73,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <main id="main"><slot /></main>
     <Footer name="Rulebook" heading="Educational and paper-only."
       note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
-      links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]} />
+      links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]}
+      status={{ asOf: L.as_of, label: 'Ledger', note: `close of ${dmy(L.as_of)}`, href: '/status/' }} />
     <TabBar name="Rulebook" current={current} tabs={[
       { href: '/', label: 'Ledger', icon: 'today' }, { href: '/screens/', label: 'Screens', icon: 'screen' },
       { href: '/calls/', label: 'Entries', icon: 'book' }, { href: '/record/', label: 'Record', icon: 'record' },

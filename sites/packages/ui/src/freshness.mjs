@@ -35,3 +35,17 @@ export function freshnessOf(iso, { now = new Date(), live = false } = {}) {
   if (age <= 7) return { state: 'stale', label: 'Stale', ageDays: age };
   return { state: 'degraded', label: 'Degraded', ageDays: age };
 }
+
+/** The footer status (widget revival item 23): a dot and ONE word for the whole site's data, judged from the
+ *  same dated figure the pills read — the shell passes the one date every page on the site depends on, and
+ *  this maps the pill's own state vocabulary onto the footer's: fresh reads "Current", stale "Delayed", and
+ *  a degraded edition is "Held" — published, but not current enough to present as the latest. A date the data
+ *  never published is the designed unknown state, never a guessed word. */
+export function statusWord(iso, { now = new Date(), live = false } = {}) {
+  const f = freshnessOf(iso, { now, live });
+  if (f.state === 'live') return { state: 'live', word: 'Live' };
+  if (f.ageDays == null) return { state: 'unknown', word: 'Unknown' };
+  if (f.state === 'fresh') return { state: 'fresh', word: 'Current' };
+  if (f.state === 'stale') return { state: 'stale', word: 'Delayed' };
+  return { state: 'degraded', word: 'Held' };
+}

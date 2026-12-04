@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { readDesk, writeDesk, readLastExport, markExported, downloadText, storageWorks, STORE_EVENT, CARDS_EVENT, DESK_KEYS } from '../lib/desk/store.ts';
-import { backupReminder, mergeDesk, parseBackup, reportLines, serializeBackup, type DeskState } from '../lib/desk/backup.ts';
+import { backupReminder, mergeDesk, parseBackup, reportLines, serializeBackup, COLLECTIONS, COLLECTION_LABEL, countOf, type DeskState } from '../lib/desk/backup.ts';
 import { makeEntry, outcome, reviewDue, journalCsv, type JournalEntry } from '../lib/desk/journal.ts';
 import { snapshotOf, reviewRead, reviewSentence, rowFromLite, type LiteFields } from '../lib/desk/review.ts';
 import { longDate } from '../lib/format.ts';
@@ -27,16 +27,20 @@ export default function DeskApp() {
   useEffect(() => {
     reload(); const fromHash = () => { const h = location.hash.slice(1); if (TABS.some(([k]) => k === h)) setTab(h as never); }; fromHash();
     const on = () => reload(); window.addEventListener('storage', on); window.addEventListener(STORE_EVENT, on); window.addEventListener(CARDS_EVENT, on); window.addEventListener('hashchange', fromHash);
+    /* The ⌘K verb (widget revival item 22): "Back up this Desk" lands the reader on the Backup tab, where
+       the download itself waits behind the pre-commit card — the verb opens the flow, it never skips it. */
+    const onVerb = (e: Event) => { if ((e as CustomEvent<string>).detail === 'alpha:desk-backup') { setTab('backup'); history.replaceState(null, '', '#backup'); setMsg('The Backup tab holds the download. Alpha shows you exactly what the file contains before it saves.'); } };
+    window.addEventListener('family:palette-action', onVerb);
     fetch('/data/screen-lite.json').then((r) => r.json()).then(setLite).catch(() => setLite(null));
-    return () => { window.removeEventListener('storage', on); window.removeEventListener(STORE_EVENT, on); window.removeEventListener(CARDS_EVENT, on); window.removeEventListener('hashchange', fromHash); };
+    return () => { window.removeEventListener('storage', on); window.removeEventListener(STORE_EVENT, on); window.removeEventListener(CARDS_EVENT, on); window.removeEventListener('hashchange', fromHash); window.removeEventListener('family:palette-action', onVerb); };
   }, []);
   const by = useMemo(() => new Map((lite?.rows ?? []).map((r) => [r[0], r] as const)), [lite]);
   const save = (next: DeskState, which: Parameters<typeof writeDesk>[1], ok: string) => { const failed = writeDesk(next, which); setMsg(failed.length ? 'This browser did not keep the change: storage is blocked or full. Export a backup before clearing anything.' : ok); reload(); };
-  if (!desk) return <div className="panel pad" aria-busy="true"><p className="asof">Reading your desk.</p></div>;
+  if (!desk) return <div className="panel pad" aria-busy="true" data-desk-app><p className="asof">Reading your desk.</p></div>;
   const due = desk.journal.filter((e) => reviewDue(e, today()));
   const remind = backupReminder(desk, readLastExport());
   return (
-    <div className="desk">
+    <div className="desk" data-desk-app>
       <div className="desk-tabs" role="group" aria-label="My Desk">
         {TABS.map(([k, l]) => { const n = k === 'follow' ? desk.watchlist.length : k === 'notes' ? desk.cards.length : k === 'journal' ? desk.journal.length : k === 'checks' ? desk.conditions.length : null; return <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setTab(k); history.replaceState(null, '', `#${k}`); }}>{l}{n != null && <span className="cnt">{n}</span>}{k === 'journal' && due.length > 0 && <span className="due">{due.length} due</span>}</button>; })}
       </div>
@@ -174,7 +178,13 @@ function Checks({ desk, onSave }: { desk: DeskState; onSave: SaveFn }) {
 
 function Backup({ desk, onSave }: { desk: DeskState; onSave: SaveFn }) {
   const [report, setReport] = useState<string[] | null>(null); const [err, setErr] = useState<string | null>(null); const [last, setLast] = useState(readLastExport());
-  const exp = () => { downloadText(`alpha-desk-${today()}.json`, serializeBackup(desk)); setLast(markExported()); };
+  /* The Wise pre-commit card (widget revival item 24): no download on this page fires cold. Each button
+     first opens a card stating the file's name and format, exactly what it contains with counts, and its
+     basis — the Desk as this browser keeps it, exported today — and only the card's own button downloads. */
+  const [confirm, setConfirm] = useState<null | 'backup' | 'csv'>(null);
+  const exp = () => { downloadText(`alpha-desk-${today()}.json`, serializeBackup(desk)); setLast(markExported()); setConfirm(null); };
+  const expCsv = () => { downloadText(`alpha-decisions-${today()}.csv`, journalCsv(desk.journal), 'text/csv'); setConfirm(null); };
+  const totalItems = COLLECTIONS.reduce((a, c) => a + countOf(desk, c), 0);
   const imp = async (file: File) => {
     const p = parseBackup(await file.text()); if (!p.ok) { setErr(p.error); setReport(null); return; }
     const m = mergeDesk(desk, p.data); if (m.changed.length) onSave(m.next, m.changed, 'Backup imported.'); setReport([...reportLines(m), ...p.warnings]); setErr(null);
@@ -184,10 +194,24 @@ function Backup({ desk, onSave }: { desk: DeskState; onSave: SaveFn }) {
       <section className="panel pad dform" aria-labelledby="bk-h">
         <h2 id="bk-h" className="t-heading">One file for everything here</h2>
         <p>Followed companies, notes, decisions, checkpoints, saved screens and review snapshots, in one file you keep. Nothing leaves this browser unless you download it.</p>
-        <button type="button" className="btn dark" onClick={exp}>Download a backup</button>
+        <button type="button" className="btn dark" onClick={() => setConfirm('backup')} aria-expanded={confirm === 'backup'}>Download a backup</button>
         <p className="asof">{last ? `Last backup ${last.slice(0, 10)}.` : 'No backup made from this browser yet.'}</p>
-        {desk.journal.length > 0 && <><button type="button" className="btn" onClick={() => downloadText(`alpha-decisions-${today()}.csv`, journalCsv(desk.journal), 'text/csv')}>Download decisions as CSV</button>
-        <p className="asof">The CSV is for reading in a spreadsheet; it does not import back. The backup above is the file that restores the desk.</p></>}
+        {confirm === 'backup' && <div className="precommit" role="group" aria-label="Before you download the backup">
+          <h3 className="t-heading">Before you download</h3>
+          <p><b>{`alpha-desk-${today()}.json`}</b> · JSON · {totalItems} {totalItems === 1 ? 'item' : 'items'} in {COLLECTIONS.length} collections:</p>
+          <ul className="precommit-list" role="list">{COLLECTIONS.map((c) => <li key={c}><span>{COLLECTION_LABEL[c]}</span><b>{countOf(desk, c)}</b></li>)}</ul>
+          <p className="asof">Basis: your Desk exactly as this browser keeps it, exported {longDate(today())}. The file records that moment inside itself, and it is the file that restores the Desk on import. Nothing is sent anywhere — the file is made here and saved by your browser.</p>
+          <div className="precommit-actions"><button type="button" className="btn dark" onClick={exp}>Download the backup</button><button type="button" className="btn" onClick={() => setConfirm(null)}>Not yet</button></div>
+        </div>}
+        {desk.journal.length > 0 && <><button type="button" className="btn" onClick={() => setConfirm('csv')} aria-expanded={confirm === 'csv'}>Download decisions as CSV</button>
+        <p className="asof">The CSV is for reading in a spreadsheet; it does not import back. The backup above is the file that restores the desk.</p>
+        {confirm === 'csv' && <div className="precommit" role="group" aria-label="Before you download the decisions CSV">
+          <h3 className="t-heading">Before you download</h3>
+          <p><b>{`alpha-decisions-${today()}.csv`}</b> · CSV · {desk.journal.length} {desk.journal.length === 1 ? 'row' : 'rows'} plus a header row.</p>
+          <p>One row per journal entry, with these columns: date, company, action, why, price, stop, target, what would make it wrong, look again on, lesson.</p>
+          <p className="asof">Basis: your journal exactly as this browser keeps it, exported {longDate(today())}. For reading in a spreadsheet; it does not import back.</p>
+          <div className="precommit-actions"><button type="button" className="btn dark" onClick={expCsv}>Download the CSV</button><button type="button" className="btn" onClick={() => setConfirm(null)}>Not yet</button></div>
+        </div>}</>}
       </section>
       <section className="panel pad dform" aria-labelledby="im-h">
         <h2 id="im-h" className="t-heading">Bring a backup in</h2>

@@ -4,7 +4,12 @@
  *  no item exists here that the site does not already link somewhere. Alpha keeps its richer company search island and
  *  gains the same ⌘K habit there. */
 import './command-palette.css';
-export interface PaletteItem { title: string; hint?: string; href: string; group: string }
+/** A destination, or a verb (widget revival item 22): an item with `action` performs one of the page's own
+ *  existing actions instead of navigating — `click` presses a control that already exists on this page,
+ *  `event` dispatches the family's palette-action event for the widget that owns the action. A verb may
+ *  carry `requires`: a selector that must match something in the document, or the verb is not offered —
+ *  no dead menu items. A click verb's target is its own requirement when none is stated. */
+export interface PaletteItem { title: string; hint?: string; href?: string; group: string; action?: { click?: string; event?: string }; requires?: string }
 interface Props { id: string; label: string; items: PaletteItem[]; slash?: boolean }
 const { id, label, items, slash = false } = Astro.props;
 ---

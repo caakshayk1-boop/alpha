@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 /** Search every company by name or symbol. The list (/universe.json, about 70 KB) loads only when search first opens. "/" opens it;
- *  arrows move; Enter opens the company; Escape closes. A real dialog: focus moves in, is held, and returns to the button. */
+ *  arrows move; Enter opens the company; Escape closes. A real dialog: focus moves in, is held, and returns to the button.
+ *  Verbs (widget revival item 22): the palette also does, not only goes — each verb performs an action the site
+ *  already offers (a page worth naming as an instruction, or the Desk's own backup flow), and a verb whose
+ *  `requires` selector matches nothing on this page is never offered: no dead menu items. */
 type Row = [string, string, string, number | null, number | null];
 const slug = (s: string) => s.toUpperCase().replace(/&/g, '_');
+type Verb = { label: string; hint: string; href?: string; action?: string; requires?: string };
+const VERBS: Verb[] = [
+  { label: 'Go to the screen', hint: 'Every company, ranked', href: '/screen/' },
+  { label: 'Open the board', hint: 'The top of the screen, as cards', href: '/board/' },
+  { label: 'Open the heat map', hint: 'The whole market, one map', href: '/map/' },
+  { label: 'Back up this Desk', hint: 'Opens the Desk’s Backup tab', action: 'alpha:desk-backup', requires: '[data-desk-app]' },
+];
 export default function Search({ variant = 'header', count, shortcut = true }: { variant?: 'header' | 'cover'; count?: number; shortcut?: boolean }) {
   const [open, setOpen] = useState(false); const [rows, setRows] = useState<Row[] | null>(null); const [q, setQ] = useState(''); const [i, setI] = useState(0); const [err, setErr] = useState(false);
   // The main page mounts both variants as separate islands. Namespace each accessibility target.
@@ -40,6 +50,20 @@ export default function Search({ variant = 'header', count, shortcut = true }: {
     const sym = rows.filter((r) => r[0].toLowerCase().startsWith(t)); const name = rows.filter((r) => !r[0].toLowerCase().startsWith(t) && r[2].toLowerCase().includes(t));
     return [...sym, ...name].slice(0, 8);
   }, [rows, q]);
+  const verbHits = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return VERBS.filter((v) => (!v.requires || (typeof document !== 'undefined' && !!document.querySelector(v.requires))) && (!t || v.label.toLowerCase().includes(t) || v.hint.toLowerCase().includes(t)));
+  }, [q, open]);
+  /* One keyboard list: the verbs first, then the companies. The index walks both. */
+  const total = verbHits.length + hits.length;
+  const runVerb = (v: Verb) => {
+    if (v.href) { window.location.href = v.href; return; }
+    if (v.action) { setOpen(false); window.dispatchEvent(new CustomEvent('family:palette-action', { detail: v.action })); }
+  };
+  const activate = (n: number) => {
+    if (n < verbHits.length) runVerb(verbHits[n]);
+    else if (hits[n - verbHits.length]) go(hits[n - verbHits.length]);
+  };
   const PAGES = [
     { label: 'Today', href: '/' }, { label: 'Markets', href: '/markets/' }, { label: 'Screen', href: '/screen/' },
     { label: 'Brief', href: '/brief/' }, { label: 'Research', href: '/research/' }, { label: 'Compare', href: '/compare/' },
@@ -58,16 +82,19 @@ export default function Search({ variant = 'header', count, shortcut = true }: {
       <dialog id={`${prefix}-dialog`} ref={dlg} className="search-dlg" aria-label="Search companies" onClose={() => setOpen(false)} onClick={(e) => { if (e.target === dlg.current) setOpen(false); }}>
         <div className="search-box">
           <label className="sr" htmlFor={`${prefix}-input`}>Company name or symbol</label>
-          <input id={`${prefix}-input`} ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Company name or symbol" autoComplete="off" role="combobox" aria-expanded="true" aria-controls={`${prefix}-list`} aria-activedescendant={hits[i] ? optionId(hits[i][0]) : undefined}
-            onKeyDown={(e) => { if (hits.length && e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, hits.length - 1)); } else if (hits.length && e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); } else if (e.key === 'Enter' && hits[i]) go(hits[i]); }} />
+          <input id={`${prefix}-input`} ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Company name or symbol" autoComplete="off" role="combobox" aria-expanded="true" aria-controls={`${prefix}-list`} aria-activedescendant={i < verbHits.length ? `${prefix}-verb-${i}` : hits[i - verbHits.length] ? optionId(hits[i - verbHits.length][0]) : undefined}
+            onKeyDown={(e) => { if (total && e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, total - 1)); } else if (total && e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); } else if (e.key === 'Enter' && total) { e.preventDefault(); activate(i); } }} />
+          {verbHits.length > 0 && <div className="search-pages"><p className="search-group">Do</p>{verbHits.map((v, k) => v.href
+            ? <a key={v.label} id={`${prefix}-verb-${k}`} href={v.href} aria-selected={k === i} onMouseEnter={() => setI(k)}>{v.label}<small>{v.hint}</small></a>
+            : <button key={v.label} id={`${prefix}-verb-${k}`} type="button" className="search-verb" aria-selected={k === i} onMouseEnter={() => setI(k)} onClick={() => runVerb(v)}>{v.label}<small>{v.hint}</small></button>)}</div>}
           {pageHits.length > 0 && <div className="search-pages"><p className="search-group">Go to</p>{pageHits.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}</div>}
           <ul id={`${prefix}-list`} role="listbox" className="search-list" aria-label="Companies">
             {err && <li className="search-msg">The company list could not be loaded. Check the connection and open search again.</li>}
             {!err && !rows && <li className="search-msg">Loading companies.</li>}
             {rows && !hits.length && <li className="search-msg">No company matches “{q}”.</li>}
-            {hits.map((r, k) => <li key={r[0]} id={optionId(r[0])} role="option" aria-selected={k === i} onMouseEnter={() => setI(k)} onClick={() => go(r)}><b>{r[0]}</b><span>{r[2]}</span><small>{r[1]}</small></li>)}
+            {hits.map((r, k) => <li key={r[0]} id={optionId(r[0])} role="option" aria-selected={verbHits.length + k === i} onMouseEnter={() => setI(verbHits.length + k)} onClick={() => go(r)}><b>{r[0]}</b><span>{r[2]}</span><small>{r[1]}</small></li>)}
           </ul>
-          <p className="search-foot asof">Enter opens the company. Escape closes.</p>
+          <p className="search-foot asof">Enter opens the highlighted row. Escape closes.</p>
         </div>
       </dialog>
     </>

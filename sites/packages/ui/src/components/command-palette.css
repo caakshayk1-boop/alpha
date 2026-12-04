@@ -20,8 +20,10 @@
   text-transform: uppercase; color: var(--ink-3); }
 .palette-item { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); padding: 11px 12px;
   border-radius: var(--r-m); cursor: pointer; }
-.palette-item b { font-weight: 600; }
+.palette-item b { font-weight: 600; margin-right: auto; }
 .palette-item small { color: var(--ink-3); font-size: var(--t-label); text-align: right; }
+.palette-item .palette-verb { flex: none; font: 600 var(--t-micro) var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--hue); border: 1px solid color-mix(in srgb, var(--hue) 40%, var(--line)); border-radius: 5px; padding: 2px 5px; }
 .palette-item[aria-selected="true"] { background: color-mix(in srgb, var(--hue) 15%, var(--surface-2)); }
 .palette-msg { padding: 16px 12px; color: var(--ink-2); margin: 0; }
 .palette-foot { padding: 10px 20px; border-top: 1px solid var(--line); margin: 0; font-size: var(--t-label); color: var(--ink-3); }

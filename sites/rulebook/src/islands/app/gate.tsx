@@ -128,7 +128,7 @@ function RulesView({ book, set }: { book: Book; set: (b: Book) => void }) {
     <button className="btn" disabled={!ok} aria-describedby={ok ? undefined : 'rules-why'}>Save rules</button></form>);
 }
 function Backup({ book, set }: { book: Book; set: (b: Book) => void }) {
-  return (<div className="card"><h3>Your book is stored only in this browser</h3><p className="small muted">{storageWorks() ? 'Clearing site data removes it. Download a copy now and then.' : 'This browser blocked storage: nothing you enter will be kept. Download a copy before leaving.'}</p><div className="row"><button className="btn ghost" onClick={() => download(`rulebook-book-${today}.json`, book)}>Download my book</button>
+  return (<div className="card"><h3>Your book is stored only in this browser</h3><p className="small muted">{storageWorks() ? 'Clearing site data removes it. Download a copy now and then.' : 'This browser blocked storage: nothing you enter will be kept. Download a copy before leaving.'}</p><div className="row"><button className="btn ghost" id="gate-download-book" onClick={() => download(`rulebook-book-${today}.json`, book)}>Download my book</button>
     <label className="btn ghost">Load a saved book<input type="file" accept="application/json" hidden onChange={async (e) => { const t = await e.target.files?.[0]?.text(); try { const b = JSON.parse(t ?? ''); if (b?.schema === 'rulebook-book/1' && Array.isArray(b.trades)) set(b); } catch { /* ignore a bad file */ } }} /></label></div></div>);
 }
 const VIEWS: [string, string][] = [['entry', 'Trade'], ['journal', 'Journal'], ['rules', 'Rules']];

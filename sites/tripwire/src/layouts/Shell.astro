@@ -67,6 +67,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
         { title: 'Quality at a fair price', hint: 'Rule · up to 60 sessions', href: '/rules/#QLT', group: 'Rules' },
         { title: 'Short-Term', hint: 'Rule · up to 10 sessions', href: '/rules/#ST', group: 'Rules' },
         ...(d ? [{ title: `Latest edition`, hint: longDate(d.asOf), href: `/edition/${d.asOf}/`, group: 'Editions' }] : []),
+        { title: 'Mark next in queue reviewed', hint: 'Tonight’s queue · kept on this device', action: { event: 'tripwire:mark-next-reviewed' }, requires: '[data-review-queue]', group: 'Actions' },
+        { title: 'Download Desk backup', hint: 'Your Desk, from this device', action: { click: '#desk-backup' }, group: 'Actions' },
         { title: 'Method and sources', hint: 'How the record is built', href: '/method/', group: 'About' },
         { title: 'Data status', hint: 'What is fresh, what is not', href: '/status/', group: 'About' },
         { title: 'Terms', hint: '', href: '/terms/', group: 'About' },
@@ -76,7 +78,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <main id="main"><slot /></main>
     <Footer name="Tripwire" heading="Paper-only research, not investment advice."
       note="Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns."
-      links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }]} />
+      links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }]}
+      status={{ asOf: d?.asOf ?? null, label: 'Rules ran', note: d ? `on the close of ${longDate(d.asOf)}` : 'no night recorded yet', href: '/status/' }} />
     <TabBar name="Tripwire" current={current} tabs={[
       { href: '/', label: 'Today', icon: 'today' }, { href: '/book/', label: 'Book', icon: 'book' },
       { href: '/record/', label: 'Record', icon: 'record' }, { href: '/desk/', label: 'Desk', icon: 'desk' },

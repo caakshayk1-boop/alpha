@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { freshnessAgeDays, freshnessOf } from '../src/freshness.mjs';
+import { freshnessAgeDays, freshnessOf, statusWord } from '../src/freshness.mjs';
 
 const now = new Date(Date.UTC(2026, 11, 3, 12, 0, 0)); // Thu 3 Dec 2026
 
@@ -28,4 +28,16 @@ test('a missing or malformed date is degraded, never guessed', () => {
 test('live is only ever the state the caller asserts, and a future date is degraded', () => {
   assert.equal(freshnessOf('2026-11-01', { now, live: true }).state, 'live');
   assert.equal(freshnessOf('2026-12-25', { now }).state, 'degraded');
+});
+
+test('the footer status word is the pill state in one word, from the same date', () => {
+  assert.deepEqual(statusWord('2026-12-03', { now }), { state: 'fresh', word: 'Current' });
+  assert.deepEqual(statusWord('2026-11-29', { now }), { state: 'stale', word: 'Delayed' });
+  assert.deepEqual(statusWord('2026-11-25', { now }), { state: 'degraded', word: 'Held' });
+  assert.deepEqual(statusWord('2026-11-01', { now, live: true }), { state: 'live', word: 'Live' });
+});
+
+test('the footer status for an unpublished date is the designed unknown, never a guess', () => {
+  assert.deepEqual(statusWord(null, { now }), { state: 'unknown', word: 'Unknown' });
+  assert.deepEqual(statusWord('not a date', { now }), { state: 'unknown', word: 'Unknown' });
 });
