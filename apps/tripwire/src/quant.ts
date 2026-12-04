@@ -112,7 +112,11 @@ export function evaluate(id: EngineId, r: Q, ctx: Ctx): Evaluation {
 }
 
 export interface Pick { agreement?: import('./agreement.ts').Agreement; engine: EngineId; sym: string; name: string; sector?: string | null; /** facts about the pick a reader should see beside it (size class unpublished, risk grade not applicable) */ flags?: string[]; asOf: string; ref: number; stop: number; stopPct: number; horizon: number; score: number; rank: number; risk?: string | null; why: string[] }
-export interface Run { id: EngineId; /** the eligibility version this run was made under (always set by runEngine; optional so older fixtures still type) */ rules?: RulesId; picks: Pick[]; funnel: { universe: number; eligible: number; passed: number; skippedWideStop: number; picked: number; /** item 0r (Dec 2026), additive: candidates the entry filter suppressed (Fix 1), QLT candidates the trend floor turned away (Fix 2), and the day's score-threshold qualifying count (Fix 3). Absent on runs written before the fix and on the research baseline. */ skippedCooldown?: number; skippedCap?: number; skippedTrendFloor?: number; qualifying?: number } }
+/** One name a rule's tests passed over, with the reason in plain words. The funnel counts alone used to be kept; the names are
+ *  recorded from the night this record was introduced, so the work queue can say who was skipped and why. History is never
+ *  reconstructed: a night written before this field existed keeps its counts only. */
+export interface FunnelName { sym: string; name: string; kind: 'wide-stop' | 'not-picked'; detail: string }
+export interface Run { id: EngineId; /** the eligibility version this run was made under (always set by runEngine; optional so older fixtures still type) */ rules?: RulesId; picks: Pick[]; funnel: { universe: number; eligible: number; passed: number; skippedWideStop: number; picked: number; /** item 0r (Dec 2026), additive: candidates the entry filter suppressed (Fix 1), QLT candidates the trend floor turned away (Fix 2), and the day's score-threshold qualifying count (Fix 3). Absent on runs written before the fix and on the research baseline. */ skippedCooldown?: number; skippedCap?: number; skippedTrendFloor?: number; qualifying?: number }; /** the per-symbol funnel record for this run, when the runner kept it */ funnelNames?: FunnelName[] }
 
 /** The main risk shown beside a pick, from the same eligibility layer as the company page: a flag about a figure that is not meaningful is never shown. */
 function pickRisk(r: Q): string | null {
@@ -131,17 +135,18 @@ export function runEngine(id: EngineId, rows: readonly Q[], ctx: Ctx, asOf: stri
   const def = engineDef(id);
   const passed = ctx.elig.map((r) => ({ r, e: evaluate(id, r, ctx) })).filter((x) => x.e.pass).sort((a, b) => b.e.score! - a.e.score! || a.r.sym.localeCompare(b.r.sym));
   const picks: Pick[] = []; const perSector = new Map<string, number>(); let wide = 0;
+  const funnelNames: FunnelName[] = [];
   for (const { r, e } of passed) {
     const stopPct = def.atrMult * r.atr_pct!;
-    if (stopPct > def.maxStopPct) { wide++; continue; }
-    const sec = r.sector ?? 'unknown'; if ((perSector.get(sec) ?? 0) >= def.perSector) continue;
+    if (stopPct > def.maxStopPct) { wide++; funnelNames.push({ sym: r.sym, name: r.name, kind: 'wide-stop', detail: `The stop would sit ${stopPct.toFixed(1)}% below the close; this rule allows at most ${def.maxStopPct}%.` }); continue; }
+    const sec = r.sector ?? 'unknown'; if ((perSector.get(sec) ?? 0) >= def.perSector) { funnelNames.push({ sym: r.sym, name: r.name, kind: 'not-picked', detail: `${def.perSector} picks from ${sec} were already written by this rule.` }); continue; }
     if (picks.length >= def.top) break;
     perSector.set(sec, (perSector.get(sec) ?? 0) + 1);
     const ref = r.price!, stop = Math.round(ref * (1 - stopPct / 100) * 100) / 100;
     picks.push({ engine: id, sym: r.sym, name: r.name, sector: r.sector, asOf, ref, stop, stopPct: Math.round(((ref - stop) / ref) * 1000) / 10, horizon: def.horizon, score: Math.round(e.score!), rank: picks.length + 1, risk: pickRisk(r), flags: pickFlags(r),
       why: [...new Set(e.criteria.filter((x) => x.pass === true && x.label !== 'Liquid, priced, not a micro cap').map((x) => `${x.label}: ${x.value}`))] });
   }
-  return { id, rules: ctx.rules, picks, funnel: { universe: rows.length, eligible: ctx.elig.length, passed: passed.length, skippedWideStop: wide, picked: picks.length } };
+  return { id, rules: ctx.rules, picks, funnel: { universe: rows.length, eligible: ctx.elig.length, passed: passed.length, skippedWideStop: wide, picked: picks.length }, funnelNames };
 }
 export function runAll(rows: readonly Q[], asOf: string): { runs: Run[]; ctx: Ctx; picks: Pick[] } {
   const ctx = buildCtx(rows, rulesFor(asOf)); const runs = ACTIVE.map((e) => runEngine(e.id, rows, ctx, asOf));
