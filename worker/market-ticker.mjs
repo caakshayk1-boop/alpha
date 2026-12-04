@@ -44,14 +44,31 @@ export function existingIndexRows(payload, now=Date.now()) {
   });
 }
 
-export function unavailableCommodities() {
-  const refs={
+const commodityRefs={
     gold:'https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices',
     silver:'https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices',
     brent:'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=D'
   };
-  return commodities.map(([id,label,unit])=>({...blank(id,label,unit),source:id==='brent'?'EIA source page':'LBMA source page',
-    basis:'values not republished',sourceUrl:refs[id]}));
+const unavailableCommodity=([id,label,unit])=>({...blank(id,label,unit),source:id==='brent'?'EIA source page':'LBMA source page',
+    basis:'values not republished',sourceUrl:commodityRefs[id]});
+export function unavailableCommodities() {
+  return commodities.map(unavailableCommodity);
+}
+
+/** Gold, silver and Brent at their delayed futures quotes, read from the same payload as the indices
+ *  (the /api/quotes list carries all three). The same print-time discipline as existingIndexRows: a
+ *  missing, stale-stamped or future print is not a price. A commodity Yahoo does not price keeps the
+ *  old honest row — no value, with the reference source named — never an invented one. */
+export function commodityRows(payload, now=Date.now()) {
+  const q=Array.isArray(payload?.quotes)?payload.quotes:[];
+  return commodities.map((row)=>{
+    const [id,label,unit]=row;
+    const found=q.filter(x=>x?.id===id);
+    const a=found.length===1?found[0]:null;
+    if(!finite(a?.price)||a.price<=0||!finite(a?.at)||a.at<946684800||a.at*1000>now+300000)return unavailableCommodity(row);
+    return {id,label,value:a.price,change:finite(a.pct)?a.pct:null,asOf:new Date(a.at*1000).toISOString(),
+      basis:'delayed quote',source:'Yahoo Finance via Alpha',sourceUrl:null,unit,decimals:2};
+  });
 }
 
 export function fxAdapt(rows, today, state = 'reference') {
@@ -83,9 +100,9 @@ export async function makeMarketTicker(req, env, ctx, options={}){
   const [index,fx]=await Promise.all([indexPromise,fxPromise]);
   const out={schema:TICKER_SCHEMA,movers:day?movers:screenMovers(null),quotes:[
     ...existingIndexRows(index, now.valueOf()),...fxAdapt(fx.rows,today,fx.state),
-    ...unavailableCommodities()]};
+    ...commodityRows(index, now.valueOf())]};
   const ok=out.movers.coverage>0||out.quotes.some(x=>x.value!==null);
-  const complete=fx.state==='reference'&&out.quotes.filter(x=>!commodities.some(([id])=>id===x.id)).every(x=>x.value!==null)&&out.movers.coverage>0;
+  const complete=fx.state==='reference'&&out.quotes.every(x=>x.value!==null)&&out.movers.coverage>0;
   const res=response(out,ok?200:503,complete?{}:{'cache-control':'public, max-age=30, s-maxage=60'});
   if(ok&&cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(mirrorKey,res.clone()).catch(ignore));
   return res;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TICKER_SCHEMA, screenMovers, existingIndexRows, makeMarketTicker, relayMarketTicker } from '../worker/market-ticker.mjs';
+import { TICKER_SCHEMA, screenMovers, existingIndexRows, commodityRows, makeMarketTicker, relayMarketTicker } from '../worker/market-ticker.mjs';
 
 const D='2026-12-02';
 const now=new Date('2026-12-03T04:30:00Z');
@@ -32,6 +32,22 @@ test('one family payload has six synchronized FX pairs, index timestamps and com
  assert.ok(Math.abs(data.quotes.find(q=>q.id==='usdinr').value-92.989129)<.0001);
  assert.match(data.quotes.find(q=>q.id==='aedinr').basis,/USD peg/);
  for(const q of data.quotes.slice(-3)){assert.equal(q.value,null);assert.equal(q.asOf,null);assert.match(q.sourceUrl,/^https:/);}
+});
+test('commodities ride the same delayed quotes as the indices when the payload prices them',async()=>{
+ const priced={quotes:[...quotes.quotes,
+  {id:'gold',price:4182.4,at:Date.parse('2026-12-02T10:00:00Z')/1000,pct:.42},
+  {id:'silver',price:58.215,at:Date.parse('2026-12-02T10:00:00Z')/1000,pct:-1.05},
+  {id:'brent',price:71.3,at:null,pct:.9}]};
+ const rows=commodityRows(priced,now.valueOf());
+ assert.equal(rows[0].value,4182.4);assert.equal(rows[0].change,.42);
+ assert.equal(rows[0].basis,'delayed quote');assert.equal(rows[0].source,'Yahoo Finance via Alpha');
+ assert.equal(rows[0].asOf,'2026-12-02T10:00:00.000Z');assert.equal(rows[0].unit,'USD/oz t');
+ assert.equal(rows[1].value,58.215);assert.equal(rows[1].change,-1.05);
+ assert.equal(rows[2].value,null);assert.match(rows[2].sourceUrl,/^https:/);   // no print time: not a price, keeps the reference row
+ const data=await (await makeMarketTicker(new Request('https://alpha.askakshay.com/api/market-ticker'),{
+  ASSETS:{fetch:async()=>Response.json(screen)}},{},{now,indices:()=>priced,fetch:async()=>new Response(xml)})).json();
+ assert.equal(data.quotes.find(q=>q.id==='gold').value,4182.4);
+ assert.equal(data.quotes.find(q=>q.id==='brent').value,null);
 });
 const publicSnapshot={schema:TICKER_SCHEMA,quotes:[],movers:{asOf:D,coverage:0,total:0,up:[],down:[]}};
 test('both sibling routes request the exact Alpha snapshot through the service without caller data',async()=>{

@@ -13,7 +13,7 @@ import { legacyValuationCopy, scoreWeights, valuationComparison } from '../../..
 import { fileableStudies, briefHref, studyName } from '../../../lib/study-brief.ts';
 import { readSpotlights, spotlightHref, NHPC_SPOTLIGHT } from '../../../lib/weekly-spotlights.ts';
 
-/* The star dossier, arranged the way the flagship asks every surface to be arranged: the few figures that
+/* The company dossier, arranged the way the flagship asks every surface to be arranged: the few figures that
    change a decision first — the score, the RSI state, the dated day move, and your own Desk's one-line
    verdict — and everything else one tap down, behind labelled layers (the orbit, the evidence, the figures,
    the statements, the journal, the full Desk). Same address as always (/company/<slug>/), same data, same
@@ -61,35 +61,22 @@ const dComp = f(delta?.comp) ? delta.comp : null;
     <div class="dossier-wrap">
       <p class="dossier-crumbs"><a href="/">THE DESK</a> / {r.sector ? `${r.sector.toUpperCase()} SECTOR` : 'UNCLASSIFIED'} / {r.sym}</p>
       <h1 class="dossier-name"><svg class="dossier-star" id="dossier-star" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#8E9DB4"/></svg>{name}</h1>
-      <p class="dossier-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, in the ${r.sector} sector` : ''}.<span id="dossier-from-sky"></span>{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
+      <p class="dossier-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, in the ${r.sector} sector` : ''}.{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
       <DossierPrice sym={r.sym} price={closeDay && f(r.price) && r.price > 0 ? r.price : null} closeDay={closeDay} basisLabel={basisLabel} atHigh={atHigh} closeMove={closeMove} client:load />
       <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
     </div>
   </section>
-  <script is:inline define:vars={{ sym: r.sym }}>
-    /* Spatial continuity: if the visitor arrived by tapping this star in the sky, the dossier's star burns
-       with the same heat colour it had there, and the page says where they came from. */
-    try {
-      const s = JSON.parse(sessionStorage.getItem('alpha-sky-star') ?? 'null');
-      if (s && s.sym === sym) {
-        if (s.color) { const el = document.getElementById('dossier-star'); if (el) el.querySelector('path').setAttribute('fill', s.color); }
-        const note = document.getElementById('dossier-from-sky');
-        if (note) note.textContent = ' You came here from this star in the sky — going back returns you to the same sky, camera and all.';
-      }
-    } catch { /* a direct visit simply starts here */ }
-  </script>
-
   <section class="dossier-decide" aria-label="The decision layer">
     <div class="decide">
       <h2>Score</h2>
       <p class="d-big">{f(r.comp) ? num(r.comp, 1) : '—'}</p>
-      <p class="d-sub">{f(r.comp) ? <>{dComp !== null ? `${dComp > 0 ? 'Up' : dComp < 0 ? 'Down' : 'Unchanged'} ${num(Math.abs(dComp), 1)} since the previous screen.` : 'The published composite.'} A ranking aid, not a rating.</> : 'Not published — this star shines dim in the sky.'}</p>
+      <p class="d-sub">{f(r.comp) ? <>{dComp !== null ? `${dComp > 0 ? 'Up' : dComp < 0 ? 'Down' : 'Unchanged'} ${num(Math.abs(dComp), 1)} since the previous screen.` : 'The published composite.'} A ranking aid, not a rating.</> : 'Not published by the screen.'}</p>
       <p class="d-sub">Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
     </div>
     <div class="decide">
       <h2>RSI state</h2>
       <p class="d-big">{f(r.rsi) ? num(r.rsi, 1) : '—'}</p>
-      <p class="d-sub">{f(r.rsi) ? <>This star is {heatWord}, by RSI 14{closeDay ? ` at ${longDate(closeDay)}` : ''}.</> : 'Not published by the screen.'}</p>
+      <p class="d-sub">{f(r.rsi) ? <>{heatWord ? `${heatWord[0].toUpperCase()}${heatWord.slice(1)}` : ''}, by RSI 14{closeDay ? ` at ${longDate(closeDay)}` : ''}.</> : 'Not published by the screen.'}</p>
     </div>
     <div class="decide">
       <h2>The day’s move</h2>
@@ -121,7 +108,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
         <PriceChart sym={r.sym} snapshotDay={asOf ?? null} facts={{price:r.price, high:r.high52, low:r.low52, ma200:r.sma200, asOf:closeDay, flagged:r.stale===true}} client:visible />
         <div class="panel chg" role="list" aria-label="Price change">{changes.map(([k, v]) => <div role="listitem"><span class="asof">{k}</span><span class={`num ${dir(v)}`}>{pct(v, 1)}</span></div>)}</div>
         <h3 class="t-heading" style="margin-top: var(--s6)">Divergence</h3>
-        <DossierDivergence sym={r.sym} client:visible />
+        <DossierDivergence sym={r.sym} price={f(r.price) ? r.price : null} day={closeDay} client:visible />
       </div>
     </details>
 
@@ -164,7 +151,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
     </details>}
 
     {(studies.length > 0 || spots.length > 0) && <details class="dossier-layer" id="jr-h">
-      <summary><span class="dl-title">In the Journal</span><span class="dl-hint">Studies and spotlights that take up this star</span></summary>
+      <summary><span class="dl-title">In the Journal</span><span class="dl-hint">Studies and spotlights that take up this company</span></summary>
       <div class="dl-body"><div class="panel"><ul class="rows" role="list">
         {spots.map((x) => <li><a href={x.href}><b>Spotlight</b><small>{x.title}</small></a><span class="asof">{x.name}</span></li>)}
         {studies.map((x) => <li><a href={x.href}><b>Study</b><small>{x.name} · week of {longDate(x.week)}{x.corrected ? ` · corrected ${longDate(x.corrected)}` : ''}</small></a><span class="asof">One-page view</span></li>)}
@@ -172,19 +159,19 @@ const dComp = f(delta?.comp) ? delta.comp : null;
     </details>}
 
     <details class="dossier-layer" id="desk-h">
-      <summary><span class="dl-title">Your Desk, in full</span><span class="dl-hint">Notes, decisions, review checkpoints and journal entries for this star</span></summary>
+      <summary><span class="dl-title">Your Desk, in full</span><span class="dl-hint">Notes, decisions, review checkpoints and journal entries for this company</span></summary>
       <div class="dl-body"><div class="panel pad"><DossierDesk sym={r.sym} client:idle /></div></div>
     </details>
 
     <details class="dossier-layer" id="fam-h">
-      <summary><span class="dl-title">Around this star</span><span class="dl-hint">The brightest neighbours in its constellation, and the family</span></summary>
+      <summary><span class="dl-title">Around this company</span><span class="dl-hint">The brightest names in its sector, and the family</span></summary>
       <div class="dl-body"><div class="tiles">
         <a class="tile" href="https://tripwire.askakshay.com/" style="--t: var(--hue-tripwire-n)"><span class="shape" aria-hidden="true"></span><span class="name">Tripwire</span>
           <span class="tile-body">{tw ? <><span class="fig">{ENG[tw.engine] ?? tw.engine} rule, {longDate(tw.asOf)}</span><p>Rank {tw.rank}, score {Math.round(tw.score)}; reference ₹{num(tw.ref, 2)}, written stop ₹{num(tw.stop, 2)}. Observation status: {tw.status}. Check Tripwire’s Book for selected paper positions.</p></> : <><span class="fig">{tripwireAvailable ? 'No recorded observation' : 'Tripwire ledger unavailable'}</span><p>{tripwireAvailable ? 'No observation for this company was found in the public ledger.' : 'The current ledger could not be checked at this build.'}</p></>}</span>
           <span class="go">Open Tripwire</span></a>
         <a class="tile" href="https://lockedfree.askakshay.com/gate/" style="--t: var(--hue-rulebook-n)"><span class="shape round" aria-hidden="true"></span><span class="name">Rulebook</span>
           <span class="tile-body"><span class="fig">Try it on paper</span><p>Set the entry, the stop and your risk limit in the Gate before any paper trade opens.</p></span><span class="go">Open the Gate</span></a>
-        {peers.length > 0 && <section class="panel" aria-label={`Brightest in ${r.sector}`}><header><h3 class="t-heading">Brightest neighbours in {r.sector}</h3></header><ul class="rows" role="list">{peers.map((p) => <li><a href={companyHref(p.sym)}><b>{p.sym}</b><small>{String(p.name).replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class="num">{num(p.comp, 1)}</span></li>)}</ul></section>}
+        {peers.length > 0 && <section class="panel" aria-label={`Brightest in ${r.sector}`}><header><h3 class="t-heading">Brightest in {r.sector}</h3></header><ul class="rows" role="list">{peers.map((p) => <li><a href={companyHref(p.sym)}><b>{p.sym}</b><small>{String(p.name).replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class="num">{num(p.comp, 1)}</span></li>)}</ul></section>}
       </div></div>
     </details>
   </div>

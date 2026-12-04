@@ -14,8 +14,7 @@ import '@askakshay/ui/base.css';
 import '../styles/alpha.css';
 import '../styles/sky.css';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
-import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
+import TickerStrip from '../components/TickerStrip.astro';
 
 /* The flagship shell: Alpha re-imagined as an observatory. No dashboard chrome — a slim star-bar, the page itself,
    and a quiet footer. The Sky, the dossiers, the Journal, the Instruments and Pro all live under this roof;
@@ -38,7 +37,7 @@ const NAV = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={new URL(Astro.url.pathname, Astro.site)} siteName="Alpha" {noindex}
-      image={{ path: '/og/alpha.png', alt: 'Alpha, the market as a sky', width: 1200, height: 630 }} />
+      image={{ path: '/og/alpha.png', alt: 'Alpha, the market desk', width: 1200, height: 630 }} />
     <meta name="theme-color" content="#05080E" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -55,7 +54,7 @@ const NAV = [
         {NAV.map((n) => <a href={n.href} aria-current={current === n.href ? 'page' : undefined} class={current === n.href ? 'on' : undefined}>{n.label}</a>)}
       </nav>
     </header>
-    <MarketTicker />
+    <TickerStrip />
     <nav class="sky-dock" aria-label="Observatory">
       {NAV.map((n) => <a href={n.href} aria-current={current === n.href ? 'page' : undefined} class={current === n.href ? 'on' : undefined}>{n.label}</a>)}
     </nav>
@@ -66,7 +65,6 @@ const NAV = [
         <a href="/about/">Method and sources</a><a href="/pro/">Alpha Pro</a><a href="/status/">Data status</a><a href="/privacy/">Privacy</a>
       </nav>
     </footer>
-    <ScrollProgress />
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
   </body>
 </html>

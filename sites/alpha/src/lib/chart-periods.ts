@@ -31,6 +31,27 @@ export function chartBars(data:ChartFeed|null,snapshot:string|null,period:Period
   // The start of a requested history window need not include an entire week/month.
   return period==='daily'?bars:bars.slice(1);
 }
+
+/** The orbit's last bar, from the screen itself (4 Dec 2026). Yahoo's daily series regularly carries the
+ *  newest session's bar with its close still null — the print exists (it is the screen's price) but the
+ *  bar is unfilled — and the chart path drops such bars, so the orbit trailed the published screen by a
+ *  session while the rest of the page read the screen's own close. When the screen's dated close is
+ *  newer than the feed's last bar, it is appended as a close-only bar (no candle: the screen publishes
+ *  no open/high/low for it), stamped at the 09:15 IST open the way Yahoo stamps NSE daily bars. A bar
+ *  the feed already carries for that day is never overwritten, and a feed newer than the screen is
+ *  left exactly as it came. */
+export function withScreenClose(data: ChartFeed | null, price: unknown, day: string | null): ChartFeed | null {
+  if (!data || !Array.isArray(data.t) || !Array.isArray(data.c)) return data;
+  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) return data;
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return data;
+  let lastDay = '';
+  for (const t of data.t) if (typeof t === 'number' && Number.isFinite(t) && t > 0) { const d = istDay(t); if (d > lastDay) lastDay = d; }
+  if (!lastDay || lastDay >= day) return data;
+  const t = Date.parse(`${day}T03:45:00.000Z`) / 1000;
+  if (!Number.isFinite(t)) return data;
+  return { ...data, t: [...data.t, t], c: [...data.c, price] };
+}
+
 export function averageAt(bars:readonly Bar[],span:number){
   let sum=0;
   return bars.map((b,i)=>{sum+=b.close;if(i>=span)sum-=bars[i-span].close;return i>=span-1?sum/span:null;});

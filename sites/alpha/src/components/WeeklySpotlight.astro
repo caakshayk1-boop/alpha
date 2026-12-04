@@ -20,7 +20,7 @@ const cap = shown ? Math.max(...shown.rows.map(r => r.value)) : null;
     <p class="spot-company">{item.name} <span aria-hidden="true">·</span> {item.sector}</p>
     {onepage ? <h1 class="t-section" id={titleId}>{item.title}</h1> : <h2 class="t-section" id={titleId}>{item.title}</h2>}
     <p class="spot-deck">{item.summary}</p>
-    {onepage && <p class="mag-byline">The Observatory Journal · <time datetime={date}>{longDate(date)}</time> · {item.name} ({item.sym}) · {item.sector}</p>}
+    {onepage && <p class="mag-byline">The Journal · <time datetime={date}>{longDate(date)}</time> · {item.name} ({item.sym}) · {item.sector}</p>}
   </header>
   <div class="spot-body">
     <ul class="spot-figures" role="list" aria-label="Three source-linked figures">

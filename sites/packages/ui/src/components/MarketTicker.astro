@@ -8,7 +8,7 @@ const preview = [['nifty', 'Nifty 50'], ['banknifty', 'Nifty Bank'], ['vix', 'In
       <span class="market-ticker-title">Market tape</span>
       <span class="market-ticker-preview">
         {preview.map(([id, label]) => <span class="market-ticker-quick" data-ticker-quick={id}>
-          <span>{label}</span> <span class="market-ticker-quick-data"><strong data-ticker-quick-value>—</strong><small data-ticker-quick-date></small></span>
+          <span>{label}</span> <strong data-ticker-quick-value>—</strong>
         </span>)}
       </span>
       <span class="market-ticker-open">
@@ -32,6 +32,7 @@ const preview = [['nifty', 'Nifty 50'], ['banknifty', 'Nifty Bank'], ['vix', 'In
           <ul role="list" aria-label="Commodities" data-ticker-group="commodities"></ul>
         </div>
       </div>
+      <p class="market-ticker-note">Quote sources: indices and commodities are delayed quotes from Yahoo Finance via Alpha; currencies are the ECB’s daily reference rates.</p>
       <div class="market-ticker-movers" aria-label="Stocks that moved most">
         <p class="market-ticker-note" data-ticker-coverage>Published close and coverage not available yet.</p>
         <div class="market-ticker-lists">

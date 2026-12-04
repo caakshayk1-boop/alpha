@@ -48,6 +48,30 @@
 .sky-nav a:focus-visible, .sky-mark:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 @media (max-width: 720px) { .sky-mark-sub { display: none; } .sky-nav a { padding: 8px 8px; } }
 
+/* ── the tape: one slim line of delayed quotes under the star-bar (4 Dec 2026) ──
+   Label, value, change — the Desk's restraint applied to a ticker. The line never wraps; on a
+   phone it swipes sideways. Values are tabular Plex Sans (figures that must align never ride in
+   the serif); the change alone carries the data colours. */
+.desk-ticker {
+  display: flex; align-items: center; gap: var(--s4);
+  padding: 7px var(--gutter);
+  background: color-mix(in srgb, var(--night) 82%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--night-line);
+}
+.desk-ticker[hidden] { display: none; }
+.desk-ticker-label { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--night-3); flex: none; }
+.desk-ticker-list { display: flex; gap: var(--s6); list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.desk-ticker-list::-webkit-scrollbar { display: none; }
+.desk-ticker-item { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; font-size: var(--t-small); }
+.desk-ticker-item[hidden] { display: none; }
+.desk-ticker-name { font-family: var(--font-cond); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--night-2); }
+.desk-ticker-value { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--night-ink); }
+.desk-ticker-change { font-size: var(--t-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+.desk-ticker-change[data-sign="up"] { color: var(--up); }
+.desk-ticker-change[data-sign="down"] { color: var(--down); }
+.desk-ticker-change[data-sign="flat"] { color: var(--night-3); }
+
 /* ── footer ── */
 .sky-foot { border-top: 1px solid var(--night-line); padding: var(--s8) var(--gutter) var(--s12); display: grid; gap: var(--s4); background: var(--night); }
 .sky-foot-note { max-width: 68ch; color: var(--night-2); font-size: var(--t-small); margin: 0; }
@@ -157,8 +181,6 @@
 /* ── the dock: the app bar, in the sky's language (phones) ── */
 .sky-dock { display: none; }
 @media (max-width: 860px) {
-  /* Reserve the fixed dock plus its lower offset. The shared ring adds the safe area. */
-  .sky-body { --scroll-progress-dock: 64px; }
   .sky-nav { display: none; }
   .sky-dock {
     display: flex; position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;

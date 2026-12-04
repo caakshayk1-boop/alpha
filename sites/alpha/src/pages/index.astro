@@ -53,7 +53,7 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
       ))}</ul> : <p class="desk-empty">No published score falls in this edition.</p>}
     </div>
     <div class="mover-panel glass">
-      <h2>Shooting stars</h2>
+      <h2>Exceptional movers</h2>
       {mv.starUp || mv.starDown ? <ul role="list">
         {mv.starUp && <li><a class="mover-id" href={companyHref(mv.starUp.sym)}><b>{mv.starUp.sym}</b><span>{mv.starUp.name}</span></a><span class="mover-fig up">{pct(mv.starUp.move, 1)}</span><span class="mover-tag">The day’s exceptional rise</span></li>}
         {mv.starDown && <li><a class="mover-id" href={companyHref(mv.starDown.sym)}><b>{mv.starDown.sym}</b><span>{mv.starDown.name}</span></a><span class="mover-fig down">{pct(mv.starDown.move, 1)}</span><span class="mover-tag">The day’s exceptional fall</span></li>}

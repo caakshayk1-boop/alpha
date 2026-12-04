@@ -41,9 +41,9 @@ const indexLines = [...changes]
   .filter((x): x is NonNullable<typeof x> => x !== null)
   .slice(0, 40);
 ---
-<SkyShell title="The Observatory Journal" description="Alpha's observatory journal: weekly company studies with dated evidence, current review status and a public record of what changed." current="/reads/">
+<SkyShell title="The Journal" description="Alpha's journal: weekly company studies with dated evidence, current review status and a public record of what changed." current="/reads/">
   <div class="mag-cover"><div class="wrap">
-    <p class="mag-folio-line"><span>The Observatory Journal</span><span>{ed ? <>Edition No. {eds.length} in the published archive · Week of <time datetime={ed.week}>{longDate(ed.week)}</time></> : 'The studies feed could not be read for this build'}</span></p>
+    <p class="mag-folio-line"><span>The Journal</span><span>{ed ? <>Edition No. {eds.length} in the published archive · Week of <time datetime={ed.week}>{longDate(ed.week)}</time></> : 'The studies feed could not be read for this build'}</span></p>
     <p class="obs-kicker">The cover story</p>
     <h1 class="mag-cover-h">{leadSpotlight.title}</h1>
     <p class="t-standfirst mag-deck">{leadSpotlight.summary}</p>

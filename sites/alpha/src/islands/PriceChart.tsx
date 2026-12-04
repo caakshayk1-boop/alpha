@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type PointerEvent } from 'react';
-import { averageAt, chartBars, rsiAt, type ChartFeed } from '../lib/chart-periods.ts';
+import { averageAt, chartBars, rsiAt, withScreenClose, type ChartFeed } from '../lib/chart-periods.ts';
 import '../styles/price-chart.css';
 import { chartView, readChartView, saveChartView, WINDOWS, DEFAULT_WINDOW, type ChartView } from '../lib/chart-view.ts';
 import CompanyPriceStrip, { type PriceFacts } from './CompanyPriceStrip.tsx';
@@ -34,13 +34,16 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
       }).catch(()=>{if(!request.signal.aborted)setError(true);}).finally(()=>window.clearTimeout(timer));
     return ()=>{window.clearTimeout(timer);request.abort();};
   },[sym,retry]);
-  const all=useMemo(()=>chartBars(data,snapshotDay,period),[data,snapshotDay,period]);
+  // The chart, the averages and the RSI read the feed completed by the screen's own dated close (the
+  // orbit fix, 4 Dec 2026); the pivots in the strip keep the raw feed, whose verified-OHLC rule is its own.
+  const feed=useMemo(()=>withScreenClose(data,facts?.price,facts?.asOf ?? null),[data,facts?.price,facts?.asOf]);
+  const all=useMemo(()=>chartBars(feed,snapshotDay,period),[feed,snapshotDay,period]);
   const bars=all.slice(-count), ma=average?averageAt(all,20).slice(-count):[];
   const d200=useMemo(()=>{
     if(!ma200)return new Map<number,number|null>();
-    const days=chartBars(data,snapshotDay,'daily'), avg=averageAt(days,200);
+    const days=chartBars(feed,snapshotDay,'daily'), avg=averageAt(days,200);
     return new Map(days.map((d,i)=>[d.t,avg[i]]));
-  },[data,snapshotDay,ma200]);
+  },[feed,snapshotDay,ma200]);
   const dailyMa=ma200?bars.map(b=>d200.get(b.t)??null):[];
   const rsi=showRsi?rsiAt(all).slice(-count):[];
   const last=bars.at(-1), at=selected==null?bars.length-1:Math.min(selected,bars.length-1), chosen=bars[at];
@@ -113,6 +116,6 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
       {ma200&&!dailyMa.some(v=>v!=null)&&<p className="asof">At least 200 completed daily closes are needed for the 200-day average.</p>}
       {average&&!ma.some(v=>v!=null)&&<p className="asof">At least 20 dated {units} are needed for the average.</p>}
     </>}
-    <figcaption className="asof">Yahoo Finance historical bars, not an official NSE closing feed. Weekly and monthly bars use completed daily prices through the last date shown; the latest period may still be in progress.</figcaption>
+    <figcaption className="asof">Yahoo Finance historical bars, not an official NSE closing feed. Weekly and monthly bars use completed daily prices through the last date shown; the latest period may still be in progress. Where Yahoo’s newest bar is still unfilled, the last close is the published screen’s, on the screen’s date.</figcaption>
   </figure></>;
 }

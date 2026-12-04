@@ -3,22 +3,26 @@ import SkyShell from '../../layouts/SkyShell.astro';
 import { feed } from '../../lib/load.ts';
 import { num, shortDate } from '../../lib/format.ts';
 import { dataStatus, statusCounts } from '../../lib/status.ts';
-/* The Instruments: every dataset behind the sky, one line each — its name, the health feed's own verdict, and
+/* The Instruments: every dataset behind the desk, one line each — its name, the health feed's own verdict, and
    the date it last updated well. Source, age, record counts and notes sit one tap down, in the expansion.
    Same feed, same classification as the data-status page has always used (lib/status.ts) — a new presentation,
-   not a new source. A degraded or stale instrument is shown as such; this page adds nothing to the verdict. */
+   not a new source. A degraded or stale instrument is shown as such; this page adds nothing to the verdict.
+   Two hub datasets are not presented: the careers feed is off-mission for a stock-research product and its
+   feed is dead (AK, 4 Dec 2026), and the new-listings probe has no Alpha surface consuming it — its output
+   belongs to the upstream pipeline, not to this page. The counts below exclude both. */
 type D = { dataset: string; source?: string; last_successful_update?: string; freshness_age?: string | number; status?: string; record_count?: number; expected_records?: number; note?: string };
+const NOT_PRESENTED = new Set(['Careers feed', 'New listings']);
 const h = await feed<{ generated_at?: string; datasets?: D[] }>('data-health');
-const ds = h?.datasets ?? [];
+const ds = (h?.datasets ?? []).filter((d) => !NOT_PRESENTED.has(d.dataset));
 const {healthy, total, issues, unknown} = statusCounts(ds);
 const tone = (s?: string) => ({healthy:'ok', warning:'warn', unhealthy:'bad', unknown:''})[dataStatus(s)];
 const when = (iso?: string) => { if (!iso) return '—'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
 const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'date not reported' : shortDate(d.toISOString().slice(0, 10)); };
 ---
-<SkyShell title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the observatory's instruments, one line each." current="/status/">
+<SkyShell title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the desk's instruments, one line each." current="/status/">
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">The Instruments</p>
-    <h1 class="t-page">What the observatory runs on</h1>
+    <h1 class="t-page">What Alpha runs on</h1>
     <p class="t-standfirst">{!ds.length ? 'The health report could not be read for this build, so no dataset can be called current here.' : `${healthy} of ${total} datasets are reported healthy.${issues ? ` ${issues} ${issues === 1 ? 'has' : 'have'} a reported issue.` : ''}${unknown ? ` ${unknown} ${unknown === 1 ? 'has' : 'have'} no recognised status.` : ''}`} Read at build time{h?.generated_at ? `; the report was written ${when(h.generated_at)}` : ''}. One line per instrument — tap one for its source, age and record count.</p>
   </div></div>
   <div class="obs-body">
@@ -40,11 +44,7 @@ const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d =
           </div>
         </details>
       ))}</div> : <p>The instrument panel is empty for this build.</p>}
-      <p class="asof note" style="margin-top: var(--s4)">Status is the health check’s own word, classified the same way everywhere on Alpha. Expected counts are the check’s targets, not a promise of coverage. When an instrument is stale, the stars it feeds are drawn from older light — the sky itself carries the date.</p>
-      <div class="colophon">
-        <p class="colophon-h">Colophon</p>
-        <p>This page is set in Space Grotesk and Inter, its figures in JetBrains Mono, and drawn from the observatory’s health feed{h?.generated_at ? <> — this report written {when(h.generated_at)}</> : ''}. The Sky, the dossiers, the Journal and this panel all read the same feeds; when a feed disagrees with itself, the date on the figure is the one to trust.</p>
-      </div>
+      <p class="asof note" style="margin-top: var(--s4)">Status is the health check’s own word, classified the same way everywhere on Alpha. Expected counts are the check’s targets, not a promise of coverage. When an instrument is stale, the figures it feeds carry their older date — the date on the figure is the one to trust.</p>
     </div>
   </div>
 </SkyShell>

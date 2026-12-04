@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { chartBars, rsiAt, type ChartFeed } from '../lib/chart-periods.ts';
+import { chartBars, rsiAt, withScreenClose, type ChartFeed } from '../lib/chart-periods.ts';
 import { num, longDate } from '../lib/format.ts';
 
-/* Divergence, computed — never asserted. From this star's own daily closes (the same /api/chart series the
+/* Divergence, computed — never asserted. From this company's own daily closes (the same /api/chart series the
    price chart draws): take the two most recent swing points in the last ~130 sessions and compare the price's
    direction with RSI 14's. Price making a higher high while RSI makes a lower high is a bearish divergence;
    the mirror at swing lows is bullish. Anything else is reported as no clear divergence. If the history
@@ -41,7 +41,7 @@ function analyse(feed: ChartFeed | null): Finding | null {
   return { kind: 'none', rsiNow, sessions: win.length, text: `No clear price–RSI divergence across the last ${win.length} sessions: recent swing highs and lows in price and RSI 14 point the same way.` };
 }
 
-export default function DossierDivergence({ sym }: { sym: string }) {
+export default function DossierDivergence({ sym, price, day }: { sym: string; price?: number | null; day?: string | null }) {
   const [state, setState] = useState<'loading' | 'done' | 'unavailable'>('loading');
   const [finding, setFinding] = useState<Finding | null>(null);
   useEffect(() => {
@@ -49,17 +49,17 @@ export default function DossierDivergence({ sym }: { sym: string }) {
     const timer = window.setTimeout(() => { request.abort(); setState('unavailable'); }, 12000);
     fetch(`/api/chart?s=${encodeURIComponent(sym)}&r=2y`, { signal: request.signal })
       .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((j: ChartFeed) => { if (request.signal.aborted) return; const f = analyse(j); if (f) { setFinding(f); setState('done'); } else setState('unavailable'); })
+      .then((j: ChartFeed) => { if (request.signal.aborted) return; const f = analyse(withScreenClose(j, price, day ?? null)); if (f) { setFinding(f); setState('done'); } else setState('unavailable'); })
       .catch(() => { if (!request.signal.aborted) setState('unavailable'); })
       .finally(() => window.clearTimeout(timer));
     return () => { window.clearTimeout(timer); request.abort(); };
-  }, [sym]);
-  if (state === 'loading') return <p className="sky-panel-note">Reading this star’s daily closes to test for divergence…</p>;
+  }, [sym, price, day]);
+  if (state === 'loading') return <p className="sky-panel-note">Reading this company’s daily closes to test for divergence…</p>;
   if (state === 'unavailable' || !finding) return <p className="sky-panel-note">Price history could not be read just now, so no divergence reading is shown. The published screen figures above stand on their own dates.</p>;
   return (
     <div>
       <p style={{ margin: 0 }}>{finding.text}</p>
-      <p className="sky-panel-note">Computed from {finding.sessions} daily closes and Wilder RSI 14 — the Time Machine method the retired ApexPro used. A divergence is an observation about momentum, not a forecast.{finding.rsiNow != null ? ` RSI from the closes now reads ${num(finding.rsiNow, 1)}; the screen’s published RSI may differ — it is dated separately.` : ''}</p>
+      <p className="sky-panel-note">Computed from {finding.sessions} daily closes and Wilder RSI 14 — the Time Machine method the retired ApexPro used. A divergence is an observation about momentum, not a forecast.{finding.rsiNow != null ? ` RSI from these closes now reads ${num(finding.rsiNow, 1)}; the screen’s published RSI is computed on its own history and can differ by a tenth or so.` : ''}</p>
     </div>
   );
 }
