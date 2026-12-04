@@ -33,6 +33,9 @@ test('a 404 from the asset layer itself, and an asset-layer failure, are also JS
 test('the pages outside /data/ and /api/ are untouched: the Worker hands them to the asset layer', async () => {
   const r = await get('/'); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /text\/html/);
 });
+test('the bare /data address sends a reader to the method page directly (the rebuilt site has no #/info hash route to land on)', async () => {
+  const r = await get('/data'); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://tripwire.test/method/');
+});
 test('static pieces: _headers carries HSTS and COOP and keeps the strict CSP unchanged; sitemap and robots are in the source', () => {
   const h = readFileSync(new URL('../static/_headers', import.meta.url), 'utf8');
   assert.match(h, /Strict-Transport-Security: max-age=31536000; includeSubDomains/); assert.match(h, /Cross-Origin-Opener-Policy: same-origin/);

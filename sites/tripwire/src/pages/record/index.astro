@@ -12,6 +12,7 @@ import { longDate, shortDate, px, pct, r, dir, n0, g1 } from '../../lib/fmt.ts';
    of results, each rule's line, every closed position, the sit-out log (observations the book did not take and what they did), skips,
    voids and corrections. All from scoreboard() and sitOutLog() over the nightly ledger; nothing is recounted here. */
 const { L, lv, sb, so } = tw();
+const sitOutCompanies = new Set(so.rows.map((x) => x.sym)).size;
 const current = engineScorecards(L, lv)[0];
 const gateFeed = signals();
 type O = { entry?: number; exit?: number; entryDay?: string; reason?: string; pct?: number | null; skipReason?: string; t1Hit?: boolean; t1Day?: string; t1Px?: number };
@@ -76,7 +77,7 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
       <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <tr><th scope="row">{x.sym}{reentry && <small>Re-entry</small>}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{px(o.entry)}{o.entryDay && <small>{shortDate(o.entryDay)}</small>}</td><td class="r">{px(o.exit)}</td><td class={`r ${dir(move)}`}>{pct(move, 1)}</td><td>{o.reason ?? '—'}{o.t1Hit === true && <small>Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>; })}</tbody></table></div>}
   </Chapter>
 
-  <Chapter id="sitout" title="Resolved observations not taken" sub={`${so.rows.length} resolved research observations the book left out. These replay results are not closed paper-book positions or part of book P&L.`}>
+  <Chapter id="sitout" title="Resolved observations not taken" sub={`${so.rows.length} resolved research observations, across ${sitOutCompanies} distinct companies, that the book left out — one company can stand behind several observations, one per rule or night. These replay results are not closed paper-book positions or part of book P&L.`}>
     {so.rows.length === 0 ? <p>None.</p> : <details class="panel obs"><summary class="obs-sum">Show all {so.rows.length} observations</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Why the book left it</th><th scope="col">What it did</th><th scope="col" class="r">Result</th></tr></thead>
       <tbody>{so.rows.map((x) => <tr><th scope="row">{x.sym}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}</td><td>{x.why}</td><td>{x.ended ?? (x.exitDay ? `out ${shortDate(x.exitDay)}` : 'still running')}</td><td class={`r ${dir(x.r)}`}>{r(x.r)}</td></tr>)}</tbody></table></div></details>}
   </Chapter>

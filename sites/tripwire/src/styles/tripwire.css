@@ -9,6 +9,11 @@
 .panel.pad { display: grid; gap: var(--s3); align-content: start; }
 .big { font: 700 2.25rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .table-box:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
+/* A wide table keeps its identity column when it scrolls sideways: the stock (or rule) that names the row stays
+   on screen at every width, under the sticky header — the family's responsive-table pattern, which the Book's
+   position table already follows. The corner cell outranks both. */
+.table-box .tbl thead th:first-child { left: 0; z-index: 3; }
+.table-box .tbl tbody th:first-child { left: 0; z-index: 2; background: var(--surface); box-shadow: 1px 0 var(--line); }
 .tbl th small, .tbl td small { display: block; font-weight: 400; font-size: var(--t-label); color: var(--ink-3); }
 .tbl th a { color: var(--ink); text-decoration-color: var(--hue); text-underline-offset: 3px; }
 .toc { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font-size: var(--t-small); } .toc a { color: var(--ink-2); }
