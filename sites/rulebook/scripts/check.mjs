@@ -22,6 +22,10 @@ for (const pg of pages) {
   if (/href="https?:\/\/(alpha|tripwire|apexpro|signal|gems)\.askakshay\.com/.test(html)) fail.push(`${rel}: links to another askakshay site`);
   const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
   const bad = text.match(/\b(NaN|undefined|\[object Object\])\b/); if (bad) fail.push(`${rel} shows "${bad[0]}"`);
+  // Copy lint (release check C15): the claims the 30 Nov audit found drifting between pages. The feed's build
+  // time is stated once, from the build's own date on Data status; the screens' cadence is weekly, stated on
+  // Screens and Method. A page that reintroduces a rival version fails here instead of in front of a reader.
+  for (const phrase of ['built each morning', 'built each evening', 'each trading night', 'daily screens', '05:45']) if (text.toLowerCase().includes(phrase)) fail.push(`${rel}: drifted claim "${phrase}" (stated once, in Method and on Data status)`);
   for (const m of html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) { const u = m[1]; links++; if (u.startsWith('/api/') || redirects.includes(u)) continue; if (!existsSync(file(u)) && !existsSync(file(u + '/'))) fail.push(`${rel} links to ${u}, which is not built`); }
 }
 for (const n of readdirSync(join(dist, '_astro'))) if (n.endsWith('.css') && /url\(\s*["']?data:/.test(readFileSync(join(dist, '_astro', n), 'utf8'))) fail.push(`_astro/${n} inlines a data: URL`);

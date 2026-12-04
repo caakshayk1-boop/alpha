@@ -37,6 +37,12 @@
 /* type tuning per role: the serif is optically sized by the browser at display sizes; data always sets tabular */
 body { font-optical-sizing: auto; }
 .tbl td, .tbl th, .agent-fig, .tile-figure { font-feature-settings: "tnum" 1, "lnum" 1; }
+/* Wide tables keep their identity column (R10): inside a scrolling .table-box the first column sticks to the
+   left edge — the corner cell above the row headers — so a row never loses its name mid-scroll. The shared
+   sheet already sticks the header row to the top; this adds the left edge for Rulebook's tables only. */
+.table-box .tbl thead th:first-child { left: 0; z-index: 3; }
+.table-box .tbl tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+.table-box .tbl tbody td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 
 /* the ground the glass sits on: the paper, with two faint glows so translucency has something to refract */
 body {

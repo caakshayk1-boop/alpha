@@ -52,7 +52,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       context="Rulebook was formerly called Locked Free. The web address is unchanged."
       state={`Ledger close ${dmy(L.as_of)}`}>
       <Fragment slot="tools"><CommandPalette id="rulebook-palette" label="Search Rulebook" items={[
-        { title: 'Today', hint: 'The paper account at its close', href: '/', group: 'Sections' },
+        { title: 'Ledger', hint: 'The paper account at its close', href: '/', group: 'Sections' },
         { title: 'Entries', hint: 'The open paper book', href: '/calls/', group: 'Sections' },
         { title: 'Screens', hint: 'The four weekly screens', href: '/screens/', group: 'Sections' },
         { title: 'Record', hint: 'Every result, kept', href: '/record/', group: 'Sections' },
@@ -72,7 +72,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
       links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]} />
     <TabBar name="Rulebook" current={current} tabs={[
-      { href: '/', label: 'Today', icon: 'today' }, { href: '/screens/', label: 'Screens', icon: 'screen' },
+      { href: '/', label: 'Ledger', icon: 'today' }, { href: '/screens/', label: 'Screens', icon: 'screen' },
       { href: '/calls/', label: 'Entries', icon: 'book' }, { href: '/record/', label: 'Record', icon: 'record' },
       { href: '/practice/', label: 'Practice', icon: 'practice' },
     ]} />

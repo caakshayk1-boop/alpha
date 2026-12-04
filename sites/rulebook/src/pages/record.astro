@@ -36,6 +36,7 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
   <section class="wrap page-head"><h1 class="t-page">The public record</h1>
     <p class="t-standfirst">{started ? `${pts.length} recorded sessions since ${dmy(pts[0]?.date)}. ${cs.n} entries have closed${small(cs.n)}.` : 'The record has not started.'} Wins, losses and voids are all kept; a night adds rows and never rewrites old ones. Simulated, not real returns.</p>
     {missing && missing.length > 0 && <p class="asof">Not recorded in the curve: {missing.length} exchange {missing.length === 1 ? 'session' : 'sessions'} ({missing.slice(0, 6).map((day) => dmy(day)).join(', ')}{missing.length > 6 ? ', plus earlier gaps' : ''}). No values were filled in.</p>}
+    <p class="asof">One caveat travels with every run, the first included: the feed does not record when each annual statement became public, so a screen may have used a statement the market saw only days earlier. The first run itself — 17 Nov 2026, its lists, entries and reasons — is fully recorded and can be <a href="/method/#reproduce">reproduced from Method</a>.</p>
   </section>
 
   {started && <div class="wrap"><div class="verdict" role="list" aria-label="The record in one line">

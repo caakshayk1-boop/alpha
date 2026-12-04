@@ -108,7 +108,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
 
   <Chapter id="ex-h" title="When each screen sells" sub="The first rule met ends the entry. No entry is held past one month.">
     <div class="panel"><ul class="rows" role="list">{SCREENS.map((s) => <li class="rule-li"><span><b>{s.name}</b><small>{ruleText(s.id)}</small></span></li>)}</ul></div>
-    <p class="asof note">If one session touches both the stop and the target, the stop is assumed to have come first: daily prices cannot show the order inside a day. Each entry is {rs(TICKET)} in whole shares, filled at the listing day’s close; see the <a href="/method/#price-basis">price basis</a>.</p>
+    <p class="asof note">If one session touches both the stop and the target, the stop is assumed to have come first: daily prices cannot show the order inside a day. The stop and target percentages are starting judgements, not back-tested optima, and they are reviewed once a screen has 30 closed entries — Conservative Quality’s target (+15%) sitting inside its stop (−18%) is one of those starting values, kept as filed. Each entry is {rs(TICKET)} in whole shares, filled at the listing day’s close; see the <a href="/method/#price-basis">price basis</a>.</p>
   </Chapter>
   <script src="../scripts/hash-moves.ts"></script>
 </Shell>

@@ -62,17 +62,27 @@ export function checkEdition(e: Edition, prior: Edition[]): string[] {
 export interface Block { h?: string; p?: string[]; li?: string[] }
 const list = (xs: string[]) => (xs.length ? xs.join(', ') : 'none');
 const pct = (x: number | null, d = 1) => (x == null ? 'not available' : `${x.toFixed(d)}%`);
-/** What happened to the names listed on earlier days, close to close and before any charges; a summary, then the lines. */
+/** What happened to the names listed on earlier days, close to close and before any charges; a summary, then the lines.
+ *  Every listing is counted exactly once: up + down + flat + unpriced always equals n, so the sentence built from
+ *  this summary can never hide the flat or the not-yet-priced names (the 30 Nov 2026 edition's first rendering
+ *  printed "20 listings … 10 up, 7 down" and silently dropped one flat and two unpriced listings). */
 export function earlierSummary(items: EarlierItem[]) {
   const have = items.filter((i) => i.ret_pct != null), rets = have.map((i) => i.ret_pct!).sort((a, b) => a - b), mid = rets.length ? (rets.length % 2 ? rets[(rets.length - 1) / 2] : (rets[rets.length / 2 - 1] + rets[rets.length / 2]) / 2) : null;
-  return { n: items.length, measured: have.length, up: have.filter((i) => i.ret_pct! > 0).length, down: have.filter((i) => i.ret_pct! < 0).length, median_pct: mid == null ? null : r2(mid) };
+  return { n: items.length, measured: have.length, up: have.filter((i) => i.ret_pct! > 0).length, down: have.filter((i) => i.ret_pct! < 0).length, flat: have.filter((i) => i.ret_pct! === 0).length, unpriced: items.length - have.length, median_pct: mid == null ? null : r2(mid) };
+}
+/** The outcome counts as one sentence that reconciles with n: every bucket is named, none is folded into another. */
+export function outcomeSentence(es: ReturnType<typeof earlierSummary>): string {
+  const parts = [`${es.up} up`, `${es.down} down`];
+  if (es.flat) parts.push(`${es.flat} flat`);
+  if (es.unpriced) parts.push(`${es.unpriced} with no current price yet`);
+  return parts.join(', ');
 }
 export function editionBlocks(e: Edition): Block[] {
   const b = e.breakouts, es = earlierSummary(e.earlier), m = e.market;
   const out: Block[] = [
     { h: `Breakout observations, ${dmy(e.date)}`, p: [b.listed.length ? `${b.listed.length} stock${b.listed.length === 1 ? '' : 's'} closed above the highest close of the previous 50 sessions and also passed seven confirming checks (volume, trend, momentum, relative strength, extension and range). They are listed alphabetically, not ranked. This is an observation, not a recommendation.` : 'No stock passed all eight checks today. An empty list is a result, not a gap.', `Checked: ${b.universe_n.toLocaleString('en-IN')} liquid stocks of at least ₹2,000 crore. ${b.near_misses.length} more missed exactly one check.`], li: b.listed.map((x) => `${x.sym} (${x.name}) · close ${px2(x.price)} · volume ${x.vol_x?.toFixed(1) ?? '—'}× · RSI ${x.rsi?.toFixed(0) ?? '—'} · ${x.tag}`) },
   ];
-  if (e.earlier.length) out.push({ h: 'What happened to earlier observations', p: [`${es.n} listing${es.n === 1 ? '' : 's'} in the last ${EARLIER_WINDOW} sessions, measured from the close on the day listed to today's close, before any charges: ${es.up} up, ${es.down} down${es.median_pct == null ? '' : `, median ${signed(es.median_pct, 2, '%')}`}. Losers are included.`], li: e.earlier.map((i) => `${i.sym}: listed ${dmy(i.listed_on)} at ${px2(i.listed_px)}, now ${i.now_px == null ? 'no current price' : px2(i.now_px) + ' (' + signed(i.ret_pct, 2, '%') + ')'}, ${i.sessions} session${i.sessions === 1 ? '' : 's'}`) });
+  if (e.earlier.length) out.push({ h: 'What happened to earlier observations', p: [`${es.n} listing${es.n === 1 ? '' : 's'} in the last ${EARLIER_WINDOW} sessions, measured from the close on the day listed to today's close, before any charges: ${outcomeSentence(es)}${es.median_pct == null ? '' : `, median ${signed(es.median_pct, 2, '%')} of the priced ones`}. Losers are included.`], li: e.earlier.map((i) => `${i.sym}: listed ${dmy(i.listed_on)} at ${px2(i.listed_px)}, now ${i.now_px == null ? 'no current price' : px2(i.now_px) + ' (' + signed(i.ret_pct, 2, '%') + ')'}, ${i.sessions} session${i.sessions === 1 ? '' : 's'}`) });
   out.push({ h: 'The market that day', p: [`${m.advancers.toLocaleString('en-IN')} stocks rose and ${m.decliners.toLocaleString('en-IN')} fell of ${m.priced.toLocaleString('en-IN')} priced. ${pct(m.above_50_pct)} are above their 50-day average and ${pct(m.above_200_pct)} above their 200-day. ${m.new_50_highs} closed at a new 50-session high and ${m.new_52w_highs} at or near a 52-week high.`] });
   const bk = e.book; out.push({ h: 'The paper book', p: [bk.equity == null ? 'The ledger has no book day yet.' : `Ledger ${dmy(bk.as_of)}: ${inr(bk.equity)} on the ₹1 crore paper account (${signed(bk.return_pct, 2, '%')} since the record began${bk.benchmark_pct == null ? '' : `, Nifty 500 ${signed(bk.benchmark_pct, 2, '%')}`}); ${bk.open} open, ${bk.closed} closed. Simulated, not real returns.`] , li: [...e.screens.map((s) => `${s.name}: ${s.passed} passed, listed ${list(s.listed)}`), ...e.closed_today.map((c) => `Closed: ${c.symbol}, ${c.reason}${c.pnl == null ? '' : ', ' + inr(c.pnl) + ' after charges'}`)] });
   out.push({ p: [DISCLAIMER, `Method: breakout confirmation, version ${BREAKOUT.version}; the thresholds were fixed before any results were seen. https://lockedfree.askakshay.com/method/`] });
@@ -93,7 +103,7 @@ export function weeklyBlocks(k: Weekly): Block[] {
   const n = k.days.reduce((s, d) => s + d.listed.length, 0), e = k.earlier;
   return [
     { h: `The week to ${dmy(k.week_ending)}`, p: [`${k.sessions} trading day${k.sessions === 1 ? '' : 's'}: ${n} breakout observation${n === 1 ? '' : 's'} were listed in all${k.repeat.length ? `, and ${k.repeat.length} name${k.repeat.length === 1 ? ' was' : 's were'} listed on more than one day: ${k.repeat.join(', ')}` : ''}.`], li: k.days.map((d) => `${dmy(d.date)}: ${list(d.listed)}`) },
-    { h: 'How this week\'s observations did', p: [e.n === 0 ? 'Nothing listed earlier in the week has a measurable close yet.' : `${e.n} listing${e.n === 1 ? '' : 's'} from this week, measured from the close on the day listed to ${dmy(k.last)}, before any charges: ${e.up} up, ${e.down} down${e.median_pct == null ? '' : `, median ${signed(e.median_pct, 2, '%')}`}. A single week proves nothing either way.`] },
+    { h: 'How this week\'s observations did', p: [e.n === 0 ? 'Nothing listed earlier in the week has a measurable close yet.' : `${e.n} listing${e.n === 1 ? '' : 's'} from this week, measured from the close on the day listed to ${dmy(k.last)}, before any charges: ${outcomeSentence(e)}${e.median_pct == null ? '' : `, median ${signed(e.median_pct, 2, '%')} of the priced ones`}. A single week proves nothing either way.`] },
     { h: 'The paper book', p: [k.book.change == null ? 'The ledger has no comparable week yet.' : `The paper account moved ${inr(k.book.change)} over the week, to ${inr(k.book.end)}. ${k.closed.length ? `${k.closed.length} ${k.closed.length === 1 ? 'entry' : 'entries'} closed: ${k.closed.map((c) => `${c.symbol} (${c.reason})`).join(', ')}.` : 'No entry closed this week.'} Simulated, not real returns.`] },
     { h: 'Breadth', p: [`First day: ${k.breadth.first.adv.toLocaleString('en-IN')} stocks rose, ${k.breadth.first.dec.toLocaleString('en-IN')} fell. Last day: ${k.breadth.last.adv.toLocaleString('en-IN')} rose, ${k.breadth.last.dec.toLocaleString('en-IN')} fell.`] },
     { p: [DISCLAIMER] },

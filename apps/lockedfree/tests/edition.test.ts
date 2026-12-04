@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scanBreakouts, breakoutRules, outOfUniverse } from '../src/lib/breakouts.ts';
-import { checkEdition, blocksToText, blocksToHtml, editionBlocks, buildWeekly, weeklyBlocks, weeksOf, DISCLAIMER, EDITION_SCHEMA, type Edition } from '../src/lib/edition.ts';
+import { checkEdition, blocksToText, blocksToHtml, editionBlocks, buildWeekly, weeklyBlocks, weeksOf, earlierSummary, outcomeSentence, DISCLAIMER, EDITION_SCHEMA, type Edition, type EarlierItem } from '../src/lib/edition.ts';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const D = '2026-11-20';
 const row = (o: Record<string, unknown> = {}): any => ({ sym: 'AAA', name: 'Aaa Ltd', sector: 'X', price: 110, last_date: D, mcap_cr: 5000, turnover_cr: 40, liquid: true, brk50: true, brk52w: false, vol_spike: 2, sma20: 105, sma50: 100, sma200: 90, rsi: 65, macd_h: 1.2, rs3m: 4, atr_pct: 2.5, r1d: 3, ...o });
@@ -63,4 +64,22 @@ test('weeks group Monday to Sunday and the weekly note counts listings and repea
   const w = weeksOf([c, b, a]); assert.equal(w.length, 2); assert.deepEqual(w[0].map((e) => e.date), ['2026-11-16', '2026-11-17']);
   const k = buildWeekly(w[0])!; assert.equal(k.week_ending, '2026-11-17'); assert.equal(k.sessions, 2); assert.deepEqual(k.repeat, ['AAA']);
   assert.ok(blocksToText('Week', weeklyBlocks(k)).includes(DISCLAIMER)); assert.equal(buildWeekly([]), null);
+});
+test('the earlier-outcomes summary counts every listing once: up + down + flat + unpriced = n (C11)', () => {
+  const item = (ret_pct: number | null): EarlierItem => ({ sym: 'X', listed_on: '2026-11-23', listed_px: 100, now_px: ret_pct == null ? null : 100 * (1 + ret_pct / 100), ret_pct, sessions: 4 });
+  const es = earlierSummary([item(5), item(-3), item(0), item(null), item(2)]);
+  assert.deepEqual([es.n, es.up, es.down, es.flat, es.unpriced], [5, 2, 1, 1, 1]);
+  assert.equal(es.up + es.down + es.flat + es.unpriced, es.n);
+  assert.equal(outcomeSentence(es), '2 up, 1 down, 1 flat, 1 with no current price yet');
+  assert.equal(outcomeSentence(earlierSummary([item(1)])), '1 up, 0 down');
+});
+test('every filed edition reconciles: its summary sentence names every bucket its items fall in', () => {
+  const dir = new URL('../ledger/editions/', import.meta.url);
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+    const e = JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Edition;
+    const es = earlierSummary(e.earlier);
+    assert.equal(es.up + es.down + es.flat + es.unpriced, es.n, f);
+    const text = blocksToText('Edition', editionBlocks(e));
+    if (e.earlier.length) assert.ok(text.includes(outcomeSentence(es)), `${f}: summary sentence must name flat and unpriced listings, not fold them away`);
+  }
 });
