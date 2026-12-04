@@ -1,6 +1,6 @@
 ---
 import SkyShell from '../layouts/SkyShell.astro';
-import MoverPrice from '../islands/MoverPrice.tsx';
+import MoverPrice from '../components/MoverPrice.astro';
 import { screen } from '../lib/load.ts';
 import { num, pct, longDate, companyHref } from '../lib/format.ts';
 import { vitals, movers, sectorWall, editionCompleteness } from '../lib/desk.ts';
@@ -41,7 +41,7 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
       {mv.gainers.length ? <ul role="list">{mv.gainers.map((m) => (
         <li><a class="mover-id" href={companyHref(m.sym)}><b>{m.sym}</b><span>{m.name}</span></a>
           <span class="mover-fig up">{signed(m.delta)}</span>
-          <span class="mover-px"><MoverPrice sym={m.sym} price={m.price} close={m.close} editionDay={asOf} flagged={m.stale} client:idle /></span></li>
+          <span class="mover-px"><MoverPrice sym={m.sym} price={m.price} close={m.close} editionDay={asOf} flagged={m.stale} /></span></li>
       ))}</ul> : <p class="desk-empty">No published score rises in this edition.</p>}
     </div>
     <div class="mover-panel glass">
@@ -49,7 +49,7 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
       {mv.fallers.length ? <ul role="list">{mv.fallers.map((m) => (
         <li><a class="mover-id" href={companyHref(m.sym)}><b>{m.sym}</b><span>{m.name}</span></a>
           <span class="mover-fig down">{signed(m.delta)}</span>
-          <span class="mover-px"><MoverPrice sym={m.sym} price={m.price} close={m.close} editionDay={asOf} flagged={m.stale} client:idle /></span></li>
+          <span class="mover-px"><MoverPrice sym={m.sym} price={m.price} close={m.close} editionDay={asOf} flagged={m.stale} /></span></li>
       ))}</ul> : <p class="desk-empty">No published score falls in this edition.</p>}
     </div>
     <div class="mover-panel glass">

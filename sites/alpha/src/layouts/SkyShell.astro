@@ -38,7 +38,7 @@ const NAV = [
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={new URL(Astro.url.pathname, Astro.site)} siteName="Alpha" {noindex}
       image={{ path: '/og/alpha.png', alt: 'Alpha, the market desk', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#05080E" />
+    <meta name="theme-color" content="#0A0E16" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   </head>
@@ -50,12 +50,12 @@ const NAV = [
         <span class="sky-mark-name">Alpha</span>
         <span class="sky-mark-sub">the market desk</span>
       </a>
-      <nav class="sky-nav" aria-label="Observatory">
+      <nav class="sky-nav" aria-label="Alpha sections">
         {NAV.map((n) => <a href={n.href} aria-current={current === n.href ? 'page' : undefined} class={current === n.href ? 'on' : undefined}>{n.label}</a>)}
       </nav>
     </header>
     <TickerStrip />
-    <nav class="sky-dock" aria-label="Observatory">
+    <nav class="sky-dock" aria-label="Alpha sections, quick access">
       {NAV.map((n) => <a href={n.href} aria-current={current === n.href ? 'page' : undefined} class={current === n.href ? 'on' : undefined}>{n.label}</a>)}
     </nav>
     <main id="main"><slot /></main>

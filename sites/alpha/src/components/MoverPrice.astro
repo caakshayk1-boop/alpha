@@ -1,0 +1,53 @@
+---
+import { longDate } from '../lib/format.ts';
+/* A mover row's price, on the family's rule: the server renders the published screen price with its date
+   and basis; when the Worker's delayed quote for this session arrives it takes the cell, labelled delayed
+   with its own stamp — never "live", and never back-filled from an older session. When no quote comes,
+   the dated screen price stands. Framework-free (a vanilla script swaps the quote in): this is the home
+   page's only price widget, and keeping React off the page saves the whole runtime (~55 KB gzip). The
+   rendering rules are ScreenPrice's, kept line for line. */
+interface Props { sym: string; price: number | null; close: string | null; editionDay: string | null; flagged?: boolean }
+const { sym, price, close, editionDay, flagged = false } = Astro.props;
+const fmt = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const label = price != null ? (close ? `${flagged ? 'Flagged stale screen price' : editionDay && close < editionDay ? 'Earlier screen price' : 'Published screen price'} · ${longDate(close)}` : 'Screen price · date not published') : null;
+---
+<span class="mover-price" data-mover-price data-sym={sym} data-price={price ?? undefined} data-close={close ?? undefined} data-edition-day={editionDay ?? undefined} data-flagged={flagged ? 'true' : undefined}>
+  <span data-price-pulse data-price-basis="published" data-mover-value>{price == null ? '—' : fmt(price)}</span>
+  <small class="asof" data-mover-note hidden={label == null}>{label}</small>
+</span>
+<style>
+  .mover-price { display: contents; }
+</style>
+<script>
+  import { subscribeScreenQuotes, quoteStamp } from '../islands/live.ts';
+  import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
+  import { longDate } from '../lib/format.ts';
+  const fmt = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const els = [...document.querySelectorAll<HTMLElement>('[data-mover-price]')];
+  if (els.length) {
+    const last = new Map<HTMLElement, { px: number; basis: string } | null>();
+    subscribeScreenQuotes((s) => {
+      for (const el of els) {
+        const quote = s.quotes.get(el.dataset.sym ?? '') ?? null;
+        const afterHours = s.phase === 'closed';
+        const value = el.querySelector<HTMLElement>('[data-mover-value]');
+        const note = el.querySelector<HTMLElement>('[data-mover-note]');
+        if (!value || !note) continue;
+        const published = el.dataset.price ? Number(el.dataset.price) : null;
+        const close = el.dataset.close || null;
+        const editionDay = el.dataset.editionDay || null;
+        const flagged = el.dataset.flagged === 'true';
+        const basis = quote ? (afterHours ? 'last:' : 'delay:') + quoteStamp(quote.t).split(',')[0] : '';
+        if (quote && last.get(el)?.basis === basis) glowPrice(value, last.get(el)!.px, quote.px);
+        else clearPriceGlow(value);
+        last.set(el, quote ? { px: quote.px, basis } : null);
+        const px = quote?.px ?? published;
+        value.textContent = px == null ? '—' : fmt(px);
+        value.dataset.priceBasis = quote ? (afterHours ? 'last-trade' : 'delayed') : 'published';
+        if (quote) { note.textContent = `${afterHours ? 'Delayed last trade' : 'Delayed'} · ${quoteStamp(quote.t)}`; note.hidden = false; }
+        else if (published != null) { note.textContent = close ? `${flagged ? 'Flagged stale screen price' : editionDay && close < editionDay ? 'Earlier screen price' : 'Published screen price'} · ${longDate(close)}` : 'Screen price · date not published'; note.hidden = false; }
+        else note.hidden = true;
+      }
+    });
+  }
+</script>

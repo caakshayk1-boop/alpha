@@ -14,7 +14,7 @@ type Pulse = { built_on: string; sectors_day: { name: string; n: number; median:
 const [{ summary: s }, b, r, p, sourceScreen] = await Promise.all([day(), feed<Baro>('barometer'), feed<Regime>('regime'), feed<Pulse>('pulse'),screen()]);
 const edition = dailyEdition(sourceScreen,lastFinishedSession());
 ---
-<Shell title="Daily edition and market brief" description="Daily research from Alpha’s dated Indian equities screen: one trend finding, emerging rebounds with company evidence, coverage, and the full market brief." current="/">
+<Shell title="Daily edition and market brief" description="Daily research from Alpha’s dated Indian equities screen: one trend finding, emerging rebounds with company evidence, coverage, and the full market brief." current="/brief/">
   <section class="wrap page-head"><h1 class="t-page">The brief</h1><p class="t-standfirst">The market’s state in one page, each block dated by its source. The Barometer is a weighted score; the Regime separately reports the index’s distance from its high. A description of conditions, never a forecast or a call.</p></section>
   <DailyEdition {edition} />
   <div class="wrap grid-3">

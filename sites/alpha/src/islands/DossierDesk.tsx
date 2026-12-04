@@ -25,19 +25,19 @@ export default function DossierDesk({ sym, compact = false }: { sym: string; com
     const card = cards[0];
     const line = card?.decision?.reviewOn ? `Review due ${longDate(card.decision.reviewOn)}`
       : card?.decision?.thesis ? 'Your thesis is noted'
-      : card ? 'A research card mentions this star'
+      : card ? 'A research card mentions this company'
       : entries.length ? `Journal: last entry ${longDate(entries[0].date)}`
       : snap ? `Checkpoint ${longDate(String(snap.at).slice(0, 10))}`
-      : followed ? 'You follow this star'
+      : followed ? 'You follow this company'
       : 'Not in your Desk yet';
     return <p style={{ margin: 0 }}>{line}</p>;
   }
   if (!followed && !cards.length && !entries.length && !snap) return (
-    <p className="sky-panel-note">Nothing in your Desk mentions this star yet — no note, no checkpoint, no journal entry. <a href="/desk/">Open the Desk</a> to start one; it stays in this browser.</p>
+    <p className="sky-panel-note">Nothing in your Desk mentions this company yet — no note, no checkpoint, no journal entry. <a href="/desk/">Open the Desk</a> to start one; it stays in this browser.</p>
   );
   return (
     <div style={{ display: 'grid', gap: '14px' }}>
-      {followed && <p style={{ margin: 0 }}>You follow this star in the Desk.</p>}
+      {followed && <p style={{ margin: 0 }}>You follow this company in the Desk.</p>}
       {snap && <p style={{ margin: 0 }}><b>Review checkpoint:</b> captured {longDate(String(snap.at).slice(0, 10))} from the screen dated {snap.data ? longDate(snap.data) : 'not recorded'}.{snap.next ? ` Next results then due ${longDate(snap.next)}.` : ''}</p>}
       {cards.map((c) => (
         <div key={c.id}>

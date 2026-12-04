@@ -57,7 +57,7 @@
 
 .hm-scopes { display:flex; flex-wrap:wrap; gap:.4rem; }
 .hm-scopes .btn { min-block-size:44px; padding-inline:.58rem; gap:.4rem; }
-.hm-scopes small { font:500 .76rem var(--font-mono); color:var(--muted); }
+.hm-scopes small { font:500 .76rem var(--font-mono); color:var(--ink-3); }
 .hm-scope-note, .hm-source-note .asof { margin:0; }
 .hm-source-note { display:grid; gap:.28rem; }
 .hm-check-stamp { font-variant-numeric:tabular-nums; }

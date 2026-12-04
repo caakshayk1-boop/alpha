@@ -142,8 +142,9 @@ async function shard(sym, env) {
 
 // ── the market in a few hundred bytes ───────────────────────────────────
 // /api/summary  →  { as_of, built_on, count, day: { up, down, flat, counted }, above200: { above, withHistory }, sectors: [{ name, n, median }] }
-// Everything comes from screen.json's own rows for one day, so the counts and the sector medians can never disagree. Today and
-// the Brief need these few figures to paint their headline; without this they download the whole 490 KB screen first.
+// The route serves the build's own published summary (publishedSummary below) so its figures are the site's figures. The text
+// scan in summarise() is the fallback only: it cannot see per-row price dates, so its day counts include stale rows and run
+// ahead of the published ones — never present its output as the edition's breadth when the published file exists.
 // The rows are scanned as text (no JSON.parse of the big feed), the same CPU budget as the shard route. `day` is the
 // one-day move (r1d); screen.breadth.advancing/declining are one-WEEK counts (stock_screen.py) and are not used here.
 const NUM = '([-0-9.eE]+|null|NaN)';
@@ -186,14 +187,28 @@ async function niftySessions() {
   } catch { return []; }
 }
 
-async function summary(ctx) {
+/** The summary the site itself publishes at build time (/data/summary.json, from packages/data): its counts are gated on each
+ *  row's price being dated to the edition's close, which is the rule every Alpha page prints. The text scan below cannot see
+ *  per-row dates, so it counts stale rows into the day and disagrees with the site (4 Dec 2026 audit: 994 counted vs 935).
+ *  Prefer the published file; the scan remains only as a fallback for a build that somehow lacks it. */
+async function publishedSummary(env) {
+  try {
+    if (!env?.ASSETS) return null;
+    const r = await env.ASSETS.fetch(new Request('https://alpha.askakshay.com/data/summary.json'));
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && typeof j.count === 'number' && j.count >= 500 && j.day && Array.isArray(j.sectors) ? j : null;
+  } catch { return null; }
+}
+
+async function summary(ctx, env) {
   const cache = caches.default;
   const key = new Request('https://alpha.askakshay.com/__summary_v4');
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
   try {
-    const [text, sessions] = await Promise.all([feedText('screen'), niftySessions()]);
-    const body = { ...summarise(text), sessions };
+    const [published, text, sessions] = await Promise.all([publishedSummary(env), feedText('screen'), niftySessions()]);
+    const body = { ...(published ?? summarise(text)), sessions };
     if (body.count < 500) return json({ ok: false, error: 'screen looks empty' }, 502);
     const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=600' } });
     ctx.waitUntil(cache.put(key, res.clone()));
@@ -668,7 +683,7 @@ async function explain(request, env, url) {
     asOf = data?.row?.last_date ?? null;
   } else if (subject === 'market') {
     const [text, barText, sig] = await Promise.all([feedText('screen').catch(() => null), feedText('barometer').catch(() => null), signalsFeed()]);
-    const summary = text ? summarise(text) : null;
+    const summary = (await publishedSummary(env)) ?? (text ? summarise(text) : null);
     const barometer = barText ? parseLoose(barText) : null;
     facts = factsForMarket({ summary, barometer, gate: sig?.gate });
     asOf = summary?.as_of ?? barometer?.today?.nifty_date ?? null;
@@ -854,7 +869,7 @@ export default {
       return live(url, env, ctx);
     }
     if (url.pathname === '/api/summary' || url.pathname === '/api/summary/') {
-      return summary(ctx);
+      return summary(ctx, env);
     }
     if (url.pathname === '/api/instrument' || url.pathname === '/api/instrument/') {
       return instrument(url, ctx);

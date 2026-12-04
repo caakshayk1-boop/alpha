@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { readDesk, writeDesk, readLastExport, markExported, downloadText, STORE_EVENT, CARDS_EVENT, DESK_KEYS, restoreDeskFile, type DeskRestoreResult } from '../lib/desk/store.ts';
-import { backupReminder, serializeBackup, type DeskState } from '../lib/desk/backup.ts';
+import { readDesk, writeDesk, readLastExport, markExported, downloadText, STORE_EVENT, CARDS_EVENT, DESK_KEYS } from '../lib/desk/store.ts';
+import { backupReminder, mergeDesk, parseBackup, reportLines, serializeBackup, type DeskState } from '../lib/desk/backup.ts';
 import { makeEntry, outcome, reviewDue, type JournalEntry } from '../lib/desk/journal.ts';
 import { buildCard, newId, type ResearchCard } from '../lib/desk/card.ts';
 import { check, parseCondition } from '../lib/desk/conditions.ts';
@@ -32,8 +32,8 @@ export default function DeskApp() {
   const remind = backupReminder(desk, readLastExport());
   return (
     <div className="desk">
-      <div className="desk-tabs" role="tablist" aria-label="My Desk">
-        {TABS.map(([k, l]) => { const n = k === 'follow' ? desk.watchlist.length : k === 'notes' ? desk.cards.length : k === 'journal' ? desk.journal.length : k === 'checks' ? desk.conditions.length : null; return <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); history.replaceState(null, '', `#${k}`); }}>{l}{n != null && <span className="cnt">{n}</span>}{k === 'journal' && due.length > 0 && <span className="due">{due.length} due</span>}</button>; })}
+      <div className="desk-tabs" role="group" aria-label="My Desk">
+        {TABS.map(([k, l]) => { const n = k === 'follow' ? desk.watchlist.length : k === 'notes' ? desk.cards.length : k === 'journal' ? desk.journal.length : k === 'checks' ? desk.conditions.length : null; return <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setTab(k); history.replaceState(null, '', `#${k}`); }}>{l}{n != null && <span className="cnt">{n}</span>}{k === 'journal' && due.length > 0 && <span className="due">{due.length} due</span>}</button>; })}
       </div>
       {msg && <p className="desk-msg" role="status">{msg}</p>}
       {remind && tab !== 'backup' && <p className="desk-msg">{remind === 'never' ? 'Nothing on this desk has been backed up yet.' : 'Your last backup is over two weeks old.'} <button type="button" className="linkbtn" onClick={() => setTab('backup')}>Make a backup</button></p>}
@@ -41,7 +41,7 @@ export default function DeskApp() {
       {tab === 'notes' && <Notes desk={desk} by={by} onSave={save} />}
       {tab === 'journal' && <Journal desk={desk} by={by} onSave={save} />}
       {tab === 'checks' && <Checks desk={desk} onSave={save} />}
-      {tab === 'backup' && <Backup desk={desk} onRestored={() => { setMsg(null); reload(); }} />}
+      {tab === 'backup' && <Backup desk={desk} onSave={save} />}
     </div>
   );
 }
@@ -150,37 +150,27 @@ function Checks({ desk, onSave }: { desk: DeskState; onSave: SaveFn }) {
   );
 }
 
-function Backup({ desk, onRestored }: { desk: DeskState; onRestored: () => void }) {
-  const [result, setResult] = useState<DeskRestoreResult | null>(null); const [last, setLast] = useState(readLastExport());
-  const [busy, setBusy] = useState(false); const importing = useRef(false);
+function Backup({ desk, onSave }: { desk: DeskState; onSave: SaveFn }) {
+  const [report, setReport] = useState<string[] | null>(null); const [err, setErr] = useState<string | null>(null); const [last, setLast] = useState(readLastExport());
   const exp = () => { downloadText(`alpha-desk-${today()}.json`, serializeBackup(desk)); setLast(markExported()); };
   const imp = async (file: File) => {
-    if (importing.current) return;
-    importing.current = true; setBusy(true); setResult(null);
-    try {
-      let text: string;
-      try { text = await file.text(); }
-      catch { setResult({ kind: 'invalid', heading: 'Backup file could not be read', lines: ['No data was imported. Choose the same file again or check that you can open it.'] }); return; }
-      setResult(restoreDeskFile(text)); onRestored();
-    } finally { importing.current = false; setBusy(false); }
+    const p = parseBackup(await file.text()); if (!p.ok) { setErr(p.error); setReport(null); return; }
+    const m = mergeDesk(desk, p.data); if (m.changed.length) onSave(m.next, m.changed, 'Backup imported.'); setReport([...reportLines(m), ...p.warnings]); setErr(null);
   };
   return (
     <div className="desk-two">
       <section className="panel pad dform" aria-labelledby="bk-h">
         <h2 id="bk-h" className="t-heading">One file for everything here</h2>
         <p>Followed companies, notes, decisions, checkpoints, saved screens and review snapshots, in one file you keep. Nothing leaves this browser unless you download it.</p>
-        <button type="button" className="btn dark" onClick={exp} disabled={busy}>Download a backup</button>
+        <button type="button" className="btn dark" onClick={exp}>Download a backup</button>
         <p className="asof">{last ? `Last backup ${last.slice(0, 10)}.` : 'No backup made from this browser yet.'}</p>
       </section>
       <section className="panel pad dform" aria-labelledby="im-h">
         <h2 id="im-h" className="t-heading">Bring a backup in</h2>
-        <p>Any file Alpha exported: a backup, a research library, one note or a journal. Import merges the file with what is already in this browser. It does not delete any collections or add a verified item twice.</p>
-        <label className="btn">Choose a file<input className="sr" type="file" accept="application/json,.json" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) imp(f); e.target.value = ''; }} /></label>
-        {busy && <p className="asof" role="status">Reading the backup and checking what the browser saves…</p>}
-        {result && <div aria-label="Backup import result" role={result.kind === 'invalid' || result.kind === 'blocked' || result.kind === 'partial' ? 'alert' : 'status'}>
-          <p className="desk-msg"><strong>{result.heading}</strong></p>
-          {result.lines.length > 0 && <ul className="report">{result.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
-        </div>}
+        <p>Any file Alpha exported: a backup, a research library, one note or a journal. Nothing here is deleted; importing the same file twice changes nothing.</p>
+        <label className="btn">Choose a file<input className="sr" type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; if (f) imp(f); e.target.value = ''; }} /></label>
+        {err && <p className="err" role="alert">{err}</p>}
+        {report && <ul className="report">{report.map((l) => <li key={l}>{l}</li>)}</ul>}
         <p className="asof">Kept under: {Object.values(DESK_KEYS).join(', ')}.</p>
       </section>
     </div>
