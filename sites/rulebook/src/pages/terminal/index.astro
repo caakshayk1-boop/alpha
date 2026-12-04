@@ -63,6 +63,7 @@ const cov = F.meta.coverage ?? {};
 
   <Chapter id="sec-h" title="Sectors, one month" sub="The median one-month change of each sector’s tracked stocks.">
     <ul class="sec-grid" role="list">{sec.sort((a, c) => (c.r1m ?? -99) - (a.r1m ?? -99)).map((s) => <li class={tone(s.r1m)}><span>{s.sector}</span><b>{pct(s.r1m, 1)}</b><small>{s.n} stocks</small></li>)}</ul>
+    <p class="asof note">At the close of {dmy(F.asOf)} · daily feed, built {dmy(F.builtOn)}.</p>
     <p class="asof note">Colour deepens with the size of the move: pale under 1%, mid 1–3%, strong 3% or more. Green is up, red is down; the signed figure on each tile is the reading, the colour only its weight.</p>
   </Chapter>
 
@@ -76,13 +77,13 @@ const cov = F.meta.coverage ?? {};
 
   <Chapter id="rg-h" title="Regime and the paper book" sub="Separate sources, with their own dates.">
     <div class="grid-2">
-      <section class="panel pad" aria-labelledby="rg2"><h3 id="rg2" class="t-heading">Market regime</h3>{X.regime ? <><p class="lead-r">{X.regime.name}</p><p>{X.regime.text}</p><dl class="kv2"><dt>Nifty volatility, annualised</dt><dd>{X.regime.volAnnPct == null ? '—' : `${X.regime.volAnnPct.toFixed(1)}%`}</dd><dt>Percentile of its last two years</dt><dd>{X.regime.volPctile == null ? '—' : Math.round(X.regime.volPctile)}</dd></dl><p class="asof">From the regime feed of {dmy(X.regime.asOf)}{X.regime.asOf !== F.asOf ? `, an earlier session than the brief’s ${dmy(F.asOf)}` : ''}. A label, not a forecast.</p></> : <p>The regime feed is not available or too old for this build.</p>}</section>
+      <section class="panel pad" aria-labelledby="rg2"><h3 id="rg2" class="t-heading">Market regime</h3>{X.regime ? <><p class="lead-r">{X.regime.name}</p><p>{X.regime.text}</p><dl class="kv2"><dt>Nifty volatility, annualised</dt><dd>{X.regime.volAnnPct == null ? 'Not published for this close' : `${X.regime.volAnnPct.toFixed(1)}%`}</dd><dt>Percentile of its last two years</dt><dd>{X.regime.volPctile == null ? 'Not published for this close' : Math.round(X.regime.volPctile)}</dd></dl><p class="asof">From the regime feed of {dmy(X.regime.asOf)}{X.regime.asOf !== F.asOf ? `, an earlier session than the brief’s ${dmy(F.asOf)}` : ''}. A label, not a forecast.</p></> : <p>The regime feed is not available or too old for this build.</p>}</section>
       <section class="panel pad" aria-labelledby="bk2"><h3 id="bk2" class="t-heading">The weekly paper book</h3>{book ? <><dl class="kv2"><dt>Open</dt><dd>{book.open} of {MAX_OPEN}</dd><dt>Open entries at cost</dt><dd>{Math.round((book.deployed / book.capital) * 100)}% of the {rs(book.capital)} starting balance</dd><dt>Cash after charges</dt><dd>{rs(book.cash)}</dd>{risk && <><dt>Modelled loss at stops</dt><dd>{rs(risk.riskAtStops)}, {risk.riskPct.toFixed(1)}%</dd></>}{calls[0] && <><dt>Furthest ahead</dt><dd class="up">{calls[0].symbol} {rsSigned(calls[0].gross)}</dd>{calls.length > 1 && <><dt>Furthest behind</dt><dd class="down">{calls.at(-1)!.symbol} {rsSigned(calls.at(-1)!.gross)}</dd></>}</>}</dl><p class="asof">At the ledger close of {dmy(L.as_of)}. <a href="/calls/#paper-pnl">Review paper P&amp;L</a>.</p></> : <p>The book has not started.</p>}</section>
     </div>
   </Chapter>
 
   <Chapter id="hl-h" title="Sources and their age">
-    <div class="panel pad"><dl class="kv2"><dt>Daily feed</dt><dd>prices as of {dmy(F.asOf)}, built {dmy(F.builtOn)}</dd><dt>Stocks priced</dt><dd>{cov.priced ?? '—'} of {F.meta.attempted ?? '—'}</dd><dt>With annual statements</dt><dd>{pct(cov.statements_pct, 0, false)}</dd>{X.health?.map((h) => <><dt>{h.dataset}</dt><dd>{h.status.toLowerCase()}, {h.age}</dd></>)}<dt>Paper ledger</dt><dd>as of {dmy(L.as_of)}</dd></dl>
+    <div class="panel pad"><dl class="kv2"><dt>Daily feed</dt><dd>prices as of {dmy(F.asOf)}, built {dmy(F.builtOn)}</dd><dt>Stocks priced</dt><dd>{cov.priced != null && F.meta.attempted != null ? `${cov.priced} of ${F.meta.attempted}` : 'Not published for this close'}</dd><dt>With annual statements</dt><dd>{pct(cov.statements_pct, 0, false)}</dd>{X.health?.map((h) => <><dt>{h.dataset}</dt><dd>{h.status.toLowerCase()}, {h.age}</dd></>)}<dt>Paper ledger</dt><dd>as of {dmy(L.as_of)}</dd></dl>
       <p class="asof">When a source is older than its normal cycle, the figure that uses it says so.</p></div>
   </Chapter>
 </Shell>

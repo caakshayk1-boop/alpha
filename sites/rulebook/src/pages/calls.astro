@@ -34,6 +34,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
 ---
 <Shell title="Paper entries" description="The open paper book: every entry a published screen produced, marked at the ledger close and to delayed prices while NSE is open. Simulated, not advice." current="/calls/">
   <section class="wrap page-head"><h1 class="t-page">Paper entries</h1>
+    <p class="edition-line"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">The book as published at that close. A more recent last price updates an open result only when its price basis passes the check.</span></p>
     <p class="t-standfirst">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A more recent last price updates the open result only when its price basis passes the check. The weekly selection is distinct from those price updates. Simulated, not real returns, and not a recommendation to anyone.</p></section>
 
   {book && <div class="wrap acct" role="list" aria-label="The paper account">
@@ -41,8 +42,9 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
     <div role="listitem"><span class="asof">Open cost basis</span><b>{rs(bridge?.openCost)}</b><small>Remaining shares at their buy prices</small></div>
     <div role="listitem"><span class="asof">Cash after charges</span><b>{rs(book.cash)}</b></div>
     <div role="listitem"><span class="asof">Recorded charges</span><b>{rs(book.charges)}</b><small>Already included in cash and P&amp;L</small></div>
-    <div role="listitem"><span class="asof">Loss at original stops</span><b class="down">{risk ? rs(risk.riskAtStops) : '—'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
+    <div role="listitem"><span class="asof">Loss at original stops</span><b class="down">{risk ? rs(risk.riskAtStops) : 'Not available'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
   </div>}
+  {book && <div class="wrap"><p class="asof note">Account figures at the ledger close of {dmy(L.as_of)}.</p></div>}
 
   <TradePnl />
 
@@ -73,7 +75,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
           <td class="r" data-pos-key="stop" data-pos-sort={t.stop ?? ''}>{px(t.stop)}</td>
           <td class={`r ${dir(marked?.gross)}`} data-c="gross" data-pos-key="grossAmount" data-pos-sort={marked?.gross ?? ''}>{rsSigned(marked?.gross, 2)}</td>
           <td class="r" data-pos-key="target" data-pos-sort={t.target ?? ''}>{px(t.target)}</td>
-          <td data-pos-key="outBy" data-pos-sort={t.exit_by ?? ''}>{t.exit_by ? dmy(t.exit_by) : '—'}</td>
+          <td data-pos-key="outBy" data-pos-sort={t.exit_by ?? ''}>{t.exit_by ? dmy(t.exit_by) : 'Not set'}</td>
         </tr>;
       })}</tbody>
     </PositionTable>}

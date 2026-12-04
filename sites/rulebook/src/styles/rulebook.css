@@ -1,6 +1,15 @@
 /* The new Rulebook (2 Dec 2026), on the family system. Its own marks: the indigo hue, ruled ledger lines behind the record, and plain
    symbols where Alpha would link (Rulebook links to no other site). No inline style anywhere: the CSP forbids it, so every bar and
    chart is SVG geometry and every colour lives here. */
+/* ── the edition line: the date of the figures, stated at the top of a surface, impossible to miss ── */
+.edition-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); border: 1px solid var(--line); border-left: 4px solid var(--hue); border-radius: var(--r-m); background: var(--surface); padding: var(--s3) var(--s4); margin-bottom: var(--s6); }
+.edition-line .el-label { font-size: var(--t-label); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hue); }
+.edition-line .el-date { font: 600 1.3rem/1.2 var(--font-display); color: var(--ink); }
+.edition-line .el-note { color: var(--ink-2); font-size: var(--t-small); max-width: 62ch; }
+
+/* ── a labelled absence in a table cell: the reason there is no figure, never a bare dash ── */
+.cell-empty { font-size: var(--t-small); font-weight: 400; color: var(--ink-3); white-space: nowrap; }
+
 .strip { background: var(--night); color: var(--night-2); font-size: var(--t-label); }
 .strip .wrap { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); min-height: 36px; flex-wrap: wrap; }
 .strip .asof { color: var(--night-2); }
