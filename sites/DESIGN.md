@@ -1,0 +1,172 @@
+# DESIGN.md — the askakshay sites' design contract
+
+*Written 5 Dec 2026 (Claude Code item 0p, the design-skills pass). This file codifies the system the
+sites already run — the Wave 3 light re-base and the Wave 4/5 surface work — and sharpens it where
+the installed design skills (Emil Kowalski's pack, installed 5 Dec 2026) exposed a defect. It does
+not replace the settled system. Where a skill's guidance and the settled system conflict, the
+conflict is flagged in §10 and the settled system stands unless the conflict is a clear defect.*
+
+The governing documents above this one: AK's build command (one token file, one pattern per surface
+borrowed whole, a source + date footer per widget, motion under 300ms with three meanings, JS under
+200KB per route, LCP under 2.5s, designed states, no published figure changed) and AK's three
+principles — (1) only decision-relevant information at the surface, everything else one tap down;
+(2) app-like feel; (3) smooth flow of information and presentation.
+
+## 1. Token architecture
+
+Two layers, one contract (see the conflict note in §10):
+
+- **The family file** (`packages/ui/src/tokens.css`) owns the scales every site shares: spacing,
+  radii, type scale, motion durations and easings, elevation. New tokens are born here, never
+  invented inside a site's stylesheet.
+- **The site re-base** (e.g. `tripwire/src/styles/tokens.css`) may only re-point the palette and
+  the type stacks at the same token names. It may not add scale values. A reader who knows one
+  site's token names knows all three.
+
+Tripwire's settled palette (Wave 3, verified pair by pair at ≥ 4.5:1 for text):
+
+| Token | Value | Role |
+|---|---|---|
+| `--paper` | `#FFFFFF` | the page ground |
+| `--paper-2` / `--surface-2` | `#F6F7FB` | recessed ground, hover ground |
+| `--ink` | `#0E1330` | primary text, the masthead band (`--night`) |
+| `--ink-2` | `#3D4466` | secondary text |
+| `--ink-3` | `#5B6180` | captions, labels, as-of lines |
+| `--rule` / `--line` | `#DCDFEA` | hairlines |
+| `--rule-strong` / `--line-strong` | `#8A90AA` | control borders |
+| `--accent` | `#2B3FBF` | the one interactive colour |
+| `--pass` / `--up` | `#0B6B43` | gains, passes |
+| `--caution` | `#8A4B00` | warnings |
+| `--block` / `--down` | `#A3221B` | losses, blocks |
+
+Rules: colour is never the only carrier of meaning (a word or a sign travels with it); red/green
+figures keep their sign and their label; no new colour enters a site file — a needed colour is a
+family-file change, reviewed once for all three sites.
+
+## 2. Type
+
+- Stacks: display `"Newsreader Variable", "Newsreader", Georgia, serif` (optical sizing on);
+  sans `"Inter", system-ui, sans-serif`; mono `"IBM Plex Mono", "SF Mono", Menlo, monospace`.
+- Scale (family tokens): `--t-micro` 0.6875rem · `--t-label` 0.75rem · `--t-small` 0.8125rem ·
+  `--t-body` 0.9375rem · `--t-standfirst` 1.1875rem · `--t-figure` 1.75rem · `--t-hero` 3rem,
+  with the role classes `.t-page`, `.t-section`, `.t-heading`, `.t-standfirst`, `.t-body`,
+  `.t-label`, `.t-micro` carrying the settled sizes, weights and tracking. Use the roles, not raw
+  sizes.
+- Figures are tabular (`font-variant-numeric: tabular-nums`) wherever a column of numbers must
+  align; a figure that changes width when its value changes is a defect.
+- **Font loading contract (new, this pass):** text never reflows after first paint. The three
+  families are declared `font-display: optional` on Tripwire (see `tripwire/src/styles/fonts.css`)
+  and the two first-paint faces (Inter 400, Newsreader latin) are preloaded. A slow first visit
+  reads in the fallback serif/sans for that view; a cached or fast visit gets the real faces before
+  paint. A swap that moves text is a defect, whichever font causes it (fix_layout_shift).
+
+## 3. Spacing and shape
+
+- Spacing is the family scale only: `--s1` 4px · `--s2` 8px · `--s3` 12px · `--s4` 16px ·
+  `--s5` 24px · `--s6` 32px · `--s7` 48px · `--s8` 64px. Off-scale spacing literals in a site's
+  CSS are a defect (this pass removed the Desk candidate cards' cluster; type sizes and media-query
+  breakpoints are not spacing and keep their own values).
+- Radii: `--r-s` 8px · `--r-m` 12px · `--r-l` 16px · pills 999px. Cards are panels, not bubbles:
+  one hairline border, `--elev-1` at rest.
+- Measure: reading columns cap at `--measure` (44rem); the wrap caps at 1440px with `--s5` gutters.
+
+## 4. Card and widget grammar
+
+- A panel is: a head (what this is, in the label voice), the figure or figure group, and a foot.
+  **Every widget foot carries its source and its as-of date** (build command). A widget without a
+  foot is unfinished.
+- Summary before detail: a surface states the verdict in one line, then the evidence one tap down
+  (Mercury calm / Perplexity sourcing, per the reference board). The same fact may appear at both
+  layers — that is the grammar, not duplication — but a third restatement is a defect.
+- Hover may lift a card 2px and deepen its edge — only where a real pointer can hover
+  (`@media (hover: hover) and (pointer: fine)`); a tap must never leave a stuck hover state
+  (emil_design_eng).
+
+## 5. Motion vocabulary
+
+Motion has exactly three meanings (build command). Anything else is decoration and is removed:
+
+1. **A number changed** — a figure counts or fades between two published values (≤ 300ms, hero
+   figures only).
+2. **Time passed** — a freshness pulse, the ticker's read-along drift (pauses on hover, touch,
+   focus and wheel; stilled under reduced motion).
+3. **The user moved** — the page turn (120ms out / 180ms in, 6px rise), the tab pill's glide, a
+   disclosure opening (180ms), a press answering (`scale(0.97)` on `:active`).
+
+Hard rules:
+
+- Every duration comes from the tokens (`--d-fast` 120ms · `--d-micro` 160ms · `--d-panel` 180ms ·
+  `--d-enter` 300ms · `--d-page` 200ms) and stays under 300ms; entrances ease out
+  (`--ease-out`), never ease-in; only `transform` and `opacity` animate (animation_performance).
+- **No motion on losses, corrections, record tables, or the review queue.** The record is read,
+  not watched.
+- **Keyboard-summoned surfaces never animate.** The ⌘K palette opens instantly (emil_design_eng:
+  a surface invoked hundreds of times a day earns no entrance; Raycast is the reference). This
+  pass applies the rule on Tripwire; the shared palette CSS is flagged for the port waves (§10).
+- Multi-element entrances are rare, non-uniform (25–80ms apart), and settle inside 300ms in
+  total (choreograph). The Wave 5 engines cascade (480ms + 90ms uniform steps, ~930ms to settle)
+  violated this and was retimed this pass (160ms a card, the last settled at 300ms).
+- `prefers-reduced-motion` stills everything, including view transitions; the kill switch is
+  tested, not assumed.
+
+## 6. Layout stability
+
+- Budget: CLS under 0.01 per route at 1440px and 390px, measured throttled (Slow 4G, 4× CPU,
+  cache off) with the Layout Instability API (fix_layout_shift's method).
+- Async content reserves its space or overlays; it never grows the page after load. Figures
+  fetched after paint sit in reserved boxes (the Book's delayed-quote line already does; the
+  ticker strip does as of this pass — its 38px band is reserved from first paint and its content
+  is visibility-gated until the first snapshot lands).
+- Controls that appear when a script binds (the terminal toggle) reserve their box while hidden,
+  so the header never resizes.
+- Images and charts carry fixed geometry (aspect ratio or explicit height) in the markup.
+
+## 7. Touch and app feel
+
+- Every interactive target is at least 44×44px (build command; mobile_native / apple_design).
+  This pass brought the queue's mark/reset buttons and the Book view switch up to the floor.
+- Under 760px the tab bar is the primary navigation (56px + safe-area inset); the header nav
+  stays one line and scrolls horizontally rather than wrapping.
+- Presses answer on the press itself; nothing waits for a hover that touch cannot make.
+
+## 8. States
+
+Every surface designs its states, it does not inherit the browser's: loading (skeleton in the
+reserved space, never a spinner over nothing), empty (a sentence that says what nothing means —
+the queue's quiet-night lines are the reference), stale (the as-of date is printed, never hidden),
+error (the last good paint stands; the surface never apologises in a banner), offline (the strip
+says so). A state that moves layout when it arrives is a defect under §6.
+
+## 9. Per-skill usage rules
+
+| Skill | Reach for it when |
+|---|---|
+| `emil_design_eng` | Any motion decision: whether to animate, the curve, the duration, press feedback, popover origins. Its vetoes (keyboard surfaces, `scale(0)` entries, ungated hover) are contract here. |
+| `fix_layout_shift` | Any change that loads late: fonts, feeds, embeds, images. Measure throttled, at both widths, before and after; fix the cause, never hide or fade the symptom. |
+| `animation_performance` | Reviewing running motion: transform/opacity only, no `transition: all`, name the jank's cause before touching code. |
+| `choreograph` | A genuine multi-element entrance (rare; §5 caps it). |
+| `apple_design` | Touch and press behaviour, interruptibility, target sizes. Its spring physics are for native work; the web contract stays on the token curves (§10). |
+| `mobile_native` | Target sizes, safe areas, small-screen layout checks. |
+| `learn_taste` | A rule enters this file only from AK's expressed corrections — proposed first, then written. Nothing here is a model's preference dressed as the owner's. |
+| `review_animations` / `improve_animations` / `remove_animations` | The periodic motion audit of a shipped surface. |
+| `animation_vocabulary` | Naming motion in reports and reviews, precisely. |
+| `break_ui` / `prototype` | Exploration only. A prototype is never shipped; the settled surface is rebuilt to this contract. |
+| Taste Skill (external) | Pattern reference only — copy anti-slop and motion references. Its token-dealing mechanic is rejected (§10). |
+
+## 10. Conflicts flagged (settled system kept unless noted)
+
+1. **"One token file" vs two layers.** The build command says one token file; the family settled
+   into a family file plus per-site re-bases during Wave 3. Kept as the two-layer contract in §1 —
+   the command's intent (no per-page invention, one scale) is what binds.
+2. **⌘K palette entrance.** The shared palette CSS animates its entrance (180ms scale/fade);
+   emil_design_eng's rule — adopted here as a clear defect — says it must not. Tripwire overrides
+   it locally this pass; the shared fix belongs to the Alpha/Rulebook port waves, not this one.
+3. **Easing curve.** emil_design_eng's recommended ease-out (`cubic-bezier(0.23, 1, 0.32, 1)`)
+   differs slightly from the settled `--ease-out` (`cubic-bezier(0.16, 1, 0.3, 1)`). Both are
+   exponential-out; the settled token stands (no defect shown).
+4. **Springs.** apple_design defaults to critically-damped springs; the web system animates with
+   CSS token curves. Kept — springs are noted for any future native surface.
+5. **Taste Skill's random design tokens** conflict with §1 outright. Rejected; the skill is a
+   pattern reference only (per the 5 Dec evaluation).
+6. **Terminal (dark) theme.** Tripwire keeps its opt-in terminal theme as a reader's local choice;
+   it re-points the same tokens and changes no rule in this file.

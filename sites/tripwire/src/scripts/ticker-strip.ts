@@ -1,7 +1,8 @@
 /** The ticker strip's client: fetch Alpha's delayed quotes on load and refresh every minute while the page
- *  is visible — no reload, nothing labelled live. The strip stays hidden until the first feed that carries
- *  at least one symbol; a failed refresh simply keeps the last good paint. Symbols the feed drops are
- *  removed, never placeholdered.
+ *  is visible — no reload, nothing labelled live. The strip's band is reserved from first paint and its
+ *  content stays invisible until the first feed that carries at least one symbol (data-ticker-ready;
+ *  paper.css) — it never grows the page. A failed refresh simply keeps the last good paint. Symbols the
+ *  feed drops are removed, never placeholdered.
  *  Wave 4 adds the drift: when the painted line is wider than the strip, it scrolls — slowly, seamlessly
  *  (the line is duplicated once and the scroll wraps by exactly one copy's width), and only while nobody
  *  is touching it: hover, touch, focus and wheel all pause it, and prefers-reduced-motion stills it
@@ -48,7 +49,7 @@ if (strip && list) {
   const syncLoop = () => {
     for (const dup of list.querySelectorAll('[data-ticker-dup]')) dup.remove();
     loopW = 0;
-    if (reduced() || strip.hidden) return;
+    if (reduced() || !strip.hasAttribute('data-ticker-ready')) return;
     if (list.scrollWidth <= list.clientWidth + 1) return;
     const originals = [...list.querySelectorAll<HTMLElement>(':scope > li:not([data-ticker-dup])')];
     if (!originals.length) return;
@@ -101,7 +102,7 @@ if (strip && list) {
       if (row.move.dataset.sign !== item.sign) row.move.dataset.sign = item.sign;
     }
     for (const [key, row] of rows) if (!seen.has(key)) { row.li.remove(); rows.delete(key); }
-    strip.hidden = false;
+    strip.dataset.tickerReady = '';
     syncLoop();
   };
 

@@ -36,9 +36,13 @@ main { view-transition-name: tw-main; }
 .tabbar-m[data-pill] a[aria-current] { background: transparent; }
 .tabbar-m a:focus-visible { outline-offset: -3px; }
 
-/* ── cards: a small lift and a deepening edge on hover; nothing travels, nothing loops ── */
+/* ── cards: a small lift and a deepening edge on hover; nothing travels, nothing loops.
+   The lift is gated to pointers that can truly hover (item 0p; emil_design_eng via DESIGN.md §4):
+   a tap on touch used to leave the card stuck in its lifted state. ── */
 .pos-card, .eng-card { transition: transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out); }
-.pos-card:hover, .eng-card:hover { transform: translateY(-2px); box-shadow: var(--elev-2); border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); }
+@media (hover: hover) and (pointer: fine) {
+  .pos-card:hover, .eng-card:hover { transform: translateY(-2px); box-shadow: var(--elev-2); border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); }
+}
 .engine-card { transition: background-color var(--d-fast) var(--ease-out); border-radius: 0 0 var(--r-s) var(--r-s); }
 .engine-card:hover { background: var(--surface-2); }
 .loop-step, .status-row { transition: border-color var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out); }
@@ -76,16 +80,29 @@ details[open] > :not(summary) { animation: tw-disclose 180ms var(--ease-out) bot
    quote lands; when it lands, it fades in over the reserved space. */
 .book-price [data-delayed-price][hidden] { display: block; visibility: hidden; }
 .book-price [data-delayed-price]:not([hidden]) { animation: tw-fade-in var(--d-panel) var(--ease-out) both; }
-.ticker-strip:not([hidden]) { animation: tw-fade-in var(--d-panel) var(--ease-out) both; }
+/* The ticker strip no longer fades in: its band is reserved from first paint and its content is
+   visibility-gated (paper.css), so nothing moves when the first snapshot lands — a fade over
+   content that used to move was a slower jump, not a fix (fix_layout_shift; DESIGN.md §6). */
 @keyframes tw-fade-in { from { opacity: 0; } }
 /* The Desk's lists are painted by script after a fetch; their panels reserve one row's height meanwhile. */
 #desk-follow, #desk-watch, #desk-plans, #desk-journal, #desk-paper { min-height: 52px; }
 
 /* ── the engines showcase (Wave 5): the wall arrives as a staggered cascade — hero first, then the cards,
-   90ms apart (inside the 200ms step budget), transform and opacity only. It plays once, on load; a record
-   figure itself never moves, and reduced motion stills the whole cascade. */
-.x-rise { animation: tw-rise 480ms var(--ease-out) both; }
-@keyframes tw-rise { from { opacity: 0; transform: translateY(10px); } }
+   transform and opacity only. It plays once, on load; a record figure itself never moves, and reduced
+   motion stills the whole cascade. Retimed in the 0p pass: the Wave 5 timing ran 480ms with uniform
+   90ms steps, the last card settling ~930ms after load — past the family's 300ms motion budget on a
+   record surface (build command; choreograph: 30–80ms non-uniform steps). Now 160ms a card, steps
+   25–30ms apart and non-uniform, the whole cascade settled inside 300ms, over the same 6px rise the
+   page turn uses. */
+.x-rise { animation: tw-rise var(--d-micro) var(--ease-out) both; }
+@keyframes tw-rise { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .x-rise { animation: none; } }
-.x-d0 { animation-delay: 0ms; } .x-d1 { animation-delay: 90ms; } .x-d2 { animation-delay: 180ms; }
-.x-d3 { animation-delay: 270ms; } .x-d4 { animation-delay: 360ms; } .x-d5 { animation-delay: 450ms; }
+.x-d0 { animation-delay: 0ms; } .x-d1 { animation-delay: 30ms; } .x-d2 { animation-delay: 55ms; }
+.x-d3 { animation-delay: 85ms; } .x-d4 { animation-delay: 115ms; } .x-d5 { animation-delay: 140ms; }
+
+/* ── the command palette opens instantly on Tripwire (item 0p; DESIGN.md §5) ──
+   The shared palette CSS animates the dialog in (180ms scale/fade). A keyboard-summoned surface
+   earns no entrance — it is opened a hundred times a day, and the wait is felt every time
+   (emil_design_eng; Raycast is the reference). Tripwire overrides it here; the shared fix belongs
+   to the Alpha/Rulebook port waves (DESIGN.md §10). */
+dialog.palette[open] { animation: none; }

@@ -97,7 +97,7 @@
 .book-now p { margin: 0; }
 /* The Book's two readings: a segmented switch between the table and one-at-a-time layers. */
 .book-view { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); }
-.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 36px; }
+.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; }
 .book-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .term-actions button { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .book-strip { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s8); padding: var(--s4) var(--s6); align-items: baseline; }
@@ -113,11 +113,24 @@
 .loop-step p { color: var(--ink-2); line-height: 1.6; margin-top: var(--s2); max-width: 68ch; }
 .loop-step .asof { margin-top: var(--s2); }
 
+/* ── the terminal toggle reserves its box before its script binds (item 0p; DESIGN.md §6) ──
+   The shared toggle renders hidden and is unhidden when terminal-theme.js binds it; measured, the
+   header's tools grew 110px (52px at 390px) when it appeared, on every page. Tripwire reserves the
+   box instead: same size, invisible, until the binding makes it real — the header never resizes. */
+.hdr .tools .terminal-toggle[hidden] { display: inline-flex; visibility: hidden; }
+
 /* ── the ticker strip: one line of delayed quotes under the header, on paper with a hairline under it.
    The label is fixed; the items swipe sideways on a phone. Direction is data colour only (up/down/flat);
    the indigo accent never appears here, because it means information, not movement. ── */
-.ticker-strip { background: var(--surface); border-bottom: 1px solid var(--line); }
-.ticker-strip-in { display: flex; align-items: center; gap: var(--s3); min-height: 38px; }
+/* The band's height is reserved from first paint (item 0p; DESIGN.md §6): the strip used to render
+   hidden and unhide when the first snapshot landed, pushing every page down 38px. Now the band
+   always occupies its 38px + hairline, invisible until the first snapshot paints — the ground and
+   the hairline arrive with the quotes, the space never moves. A failed feed leaves an invisible
+   reserved band, never a jump; the footer already reports the feed's state. */
+.ticker-strip { border-bottom: 1px solid transparent; }
+.ticker-strip[data-ticker-ready] { background: var(--surface); border-bottom-color: var(--line); }
+.ticker-strip-in { display: flex; align-items: center; gap: var(--s3); min-height: 38px; visibility: hidden; }
+.ticker-strip[data-ticker-ready] .ticker-strip-in { visibility: visible; }
 .ticker-strip-label { flex: none; font-size: var(--t-micro); font-weight: 600; letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
 .ticker-strip-items { display: flex; align-items: center; gap: var(--s4); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-block: 6px; }
 .ticker-strip-items::-webkit-scrollbar { display: none; }
@@ -182,11 +195,11 @@
 .q-review-status { font: 600 var(--t-small)/1.5 var(--font-sans); color: var(--ink); margin: 0; }
 .q-review-keys { color: var(--ink-3); font-size: var(--t-label); margin: 0; }
 .q-review-keys kbd { font: 600 var(--t-micro)/1 var(--font-mono); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: var(--surface); color: var(--ink-2); }
-.q-review-reset { margin-left: auto; font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 36px; }
+.q-review-reset { margin-left: auto; font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; }
 .q-item[data-review-item] { grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr) auto auto; border-radius: var(--r-s); }
 .q-item.is-current { outline: 2px solid var(--accent); outline-offset: -2px; }
 .q-item.is-reviewed .q-sym b, .q-item.is-reviewed .q-detail { color: var(--ink-3); }
-.q-mark { font: 600 var(--t-label)/1 var(--font-sans); color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 12px; cursor: pointer; min-height: 32px; white-space: nowrap; transition: background-color var(--d-fast), color var(--d-fast), border-color var(--d-fast); }
+.q-mark { font: 600 var(--t-label)/1 var(--font-sans); color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 12px; cursor: pointer; min-height: 44px; white-space: nowrap; transition: background-color var(--d-fast), color var(--d-fast), border-color var(--d-fast); }
 .q-mark:hover { background: var(--surface-2); }
 .q-mark[aria-pressed="true"] { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, var(--line)); }
 @media (max-width: 640px) {
