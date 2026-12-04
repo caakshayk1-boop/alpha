@@ -16,7 +16,7 @@ export function openResultCounts(values: unknown[]) {
 
 /** An archived edition never borrows a denominator from a more recent screen. */
 export function eligibleLabel(n: number | null | undefined, date: string | null | undefined, screen: { asOf: string; total: number } | null) {
-  if (n == null || !Number.isFinite(n) || n < 0) return '—';
+  if (n == null || !Number.isFinite(n) || n < 0) return 'Not recorded';
   return screen && screen.asOf === date && screen.total >= n ? `${n.toLocaleString('en-IN')} of ${screen.total.toLocaleString('en-IN')}` : n.toLocaleString('en-IN');
 }
 

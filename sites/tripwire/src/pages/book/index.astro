@@ -79,19 +79,19 @@ const sumR = bt.netR;
         return <tr data-pos-row data-pnl-id={p.id} data-pos-method={engine} data-pos-terms={`${p.sym} ${companies.get(p.sym) ?? p.name ?? ''} ${p.sector ?? ''} ${engine}`}>
           <th scope="row" data-pos-key="symbol" data-pos-sort={p.sym}>{p.sym}<small>{p.sector ?? 'Unclassified'}</small></th>
           <td data-pos-key="engine" data-pos-sort={engine}>{engine}</td>
-          <td data-pos-key="entered" data-pos-sort={o.entryDay ?? ''}>{shortDate(o.entryDay)}</td>
-          <td class="r" data-pos-key="qty" data-pos-sort={qty ?? ''}>{n0(qty)}</td>
-          <td class="r" data-pos-key="entry" data-pos-sort={o.entry ?? ''}>{px(o.entry)}</td>
+          <td data-pos-key="entered" data-pos-sort={o.entryDay ?? ''}>{o.entryDay ? shortDate(o.entryDay) : 'Not recorded'}</td>
+          <td class="r" data-pos-key="qty" data-pos-sort={qty ?? ''}>{qty == null ? 'Not recorded' : n0(qty)}</td>
+          <td class="r" data-pos-key="entry" data-pos-sort={o.entry ?? ''}>{o.entry == null ? 'Not recorded' : px(o.entry)}</td>
           <td class="r book-price" data-pos-key="last" data-pos-sort={valuation?.price ?? ''} data-book-quote={p.sym} data-book-entry={o.entryDay ?? ''} data-book-mark={valuation?.day ?? ''}>
-            <span class="book-ledger-mark">{px(valuation?.price)}<small>{valuation?.day ? `Ledger · ${longDate(valuation.day)}` : 'Ledger mark unavailable'}</small></span>
+            <span class="book-ledger-mark">{valuation?.price == null ? 'Not on file' : px(valuation.price)}<small>{valuation?.day ? `Ledger · ${longDate(valuation.day)}` : 'Ledger mark unavailable'}</small></span>
             <span data-delayed-price hidden><span data-quote-figure></span><small data-quote-at></small></span>
           </td>
-          <td class={`r ${dir(change)}`} data-tw-move data-pos-key="priceMove" data-pos-sort={change ?? ''}>{pct(change, 2)}</td>
-          <td class={`r ${dir(net)}`} data-tw-net data-pos-key="netAmount" data-pos-sort={net ?? ''}>{net == null ? '—' : `${net > 0 ? '+' : net < 0 ? '−' : ''}₹${px(Math.abs(net))}`}</td>
-          <td class={`r ${dir(resultPct)}`} data-tw-net-pct data-pos-key="netPercent" data-pos-sort={resultPct ?? ''}>{pct(resultPct, 2)}</td>
+          <td class={`r ${dir(change)}`} data-tw-move data-pos-key="priceMove" data-pos-sort={change ?? ''}>{change == null ? 'No mark on file' : pct(change, 2)}</td>
+          <td class={`r ${dir(net)}`} data-tw-net data-pos-key="netAmount" data-pos-sort={net ?? ''}>{net == null ? 'Not measured' : `${net > 0 ? '+' : net < 0 ? '−' : ''}₹${px(Math.abs(net))}`}</td>
+          <td class={`r ${dir(resultPct)}`} data-tw-net-pct data-pos-key="netPercent" data-pos-sort={resultPct ?? ''}>{resultPct == null ? 'Not measured' : pct(resultPct, 2)}</td>
           <td class="r" data-pos-key="stop" data-pos-sort={p.stop}>{px(p.stop)}</td>
-          <td class={`r ${dir(resultR)}`} data-tw-net-r data-pos-key="netR" data-pos-sort={resultR ?? ''}>{r(resultR)}</td>
-          <td data-pos-key="held" data-pos-sort={o.sessions ?? ''}>{o.sessions ?? '—'} of {p.horizon}</td>
+          <td class={`r ${dir(resultR)}`} data-tw-net-r data-pos-key="netR" data-pos-sort={resultR ?? ''}>{resultR == null ? 'Not measured' : r(resultR)}</td>
+          <td data-pos-key="held" data-pos-sort={o.sessions ?? ''}>{o.sessions == null ? 'Sessions not recorded' : `${o.sessions} of ${p.horizon}`}</td>
           <td data-pos-key="target1" data-pos-sort={o.t1Hit === true ? 1 : o.t1Hit === false ? 0 : ''}>{o.t1Hit === true ? <>Part sold{o.t1Day && <small>{shortDate(o.t1Day)}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</> : o.t1Hit === false ? 'Not reached' : 'Not recorded'}</td><td><FollowButton symbol={p.sym} /></td>
         </tr>;
       })}</tbody>

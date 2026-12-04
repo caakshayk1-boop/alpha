@@ -37,7 +37,7 @@ const current = new Map(engineScorecards(L, lv).map((c) => [c.id, c]));
         <div class="rule-nums">
           {!e.retired && <div><span class="asof">Last close, {longDate(d?.asOf)}</span><b>{f ? `${n0(f.passed)} passed, ${n0(f.picked)} observed` : 'not recorded'}</b><small>{eligibleLabel(f?.eligible, d?.asOf, screen)} eligible</small></div>}
           <div><span class="asof">Historical book closes with net R</span><b>{s?.n ?? 0}</b><small>{card ? coverageText(card.qualifying, card.needed) : 'Retired rule; no current-rules rate'}</small></div>
-          <div><span class="asof">Historical average per closed position</span><b>{r(s?.avgR)}</b>{card?.winRate != null && <small>{card.winRate.toFixed(1)}% win rate · current rules only</small>}</div>
+          <div><span class="asof">Historical average per closed position</span><b>{s && s.n > 0 ? r(s.avgR) : 'No closes recorded'}</b>{card?.winRate != null && <small>{card.winRate.toFixed(1)}% win rate · current rules only</small>}</div>
         </div>
       </div>
     </article>; })}</div>

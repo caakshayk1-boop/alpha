@@ -46,14 +46,14 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
       <div class="sl-main">
         {gate ? <span class="chip" data-state={gate.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {gate.on ? 'on' : 'off'}</span>
               : <span class="chip"><i aria-hidden="true"></i>Gate not published</span>}
-        <p>{gate ? <><b>Market gate {gate.on ? 'on' : 'off'}</b> · {gate.passed} of {gate.checks?.length ?? 0} checks passed, at the close of {longDate(gate.date)}. The Swing feed's gate is context for the engines, never their switch.</> : 'The Swing feed has not published a gate state.'}</p>
+        <p>{gate ? <><b>Market gate {gate.on ? 'on' : 'off'}</b> · {gate.passed} of {gate.checks?.length ?? 0} checks passed, at the close of {longDate(gate.date)}. The Swing feed's gate is context for the engines, never their switch.{swing?.data_through ? <> Its data runs through {longDate(swing.data_through)}.</> : ''}</> : <>The Swing feed has not published a gate state.{swing?.data_through ? <> Its data runs through {longDate(swing.data_through)}.</> : ''}</>}</p>
       </div>
       <span class="sl-side">{d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}</span>
     </div>
   </section>
 
   <section class="wrap cr" aria-labelledby="wall-h">
-    <div class="cr-head"><h2 class="t-section" id="wall-h">The engines</h2><span class="asof">Status and record at the last recorded close</span></div>
+    <div class="cr-head"><h2 class="t-section" id="wall-h">The engines</h2><span class="asof">{d ? `Status and record at the close of ${longDate(d.asOf)}` : 'Status and record at the last recorded close'}</span></div>
     <EngineWall />
   </section>
 
@@ -67,7 +67,7 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
               <circle class="ring-track" cx="48" cy="48" r="40" fill="none" stroke-width="9" />
               {ringFrac != null && <circle class="ring-value" cx="48" cy="48" r="40" fill="none" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray={`${Math.round(ringFrac * 100)} 100`} />}
             </svg>
-            <span class="ring-num">{ringFrac != null ? `${c.closed} of ${ringTotal}` : '—'}</span>
+            <span class="ring-num">{ringFrac != null ? `${c.closed} of ${ringTotal}` : 'None due'}</span>
           </div>
           <span class="ring-cap">Settled vs due</span>
         </div>
@@ -89,6 +89,7 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
       <div><span class="asof">Closed book · historical net</span><b class={dir(sb.totalR)}>{r(sb.totalR)}</b></div>
       <div><span class="asof">Observations not taken, resolved</span><b>{n0(so.rows.length)}</b></div>
     </div>
+    {d && <p class="asof">Source: the nightly ledger · close of {longDate(d.asOf)}</p>}
     <FollowNotice />
     {openCards.length === 0 && awaiting.length === 0
       ? <div class="empty-state"><b>The book is in cash</b><p>Nothing is open and nothing is waiting to enter. When a rule's observation is taken, it will appear in the Book first.</p></div>

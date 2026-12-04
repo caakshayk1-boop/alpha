@@ -24,16 +24,16 @@ const open = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'op
     <summary class="term-sum">
       <span class="q-sym"><b>{p.sym}</b><small>{name(p.engine)} · {p.sector ?? 'Unclassified'}</small></span>
       <span class="term-meta">{typeof o.sessions === 'number' ? <>Session {n0(o.sessions)} of {p.horizon}{left != null && left > 0 ? <> · {left} left</> : ''}</> : 'Sessions not recorded'}</span>
-      <span class={`q-r ${dir(o.r)}`}>{r(o.r)}</span>
+      <span class={`q-r ${dir(o.r)}`}>{typeof o.r === 'number' ? r(o.r) : 'Not recorded'}</span>
     </summary>
     <div class="term-body">
       <dl class="term-facts">
         <div><dt>Signal close</dt><dd>₹{px(p.ref)}<small>{longDate(p.asOf)} · score {Math.round(p.score)}, rank {p.rank}</small></dd></div>
-        <div><dt>Entry</dt><dd>{typeof o.entry === 'number' ? <>₹{px(o.entry)}<small>{longDate(o.entryDay)}</small></> : '—'}</dd></div>
-        <div><dt>Last mark</dt><dd>{typeof o.mark === 'number' ? <>₹{px(o.mark)}<small>{longDate(o.markDay)}</small></> : '—'}</dd></div>
+        <div><dt>Entry</dt><dd>{typeof o.entry === 'number' ? <>₹{px(o.entry)}<small>{longDate(o.entryDay)}</small></> : 'Not recorded'}</dd></div>
+        <div><dt>Last mark</dt><dd>{typeof o.mark === 'number' ? <>₹{px(o.mark)}<small>{longDate(o.markDay)}</small></> : 'No mark on file'}</dd></div>
         <div><dt>Written stop</dt><dd>₹{px(p.stop)}</dd></div>
-        <div><dt>Result so far</dt><dd class={dir(o.r)}>{r(o.r)}{typeof o.pct === 'number' && <small>{pct(o.pct, 2)} on the entry, after modelled costs</small>}</dd></div>
-        <div><dt>Shares</dt><dd>{tl?.qty != null ? n0(tl.qty) : '—'}<small>planned at selection</small></dd></div>
+        <div><dt>Result so far</dt><dd class={dir(o.r)}>{typeof o.r === 'number' ? r(o.r) : 'Not recorded'}{typeof o.pct === 'number' && <small>{pct(o.pct, 2)} on the entry, after modelled costs</small>}</dd></div>
+        <div><dt>Shares</dt><dd>{tl?.qty != null ? n0(tl.qty) : 'Not recorded'}<small>planned at selection</small></dd></div>
       </dl>
       {tl && <ol class="term-events" role="list">{tl.events.map((e) => <li>
         <span class="term-day">{e.day ? shortDate(e.day) : 'Not yet'}</span>

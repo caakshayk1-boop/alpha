@@ -24,7 +24,7 @@ const cards = SIGNAL_ENGINES.map((e) => ({ def: e, card: byId.get(e.id)!, status
       <div><dt>Open</dt><dd>{n0(card.open)}</dd></div>
     </dl>
     <p class="eng-rate">{card.winRate != null
-      ? <>Win rate <b>{card.winRate.toFixed(1)}%</b> · profit factor <b>{card.profitFactor == null ? (card.noLosses ? 'no losses' : '—') : `${card.profitFactor.toFixed(2)}×`}</b> · current rules</>
+      ? <>Win rate <b>{card.winRate.toFixed(1)}%</b> · profit factor <b>{card.profitFactor == null ? (card.noLosses ? 'no losses' : 'withheld') : `${card.profitFactor.toFixed(2)}×`}</b> · current rules</>
       : <>Win rate and profit factor withheld · <b>{card.qualifying} of {card.needed}</b> qualifying closes so far</>}</p>
     <p><a class="eng-link" href={`/record/#engine-card-${def.id}`}>Its full scoreboard</a></p>
   </article>)}

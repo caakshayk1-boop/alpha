@@ -10,17 +10,18 @@ const { L, markCoverage } = tw(); const s = signals(); const u = universe();
 const coverage = screenCoverage(screenForStatus());
 const describeCoverage = coverage ? [
   `${coverage.current.toLocaleString('en-IN')} of ${coverage.total.toLocaleString('en-IN')} company rows have a price dated to this close`,
-  coverage.older ? `${coverage.older.toLocaleString('en-IN')} older` : '',
+  coverage.older ? `${coverage.older.toLocaleString('en-IN')} older${coverage.behindDay ? ` — the newest of them dated ${longDate(coverage.behindDay)}` : ''}` : '',
   coverage.newer ? `${coverage.newer.toLocaleString('en-IN')} later` : '',
   coverage.stale ? `${coverage.stale.toLocaleString('en-IN')} flagged stale` : '',
   coverage.undated ? `${coverage.undated.toLocaleString('en-IN')} undated` : '',
 ].filter(Boolean).join(' · ') + '.' : 'Date comes from the screen header; per-row dates are not available in this build.';
+const swingNote = `The separate Swing feed; archived gate results do not trigger Tripwire’s three rules.${s?.gate ? ` Its gate is ${s.gate.on ? 'on' : 'off'} at the close of ${longDate(s.gate.date)} — ${s.gate.passed} of ${s.gate.checks?.length ?? 0} checks passed.` : ' It has not published a gate state.'}`;
 const missing = unrecordedSessions(L.days.map((day) => day.asOf));
 const rows = [
   ['The ledger, last night recorded', L.days.at(-1)?.asOf ?? null, 'This is the most recent recorded close, not a claim that every session published.'],
   ['Oldest dated open mark', markCoverage.oldest, markCoverage.measured ? `${markCoverage.measured} of ${markCoverage.open} open positions with dated marks; newest ${longDate(markCoverage.newest)}. Checks the oldest mark, not when the ledger was updated.` : 'No dated open-position marks on file.'],
   ['The screen', coverage?.asOf ?? u?.as_of ?? null, describeCoverage, coverage ? coverage.current < coverage.total : undefined],
-  ['The swing feed and market gate', s?.data_through ?? null, 'The separate Swing feed; archived gate results do not trigger Tripwire’s three rules.'],
+  ['The swing feed and market gate', s?.data_through ?? null, swingNote],
 ] as [string, string | null, string, boolean?][];
 ---
 <Shell title="Data status" description="Whether each source behind Tripwire describes the session it should." >

@@ -17,7 +17,7 @@ test('eligible uses only a same-session valid screen denominator', () => {
   assert.equal(eligibleLabel(454, '2026-12-01', screen), '454 of 992');
   assert.equal(eligibleLabel(459, '2026-11-30', screen), '459');
   assert.equal(eligibleLabel(993, '2026-12-01', screen), '993');
-  assert.equal(eligibleLabel(undefined, '2026-12-01', screen), '—');
+  assert.equal(eligibleLabel(undefined, '2026-12-01', screen), 'Not recorded');
 });
 test('human timestamp and exact paper entry boundary', () => {
   assert.equal(timestampIst('2026-12-02T04:59:28.795Z'), '2 Dec 2026, 10:29 IST');
