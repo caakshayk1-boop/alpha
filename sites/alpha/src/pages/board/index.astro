@@ -1,0 +1,68 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
+import '../../styles/board.css';
+import BoardHero from '../../islands/BoardHero.tsx';
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
+import { screen } from '../../lib/load.ts';
+import { vitals } from '../../lib/desk.ts';
+import { boardCards } from '../../lib/board.ts';
+import { num, longDate, companyHref } from '../../lib/format.ts';
+
+/* The Board: the reference wall's grammar over the edition's own figures — an eyebrow count line,
+   one wide chart card (the Nifty's session, from the delayed-quote layer), then a wall of compact
+   cards for the twenty highest published scores. Every figure is the screen's own or the quote
+   layer's own; a figure neither publishes is left missing and the surface says so. */
+const s = await screen();
+const v = vitals(s);
+const cards = boardCards(s, 20);
+const asOf = v.asOf;
+const line = (c: (typeof cards)[number]) => c.lead
+  ? `No. ${c.rank} of ${num(c.scored)} · ${c.lead.label} ${num(c.lead.value, 1)}`
+  : `No. ${c.rank} of ${num(c.scored)} · parts not published`;
+---
+<Shell bodyClass="sky-body" title="The Board" description="The whole screen on one wall: the Nifty 50's session from the delayed-quote layer, and the twenty highest published scores of this edition, one compact card each." current="/board/">
+  <section class="board-head">
+    <p class="board-eyebrow">{num(v.screened)} companies / one screen</p>
+    <h1 class="board-h1">The Board</h1>
+    <p class="board-standfirst">The edition on one wall: the Nifty’s session above, and below it the twenty companies this edition scored highest — each card carrying only what the screen published. Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
+    <p class="board-fresh"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /></p>
+  </section>
+
+  <section class="board-hero" aria-label="The Nifty 50 this session">
+    <div class="board-hero-card glass board-rise" style="--d:0ms">
+      <div class="bh-head">
+        <h2 class="bh-name">Nifty 50</h2>
+        <span class="bh-sub">NSE index · delayed prints</span>
+      </div>
+      <BoardHero client:load />
+    </div>
+  </section>
+
+  <section class="board-wall" aria-labelledby="board-wall-h">
+    <h2 id="board-wall-h" class="board-wall-h">The twenty highest scores</h2>
+    <p class="board-wall-sub">Ranked by the edition’s published composite alone; where two companies share a score, the symbol orders them. Each card’s line gives its rank and the strongest of the score’s four published parts — Quality, Growth, Value, Trend. Open a card for the company’s full page.</p>
+    {cards.length ? (
+      <div class="board-grid">
+        {cards.map((c, i) => (
+          <a class="board-card glass board-rise" href={companyHref(c.sym)} style={`--d:${Math.min((i + 1) * 45, 900)}ms`}>
+            <header>
+              <span class="bc-mark" aria-hidden="true">{c.sector.slice(0, 1)}</span>
+              <span class="bc-sector">{c.sector}</span>
+              <span class="bc-sym">{c.sym}</span>
+            </header>
+            <h3>{c.name ?? c.sym}</h3>
+            <p class="bc-line">{line(c)}</p>
+            <footer><span class="bc-score">{num(c.comp, 1)}</span><span class="bc-score-k">Score of 100</span></footer>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <p class="board-empty">No company in this edition carries a published score, so the Board has no cards. The full universe is in the <a href="/screen/">Catalogue</a>.</p>
+    )}
+  </section>
+
+  <div class="board-foot">
+    <p class="board-source">Source: the wall is the published Alpha screen{asOf ? <>, close of {longDate(asOf)}</> : ''} — {num(v.scored)} of {num(v.screened)} companies carry a published score. The Nifty card is drawn from the family’s delayed-quote layer; delayed quotes are unofficial and are never labelled live. Nothing here is a recommendation to buy or sell.</p>
+  </div>
+</Shell>

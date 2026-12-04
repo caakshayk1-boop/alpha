@@ -1,0 +1,68 @@
+/* The Board (/board/): the video's grammar in the Desk's light system — an eyebrow count line, one
+   wide chart card on top, then a wall of compact cards. Motion is a short fade/rise cascade on load
+   (≤200ms per step, transform/opacity only, staggered by the --d custom property each card carries)
+   and a hover lift; under prefers-reduced-motion both are removed entirely. */
+
+.board-head, .board-hero, .board-wall, .board-foot { max-width: var(--max); margin: 0 auto; width: 100%; box-sizing: border-box; padding-left: var(--gutter); padding-right: var(--gutter); }
+.board-head { padding-top: var(--s-6); }
+.board-eyebrow { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 var(--s-2); }
+.board-h1 { font: 700 var(--t-page)/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.board-standfirst { color: var(--ink-2); margin: var(--s-3) 0 0; max-width: 68ch; line-height: 1.55; }
+.board-standfirst a { color: var(--accent); }
+.board-fresh { margin: var(--s-4) 0 0; }
+.board-fresh .pill { white-space: normal; }
+
+@keyframes board-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.board-rise { animation: board-rise 200ms ease-out both; animation-delay: var(--d, 0ms); }
+
+/* ── the hero chart card ─────────────────────────────────────────────── */
+.board-hero { padding-top: var(--s-6); }
+.board-hero-card { padding: var(--s-5); }
+.bh-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
+.bh-name { font: 700 var(--t-section)/1.05 var(--font-display); margin: 0; }
+.bh-sub { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.bh-status { margin: 0 0 var(--s-4); }
+.bh-status .pill { white-space: normal; }
+.bh-readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); gap: var(--s-3); margin: 0 0 var(--s-4); }
+.bh-readout div { border-top: 2px solid var(--ink); padding-top: var(--s-2); }
+.bh-readout dt { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 2px; }
+.bh-readout dd { font: 700 1.45rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin: 0; }
+.bh-readout dd.up { color: var(--up); } .bh-readout dd.down { color: var(--down); } .bh-readout dd.flat { color: var(--ink-2); }
+.bh-chart { display: block; width: 100%; height: auto; }
+.bh-grid { stroke: var(--line); stroke-width: 1; }
+.bh-prev { stroke: var(--rule-strong); stroke-width: 1; stroke-dasharray: 5 5; }
+.bh-line { stroke-width: 2; }
+.bh-line.up { stroke: var(--up); } .bh-line.down { stroke: var(--down); } .bh-line.flat { stroke: var(--ink-3); }
+.bh-area { stroke: none; opacity: 0.08; }
+.bh-area.up { fill: var(--up); } .bh-area.down { fill: var(--down); } .bh-area.flat { fill: var(--ink-3); }
+.bh-dot.up { fill: var(--up); } .bh-dot.down { fill: var(--down); } .bh-dot.flat { fill: var(--ink-3); }
+.bh-note { color: var(--ink-3); font-size: var(--t-small); margin: var(--s-3) 0 0; max-width: 78ch; line-height: 1.55; }
+.bh-state { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; margin: 0; padding: var(--s-5) 0; }
+
+/* ── the card wall ───────────────────────────────────────────────────── */
+.board-wall { padding-top: var(--s-7); }
+.board-wall-h { font: 700 var(--t-section)/1.05 var(--font-display); margin: 0; }
+.board-wall-sub { color: var(--ink-2); margin: var(--s-2) 0 var(--s-5); max-width: 62ch; line-height: 1.55; }
+.board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(248px, 100%), 1fr)); gap: var(--s-3); }
+.board-card { display: grid; gap: var(--s-2); align-content: start; padding: var(--s-4); color: var(--ink); text-decoration: none; border-radius: var(--r-m); transition: transform 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out; }
+.board-card:hover, .board-card:focus-visible { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: var(--shadow-pop); }
+.board-card header { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.bc-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--rule-strong); border-radius: var(--r-s); font: 600 var(--t-micro) var(--font-mono); color: var(--accent); }
+.bc-sector { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-sym { margin-left: auto; flex: none; font: 600 var(--t-label) var(--font-mono); color: var(--ink-2); }
+.board-card h3 { font: 650 1.06rem/1.25 var(--font-display); margin: 0; letter-spacing: -0.01em; }
+.bc-line { color: var(--ink-2); font-size: var(--t-small); line-height: 1.45; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-card footer { display: flex; align-items: baseline; gap: var(--s-2); border-top: 1px solid var(--line); padding-top: var(--s-2); margin-top: var(--s-1); }
+.bc-score { font: 700 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.bc-score-k { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.board-empty { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--s-5); }
+
+.board-foot { padding-top: var(--s-6); padding-bottom: var(--s-8); }
+.board-source { color: var(--ink-3); font-size: var(--t-small); margin: 0; max-width: 78ch; line-height: 1.55; }
+.board-source a { color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .board-rise { animation: none; }
+  .board-card { transition: none; }
+  .board-card:hover, .board-card:focus-visible { transform: none; }
+}

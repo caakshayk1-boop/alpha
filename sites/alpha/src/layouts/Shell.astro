@@ -29,7 +29,7 @@ interface Props { title: string; description: string; current?: string; noindex?
 const { title, description, current, noindex = false, bodyClass } = Astro.props;
 const { summary } = await day();
 const NAV = [
-  { href: '/', label: 'Today' }, { href: '/markets/', label: 'Markets' }, { href: '/map/', label: 'Heat map' }, { href: '/screen/', label: 'Companies' },
+  { href: '/', label: 'Today' }, { href: '/markets/', label: 'Markets' }, { href: '/map/', label: 'Heat map' }, { href: '/board/', label: 'Board' }, { href: '/screen/', label: 'Companies' },
   { href: '/research/', label: 'Research' }, { href: '/desk/', label: 'Desk' },
 ];
 const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} · Alpha`;
