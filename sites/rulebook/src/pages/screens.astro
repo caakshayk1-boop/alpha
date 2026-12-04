@@ -17,9 +17,42 @@ const open = rows.filter((t) => t.status === 'open' || t.status === 'pending');
 const runs = SCREENS.map((s) => L.runs.filter((r) => r.screen_id === s.id).pop());
 const explanation = { piotroski: 'Nine financial tests, plus price and liquidity gates.' };
 const name = (id: string) => SCREENS.find((s) => s.id === id)?.name ?? id;
-const nt = new Map<string, { why: string; screens: string[] }>();
-for (const r of runs) for (const x of r?.skipped ?? []) { const e = nt.get(x.symbol) ?? { why: x.why, screens: [] }; e.screens.push(name(r!.screen_id)); nt.set(x.symbol, e); }
-const state = (sym: string, id: string) => (open.some((o) => o.symbol === sym && o.screen_id === id) ? ['taken', 'in the book'] : open.some((o) => o.symbol === sym) ? ['held', 'held for another screen'] : nt.has(sym) ? ['skip', 'not taken'] : ['listed', 'listed']);
+const skippedSyms = new Set<string>();
+for (const r of runs) for (const x of r?.skipped ?? []) skippedSyms.add(x.symbol);
+const state = (sym: string, id: string) => (open.some((o) => o.symbol === sym && o.screen_id === id) ? ['taken', 'in the book'] : open.some((o) => o.symbol === sym) ? ['held', 'held for another screen'] : skippedSyms.has(sym) ? ['skip', 'not taken'] : ['listed', 'listed']);
+/* Passed but not taken, generated from each screen's latest run: the names in `passed` but not in `listed`,
+   counted by the same pass that lists them, each carrying its run date. The reason is the run's own recorded
+   one; a name the book took in an earlier run says so, with the run it was taken in and, if it has since
+   closed, the day it closed. A name with neither gets the mechanical reason: it sits outside the listed best.
+   Listed names the book did not take are listed separately, with their recorded reasons. */
+const takenNote = (sym: string): string | null => {
+  const p = L.picks.find((x) => x.symbol === sym && x.status !== 'voided' && x.fills.length > 0);
+  if (!p) return null;
+  return p.status === 'closed'
+    ? `Taken in the run of ${dmy(p.first_listed_run)}; it closed on ${dmy(p.fills[p.fills.length - 1].date)}.`
+    : `It is already in the book, taken in the run of ${dmy(p.first_listed_run)}.`;
+};
+const notTaken = SCREENS.map((s, i) => {
+  const r = runs[i];
+  if (!r) return { s, r, rows: [] as { sym: string; why: string }[], listedLeft: [] as { sym: string; why: string }[] };
+  const listed = r.listed ?? r.passed, taken = new Set(r.taken ?? []);
+  const whyOf = new Map((r.skipped ?? []).map((x) => [x.symbol, x.why]));
+  const recorded = (sym: string): string | null => {
+    const w = whyOf.get(sym), note = takenNote(sym);
+    if (w && note && L.picks.find((x) => x.symbol === sym)?.status === 'closed') return `${w} ${note}`;
+    return w ?? note;
+  };
+  const rows = r.passed.filter((sym) => !listed.includes(sym)).map((sym) => ({ sym, why: recorded(sym) ?? `Passed the rules but is outside this screen's ${listed.length} best by score, so it is not listed.` }));
+  const listedLeft = listed.filter((sym) => !taken.has(sym)).flatMap((sym) => { const why = recorded(sym); return why ? [{ sym, why }] : []; });
+  return { s, r, rows, listedLeft };
+});
+/* A screen's own universe after its own cuts: filed as judged_n on newer runs; on the archived runs the
+   three rule screens' judged count is the scorable count the same run filed (universe minus not-scorable).
+   Magic Formula's eligible pool was not filed for the archived runs, so nothing is printed for it rather
+   than a wrong number; its runs file the pool from now on. */
+const judgedOf = (r: (typeof runs)[number]): number | null => (r ? r.judged_n ?? (r.screen_id === 'magic-formula' ? null : r.universe_n - r.not_scorable_n) : null);
+const ntTotal = notTaken.reduce((a, g) => a + g.rows.length, 0);
+const listedLeftTotal = notTaken.reduce((a, g) => a + g.listedLeft.length, 0);
 ---
 <Shell title="The four screens" description="Rulebook's four published screens: their rules, origins and weaknesses, the latest run of each, and every name passed over with the reason." current="/screens/">
   <section class="wrap page-head"><h1 class="t-page">The four screens</h1>
@@ -31,7 +64,7 @@ const state = (sym: string, id: string) => (open.some((o) => o.symbol === sym &&
       <header class="scr-top"><div><h2 id={`${s.id}-h`} class="t-section">{s.name}</h2><p class="t-standfirst">{s.short}</p></div><span class="asof">Version {s.version}</span></header>
       <div class="scr-body">
         <div class="scr-run">
-          <p class="asof">{r ? `Run of ${dmy(r.run_date)}: ${r.universe_n} companies after the base size filter; ${r.not_scorable_n} of those lacked scorable inputs` : 'No run yet.'}</p>
+          <p class="asof">{r ? `Run of ${dmy(r.run_date)}: ${r.universe_n} companies after the base size filter; ${r.not_scorable_n} of those lacked scorable inputs${judgedOf(r) != null ? `; this screen judged ${judgedOf(r)}` : ''}` : 'No run yet.'}</p>
           {r && <div class="scr-k"><span><b>{r.passed.length}</b> passed</span><span><b>{listed.length}</b> listed</span><span><b>{open.filter((t) => t.status === 'open' && t.screen_id === s.id).length}</b> open incl. earlier runs</span><span><b>{a?.n_closed ?? 0}</b> closed</span></div>}
           {r && r.passed.length === 0 ? <p class="cash"><b>Nothing passed all the rules this week. Cash is a position.</b></p> :
             <ul class="chips" role="list">{listed.map((sym) => { const [k, l] = state(sym, s.id); return <li class={`chip-s ${k}`}><b>{sym}</b><span>{l}</span></li>; })}</ul>}
@@ -47,8 +80,17 @@ const state = (sym: string, id: string) => (open.some((o) => o.symbol === sym &&
       </div>
     </article>; })}</div>
 
-  <Chapter id="not-taken" title="Passed but not taken" sub={`${nt.size} names in the latest runs, with the book’s reason for each.`}>
-    {nt.size === 0 ? <p>Every listed name was taken.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Passed</th><th scope="col">Why the book left it</th></tr></thead><tbody>{[...nt].map(([sym, e]) => <tr><th scope="row">{sym}</th><td>{e.screens.join(', ')}</td><td>{e.why}</td></tr>)}</tbody></table></div>}
+  <Chapter id="not-taken" title="Passed but not taken" sub={`${ntTotal} names passed in the latest runs but were not listed, with the book’s reason for each.`}>
+    {ntTotal === 0 && listedLeftTotal === 0 ? <p>Every passed name was listed, and every listed name was taken.</p> : <>
+      {notTaken.filter((g) => g.rows.length > 0).map(({ s, r, rows }) => <>
+        <h3 class="t-heading nt-h">{s.name} — run of {r ? dmy(r.run_date) : ''}</h3>
+        <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Run</th><th scope="col">Why the book left it</th></tr></thead><tbody>{rows.map(({ sym, why }) => <tr><th scope="row">{sym}</th><td>{r ? dmy(r.run_date) : ''}</td><td>{why}</td></tr>)}</tbody></table></div>
+      </>)}
+      {listedLeftTotal > 0 && <>
+        <h3 class="t-heading nt-h">Listed, but the book did not take them</h3>
+        <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">Run</th><th scope="col">Why the book left it</th></tr></thead><tbody>{notTaken.flatMap(({ s, r, listedLeft }) => listedLeft.map(({ sym, why }) => <tr><th scope="row">{sym}</th><td>{s.name}</td><td>{r ? dmy(r.run_date) : ''}</td><td>{why}</td></tr>))}</tbody></table></div>
+      </>}
+    </>}
   </Chapter>
 
   <Chapter id="runs" title="Every run" sub={`${L.runs.length} published runs since the screens first ran, newest first.`}>

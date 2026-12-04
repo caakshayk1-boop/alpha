@@ -7,10 +7,10 @@ import '../styles/plain-entrances.css';
 import '../styles/ledger.css';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { callModels } from '@rb/callpage.ts';
-import { agg, dmy, tradeRows, heroSeries, recordStarted, signed } from '@rb/view.ts';
+import { dmy, tradeRows, heroSeries, recordStarted } from '@rb/view.ts';
 import { SCREENS } from '@rb/screens.ts';
 import { MAX_OPEN } from '@rb/book.ts';
-import { rs, pct, dir } from '../lib/fmt.ts';
+import { rs, rsSigned, pct, dir } from '../lib/fmt.ts';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 const DAY = 86_400_000;
 const isNewEntry = (t: (typeof open)[number]) => !!t.entry && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY >= 0 && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY <= 7;
@@ -48,23 +48,17 @@ const attentionIds = new Set([...dueSoon, ...nearStop].map((x) => x.t.id));
 const health = open.length ? (open.length - attentionIds.size) / open.length : null;
 const healthPct = health != null ? Math.round(health * 100) : null;
 const RING_C = 2 * Math.PI * 54, ringArc = health != null ? RING_C * health : 0;
-/* The screens wall: one card per screen, its state read from the same rows and aggregates the Screens and Record
-   pages publish. The status chip follows one deterministic rule, in this order: NEEDS ATTENTION — one of the screen's
-   open entries is in the attention set above; IN THE BOOK — it holds open entries, none needing attention; WATCHING —
-   it has run and holds nothing; NOT STARTED — it has never run. The result line is the Record scoreboard's own
-   expectancy (R per closed entry, after charges), shown only where closed entries exist. */
+/* The screens wall: one line per screen — how many entries are open, and the screen's net result to this close.
+   The net is the sum of the same trade rows the Entries page prints (open entries at the ledger mark, closed
+   entries as booked, both after charges), so this line cannot disagree with the book it summarises. */
 const wall = SCREENS.map((s) => {
-  const a = agg(L, s.id);
-  const sOpen = open.filter((t) => t.screen_id === s.id);
-  const chip = sOpen.some((t) => attentionIds.has(t.id)) ? { cls: 'attention', label: 'Needs attention' }
-    : sOpen.length ? { cls: 'book', label: 'In the book' }
-    : L.runs.some((r) => r.screen_id === s.id) ? { cls: 'watching', label: 'Watching' }
-    : { cls: '', label: 'Not started' };
-  return { s, a, openN: sOpen.length, chip };
+  const sRows = rows.filter((t) => t.screen_id === s.id);
+  const nets = sRows.flatMap((t) => (t.pnl != null ? [t.pnl] : []));
+  return { s, openN: sRows.filter((t) => t.status === 'open').length, net: nets.length ? nets.reduce((a, x) => a + x, 0) : null };
 });
 const latestRun = L.runs.at(-1)?.run_date;
 ---
-<Shell title="Rulebook" description="A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, and two tools to practise your own rules." current="/">
+<Shell title="Rulebook" description="A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, and two tools to practice your own rules." current="/">
   <section class="console-head wrap">
     <div class="statement-head">
       <div class="statement-brand">
@@ -82,7 +76,7 @@ const latestRun = L.runs.at(-1)?.run_date;
             <h2 class="wgt-label" id="rb-close-label">{exact ? 'Paper equity — the book value' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</h2>
             <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined}><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /></p>
           </div>
-          <p class="tile-figure" data-count-up={exact && shown != null ? shown : undefined} data-count-key={exact && shown != null ? 'rulebook:equity:v1' : undefined}>{shown != null ? rs(shown, 2) : '—'}</p>
+          <p class="tile-figure">{shown != null ? rs(shown, 2) : '—'}</p>
           <div class="tile-sub">
             {last?.ret != null && <span class={`delta-chip ${dir(last.ret)}`}>Account {pct(last.ret, 2)} since {pts[0] ? dmy(pts[0].date) : 'the start'}</span>}
             {last?.bench != null && <span class="delta-chip flat">Nifty 500 {pct(last.bench, 2)}, same days</span>}
@@ -109,11 +103,10 @@ const latestRun = L.runs.at(-1)?.run_date;
     </div>
   </section>
 
-  <Chapter id="wall-h" title="The four screens" sub={`Each screen's state in the book at this close. A screen needs attention when one of its open entries falls due within seven days or sits within 5% of its stop.${latestRun ? ` Latest lists dated ${dmy(latestRun)}.` : ''}`} action={{ href: '/screens/', label: 'All four, in full' }}>
-    <div class="wall">{wall.map(({ s, a, openN, chip }) => <a class="agent-card" href={`/screens/#${s.id}`}>
-      <span class="agent-top"><span class="agent-name">{s.name}</span><span class={`chip-status ${chip.cls}`}><i aria-hidden="true"></i>{chip.label}</span></span>
-      <span class="agent-stats"><span><span class="agent-fig">{openN}</span><span class="agent-lab">open entries</span></span><span><span class="agent-fig">{a?.n_closed ?? 0}</span><span class="agent-lab">closed</span></span></span>
-      <span class="agent-exp">{a && a.n_closed > 0 && a.expectancy_r != null ? <>Expectancy <b class={dir(a.expectancy_r)}>{signed(a.expectancy_r, 2, ' R')}</b> per closed entry, after charges</> : 'No closed entries yet'}</span>
+  <Chapter id="wall-h" title="The four screens" sub={`Open entries and net result per screen at the ledger close of ${dmy(L.as_of)}, after charges.${latestRun ? ` Latest lists dated ${dmy(latestRun)}.` : ''}`} action={{ href: '/screens/', label: 'All four, in full' }}>
+    <div class="panel wall-lines">{wall.map(({ s, openN, net }) => <a class="wall-line" href="/calls/">
+      <span class="wall-name">{s.name}</span>
+      <span class="wall-fig">{openN} open · net <b class={net != null ? dir(net) : ''}>{net != null ? rsSigned(net, 2) : '—'}</b></span>
     </a>)}</div>
   </Chapter>
 
@@ -150,6 +143,5 @@ const latestRun = L.runs.at(-1)?.run_date;
     {open.length > 0 && <p class="asof note">Price change since entry at the ledger close, before charges.{open.length > best.length ? ` ${open.length - best.length} of the ${open.length} entries are not marked yet and are not shown.` : ''}</p>}
   </Chapter>
 
-  <script>import { initCountUps } from '@askakshay/ui/count-up'; initCountUps();</script>
   <script src="../scripts/ledger-pill.ts"></script>
 </Shell>

@@ -1,13 +1,14 @@
 ---
 /* The market tape (Rulebook, 4 Dec 2026): one slim line under the header — the seven instruments, fetched
    client-side from Alpha's delayed-quote endpoint and refreshed every minute. The server renders only the
-   frame and the one honest label for the whole strip; there are no per-item sources or timestamps. A symbol
+   frame; the client stamps the strip's one label with the snapshot's own observed time (fetched_at, IST).
+   There are no per-item sources or timestamps. A symbol
    the feed does not carry is simply absent — never a placeholder, never an "Unavailable". No ledger figure
    lives here, and delayed data is never called live. */
 ---
 <section class="tape" data-tape hidden aria-label="Market tape — delayed quotes">
   <div class="wrap tape-in">
-    <span class="tape-tag">Delayed quotes</span>
+    <span class="tape-tag" data-tape-tag>Delayed quotes</span>
     <div class="tape-track" data-tape-track></div>
   </div>
 </section>

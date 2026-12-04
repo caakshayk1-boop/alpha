@@ -46,6 +46,9 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
 .mark i { width: 14px; height: 14px; border-radius: 3px; background: var(--editorial-ember); box-shadow: var(--editorial-halo); }
 .hdr nav { display: flex; gap: var(--s1); flex: 1; overflow-x: auto; scrollbar-width: none; }
 .hdr nav::-webkit-scrollbar { display: none; }
+/* When the nav genuinely overflows, its clipped edge fades instead of cutting a label in half with no signal.
+   The attribute is set by the header script only while scrollWidth exceeds the visible width. */
+.hdr nav[data-overflow] { -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
 .hdr nav a { display: inline-flex; align-items: center; min-height: 64px; padding: 0 12px; color: var(--ink-2); font-weight: 500; text-decoration: none; white-space: nowrap; box-shadow: inset 0 -3px 0 transparent; transition: color var(--d-fast), box-shadow var(--d-fast); }
 .hdr nav a:hover { color: var(--ink); }
 .hdr nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px 0 var(--hue); }
@@ -56,6 +59,16 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
   transition: transform var(--d-page) var(--ease-out), width var(--d-page) var(--ease-out), opacity var(--d-micro); }
 .nav-ind[data-on] { opacity: 1; }
 .hdr .tools { display: flex; gap: var(--s2); }
+/* A nav that no longer fits wraps to its own row before any label can be sliced by the scrollport's edge —
+   the old failure read as a truncated word ("Edition" → "Edit") with no cue that more sat off-screen. If a
+   nav still overflows its row, the header script marks it data-overflow and the edge fades instead of cutting. */
+.hdr nav[data-overflow] { mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent); }
+@media (max-width: 1000px) {
+  .hdr .wrap { flex-wrap: wrap; row-gap: 0; }
+  .hdr nav { order: 3; flex: 1 1 100%; }
+  .hdr nav a { min-height: 48px; }
+  .hdr .tools { margin-left: auto; }
+}
 @media (max-width: 760px) { .hdr .wrap { gap: var(--s4); } .hdr nav a { padding: 0 8px; } }
 
 /* ── buttons ── */

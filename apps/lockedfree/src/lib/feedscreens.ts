@@ -12,7 +12,7 @@ const years = (F: Feed, sym: string): any[] => (Array.isArray(F.detail[sym]?.yea
 function finish(symbol: string, rules: RuleResult[], need: (n: number) => boolean): StockResult { const scorable = rules.every((r) => r.pass !== null), n = rules.filter((r) => r.pass === true).length; return { symbol, rules, scorable, passes: scorable && need(n), failed: rules.filter((r) => r.pass === false), score: n }; }
 function run(id: string, uni: Row[], per: StockResult[], near: (s: StockResult) => boolean): ScreenRun {
   const detail: Record<string, StockResult> = {}; for (const s of per) detail[s.symbol] = s;
-  return { screen_id: id, universe_n: uni.length, detail, passed: per.filter((s) => s.passes).map((s) => s.symbol).sort(), not_scorable: per.filter((s) => !s.scorable).map((s) => s.symbol).sort(), refused: per.filter((s) => s.scorable && !s.passes).map((s) => s.symbol).sort(),
+  return { screen_id: id, universe_n: uni.length, judged_n: per.filter((s) => s.scorable).length, detail, passed: per.filter((s) => s.passes).map((s) => s.symbol).sort(), not_scorable: per.filter((s) => !s.scorable).map((s) => s.symbol).sort(), refused: per.filter((s) => s.scorable && !s.passes).map((s) => s.symbol).sort(),
     near_miss: per.filter((s) => !s.passes && near(s)).map((s) => ({ symbol: s.symbol, failed_rule: s.failed[0]?.label ?? '', gap: s.failed[0] ? `${s.failed[0].value} vs ${s.failed[0].threshold}` : '' })).sort((a, b) => a.symbol.localeCompare(b.symbol)) };
 }
 export const universe = (F: Feed): Row[] => F.rows.filter((r) => (num(r, 'mcap_cr') ?? 0) >= MIN_MCAP);
@@ -37,7 +37,7 @@ export function magicFeed(F: Feed): ScreenRun { const uni = universe(F);
   const pool = base.filter((b) => b.rank != null && b.rules.every((x) => x.pass === true)).sort((a, b) => a.rank! - b.rank!); const pos = new Map(pool.map((b, i) => [b.r.sym, i + 1]));
   const per = base.map((b) => { const p = pos.get(b.r.sym) ?? null; const rules = b.rank == null ? b.rules : [...b.rules, R('m6', `Among the best ${MAGIC_TOP} by the source's combined rank, after the rules above`, `position ≤ ${MAGIC_TOP}`, b.rules.some((x) => x.pass !== true) ? (b.rules.some((x) => x.pass === null) ? null : false) : (p ?? 99) <= MAGIC_TOP, p ? `position ${p} of ${pool.length} (feed rank ${b.rank})` : 'not in the eligible pool')];
     const s = finish(b.r.sym, rules, () => p != null && p <= MAGIC_TOP); (s as any).pos = p; return s; });
-  return withList(F, run('magic-formula', uni, per, (s) => { const p = (s as any).pos as number | null; return p != null && p > MAGIC_TOP && p <= MAGIC_TOP + 5; }), true); }
+  return { ...withList(F, run('magic-formula', uni, per, (s) => { const p = (s as any).pos as number | null; return p != null && p > MAGIC_TOP && p <= MAGIC_TOP + 5; }), true), judged_n: pool.length }; }
 
 const mom = (r: Row) => { const y = num(r, 'r1y'), m = num(r, 'r1m'); return y == null || m == null ? null : ((1 + y / 100) / (1 + m / 100) - 1) * 100; };
 export function qualityMomentumFeed(F: Feed): ScreenRun { const uni = universe(F); const ms = uni.map(mom).filter((x): x is number => x != null).sort((a, b) => a - b); const cut = ms.length ? ms[Math.floor(ms.length * 0.9)] : null;

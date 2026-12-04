@@ -86,7 +86,9 @@ body {
   border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
   padding: var(--s6) var(--s4); display: grid; gap: var(--s2); align-content: start; min-width: 0;
 }
-.tile-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: 26px; }
+.tile-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s2) var(--s3); min-height: 26px; }
+.tile-top .wgt-label { min-width: 0; }
+.tile-top .rb-close-pill { flex: none; margin: 0; }
 .tile-figure { font: 700 clamp(1.55rem, 0.9rem + 4.2vw, 2.5rem)/1.05 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tile-sub { font-size: var(--t-small); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; }
 .tiles-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding-top: var(--s3); font-size: var(--t-label); color: var(--ink-3); }
@@ -113,6 +115,18 @@ body {
 .agent-lab { font-size: var(--t-label); color: var(--ink-3); }
 .agent-exp { font-size: var(--t-small); color: var(--ink-2); border-top: 1px solid color-mix(in srgb, white 6%, var(--line)); padding-top: var(--s3); }
 .agent-exp b { font-variant-numeric: tabular-nums; }
+
+/* ── the screens wall as one line per screen: name, open count, net ── */
+.wall-lines { padding: var(--s2) var(--s6); }
+.wall-line {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4);
+  padding-block: var(--s3); color: var(--ink); text-decoration: none; min-width: 0;
+}
+.wall-line + .wall-line { border-top: 1px solid var(--line); }
+.wall-line:hover .wall-name { color: var(--hue); }
+.wall-name { font-weight: 600; min-width: 0; }
+.wall-fig { font-size: var(--t-small); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wall-fig b { font-variant-numeric: tabular-nums; }
 
 /* ── the attention queue, with the book-health ring beside it ── */
 .queue-grid { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr) minmax(228px, 264px); align-items: start; }
@@ -259,9 +273,11 @@ a.entry-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px;
 }
 .tape-track {
   display: flex; align-items: center; gap: var(--s8); flex: 1; min-width: 0;
-  overflow-x: auto; scrollbar-width: none; padding-block: var(--s1);
+  overflow-x: auto; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink-3) 55%, transparent) transparent; padding-block: var(--s1);
 }
-.tape-track::-webkit-scrollbar { display: none; }
+.tape-track::-webkit-scrollbar { height: 4px; }
+.tape-track::-webkit-scrollbar-track { background: transparent; }
+.tape-track::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink-3) 55%, transparent); border-radius: 2px; }
 .tape-item { display: inline-flex; align-items: baseline; gap: var(--s2); white-space: nowrap; flex: none; font-size: var(--t-label); }
 .tape-name { color: var(--ink-3); font-weight: 500; }
 .tape-val { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }

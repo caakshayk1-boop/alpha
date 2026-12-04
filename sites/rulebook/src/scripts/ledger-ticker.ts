@@ -10,6 +10,14 @@ const ORDER: [string, string][] = [
 type Quote = { price?: unknown; prevClose?: unknown };
 const track = document.querySelector<HTMLElement>('[data-tape-track]');
 const tape = document.querySelector<HTMLElement>('[data-tape]');
+const tag = document.querySelector<HTMLElement>('[data-tape-tag]');
+/* The strip's one stamp: the snapshot's own observed time (the endpoint's fetched_at), in IST — the same
+   convention as the family's other delayed quotes. Until a snapshot lands, the tag stays the plain label. */
+const stampOf = (v: unknown): string | null => {
+  const ms = typeof v === 'number' && Number.isFinite(v) ? v * 1000 : typeof v === 'string' ? Date.parse(v) : NaN;
+  if (!Number.isFinite(ms)) return null;
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms);
+};
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const px = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const pct = (v: number) => { const t = Math.abs(v).toFixed(2); return `${Number(t) === 0 ? '' : v > 0 ? '+' : '−'}${t}%`; };
@@ -22,7 +30,7 @@ async function load() {
     const res = await fetch(ENDPOINT, { signal: ctl.signal });
     clearTimeout(to);
     if (!res.ok) return;
-    const data = (await res.json()) as { quotes?: Record<string, Quote> } | null;
+    const data = (await res.json()) as { quotes?: Record<string, Quote>; fetched_at?: unknown } | null;
     const quotes = data?.quotes ?? {};
     const frag = document.createDocumentFragment();
     for (const [key, label] of ORDER) {
@@ -40,6 +48,8 @@ async function load() {
     if (frag.childElementCount) {
       track.replaceChildren(frag);
       tape?.removeAttribute('hidden');
+      const stamp = stampOf(data?.fetched_at);
+      if (tag && stamp) tag.textContent = `Delayed · ${stamp} IST`;
     }
   } catch { /* the strip keeps its last good paint, or stays empty */ }
 }

@@ -7,7 +7,7 @@ export interface Company { symbol: string; name?: string; sector?: string; mcap_
   close?: number; ma200?: number; mom_12_1?: number /* % */ }
 export interface RuleResult { id: string; label: string; pass: boolean | null; value: string; threshold: string }
 export interface StockResult { symbol: string; rules: RuleResult[]; scorable: boolean; passes: boolean; failed: RuleResult[]; score?: number }
-export interface ScreenRun { screen_id: string; passed: string[]; /** v2: the screen's list, its best passers by score, at most 5 */ listed?: string[]; near_miss: { symbol: string; failed_rule: string; gap: string }[]; refused: string[]; not_scorable: string[]; universe_n: number; detail: Record<string, StockResult> }
+export interface ScreenRun { screen_id: string; passed: string[]; /** v2: the screen's list, its best passers by score, at most 5 */ listed?: string[]; near_miss: { symbol: string; failed_rule: string; gap: string }[]; refused: string[]; not_scorable: string[]; universe_n: number; /** the screen's own universe after its own cuts (feed screens: the scorable count; Magic Formula: its eligible pool after the ₹5,000 cr cut and the source exclusions). Absent on runs filed before it was recorded. */ judged_n?: number; detail: Record<string, StockResult> }
 export interface ScreenDef { id: string; name: string; version: number; short: string; run(universe: Company[]): ScreenRun }
 
 const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);

@@ -44,6 +44,13 @@ const { name, home, nav, current, context, state } = Astro.props;
       window.addEventListener('load', place, { once: true });
     }
   }
+  // A nav wider than its row scrolls; mark it so the CSS fades the cut edge instead of slicing a label.
+  for (const nav of document.querySelectorAll<HTMLElement>('[data-shared-nav]')) {
+    const mark = () => nav.toggleAttribute('data-overflow', nav.scrollWidth > nav.clientWidth + 1);
+    mark();
+    window.addEventListener('resize', mark, { passive: true });
+    window.addEventListener('load', mark, { once: true });
+  }
   // A focusable tab can be only partly visible, which does not trigger the browser's default scroll.
   // Reveal it horizontally without moving the document or changing reading progress.
   for (const nav of document.querySelectorAll<HTMLElement>('[data-shared-nav]')) {

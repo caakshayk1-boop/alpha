@@ -7,9 +7,9 @@ import { dmy } from '@rb/view.ts';
 /* The daily editions, for members: one frozen record per trading day, newest first, and the weekly notes. */
 const eds = editions().slice().reverse(), weeks = weeksOf(editions()).slice().reverse();
 ---
-<Shell title="Daily editions" description="Rulebook's daily editions and weekly notes, for members." current="/terminal/" noindex>
+<Shell title="Daily editions" description="Rulebook's daily editions and weekly notes, for members." noindex>
   <section class="wrap page-head"><p class="t-label">For members</p><h1 class="t-page">Daily editions</h1>
-    <p class="t-standfirst">One edition after every trading day and a weekly note each Saturday, each written once and never edited: breakout observations from fixed technical rules, what happened to earlier ones, the paper book and breadth. Observations, not recommendations.</p></section>
+    <p class="t-standfirst">One edition for each trading day the data covers{eds.length ? <> — the latest is dated {dmy(eds[0].date)}; <a href="/status/">data status</a> says what is current</> : ''} — and a weekly note each Saturday, each written once and never edited: breakout observations from fixed technical rules, what happened to earlier ones, the paper book and breadth. Observations, not recommendations.</p></section>
   <div class="wrap grid-2">
     <section class="panel" aria-labelledby="ed-h"><header><h2 id="ed-h" class="t-heading">Editions</h2><a class="asof" href="/editions/feed.xml">Feed (RSS)</a></header>
       {eds.length === 0 ? <p class="pad">The first edition is written after the next trading day’s data arrives.</p> : <ul class="rows" role="list">{eds.map((e) => <li><a href={`/editions/${e.date}/`}><b>{dmy(e.date)}</b><small>{e.breakouts.listed.length ? e.breakouts.listed.map((x) => x.sym).join(', ') : 'No breakout passed every check'}</small></a><span class="num">{e.breakouts.listed.length}</span></li>)}</ul>}</section>
