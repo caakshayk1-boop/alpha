@@ -5,11 +5,11 @@ export function attachTradeQuotes(site, paint) {
   const symbols = prices.map(el => el.dataset.quoteSymbol);
   const tradeRows = [...document.querySelectorAll('tr[data-live][data-entry]')];
   for (const row of tradeRows) symbols.push(row.dataset.live);
-  if (!symbols.length) return;
+  if (!symbols.length) return () => {};
   const last = new WeakMap();
   const closePreview = !!document.querySelector('[data-paper-pnl-live]');
   const subscribe = quoteChannel(() => siteQuotes(site, symbols), PAPER_QUOTE_REFRESH_MS, {closePreview});
-  subscribe(state => {
+  return subscribe(state => {
     for (const el of prices) {
       // Position rows use only the mark accepted by the same calculation as the total.
       if (el.closest('[data-pos-row]')) continue;

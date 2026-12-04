@@ -12,6 +12,8 @@ import '@askakshay/ui/base.css';
 import '../styles/tokens.css';
 import '../styles/rulebook.css';
 import '../styles/console.css';
+import '../styles/transitions.css';
+import { ClientRouter } from 'astro:transitions';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
@@ -41,6 +43,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <SiteHead title={full} {description} canonical={url} siteName="Rulebook" {noindex} showNoindexSocial
       image={{ path: image, alt: title === 'Rulebook' ? 'Rulebook, simulated results in a public record' : title + ', a paper-only Rulebook card', width: 1200, height: 630 }} />
     <meta name="theme-color" content="#FFFFFF" />
+    <ClientRouter />
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
@@ -75,6 +78,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       { href: '/practice/', label: 'Practice', icon: 'practice' },
     ]} />
     <script src="../scripts/entries-live.ts"></script>
+    <script src="../scripts/router.ts"></script>
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
     <ScrollProgress />
   </body>

@@ -7,6 +7,12 @@ import { openNetPercent, setPositionSort } from '@askakshay/ui/components/positi
 import { dir, pct, px, rsSigned } from '../lib/fmt.ts';
 
 type RowInput = Parameters<typeof delayedOpenMark>[0] & { id: string; sym: string; entryDay: string | null };
+/* Router re-init (Wave 4): this module executes once per session, so the wiring runs inside initEntriesLive(),
+   re-run on every astro:page-load against the swapped-in document. The previous page's quote subscription
+   is torn down first (attachTradeQuotes returns its unsubscribe), so channels never stack across pages. */
+let stopEntriesLive: (() => void) | undefined;
+function initEntriesLive() {
+stopEntriesLive?.(); stopEntriesLive = undefined;
 const payload = document.querySelector<HTMLElement>('[data-paper-pnl-input]')?.dataset.paperPnlInput;
 const sources = new Map<string, RowInput>();
 try { for (const row of JSON.parse(payload ?? '[]') as RowInput[]) sources.set(row.id, row); } catch { /* preserve static rows */ }
@@ -24,7 +30,7 @@ const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-live][d
     lastPrice: null as number | null, lastNet: null as number | null, basis: '' }];
 });
 const stamp = document.querySelector<HTMLElement>('[data-live-stamp]');
-attachTradeQuotes('rulebook', (state: { quotes: Map<string,{px:number;t:number;pct:number|null}>; phase: string; session: string; markSession: string }) => {
+stopEntriesLive = attachTradeQuotes('rulebook', (state: { quotes: Map<string,{px:number;t:number;pct:number|null}>; phase: string; session: string; markSession: string }) => {
   let count = 0;
   for (const row of rows) {
     const q = paperQuoteFor(state, row.input, Date.now());
@@ -69,3 +75,6 @@ attachTradeQuotes('rulebook', (state: { quotes: Map<string,{px:number;t:number;p
     if (stamp.textContent !== text) stamp.textContent = text;
   }
 });
+}
+initEntriesLive();
+document.addEventListener('astro:page-load', initEntriesLive);

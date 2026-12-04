@@ -8,9 +8,8 @@ const ORDER: [string, string][] = [
   ['USDINR', 'USD/INR'], ['GOLD', 'Gold'], ['SILVER', 'Silver'], ['BRENT', 'Brent'],
 ];
 type Quote = { price?: unknown; prevClose?: unknown };
-const track = document.querySelector<HTMLElement>('[data-tape-track]');
-const tape = document.querySelector<HTMLElement>('[data-tape]');
-const tag = document.querySelector<HTMLElement>('[data-tape-tag]');
+/* DOM handles are re-queried inside load() on every paint (Wave 4): under the ClientRouter the tape's
+   section is swapped with the page, so handles captured at module eval would point at detached nodes. */
 /* The strip's one stamp: the snapshot's own observed time (the endpoint's fetched_at), in IST — the same
    convention as the family's other delayed quotes. Until a snapshot lands, the tag stays the plain label. */
 const stampOf = (v: unknown): string | null => {
@@ -23,6 +22,9 @@ const px = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, 
 const pct = (v: number) => { const t = Math.abs(v).toFixed(2); return `${Number(t) === 0 ? '' : v > 0 ? '+' : '−'}${t}%`; };
 const el = (cls: string, text: string) => { const n = document.createElement('span'); n.className = cls; n.textContent = text; return n; };
 async function load() {
+  const track = document.querySelector<HTMLElement>('[data-tape-track]');
+  const tape = document.querySelector<HTMLElement>('[data-tape]');
+  const tag = document.querySelector<HTMLElement>('[data-tape-tag]');
   if (!track) return;
   try {
     const ctl = new AbortController();
@@ -53,8 +55,16 @@ async function load() {
     }
   } catch { /* the strip keeps its last good paint, or stays empty */ }
 }
-if (track) {
+let tapeTimer: ReturnType<typeof setInterval> | undefined;
+let tapeVis: (() => void) | undefined;
+function initTape() {
+  if (tapeTimer) clearInterval(tapeTimer); tapeTimer = undefined;
+  if (tapeVis) document.removeEventListener('visibilitychange', tapeVis); tapeVis = undefined;
+  if (!document.querySelector('[data-tape-track]')) return;
   void load();
-  setInterval(() => { if (!document.hidden) void load(); }, 60_000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) void load(); });
+  tapeTimer = setInterval(() => { if (!document.hidden) void load(); }, 60_000);
+  tapeVis = () => { if (!document.hidden) void load(); };
+  document.addEventListener('visibilitychange', tapeVis);
 }
+initTape();
+document.addEventListener('astro:page-load', initTape);

@@ -76,11 +76,24 @@ export function initPalettes(scope = document) {
       else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); mark(); }
       else if (e.key === 'Enter') { e.preventDefault(); go(hits[active]); }
     });
-    window.addEventListener('keydown', (e) => {
-      const t = e.target;
-      const typing = t instanceof HTMLElement && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable);
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); dlg.open ? close() : open(); }
-      else if (e.key === '/' && dlg.dataset.slash === 'true' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open(); }
-    });
+    // Router-safe global keys (Wave 4): the window listener is registered once for the whole session and
+    // always dispatches to the controller of the dialog currently in the document. Re-initialising after
+    // a client-side navigation replaces the controller instead of stacking listeners that point at
+    // detached dialogs (which threw on showModal and left the palette dead).
+    paletteControllers.set(dlg.id, { dlg, open, close });
+    if (!paletteKeysBound) {
+      paletteKeysBound = true;
+      window.addEventListener('keydown', (e) => {
+        const t = e.target;
+        const typing = t instanceof HTMLElement && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable);
+        for (const c of paletteControllers.values()) {
+          if (!c.dlg.isConnected) continue;
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); c.dlg.open ? c.close() : c.open(); }
+          else if (e.key === '/' && c.dlg.dataset.slash === 'true' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); c.open(); }
+        }
+      });
+    }
   }
 }
+const paletteControllers = new Map();
+let paletteKeysBound = false;
