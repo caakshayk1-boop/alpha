@@ -1,38 +1,11 @@
-/* The Ledger Console (Rulebook, 4 Dec 2026). The site's entire design language, in one layer over the family token spine:
-   dark frosted glass — translucent surfaces, a blur, a hairline — with Mercury's restraint and an ops console's finish.
-   Compact cards at natural width, generous whitespace, only decision-relevant figures on a surface. Nothing here changes
-   a figure, a rule or a route: it restyles the components every page already uses (.panel, .acct, .verdict, the app
-   cards) and adds the console's own pieces (tiles, the screens wall, the health ring, entry cards). Motion stays inside
-   the family's limits and never touches a figure. */
-
-:root {
-  /* frosted glass on the dark spine: a translucent lit surface, a hairline of caught light, a soft deep shadow */
-  --glass-bg: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 58%, transparent), color-mix(in srgb, var(--surface) 66%, transparent));
-  --glass-line: color-mix(in srgb, white 10%, var(--line));
-  --glass-blur: blur(16px) saturate(1.35);
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 42px -18px rgba(0, 0, 0, 0.55);
-  --glass-inset: color-mix(in srgb, var(--surface) 82%, transparent);
-}
-
-/* ── Rulebook's own palette and type, inside the family spine ──
-   The colour system is derived from the printed ledger: ink black with a violet cast, paper-white ink, ruled lines,
-   and one stamp — the indigo a clerk presses onto a page. Nothing here is a default dark theme: every surface tone
-   carries the indigo, every text tone carries paper warmth. The type is a book's system, not a dev stack: Fraunces,
-   an old-style serif with optical sizing, speaks for the book (titles, the hero figures); IBM Plex Sans works the
-   page (text, tables, controls) with true tabular figures; IBM Plex Mono — same superfamily, not a generic mono —
-   is kept only where a ledger wants a stamp: dates, labels, the pill. */
-:root[data-site="rulebook"] {
-  --paper: #0C0C11; --surface: #131420; --surface-2: #1A1C2B; --surface-3: #24263C;
-  --line: #282A3E; --line-strong: #62667F;
-  --ink: #F5F1E8; --ink-2: #CBC6D8; --ink-3: #9B94AD;
-  --hue: #A3A8F5; --hue-n: #A3A8F5;
-  --up: #46CE8E; --down: #F2737E; --warn: #EDA93F; --state: #7CC9E2; --flat: #9B94AD;
-  --up-n: var(--up); --down-n: var(--down); --state-n: var(--state);
-  --night: #07080D; --night-ink: #F5F1E8; --night-2: #B3ACC6; --night-3: #847C99;
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", "IBM Plex Sans", ui-monospace, Menlo, monospace;
-}
+/* The Ledger, printed (Rulebook, Wave 3, 4 Dec 2026). The site's surface layer over its token sheet
+   (styles/tokens.css): white paper, hairline rules instead of boxes and blur, one indigo accent, Newsreader
+   display over Inter. This file replaces the dark Ledger Console layer wholesale — no glass, no glow, no
+   translucency: a panel is paper with a ruled edge, a selected tab is an indigo fill with an underline so
+   selection survives colour-blindness and screenshots (Appendix B §5, adapted to the light tokens).
+   Nothing here changes a figure, a rule or a route: it restyles the components every page already uses
+   (.panel, .acct, .verdict, the app cards) and the home's own pieces (tiles, the screens wall, the health
+   ring, entry cards). Motion stays inside the family's limits and never touches a figure. */
 
 /* type tuning per role: the serif is optically sized by the browser at display sizes; data always sets tabular */
 body { font-optical-sizing: auto; }
@@ -44,52 +17,40 @@ body { font-optical-sizing: auto; }
 .table-box .tbl tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 .table-box .tbl tbody td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 
-/* the ground the glass sits on: the paper, with two faint glows so translucency has something to refract */
-body {
-  background:
-    radial-gradient(1100px 520px at 85% -80px, color-mix(in srgb, var(--hue) 7%, transparent), transparent 70%),
-    radial-gradient(900px 480px at -120px 30%, color-mix(in srgb, var(--state) 4%, transparent), transparent 70%),
-    var(--paper);
-  background-attachment: fixed;
-}
+/* the ground: plain paper. The family sheet's accent wash and the old console's glows are retired —
+   a broadsheet does not tint its margins. */
+body { background: var(--paper); }
+body::before { background: none; }
 
-/* ── every panel in the product is glass now ── */
-.panel {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border-color: var(--glass-line);
-  box-shadow: var(--glass-shadow);
-}
-.panel > header { border-bottom-color: color-mix(in srgb, white 6%, var(--line)); }
-.panel > footer { border-top-color: color-mix(in srgb, white 6%, var(--line)); }
+/* ── every panel in the product is paper with a ruled edge ── */
+.panel { background: var(--surface); border-color: var(--line); box-shadow: none; }
 
-/* the primary action carries a soft glow of the accent, nothing more */
-.btn.primary { box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--hue) 70%, transparent); }
+/* the primary action is a flat indigo block: no glow on paper */
+.btn.primary { box-shadow: none; }
 
 /* ── status chips: one language for state, everywhere (dot + word, never colour alone) ── */
 .chip-status {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: var(--r-chip);
-  border: 1px solid var(--glass-line); background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  border: 1px solid var(--line); background: var(--paper-2);
   font: 600 var(--t-micro)/1.6 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2);
   white-space: nowrap; flex: none;
 }
 .chip-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--flat); flex: none; }
-.chip-status.book { color: var(--up); border-color: color-mix(in srgb, var(--up) 42%, transparent); }
+.chip-status.book { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, var(--line)); background: var(--pass-bg); }
 .chip-status.book i { background: var(--up); }
-.chip-status.attention { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 48%, transparent); }
+.chip-status.attention { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); background: var(--caution-bg); }
 .chip-status.attention i { background: var(--warn); }
-.chip-status.watching { color: var(--state); border-color: color-mix(in srgb, var(--state) 40%, transparent); }
+.chip-status.watching { color: var(--state); border-color: color-mix(in srgb, var(--state) 40%, var(--line)); background: var(--accent-soft); }
 .chip-status.watching i { background: var(--state); }
 
-/* ── the console head: the promise, kept — set like a console title bar, not a cover ── */
+/* ── the console head, restated as a broadsheet masthead block: the promise, kept ── */
 .console-head { padding-block: var(--s12) 0; display: grid; gap: var(--s6); }
 .console-head .statement-head { align-items: end; }
 
 /* ── the three account tiles ── */
 .tiles { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
 .tile-glass {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l);
   padding: var(--s6) var(--s4); display: grid; gap: var(--s2); align-content: start; min-width: 0;
 }
 .tile-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s2) var(--s3); min-height: 26px; }
@@ -104,13 +65,12 @@ body {
 /* ── the screens wall: the four screens as agent cards ── */
 .wall { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
 .agent-card {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l);
   padding: var(--s6); display: grid; gap: var(--s4); align-content: start; min-width: 0;
   color: var(--ink); text-decoration: none;
   transition: border-color var(--d-fast) var(--ease);
 }
-.agent-card:hover { border-color: color-mix(in srgb, var(--hue) 55%, transparent); }
+.agent-card:hover { border-color: var(--hue); }
 .agent-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px; }
 .agent-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); }
 .agent-top .chip-status { margin-top: 2px; }
@@ -119,7 +79,7 @@ body {
 .agent-stats > span { display: grid; gap: 2px; }
 .agent-fig { font: 700 1.5rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
 .agent-lab { font-size: var(--t-label); color: var(--ink-3); }
-.agent-exp { font-size: var(--t-small); color: var(--ink-2); border-top: 1px solid color-mix(in srgb, white 6%, var(--line)); padding-top: var(--s3); }
+.agent-exp { font-size: var(--t-small); color: var(--ink-2); border-top: 1px solid var(--line); padding-top: var(--s3); }
 .agent-exp b { font-variant-numeric: tabular-nums; }
 
 /* ── the screens wall as one line per screen: name, open count, net ── */
@@ -140,8 +100,7 @@ body {
 .queue-panel { padding: var(--s2) var(--s6); }
 .queue-panel .queue-calm { padding-block: var(--s6); }
 .health-card {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l);
   padding: var(--s6) var(--s4); display: grid; gap: var(--s2); justify-items: center; align-content: center; text-align: center; min-width: 0;
 }
 .health-ring-wrap { position: relative; width: 132px; height: 132px; }
@@ -158,13 +117,12 @@ body {
 /* ── the open book as compact entry cards ── */
 .book-grid { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(218px, 100%), 1fr)); }
 .entry-card {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line); border-radius: var(--r-m); box-shadow: var(--glass-shadow);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m);
   padding: var(--s4); display: grid; gap: var(--s2); align-content: start; min-width: 0;
   color: var(--ink); text-decoration: none;
   transition: border-color var(--d-fast) var(--ease);
 }
-a.entry-card:hover { border-color: color-mix(in srgb, var(--hue) 55%, transparent); }
+a.entry-card:hover { border-color: var(--hue); }
 a.entry-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px; }
 .entry-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
 .entry-sym { font-weight: 700; display: inline-flex; align-items: center; min-width: 0; }
@@ -172,59 +130,45 @@ a.entry-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px;
 .entry-meta { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--t-label); color: var(--ink-3); }
 .entry-new { font: 600 var(--t-micro)/1.4 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--hue); }
 
-/* ── Entries: the account strip becomes five glass cells ── */
-.acct { background: var(--glass-line); border-color: var(--glass-line); box-shadow: var(--glass-shadow); }
-.acct > div { background: var(--glass-inset); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-
-/* ── Record: the verdict strip and the stat cells take the glass too ── */
-.wrap .verdict { background: var(--glass-line); border-color: var(--glass-line); box-shadow: var(--glass-shadow); }
-.wrap .verdict > div { background: var(--glass-inset); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-.kvs { background: var(--glass-line); }
-.kvs > div { background: var(--glass-inset); }
-
-/* ── the method steps, as glass cells ── */
-.steps { background: var(--glass-line); border-color: var(--glass-line); }
-.steps li { background: var(--glass-inset); }
-
-/* ── Screens: the listed-name chips and the cash note go glass ── */
-.chip-s { background: color-mix(in srgb, var(--surface-2) 55%, transparent); border-color: var(--glass-line); }
-.chip-s.taken { background: color-mix(in srgb, var(--hue) 10%, transparent); border-color: color-mix(in srgb, var(--hue) 45%, transparent); }
-.cash { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+/* ── Screens: the listed-name chips and the cash note on paper ── */
+.chip-s { background: var(--surface); border-color: var(--line); }
+.chip-s.taken { background: var(--accent-soft); border-color: color-mix(in srgb, var(--hue) 45%, var(--line)); }
+.cash { background: var(--paper-2); }
 
 /* an entry's status pill speaks the chip language */
-.st-pill { border: 1px solid var(--glass-line); background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
-.st-pill.open { background: color-mix(in srgb, var(--hue) 14%, transparent); border-color: color-mix(in srgb, var(--hue) 45%, transparent); color: var(--hue); }
+.st-pill { border: 1px solid var(--line); background: var(--paper-2); }
+.st-pill.open { background: var(--accent-soft); border-color: color-mix(in srgb, var(--hue) 45%, var(--line)); color: var(--hue); }
 
-/* ── the Gate and the Plan: glass cards, glass controls ── */
-.app .card {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border-color: var(--glass-line); box-shadow: var(--glass-shadow); border-radius: var(--r-l);
+/* ── tabs, one component everywhere (Appendix B §5, on paper): unselected keeps a visible border and
+   ink-2 text at full size; selected is the indigo fill with white text AND a persistent underline, so
+   selection never rests on colour alone. Applies to the Gate/Plan segment and the Gate's own tab bar. ── */
+.seg, .app .tabbar { background: var(--paper-2); border: 1px solid var(--line); }
+.seg a, .app .tabbar button { color: var(--ink-2); }
+.seg a[aria-current], .app .tabbar button[aria-selected="true"] {
+  background: var(--hue); color: var(--on-accent); box-shadow: none;
+  text-decoration: underline; text-underline-offset: 3px;
 }
-.app input, .app select, .app textarea { background: color-mix(in srgb, var(--surface) 55%, transparent); border-color: var(--glass-line); }
-.app input[readonly] { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
-.seg, .app .tabbar {
-  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line);
-}
-.seg a[aria-current], .app .tabbar button[aria-selected="true"] { background: color-mix(in srgb, var(--surface-3) 82%, transparent); box-shadow: none; }
-.app .disclaimer { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
-.app .chart-empty { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
-.dlg.popup {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line); box-shadow: var(--elev-2);
+.app .plan-steps button.on {
+  background: var(--hue); color: var(--on-accent); border-color: var(--hue);
+  text-decoration: underline; text-underline-offset: 3px;
 }
 
-/* the Gate's pre-commit panel as a console order ticket: one glass ticket, the worst case as its foot band.
-   The figures and their order are the app's own; only the dress changes. */
+/* ── the Gate and the Plan: paper cards, paper controls ── */
+.app .card { background: var(--surface); border-color: var(--line); border-radius: var(--r-l); box-shadow: none; }
+.app .disclaimer { background: var(--paper-2); }
+.app .chart-empty { background: var(--paper-2); }
+.dlg.popup { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--elev-2); }
+
+/* the Gate's pre-commit panel as a printed order ticket: the accent rule on top, the worst case as
+   its foot band in the block tint. The figures and their order are the app's own; only the dress changes. */
 .app .gate-panel {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line); border-top: 2px solid var(--hue); border-radius: var(--r-l);
-  box-shadow: var(--glass-shadow); padding: var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line); border-top: 2px solid var(--hue); border-radius: var(--r-l);
+  padding: var(--s6);
 }
 .app .gate-panel .gp-worst {
-  border-top: 1px solid color-mix(in srgb, white 6%, var(--line));
-  background: color-mix(in srgb, var(--down) 7%, transparent);
+  border-top: 1px solid var(--line);
+  background: var(--block-bg);
   margin: var(--s2) calc(-1 * var(--s6)) calc(-1 * var(--s6));
   padding: var(--s3) var(--s6) var(--s4);
   border-radius: 0 0 var(--r-l) var(--r-l);
@@ -233,44 +177,31 @@ a.entry-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px;
 /* on an entry page the panel itself is the ticket: the hue rule on top, the worst case as a tinted band */
 .panel.gate-panel { border-top: 2px solid var(--hue); }
 .panel.gate-panel .gp-worst {
-  border-top: none; background: color-mix(in srgb, var(--down) 7%, transparent);
+  border-top: none; background: var(--block-bg);
   border-radius: var(--r-s); padding: var(--s3) var(--s4); margin-top: var(--s2);
 }
 
-/* the apps' designed loading state: a quiet glass skeleton inside the mount point, replaced the moment the app renders */
+/* the apps' designed loading state: a quiet paper skeleton inside the mount point, replaced the moment the app renders */
 .app-skeleton {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l);
   padding: var(--s6); display: grid; gap: var(--s4);
 }
-.sk-line { display: block; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--surface-3) 75%, transparent); animation: sk-pulse 1600ms var(--ease) infinite alternate; }
+.sk-line { display: block; height: 14px; border-radius: 7px; background: var(--paper-2); animation: sk-pulse 1600ms var(--ease) infinite alternate; }
 .sk-line.w40 { width: 40%; } .sk-line.w55 { width: 55%; } .sk-line.w70 { width: 70%; }
 @keyframes sk-pulse { from { opacity: 0.45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sk-line { animation: none; } }
 
-/* the Plan's completion ring, in the console's accent (its fill state is the app's own) */
-.app .month-state.done .month-ring { border-color: var(--hue); background: var(--hue); box-shadow: inset 0 0 0 3px var(--surface); }
-
-/* ── Terminal (the members' brief): the breadth block takes the glass; the cover keeps its depth, with the accent's glow ── */
-.member-cover {
-  background:
-    radial-gradient(900px 420px at 88% -60px, color-mix(in srgb, var(--hue) 13%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--night) 92%, var(--hue) 8%), var(--night));
-}
+/* ── Terminal (the members' brief): the cover is an endpaper tint now, its breadth block a paper panel ── */
+.member-cover { background: var(--paper-2); border-bottom: 1px solid var(--line); }
 .member-breadth {
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l);
   padding: var(--s6);
 }
 
-/* ── the market tape: one slim line under the header — the market at a glance, nothing more.
+/* ── the market tape: one slim ruled line under the header — the market at a glance, nothing more.
    The strip carries no figure of the book's; its values arrive from Alpha's delayed-quote endpoint
    and are painted by scripts/ledger-ticker.ts. One stamp for the whole strip, no per-item sourcing. ── */
-.tape {
-  border-bottom: 1px solid var(--glass-line);
-  background: color-mix(in srgb, var(--surface) 55%, transparent);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-}
+.tape { border-bottom: 1px solid var(--line); background: var(--paper); }
 .tape[hidden] { display: none; }
 .tape-in { display: flex; align-items: center; gap: var(--s6); min-height: 34px; }
 .tape-tag {

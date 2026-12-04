@@ -1,1 +1,90 @@
-{"background_color":"#0C0C11","categories":["finance","education"],"description":"Paper-only, educational investing rules for Indian stocks.","display":"standalone","display_override":["standalone","minimal-ui"],"icons":[{"purpose":"any","sizes":"any","src":"/icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"any","src":"/icon-maskable.svg","type":"image/svg+xml"},{"purpose":"any","sizes":"192x192","src":"/icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"/icon-512.png","type":"image/png"}],"id":"/","lang":"en-IN","name":"Rulebook","orientation":"any","scope":"/","short_name":"Rulebook","shortcuts":[{"description":"The paper account at its recorded close","name":"Today","short_name":"Today","url":"/"},{"description":"The open paper book","name":"Entries","short_name":"Entries","url":"/calls/"},{"description":"The four weekly screens","name":"Screens","short_name":"Screens","url":"/screens/"},{"description":"Every result, kept","name":"Record","short_name":"Record","url":"/record/"}],"start_url":"/","theme_color":"#0C0C11"}
+{
+  "background_color": "#FFFFFF",
+  "categories": [
+    "finance",
+    "education"
+  ],
+  "description": "Paper-only, educational investing rules for Indian stocks.",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "/icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "/icon-maskable.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "/",
+  "lang": "en-IN",
+  "name": "Rulebook",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Rulebook",
+  "shortcuts": [
+    {
+      "description": "The paper account at its recorded close",
+      "name": "Today",
+      "short_name": "Today",
+      "url": "/"
+    },
+    {
+      "description": "The open paper book",
+      "name": "Entries",
+      "short_name": "Entries",
+      "url": "/calls/"
+    },
+    {
+      "description": "The four weekly screens",
+      "name": "Screens",
+      "short_name": "Screens",
+      "url": "/screens/"
+    },
+    {
+      "description": "Every result, kept",
+      "name": "Record",
+      "short_name": "Record",
+      "url": "/record/"
+    }
+  ],
+  "start_url": "/",
+  "theme_color": "#FFFFFF",
+  "dir": "ltr",
+  "screenshots": [
+    {
+      "src": "/screenshots/home-wide.png",
+      "sizes": "1440x1000",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Rulebook home on a wide screen: the paper book tiles and the four screens"
+    },
+    {
+      "src": "/screenshots/home-narrow.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Rulebook home on a phone: the paper book value and the bottom tab bar"
+    }
+  ]
+}

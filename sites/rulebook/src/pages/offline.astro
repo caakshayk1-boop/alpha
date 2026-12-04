@@ -1,0 +1,18 @@
+---
+import Shell from '../layouts/Shell.astro';
+---
+<Shell title="Offline" description="Rulebook could not be reached. This page carries no figures." noindex>
+  <section class="wrap page-head">
+    <p class="t-kicker">No connection</p>
+    <h1 class="t-page">You are offline</h1>
+    <p class="t-standfirst">Rulebook could not be reached, so nothing is shown here in its place. This page carries no figures: the record is only ever read from the published ledger, never from a stored copy presented as current.</p>
+  </section>
+  <div class="wrap reader">
+    <section class="ed-block">
+      <h2 class="t-heading">What still works</h2>
+      <p>Pages you opened earlier on this device may still open from the browser's stored copy. When one does, its freshness marks say how old it is — treat it as a past edition, not the current one.</p>
+      <p>When the connection returns, reload and the published record is read again from the start.</p>
+      <p><a class="btn primary" href="/">Return to the ledger</a></p>
+    </section>
+  </div>
+</Shell>

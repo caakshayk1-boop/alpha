@@ -1,0 +1,89 @@
+/* Rulebook's token layer (Wave 3, 4 Dec 2026): the pack's light design, adopted by the owner's decision of
+   4 Dec 2026 for all three sites. This file is the site's one token source — the family spine in
+   @askakshay/ui/tokens.css stays untouched, and every Rulebook surface below this layer consumes these
+   values, so the three sites read as one family: white paper, indigo ink, one indigo accent, Newsreader
+   display over Inter, Plex Mono kept for stamps and tickers only.
+   Appendix A §5.3 supplies the anchor values verbatim (--ink, --ink-2, --ink-3, --paper, --paper-2,
+   --rule → --line, --rule-strong → --line-strong, --accent → --hue, --pass/--caution/--block → the
+   direction tokens). Every text pair is ≥ 4.5:1 on --paper (verified); --line-strong is ≥ 3:1 for UI
+   borders. Appendix B §6 asked for Alpha's serif on H1/H2 only and one accent doing one job — here the
+   serif is the family's Newsreader, the accent is indigo, and saffron survives only as a data tint
+   (meters, due chips, the Gate's fence), darkened to stay legible on paper. */
+
+:root[data-site="rulebook"] {
+  color-scheme: light;
+
+  /* ground and surfaces: white paper, one alternate tint, hairlines instead of boxes */
+  --paper: #FFFFFF;
+  --paper-2: #F6F7FB;
+  --surface: #FFFFFF;
+  --surface-2: #F6F7FB;
+  --surface-3: #E9ECFB;
+  --line: #DCDFEA;
+  --line-strong: #8A90AA;
+
+  /* ink: the indigo-black scale */
+  --ink: #0E1330;
+  --ink-2: #3D4466;
+  --ink-3: #5B6180;
+
+  /* the one accent: indigo — links, primary actions, selection, the ring's arc */
+  --hue: #2B3FBF;
+  --hue-n: #2B3FBF;
+  --hue-rulebook: #2B3FBF;
+  --hue-rulebook-n: #2B3FBF;
+  --on-accent: #FFFFFF;
+  --accent-soft: #E9ECFB;
+
+  /* direction and state: Appendix A's pass / caution / block, always with a sign, an arrow or a word.
+     --state is the light-ground counterpart of the family's info blue (6.6:1 on paper). */
+  --up: #0B6B43;
+  --down: #A3221B;
+  --warn: #8A4B00;
+  --state: #0B5FA5;
+  --flat: #5B6180;
+  --up-n: var(--up);
+  --down-n: var(--down);
+  --state-n: var(--state);
+  --pass-bg: #E6F4ED;
+  --caution-bg: #FDF1E2;
+  --block-bg: #FBE9E8;
+
+  /* saffron demoted to a data tint, darkened for paper (5.0:1 as text, ≥ 3:1 as a fence or outline) */
+  --saffron: #B45309;
+  --saffron-ink: #FFFFFF;
+  --saffron-text: #8A4B00;
+  --saffron-n: #B45309;
+
+  /* the "night" tokens now name the cover treatment on paper: an alternate-tint ground with ink text,
+     so covers, desk tiles and the family bar read as printed endpapers, not a second dark site */
+  --night: #F6F7FB;
+  --night-ink: #0E1330;
+  --night-2: #3D4466;
+  --night-3: #5B6180;
+  --night-line: #DCDFEA;
+
+  /* the editorial tokens, folded into the one accent: no ember, no halo, focus is the accent ring */
+  --editorial-ember: #2B3FBF;
+  --editorial-ember-hot: #2B3FBF;
+  --editorial-ink: #FFFFFF;
+  --editorial-red-print: #A3221B;
+  --editorial-focus: #2B3FBF;
+  --editorial-night: #F6F7FB;
+  --editorial-edge: #DCDFEA;
+  --editorial-halo: 0 0 0 0 transparent;
+
+  /* elevation on paper: a hairline does the work; one soft shadow, popovers only */
+  --elev-1: 0 1px 2px rgba(14, 19, 48, 0.05);
+  --elev-2: 0 8px 24px rgba(14, 19, 48, 0.10);
+
+  /* type: Newsreader for display (H1–H2, figures), Inter for everything else, Plex Mono for stamps */
+  --font-display: "Newsreader Variable", "Newsreader", "Source Serif 4", Georgia, serif;
+  --font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+
+  /* shape: the spec's control and panel radii */
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 10px;
+}
