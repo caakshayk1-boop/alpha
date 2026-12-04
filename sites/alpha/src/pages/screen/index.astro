@@ -1,5 +1,6 @@
 ---
-import SkyShell from '../../layouts/SkyShell.astro';
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
 import Screener from '../../islands/Screener.tsx';
 import { day, screen } from '../../lib/load.ts';
 import { num } from '../../lib/format.ts';
@@ -22,7 +23,7 @@ for (const r of full.rows) {
 }
 const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 ---
-<SkyShell title="The Catalogue" description="The market as a table: filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/screen/">
+<Shell bodyClass="sky-body" title="The Catalogue" description="The market as a table: filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/screen/">
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">The Catalogue</p>
     <h1 class="t-page">The market, as a table</h1>
@@ -44,4 +45,4 @@ const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].locale
     </nav>
   </div></div>
   <div class="wrap obs-main"><Screener coverage={coverage} client:load /></div>
-</SkyShell>
+</Shell>

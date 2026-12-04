@@ -1,5 +1,6 @@
 ---
-import SkyShell from '../../layouts/SkyShell.astro';
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
 import WeeklySpotlight from '../../components/WeeklySpotlight.astro';
 import StudyBrief from '../../components/StudyBrief.astro';
 import { briefHref, fileableStudies, readWeeklyEditions, studyBrief, studyLabel, studyName, summaryParts, type WeeklyEdition as Ed } from '../../lib/study-brief.ts';
@@ -45,7 +46,7 @@ const indexLines = [...changes]
   .filter((x): x is NonNullable<typeof x> => x !== null)
   .slice(0, 40);
 ---
-<SkyShell title="The Journal" description="Alpha's journal: weekly company studies with dated evidence, current review status and a public record of what changed." current="/reads/">
+<Shell bodyClass="sky-body" title="The Journal" description="Alpha's journal: weekly company studies with dated evidence, current review status and a public record of what changed." current="/reads/">
   <div class="mag-cover"><div class="wrap">
     <p class="mag-folio-line"><span>The Journal</span><span>{ed ? <>Edition No. {eds.length} in the published archive · Week of <time datetime={ed.week}>{longDate(ed.week)}</time></> : 'The studies feed could not be read for this build'}</span></p>
     <p class="obs-kicker">The cover story</p>
@@ -158,7 +159,7 @@ const indexLines = [...changes]
       <p><a href={source}>Open the published study archive</a>. The archive contains prior versions, not just the current text.</p>
     </details>}
   </div>
-</SkyShell>
+</Shell>
 <script>
   const reveal = () => {
     let id: string;
@@ -166,6 +167,8 @@ const indexLines = [...changes]
     const target = document.getElementById(id);
     if (target instanceof HTMLDetailsElement && target.hasAttribute('data-weekly-disclosure')) target.open = true;
   };
-  window.addEventListener('hashchange', reveal);
+  const w = window as unknown as { __readsReveal?: boolean };
+  if (!w.__readsReveal) { w.__readsReveal = true; window.addEventListener('hashchange', reveal); }
+  document.addEventListener('astro:page-load', reveal);
   reveal();
 </script>

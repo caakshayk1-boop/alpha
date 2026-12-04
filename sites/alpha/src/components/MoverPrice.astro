@@ -20,14 +20,17 @@ const label = price != null ? screenPriceBasis(close, editionDay, flagged) : nul
   .mover-price { display: contents; }
 </style>
 <script>
-  import { subscribeScreenQuotes, quoteStamp } from '../islands/live.ts';
+  import { subscribeScreenQuotes, quoteStamp, type LiveState } from '../islands/live.ts';
   import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
   import { screenPriceBasis, quoteIsScreenPrice } from '../lib/screener-price.ts';
   const fmt = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const els = [...document.querySelectorAll<HTMLElement>('[data-mover-price]')];
-  if (els.length) {
-    const last = new Map<HTMLElement, { px: number; basis: string } | null>();
-    subscribeScreenQuotes((s) => {
+  /* One subscription per session (Wave 4): the callback reads the DOM currently on screen, so
+     client-side navigation away and back keeps the movers painting without stacking listeners. */
+  let started = false;
+  const last = new Map<HTMLElement, { px: number; basis: string } | null>();
+  const applyQuotes = (s: LiveState) => {
+    const els = [...document.querySelectorAll<HTMLElement>('[data-mover-price]')];
+    {
       for (const el of els) {
         const published = el.dataset.price ? Number(el.dataset.price) : null;
         const rawQuote = s.quotes.get(el.dataset.sym ?? '') ?? null;
@@ -51,6 +54,13 @@ const label = price != null ? screenPriceBasis(close, editionDay, flagged) : nul
         else if (published != null) { note.textContent = screenPriceBasis(close, editionDay, flagged); note.hidden = false; }
         else note.hidden = true;
       }
-    });
-  }
+    }
+  };
+  const initMovers = () => {
+    if (started || !document.querySelector('[data-mover-price]')) return;
+    started = true;
+    subscribeScreenQuotes(applyQuotes);
+  };
+  document.addEventListener('astro:page-load', initMovers);
+  initMovers();
 </script>

@@ -1,7 +1,8 @@
 ---
-import SkyShell from '../layouts/SkyShell.astro';
+import Shell from '../layouts/Shell.astro';
+import '../styles/sky.css';
 ---
-<SkyShell title="Page not found" description="This address has no page on Alpha." noindex>
+<Shell bodyClass="sky-body" title="Page not found" description="This address has no page on Alpha." noindex>
   <section class="lost">
     <p class="obs-kicker">Not found</p>
     <h1 class="lost-title">No page at this address.</h1>
@@ -13,4 +14,4 @@ import SkyShell from '../layouts/SkyShell.astro';
       <a class="btn" href="/desk/">Go to your Desk</a>
     </nav>
   </section>
-</SkyShell>
+</Shell>

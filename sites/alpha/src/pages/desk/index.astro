@@ -1,12 +1,13 @@
 ---
-import SkyShell from '../../layouts/SkyShell.astro';
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
 import DeskApp from '../../islands/DeskApp.tsx';
 ---
-<SkyShell title="My Desk" description="The companies you follow, your notes, decisions with review dates and checkpoints, kept in this browser with one backup file." current="/desk/">
+<Shell bodyClass="sky-body" title="My Desk" description="The companies you follow, your notes, decisions with review dates and checkpoints, kept in this browser with one backup file." current="/desk/">
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">The Desk</p>
     <h1 class="t-page">My Desk</h1>
     <p class="t-standfirst">The companies you follow, your notes, the decisions you recorded and when to look at them again, and checkpoints on the data. Everything stays in this browser; one file backs it all up.</p>
   </div></div>
   <div class="wrap obs-main"><DeskApp client:load /></div>
-</SkyShell>
+</Shell>

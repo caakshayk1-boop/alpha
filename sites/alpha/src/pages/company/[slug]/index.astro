@@ -1,5 +1,6 @@
 ---
-import SkyShell from '../../../layouts/SkyShell.astro';
+import Shell from '../../../layouts/Shell.astro';
+import '../../../styles/sky.css';
 import PriceChart from '../../../islands/PriceChart.tsx';
 import Follow from '../../../islands/Follow.tsx';
 import CompareToggle from '../../../islands/CompareToggle.tsx';
@@ -57,7 +58,7 @@ const heatWord = f(r.rsi) ? (r.rsi >= 70 ? 'burning hot' : r.rsi >= 55 ? 'warm' 
 const delta = (r as { delta?: { comp?: unknown } }).delta;
 const dComp = f(delta?.comp) ? delta.comp : null;
 ---
-<SkyShell title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} parent="/screen/">
+<Shell bodyClass="sky-body" title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} current="/screen/">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name, tickerSymbol: r.sym, ...(r.sector ? { industry: r.sector } : {}), isPartOf: { '@type': 'WebSite', name: 'Alpha', url: 'https://alpha.askakshay.com/' } })} />
   <section class="dossier-head">
     <div class="dossier-wrap">
@@ -177,4 +178,4 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       </div></div>
     </details>
   </div>
-</SkyShell>
+</Shell>

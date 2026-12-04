@@ -6,6 +6,7 @@ import HeatControls from './HeatControls.tsx';
 import { DEFAULT_MAP_VIEW, parseMapLocation, parseSavedMapView, SAVED_MAP_VIEW_KEY, stringifyMapView, type MapPreferences } from '../lib/heat-view.ts';
 import HeatInspector, { INSPECTOR_ID } from './HeatInspector.tsx';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
+import { squarify, tileLabel } from '../lib/treemap.ts';
 
 const moveWord = (n:number) => n>0 ? 'up' : n<0 ? 'down' : 'unchanged';
 const time = (t:number|null) => t == null ? null : <time dateTime={new Date(t*1000).toISOString()}>{istTime(t)}</time>;
@@ -33,6 +34,13 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   const [selected,setSelected]=useState<string|null>(null), [restored,setRestored]=useState(false);
   const opener=useRef<HTMLAnchorElement|null>(null), resultsTitle=useRef<HTMLHeadingElement>(null), returnFocus=useRef(false);
   const [hasSaved,setHasSaved]=useState(false), [savedStatus,setSavedStatus]=useState('');
+  const [wrapW,setWrapW]=useState(0);
+  const resultsRef=useRef<HTMLElement>(null);
+  useLayoutEffect(()=>{
+    const el=resultsRef.current; if(!el) return;
+    const ro=new ResizeObserver(entries=>{ const w=entries[0]?.contentRect.width ?? 0; if(w) setWrapW(w); });
+    ro.observe(el); return ()=>ro.disconnect();
+  },[]);
   const bySymbol=useMemo(()=>new Map(rows.map(row=>[row[0],row])),[rows]);
   const sectors=useMemo(()=>[...new Set(rows.map(r=>r[2]))].sort(),[rows]);
   const applyView=({filters,source,view}:MapPreferences, page=0)=>{
@@ -125,6 +133,28 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
     const label=x.row[2], a=groups.get(label)??[];
     a.push(x);groups.set(label,a);
   }
+  /* The treemap (Larger tiles): each sector is a block whose area follows its companies' total
+     published market value; inside it, tile area follows each company's published market value.
+     A floor of 0.04% of the page's total keeps the smallest names a visible, tappable sliver
+     instead of a sub-pixel strip; every larger tile is strictly proportional. Geometry renders
+     in percentages of the sector block, so the layout is exact at any width; the measured width
+     only drives how much text each tile may carry (see tileLabel). */
+  const tree=useMemo(()=>{
+    if(compact||list||!visible.length)return null;
+    const W=wrapW||1120, cols=W>=900?2:1, GAP=12, PAD=48;
+    const sectorW=Math.max(160,(W-(cols-1)*GAP)/cols-PAD);
+    const floorV=visible.reduce((s,x)=>s+x.row[4],0)*0.0004;
+    const totalArea=W*(cols===2?620:1250);
+    const denom=visible.reduce((s,x)=>s+Math.max(x.row[4],floorV),0);
+    if(!denom)return null;
+    const px=totalArea/denom;
+    return [...groups].map(([sector,items])=>{
+      const height=Math.max(56,items.reduce((s,x)=>s+Math.max(x.row[4],floorV)*px,0)/sectorW);
+      const rects=squarify(items.map(x=>({key:x.row[0],value:Math.max(x.row[4],floorV)})),0,0,sectorW,height);
+      const byKey=new Map(rects.map(r=>[r.key,r]));
+      return {sector,height,sectorW,tiles:items.flatMap(x=>{const rect=byKey.get(x.row[0]);return rect?[{item:x,rect}]:[];})};
+    });
+  },[compact,list,visible,groups,wrapW]);
   const inSession=!!feed && feed.state.phase!=='closed';
   let caption:string;
   if(data.view==='week') caption=`Last 5 completed sessions · through ${dateWord(asOf)} · ${num(data.weekCount)} of ${num(data.eligible)} companies in scope. From adjusted closes; no current-session quotes.`;
@@ -164,9 +194,9 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
       </p>}
     </div>
     <nav className="hm-context" aria-label="Market time horizons"><a href="/rotation/">Compare weekly sector rotation</a><span className="asof">4- and 13-week returns versus the Nifty 50</span></nav>
-    <p className="asof hm-method">Open a company tile for price and source details. Compact tiles use equal size; larger tiles use published market value. Delayed trades older than 30 minutes are left out. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>
+    <p className="asof hm-method">Open a company tile for price and source details. Compact tiles use equal size; larger tiles form a treemap whose tile areas follow published market value. Delayed trades older than 30 minutes are left out. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>
     <div className={`hm-inspection-layout ${inspection?'hm-has-inspector':''}`}>
-    <section id="heat-results" aria-labelledby="hm-h" className="hm-results">
+    <section id="heat-results" aria-labelledby="hm-h" className="hm-results" ref={resultsRef}>
       <header className="hm-toolbar"><h2 id="hm-h" ref={resultsTitle} tabIndex={-1} className="t-heading">Map results</h2><p className="asof" role="status">{num(filtered.length)} match{filtered.length===1?'':'es'}{visible.length ? compact ? ' · all on this page' : ` · showing ${num(here*PER_PAGE+1)}–${num(here*PER_PAGE+visible.length)}` : ''}</p></header>
       {!visible.length
         ? <p className="panel pad">{data.rows.length?'No companies match these filters. Try a different search, sector or price move.':'No moves are available on the selected price basis.'}</p>
@@ -175,6 +205,38 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
             <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Change</th><th scope="col">Date or quote time</th></tr></thead>
             <tbody>{visible.map(({row:[sym,name,sector],move,t})=><tr key={sym}><th scope="row"><a href={companyHref(sym)} onClick={e=>inspect(e,sym)} aria-haspopup="dialog" aria-expanded={selected===sym} aria-controls={inspection?INSPECTOR_ID:undefined}><b>{sym}</b></a><small>{name}</small></th><td>{sector}</td><td className={`r ${moveWord(move)}`}><MoveFigure move={move} basis={activeBasis}/></td><td>{time(t) ?? dateWord(asOf)}</td></tr>)}</tbody>
           </table></div>
+          : tree
+          ? <div className="hm-groups hm-groups-tree">{tree.map(({sector,height,sectorW,tiles},i)=>
+            <section className="panel pad hm-sector" key={sector} id={`hm-sector-${i}`} aria-label={sector}>
+              <h3 className="t-heading">{sector}</h3><div className="hm-tree" style={{height}}>
+                {tiles.map(({item:{row:[sym,name],move,t},rect})=>{
+                  /* Type is sized to the tile, never truncated: the symbol (and, on full tiles,
+                     the name) shrink to fit their tile's width, and a tile whose symbol cannot
+                     fit at a legible size drops a label tier instead of clipping a letter. The
+                     width factors are measured for Inter semibold capitals / mixed case. */
+                  let label=tileLabel(rect.w,rect.h);
+                  const symFit=(rect.w-14)/Math.max(1,sym.length*0.78);
+                  /* full/mid also carry the move figure, so their symbol must fit at 9px+;
+                     a symbol-only tile may go to 7.5px — smaller than that, the tile prints
+                     nothing rather than a letter nobody can read. */
+                  while((label==='full'||label==='mid')&&symFit<9) label=label==='full'?'mid':'sym';
+                  if(label==='sym'&&symFit<7.5) label='none';
+                  const symFont=Math.min(15,symFit);
+                  const nameFit=(rect.w-14)/Math.max(1,name.length*0.62);
+                  if(label==='full'&&nameFit<7) label='mid';
+                  const nameFont=Math.min(12,Math.max(7,nameFit));
+                  return <a className={`ht hm-tile hm-ttile ${heatTone(move)}`} key={sym} href={companyHref(sym)}
+                  onClick={e=>inspect(e,sym)} aria-haspopup="dialog" aria-expanded={selected===sym} aria-controls={inspection?INSPECTOR_ID:undefined}
+                  style={{left:`${rect.x/sectorW*100}%`,top:`${rect.y/height*100}%`,width:`${rect.w/sectorW*100}%`,height:`${rect.h/height*100}%`}}
+                  title={`${sym} · ${pct(move,2)} · ${t==null?closeDate:quoteLabel(t)}`}
+                  aria-label={`${name}, ${sym}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?datedTileLabel:'delayed '+quoteLabel(t)}`}>
+                  {label!=='none'&&<b style={{fontSize:symFont}}>{sym}</b>}
+                  {label==='full'&&<span className="hm-tname" style={{fontSize:nameFont}}>{name}</span>}
+                  {(label==='full'||label==='mid')&&<MoveFigure move={move} basis={activeBasis}/>}
+                  {label==='full'&&time(t)}
+                </a>;})}
+              </div>
+            </section>)}</div>
           : <>{compact&&groups.size>1&&<nav className="hm-sector-jumps" aria-label="Jump to sector">{[...groups.keys()].map((name,i)=>
             <a key={name} href={`#hm-sector-${i}`}>{name}</a>)}</nav>}
           <div className={`hm-groups ${compact?'hm-compact':''}`}>{[...groups].map(([sector,items],i)=>

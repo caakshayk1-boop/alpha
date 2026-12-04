@@ -1,7 +1,8 @@
 ---
-import SkyShell from '../../layouts/SkyShell.astro';
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
 ---
-<SkyShell title="Alpha Pro" description="Alpha Pro is not open. There is no signup or payment on this page." current="/pro/">
+<Shell bodyClass="sky-body" title="Alpha Pro" description="Alpha Pro is not open. There is no signup or payment on this page." current="/pro/">
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">Alpha Pro</p>
     <h1 class="t-page">More depth is not built yet</h1>
@@ -14,4 +15,4 @@ import SkyShell from '../../layouts/SkyShell.astro';
     </section>
     <p class="mag-folio wrap">Filed from the desk — Alpha’s <a href="/about/">method and sources</a> and the Journal’s <a href="/reads/#corrections">corrections log</a> are published, so anything Pro ever adds will be checkable the same way.</p>
   </div>
-</SkyShell>
+</Shell>

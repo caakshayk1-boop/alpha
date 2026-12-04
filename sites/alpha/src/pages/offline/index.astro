@@ -1,11 +1,12 @@
 ---
-import SkyShell from '../../layouts/SkyShell.astro';
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
 /* The offline fallback: served by the service worker only when a navigation fails and no cached
    copy of the page exists. It publishes no figures — it says plainly that the connection is gone
    and that anything readable offline keeps its published date. Noindexed and kept out of the
    sitemap (postbuild skip list); it is a utility surface, not an edition page. */
 ---
-<SkyShell title="Offline" description="Alpha cannot reach the network from this device right now." current="" noindex>
+<Shell bodyClass="sky-body" title="Offline" description="Alpha cannot reach the network from this device right now." current="" noindex>
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">The Desk</p>
     <h1 class="t-page">You are offline</h1>
@@ -20,4 +21,4 @@ import SkyShell from '../../layouts/SkyShell.astro';
       </p>
     </div>
   </div>
-</SkyShell>
+</Shell>

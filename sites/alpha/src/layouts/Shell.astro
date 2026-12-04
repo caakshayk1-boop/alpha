@@ -23,9 +23,10 @@ import Search from '../islands/Search.tsx';
 import CompareTray from '../islands/CompareTray.tsx';
 import { day } from '../lib/load.ts';
 import { longDate } from '../lib/format.ts';
+import { ClientRouter } from 'astro:transitions';
 
-interface Props { title: string; description: string; current?: string; noindex?: boolean }
-const { title, description, current, noindex = false } = Astro.props;
+interface Props { title: string; description: string; current?: string; noindex?: boolean; bodyClass?: string }
+const { title, description, current, noindex = false, bodyClass } = Astro.props;
 const { summary } = await day();
 const NAV = [
   { href: '/', label: 'Today' }, { href: '/markets/', label: 'Markets' }, { href: '/map/', label: 'Heat map' }, { href: '/screen/', label: 'Companies' },
@@ -43,15 +44,17 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <meta name="theme-color" content="#FFFFFF" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <ClientRouter />
+    <slot name="head" />
   </head>
-  <body>
+  <body class={bodyClass || undefined}>
     <a class="skip" href="#main">Skip to content</a>
     <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
     <SiteHeader name="Alpha" home="/" nav={NAV} current={current}>
       <FamilyBar slot="ribbon" site="alpha" asOf={summary.as_of} state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
       <Fragment slot="tools"><Search client:idle shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} /></Fragment>
     </SiteHeader>
-    <MarketTicker />
+    <MarketTicker transition:persist="alpha-ticker" />
     <main id="main"><slot /></main>
     <script src="../scripts/live-page.ts"></script>
     <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/about/', label: 'Method and sources' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]} />
@@ -62,6 +65,6 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     ]} />
     <CompareTray client:idle />
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
-    <ScrollProgress />
+    <ScrollProgress transition:persist="alpha-progress" />
   </body>
 </html>

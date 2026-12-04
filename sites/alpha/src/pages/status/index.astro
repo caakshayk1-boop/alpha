@@ -1,5 +1,6 @@
 ---
-import SkyShell from '../../layouts/SkyShell.astro';
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
 import { feed } from '../../lib/load.ts';
 import { num, shortDate } from '../../lib/format.ts';
 import { dataStatus, statusCounts, stateWord, datasetName } from '../../lib/status.ts';
@@ -20,7 +21,7 @@ const tone = (s?: string) => ({healthy:'ok', warning:'warn', unhealthy:'bad', un
 const when = (iso?: string) => { if (!iso) return '—'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
 const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'date not reported' : shortDate(d.toISOString().slice(0, 10)); };
 ---
-<SkyShell title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the desk's instruments, one line each." current="/status/">
+<Shell bodyClass="sky-body" title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the desk's instruments, one line each." current="/status/">
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">The Instruments</p>
     <h1 class="t-page">What Alpha runs on</h1>
@@ -48,4 +49,4 @@ const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d =
       <p class="asof note" style="margin-top: var(--s4)">State words are Alpha’s, classified the same way everywhere on Alpha: nothing here is live — a healthy feed of delayed quotes reads Delayed, a healthy dated dataset reads Current, and a problem keeps its plain word. Expected counts are the check’s targets, not a promise of coverage. When an instrument is stale, the figures it feeds carry their older date — the date on the figure is the one to trust.</p>
     </div>
   </div>
-</SkyShell>
+</Shell>

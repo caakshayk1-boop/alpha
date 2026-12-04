@@ -1,10 +1,11 @@
 ---
-import SkyShell from '../layouts/SkyShell.astro';
+import Shell from '../layouts/Shell.astro';
 import '../styles/weekly-reads.css';
+import '../styles/sky.css';
 interface Props { title: string; description: string; back: string; backLabel?: string; noindex?: boolean }
 const { title, description, back, backLabel = 'Back to the Journal', noindex = false } = Astro.props;
 ---
-<SkyShell title={title} description={description} parent="/reads/" {noindex}>
+<Shell title={title} description={description} current="/reads/" bodyClass="sky-body" {noindex}>
   <div class="wrap weekly-onepage">
     <nav class="onepage-tools" data-noprint aria-label="One-page view">
       <a href={back}>{backLabel}</a>
@@ -14,10 +15,16 @@ const { title, description, back, backLabel = 'Back to the Journal', noindex = f
     <slot />
     <p class="mag-folio" data-noprint>The Journal · Alpha — educational research, not investment advice.</p>
   </div>
-</SkyShell>
+</Shell>
 <script>
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-weekly-print]')) {
-    b.hidden = false;
-    b.addEventListener('click', () => window.print());
-  }
+  const bindPrint = () => {
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-weekly-print]')) {
+      if (b.dataset.bound != null) continue;
+      b.dataset.bound = '';
+      b.hidden = false;
+      b.addEventListener('click', () => window.print());
+    }
+  };
+  document.addEventListener('astro:page-load', bindPrint);
+  bindPrint();
 </script>

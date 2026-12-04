@@ -1,5 +1,6 @@
 ---
-import SkyShell from '../layouts/SkyShell.astro';
+import Shell from '../layouts/Shell.astro';
+import '../styles/sky.css';
 import MoverPrice from '../components/MoverPrice.astro';
 import { screen } from '../lib/load.ts';
 import { num, pct, longDate, companyHref } from '../lib/format.ts';
@@ -18,7 +19,7 @@ const asOf = v.asOf;
 const R = 34, CIRC = 2 * Math.PI * R, ARC = (ring.pct / 100) * CIRC;
 const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), 1)}`;
 ---
-<SkyShell title="Alpha" description="The Market Desk: the whole NSE market as one console — this edition's vital signs, the movers, every sector on one wall, and how complete the edition's inputs are. Educational research, not advice." current="/">
+<Shell bodyClass="sky-body" title="Alpha" description="The Market Desk: the whole NSE market as one console — this edition's vital signs, the movers, every sector on one wall, and how complete the edition's inputs are. Educational research, not advice." current="/">
   <section class="desk-head">
     <p class="desk-kicker">The Market Desk</p>
     <h1 class="desk-h1">The whole market, on one desk.</h1>
@@ -102,4 +103,4 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
     <a class="glass" href="/status/"><b>Instruments</b><span>Whether the data itself is healthy</span></a>
     <a class="glass" href="/desk/"><b>Your Desk</b><span>Your notes and decisions, in this browser</span></a>
   </nav>
-</SkyShell>
+</Shell>

@@ -1,5 +1,6 @@
 ---
-import SkyShell from '../../layouts/SkyShell.astro';
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
 /* Privacy and terms. Every statement describes the code as it is: change this page in the same commit as any change to storage or to what
    the server forwards. */
 const KEPT: [string, string][] = [
@@ -7,7 +8,7 @@ const KEPT: [string, string][] = [
   ['Saved screens', 'alpha-screen-saved'], ['What a company looked like when you marked it reviewed', 'alpha-reviewed'], ['When you last exported a backup', 'alpha-last-export'],
 ];
 ---
-<SkyShell title="Privacy and terms" description="What Alpha keeps, where, and what it ever sends." current="/privacy/">
+<Shell bodyClass="sky-body" title="Privacy and terms" description="What Alpha keeps, where, and what it ever sends." current="/privacy/">
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">Privacy and terms</p>
     <h1 class="t-page">What Alpha keeps, and what it sends</h1>
@@ -26,4 +27,4 @@ const KEPT: [string, string][] = [
     <h2 class="t-heading">Terms</h2>
     <p>Alpha is for information and education only. It is not investment advice, a recommendation, a research report under any regulation, or an offer to buy or sell a security. Figures can be delayed, incomplete or wrong: check the source before acting. Past results do not indicate future results. Data belongs to its owners and comes from the sources named on <a href="/about/#sources">Method and sources</a>.</p>
   </div>
-</SkyShell>
+</Shell>

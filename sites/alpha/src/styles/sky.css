@@ -1,5 +1,5 @@
 /* The flagship's own cloth: deep space, starlight type, and controls that float over the sky instead of boxing it.
-   Used by SkyShell pages (the Sky, dossiers, the Journal, the Instruments, Pro). Tokens come from the family system;
+   Content cloth for the flagship surfaces (the Desk home, dossiers, the Journal, the Instruments, Pro), now worn under the one shared Shell. Tokens come from the family system;
    only sky-specific pieces live here. */
 
 .sky-body { background: var(--night); color: var(--night-ink); }
@@ -25,64 +25,7 @@
    in serif at their own rule below, where the cascade lets them win.) */
 .obs-head--journal h1 { font-family: var(--font-serif); font-optical-sizing: auto; font-weight: 560; letter-spacing: -0.015em; line-height: 1.04; }
 
-/* ── the star-bar ── */
-.sky-bar {
-  position: sticky; top: 0; z-index: 40;
-  display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
-  padding: 10px var(--gutter);
-  background: color-mix(in srgb, var(--night) 82%, transparent);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--night-line);
-}
-.sky-mark { display: inline-flex; align-items: baseline; gap: 9px; color: var(--night-ink); text-decoration: none; }
-.sky-mark svg { align-self: center; }
-.sky-mark-name { font: 700 1.3rem/1 var(--font-display); letter-spacing: -0.01em; }
-.sky-mark-sub { font: 500 var(--t-label) var(--font-mono); color: var(--night-3); letter-spacing: 0.04em; }
-.sky-nav { display: flex; flex-wrap: wrap; gap: 2px var(--s1); }
-.sky-nav a {
-  color: var(--night-2); text-decoration: none; font: 500 var(--t-small) var(--font-sans);
-  padding: 8px 11px; border-radius: var(--r-chip); min-height: 36px; display: inline-flex; align-items: center;
-}
-.sky-nav a:hover { color: var(--night-ink); background: var(--accent-soft); }
-.sky-nav a.on { color: var(--saffron-ink); background: var(--saffron); font-weight: 600; }
-/* Parent state (review §1.3): a page inside a section (a company dossier inside the Catalogue) marks
-   its section as location, not as the current page — accent text and an underline, never the filled
-   "you are here" pill, so the two states can never be confused. */
-.sky-nav a.parent { color: var(--saffron); box-shadow: inset 0 -2px 0 var(--saffron); font-weight: 600; }
-.sky-nav a:focus-visible, .sky-mark:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
-@media (max-width: 720px) { .sky-mark-sub { display: none; } .sky-nav a { padding: 8px 8px; } }
 
-/* ── the tape: one slim line of delayed quotes under the star-bar (4 Dec 2026) ──
-   Label, value, change — the Desk's restraint applied to a ticker. The line never wraps; on a
-   phone it swipes sideways. Values are tabular Plex Sans (figures that must align never ride in
-   the serif); the change alone carries the data colours. */
-.desk-ticker {
-  display: flex; align-items: center; gap: var(--s4);
-  padding: 7px var(--gutter);
-  background: color-mix(in srgb, var(--night) 82%, transparent);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--night-line);
-}
-.desk-ticker[hidden] { display: none; }
-.desk-ticker-label { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--night-3); flex: none; }
-.desk-ticker-list { display: flex; gap: var(--s6); list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
-.desk-ticker-list::-webkit-scrollbar { display: none; }
-.desk-ticker-item { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; font-size: var(--t-small); }
-.desk-ticker-item[hidden] { display: none; }
-.desk-ticker-name { font-family: var(--font-cond); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--night-2); }
-.desk-ticker-value { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--night-ink); }
-.desk-ticker-change { font-size: var(--t-label); font-weight: 600; font-variant-numeric: tabular-nums; }
-.desk-ticker-change[data-sign="up"] { color: var(--up); }
-.desk-ticker-change[data-sign="down"] { color: var(--down); }
-.desk-ticker-change[data-sign="flat"] { color: var(--night-3); }
-
-/* ── footer ── */
-.sky-foot { border-top: 1px solid var(--night-line); padding: var(--s8) var(--gutter) var(--s12); display: grid; gap: var(--s4); background: var(--night); }
-.sky-foot-note { max-width: 68ch; color: var(--night-2); font-size: var(--t-small); margin: 0; }
-.sky-foot-note b { color: var(--night-ink); }
-.sky-foot-links { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); }
-.sky-foot-links a { color: var(--night-2); font-size: var(--t-small); }
-.sky-foot-links a:hover { color: var(--saffron-text); }
 
 /* ── the stage ── */
 .sky-stage { position: relative; height: calc(100svh - 57px); min-height: 540px; overflow: hidden; background: var(--paper-2); }
@@ -178,30 +121,8 @@
   .sky-teaser { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .sky-how { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .sky-stage { height: calc(100svh - 104px); }
-  .sky-foot { padding-bottom: 120px; }
 }
 
-/* ── the dock: the app bar, in the sky's language (phones) ── */
-.sky-dock { display: none; }
-@media (max-width: 860px) {
-  .sky-nav { display: none; }
-  .sky-dock {
-    display: flex; position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    gap: 2px; padding: 6px; border-radius: 999px;
-    background: color-mix(in srgb, var(--paper) 90%, transparent); border: 1px solid var(--line-strong);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--elev-2);
-    max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none;
-  }
-  .sky-dock::-webkit-scrollbar { display: none; }
-  .sky-dock a {
-    color: var(--night-2); text-decoration: none; font: 550 var(--t-label) var(--font-sans);
-    padding: 9px 12px; border-radius: 999px; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center;
-  }
-  .sky-dock a.on { background: var(--saffron); color: var(--saffron-ink); font-weight: 650; }
-  .sky-dock a.parent { color: var(--saffron); box-shadow: inset 0 -2px 0 var(--saffron); font-weight: 650; }
-  .sky-dock a:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
-}
 
 /* ── the teaser: a star, tapped ── */
 .sky-teaser {
@@ -374,7 +295,6 @@
    islands' own rendering, which is the islands' business. The console's frosted glass is retired:
    floating panels are solid paper with the spec's one pop shadow. */
 .sky-body { --saffron: var(--accent); --saffron-n: var(--accent); --saffron-text: var(--accent); --saffron-ink: #FFFFFF; }
-.sky-bar { background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }
 .sky-teaser, .sky-results, .sky-how-panel, .sky-scrub, .sky-heats { background: var(--surface); }
 .sky-teaser, .sky-results { box-shadow: var(--shadow-pop); }
 .decide { background: var(--surface); border-color: var(--line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
