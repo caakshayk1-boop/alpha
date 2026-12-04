@@ -1,6 +1,6 @@
 // Alpha app shell.
-const VERSION = 'alpha-shell-2026-12-03-2';
-const CORE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
+const VERSION = 'alpha-shell-2026-12-04-1';
+const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 // The app-shell worker (renewed 3 Dec 2026; it replaces the old kill-switch worker at this same URL, which is how
 // browsers pick it up). The last published state opens offline — and says so: the page's offline strip appears and
 // every freshness pill reads stale. The network always wins when it answers; the cache is only ever a fallback for
@@ -37,10 +37,13 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try { return await networkFirst(request, PAGES); }
-      catch { return (await caches.match('/')) ?? Response.error(); }
+      catch { return (await caches.match('/offline/')) ?? (await caches.match('/')) ?? Response.error(); }
     })());
     return;
   }
+  // Live quote and ticker endpoints are never stored: a cached price presented as current is a
+  // false figure. They pass straight through to the network (and fail offline, by design).
+  if (url.pathname.startsWith('/api/')) return;
   if (url.pathname.startsWith('/data/') || url.pathname.endsWith('.json')) {
     event.respondWith(networkFirst(request, DATA).catch(() => Response.error()));
     return;

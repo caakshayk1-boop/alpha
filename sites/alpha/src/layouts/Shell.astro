@@ -1,26 +1,23 @@
 ---
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans/700.css';
-import '@fontsource/ibm-plex-sans-condensed/500.css';
-import '@fontsource/ibm-plex-sans-condensed/600.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
-import '@fontsource-variable/fraunces/standard.css';
-import '@fontsource-variable/fraunces/standard-italic.css';
+import '@fontsource-variable/newsreader/standard.css';
+import '@fontsource-variable/newsreader/standard-italic.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
+import '../styles/tokens.css';
 import '../styles/alpha.css';
 import FamilyBar from '@askakshay/ui/components/FamilyBar.astro';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
-import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
 import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
-import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import Search from '../islands/Search.tsx';
 import CompareTray from '../islands/CompareTray.tsx';
@@ -43,9 +40,8 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={new URL(Astro.url.pathname, Astro.site)} siteName="Alpha" {noindex}
       image={{ path: '/og/alpha.png', alt: 'Alpha, research on Indian stocks', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#0A0E16" />
+    <meta name="theme-color" content="#FFFFFF" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <script is:inline src={terminalTheme}></script>
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   </head>
   <body>
@@ -53,7 +49,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
     <SiteHeader name="Alpha" home="/" nav={NAV} current={current}>
       <FamilyBar slot="ribbon" site="alpha" asOf={summary.as_of} state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
-      <Fragment slot="tools"><Search client:idle shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} /><TerminalToggle /></Fragment>
+      <Fragment slot="tools"><Search client:idle shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} /></Fragment>
     </SiteHeader>
     <MarketTicker />
     <main id="main"><slot /></main>

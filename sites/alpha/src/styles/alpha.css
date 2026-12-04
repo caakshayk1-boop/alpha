@@ -18,14 +18,14 @@
 .cover-copy { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
 .cover-h1 > span { display:block; }
 .cover-h1 { font: 700 var(--t-cover)/0.96 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; }
-.cover-search { display: flex; align-items: center; gap: var(--s3); width: 100%; max-width: 640px; min-height: 56px; padding: 0 12px 0 16px; border: 0; border-radius: var(--r-l); background: var(--night-ink); color: var(--editorial-ink); font: 500 1.0625rem var(--font-sans); text-align: left; cursor: text; transition: box-shadow var(--d-fast); }
+.cover-search { display: flex; align-items: center; gap: var(--s3); width: 100%; max-width: 640px; min-height: 56px; padding: 0 12px 0 16px; border: 1px solid var(--rule-strong); border-radius: var(--r-s); background: var(--paper); color: var(--ink); font: 500 1.0625rem var(--font-sans); text-align: left; cursor: text; transition: box-shadow var(--d-fast); }
 .cover-search span { flex: 1; min-width: 0; text-wrap: pretty; }
-.cover-search kbd { font: 600 var(--t-label) var(--font-sans); color: var(--editorial-ink); background: var(--editorial-ember); border-radius: var(--r-s); padding: 6px 12px; }
+.cover-search kbd { font: 600 var(--t-label) var(--font-sans); color: var(--accent); background: var(--accent-soft); border-radius: var(--r-s); padding: 6px 12px; }
 .cover-search:hover { box-shadow: var(--editorial-halo); }
 .cover-search:focus-visible { outline-color: var(--editorial-ember); outline-offset: 3px; }
 @media (max-width: 640px) { .cover-grid { padding-block: 48px 40px; gap: var(--s8); } .cover-search { font-size: 0.9375rem; } .cover-search kbd { display: none; } }
 
-.closed { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: var(--s6); border: 1px solid var(--night-line); border-radius: var(--r-m); background: rgba(11, 19, 36, 0.6); }
+.closed { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; padding: var(--s6); border: 1px solid var(--night-line); border-radius: var(--r-m); background: var(--paper-2); }
 .closed-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
 .bar { display: flex; gap: 2px; height: 14px; border-radius: 2px; overflow: hidden; }
 .bar b { display: block; height: 100%; } .bar .u { background: var(--up-n); } .bar .f { background: var(--night-3); } .bar .d { background: var(--down-n); }
@@ -105,8 +105,8 @@
 /* The Compare Tray: rises from the foot of the screen when a company is picked, on every page. */
 .cmp-tray { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 55; width: min(680px, calc(100vw - 24px));
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4);
-  padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-l); background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: saturate(1.5) blur(14px); box-shadow: var(--elev-2); animation: tray-in var(--d-enter) var(--ease-out) both; }
+  padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--surface);
+  box-shadow: var(--shadow-pop); animation: tray-in var(--d-enter) var(--ease-out) both; }
 @keyframes tray-in { from { opacity: 0; transform: translate(-50%, 14px); } }
 .cmp-tray-names { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; min-width: 0; }
 .cmp-tray-names > b { font-family: var(--font-mono); font-size: var(--t-micro); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); margin-right: 2px; }
@@ -154,7 +154,7 @@
 .results .tbl .asof { display: block; margin-top: 2px; }
 .results > header { flex-wrap: wrap; }
 .sortbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; min-height: 32px; }
-.sortbtn[aria-pressed="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--saffron); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sortbtn[aria-pressed="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .co { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); } .co small { color: var(--ink-3); font-weight: 400; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
 .tbl td.sec { color: var(--ink-2); }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
@@ -175,10 +175,10 @@
 .chart-svg { width: 100%; height: 320px; }
 .chart-wait { height: 320px; background: var(--surface-2); border-radius: var(--r-s); }
 .chart-msg { min-height: 120px; }
-.c-px { fill: none; stroke: var(--ink); stroke-width: 2.25; stroke-linejoin: round; } .c-20 { fill: none; stroke: var(--saffron); stroke-width: 1.75; } .c-50 { fill: none; stroke: var(--hue-tripwire); stroke-width: 1.75; } .c-200 { stroke: var(--ink-3); stroke-dasharray: 2 4; }
+.c-px { fill: none; stroke: var(--ink); stroke-width: 2.25; stroke-linejoin: round; } .c-20 { fill: none; stroke: var(--saffron); stroke-width: 1.75; } .c-50 { fill: none; stroke: #5265ad; stroke-width: 1.75; } .c-200 { stroke: var(--ink-3); stroke-dasharray: 2 4; }
 .chart-k { display: flex; flex-wrap: wrap; gap: var(--s4); font-size: var(--t-label); color: var(--ink-3); }
 .chart-k span { display: inline-flex; align-items: center; gap: var(--s2); } .chart-k i { display: block; width: 20px; height: 2px; }
-.k-px { background: var(--ink); } .k-20 { background: var(--saffron); } .k-50 { background: var(--hue-tripwire); } .k-200 { border-top: 2px dotted var(--ink-3); height: 0 !important; }
+.k-px { background: var(--ink); } .k-20 { background: var(--saffron); } .k-50 { background: #5265ad; } .k-200 { border-top: 2px dotted var(--ink-3); height: 0 !important; }
 .read-card { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: var(--s4); color: var(--ink-2); }
 .chg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: var(--s6); }
 .chg > div { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-right: 1px solid var(--line); } .chg > div:last-child { border-right: 0; }
@@ -198,7 +198,7 @@
 .desk-tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px 0 var(--hue); }
 .cnt { font-size: var(--t-label); color: var(--ink-3); } .due { font-size: var(--t-label); font-weight: 600; color: var(--saffron-text); background: color-mix(in srgb, var(--saffron) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--saffron) 35%, transparent); border-radius: var(--r-chip); padding: 2px 9px; }
 .desk-msg { margin-bottom: var(--s4); padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); color: var(--ink-2); }
-.linkbtn { font: inherit; color: var(--saffron-text); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; min-height: 32px; }
 .desk-two { display: flex; flex-wrap: wrap; gap: var(--s6); align-items: flex-start; }
 .desk-two > :first-child { flex: 1 1 340px; } .desk-two > :last-child { flex: 999 1 520px; min-width: 0; }
 .dform { display: flex; flex-direction: column; gap: var(--s4); }
@@ -312,57 +312,34 @@
 .ev-lad { grid-column: 1 / -1; }
 .table-box:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* ── The Market Desk console system (4 Dec 2026) ─────────────────────────────
-   Alpha's design language, established here in Alpha's own layer so the shared family package — and the
-   other two sites — are untouched. Frosted glass: a translucent surface, a blur, a hairline border and the
-   family's gloss line, all mixed from existing tokens (no new colours, no new fonts). The Desk's one accent
-   is the family's green (--up); Alpha's --hue follows it, so primary actions, tabs and highlights speak the
-   console's language on every Alpha surface. Saffron remains what it always was: a data tint for meters and
-   due chips, never the action colour. Cards sit at natural width in auto-fit grids; nothing stretches a
-   sparse row across the page. */
-html[data-site="alpha"] { --hue: var(--up); --hue-n: var(--up); }
-/* Alpha's type system — deliberately not the generic dev stack. Display is Fraunces Variable, a soft
-   editorial serif with optical sizing, set tight and allowed to be large: it is the Desk's voice. Text and
-   UI are IBM Plex Sans, a humanist sans with real character at small sizes; labels and kickers are Plex
-   Sans Condensed, letterspaced — the console vernacular; IBM Plex Mono survives in exactly one job,
-   machine-readable tickers and stamps, where fixed pitch is function, not style. All three Plex faces are
-   one designed family, already in the repo; Fraunces was already the Journal's face. Figures take tabular
-   lining numbers everywhere via the figure rules' font-variant-numeric, which both families carry. */
-html[data-site="alpha"] {
-  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  --font-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
-}
-.glass {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 82%, white 5%), color-mix(in srgb, var(--surface) 88%, transparent) 46%);
-  border: 1px solid color-mix(in srgb, var(--line-strong) 55%, transparent);
-  border-radius: var(--r-l);
-  box-shadow: var(--elev-1);
-  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
-}
-/* The family's work surfaces take the glass: panels, tiles, quote tiles, desk notes, tool outputs. */
-.panel { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 88%, white 5%), color-mix(in srgb, var(--surface) 94%, transparent) 46%); border-color: color-mix(in srgb, var(--line-strong) 45%, transparent); backdrop-filter: blur(10px) saturate(1.3); -webkit-backdrop-filter: blur(10px) saturate(1.3); }
-.desk-msg, .colophon { background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.tool-out { background: color-mix(in srgb, var(--surface-2) 82%, transparent); }
-.input, .field { background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.btn { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.btn:hover { border-color: color-mix(in srgb, var(--up) 55%, var(--line-strong)); }
-.chip { border-radius: var(--r-chip); }
-.tbl th { background: color-mix(in srgb, var(--surface-2) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-/* Status chips: the word is the message; the tint only backs it. Washes are the family's semantic tokens. */
+/* ── The light design pass (Wave 3, Appendix A §5) ───────────────────────────
+   The broadsheet surface treatment, replacing the dark Market Desk console system:
+   flat paper, hairline rules, one indigo accent. No glass — no blur, no translucency, no glow;
+   depth is a hairline, and popovers alone take the spec's one soft shadow. The token layer
+   (styles/tokens.css) carries the values; this section carries the component treatment. */
+body::before { background: none; }   /* the accent wash at the page top was a gradient blob (§5.1) */
+.cover::after { background: none; }  /* the cover's accent pool retires with it */
+.panel, .glass { background: var(--surface); border: 1px solid var(--line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.desk-msg, .colophon { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tool-out { background: var(--paper-2); }
+.input, .field { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.btn { border-radius: var(--r-s); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.btn.primary { box-shadow: none; }
+.btn:hover { border-color: var(--accent); }
+.tbl th { background: var(--paper-2); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Status chips: the word is the message; the tint only backs it. Semantic pairs are the spec's
+   pass / caution / block washes, each with its AA text colour. */
 .chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-chip);
   font: 600 var(--t-label) var(--font-sans); letter-spacing: 0.02em; white-space: nowrap;
-  border: 1px solid color-mix(in srgb, var(--line-strong) 55%, transparent); color: var(--ink-2);
-  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  border: 1px solid var(--line-strong); color: var(--ink-2); background: var(--paper-2);
 }
-.chip-strong { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, transparent); background: color-mix(in srgb, var(--up) 12%, transparent); }
-.chip-mixed { color: var(--saffron-text); border-color: color-mix(in srgb, var(--saffron) 45%, transparent); background: color-mix(in srgb, var(--saffron) 12%, transparent); }
-.chip-weak { color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, transparent); background: color-mix(in srgb, var(--down) 10%, transparent); }
+.chip-strong { color: var(--pass); border-color: var(--pass); background: var(--pass-bg); }
+.chip-mixed { color: var(--caution); border-color: var(--caution); background: var(--caution-bg); }
+.chip-weak { color: var(--block); border-color: var(--block); background: var(--block-bg); }
 /* The screener's prices-only label sits directly in the filter panel; give it the group's own padding. */
 .filters > label.asof { display: flex; align-items: center; gap: var(--s2); padding: 14px 20px; cursor: pointer; }
 /* R10: the Catalogue table keeps its identity column frozen while the figures scroll sideways;
    the header row already sticks (shared .tbl). Scoped to the screener so no other table changes. */
-.screener .tbl thead th:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface-2); }
+.screener .tbl thead th:first-child { position: sticky; left: 0; z-index: 3; background: var(--paper-2); }
 .screener .tbl tbody th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--surface); }

@@ -5,5 +5,5 @@ export default function Follow({ sym }: { sym: string }) {
   const [on, setOn] = useState<boolean | null>(null); const [err, setErr] = useState(false);
   useEffect(() => setOn(read().includes(sym)), [sym]);
   const toggle = () => { const l = read(); const next = l.includes(sym) ? l.filter((s) => s !== sym) : [...l, sym]; try { localStorage.setItem('alpha-watchlist', JSON.stringify(next)); setOn(next.includes(sym)); setErr(false); } catch { setErr(true); } };
-  return <><button type="button" className={`btn ${on ? '' : 'dark'}`} aria-pressed={!!on} onClick={toggle} disabled={on === null}>{on ? 'Following' : 'Follow'}</button>{err && <span className="asof" role="status">This browser is blocking storage, so the list cannot be saved.</span>}</>;
+  return <><button type="button" className={`btn ${on ? '' : 'primary'}`} aria-pressed={!!on} onClick={toggle} disabled={on === null}>{on ? 'Following' : 'Follow'}</button>{err && <span className="asof" role="status">This browser is blocking storage, so the list cannot be saved.</span>}</>;
 }

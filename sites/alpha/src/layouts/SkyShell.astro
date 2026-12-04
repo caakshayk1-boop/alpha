@@ -1,16 +1,15 @@
 ---
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/600.css';
-import '@fontsource/ibm-plex-sans/700.css';
-import '@fontsource/ibm-plex-sans-condensed/500.css';
-import '@fontsource/ibm-plex-sans-condensed/600.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
-import '@fontsource-variable/fraunces/standard.css';
-import '@fontsource-variable/fraunces/standard-italic.css';
+import '@fontsource-variable/newsreader/standard.css';
+import '@fontsource-variable/newsreader/standard-italic.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
+import '../styles/tokens.css';
 import '../styles/alpha.css';
 import '../styles/sky.css';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
@@ -39,7 +38,7 @@ const NAV = [
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={new URL(Astro.url.pathname, Astro.site)} siteName="Alpha" {noindex}
       image={{ path: '/og/alpha.png', alt: 'Alpha, the market desk', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#0A0E16" />
+    <meta name="theme-color" content="#FFFFFF" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <slot name="head" />
@@ -48,7 +47,7 @@ const NAV = [
     <a class="skip" href="#main">Skip to content</a>
     <header class="sky-bar">
       <a class="sky-mark" href="/" aria-label="Alpha — the market desk">
-        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#3ECF8E"/></svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="var(--accent)"/></svg>
         <span class="sky-mark-name">Alpha</span>
         <span class="sky-mark-sub">the market desk</span>
       </a>

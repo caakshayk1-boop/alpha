@@ -1,0 +1,97 @@
+/* Alpha's token layer — the pack's design system (WRITEUP Appendix A §5.3), scoped to Alpha alone.
+   The shared family tokens (packages/ui) stay untouched for the other two sites; every Alpha surface
+   consumes these values through the family's variable names, mapped at the bottom of this file.
+   Direction (§5.2): financial broadsheet meets precision instrument — white paper, ink text, hairline
+   rules instead of boxes, serif display, tabular numbers, one indigo accent. Light only: the spec
+   defines no dark variant, and the old dark theme is retired rather than half-kept.
+   All text pairs verified ≥ 4.5:1 on --paper (the spec's own annotations carry the ratios). */
+
+html[data-site="alpha"] {
+  color-scheme: light;
+
+  /* ── §5.3 colour ── */
+  --ink: #0E1330;          /* deep indigo-black, primary text (≈16:1) */
+  --ink-2: #3D4466;        /* secondary text (≈9:1) */
+  --ink-3: #5B6180;        /* captions, meta (≈5.9:1) */
+  --paper: #FFFFFF;
+  --paper-2: #F6F7FB;      /* alternate section */
+  --rule: #DCDFEA;         /* hairlines (decorative only) */
+  --rule-strong: #8A90AA;  /* input borders, ≥3:1 UI contrast */
+  --accent: #2B3FBF;       /* indigo: links, primary buttons (≈7.4:1) */
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E9ECFB;
+  --pass: #0B6B43;    --pass-bg: #E6F4ED;
+  --caution: #8A4B00; --caution-bg: #FDF1E2;
+  --block: #A3221B;   --block-bg: #FBE9E8;
+
+  /* ── §5.3 type ── */
+  --font-display: "Newsreader", "Source Serif 4", Georgia, serif;
+  --font-ui: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+  --fs-xs: 0.8125rem;                          /* 13 */
+  --fs-sm: 0.9375rem;                          /* 15 */
+  --fs-md: 1rem;                               /* 16 body */
+  --fs-lg: clamp(1.125rem, 1rem + .4vw, 1.25rem);
+  --fs-h3: clamp(1.375rem, 1.2rem + .6vw, 1.625rem);
+  --fs-h2: clamp(1.875rem, 1.5rem + 1.4vw, 2.75rem);
+  --fs-h1: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
+
+  /* ── §5.3 spacing (8pt scale), radius, elevation, grid ── */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px;
+  --r-control: 6px;  --r-panel: 10px;
+  --shadow-pop: 0 8px 24px rgba(14, 19, 48, .10);  /* popovers only */
+  --max: 1280px; --gutter: clamp(16px, 3vw, 24px); --cols: 12;
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
+
+  /* ── the family's variable names, mapped onto the spec ── */
+  --font-sans: var(--font-ui);
+  --font-cond: var(--font-ui);   /* §5.5: Inter for everything but display and mono */
+  --surface: var(--paper);
+  --surface-2: var(--paper-2);
+  --surface-3: var(--accent-soft);
+  --line: var(--rule);
+  --line-strong: var(--rule-strong);
+  --up: var(--pass);
+  --down: var(--block);
+  --warn: var(--caution);
+  --state: var(--accent);
+  --flat: var(--ink-3);
+  /* Saffron survives only as a data tint (meters, due chips), never the action colour:
+     the light-ground amber and its AA text pair. */
+  --saffron: #D97706; --saffron-ink: #1A1205; --saffron-text: var(--caution);
+  --hue: var(--accent); --hue-n: var(--accent);
+  --hue-alpha: var(--accent); --hue-alpha-n: var(--accent);
+  --on-accent: var(--accent-ink);
+  /* The night tokens named the cover/family-bar/tile ground. On paper they are the paper:
+     a cover is now a white broadsheet block with a hairline rule, not a dark inset. */
+  --night: var(--paper); --night-ink: var(--ink); --night-2: var(--ink-2); --night-3: var(--ink-3);
+  --night-line: var(--rule);
+  --up-n: var(--pass); --down-n: var(--block); --saffron-n: #D97706; --state-n: var(--accent);
+  /* The editorial identity collapses into the one accent (§5.2: one indigo accent). */
+  --editorial-ember: var(--accent); --editorial-ember-hot: #4A5CD0; --editorial-ink: var(--accent-ink);
+  --editorial-red-print: var(--block); --editorial-focus: var(--accent); --editorial-night: var(--paper);
+  --editorial-edge: var(--rule); --editorial-halo: none;
+  /* Type roles on the spec scale. */
+  --t-cover: var(--fs-h1); --t-page: var(--fs-h2); --t-section: var(--fs-h3); --t-figure: var(--fs-h2);
+  --t-standfirst: var(--fs-lg); --t-heading: 1.125rem; --t-body: var(--fs-md);
+  --t-small: var(--fs-sm); --t-label: var(--fs-xs); --t-micro: 0.6875rem;
+  /* Shape on the spec radii. */
+  --r-s: var(--r-control); --r-m: var(--r-panel); --r-l: var(--r-panel); --r-chip: 999px;
+  /* Elevation: a hairline and one soft pop shadow — no card shadows (§5.1). */
+  --elev-1: 0 1px 2px rgba(14, 19, 48, .05);
+  --elev-2: var(--shadow-pop);
+}
+
+/* §5.4 grid: the family's .wrap already plays .container; the span utilities join it here. */
+html[data-site="alpha"] .grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); }
+html[data-site="alpha"] .section { padding-block: var(--s-9); border-top: 1px solid var(--rule); }
+@media (max-width: 1023px) { html[data-site="alpha"] { --cols: 8; } html[data-site="alpha"] [class*="span-"] { grid-column: 1 / -1; } }
+@media (max-width: 639px) { html[data-site="alpha"] { --cols: 4; } }
+
+/* The spec's focus ring, uniformly: a paper gap and an accent ring (§5.3 --focus). Component-level
+   outline rules from the dark system are superseded so focus looks the same on every surface. */
+html[data-site="alpha"] :focus-visible { outline: none !important; box-shadow: var(--focus) !important; }
+@media (forced-colors: active) {
+  html[data-site="alpha"] :focus-visible { outline: 2px solid Highlight !important; box-shadow: none !important; }
+}
