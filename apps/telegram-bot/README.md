@@ -16,10 +16,10 @@ The header is the send time, not a claim that every source updated. Each line sh
 | Site | Read from | Shown |
 |---|---|---|
 | Alpha (hub) | `alpha.askakshay.com/signals.json` | gate, open signals, record, whether hub alerts are on |
-| Indices | [NSE daily files](https://nsearchives.nseindia.com/content/indices/ind_close_all_01122026.csv) and Tripwire delayed pulse | NSE published close when available, otherwise a dated delayed print; a move needs the exact prior NSE session close |
+| Indices | [NSE daily files](https://nsearchives.nseindia.com/content/indices/ind_close_all_01122026.csv) and Tripwire delayed pulse | NSE published close when available, otherwise a dated delayed print; a move needs the exact prior NSE session close — from the archive, or, when the archive cannot be read, the Yahoo daily bar for that same session date (never the pulse feed's own `prev` field, which lags a session) |
 | Tripwire | `tripwire.askakshay.com/api/ledger`, `/api/news` | selected engine book: open, awaiting, closed, and modelled open R where covered |
 | Rulebook (lockedfree) | `ledger.json` on `main` in GitHub | unique open and closed positions; equity = seed + reconciled total P&L |
-| Alpha market data | hub `data/pulse.json` | one breadth (weekly returns) and separate large-/mid-cap daily sector medians |
+| Alpha market data | hub `data/pulse.json`, dated by `data/summary.json` | one breadth (weekly returns) and separate large-/mid-cap daily sector medians. `pulse.json` is stamped with the build date (`built_on`); when `summary.json` carries the same `built_on`, its `as_of` — the session the data describes — is the date the brief uses |
 
 - **Holidays and quiet days:** the Tripwire feed carries the time of its last tick. If that is not today (India), the brief says there is no trading data yet. A quiet day with nothing changed is one line.
 - **News:** from Tripwire's `/api/news`, at most 5 per brief, never a story twice (14-day memory). A story about a company in your Alpha signals or Tripwire's open picks is ranked up and marked ★. At most 2 stories per company. Links longer than 300 characters are dropped (the headline stays) so a message never breaks Telegram's limit.

@@ -3,7 +3,7 @@
 // Each brief says what CHANGED since the previous brief; sites with no change collapse into one line.
 import { esc, SOURCES } from './commands.js';
 import { rank } from './news.js';
-import { loadIndexArchives, weeklyBreadth, day, marketRows, marketState, moneyFlows, paperRulebook, paperTripwire, reportSessions } from './scorecard.js';
+import { loadIndexArchives, loadIndexDaily, weeklyBreadth, day, marketRows, marketState, moneyFlows, paperRulebook, paperTripwire, reportSessions } from './scorecard.js';
 
 export const TZ = 'Asia/Kuala_Lumpur';
 export const SLOTS = [
@@ -41,7 +41,7 @@ const sgn = (p) => (p === null ? 'n/a' : `${p >= 0 ? '+' : ''}${p.toFixed(2)}%`)
 export function digestFeeds(f, nowMs = Date.now()) {
   const st = { market: null, hub: null, tw: null, lf: null, apex: null, flows: null };
   const expected = reportSessions(nowMs).last;
-  if (f.pulse || Object.keys(f.indexArchives || {}).length) st.market = marketState(f.pulse,f.indexArchives,nowMs);
+  if (f.pulse || Object.keys(f.indexArchives || {}).length) st.market = marketState(f.pulse,f.indexArchives,nowMs,f.indexDaily);
   const s = f.signals;
   if (s) {
     const g = s.gate || {};
@@ -154,11 +154,14 @@ function marketBlock(st, slot) {
   const rows=marketRows(st.market,slot);
   const label=slot==='open' ? 'Market so far' : 'Market close check';
   if (!rows.some(x=>isNum(x.px))) return `<b>${label}</b>\nNo ${slot==='open'?'trading':'closing'} data${rows[0]?.date?' for '+rows[0].date:''}; no change calculated.`;
-  return `<b>${label} · ${rows[0].date} IST</b>\n`+rows.map(x=>{
+  const lines=rows.map(x=>{
     if (!isNum(x.px)) return LABELS[x.k]+': unavailable';
     const basis=x.official ? 'NSE published close' : `delayed print ${istTime(x.timestamp)} IST`;
-    return `${LABELS[x.k]}: ${fmt(x.px,2)} · ${x.pct===null?'prior close unavailable':sgn(x.pct)} · ${basis}`;
-  }).join('\n');
+    return `${LABELS[x.k]}: ${fmt(x.px,2)}${x.pct===null?'':` · ${sgn(x.pct)}`} · ${basis}`;
+  });
+  // No prior close from any source: one shared note, never the same "unavailable" on every row.
+  if (!rows.some(x=>x.pct!==null)) lines.push('<i>Day change unavailable: no prior-session close could be sourced.</i>');
+  return `<b>${label} · ${rows[0].date} IST</b>\n`+lines.join('\n');
 }
 
 function slotBlock(slotId, st) {
@@ -232,15 +235,26 @@ function build(slot, st, prev, news, nowMs) {
   return { text: out.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n'), buttons: LINKS };
 }
 
+/** Alpha's pulse.json is stamped with built_on, the build date — since the Market Desk rebuild
+ *  that is the calendar day of the build, not the session the data describes, so the sector and
+ *  breadth guards below rejected it as "from the future". summary.json comes from the same build
+ *  (same built_on) and carries the true data date; when the two built_on values match, the pulse
+ *  inherits that as_of. Any mismatch leaves the pulse exactly as published. */
+export function stampHubPulse(hp, summary) {
+  if (!hp || !summary || !day(summary.as_of) || summary.built_on !== hp.built_on) return hp;
+  return { ...hp, as_of: summary.as_of };
+}
+
 /** Fetch every feed the brief needs. A failed feed is null, never a throw: one dead site must not cancel the brief. */
 export async function gather(deps, slotId, now = Date.now()) {
   const get = async (u) => { try { return await deps.getJSON(u); } catch { return null; } };
   const close = slotId === 'close';
   const TW = 'https://tripwire.askakshay.com/api/';
   const archiveTask = slotId === 'weekly' ? {} : loadIndexArchives(deps.getText,now);
-  const [pulse, signals, ledger, rulebook, hubPulse, news, fiidii, macro, indexArchives, nseFlows] = await Promise.all([
-    get(SOURCES.pulse), get(SOURCES.signals), get(SOURCES.ledger), get(SOURCES.rulebook), get(SOURCES.hubPulse), slotId === 'weekly' ? null : get(deps.newsUrl),
-    close ? get(TW + 'fiidii') : null, close ? get(TW + 'macro') : null, archiveTask, close ? get('https://www.nseindia.com/api/fiidiiTradeReact') : null,
+  const dailyTask = slotId === 'weekly' ? {} : loadIndexDaily(deps.getJSON);
+  const [pulse, signals, ledger, rulebook, hubPulse, hubSummary, news, fiidii, macro, indexArchives, indexDaily, nseFlows] = await Promise.all([
+    get(SOURCES.pulse), get(SOURCES.signals), get(SOURCES.ledger), get(SOURCES.rulebook), get(SOURCES.hubPulse), get(SOURCES.hubSummary), slotId === 'weekly' ? null : get(deps.newsUrl),
+    close ? get(TW + 'fiidii') : null, close ? get(TW + 'macro') : null, archiveTask, dailyTask, close ? get('https://www.nseindia.com/api/fiidiiTradeReact') : null,
   ]);
-  return { feeds: { pulse, signals, ledger, rulebook, hubPulse, fiidii, macro, indexArchives, nseFlows }, events: news && Array.isArray(news.events) ? news.events : [] };
+  return { feeds: { pulse, signals, ledger, rulebook, hubPulse: stampHubPulse(hubPulse, hubSummary), fiidii, macro, indexArchives, indexDaily, nseFlows }, events: news && Array.isArray(news.events) ? news.events : [] };
 }

@@ -19,7 +19,9 @@ test('requests only the fixed dated NSE CSV, with manual redirects and its timeo
     assert.equal(request.method, 'GET');
     assert.equal(request.redirect, 'manual');
     assert.ok(init.signal instanceof AbortSignal);
-    assert.deepEqual([...request.headers], [['accept', 'text/csv,*/*'], ['user-agent', 'askakshay-telegram-bot']]);
+    // A browser UA, on purpose: NSE's archive host stalls bot user agents at connection level,
+    // which is why every production archive read timed out before 4 Dec 2026.
+    assert.deepEqual([...request.headers], [['accept', 'text/csv,*/*'], ['user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36']]);
     return new Response(fixture);
   });
   assert.equal(calls, 1);

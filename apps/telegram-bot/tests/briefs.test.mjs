@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import { dueSlot, digestFeeds, snapshot, changes, compose, pickCandidates, SLOTS } from '../briefs.js';
+import { dueSlot, digestFeeds, snapshot, changes, compose, pickCandidates, stampHubPulse, SLOTS } from '../briefs.js';
 
 const at = (iso) => Date.parse(iso);
 const [MORNING, OPEN, CLOSE] = SLOTS;
@@ -71,6 +71,33 @@ test('first comparable brief and normal quiet lists remain explicit',()=>{
   assert.match(first,/First comparable brief/);
   assert.match(first,/Gate ON · 1 signal · Nifty \+0\.80%/);
   assert.match(later,/No change: Alpha, Tripwire, Rulebook, Alpha sector data/);
+});
+
+test('a pulse built today for the last session is dated by its matching summary as_of, not rejected as future data',()=>{
+  const hp={built_on:'2026-12-02',sectors_day:[{name:'IT',median:1.2},{name:'Banks',median:-0.8}],breadth:{up:600,down:300,counted:950}};
+  const stamped=stampHubPulse(hp,{as_of:'2026-12-01',built_on:'2026-12-02'});
+  assert.equal(stamped.as_of,'2026-12-01');
+  // A summary from a different build never re-dates the pulse.
+  assert.equal(stampHubPulse(hp,{as_of:'2026-12-01',built_on:'2026-12-03'}),hp);
+  assert.equal(stampHubPulse(hp,null),hp);
+  assert.equal(stampHubPulse(null,{as_of:'2026-12-01',built_on:'2026-12-02'}),null);
+  const st=digestFeeds(feeds({hubPulse:stamped}),NOW);
+  assert.equal(st.apex.lead.name,'IT');
+  assert.equal(st.apex.builtOn,'2026-12-01');
+  // The same pulse unstamped (built_on is the build day, after the last session) stays unusable.
+  assert.equal(digestFeeds(feeds({hubPulse:hp}),NOW).apex,null);
+});
+
+test('a missing prior close degrades to one shared note; the daily-bar fallback restores the change',()=>{
+  const now=at('2026-12-02T00:05:00Z');
+  const pt=at('2026-12-01T10:00:00Z')/1000;
+  const p={quotes:{NIFTY:{px:25000,pt},BANKNIFTY:{px:52000,pt},VIX:{px:14,pt}}};
+  const bare=compose(MORNING,digestFeeds(feeds({pulse:p,indexArchives:{}}),now),null,[],now).text;
+  assert.doesNotMatch(bare,/prior close unavailable/);
+  assert.equal((bare.match(/Day change unavailable/g)||[]).length,1);
+  const withDaily=compose(MORNING,digestFeeds(feeds({pulse:p,indexArchives:{},indexDaily:{'2026-11-30':{NIFTY:25100,BANKNIFTY:52000,VIX:14}}}),now),null,[],now).text;
+  assert.match(withDaily,/Nifty: 25,000 · -0\.40% · delayed print/);
+  assert.doesNotMatch(withDaily,/Day change unavailable/);
 });
 
 test('one unavailable source does not hide surviving sections',()=>{

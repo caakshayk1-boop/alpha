@@ -18,11 +18,17 @@ async function getJSON(url) {
   return r.json();
 }
 
+// NSE's archive host silently stalls connections from bot user agents (verified 4 Dec 2026:
+// 'askakshay-telegram-bot' times out, a browser UA returns 200 in ~1s). With the bot UA every
+// archive read failed in production, so briefs lost the official close and every prior close.
+// The archive CSV is a public file; it is fetched the way a browser fetches it.
+const ARCHIVE_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+
 export async function getArchiveText(url, fetcher = fetch) {
   // Only the archive URL constructed by scorecard.js is allowed.
   if (typeof url !== 'string' || !/^https:\/\/nsearchives\.nseindia\.com\/content\/indices\/ind_close_all_\d{8}\.csv$/.test(url)) throw new Error('Unsupported NSE archive URL');
   // At our Worker compatibility date, redirect: 'error' throws before I/O.
-  const r = await fetcher(url,{headers:{accept:'text/csv,*/*','user-agent':UA},signal:AbortSignal.timeout(7000),redirect:'manual'});
+  const r = await fetcher(url,{headers:{accept:'text/csv,*/*','user-agent':ARCHIVE_UA},signal:AbortSignal.timeout(7000),redirect:'manual'});
   if (r.status !== 200 || r.redirected) throw new Error('Unusable NSE archive response');
   return r.text();
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {archiveCloses, archiveUrl, marketRows, marketState, moneyFlows, reportSessions, paperRulebook} from '../scorecard.js';
+import {archiveCloses, archiveUrl, chartCloses, chartUrl, loadIndexDaily, marketRows, marketState, moneyFlows, reportSessions, paperRulebook} from '../scorecard.js';
 import {compose, digestFeeds, SLOTS} from '../briefs.js';
 
 const at = Date.parse('2026-12-02T10:30:00Z');
@@ -18,6 +18,33 @@ test('2 Dec reported quotes use three exact prior-session closes, not the stale 
   assert.equal(archiveUrl('2026-12-01'),'https://nsearchives.nseindia.com/content/indices/ind_close_all_01122026.csv');
   assert.deepEqual(archiveCloses(archived,'2026-11-30'),{});
   assert.deepEqual(archiveCloses(archived+'\nNifty 50,01-12-2026,26000','2026-12-01'),{BANKNIFTY:64168.05,VIX:15.77});
+});
+
+test('when the archive is unreadable the Yahoo daily bar for the exact prior session supplies the prior close',()=>{
+  // Real shape and values: bars for 1 Dec and 2 Dec 2026, plus the unfinished 3 Dec bar (null close).
+  const chart=(closes)=>({chart:{result:[{timestamp:closes.map(([d])=>Date.parse(d+'T03:45:00Z')/1000),indicators:{quote:[{close:closes.map(([,c])=>c)}]}}]}});
+  const nsei=chart([['2026-12-01',25893.25],['2026-12-02',25670],['2026-12-03',null]]);
+  assert.deepEqual(chartCloses(nsei),{'2026-12-01':25893.25,'2026-12-02':25670});
+  assert.deepEqual(chartCloses(null),{});
+  assert.deepEqual(chartCloses({chart:{result:[]}}),{});
+  assert.equal(chartUrl('VIX'),'https://query1.finance.yahoo.com/v8/finance/chart/%5EINDIAVIX?range=1mo&interval=1d');
+  return (async()=>{
+    const daily=await loadIndexDaily(async u=>u.includes('%5ENSEI')?nsei:chart([['2026-12-02',63785.55]]));
+    assert.equal(daily['2026-12-02'].NIFTY,25670);
+    assert.equal(daily['2026-12-02'].BANKNIFTY,63785.55);
+    // No archives at all: px still comes from the pulse print, pct from the daily bar of 2 Dec.
+    const rows=marketRows(marketState({quotes:{NIFTY:{px:25648.5,pt:Date.parse('2026-12-03T10:00:00Z')/1000}}},{},Date.parse('2026-12-04T00:00:00Z'),daily),'close');
+    assert.equal(rows[0].date,'2026-12-03');
+    assert.equal(rows[0].previous,25670);
+    assert.equal(rows[0].pct.toFixed(2),'-0.08');
+    // A daily bar for any other date is never substituted for the prior session.
+    const wrong=marketRows(marketState({quotes:{NIFTY:{px:25648.5,pt:Date.parse('2026-12-03T10:00:00Z')/1000}}},{},Date.parse('2026-12-04T00:00:00Z'),{'2026-12-01':{NIFTY:25893.25}}),'close');
+    assert.equal(wrong[0].previous,null);
+    assert.equal(wrong[0].pct,null);
+    // One dead symbol does not sink the loader.
+    const partial=await loadIndexDaily(async u=>{ if (u.includes('%5ENSEI')) return nsei; throw new Error('down'); });
+    assert.equal(partial['2026-12-02'].NIFTY,25670);
+  })();
 });
 
 test('early close lookup, NSE weekend and exchange holiday use only date-appropriate references',()=>{

@@ -2,7 +2,7 @@
 // deps = { getJSON(url) -> parsed JSON or throws, notes: { add(text), list(), del(n) } }
 // Rule: a missing value is shown as "n/a", never as zero and never guessed.
 
-import {loadIndexArchives,marketState,marketRows,paperRulebook,paperTripwire,reportSessions} from './scorecard.js';
+import {loadIndexArchives,loadIndexDaily,marketState,marketRows,paperRulebook,paperTripwire,reportSessions} from './scorecard.js';
 
 export const SOURCES = {
   pulse: 'https://tripwire.askakshay.com/api/pulse',
@@ -10,6 +10,10 @@ export const SOURCES = {
   // The hub host is alpha.askakshay.com. alphavision.askakshay.com does not resolve (docs/PLATFORM.md, 19 Nov 2026).
   signals: 'https://alpha.askakshay.com/signals.json',
   hubPulse: 'https://alpha.askakshay.com/data/pulse.json',
+  // pulse.json carries only built_on (the build date); summary.json is written by the same
+  // Alpha build and carries the screen's true data date as as_of. briefs.js stamps the pulse
+  // with it when the built_on values match.
+  hubSummary: 'https://alpha.askakshay.com/data/summary.json',
   company: (sym) => `https://alpha.askakshay.com/c/${encodeURIComponent(sym)}.json`,
   rulebook: 'https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json',
 };
@@ -37,10 +41,10 @@ export const HELP = [
 
 export async function pulse(deps) {
   const now=deps.now ? deps.now() : Date.now();
-  const [d, archives]=await Promise.all([deps.getJSON(SOURCES.pulse).catch(()=>null),loadIndexArchives(deps.getText,now)]);
+  const [d, archives, daily]=await Promise.all([deps.getJSON(SOURCES.pulse).catch(()=>null),loadIndexArchives(deps.getText,now),loadIndexDaily(deps.getJSON)]);
   const hour=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(now));
   const session=reportSessions(now);
-  const results=marketRows(marketState(d,archives,now),session.active&&hour>='09:15'&&hour<'16:00'?'open':'close');
+  const results=marketRows(marketState(d,archives,now,daily),session.active&&hour>='09:15'&&hour<'16:00'?'open':'close');
   const labels={NIFTY:'Nifty',BANKNIFTY:'Bank Nifty',VIX:'India VIX'};
   if (!results.some(r=>r.px!==null)) return '<b>Market pulse</b>\nPrice source unavailable for '+results[0].date+'.';
   return '<b>Market pulse · '+results[0].date+' IST</b>\n'+results.map(r=>r.px===null?`${labels[r.k]}: unavailable`:`${labels[r.k]}: ${num(r.px)} · ${r.pct==null?'prior close unavailable':(r.pct>=0?'+':'')+r.pct.toFixed(2)+'%'} · ${r.official?'NSE published close':'delayed print'}`).join('\n');

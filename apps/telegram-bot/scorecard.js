@@ -46,7 +46,7 @@ export function archiveCloses(text, expected) {
   for (const k of duplicates) delete prices[k];
   return prices;
 }
-export function marketState(pulse, archives, now) {
+export function marketState(pulse, archives, now, daily) {
   const { today, last, active } = reportSessions(now);
   const quotes = {};
   for (const k of Object.keys(INDEX_KEYS)) {
@@ -55,7 +55,7 @@ export function marketState(pulse, archives, now) {
     if (stamp && validDay(stamp.day) && positive(q.px) && stamp.mins >= 555 && stamp.mins <= 945)
       quotes[k] = {px:q.px, date:stamp.day, timestamp:q.pt, minutes:stamp.mins};
   }
-  return {today, last, active, archives:archives || {}, quotes};
+  return {today, last, active, archives:archives || {}, daily:daily || {}, quotes};
 }
 export function marketRows(m, slot) {
   if (!m) return [];
@@ -65,7 +65,11 @@ export function marketRows(m, slot) {
     const official = slot !== 'open' && positive(close);
     const quote = last?.date === date && (slot === 'open' || last.minutes >= 900) ? last : null;
     const px = official ? close : quote?.px ?? null;
-    const previous = m.archives[prevSession(date)]?.[k];
+    // The prior close is the exact previous session's close: the NSE archive first, then the
+    // Yahoo daily bar for that same date. The pulse feed's own "prev" field is never used —
+    // it lags a session (it carried the 1 Dec close against the 3 Dec print on 4 Dec 2026).
+    const prev = prevSession(date);
+    const previous = m.archives[prev]?.[k] ?? m.daily?.[prev]?.[k];
     return {k,date,px,previous:positive(previous)?previous:null,pct:positive(px)&&positive(previous)?(px/previous-1)*100:null,official,timestamp:official?null:quote?.timestamp??null};
   });
 }
@@ -124,6 +128,35 @@ export function weeklyBreadth(hp, last) {
   const stamp=hp?.as_of ?? hp?.built_on, b=hp?.breadth;
   if (!validDay(stamp)||stamp>last||![b?.up,b?.down,b?.counted].every(count)||b.counted<=0||b.up+b.down>b.counted) return null;
   return {date:stamp,up:b.up,down:b.down,counted:b.counted};
+}
+
+const ChartSymbols = Object.freeze({NIFTY:'^NSEI',BANKNIFTY:'^NSEBANK',VIX:'^INDIAVIX'});
+export const chartUrl = k => 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(ChartSymbols[k]) + '?range=1mo&interval=1d';
+/** Yahoo daily bars -> { 'YYYY-MM-DD': close } keyed by the bar's IST date. Unfinished bars
+ *  (null close) and non-session dates are dropped; the caller picks the exact date it needs. */
+export function chartCloses(json) {
+  const r = json?.chart?.result?.[0];
+  const ts = r?.timestamp, cs = r?.indicators?.quote?.[0]?.close;
+  if (!Array.isArray(ts) || !Array.isArray(cs)) return {};
+  const out = {};
+  ts.forEach((t, i) => {
+    if (!number(t) || t <= 0 || !positive(cs[i])) return;
+    const d = istClock(t * 1000).day;
+    if (validDay(d)) out[d] = cs[i];
+  });
+  return out;
+}
+/** Fallback prior-close source when the NSE archive cannot be read. One dead symbol never sinks the rest. */
+export async function loadIndexDaily(getJSON) {
+  if (!getJSON) return {};
+  const out = {};
+  await Promise.all(Object.keys(INDEX_KEYS).map(async k => {
+    try {
+      const closes = chartCloses(await getJSON(chartUrl(k)));
+      for (const [d, v] of Object.entries(closes)) (out[d] ??= {})[k] = v;
+    } catch { /* keep the other symbols */ }
+  }));
+  return out;
 }
 
 export async function loadIndexArchives(getText, now) {
