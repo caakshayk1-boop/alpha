@@ -34,11 +34,14 @@ const best = [...open].filter((t) => t.gross_pct != null).sort((a, b) => (b.gros
 const hrefOf = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, `/call/${c.slug}/`]));
 const dueSoon = open.filter((t) => t.exit_by && L.as_of).map((t) => ({ t, days: Math.round((Date.parse(t.exit_by!) - Date.parse(L.as_of)) / DAY) })).filter((x) => x.days >= 0 && x.days <= 7).sort((a, b) => a.days - b.days);
 const nearStop = open.filter((t) => t.last != null && t.stop != null && t.last > t.stop).map((t) => ({ t, above: ((t.last! - t.stop!) / t.last!) * 100 })).filter((x) => x.above <= 5).sort((a, b) => a.above - b.above);
+const dueLine = (t: (typeof open)[number], days: number) => (days === 0 ? 'Its one-month limit ends at this close' : `Out by ${dmy(t.exit_by)} — the one-month limit ends it in ${days} ${days === 1 ? 'day' : 'days'}`);
+const nearLine = (above: number) => `${above.toFixed(1)}% above its stop at the ledger close`;
+const nearById = new Map(nearStop.map((x) => [x.t.id, x.above]));
 const queue: { id: string; symbol: string; screen: string; line: string }[] = [
-  ...dueSoon.map(({ t, days }) => ({ id: t.id, symbol: t.symbol, screen: t.screen_id, line: days === 0 ? 'Its one-month limit ends at this close' : `Out by ${dmy(t.exit_by)} — the one-month limit ends it in ${days} ${days === 1 ? 'day' : 'days'}` })),
-  ...nearStop.map(({ t, above }) => ({ id: t.id, symbol: t.symbol, screen: t.screen_id, line: `${above.toFixed(1)}% above its stop at the ledger close` })),
+  ...dueSoon.map(({ t, days }) => ({ id: t.id, symbol: t.symbol, screen: t.screen_id, line: nearById.has(t.id) ? `${dueLine(t, days)} · ${nearLine(nearById.get(t.id)!)}` : dueLine(t, days) })),
+  ...nearStop.filter(({ t }) => !dueSoon.some((d) => d.t.id === t.id)).map(({ t, above }) => ({ id: t.id, symbol: t.symbol, screen: t.screen_id, line: nearLine(above) })),
 ].slice(0, 5);
-const queueMore = dueSoon.length + nearStop.length - queue.length;
+const queueMore = dueSoon.length + nearStop.filter(({ t }) => !dueSoon.some((d) => d.t.id === t.id)).length - queue.length;
 /* Book health: the share of open entries NOT in the attention set (the full set, not the five shown). The ring is a
    figure, so it is drawn once, statically — no motion. An empty book has no share to draw and says so. */
 const attentionIds = new Set([...dueSoon, ...nearStop].map((x) => x.t.id));

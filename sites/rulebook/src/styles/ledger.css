@@ -10,21 +10,6 @@
 .statement-title { font: 700 clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem)/1.08 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
 .statement-actions { display: flex; flex-wrap: wrap; gap: var(--s3); }
 
-/* ── the account card: title → hero figure → the lines that add up to it → source + date footer ── */
-.account-card { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); padding-block: var(--s6) var(--s4); display: grid; gap: var(--s3); }
-.account-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3); }
-.account-figure { font: 700 clamp(2.2rem, 1.2rem + 5.5vw, 5.25rem)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.account-delta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
-.account-open-count { font-size: var(--t-small); color: var(--ink-2); }
-.account-lines { display: grid; margin-top: var(--s2); }
-.account-lines > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding-block: var(--s2); border-top: 1px dotted var(--line-strong); }
-.account-lines dt { color: var(--ink-2); }
-.account-lines dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.account-lines .account-total { border-top: 1px solid var(--line-strong); font-weight: 700; }
-.account-lines .account-total dd { font-weight: 700; }
-.account-card .wgt-foot { margin-top: var(--s2); }
-.account-card .wgt-foot a { color: var(--ink-2); }
-
 /* ── the attention queue: a list of exceptions, or a plain statement that there are none ── */
 .queue { padding-block: var(--s12) 0; display: grid; gap: var(--s4); }
 .queue-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s2) var(--s4); border-bottom: 1px solid var(--line); padding-bottom: var(--s3); }
@@ -37,16 +22,6 @@
 .queue-list a small { font-size: var(--t-label); color: var(--ink-3); }
 .queue-list a:hover b { text-decoration: underline; text-decoration-color: var(--hue); text-underline-offset: 3px; }
 .queue-line { font-size: var(--t-small); color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
-
-/* ── the curve widget on the statement page ── */
-.curve-wgt { margin-top: var(--s12); }
-.curve-wgt svg { width: 100%; height: 240px; display: block; }
-.curve-wgt .cv-fig .bench { color: var(--ink-3); }
-.curve-wgt .ruled { stroke: var(--line); }
-.curve-wgt .zero { stroke: var(--ink-3); }
-.curve-wgt .l-ret { stroke: var(--hue); }
-.curve-wgt .l-bench { stroke: var(--ink-3); }
-.curve-wgt .wgt-foot { justify-content: space-between; }
 
 /* ── the record's verdict line: the whole story of the closed book in one ruled strip ── */
 .verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; margin-bottom: var(--s6); }

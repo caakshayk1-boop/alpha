@@ -242,3 +242,30 @@ a.entry-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px;
   border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
   padding: var(--s6);
 }
+
+/* ── the market tape: one slim line under the header — the market at a glance, nothing more.
+   The strip carries no figure of the book's; its values arrive from Alpha's delayed-quote endpoint
+   and are painted by scripts/ledger-ticker.ts. One stamp for the whole strip, no per-item sourcing. ── */
+.tape {
+  border-bottom: 1px solid var(--glass-line);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.tape[hidden] { display: none; }
+.tape-in { display: flex; align-items: center; gap: var(--s6); min-height: 34px; }
+.tape-tag {
+  font: 600 var(--t-micro)/1.5 var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--hue); white-space: nowrap; flex: none;
+}
+.tape-track {
+  display: flex; align-items: center; gap: var(--s8); flex: 1; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; padding-block: var(--s1);
+}
+.tape-track::-webkit-scrollbar { display: none; }
+.tape-item { display: inline-flex; align-items: baseline; gap: var(--s2); white-space: nowrap; flex: none; font-size: var(--t-label); }
+.tape-name { color: var(--ink-3); font-weight: 500; }
+.tape-val { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tape-chg { font-variant-numeric: tabular-nums; }
+.tape-chg.up { color: var(--up); }
+.tape-chg.down { color: var(--down); }
+.tape-chg.flat { color: var(--flat); }
