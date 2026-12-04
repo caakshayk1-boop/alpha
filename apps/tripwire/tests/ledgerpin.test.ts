@@ -8,7 +8,7 @@ import { definitionLines } from '../src/recordview.ts';
 import { universeReport } from '../src/universe.ts';
 
 test('one R, one T2: an entered position gets the booked, entry-based levels and never a signal-close basis', () => {
-  const pick = { asOf: '2026-11-02', horizon: 30, ref: 100, stop: 90 };
+  const pick = { asOf: '2026-11-02', horizon: 20, ref: 100, stop: 90 };
   const entered = targetPrices(pick, false, 103)!; const booked = ladderPrices(103, 90, 1.5, 3);
   assert.equal(entered.basis, 'entry'); assert.equal(entered.t1, booked.t1); assert.equal(entered.t2, booked.t2);
   const waiting = targetPrices(pick, false, null)!; assert.equal(waiting.basis, 'signal', 'only before entry are the levels worked from the signal close, and the screen says "at signal close"');

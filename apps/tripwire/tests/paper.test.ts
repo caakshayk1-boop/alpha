@@ -28,7 +28,7 @@ test('P&L basis: (latest - fill) x qty, minus 0.25% of entry value, minus 0.1% o
   assert.equal(SLIPPAGE_PCT, 0.1);
 });
 test('gaps: an open more than 2% above the signal close is skipped, and so is an open at or below the stop', () => {
-  assert.match(evaluatePaper(paper(), [sig, bar('2026-10-26', 102.5, 104, 102, 103)], null, COST).skipReason ?? '', /2\.5% above the signal close/);
+  assert.match(evaluatePaper(paper(), [sig, bar('2026-10-26', 102.5, 104, 102, 103)], null, COST).skipReason ?? '', /2\.50% above the signal close/);
   assert.equal(evaluatePaper(paper(), [sig, bar('2026-10-26', 102, 104, 101, 103)], null, COST).status, 'open', 'exactly 2% is allowed');
   assert.equal(evaluatePaper(paper(), [sig, bar('2026-10-26', 94, 99, 93, 97)], null, COST).skipReason, 'Opened at or below the stop');
 });

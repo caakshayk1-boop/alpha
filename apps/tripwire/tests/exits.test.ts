@@ -52,7 +52,7 @@ test('ladder: without targets the original stop-and-time rule is unchanged', () 
   assert.equal(v.status, 'open'); assert.equal(v.ladder, undefined);
 });
 test('styles: the holding period picks the sleeve and the ladder; an earlier pick gets it too while unfinished (backfill), and keeps the old rule once finished', () => {
-  assert.deepEqual([styleOf(5), styleOf(10), styleOf(11), styleOf(30), styleOf(31), styleOf(60)], ['short', 'short', 'swing', 'swing', 'long', 'long']);
+  assert.deepEqual([styleOf(5), styleOf(10), styleOf(11), styleOf(20), styleOf(21), styleOf(60)], ['short', 'short', 'swing', 'swing', 'long', 'long']);
   assert.deepEqual(targetsFor({ asOf: POLICY_FROM, horizon: 5 }), { style: 'short', t1R: 1, t2R: 2 });
   assert.deepEqual(targetsFor({ asOf: POLICY_FROM, horizon: 20 }), { style: 'swing', t1R: 1.5, t2R: 3 });
   assert.deepEqual(targetsFor({ asOf: POLICY_FROM, horizon: 60 }), { style: 'long', t1R: 2, t2R: 4 });
