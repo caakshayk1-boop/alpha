@@ -870,3 +870,18 @@ The owner chose to rebuild all three websites and the data layer from scratch:
   - axe reports no serious or critical issues on 12 routes at 1440 and 390, after two contrast fixes.
   - The Tripwire unit tests (1,022) are unchanged and pass.
 - **Untouched:** the rules, the ledger and its nightly job, the Worker and its API, the data step.
+
+## 2026-12-05 · Item 0r — Tripwire engine fixes (built and tested; NOT deployed)
+
+- **Changed:** (working tree `w7-engines`, per-slice commits; protocol: item 0u TDD Slice Loop — see SLICES.md at the tree root)
+  - **Fix 1 (direct):** stop-out cooldown (10 sessions, all engines) + per-symbol entry cap (2 per engine per 30 days), read off the ledger's own history (`src/entryfilter.ts`), enforced in the live run and counted in the funnel (`skippedCooldown`/`skippedCap`).
+  - **Fix 2 (direct):** Quality trend floor — a QLT name must close above its 50-day average (`QLT_FLOOR_LABEL` criterion in `evaluate`, so the research baseline and the live run agree); `skippedTrendFloor` counted. The audit's stabilising-base leg is not measurable from the published screen and is named as such in the criterion text, never used as a pass.
+  - **Fix 3 (direct):** Momentum/Quality selection is now score ≥ 90 (the rounded score of record) with a cap of 8, replacing the top-five cut in the live run only; `funnel.qualifying` reports how many names cleared both on the night. Short-Term keeps top five.
+  - **Fix 4 (shadow only):** ST-TRAIL — every ST pick gains a shadow twin in the ledger, replayed by `evaluateTrail` (the ladder with the stop trailing at the prior session's low after Target 1). Excluded from every total, book, snapshot, observation and record list; reported separately as `summarizeLedger().shadow`.
+  - **Fix 5 (direct, additive):** `rNet` on outcomes (0r's formula: price-only R less the 0.25% cost expressed in R) stamped by the replay, backfilled by the writer step `fillRNet`; `gateOn` on picks from the published gate history (`stampGateOn` — covers all 324 live picks). Stored `r` is never rewritten: it is the tracker's P&L basis, already net of cost AND slippage, which the 0r premise ("ledger R is gross") did not match — flagged in the execution report.
+  - **Fix 6 (direct, additive):** per-engine scoreboard cards (`scorecardsOf`): profit factor, total net R, open unrealised R, distinct companies; rendered on the Record page above Resolved observations. Win-rate/average withholding under 30 closes stands.
+- **Verified:**
+  - New suite `apps/tripwire/tests/enginefixes.test.ts` (25 tests, one failing test written before each slice's code) added to `tripwire:test`.
+  - Full suites green: Tripwire 1059 pass / 0 fail / 4 skipped (baseline 1034 / 0 / 4), root 262, sites 157, lockedfree 195. `tsc -p apps/tripwire` clean.
+  - Real-data checks (not tests): the gate backfill stamps all 324 live picks; no live ledger figure was recomputed or rewritten by any fix.
+- **Untouched:** the research replay's selection shape (`runEngine` keeps top-N and its historical funnel), every published historical figure, the Worker and its API, other products. NOT pushed and NOT deployed — shipping is a separate step.

@@ -4,12 +4,13 @@
  *  therefore appears once, and its rupee P&L is attached where the book took it. The totals here ARE `summarizeLedger`'s, not a second count: a number that exists in two places
  *  can disagree, and that disagreement (a Signals "record" of 0 beside 31 open positions) is the fault this screen exists to remove.
  *  Voided picks and retired engines are out of every figure, exactly as in `summarizeLedger`. A closed outcome is displayed, never rewritten. */
-import type { Ledger, LedgerPick, Outcome } from './ledger.ts';
-import { RETIRED, summarizeLedger, MIN_TRADES } from './ledger.ts';
+import type { EngineRecord, Ledger, LedgerPick, Outcome } from './ledger.ts';
+import { RETIRED, SHADOW_ENGINES, summarizeLedger, MIN_TRADES } from './ledger.ts';
 import { stageSessions } from './ledgerchecks.ts';
 import { statusOf, throughWord, type Status } from './freshness.ts';
 import { STYLES } from './exits.ts';
 import { sessionsBetween } from './calendar.ts';
+import { ENGINES } from './quant.ts';
 import type { View } from './tracker.ts';
 
 export interface ThroughLabel { day: string | null; word: string; status: Status; behind: number | null }
@@ -21,10 +22,19 @@ export function throughOf(l: Ledger, nowMs: number): Through {
   return { picks: label(pick, nowMs), outcomes: label(marked, nowMs), agree: pick === marked, lag: pick && marked && marked < pick ? sessionsBetween(marked, pick) : null };
 }
 
+/** Item 0r Fix 6: one scoreboard card per engine, the whole book first and the shadow book last and labelled.
+ *  The figures ARE `summarizeLedger`'s — the card adds nothing but a title, so the page cannot disagree with the totals above it. */
+export interface Scorecard extends EngineRecord { title: string }
+export function scorecardsOf(l: Ledger): Scorecard[] {
+  const s = summarizeLedger(l);
+  const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+  return [{ ...s.all, title: 'The whole book' }, ...s.engines.map((e) => ({ ...e, title: name(e.engine) })), { ...s.shadow, title: 'Short-Term with a trailing stop (shadow)' }];
+}
+
 export interface ClosedItem { pick: LedgerPick; outcome: Outcome }
 /** Closed, counted trades, newest exit first. Voided picks and retired engines are not here. */
 export function closedItems(l: Ledger): ClosedItem[] {
-  return l.picks.filter((p) => !l.voided?.[p.id] && !RETIRED.has(p.engine)).map((pick) => ({ pick, outcome: l.outcomes[pick.id] }))
+  return l.picks.filter((p) => !l.voided?.[p.id] && !RETIRED.has(p.engine) && !SHADOW_ENGINES.has(p.engine)).map((pick) => ({ pick, outcome: l.outcomes[pick.id] }))
     .filter((x): x is ClosedItem => !!x.outcome && x.outcome.status === 'closed' && typeof x.outcome.r === 'number')
     .sort((a, b) => (b.outcome.exitDay ?? '').localeCompare(a.outcome.exitDay ?? '') || a.pick.id.localeCompare(b.pick.id));
 }

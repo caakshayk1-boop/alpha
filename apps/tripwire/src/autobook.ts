@@ -9,7 +9,7 @@
  *    - the pick was voided in the record.
  *  Size is the ticket divided by the signal close, rounded down. Entry, stop, time exit and costs are the tracker's, unchanged. */
 import type { Ledger, LedgerPick, Outcome } from './ledger.ts';
-import { entryTiming, takenAtFor } from './ledger.ts';
+import { entryTiming, SHADOW_ENGINES, takenAtFor } from './ledger.ts';
 import { ENGINES } from './quant.ts';
 
 /** The limit on positions running at once. Nights before MAX_OPEN_FROM are judged under 30, as they always were, so no earlier night is re-planned; the 3 Nov 2026 night and later are judged under 50.
@@ -58,6 +58,7 @@ export function planAutoBook(l: Ledger, cfg: AutoCfg = DEFAULT_CFG): AutoPlan {
   for (const night of nights) {
     const picks = l.picks.filter((p) => p.asOf === night).sort((a, b) => b.score - a.score || (ENGINE_ORDER[a.engine] ?? 9) - (ENGINE_ORDER[b.engine] ?? 9) || a.sym.localeCompare(b.sym));
     for (const p of picks) {
+      if (SHADOW_ENGINES.has(p.engine)) continue;   // item 0r: a shadow pick was never a book candidate; it is not refused, it is not considered
       const no = (why: string) => { refused.push({ pick: p, why }); log.push({ day: night, kind: 'refused', sym: p.sym, engine: p.engine, id: p.id, text: `Not taken: ${p.sym} (${p.engine}). ${why}` }); };
       const gone = ENGINES.find((e) => e.id === p.engine && e.retired);
       if (gone) { no(`${gone.name} is retired, and the entries it wrote before it was retired came from a rule bug.`); continue; }

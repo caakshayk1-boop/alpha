@@ -32,7 +32,7 @@ export function markOpen(prior: View, p: Paper, live: { px: number; t: number } 
   const pnl = booked + (live.px - fill) * left - (cost / 100) * fill * p.qty - (SLIPPAGE_PCT / 100) * live.px * left; const risk = fill - p.stop;
   return { ...prior, mark: r2(live.px), markKind: 'live', pnl: r2(pnl), r: risk > 0 ? r2(pnl / (risk * p.qty)) : prior.r, pct: r2((pnl / (fill * p.qty)) * 100) };
 }
-export function preservePosition(p: Paper, bars: readonly Bar[] | null, live: { px: number; t: number } | null, cost: number, previous?: View): View {
+export function preservePosition(p: Paper, bars: readonly Bar[] | null, live: { px: number; t: number } | null, cost: number, previous?: View, evaluate: (p: Paper, bars: readonly Bar[] | null, live: { px: number; t: number } | null, cost: number) => View = evaluatePaper): View {
   const prior = previous?.id === p.id && ['open', 'closed', 'skipped'].includes(previous.status) && (previous.status === 'skipped' || Number.isFinite(previous.entryT) && Number.isFinite(previous.entry) && previous.entry! > 0) ? previous : undefined;
   if (prior?.status === 'closed' || prior?.status === 'skipped') return prior;
   // Rebase needs the signal-day anchor and replay needs every subsequent session.
@@ -48,7 +48,7 @@ export function preservePosition(p: Paper, bars: readonly Bar[] | null, live: { 
     const days = new Set(bars!.map((b) => day(b.t))); const end = day(bars![bars!.length - 1].t);
     for (let d = nextSession(p.asOf); d <= end; d = nextSession(d)) if (!days.has(d)) return keep(`Daily history is missing session ${d}.`);
   }
-  const v = evaluatePaper(p, valid ? bars : null, live, cost);
+  const v = evaluate(p, valid ? bars : null, live, cost);
   if (prior && (v.status === 'waiting' || v.status === 'pending' || v.status === 'skipped' || !v.entryT || day(v.entryT) !== day(prior.entryT!))) return keep('The returned history cannot confirm the recorded entry.');
   if (prior && v.sessions < prior.sessions) return keep('The returned history ends before the recorded position state.');
   if (prior?.ladder?.t1Hit && !v.ladder?.t1Hit) return keep('The returned history cannot confirm the recorded partial exit.');

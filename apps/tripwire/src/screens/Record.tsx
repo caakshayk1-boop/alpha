@@ -4,7 +4,7 @@ import { useAutoBook } from '../book.ts';
 import { TradeCard } from './Tracker.tsx';
 import { ACTIVE, ENGINES } from '../quant.ts';
 import { summarizeLedger, MIN_TRADES } from '../ledger.ts';
-import { closedItems, figuresOf, throughOf, viewOfClosed } from '../recordview.ts';
+import { closedItems, figuresOf, scorecardsOf, throughOf, viewOfClosed } from '../recordview.ts';
 import { missingNights, missingNightsLine, rBars } from '../bookview.ts';
 import { evidenceHeadline } from '../evidence.ts';
 import { buildLedgerView, bookClosedCount, resolvedObservationCount, validationClosedCount, validationLines, partitionWord } from '../ledgerview.ts';
@@ -48,6 +48,7 @@ export function RecordScreen({ anchor = null }: { anchor?: string | null }) {
   const lv = useMemo(() => (l && book.plan ? buildLedgerView(l, book.plan) : null), [l, book.plan]);
   const fig = useMemo(() => (l ? figuresOf(l) : null), [l]); const sum = useMemo(() => (l ? summarizeLedger(l) : null), [l]);
   const items = useMemo(() => (l ? closedItems(l) : []), [l]);
+  const cards = useMemo(() => (l ? scorecardsOf(l) : []), [l]);
   const gaps = useMemo(() => (l ? missingNights(l.days.map((d) => d.asOf)) : []), [l]);
   useEffect(() => { if (anchor === 'evidence') { setEv(true); requestAnimationFrame(() => { const el = evRef.current; if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 72 }); });   /* 11 Nov 2026: a window scroll, not scrollIntoView, so the first Tab stop is still the skip link (ui.mjs) */ } }, [anchor, !!l]);   // eslint-disable-line react-hooks/exhaustive-deps
   const evHead = evidenceHeadline(ACTIVE.map((e) => e.id), bt.data, bt.loading);
@@ -88,6 +89,17 @@ export function RecordScreen({ anchor = null }: { anchor?: string | null }) {
     {items.length > 0 && <RBars items={items.map((x) => ({ id: x.pick.id, label: x.pick.sym, r: x.outcome.r as number, day: x.outcome.exitDay }))} />}
 
     <RecordReading rs={items.map((x) => x.outcome.r as number)} min={MIN_TRADES} />
+
+    {/* Item 0r Fix 6: per-engine scoreboards. The figures are summarizeLedger's own, card by card; the shadow card is the trailing-stop variant's separate measurement, labelled as such. */}
+    <section className="rec-sec" aria-labelledby="rec-cards">
+      <SectionHeader id="rec-cards" title="Engine scoreboards" description="Each engine's own forward record: the total in R, the total after the 0.25% cost alone (net R), the profit factor, and what its open positions are carrying. Win rate and average R stay withheld under 30 closes, as everywhere on this page." />
+      <div className="bk-board ds-stagger">{cards.map((c) => <div key={c.engine} className="ds-card">
+        <h3>{c.title}</h3>
+        <p className="rec-line">{c.closed} closed · {c.open} open · {c.picks} picks over {c.uniqueSymbols} compan{c.uniqueSymbols === 1 ? 'y' : 'ies'}</p>
+        <p className="rec-line">Total {fmtR(c.totalR)} · net of cost {fmtR(c.totalRNet)} · profit factor {c.profitFactor == null ? '—' : c.profitFactor.toFixed(2)} · open positions carrying {fmtR(c.openUnrealisedR)}</p>
+        <p className="rec-line">{c.enough ? `${c.winRate}% won · average ${fmtR(c.avgR)} a trade` : `Win rate and average withheld until ${MIN_TRADES} closes`}</p>
+      </div>)}</div>
+    </section>
 
     <section className="rec-sec" aria-labelledby="rec-closed">
       <SectionHeader id="rec-closed" title="Resolved observations" description="Every pick whose replay has finished, newest exit first, whether or not the book took it. Tap a row for where it entered, what was booked and when, and where it left." />

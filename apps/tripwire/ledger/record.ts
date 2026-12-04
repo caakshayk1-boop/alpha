@@ -10,12 +10,13 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { entryProofHash, entryProofPayload } from '../src/entryproof.ts';
 import type { Q } from '../src/quant.ts';
-import { applyCorrections, completedLedgerBars, emptyLedger, entryTiming, evaluateLedger, intendedOpen, record, summarizeLedger, validEntryReceipt, ENTRY_PROOF_FROM, type Correction, type Day, type EntryReceipt, type Ledger } from '../src/ledger.ts';
+import { applyCorrections, completedLedgerBars, emptyLedger, entryTiming, evaluateLedger, fillRNet, intendedOpen, mirrorShadowPicks, record, stampGateOn, summarizeLedger, validEntryReceipt, ENTRY_PROOF_FROM, type Correction, type Day, type EntryReceipt, type Ledger } from '../src/ledger.ts';
 import type { Bar } from '../src/tracker.ts';
 import { formatViolations, runChecks } from '../src/ledgerchecks.ts';
 import { lastFinishedSession } from '../src/calendar.ts';
 import { alertLine, alertsNow, inputFromOutcome } from '../src/alerts.ts';
 import { runSignalEngines } from '../src/signalengine.ts';
+import { entryBlocks } from '../src/entryfilter.ts';
 import { DEFAULT_AGREEMENT } from '../src/agreement.ts';
 import { planAutoBook } from '../src/autobook.ts';
 import { appendSnapshot, snapshotOf, type SnapFile } from '../src/booksnap.ts';
@@ -23,7 +24,8 @@ import { appendSnapshot, snapshotOf, type SnapFile } from '../src/booksnap.ts';
 const here = (f: string) => new URL(f, import.meta.url);
 const mode = process.argv[2];
 const now = new Date().toISOString();
-const cost = (() => { try { return JSON.parse(readFileSync(here('../dist/data/signals.json'), 'utf8')).cost_round_trip_pct ?? 0.25; } catch { return 0.25; } })();
+const signals = (() => { try { return JSON.parse(readFileSync(here('../dist/data/signals.json'), 'utf8')) as { cost_round_trip_pct?: number; data_through?: string; gate?: { on: boolean }; gate_history?: { d: string; on: boolean }[] }; } catch { return null; } })();
+const cost = signals?.cost_round_trip_pct ?? 0.25;
 let ledger: Ledger = existsSync(here('./ledger.json')) ? JSON.parse(readFileSync(here('./ledger.json'), 'utf8')) : emptyLedger(now, cost);
 const fixes: Correction[] = existsSync(here('./corrections.json')) ? JSON.parse(readFileSync(here('./corrections.json'), 'utf8')) : [];
 ledger = applyCorrections(ledger, fixes);
@@ -44,9 +46,16 @@ if (mode === 'record') {
   const expected = lastFinishedSession(Date.parse(now));
   if (screen.as_of !== expected || !screen.rows.length) throw new Error(`Refusing to record an incomplete night: need ${expected}, got ${screen.as_of} (${screen.rows.length} rows)`);
   const held = new Set(planAutoBook(ledger).taken.filter((p) => !ledger.outcomes[p.pick.id]?.final).map((p) => p.pick.sym));
-  const { runs } = runSignalEngines(screen.rows, screen.as_of, lastFinishedSession(Date.parse(now)), DEFAULT_AGREEMENT, held);
+  // Item 0r Fix 1: tonight's entry blocks, read off the ledger's own history before the night is written.
+  const blocks = entryBlocks(ledger, screen.as_of);
+  const { runs } = runSignalEngines(screen.rows, screen.as_of, lastFinishedSession(Date.parse(now)), DEFAULT_AGREEMENT, held, blocks);
   const codeSha = process.env.GITHUB_SHA ?? '';
-  const rec = record(ledger, runs, screen.as_of, new Date().toISOString(), /^[a-f0-9]{40}$/.test(codeSha) ? { screenSha256: hash(screenBytes), codeSha } : undefined); ledger = rec.ledger;
+  // Item 0r Fix 5: tonight's gate state from the same published feed the cost comes from — the history's own entry
+  // for the data day, or the feed's current gate when the feed is stamped with that day. Absent both, no stamp.
+  const gateHistory = signals?.gate_history ?? [];
+  const gateTonight = gateHistory.find((h) => h.d === screen.as_of)?.on ?? (signals?.data_through === screen.as_of ? signals?.gate?.on : undefined);
+  const rec = record(ledger, runs, screen.as_of, new Date().toISOString(), /^[a-f0-9]{40}$/.test(codeSha) ? { screenSha256: hash(screenBytes), codeSha } : undefined, gateTonight);
+  ledger = mirrorShadowPicks(stampGateOn(rec.ledger, gateHistory), screen.as_of);   // gateOn backfill, then item 0r Fix 4: tonight's ST picks gain their ST-TRAIL shadow twins — before the entry-proof payload below is computed, so the seal covers them
   const saved = ledger.days.find((d) => d.asOf === screen.as_of);
   const intended = intendedOpen(screen.as_of);
   if (saved?.entryInput && !saved.entryReceipt && screen.as_of >= ENTRY_PROOF_FROM && intended && Date.now() < intended.ms && ledger.picks.some((p) => p.asOf === saved.asOf)) writeFileSync(receiptPath, payload(saved));
@@ -82,7 +91,7 @@ if (mode === 'record') {
   const toBars = (b: NonNullable<(typeof raw)[string]>): Bar[] => completedLedgerBars(b.t.map((t, i) => ({ t, o: b.o[i], h: b.h[i], l: b.l[i], c: b.c[i], forming: b.forming && i === b.t.length - 1 })), Date.parse(now));
   const got: Record<string, Bar[] | null> = {}; for (const s of need) got[s] = raw[s] ? toBars(raw[s]!) : null;
   const nifty = raw['^NSEI'] ? toBars(raw['^NSEI']!) : null;
-  ledger = evaluateLedger(ledger, got, nifty, now);
+  ledger = fillRNet(evaluateLedger(ledger, got, nifty, now));   // item 0r Fix 5: old final outcomes gain rNet as a writer step, outside the replay's no-bars contract
   writeFileSync(here('./ledger.json'), JSON.stringify(ledger));
   const s = summarizeLedger(ledger).all; const ok = need.filter((x) => got[x]).length;
   console.log(`bars for ${ok} of ${need.length} symbols; nifty ${nifty ? 'ok' : 'MISSING'}; ledger: ${ledger.days.length} days, ${s.picks} picks, ${s.closed} closed, ${s.open} open, ${s.skipped} skipped, ${s.pending} pending`);

@@ -6,7 +6,7 @@
  *  independent ones. Neither number is wrong; they answer different questions, and this module is the one place that counts both, so every screen can say which is which.
  *  Voided picks and retired engines are out of every figure, exactly as in `summarizeLedger`. Nothing is estimated: every number is a count of rows the ledger holds. */
 import type { Ledger } from './ledger.ts';
-import { RETIRED } from './ledger.ts';
+import { RETIRED, SHADOW_ENGINES } from './ledger.ts';
 import type { AutoPlan } from './autobook.ts';
 
 export interface Observations {
@@ -27,7 +27,7 @@ export interface Observations {
   top: { sym: string; n: number }[];
 }
 export function observationsOf(l: Ledger, plan: Pick<AutoPlan, 'taken'> | null): Observations {
-  const ps = l.picks.filter((p) => !l.voided?.[p.id] && !RETIRED.has(p.engine));
+  const ps = l.picks.filter((p) => !l.voided?.[p.id] && !RETIRED.has(p.engine) && !SHADOW_ENGINES.has(p.engine));   // item 0r: no observation is written for a shadow pick
   const count = new Map<string, number>(); for (const p of ps) count.set(p.sym, (count.get(p.sym) ?? 0) + 1);
   const closed = ps.filter((p) => { const o = l.outcomes[p.id]; return !!o && o.status === 'closed' && typeof o.r === 'number'; });
   const positions = plan ? plan.taken.length : 0;

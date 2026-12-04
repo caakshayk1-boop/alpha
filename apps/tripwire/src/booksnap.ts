@@ -4,7 +4,7 @@
  *  Counted exactly as `summarizeLedger` counts: voided picks and retired engines are out. `openR` is the sum of each open position's recorded mark in R (the position's own `r`
  *  on its latest `markDay`); a position with no mark yet adds nothing and is counted in `unmarked`, never estimated. An ordinary nightly run never rewrites a date. Explicit corrections keep the superseded row and reason alongside the corrected data. */
 import type { Ledger } from './ledger.ts';
-import { RETIRED } from './ledger.ts';
+import { RETIRED, SHADOW_ENGINES } from './ledger.ts';
 
 export interface EngineSnap { open: number; openR: number; t1: number; closed: number; closedR: number }
 export interface BookSnap { day: string; open: number; t1: number; openR: number; closed: number; closedR: number; unmarked: number; engines: Record<string, EngineSnap> }
@@ -16,7 +16,7 @@ export const emptySnapFile = (now: string): SnapFile => ({ schema: 'tripwire-boo
 
 /** The book as the ledger holds it now, labelled with the newest session any open position was marked on. Null when nothing is open and nothing has closed (no day to name). */
 export function snapshotOf(l: Ledger): BookSnap | null {
-  const live = l.picks.filter((p) => !l.voided?.[p.id] && !RETIRED.has(p.engine));
+  const live = l.picks.filter((p) => !l.voided?.[p.id] && !RETIRED.has(p.engine) && !SHADOW_ENGINES.has(p.engine));   // item 0r: shadow picks are measured separately, never part of the book
   const rows = live.map((p) => ({ p, o: l.outcomes[p.id] })).filter((x) => !!x.o);
   const open = rows.filter((x) => x.o.status === 'open');
   const closed = rows.filter((x) => x.o.status === 'closed' && typeof x.o.r === 'number');

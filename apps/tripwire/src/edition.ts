@@ -31,7 +31,7 @@ export function gateRun(h: { d: string; on: boolean }[] | undefined): { off: num
   return { off: sorted.filter((x) => !x.on).length, on: sorted.filter((x) => x.on).length, total: sorted.length, offStreak: streak, first: sorted[0].d };
 }
 
-export interface EditionEngine { engine: string; eligible: number; passed: number; picked: number; skippedWideStop: number; /** passed the rules but not picked: passed minus picked, floored at 0 */ passedNotPicked: number }
+export interface EditionEngine { engine: string; eligible: number; passed: number; picked: number; skippedWideStop: number; /** passed the rules but not picked: passed minus picked, floored at 0 */ passedNotPicked: number; /** item 0r counts, present only on nights written under the fix */ skippedCooldown?: number; skippedCap?: number; skippedTrendFloor?: number; qualifying?: number }
 export interface Edition {
   asOf: string; recorded: string; rules: string | null; engines: EditionEngine[]; picks: LedgerPick[];
   voided: { id: string; reason: string }[]; gate: boolean | null; prev: string | null; next: string | null; position: number; of: number;
@@ -48,7 +48,9 @@ export function edition(l: Ledger, day?: string, gateHistory?: { d: string; on: 
   const rec = l.days.find((d) => d.asOf === asOf); if (!rec) return null;
   const i = days.indexOf(asOf); const prev = days[i + 1] ?? null, next = i > 0 ? days[i - 1] : null;
   const picks = l.picks.filter((p) => p.asOf === asOf);
-  const engines = Object.entries(rec.engines).map(([engine, e]): EditionEngine => ({ engine, eligible: e.eligible, passed: e.passed, picked: e.picked, skippedWideStop: e.skippedWideStop ?? 0, passedNotPicked: Math.max(0, e.passed - e.picked) }));
+  const engines = Object.entries(rec.engines).map(([engine, e]): EditionEngine => ({ engine, eligible: e.eligible, passed: e.passed, picked: e.picked, skippedWideStop: e.skippedWideStop ?? 0, passedNotPicked: Math.max(0, e.passed - e.picked),
+    ...(e.skippedCooldown !== undefined ? { skippedCooldown: e.skippedCooldown } : {}), ...(e.skippedCap !== undefined ? { skippedCap: e.skippedCap } : {}),
+    ...(e.skippedTrendFloor !== undefined ? { skippedTrendFloor: e.skippedTrendFloor } : {}), ...(e.qualifying !== undefined ? { qualifying: e.qualifying } : {}) }));
   const voided = Object.entries(l.voided ?? {}).filter(([id]) => id.startsWith(asOf + '|')).map(([id, reason]) => ({ id, reason }));
   const before = new Set(l.picks.filter((p) => prev != null && p.asOf < asOf).map((p) => `${p.engine}|${p.sym}`));
   const newNames = picks.filter((p) => !before.has(`${p.engine}|${p.sym}`));
