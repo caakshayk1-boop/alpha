@@ -46,4 +46,11 @@
 .hm-inspector-values dt { color:var(--ink-3); font-size:.82rem; }
 .hm-inspector-values dd { margin:0; font:700 clamp(1rem,4vw,1.38rem) var(--font-display); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .hm-inspector-history summary { cursor:pointer; padding:.7rem 0; font-weight:600; }
+.hm-inspector-insight { display:grid; gap:.35rem; border-block-start:1px solid var(--line); padding-block-start:var(--s2); }
+.hm-inspector-insight h3, .hm-inspector-insight p { margin:0; }
+.hm-inspector-values dd small { font-size:.72em; font-weight:500; color:var(--ink-3); }
+.hm-inspector-parts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; margin:.2rem 0; }
+.hm-inspector-parts > div { min-inline-size:0; border-block-start:1px solid var(--line); padding-block-start:.35rem; }
+.hm-inspector-parts dt { color:var(--ink-3); font-size:.82rem; }
+.hm-inspector-parts dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; }
 .hm-inspector-history summary:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }

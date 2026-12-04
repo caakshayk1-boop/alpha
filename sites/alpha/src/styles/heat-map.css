@@ -88,6 +88,39 @@
 .hm-primary { grid-template-columns:minmax(0,1fr) auto; }
 @media(max-width:680px) { .hm-primary { grid-template-columns:1fr; } }
 
+/* ── the smarter map's reading layer (lib/heat-insights.ts, islands/HeatInsights.tsx) ──────
+   Sectors as a one-row strip of roll-up chips, then a standout panel: disagreement patterns
+   and extreme lists. Everything is server-rendered from the same rows prop as the tiles, so
+   nothing arrives late and nothing shifts (§6). Chips and name buttons meet the 44px floor. */
+.hm-insights { display:grid; gap:var(--s3); }
+.hm-insights-head { display:grid; gap:var(--s1); margin-block-end:var(--s3); }
+.hm-insights-head h3, .hm-insights-head p { margin:0; }
+.hm-insights-foot { margin:var(--s3) 0 0; }
+.hm-strip { display:flex; gap:var(--s2); overflow-x:auto; padding-block-end:var(--s1); scrollbar-width:thin; }
+.hm-chip { flex:0 0 auto; min-block-size:44px; max-inline-size:16rem; display:grid; gap:var(--s1); align-content:start;
+  padding:var(--s2) var(--s3); text-align:start; color:var(--ink); background:var(--surface);
+  border:1px solid var(--line-strong); border-radius:var(--r-m); cursor:pointer; font:inherit; font-size:var(--t-small); }
+.hm-chip b { font-size:var(--t-body); }
+.hm-chip small { color:var(--ink-3); }
+.hm-chip span { font-variant-numeric:tabular-nums; }
+.hm-chip[aria-pressed="true"] { outline:2px solid var(--ink); outline-offset:-2px; background:var(--surface-2); }
+.hm-chip:focus-visible, .hm-name:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+.hm-patterns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap:var(--s3); }
+.hm-pattern { border:1px solid var(--line); border-radius:var(--r-m); padding:var(--s3); display:grid; gap:var(--s1); align-content:start; }
+.hm-pattern h4, .hm-pattern p { margin:0; }
+.hm-pattern-names { display:grid; gap:var(--s1); margin-block-start:var(--s1); }
+.hm-name { min-block-size:44px; display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s1) var(--s2);
+  padding:var(--s1) var(--s2); text-align:start; color:var(--ink); background:var(--surface);
+  border:1px solid var(--line); border-radius:var(--r-s); cursor:pointer; font:inherit; font-size:var(--t-small); }
+.hm-name span { color:var(--ink-2); font-variant-numeric:tabular-nums; }
+@media (hover:hover) and (pointer:fine) { .hm-name:hover, .hm-chip:hover { background:var(--surface-2); } }
+.hm-extremes { margin-block-start:var(--s4); display:grid; gap:var(--s2); }
+.hm-extreme-list { list-style:none; margin:0; padding:0; display:grid; }
+.hm-extreme-list li { display:flex; align-items:center; gap:var(--s2); border-block-start:1px solid var(--line); padding-block:var(--s1); }
+.hm-extreme-rank { font-variant-numeric:tabular-nums; color:var(--ink-3); min-inline-size:1.2rem; text-align:end; }
+.hm-extreme-list .hm-name { flex:1; border:0; padding-inline:0; }
+.hm-extreme-fig { font-weight:650; font-variant-numeric:tabular-nums; }
+
 /* Wave 4 spacing: the filter panel sits tighter so the first sector starts sooner, and on
    phones the fixed bottom tab bar (52px + safe area) can never cover the panel or the last
    tiles — the page reserves its height at the end and anchors stop above it. This sheet

@@ -2,7 +2,8 @@
 import { priceDay, type ScreenRow } from '@askakshay/data';
 import type { LiveState } from '../islands/live.ts';
 
-export type HeatRow = [sym: string, name: string, sector: string, size: string, cap: number, closeMove: number | null, weekMove?: number | null, closePrice?: number | null, fromHigh?: number | null, rsi?: number | null];
+export type HeatRow = [sym: string, name: string, sector: string, size: string, cap: number, closeMove: number | null, weekMove?: number | null, closePrice?: number | null, fromHigh?: number | null, rsi?: number | null,
+  sma200Dist?: number | null, sma200?: number | null, score?: number | null, q?: number | null, g?: number | null, tech?: number | null, v?: number | null];
 export type MarketScope = 'all'|'top50'|'mid';
 export const HEAT_SCOPES = [['all','All companies'],['top50','Top 50 by market value'],['mid','Mid-sized']] as const;
 export type Movement = { row: HeatRow; move: number; t: number | null };
@@ -27,9 +28,19 @@ export function heatRows(input: readonly ScreenRow[], asOf: string | null): Heat
         !finite(r.mcap_cr) || !(r.mcap_cr > 0)) continue;
     taken.add(r.sym);
     const dated = !!asOf && priceDay(r.last_date) === asOf && r.stale !== true;
+    /* The smarter map's extra evidence rides the same dated gate: the price against its published
+       200-day average (a distance derived from the two published figures, never a new figure),
+       and the screen's published score with its four parts. A stale or older-dated row borrows
+       none of them. */
+    const price = dated && finite(r.price) && r.price > 0 ? r.price : null;
+    const sma200 = dated && finite(r.sma200) && r.sma200 > 0 ? r.sma200 : null;
     out.push([r.sym,r.name?.trim() || r.sym,r.sector,(['large','mid','small','micro'].includes(r.tier ?? '') ? r.tier! : 'unknown'),r.mcap_cr,
-      dated && finite(r.r1d) ? r.r1d : null, dated && finite(r.r1w) ? r.r1w : null, dated && finite(r.price) && r.price > 0 ? r.price : null,
-      dated && finite(r.from_high) ? r.from_high : null, dated && finite(r.rsi) ? r.rsi : null]);
+      dated && finite(r.r1d) ? r.r1d : null, dated && finite(r.r1w) ? r.r1w : null, price,
+      dated && finite(r.from_high) ? r.from_high : null, dated && finite(r.rsi) ? r.rsi : null,
+      price != null && sma200 != null ? Math.round(((price / sma200 - 1) * 100 + Number.EPSILON) * 100) / 100 : null, sma200,
+      dated && finite(r.comp) ? r.comp : null, dated && finite(r.q) ? r.q : null,
+      dated && finite(r.g) ? r.g : null, dated && finite(r.tech) ? r.tech : null,
+      dated && finite(r.v) ? r.v : null]);
   }
   return out;
 }

@@ -5,6 +5,8 @@ import { istTime, phaseNote, quoteStamp, subscribeHeatMap, type LiveState } from
 import HeatControls from './HeatControls.tsx';
 import { DEFAULT_MAP_VIEW, parseMapLocation, parseSavedMapView, SAVED_MAP_VIEW_KEY, stringifyMapView, type MapPreferences } from '../lib/heat-view.ts';
 import HeatInspector, { INSPECTOR_ID } from './HeatInspector.tsx';
+import HeatInsights from './HeatInsights.tsx';
+import { sectorContext } from '../lib/heat-insights.ts';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
 import { squarify, tileLabel } from '../lib/treemap.ts';
 
@@ -33,7 +35,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   const [basis,setBasisState]=useState<ColourBasis>('change');
   const [feed,setFeed]=useState<{state:LiveState;now:number}|null>(null), [page,setPage]=useState(0), [view,setView]=useState<HeatView>('compact');
   const [selected,setSelected]=useState<string|null>(null), [restored,setRestored]=useState(false);
-  const opener=useRef<HTMLAnchorElement|null>(null), resultsTitle=useRef<HTMLHeadingElement>(null), returnFocus=useRef(false);
+  const opener=useRef<HTMLElement|null>(null), resultsTitle=useRef<HTMLHeadingElement>(null), returnFocus=useRef(false);
   const [hasSaved,setHasSaved]=useState(false), [savedStatus,setSavedStatus]=useState('');
   const [wrapW,setWrapW]=useState(0);
   const resultsRef=useRef<HTMLElement>(null);
@@ -101,6 +103,9 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
     setSelected(sym);
   };
   const closeInspector=()=>{returnFocus.current=true;setSelected(null);};
+  /* The insights layer's name buttons open the same inspection as a tile, with the button as
+     the focus-return target. */
+  const openFromButton=(sym:string,el:HTMLElement)=>{opener.current=el;setSelected(sym);};
   useLayoutEffect(()=>{
     if(selected||!returnFocus.current)return;
     returnFocus.current=false;
@@ -193,6 +198,9 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   const quoteLabel=(t:number)=>stampByMinute.get(Math.floor(t/60))??'time unavailable';
   const closeDate=dateWord(asOf);
   const inspection=selected?bySymbol.get(selected):undefined;
+  /* The inspector's sector context ranks the company inside its sector across the whole map —
+     the edition's own population, not the current scope or filter result. */
+  const inspectionCtx=selected?sectorContext(rows,selected):null;
   // An open inspection stays independent of search/scope edits, so the selected stock still has its own evidence.
   const inspectedMove=inspection?(basis==='change'?heatMoves([inspection],asOf,feed?.state??null,feed?.now??0,data.view).rows[0]:basisMoves([inspection],basis)[0]):undefined;
   const selectedQuote=inspection&&data.view==='live'?usableMapQuote(inspection,asOf,feed?.state??null,feed?.now??0):null;
@@ -213,6 +221,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
           : inSession ? 'Waiting for feed' : 'No session check'}.</span>
       </p>}
     </div>
+    <HeatInsights rows={scoped} asOf={asOf} sector={filters.sector} onSector={s=>change('sector',s)} onPick={openFromButton}/>
     <nav className="hm-context" aria-label="Market time horizons"><a href="/rotation/">Compare weekly sector rotation</a><span className="asof">4- and 13-week returns versus the Nifty 50</span></nav>
     <p className="asof hm-method">Open a company tile for price and source details. Compact tiles use equal size; larger tiles form a treemap whose tile areas follow published market value. Delayed trades older than 30 minutes are left out. {screened===rows.length?'':`${num(screened-rows.length)} screen rows lack a usable sector, market value or symbol and are excluded.`}</p>
     <div className={`hm-inspection-layout ${inspection?'hm-has-inspector':''}`}>
@@ -279,6 +288,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
       colourLabel={basis==='change'?null:basisMeta.label}
       colourProse={basis==='change'?null:basisMeta.prose}
       colourFigure={basis==='change'||!inspectedMove?null:figFmt(inspectedMove.move)}
+      sectorCtx={inspectionCtx}
       outsideFilters={!filtered.some(x=>x.row[0]===selected)} onClose={closeInspector}/>}
     </div>
     <noscript><p className="asof">JavaScript is required to update prices or filter the map. The dated tiles are shown above.</p></noscript>

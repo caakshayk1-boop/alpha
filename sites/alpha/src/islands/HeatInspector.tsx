@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { companyHref, longDate, num, pct } from '../lib/format.ts';
 import type { HeatRow, Movement } from '../lib/heat-map.ts';
+import type { SectorContext } from '../lib/heat-insights.ts';
+
+const ordinal = (n: number) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 import { quoteStamp } from './live.ts';
 import '../styles/heat-inspector.css';
 
@@ -8,7 +11,7 @@ const PriceChart = lazy(() => import('./PriceChart.tsx'));
 export const INSPECTOR_ID = 'hm-company-inspector';
 const sheetQuery = '(max-width: 850px)';
 
-export default function HeatInspector({row, movement, view, asOf, price, quoteAt, checkedAt, outsideFilters, onClose, colourLabel, colourFigure, colourProse}: {
+export default function HeatInspector({row, movement, view, asOf, price, quoteAt, checkedAt, outsideFilters, onClose, colourLabel, colourFigure, colourProse, sectorCtx}: {
   row: HeatRow;
   movement: Movement | undefined;
   view: 'live' | 'close' | 'week';
@@ -18,6 +21,9 @@ export default function HeatInspector({row, movement, view, asOf, price, quoteAt
   asOf: string | null;
   outsideFilters: boolean;
   onClose: () => void;
+  /* The company's standing inside its sector at the last published close, from the map's
+     insight layer; null when the screen published no day move for it — no rank is invented. */
+  sectorCtx?: SectorContext | null;
   /* When the map's colour shows a non-change basis (52-week-high distance or RSI), the figure
      named here is that basis figure, formatted by the map — never re-dressed as a day change. */
   colourLabel?: string | null;
@@ -29,6 +35,8 @@ export default function HeatInspector({row, movement, view, asOf, price, quoteAt
   const body = useRef<HTMLDivElement>(null);
   const [showChart,setShowChart] = useState(false);
   const [sym,name,sector,size,cap] = row;
+  const sma200Dist = row[10] ?? null, sma200 = row[11] ?? null, score = row[12] ?? null;
+  const scoreParts = ([['Quality', row[13], 35], ['Growth', row[14], 25], ['Trend', row[15], 25], ['Value', row[16], 15]] as const);
   const at = quoteAt;
   const delayed = view === 'live';
   const weekly = view === 'week';
@@ -99,6 +107,29 @@ export default function HeatInspector({row, movement, view, asOf, price, quoteAt
               ? movement?' Five-session return from adjusted closes; the rupee price is the published close.':' No matching five-session return for this company.'
               : movement?' Published daily move, not a live quote.':' No matching daily move for this company.'}</p>}
         </div>
+      </section>
+      <section className="hm-inspector-insight" aria-label="Score, trend and sector standing at the last published close">
+        <h3 className="t-small">Score, trend and sector standing · last published close{asOf && <> · <time dateTime={asOf}>{longDate(asOf)}</time></>}</h3>
+        {sectorCtx
+          ? <p className="asof">{sectorCtx.rank === 1 ? 'Strongest' : `${ordinal(sectorCtx.rank)} strongest`} of the {num(sectorCtx.of)} {sectorCtx.sector} companies dated to this close, by day move{sectorCtx.median != null && <> · the sector’s median move was {pct(sectorCtx.median, 2)}</>}.</p>
+          : <p className="asof">No sector standing: the screen published no day move for {sym} at this close.</p>}
+        {score != null
+          ? <>
+            <dl className="hm-inspector-values">
+              <div><dt>Screen score</dt><dd data-inspector-score>{num(score, 1)}<small> of 100</small></dd></div>
+              <div><dt>Price against its 200-day average</dt>
+                <dd data-inspector-trend>{sma200Dist != null ? `${pct(sma200Dist, 1)} ${sma200Dist >= 0 ? 'above' : 'below'}` : 'Unavailable'}</dd></div>
+            </dl>
+            <dl className="hm-inspector-parts">
+              {scoreParts.map(([label, v, w]) => <div key={label}><dt>{label} · {w}%</dt><dd>{v != null ? num(v, 1) : 'Not published'}</dd></div>)}
+            </dl>
+            <p className="asof">The score and its four parts are the screen’s published figures at that close; the percentages are the weights the parts carry in the composite, and an unpublished part is not a zero. {sma200Dist != null && sma200 != null && row[7] != null
+              ? <>The trend line is the published close of ₹{num(row[7], 2)} set against the published 200-day average of ₹{num(sma200, 2)}.</>
+              : 'The screen did not publish a 200-day position for this company at that close.'}</p>
+          </>
+          : <p className="asof">The screen did not publish a score for this company at that close.{sma200Dist != null && sma200 != null && row[7] != null
+            ? <> Its published close of ₹{num(row[7], 2)} sits {pct(sma200Dist, 1)} {sma200Dist >= 0 ? 'above' : 'below'} its published 200-day average of ₹{num(sma200, 2)}.</>
+            : ' It also published no 200-day position for it.'}</p>}
       </section>
       <a className="btn hm-inspector-evidence" href={companyHref(sym)}>Open full company evidence <span aria-hidden="true">↗</span></a>
       <details className="hm-inspector-history" onToggle={e=>{if(e.currentTarget.open)setShowChart(true);}}>
