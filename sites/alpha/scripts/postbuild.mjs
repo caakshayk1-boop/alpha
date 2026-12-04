@@ -13,7 +13,7 @@ for (const f of ['signals.json', 'rotation.json', 'engines.json', 'signal_brief.
   if (existsSync(src)) cpSync(src, join(dist, f), { recursive: true });
 }
 const pages = writePublicSitemap(dist, SITEMAP_ORIGINS.alpha, { skip: ['_astro','c','v1','og','icons','data','watchlist','journal'] });
-auditSeo(dist, SITEMAP_ORIGINS.alpha, { requiredPaths: ['/reads/spotlight/nhpc-2026-12-03/'], protectedPaths: ['/404.html','/watchlist/','/journal/'] });
+auditSeo(dist, SITEMAP_ORIGINS.alpha, { requiredPaths: ['/reads/spotlight/nhpc-2026-12-03/'], protectedPaths: ['/404.html','/watchlist/'] });
 let commit = ''; try { commit = execSync('git rev-parse HEAD', { cwd: repo }).toString().trim(); } catch { commit = process.env.GITHUB_SHA ?? ''; }
 writeFileSync(join(dist, 'build.json'), JSON.stringify({ commit, built_at: new Date().toISOString(), site: 'alpha', generation: 'astro-2026-12', pages: pages }) + '\n');
 console.log(`postbuild: ${pages} pages in the sitemap, build ${commit.slice(0, 7) || 'unknown'}`);

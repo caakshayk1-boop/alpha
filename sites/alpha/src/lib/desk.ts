@@ -73,26 +73,40 @@ export function movers(s: Screen): Movers {
 export type SectorChip = 'Strong' | 'Mixed' | 'Weak';
 export const sectorChip = (median: number): SectorChip => (median >= 50 ? 'Strong' : median >= 45 ? 'Mixed' : 'Weak');
 export interface SectorCard { name: string; n: number; scored: number; median: number; held: number; top: { sym: string; name: string; comp: number }; chip: SectorChip }
-export function sectorWall(s: Screen): { cards: SectorCard[]; unscoredCompanies: number } {
+/** The wall's reconciliation, computed from the same rows as the vitals so the two can never disagree
+ *  (review A1–A3): `unscoredCompanies` is EVERY screened company without a published score — the same
+ *  figure as screened − scored in the vitals — not just the companies in card-less groups. `offWall`
+ *  counts the companies on no card at all (their group has no published score), with their held count,
+ *  so the wall's own totals — cardCompanies + offWall.n = screened, cardHeld + offWall.held = held —
+ *  are stated on the wall itself and always tie out. */
+export interface SectorWall { cards: SectorCard[]; unscoredCompanies: number; offWall: { n: number; held: number }; cardCompanies: number; cardHeld: number }
+export function sectorWall(s: Screen): SectorWall {
+  const rows = s.rows.filter(validSym);
   const groups = new Map<string, ScreenRow[]>();
-  for (const r of s.rows.filter(validSym)) {
+  for (const r of rows) {
     const g = groups.get(sectorOf(r)); if (g) g.push(r); else groups.set(sectorOf(r), [r]);
   }
-  const cards: SectorCard[] = []; let unscoredCompanies = 0;
-  for (const [name, rows] of groups) {
-    const comps = rows.map((r) => r.comp).filter(fin).sort((a, b) => a - b);
-    if (!comps.length) { unscoredCompanies += rows.length; continue; }
+  const cards: SectorCard[] = []; const offWall = { n: 0, held: 0 };
+  for (const [name, grows] of groups) {
+    const comps = grows.map((r) => r.comp).filter(fin).sort((a, b) => a - b);
+    if (!comps.length) { offWall.n += grows.length; offWall.held += grows.filter((r) => ev(r).vet?.s === 'held').length; continue; }
     const median = comps.length % 2 === 1 ? comps[(comps.length - 1) / 2] : (comps[comps.length / 2 - 1] + comps[comps.length / 2]) / 2;
-    const topRow = rows.reduce((best, r) => (fin(r.comp) && (!best || r.comp > (best.comp as number)) ? r : best), null as ScreenRow | null)!;
+    const topRow = grows.reduce((best, r) => (fin(r.comp) && (!best || r.comp > (best.comp as number)) ? r : best), null as ScreenRow | null)!;
     cards.push({
-      name, n: rows.length, scored: comps.length, median,
-      held: rows.filter((r) => ev(r).vet?.s === 'held').length,
+      name, n: grows.length, scored: comps.length, median,
+      held: grows.filter((r) => ev(r).vet?.s === 'held').length,
       top: { sym: topRow.sym, name: nameOf(topRow), comp: topRow.comp as number },
       chip: sectorChip(median),
     });
   }
   cards.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
-  return { cards, unscoredCompanies };
+  return {
+    cards,
+    unscoredCompanies: rows.length - rows.filter((r) => fin(r.comp)).length,
+    offWall,
+    cardCompanies: cards.reduce((a, c) => a + c.n, 0),
+    cardHeld: cards.reduce((a, c) => a + c.held, 0),
+  };
 }
 
 /* ── the edition ring ─────────────────────────────────────────────────────────

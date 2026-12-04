@@ -3,17 +3,24 @@ import Shell from '../../layouts/Shell.astro';
 import HeatMap from '../../islands/HeatMap.tsx';
 import { heatRows } from '../../lib/heat-map.ts';
 import { screen } from '../../lib/load.ts';
-import { priceDay } from '@askakshay/data';
+import { longDate, num } from '../../lib/format.ts';
+import { priceDay, screenCoverage } from '@askakshay/data';
 import '../../styles/heat-map.css';
 
 const s=await screen();
 const asOf=priceDay(s.breadth?.as_of);
 const rows=heatRows(s.rows,asOf);
+/* The map's counts reconcile to the edition's canonical counter (screenCoverage — the same one the
+   Catalogue reads): the page states the whole chain — screened, priced at this close, at the previous
+   close, tiled by the map, dated to this close — so no number on this page floats free of the edition. */
+const cov=screenCoverage(s);
+const mapDated=rows.filter(r=>r[5]!=null).length;
 ---
-<Shell title="Sector map" current="/markets/" description="Compare delayed NSE stock moves with the dated close or five-session return. Filter the screened universe and open a company in place." >
+<Shell title="Heat map" current="/map/" description="The screened universe as a heat map: every company a tile, coloured by its move at the published close, the current session's delayed quotes, or the last five completed sessions." >
   <section class="wrap page-head">
-    <h1 class="t-page">Sector map</h1>
-    <p class="t-standfirst">See where the market moved. Choose a session or a five-session view, then open a tile to check its price, source and company details.</p>
+    <h1 class="t-page">Heat map</h1>
+    <p class="t-standfirst">See where the market moved. Choose the last published close, the current session’s delayed quotes, or the last five completed sessions, then open a tile to check its price, source and company details. Delayed quotes are labelled delayed, with their time — never live.</p>
+    {asOf && cov && <p class="asof">Edition of {longDate(asOf)}: {num(cov.total)} companies screened — {num(cov.current)} priced at this close{cov.older ? <>, {num(cov.older)} at an earlier close{ cov.behindDay ? <>, the latest dated {longDate(cov.behindDay)}</> : ''}</> : ''}. The map tiles the {num(rows.length)} companies that carry a usable sector, market value and symbol ({num(cov.total-rows.length)} do not); {num(mapDated)} of them are dated to this close.</p>}
   </section>
   <HeatMap rows={rows} screened={s.rows.length} asOf={asOf} client:load />
 </Shell>

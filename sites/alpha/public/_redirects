@@ -5,3 +5,14 @@
 /magic/ /screen/ 301
 /discover /research/ 301
 /discover/ /research/ 301
+# The nav's own names resolve to the pages they name (review §1.2): Journal is /reads/,
+# Instruments is /status/, Catalogue is /screen/ — a typed or remembered address lands
+# on the named page, never a 404 and never a different feature with a similar name.
+/journal /reads/ 301
+/journal/ /reads/ 301
+/instruments /status/ 301
+/instruments/ /status/ 301
+/catalogue /screen/ 301
+/catalogue/ /screen/ 301
+/heatmap /map/ 301
+/heatmap/ /map/ 301

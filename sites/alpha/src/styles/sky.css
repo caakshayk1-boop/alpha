@@ -45,6 +45,10 @@
 }
 .sky-nav a:hover { color: var(--night-ink); background: rgba(226, 235, 255, 0.07); }
 .sky-nav a.on { color: var(--saffron-ink); background: var(--saffron); font-weight: 600; }
+/* Parent state (review §1.3): a page inside a section (a company dossier inside the Catalogue) marks
+   its section as location, not as the current page — accent text and an underline, never the filled
+   "you are here" pill, so the two states can never be confused. */
+.sky-nav a.parent { color: var(--saffron); box-shadow: inset 0 -2px 0 var(--saffron); font-weight: 600; }
 .sky-nav a:focus-visible, .sky-mark:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 @media (max-width: 720px) { .sky-mark-sub { display: none; } .sky-nav a { padding: 8px 8px; } }
 
@@ -196,6 +200,7 @@
     padding: 9px 12px; border-radius: 999px; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center;
   }
   .sky-dock a.on { background: var(--saffron); color: var(--saffron-ink); font-weight: 650; }
+  .sky-dock a.parent { color: var(--saffron); box-shadow: inset 0 -2px 0 var(--saffron); font-weight: 650; }
   .sky-dock a:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 }
 
@@ -389,7 +394,8 @@
 .desk-kicker { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--up); margin: 0 0 8px; }
 .desk-h1 { font: 700 var(--t-page)/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; max-width: 22ch; }
 .desk-edition { color: var(--night-2); margin: var(--s3) 0 0; max-width: 68ch; }
-.desk-edition a, .desk-source a, .sector-top a { color: var(--up); }
+.desk-edition a, .desk-source a, .sector-top a, .wall-map a { color: var(--up); }
+.wall-map { color: var(--night-2); margin: var(--s5) 0 0; max-width: 78ch; }
 .desk-h2 { font: 700 var(--t-section)/1.05 var(--font-display); margin: 0; }
 .desk-sub { color: var(--night-2); margin: var(--s2) 0 0; max-width: 62ch; }
 .desk-sub b { color: var(--night-ink); }

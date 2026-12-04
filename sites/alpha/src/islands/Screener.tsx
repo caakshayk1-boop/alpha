@@ -3,7 +3,7 @@ import { subscribeScreenQuotes, type LiveState } from './live.ts';
 import ScreenPrice from './ScreenPrice.tsx';
 import {editionDayMove,moreRecentScreenPrice} from '../lib/screener-price.ts';
 import {initialScreenView,readScreenView,saveScreenView,screenView,screenViewParams,type ScreenView} from '../lib/screen-view.ts';
-import {longDate} from '../lib/format.ts';
+import {longDate, num} from '../lib/format.ts';
 
 /** The screen: every company, filtered by sector and size, sorted by any column, 50 to a page. Filters live in the URL (?sector=&size=&sort=)
  *  so a screen can be shared; an explicitly saved view is local to this browser. Missing figures sort last and show a dash. */
@@ -22,7 +22,8 @@ const slug = (s: string) => s.toUpperCase().replace(/&/g, '_');
 const SIZES: [ScreenView['size'], string][] = [['', 'All sizes'], ['large', 'Large'], ['mid', 'Mid'], ['small', 'Small'], ['micro', 'Micro']];
 const PAGE = 50;
 
-export default function Screener() {
+type Coverage = { asOf: string; total: number; current: number; older: number; newer: number; undated: number; stale: number; behindDay: string | null };
+export default function Screener({ coverage }: { coverage?: Coverage }) {
   const [data, setData] = useState<{ as_of: string | null; rows: Row[] } | null>(null); const [err, setErr] = useState(false);
   const [view,setView]=useState<ScreenView>(()=>screenView(null));
   const {sector,size,sort,q,publishedOnly}=view;
@@ -60,18 +61,20 @@ export default function Screener() {
   const base=useMemo(()=>data?.rows.map(row=>{
     const q=quotes.get(row[0]);
     const r=[...row] as Row;
-    // Don't rank an older day's move against the delayed session.
-    r[5]=quotes.size ? q?.pct??null : editionDayMove(r[5],r[11]??null,data?.as_of??null,r[12]===true);
+    /* The Day column: a newer delayed quote's move when this session produced one, otherwise the
+       edition's own published move for the row — never a silent dash for a row the screen measured
+       (review A4: the overlay used to blank every unquoted row's move). Rows the edition did not
+       measure at its close keep the dash editionDayMove gives them. */
+    r[5]=q?.pct ?? editionDayMove(r[5],r[11]??null,data?.as_of??null,r[12]===true);
     return r;
   })??[],[data,quotes]);
-  const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => r[2]).filter((s): s is string => !!s))].sort(), [data]);
+  const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => r[2] ?? 'Unclassified'))].sort(), [data]);
   const col = COLS.find((c) => c.k === sort) ?? COLS[0];
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return base.filter((r) => (!sector || r[2] === sector) && (!size || r[3] === size) && (!t || r[0].toLowerCase().includes(t) || r[1].toLowerCase().includes(t)))
+    return base.filter((r) => (!sector || (r[2] ?? 'Unclassified') === sector) && (!size || r[3] === size) && (!t || r[0].toLowerCase().includes(t) || r[1].toLowerCase().includes(t)))
       .sort((a, b) => (b[col.i] == null ? -1 : 0) - (a[col.i] == null ? -1 : 0) || ((b[col.i] as number) ?? 0) - ((a[col.i] as number) ?? 0));
   }, [base, sector, size, q, col]);
-  const matching=useMemo(()=>(data?.rows??[]).filter(r=>editionDayMove(r[5],r[11]??null,data?.as_of??null,r[12]===true)!==null).length,[data]);
   if (err) return <div className="panel pad"><p>The screen could not be loaded. Check the connection and reload the page.</p></div>;
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
@@ -87,14 +90,14 @@ export default function Screener() {
       </aside>
       <section className="panel results" aria-label="Results">
         <header><p aria-live="polite"><b className="num">{data ? rows.length.toLocaleString('en-IN') : '…'}</b>{' '}companies, sorted by {col.label.toLowerCase()}</p>
-          {data && <p className="asof">{data.as_of ? `Published screen · ${longDate(data.as_of)} · ${matching.toLocaleString('en-IN')} of ${data.rows.length.toLocaleString('en-IN')} companies have a matching day move.` : 'The published screen did not supply a date; day moves are withheld.'}
-            {' '}{quotes.size > 0 ? `Showing ${quotes.size.toLocaleString('en-IN')} newer ${live?.phase==='closed'?'delayed last trades':'delayed quotes'}. Day change uses the preceding session’s dated screen price or shows a dash.` : 'Rows can have different price dates. The Day column omits older, undated or flagged stale moves.'}</p>}
+          {data && <p className="asof">{coverage ? <>Published screen · {longDate(coverage.asOf)} · {num(coverage.current)} of {num(coverage.total)} companies are priced at this close{coverage.older ? <>; {num(coverage.older)} carry an earlier close{coverage.behindDay ? <>, the latest dated {longDate(coverage.behindDay)}</> : ''}</> : ''}{coverage.newer ? <>; {num(coverage.newer)} carry a later date and are not counted as this close</> : ''}{coverage.stale ? <>; {num(coverage.stale)} are flagged stale</> : ''}{coverage.undated ? <>; {num(coverage.undated)} carry no price date</> : ''}. The Day column shows the move at this close; a company priced at the previous close shows a move only when this session’s delayed quote supplies one.</> : 'The published screen did not supply a date; day moves are withheld.'}
+            {quotes.size > 0 ? <>{' '}This session overlays {num(quotes.size)} newer {live?.phase === 'closed' ? 'delayed last trades' : 'delayed quotes'} on the published prices.</> : ''}</p>}
         </header>
         <div className="table-box" tabIndex={0}><table className="tbl">
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => updateView({sort:c.k})}>{c.label}</button></th>)}</tr></thead>
           <tbody>{!data ? <tr><td colSpan={9} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
             <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a></th>
-            <td className="sec">{r[2] ?? '—'}</td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} editionDay={data.as_of} flagged={r[12]===true} afterHours={live?.phase==='closed'} /></td>
+            <td className="sec">{r[2] ?? 'Unclassified'}</td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} editionDay={data.as_of} flagged={r[12]===true} afterHours={live?.phase==='closed'} /></td>
             {COLS.map((c) => { const v = r[c.i] as number | null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? '—' : c.fmt(v)}</td>; })}</tr>)}
           </tbody>
         </table></div>

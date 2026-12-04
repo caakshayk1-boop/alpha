@@ -26,10 +26,12 @@ const origin='https://alpha.test', dist=path.join(__dirname,'..','dist');
     assert.match(await row.innerText(),/Delayed last trade · 2 Dec 2026, 15:28 IST/);
     assert.match(await row.innerText(),/−3.9%/);
     const noQuote=p.getByRole('row').filter({has:p.getByRole('link',{name:/INFY/})});
-    assert.equal(await noQuote.locator('td').nth(3).textContent(),'—');
+    /* A4: an unquoted row keeps its published edition move while the overlay is active — the overlay
+       must not blank it to a dash (this assertion used to expect the dash; that was the bug). */
+    assert.equal(await noQuote.locator('td').nth(3).textContent(),'+1.0%');
     await p.getByRole('checkbox',{name:/Published screen prices/}).check();
     assert.equal(await price.textContent(),'2,625.10');
-    assert.match(await row.innerText(),/Published screen · 1 Dec 2026/);
+    assert.match(await row.innerText(),/Published screen price · 1 Dec 2026/);
     assert.equal(await noQuote.locator('td').nth(3).textContent(),'+1.0%');
    }else{
     assert.equal(await price.getAttribute('data-price-basis'),'published');

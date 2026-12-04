@@ -12,8 +12,18 @@ if (root) {
   }]));
   const fmt = (v) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const setText = (node, val) => { if (node.textContent !== val) node.textContent = val; };
+  const stampEl = root.querySelector('[data-ticker-stamp]');
+  /* The snapshot's observed time, from the endpoint's own fetched_at — the moment the Worker read
+     the quotes, in IST. An unparseable stamp leaves the plain label; the time is never invented. */
+  const stampOf = (iso) => {
+    const t = typeof iso === 'string' ? Date.parse(iso) : NaN;
+    if (!Number.isFinite(t)) return null;
+    return new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  };
   let painted = false;
-  const paint = (quotes) => {
+  const paint = (quotes, fetchedAt) => {
+    const stamp = stampOf(fetchedAt);
+    if (stampEl && stamp) setText(stampEl, `Delayed · ${stamp} IST`);
     for (const [key, row] of rows) {
       const q = quotes?.[key];
       if (!q || !(q.price > 0) || !(q.prevClose > 0)) { row.li.hidden = true; continue; }
@@ -37,7 +47,7 @@ if (root) {
       if (!r.ok) throw Error('ticker unavailable');
       const data = await r.json();
       if (!data || typeof data !== 'object' || !data.quotes) throw Error('unrecognised ticker');
-      paint(data.quotes);
+      paint(data.quotes, data.fetched_at);
     } catch {
       if (!painted) root.hidden = true;
     } finally {

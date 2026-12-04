@@ -29,6 +29,10 @@ const destinations = new Map<string,string>([...(ed?.studies ?? []).map(s=>[key(
 const fragment = (id: string) => '#' + encodeURIComponent(id);
 const correctionHref = (c: Cx) => { const id = destinations.get(key(c.week,c.sym)); return id ? fragment(id) : null; };
 const top = [...corrected].sort((a,b)=>b.study.corrected_on!.localeCompare(a.study.corrected_on!) || b.week.localeCompare(a.week)).slice(0,3);
+/* Corrections are counted ONCE, from the log itself (review A8): the "What's changed" summary and the
+   log below it are the same list, so the summary states the log's own entry count and company count —
+   never a second count derived from the studies, which is how 17 and 20 came to sit on one page. */
+const cxCompanies = new Set(cx.map(c => c.sym)).size;
 /* The journal index: one line per study — name, week, ticker — newest first. A line links where the journal
    itself can take the reader: the study's place on this page, or its one-page view. */
 const indexLines = [...changes]
@@ -45,10 +49,10 @@ const indexLines = [...changes]
   <div class="mag-cover"><div class="wrap">
     <p class="mag-folio-line"><span>The Journal</span><span>{ed ? <>Edition No. {eds.length} in the published archive · Week of <time datetime={ed.week}>{longDate(ed.week)}</time></> : 'The studies feed could not be read for this build'}</span></p>
     <p class="obs-kicker">The cover story</p>
-    <h1 class="mag-cover-h">{leadSpotlight.title}</h1>
+    <h1 class="mag-cover-h" id={`${spotlightId(leadSpotlight)}-title`}>{leadSpotlight.title}</h1>
     <p class="t-standfirst mag-deck">{leadSpotlight.summary}</p>
     <p class="mag-byline">{leadSpotlight.name} · {leadSpotlight.sector} · Published <time datetime={leadSpotlight.published_at.slice(0, 10)}>{longDate(leadSpotlight.published_at.slice(0, 10))}</time> · <a href={spotlightHref(leadSpotlight)}>Read the cover story</a></p>
-    <p class="asof">The regular studies below use language models to explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings. Every study names its company — open it from the journal, or from the company’s dossier, by way of <a href="/">the Market Desk</a>.</p>
+    <p class="asof">The regular studies below use language models to explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings. Every study names its company — open it from the journal, or from the company’s dossier, by way of <a href="/">the Market Desk</a>. Each study lists the source figures and derived values it was built from, under “Evidence used” on the study itself.</p>
     <nav class="mag-contents" aria-label="Contents">
       <span class="mag-contents-h">In this edition</span>
       <a href={`#${spotlightId(leadSpotlight)}`}>The cover story</a>
@@ -58,16 +62,18 @@ const indexLines = [...changes]
     </nav>
   </div></div>
   <div class="wrap weekly-reads">
-    <WeeklySpotlight item={leadSpotlight} />
-    <section class="weekly-spot-archive" id="spotlight-archive" aria-labelledby="spotlight-archive-title">
+    {/* The cover above IS this spotlight's header (title, deck, byline): the article renders its body
+        only, so the study appears once on the page, not twice (review §1.2). */}
+    <WeeklySpotlight item={leadSpotlight} bodyOnly />
+    {earlierSpotlights.length > 0 && <section class="weekly-spot-archive" id="spotlight-archive" aria-labelledby="spotlight-archive-title">
       <h2 id="spotlight-archive-title" class="t-section">Earlier Spotlights</h2>
-      {earlierSpotlights.length ? <div class="spot-archive-grid">{earlierSpotlights.map(s =>
+      <div class="spot-archive-grid">{earlierSpotlights.map(s =>
         <article class="spot-archive-card" id={spotlightId(s)} aria-labelledby={spotlightId(s)+'-title'}
           data-spotlight-evidence={s.evidence_sha256} data-spotlight-edition={s.edition_sha256}>
           <p class="asof">{s.week ? 'Edition ' + longDate(s.week) : 'Independent note · ' + longDate(s.published_at)}</p>
           <h3 class="t-heading" id={spotlightId(s)+'-title'}><a href={spotlightHref(s)}>{s.name}<span>{s.title}</span></a></h3>
-        </article>)}</div> : <p class="asof">There are no earlier weekly Spotlights yet. The independent NHPC note is shown above.</p>}
-    </section>
+        </article>)}</div>
+    </section>}
     {indexLines.length > 0 && <section class="journal-index" id="journal-index" aria-labelledby="journal-index-h">
       <h2 id="journal-index-h">The index — every study, one line each</h2>
       <p class="asof">Name, week and ticker; the full entries follow below. A line marked held is under review.</p>
@@ -79,7 +85,7 @@ const indexLines = [...changes]
     </section>}
     {r && <section class="weekly-changes" aria-labelledby="changes-title">
       <div><h2 class="t-section" id="changes-title">What’s changed</h2>
-        <p><b>{corrected.length}</b> studies have a dated correction · <b>{reviewOpen.length}</b> still under review in the published archive.</p>
+        <p><b>{cx.length}</b> corrections are on the log below, across <b>{cxCompanies}</b> companies · <b>{reviewOpen.length}</b> studies still under review in the published archive.</p>
       </div>
       {top.length > 0 && <ul role="list">{top.map(({week,study})=><li>
         <a href={fragment(destinations.get(key(week,study.sym))!)}>{study.sym}</a>
@@ -108,7 +114,7 @@ const indexLines = [...changes]
         {briefLinks.has(compactUrl) && <p class="weekly-brief-actions"><a href={compactUrl} aria-label={nm(s.name) + ': open one-page view to print or save PDF'}>Open one-page view to print or save PDF</a></p>}
         <p class="weekly-jumps">{s.facts?.length && <a href={fragment(evidence)}>Evidence used</a>} <a href={companyHref(s.sym)}>Company research</a></p>
         {s.facts?.length && <details class="weekly-details" id={evidence} data-weekly-disclosure>
-          <summary>{s.facts.length} source figures and derived values</summary>
+          <summary>Evidence used</summary>
           <p class="asof">These are the edition’s recorded inputs. Figures marked implied, estimated or derived were not directly reported. The feed has no direct filing links.</p>
           <div data-nosnippet={held(s) ? true : undefined}><ul>{s.facts.map(f=><li>{f}</li>)}</ul></div>
         </details>}
@@ -131,7 +137,7 @@ const indexLines = [...changes]
         <summary>{nm(s.name)} · {longDate(week)}{held(s) ? ' · under review' : ''}</summary>
         {s.corrected_on && <p class="weekly-correction"><b>Corrected {longDate(s.corrected_on)} · version {s.version ?? 2}</b>{s.correction_summary && <>: {s.correction_summary}</>}{' '}</p>}
         {held(s) && <p class="asof">Some claims remain unverified. The study is under review.</p>}
-        {s.facts?.length && <details class="weekly-details"><summary>{s.facts.length} recorded source figures</summary><div data-nosnippet={held(s) ? true : undefined}><ul>{s.facts.map(f=><li>{f}</li>)}</ul></div></details>}
+        {s.facts?.length && <details class="weekly-details"><summary>Recorded source figures</summary><div data-nosnippet={held(s) ? true : undefined}><ul>{s.facts.map(f=><li>{f}</li>)}</ul></div></details>}
         <StudyBrief study={s} week={week} />
         {briefLinks.has(briefHref(week,s.sym)) && <p class="weekly-brief-actions"><a href={briefHref(week,s.sym)} aria-label={nm(s.name) + ': open one-page view to print or save PDF'}>Open one-page view to print or save PDF</a></p>}
         <div class="prose" data-nosnippet={held(s) ? true : undefined} set:html={md(s.study ?? '',3)} />

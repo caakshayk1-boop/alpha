@@ -2,9 +2,10 @@
 import SkyShell from '../../layouts/SkyShell.astro';
 import { feed } from '../../lib/load.ts';
 import { num, shortDate } from '../../lib/format.ts';
-import { dataStatus, statusCounts } from '../../lib/status.ts';
-/* The Instruments: every dataset behind the desk, one line each — its name, the health feed's own verdict, and
-   the date it last updated well. Source, age, record counts and notes sit one tap down, in the expansion.
+import { dataStatus, statusCounts, stateWord, datasetName } from '../../lib/status.ts';
+/* The Instruments: every dataset behind the desk, one line each — its name, its state in Alpha's one
+   vocabulary (lib/status.ts stateWord: a delayed feed is never "live"), and the date it last updated
+   well. Source, age, record counts and notes sit one tap down, in the expansion.
    Same feed, same classification as the data-status page has always used (lib/status.ts) — a new presentation,
    not a new source. A degraded or stale instrument is shown as such; this page adds nothing to the verdict.
    Two hub datasets are not presented: the careers feed is off-mission for a stock-research product and its
@@ -31,9 +32,9 @@ const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d =
         <details class="inst-row">
           <summary>
             <span class={`inst-lamp ${tone(d.status)}`} aria-hidden="true"></span>
-            <span class="inst-name">{d.dataset}</span>
+            <span class="inst-name">{datasetName(d.dataset)}</span>
             <span class="inst-date">{dayOf(d.last_successful_update)}</span>
-            <span class="inst-state">{d.status ?? '—'}</span>
+            <span class="inst-state">{stateWord(d.dataset, d.status)}</span>
           </summary>
           <div class="inst-detail">
             <p>Last good update {when(d.last_successful_update)}.</p>
@@ -44,7 +45,7 @@ const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d =
           </div>
         </details>
       ))}</div> : <p>The instrument panel is empty for this build.</p>}
-      <p class="asof note" style="margin-top: var(--s4)">Status is the health check’s own word, classified the same way everywhere on Alpha. Expected counts are the check’s targets, not a promise of coverage. When an instrument is stale, the figures it feeds carry their older date — the date on the figure is the one to trust.</p>
+      <p class="asof note" style="margin-top: var(--s4)">State words are Alpha’s, classified the same way everywhere on Alpha: nothing here is live — a healthy feed of delayed quotes reads Delayed, a healthy dated dataset reads Current, and a problem keeps its plain word. Expected counts are the check’s targets, not a promise of coverage. When an instrument is stale, the figures it feeds carry their older date — the date on the figure is the one to trust.</p>
     </div>
   </div>
 </SkyShell>

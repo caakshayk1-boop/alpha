@@ -35,7 +35,7 @@ export default function HeatControls({filters,source,sectors,view,counts,scopes,
     search.current?.focus();
   };
   return <fieldset className="panel pad hm-controls" onKeyDown={shortcut}>
-    <legend>Filter the sector map</legend>
+    <legend>Filter the heat map</legend>
     <div className="hm-actions hm-scopes" aria-label="Market scope" role="group">
       {HEAT_SCOPES.map(([key,label])=><button key={key} type="button" className="btn" aria-pressed={filters.scope===key}
         aria-description={scopes[key]+' screen companies'} onClick={()=>change('scope',key)}>{label}<small aria-hidden="true">{scopes[key]}</small></button>)}

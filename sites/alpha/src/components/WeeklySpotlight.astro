@@ -2,8 +2,8 @@
 import { spotlightId, spotlightHref, type Spotlight } from '../lib/weekly-spotlights.ts';
 import { longDate } from '../lib/format.ts';
 
-interface Props { item: Spotlight; onepage?: boolean }
-const { item, onepage = false } = Astro.props;
+interface Props { item: Spotlight; onepage?: boolean; bodyOnly?: boolean }
+const { item, onepage = false, bodyOnly = false } = Astro.props;
 const id = spotlightId(item);
 const titleId = id + '-title';
 const date = item.published_at.slice(0, 10);
@@ -12,7 +12,7 @@ const Subheading = onepage ? 'h2' : 'h3';
 const cap = shown ? Math.max(...shown.rows.map(r => r.value)) : null;
 ---
 <article class="weekly-spot" id={id} aria-labelledby={titleId} data-spotlight-evidence={item.evidence_sha256} data-spotlight-edition={item.edition_sha256}>
-  <header class="spot-cover">
+  {!bodyOnly && <header class="spot-cover">
     <p class="spot-kicker">Research Spotlight <span aria-hidden="true">/</span> {item.week
       ? <>Edition <time datetime={item.week}>{longDate(item.week)}</time></>
       : <>Independent note <span aria-hidden="true">/</span> <time datetime={date}>{longDate(date)}</time></>}</p>
@@ -21,7 +21,7 @@ const cap = shown ? Math.max(...shown.rows.map(r => r.value)) : null;
     {onepage ? <h1 class="t-section" id={titleId}>{item.title}</h1> : <h2 class="t-section" id={titleId}>{item.title}</h2>}
     <p class="spot-deck">{item.summary}</p>
     {onepage && <p class="mag-byline">The Journal · <time datetime={date}>{longDate(date)}</time> · {item.name} ({item.sym}) · {item.sector}</p>}
-  </header>
+  </header>}
   <div class="spot-body">
     <ul class="spot-figures" role="list" aria-label="Three source-linked figures">
       {item.metrics.map(m => <li><b>{m.figure}</b><p>{m.context}</p><a href={m.source.url}>{m.source.title}</a></li>)}

@@ -14,3 +14,19 @@ test('dated screen of same day wins and missing prior data cannot produce a day 
  assert.equal(moreRecentScreenPrice(quote,2500,'2026-11-30','2026-12-03'),undefined);
  assert.equal(moreRecentScreenPrice(quote,2500,null,'2026-12-02'),undefined);
 });
+
+import {screenPriceBasis, screenPriceBasisWord, quoteIsScreenPrice} from '../src/lib/screener-price.ts';
+test('one basis vocabulary: edition close is published, an earlier close is the previous close (A5 relabel)',()=>{
+ assert.equal(screenPriceBasisWord('2026-12-03','2026-12-03'),'Published screen price');
+ assert.equal(screenPriceBasisWord('2026-12-02','2026-12-03'),'Previous close');
+ assert.equal(screenPriceBasisWord('2026-12-02','2026-12-03',true),'Flagged stale screen price');
+ assert.equal(screenPriceBasis('2026-12-02','2026-12-03'),'Previous close · 2 Dec 2026');
+ assert.equal(screenPriceBasis(null,'2026-12-03'),'Screen price · date not published');
+});
+test('a quote printing the screen price is the same figure; a different price is a new one (A5)',()=>{
+ assert.equal(quoteIsScreenPrice({px:222.99},222.99),true);
+ assert.equal(quoteIsScreenPrice({px:222.990005},222.99),true);
+ assert.equal(quoteIsScreenPrice({px:223.01},222.99),false);
+ assert.equal(quoteIsScreenPrice({px:222.99},null),false);
+ assert.equal(quoteIsScreenPrice(null,222.99),false);
+});

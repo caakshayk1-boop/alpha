@@ -3,10 +3,15 @@ import SkyShell from '../../layouts/SkyShell.astro';
 import Screener from '../../islands/Screener.tsx';
 import { day, screen } from '../../lib/load.ts';
 import { num } from '../../lib/format.ts';
+import { screenCoverage } from '@askakshay/data';
 const { summary: s } = await day();
 /* The Catalogue as the magazine's index: a contents strip of sectors with their counts, each opening the
-   table already filtered to that sector. The full list of every company is the table below. */
+   table already filtered to that sector. The full list of every company is the table below. Coverage —
+   how many companies are priced at this close, how many carry the previous close — is the shared
+   counter in @askakshay/data (screenCoverage), the same computation the family status surfaces read,
+   so the Catalogue's sentence can never drift from theirs (review A7). */
 const full = await screen();
+const coverage = screenCoverage(full);
 const counts = new Map<string, number>();
 for (const r of full.rows) {
   const name = typeof r.sector === 'string' && r.sector.trim() ? r.sector.trim() : 'Unclassified';
@@ -26,5 +31,5 @@ const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].locale
       </ul>
     </nav>
   </div></div>
-  <div class="wrap obs-main"><Screener client:load /></div>
+  <div class="wrap obs-main"><Screener coverage={coverage} client:load /></div>
 </SkyShell>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NHPC_SPOTLIGHT, readSpotlights, spotlightHref, spotlightId } from '../src/lib/weekly-spotlights.ts';
+import { NHPC_SPOTLIGHT, NHPC_SHARE_PCT, readSpotlights, spotlightHref, spotlightId } from '../src/lib/weekly-spotlights.ts';
 import { briefHref, fileableStudies, readWeeklyEditions, studyBrief } from '../src/lib/study-brief.ts';
 
 const at = Date.parse('2026-12-19T16:00:00Z');
@@ -64,4 +64,12 @@ test('print views preserve study archive scope and the existing ticker slug',()=
   assert.equal(readWeeklyEditions(feed)[0].edition_sha256,'b'.repeat(64));
   assert.deepEqual(fileableStudies(feed).map(x=>[x.week,x.slug]),[['2026-12-12','M_M'],['2026-12-05','OLD']]);
   assert.equal(briefHref('2026-12-12','M&M'),'/reads/study/2026-12-12/M_M/');
+});
+
+test('the NHPC headline share is the computed value, in the summary and the note alike (A9)', () => {
+  assert.ok(Math.abs(NHPC_SHARE_PCT - 60.7) < 0.05);
+  assert.ok(NHPC_SPOTLIGHT.summary.startsWith('About 60.7%.'));
+  assert.ok(NHPC_SPOTLIGHT.summary.includes('That equals 60.7% of the ₹1,117.29 crore increase'));
+  assert.ok(NHPC_SPOTLIGHT.notes?.endsWith('= 60.7%.'));
+  assert.ok(!NHPC_SPOTLIGHT.summary.includes('61%'));
 });

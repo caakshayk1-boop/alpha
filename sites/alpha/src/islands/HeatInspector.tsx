@@ -73,7 +73,7 @@ export default function HeatInspector({row, movement, view, asOf, price, quoteAt
       </button>
     </header>
     <div className="hm-inspector-scroll" ref={body}>
-      <section className="hm-inspector-quote" aria-label="Sector map price move">
+      <section className="hm-inspector-quote" aria-label="Heat map price move">
         <p className="asof">{sector}{size!=='unknown' ? ' · '+size+' cap' : ''} · ₹{num(cap)} crore published market value</p>
         {outsideFilters && <p className="asof">Selected company is outside the current map results.</p>}
         <div data-inspector-basis={view}>

@@ -152,7 +152,7 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
     : data.view==='week' ? 'Last 5 completed sessions through '+dateWord(asOf) : 'Last published close '+dateWord(asOf);
   const datedTileLabel=data.view==='week' ? '5 sessions through '+closeDate : 'last published close '+closeDate;
   const checkedAt=inSession && (source==='auto'||source==='live') && feed?.state.checkedAt;
-  return <section className="hm wrap" aria-label="Sector map explorer">
+  return <section className="hm wrap" aria-label="Heat map explorer">
     <HeatControls savedStatus={savedStatus} hasSaved={hasSaved} onSave={saveView} onRestore={restoreView} onClear={clearView} filters={filters} source={source} sectors={sectors} view={view} counts={counts} scopes={scopes} change={change} selectSource={choose} selectView={v=>{setView(v);setPage(0);}} reset={reset} applyPreset={v=>{setFilters(f=>({...f,...v,bands:[]}));setPage(0);}}/>
     <div className="hm-source-note">
       <p className="hm-provenance asof" data-heat-source={data.view}>{caption}</p>

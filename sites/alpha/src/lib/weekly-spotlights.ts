@@ -72,10 +72,17 @@ export function readSpotlights(feed: unknown, now = Date.now()): Spotlight[] {
 
 const filing = 'https://www.nhpcindia.com/assests/pzi_public/gallery/17938035090.pdf';
 const doc = (title: string, page: number): Source => ({ title, url: filing + '#page=' + page });
+/* The spotlight's headline share is GENERATED from the filed figures (review A9): the summary's opening
+   percentage, the share in its second sentence and the calculation note are one computed value, so the
+   headline can never round away from its own arithmetic again. */
+const NHPC_SUBANSIRI_SALES = 678.17, NHPC_REV_PRIOR = 3365.26, NHPC_REV_CURRENT = 4482.55;
+const cr2 = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const NHPC_SHARE_PCT = (NHPC_SUBANSIRI_SALES / (NHPC_REV_CURRENT - NHPC_REV_PRIOR)) * 100;
+const nhpcShare = `${NHPC_SHARE_PCT.toFixed(1)}%`;
 export const NHPC_SPOTLIGHT: Spotlight = {
   week: null, published_at: '2026-12-03T00:00:00Z', sym: 'NHPC', name: 'NHPC Limited', sector: 'Hydropower',
   title: 'How much of NHPC’s growth came from sales booked before tariff approval?',
-  summary: 'About 61%. NHPC booked ₹678.17 crore of Subansiri Lower sales provisionally, from zero a year earlier. That equals 60.7% of the ₹1,117.29 crore increase in group operating revenue. It does not tell us what will be billed, collected or revised.',
+  summary: `About ${nhpcShare}. NHPC booked ₹678.17 crore of Subansiri Lower sales provisionally, from zero a year earlier. That equals ${nhpcShare} of the ₹${cr2(NHPC_REV_CURRENT - NHPC_REV_PRIOR)} crore increase in group operating revenue. It does not tell us what will be billed, collected or revised.`,
   metrics: [
     { figure: '+33.2%', context: 'Group operating revenue, September quarter year over year', source: doc('Income statement', 11) },
     { figure: '₹678.17 cr', context: 'Provisional Subansiri Lower sales, same quarter', source: doc('Filing note 6', 15) },
@@ -85,9 +92,9 @@ export const NHPC_SPOTLIGHT: Spotlight = {
   counterpoint: 'Group operating cash flow was about twice the ₹1,583.21 crore recorded in the same six months a year earlier. Current trade receivables still rose from ₹2,629.40 crore in March to ₹4,283.37 crore in September. The group totals do not tell us which bills were overdue or how much belonged to Subansiri.',
   checkpoint: { text: 'Check the next tariff order in CERC petition 258/GT/2026. Compare the allowed billing basis, units and effective dates with the filing, then check billing and collections separately. The CERC register listed the order as reserved when checked on 3 Dec 2026.', source: { title: 'CERC reserved-order register', url: 'https://cercind.gov.in/Order-Reserved.html' } },
   extraSources: [doc('Consolidated balance sheet', 13), { title: 'CERC active petitions register', url: 'https://cercind.gov.in/Current_petitions_status_active.html' }],
-  notes: 'Calculation: ₹678.17 cr ÷ (₹4,482.55 cr − ₹3,365.26 cr) = 60.7%.',
+  notes: `Calculation: ₹678.17 cr ÷ (₹4,482.55 cr − ₹3,365.26 cr) = ${nhpcShare}.`,
   comparison: { label: 'Group operating revenue', axis: '₹ crore · zero-based bars · September quarter', rows: [
-    { label: '2025', value: 3365.26, display: '3,365.26' }, { label: '2026', value: 4482.55, display: '4,482.55' },
+    { label: '2025', value: NHPC_REV_PRIOR, display: cr2(NHPC_REV_PRIOR) }, { label: '2026', value: NHPC_REV_CURRENT, display: cr2(NHPC_REV_CURRENT) },
   ], source: doc('Income statement, page 11', 11) },
 };
 export const spotlightId = (s: Spotlight): string => s.week ? 'spotlight-' + s.week : 'research-spotlight';

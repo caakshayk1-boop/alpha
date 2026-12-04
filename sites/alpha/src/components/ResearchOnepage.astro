@@ -4,7 +4,7 @@ import '../styles/weekly-reads.css';
 interface Props { title: string; description: string; back: string; backLabel?: string; noindex?: boolean }
 const { title, description, back, backLabel = 'Back to the Journal', noindex = false } = Astro.props;
 ---
-<SkyShell title={title} description={description} current="/reads/" {noindex}>
+<SkyShell title={title} description={description} parent="/reads/" {noindex}>
   <div class="wrap weekly-onepage">
     <nav class="onepage-tools" data-noprint aria-label="One-page view">
       <a href={back}>{backLabel}</a>

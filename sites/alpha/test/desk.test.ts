@@ -33,3 +33,15 @@ test('movers rank the published score change and say how many companies carry on
   assert.deepEqual(m.gainers.map((x) => x.sym), ['UP']); assert.deepEqual(m.fallers.map((x) => x.sym), ['DOWN']);
   assert.equal(m.changedCount, 2); assert.equal(m.starUp, null);
 });
+
+test('the wall reconciles to the vitals: unscored is screened − scored, off-wall is counted apart (A1–A3)', () => {
+  const w = sectorWall(screen([
+    row('A', { comp: 55 }), row('B', { comp: null }),
+    row('C', { sector: 'Mystery', comp: null, vet: { s: 'held' } }), row('D', { sector: 'Mystery', comp: null }),
+  ]));
+  assert.equal(w.cards.length, 1);
+  assert.equal(w.unscoredCompanies, 3); /* B sits inside a scored sector and still counts */
+  assert.deepEqual(w.offWall, { n: 2, held: 1 });
+  assert.equal(w.cardCompanies + w.offWall.n, 4);
+  assert.equal(w.cardHeld + w.offWall.held, 1);
+});

@@ -1,16 +1,25 @@
 // The built site's own audit (run after `npm run build`): every page Alpha has still answers, every internal link and asset in
 // every page resolves to a built file, and no page shows NaN, undefined, null or [object Object] as text. Exit 1 on any failure.
-// The 3 Dec 2026 purge retired the legacy workspaces (/brief/, /markets/, /flows/, /map/, /rotation/, /funds/, /news/,
+// The 3 Dec 2026 purge retired the legacy workspaces (/brief/, /markets/, /flows/, /rotation/, /funds/, /news/,
 // /tools/, /calendar/, /research/ and the /company/ finder stub) — they are deliberately absent from this list now;
 // their data files (/rotation.json, /signals.json, the /data endpoints) still publish for the family pipeline.
+// The heat map (/map/) is NOT retired: AK surfaced it on 4 Dec 2026 (nav + Market Desk wall link), so it is
+// back on the must list and /heatmap/ redirects to it.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const dist = new URL('../dist/', import.meta.url).pathname;
 const fail = [];
-const must = ['/', '/screen/', '/company/TCS/', '/reads/', '/compare/', '/watchlist/', '/journal/', '/about/', '/desk/', '/pro/', '/status/', '/privacy/', '/404.html', '/sw.js', '/build.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
+const must = ['/', '/screen/', '/company/TCS/', '/reads/', '/compare/', '/watchlist/', '/about/', '/desk/', '/pro/', '/status/', '/privacy/', '/map/', '/404.html', '/sw.js', '/build.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
 const file = (p) => { const f = join(dist, decodeURIComponent(p)); return p.endsWith('/') ? join(f, 'index.html') : f; };
 for (const p of must) if (!existsSync(file(p))) fail.push(`missing ${p}`);
-const redirects = readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/)[0]);
+const redirectLines = readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+const redirects = redirectLines.map((l) => l.split(/\s+/)[0]);
+/* The nav's own names are redirects, not pages (review §1.2): each must be answered by _redirects
+   to the page it names — a missing rule is a 404 for a remembered address. */
+const redirectMap = new Map(redirectLines.map((l) => { const [from, to] = l.split(/\s+/); return [from, to]; }));
+for (const [from, to] of [['/journal/', '/reads/'], ['/instruments/', '/status/'], ['/catalogue/', '/screen/'], ['/method/', '/about/'], ['/heatmap/', '/map/']]) {
+  if (redirectMap.get(from) !== to) fail.push(`${from} must redirect to ${to}`);
+}
 const pages = [];
 const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.html')) pages.push(p); } };
 walk(dist);
@@ -30,17 +39,27 @@ for (const pg of pages) {
 // The CSP allows fonts and images from 'self' only: an inlined data: URL in the built CSS would be blocked in production.
 for (const n of readdirSync(join(dist, '_astro'))) if (n.endsWith('.css') && /url\(\s*["']?data:/.test(readFileSync(join(dist, '_astro', n), 'utf8'))) fail.push(`_astro/${n} inlines a data: URL, which the CSP blocks`);
 // One-page reads must keep the independent seed and the existing publication structure in all feed states.
+// The lead Spotlight's rendered block is the magazine cover PLUS its article body (the cover is the
+// article's header since the dedupe, review §1.2): the date lives in the cover byline, the figures,
+// checkpoint and evidence links in the body — all five must be present across the block, and the
+// cover title must not be repeated inside the article.
 const reads = readFileSync(file('/reads/'), 'utf8');
 const body = reads.match(/<article\b[^>]*class="weekly-spot"[^>]*>[\s\S]*?<\/article>/g) ?? [];
 if (body.length !== 1) fail.push('/reads/ should have one lead Spotlight');
 const lead = body[0] ?? '';
+const coverTitle = (reads.match(/<h1 class="mag-cover-h"[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '').replace(/<[^>]+>/g, '');
+const block = reads.slice(Math.max(0, reads.indexOf('mag-cover-h')), reads.indexOf('</article>') + 10);
 for (const p of ['<time datetime=', 'class="spot-figures', 'What to check next', '/reads/spotlight/']) {
-  if (!lead.includes(p)) fail.push('/reads/ Spotlight omits '+p);
+  if (!block.includes(p)) fail.push('/reads/ Spotlight omits '+p);
 }
+if (coverTitle && lead.includes(coverTitle)) fail.push('/reads/ Spotlight repeats its cover title in the article body');
 if ((lead.match(/href="https:\/\//g) ?? []).length < 3) fail.push('/reads/ Spotlight needs direct evidence links');
-for (const marker of ['id="corrections"','id="spotlight-archive"','id="research-spotlight"']) {
+for (const marker of ['id="corrections"','id="research-spotlight"']) {
   if (!reads.includes(marker)) fail.push('/reads/ must retain '+marker);
 }
+/* The Earlier Spotlights section exists only when there are earlier spotlights (review §1.2);
+   when it renders, its anchor id must be there. */
+if (reads.includes('Earlier Spotlights') && !reads.includes('id="spotlight-archive"')) fail.push('/reads/ Earlier Spotlights must retain id="spotlight-archive"');
 if (!existsSync(file('/reads/spotlight/nhpc-2026-12-03/'))) fail.push('missing independent NHPC one-page view');
 if (reads.includes('aria-label="This edition"') && reads.indexOf('class="weekly-spot"') > reads.indexOf('aria-label="This edition"')) {
   fail.push('/reads/ Spotlight should precede the regular edition');

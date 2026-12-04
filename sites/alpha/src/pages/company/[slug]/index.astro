@@ -10,6 +10,7 @@ import { screen, detail, swot, tripwireBySym, feed, type Year, type Swot } from 
 import { num, pct, dir, longDate, symToSlug, companyHref } from '../../../lib/format.ts';
 import { priceDay, type ScreenRow } from '@askakshay/data';
 import { legacyValuationCopy, scoreWeights, valuationComparison } from '../../../lib/screen-trust.ts';
+import { screenPriceBasisWord } from '../../../lib/screener-price.ts';
 import { fileableStudies, briefHref, studyName } from '../../../lib/study-brief.ts';
 import { readSpotlights, spotlightHref, NHPC_SPOTLIGHT } from '../../../lib/weekly-spotlights.ts';
 
@@ -38,7 +39,7 @@ const vetFor = (ev.vet?.c?.for ?? []).filter(reliableText), vetAgainst = (ev.vet
 const name = String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
 const closeDay=priceDay(r.last_date);
 const closeMove=closeDay!==null && r.stale!==true && f(r.r1d) ? r.r1d : null;
-const basisLabel=r.stale===true ? 'Flagged stale screen price' : closeDay && asOf && closeDay<asOf ? 'Earlier screen price' : 'Published screen price';
+const basisLabel=screenPriceBasisWord(closeDay, asOf, r.stale===true);
 const atHigh = f(r.from_high) && r.from_high === 0;
 const changes = [['1 week', r.r1w], ['1 month', r.r1m], ['3 months', r.r3m], ['6 months', r.r6m], ['1 year', r.r1y]] as const;
 const figures = [
@@ -56,7 +57,7 @@ const heatWord = f(r.rsi) ? (r.rsi >= 70 ? 'burning hot' : r.rsi >= 55 ? 'warm' 
 const delta = (r as { delta?: { comp?: unknown } }).delta;
 const dComp = f(delta?.comp) ? delta.comp : null;
 ---
-<SkyShell title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} current="/screen/">
+<SkyShell title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} parent="/screen/">
   <section class="dossier-head">
     <div class="dossier-wrap">
       <p class="dossier-crumbs"><a href="/">THE DESK</a> / {r.sector ? `${r.sector.toUpperCase()} SECTOR` : 'UNCLASSIFIED'} / {r.sym}</p>
