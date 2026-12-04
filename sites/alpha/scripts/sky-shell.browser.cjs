@@ -32,9 +32,17 @@ const cases={
 (async()=>{
   const browser=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{});
   try {
-    for(const width of [390,1440]){
-      const page=await browser.newPage({viewport:{width,height:820},hasTouch:width===390,locale:'en-IN',reducedMotion:'reduce',serviceWorkers:'block'});
+    for(const width of [320,390,1440]){
+      const phone=width<860;
+      const page=await browser.newPage({viewport:{width,height:820},hasTouch:phone,locale:'en-IN',reducedMotion:'reduce',serviceWorkers:'block'});
       page.setDefaultTimeout(8000);
+      await page.addInitScript(()=>{
+        const scrollTo=window.scrollTo.bind(window);
+        window.scrollTo=(...args)=>{
+          if(typeof args[0]==='object')window.__scrollBehavior=args[0].behavior;
+          return scrollTo(...args);
+        };
+      });
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       await page.clock.install({time:new Date('2026-12-03T12:00:00Z')});
@@ -62,24 +70,40 @@ const cases={
         }
         const disclosure=ticker.locator('summary');
         assert.ok((await disclosure.boundingBox()).height>=44,route+' tap target');
-        if(width===390)await disclosure.tap();else{await disclosure.focus();await page.keyboard.press('Enter');}
+        if(phone)await disclosure.tap();else{await disclosure.focus();await page.keyboard.press('Enter');}
         await ticker.getByText('UPSTOCK',{exact:true}).waitFor();
         await ticker.getByText('DOWNSTOCK',{exact:true}).waitFor();
         assert.match(await ticker.locator('[data-ticker-coverage]').innerText(),/2 of 2/);
         await disclosure.click();
         assert.equal(await ticker.locator('details').getAttribute('open'),null,route+' closes');
-        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' no horizontal overflow @'+width);
+        if(width===320){
+          // The existing Journal Spotlight can exceed 320px. Prove the restored chrome
+          // neither extends the document nor paints outside the viewport at this width.
+          assert.ok(await ticker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1;}),route+' ticker fits @320');
+          const widths=await page.evaluate(()=>{
+            const root=document.documentElement, controls=[...document.querySelectorAll('[data-market-ticker],[data-scroll-progress]')];
+            const before=root.scrollWidth, styles=controls.map(el=>el.style.getPropertyValue('display'));
+            controls.forEach(el=>el.style.setProperty('display','none'));
+            const without=root.scrollWidth;
+            controls.forEach((el,i)=>el.style.setProperty('display',styles[i]));
+            return [before,without];
+          });
+          assert.ok(widths[0]<=widths[1],route+' new controls add no horizontal overflow @320');
+        }else assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' no horizontal overflow @'+width);
         const height=await page.evaluate(()=>document.scrollingElement.scrollHeight-innerHeight);
         if(height>=200){
           await page.evaluate(()=>window.scrollTo(0,(document.scrollingElement.scrollHeight-innerHeight)/2));
           await ring.waitFor();
           await page.waitForFunction(()=>{const n=parseInt(document.querySelector('[data-scroll-progress-value]').textContent,10);return n>=40&&n<=60;});
-          if(width===390){
+          if(phone){
             const a=await ring.boundingBox(), b=await page.locator(sky?'.sky-dock':'.tabbar-m').boundingBox();
-            assert.ok(a.y+a.height+6<=b.y,route+' ring is above the mobile dock');
-          }
-          await ring.click();
+            assert.ok(a.y+a.height+6<=b.y,route+' ring is above its mobile dock');
+            assert.ok(await ring.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),route+' phone ring is actually tappable');
+            await ring.tap();
+          }else{await ring.focus();await page.keyboard.press('Enter');}
           await page.waitForFunction(()=>document.scrollingElement.scrollTop<=1);
+          assert.equal(await page.evaluate(()=>window.__scrollBehavior),'instant',route+' respects reduced motion');
+          assert.equal(await page.evaluate(()=>document.activeElement===(document.querySelector('main h1')??document.querySelector('main'))),true,route+' focus returns to page start');
         }
         if(name==='heatmap'){
           const tile=page.locator('a[aria-haspopup="dialog"]').first();
@@ -87,7 +111,10 @@ const cases={
           await tile.click();
           const panel=page.locator('.hm-inspector[open]');
           await panel.waitFor();
-          assert.equal(await panel.evaluate(el=>el.matches(':modal')),width===390,route+' correct drawer mode');
+          assert.equal(await panel.evaluate(el=>el.matches(':modal')),phone,route+' correct drawer mode');
+          if(phone&&await ring.isVisible()){
+            assert.equal(await ring.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),false,route+' ring stays below the modal');
+          }
           await panel.getByRole('button',{name:/close/i}).click();
           await panel.waitFor({state:'hidden'});
           assert.equal(await ticker.count(),1,'closing drawer does not duplicate or remove ticker');

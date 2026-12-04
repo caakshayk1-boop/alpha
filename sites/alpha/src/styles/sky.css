@@ -157,6 +157,8 @@
 /* ── the dock: the app bar, in the sky's language (phones) ── */
 .sky-dock { display: none; }
 @media (max-width: 860px) {
+  /* Reserve the fixed dock plus its lower offset. The shared ring adds the safe area. */
+  .sky-body { --scroll-progress-dock: 64px; }
   .sky-nav { display: none; }
   .sky-dock {
     display: flex; position: fixed; left: 50%; transform: translateX(-50%); z-index: 50;
