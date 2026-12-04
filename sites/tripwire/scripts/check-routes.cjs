@@ -7,8 +7,8 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
   const b = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   try {
     const c = await b.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block', acceptDownloads: true });
-    let benchmarkFixture = null, quoteFixture = null;
-    await c.route(`${base}/**`, (r) => { const url = new URL(r.request().url()); if (url.pathname === '/api/chart' && url.searchParams.get('s') === 'NIFTY50' && benchmarkFixture) return r.fulfill({ json: benchmarkFixture }); const p = decodeURIComponent(url.pathname); if (p === '/api/intraday' && quoteFixture) return r.fulfill({ json: { quotes: quoteFixture } }); if (p.startsWith('/api/')) return r.fulfill({ status: 503, body: '{}' });
+    let quoteFixture = null;
+    await c.route(`${base}/**`, (r) => { const url = new URL(r.request().url()); const p = decodeURIComponent(url.pathname); if (p === '/api/intraday' && quoteFixture) return r.fulfill({ json: { quotes: quoteFixture } }); if (p.startsWith('/api/')) return r.fulfill({ status: 503, body: '{}' });
       if (p === '/data/screen.json' && !fs.existsSync(path.join(DIST, p))) return r.fulfill({ json: { rows: [{ sym: 'TCS', last_date: '2026-11-30', price: 3200, rsi: 55 }] } });
       const f = path.join(DIST, p, p.endsWith('/') ? 'index.html' : ''); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, path: path.join(DIST, '404.html') }); });
     const pg = await c.newPage(); pg.setDefaultTimeout(8000); const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
@@ -97,29 +97,9 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     assert.ok(count);
     if (Number(count[1]) < Number(count[2])) assert.equal(await historicalRate.locator('b').innerText(), 'Withheld');
     assert.match(await pg.locator('section[aria-labelledby="closed"]').innerText(), /archived swing gate/);
-    // Record benchmark: a failed index request remains explicitly unavailable, then the exact
-    // actual entry and exit dates from a closed row must resolve on a phone without widening the page.
-    await pg.setViewportSize({ width: 390, height: 800 });
-    const benchCells = pg.locator('[data-record-benchmark]');
-    if (await benchCells.count()) {
-      await pg.locator('[data-record-benchmark-status]', { hasText: 'matching index sessions are unavailable' }).waitFor();
-      assert.equal(await benchCells.first().textContent(), 'Unavailable');
-      const { entryDay, exitDay } = await benchCells.first().evaluate((cell) => ({ ...cell.dataset }));
-      const days = [...new Set([entryDay, exitDay])].sort();
-      await pg.clock.setFixedTime(new Date(exitDay + 'T12:00:00Z'));
-      benchmarkFixture = {
-        ok: true, sym: 'NIFTY50', source: 'Yahoo Finance (^NSEI)', interval: '1d',
-        t: days.map((d) => Date.parse(d + 'T09:15:00+05:30') / 1000),
-        o: days.map(() => 10000), c: days.map(() => 10500),
-      };
-      await pg.reload();
-      await pg.locator('[data-record-benchmark-status]', { hasText: 'Available for' }).waitFor();
-      assert.equal(await benchCells.first().textContent(), '+5.00%');
-      assert.equal(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
-      assert.ok(await pg.locator('section[aria-labelledby="closed"] .table-box').evaluate((e) => e.scrollWidth > e.clientWidth));
-      benchmarkFixture = null;
-      await pg.clock.setFixedTime(new Date());
-    }
+    // The closed table carries no benchmark column (removed 4 Dec 2026: it could only ever render
+    // "Unavailable" in the filed record, and no filed index series exists to populate it at build time).
+    assert.equal(await pg.locator('[data-record-benchmark]').count(), 0);
     // old hash links
     for (const [h, to] of [['#/signals', '/book/'], ['#/glass', '/record/'], ['#/edition', '/edition/'], ['#/desk', '/desk/'], ['#/methodology', '/method/'], ['#/c/TCS', '/'], ['#/discover', '/']]) { await pg.goto('about:blank'); await pg.goto(`${base}/${h}`); await pg.waitForURL((u) => u.pathname === to && !u.hash.startsWith('#/')); }
     // First-use path: follow a real observation at phone width, persist, export, remove, and restore.

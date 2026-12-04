@@ -2,11 +2,15 @@
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { engineScorecards } from '@tw/performance.ts';
 import { tw } from '../lib/load.ts';
-import { dir, longDate, r } from '../lib/fmt.ts';
+import { openBookTotals } from '../lib/book-totals.ts';
+import { paperPnl } from '../lib/paper-pnl.ts';
+import { dir, longDate, n0, r } from '../lib/fmt.ts';
 import '../styles/engine-scorecards.css';
 
 const { L, lv } = tw();
 const cards = engineScorecards(L, lv);
+const pnl = paperPnl();
+const bt = openBookTotals({ outcomes: L.outcomes, lifecycles: lv.lifecycles, openRows: pnl.openRows, rupees: pnl.open });
 const hasGross = cards.some((card) => card.gross.n > 0);
 const coverage = ({ n, total }: { n: number; total: number }) =>
   !total || n === total ? '' : `${n > 0 ? 'Subtotal · ' : ''}${n} of ${total} measured`;
@@ -20,12 +24,12 @@ const dates = (first: string | null, last: string | null) => !first ? '' : first
       <dl>
         <div><dt>Closed · net</dt><dd class={dir(card.net.value)}>{r(card.net.value)}{coverage(card.net) && <small>{coverage(card.net)}</small>}</dd></div>
         {hasGross && <div><dt>Closed · gross</dt><dd class={dir(card.gross.value)}>{r(card.gross.value)}{coverage(card.gross) && <small>{coverage(card.gross)}</small>}</dd></div>}
-        <div><dt>Open · net unrealised</dt><dd class={dir(card.unrealised.value)}>{r(card.unrealised.value)}{coverage(card.unrealised) && <small>{coverage(card.unrealised)}</small>}{card.unrealised.first && <small>{dates(card.unrealised.first, card.unrealised.last)}</small>}</dd></div>
+        <div><dt>Open · unrealised only</dt><dd class={dir(card.unrealised.value)}>{r(card.unrealised.value)}{coverage(card.unrealised) && <small>{coverage(card.unrealised)}</small>}{card.unrealised.first && <small>{dates(card.unrealised.first, card.unrealised.last)}</small>}</dd></div>
         <div><dt>Win rate · current rules</dt><dd>{card.winRate == null ? '—' : `${card.winRate.toFixed(1)}%`}</dd></div>
         <div><dt>Profit factor · current rules</dt><dd>{card.profitFactor == null ? (card.noLosses ? 'No losses' : '—') : `${card.profitFactor.toFixed(2)}×`}</dd></div>
       </dl>
       <p class="asof">{card.qualifying < card.needed ? `${card.qualifying} of ${card.needed} qualifying closes needed for win rate and profit factor.` : `${card.qualifying} qualifying closes. This sample is not proof of an edge.`}</p>
     </section>)}
   </div>
-  <p class="asof note">1R is the original modelled entry-to-stop risk. Results are historical across the rules in force at the time; win rate and profit factor use only comparable positions as filed under the current rules. Net includes modelled costs once. {hasGross ? 'Gross is before those costs and is shown only where recorded.' : 'Gross before costs is not available in the filed outcomes; it has not been reconstructed.'} Open unrealised uses stored marks and excludes booked partial exits; it may differ from the current open paper P&amp;L above.</p>
+  <p class="asof note">1R is the original modelled entry-to-stop risk. Results are historical across the rules in force at the time; win rate and profit factor use only comparable positions as filed under the current rules. Net includes modelled costs once. {hasGross ? 'Gross is before those costs and is shown only where recorded.' : 'Gross before costs is not available in the filed outcomes; it has not been reconstructed.'} Open unrealised only uses stored marks and leaves out every position with part-profit already booked at a first target, so it is deliberately not the book's open result. That result counts the booked part-profit: {bt.netR != null ? <>{r(bt.netR)} over the same {n0(bt.positions)} open positions</> : <>withheld until every open position has a dated mark ({n0(bt.measuredR)} of {n0(bt.positions)} measured)</>} — the figure Today and the Book carry.</p>
 </Chapter>

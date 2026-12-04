@@ -41,7 +41,15 @@ test('the queue reads one night: closes with their reasons and R, takes, refusal
   assert.equal(g.skipped.notes.length, 2);
   assert.match(g.skipped.notes[0], /Momentum: 31 more passed and were not picked/);
   assert.match(g.skipped.notes[1], /Quality: 12 more passed and were not picked; 2 more were set aside by the wide-stop rule/);
-  assert.deepEqual(q.counts, { closed: 1, taken: 2, skipped: 1, due: 2 });
+  assert.deepEqual(q.counts, { closed: 1, taken: 2, skipped: 1, due: 2, passedOver: 43 });
+});
+
+/* The passed-over total is the Edition funnel's own arithmetic (passed minus picked per rule, summed),
+   never the count of named items — the two answer different questions. */
+test('passedOver comes from the funnel record, not from the named items', () => {
+  const q = buildTodayQueue({ day, nextDay: '2026-12-03', log: [], lifecycles: [], outcomes: {}, picksById: new Map(), taken: [], engineName: name });
+  assert.equal(q.counts.passedOver, (36 - 5) + (17 - 5));
+  assert.equal(q.counts.skipped, 0);
 });
 
 test('funnel names join the skipped group, and the unnamed remainder shrinks to zero', () => {

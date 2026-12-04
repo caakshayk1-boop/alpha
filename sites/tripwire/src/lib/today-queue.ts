@@ -12,7 +12,7 @@ export interface QueueFunnelName { sym: string; name: string; kind: 'wide-stop' 
 export interface QueueDay { asOf: string; engines?: Record<string, { eligible: number; passed: number; picked: number; skippedWideStop: number }>; funnel?: Record<string, QueueFunnelName[]> }
 export interface QueueItem { sym: string; engine: string; detail: string; r?: number | null }
 export interface QueueGroup { id: 'closed' | 'taken' | 'skipped' | 'due'; title: string; items: QueueItem[]; notes: string[] }
-export interface TodayQueue { asOf: string; nextDay: string; groups: QueueGroup[]; counts: { closed: number; taken: number; skipped: number; due: number }; closedNetR: number | null }
+export interface TodayQueue { asOf: string; nextDay: string; groups: QueueGroup[]; counts: { closed: number; taken: number; skipped: number; due: number; passedOver: number }; closedNetR: number | null }
 
 const stripRefusal = (text: string) => text.replace(/^Not taken: \S+ \([^)]*\)\.\s*/, '');
 const stripSkip = (text: string) => text.replace(/^Skipped at the open: \S+\.\s*/, '');
@@ -71,7 +71,11 @@ export function buildTodayQueue(args: {
     { id: 'skipped', title: 'Passed over, with reasons', items: skipped, notes },
     { id: 'due', title: 'Due at the next session', items: due, notes: [] },
   ];
-  return { asOf, nextDay, groups, counts: { closed: closed.length, taken: takenItems.length, skipped: skipped.length, due: due.length }, closedNetR };
+  /* Passed over, counted the Edition's way: from the same filed per-rule funnel (passed minus picked, floored
+     at 0, summed over rules), never from the named items below — the named list is only the ones with a recorded
+     reason, so the two counts answer different questions and are labelled differently wherever they appear. */
+  const passedOver = Object.values(day.engines ?? {}).reduce((a, f) => a + Math.max(0, f.passed - f.picked), 0);
+  return { asOf, nextDay, groups, counts: { closed: closed.length, taken: takenItems.length, skipped: skipped.length, due: due.length, passedOver }, closedNetR };
 }
 
 /** Whether one recorded night has fully run its course: nothing from it still open, awaiting entry, or waiting on an

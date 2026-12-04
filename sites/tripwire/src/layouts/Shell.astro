@@ -22,7 +22,7 @@ import { longDate } from '../lib/fmt.ts';
 interface Props { title: string; description: string; current?: string; noindex?: boolean }
 const { title, description, current, noindex = false } = Astro.props;
 const d = lastDay();
-const NAV = [{ href: '/', label: 'Today' }, { href: '/rules/', label: 'Rules' }, { href: '/book/', label: 'Book' }, { href: '/terminal/', label: 'Terminal' }, { href: '/record/', label: 'Record' }, { href: '/edition/', label: 'Edition' }, { href: '/desk/', label: 'Desk' }];
+const NAV = [{ href: '/', label: 'Today' }, { href: '/rules/', label: 'Rules' }, { href: '/book/', label: 'Book' }, { href: '/record/', label: 'Record' }, { href: '/edition/', label: 'Edition' }, { href: '/desk/', label: 'Desk' }];
 const full = title === 'Tripwire' ? 'Tripwire: rules that fire at the close, on paper' : `${title} · Tripwire`;
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -46,7 +46,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <Fragment slot="tools"><CommandPalette id="tripwire-palette" label="Search Tripwire" items={[
         { title: 'Today', hint: 'The latest published night', href: '/', group: 'Sections' },
         { title: 'Book', hint: 'Open paper positions', href: '/book/', group: 'Sections' },
-        { title: 'Terminal', hint: 'One position at a time, in layers', href: '/terminal/', group: 'Sections' },
+        { title: 'Book, one at a time', hint: 'Each position in layers, on the Book page', href: '/book/', group: 'Sections' },
         { title: 'Record', hint: 'Every closed result, in R', href: '/record/', group: 'Sections' },
         { title: 'Edition', hint: 'Night by night', href: '/edition/', group: 'Sections' },
         { title: 'Desk', hint: 'Your followed symbols, this device', href: '/desk/', group: 'Sections' },

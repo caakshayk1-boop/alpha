@@ -57,3 +57,30 @@ export function movers(screen: Screen, minCap = 20000, n = 6): { up: { sym: stri
   const big = screen.rows.filter((r) => freshAt(r, at) && SYM.test(r.sym) && fin(r.mcap_cr) && r.mcap_cr >= minCap && fin(r.r1d)).map((r) => ({ sym: r.sym, name: String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, ''), ch: r.r1d as number }));
   return { up: [...big].sort((a, b) => b.ch - a.ch).filter((x) => x.ch > 0).slice(0, n), down: [...big].sort((a, b) => a.ch - b.ch).filter((x) => x.ch < 0).slice(0, n) };
 }
+
+export interface ScreenCoverage { asOf: string; total: number; current: number; older: number; newer: number; undated: number; stale: number; behindDay: string | null }
+/** The one coverage count for the published screen, shared by every site that reports it (Alpha's Catalogue
+ *  and heat map, Tripwire's status page, rules and edition views). Each row lands in exactly one bucket, so
+ *  the buckets always add back to the total: current + older + newer + undated + stale = total. A row is
+ *  current only on the same test the figures themselves use (freshAt): its last-trade date is the screen's
+ *  close date and it is not flagged stale. A stale-flagged row is counted as stale whatever its date says;
+ *  a price dated after the edition day is counted as newer, never as current. `behindDay` is the latest
+ *  price date among the older rows (the previous session, when the lag is one session). The close date is
+ *  read from the published file's top-level as_of, or the breadth block's. Returns null when the file has
+ *  no rows or no readable close date — surfaces then withhold the line rather than print a fake count.
+ *  Display-only: this summary never affects gates, picks or the ledger. */
+export function screenCoverage(screen: { as_of?: unknown; breadth?: { as_of?: unknown } | null; rows?: readonly { last_date?: unknown; stale?: unknown }[] | null } | null | undefined): ScreenCoverage | null {
+  const rows = screen?.rows ?? [];
+  const asOf = priceDay(screen?.as_of) ?? priceDay(screen?.breadth?.as_of);
+  if (!rows.length || !asOf) return null;
+  let current = 0, older = 0, newer = 0, undated = 0, stale = 0; let behindDay: string | null = null;
+  for (const row of rows) {
+    const day = priceDay(row?.last_date);
+    if (!day) { undated++; continue; }
+    if (row.stale === true) { stale++; continue; }
+    if (day === asOf) current++;
+    else if (day < asOf) { older++; if (behindDay === null || day > behindDay) behindDay = day; }
+    else newer++;
+  }
+  return { asOf, total: rows.length, current, older, newer, undated, stale, behindDay };
+}

@@ -2,13 +2,14 @@
  *  is visible — no reload, no motion, nothing labelled live. The strip stays hidden until the first feed
  *  that carries at least one symbol; a failed refresh simply keeps the last good paint. Symbols the feed
  *  drops are removed, never placeholdered. */
-import { normaliseTickerFeed, tickerPrice, tickerChange, type TickerItem } from '../lib/ticker-strip.ts';
+import { normaliseTickerFeed, tickerPrice, tickerChange, tickerSnapshotLabel, type TickerItem } from '../lib/ticker-strip.ts';
 
 const FEED = 'https://alpha.askakshay.com/api/ticker';
 const PERIOD = 60_000;
 
 const strip = document.querySelector<HTMLElement>('[data-ticker-strip]');
 const list = strip?.querySelector<HTMLElement>('[data-ticker-items]');
+const label = strip?.querySelector<HTMLElement>('[data-ticker-label]');
 
 if (strip && list) {
   const rows = new Map<string, { li: HTMLLIElement; value: HTMLElement; move: HTMLElement }>();
@@ -56,7 +57,10 @@ if (strip && list) {
     try {
       const r = await fetch(FEED, { credentials: 'omit', signal: controller.signal, headers: { Accept: 'application/json' } });
       if (!r.ok) throw new Error('ticker unavailable');
-      paint(normaliseTickerFeed(await r.json()));
+      const raw: unknown = await r.json();
+      paint(normaliseTickerFeed(raw));
+      const seen = tickerSnapshotLabel(raw);
+      if (seen && label && label.textContent !== seen) label.textContent = seen;
     } catch { /* the last good paint stands; the strip never apologises */ }
     finally { clearTimeout(timeout); if (active === controller) active = null; }
   }

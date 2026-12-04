@@ -5,5 +5,7 @@
 .engine-card dt { font-size: var(--t-small); color: var(--ink-2); }
 .engine-card dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .engine-card small { display: block; color: var(--ink-3); font-size: var(--t-label); font-weight: 400; }
-/* The Record jumps to headings beneath the sticky site navigation. */
-#lines, #closed { scroll-margin-top: max(5rem, var(--terminal-anchor-offset, 0px)); }
+/* The Record jumps to headings beneath the sticky site navigation and its own sticky index
+   (taller once the header wraps at ≤1000px). */
+#lines, #closed, #voids, #sitout { scroll-margin-top: max(7.5rem, var(--terminal-anchor-offset, 0px)); }
+@media (max-width: 1000px) { #lines, #closed, #voids, #sitout { scroll-margin-top: max(10rem, var(--terminal-anchor-offset, 0px)); } }

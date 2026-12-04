@@ -7,13 +7,15 @@ import Shell from '../layouts/Shell.astro';
 import { tw, lastDay, signals } from '../lib/load.ts';
 import { nextSession } from '@tw/calendar.ts';
 import { buildTodayQueue } from '../lib/today-queue.ts';
+import { openBookTotals } from '../lib/book-totals.ts';
+import { paperPnl } from '../lib/paper-pnl.ts';
 import { ENGINES } from '@tw/quant.ts';
 import { longDate, px, r, dir, n0, timestampIst } from '../lib/fmt.ts';
 /* Today is the Control Room (4 Dec 2026): mission control for the three engines. Four surfaces, in the order a decision
    needs them — the status line (the market gate, stated plainly with its date), the engine wall (each rule as an agent:
-   its status, its closed record, its open count), tonight's queue as an approval list with the live ring, and the book as
-   compact position cards that open in the Terminal. Every figure is the nightly ledger's, through Tripwire's own modules;
-   the detail — observations, the funnel, the full scoreboards — lives one tap down on Rules, the Record and the Book. */
+   its status, its closed record, its open count), tonight's queue as an approval list with the live ring, and the book
+   as a three-line summary. Every figure is the nightly ledger's, through Tripwire's own modules; the detail —
+   observations, the funnel, the full scoreboards, every position — lives one tap down on Rules, the Record and the Book. */
 const { L, plan, lv, sb, so } = tw(); const d = lastDay();
 const swing = signals();
 const gate = swing?.gate && typeof swing.gate.on === 'boolean' ? swing.gate : null;
@@ -30,7 +32,9 @@ const openCards = book.filter((x) => x.state === 'open').map((x) => {
   const left = typeof o.sessions === 'number' ? p.horizon - o.sessions : null;
   return { x, p, o, left };
 }).sort((a, b) => (a.left ?? 9999) - (b.left ?? 9999) || a.p.sym.localeCompare(b.p.sym));
-const shownCards = openCards.slice(0, 8);
+const pnlHome = paperPnl();
+const bt = openBookTotals({ outcomes: L.outcomes, lifecycles: lv.lifecycles, openRows: pnlHome.openRows, rupees: pnlHome.open });
+const dueNext = openCards.filter((c) => c.left != null && c.left > 0).slice(0, 3);
 const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: pickOf.get(x.pickId)! })).sort((a, b) => a.p.sym.localeCompare(b.p.sym));
 ---
 <Shell title="Tripwire" description="Tripwire's control room: the three engines on one wall, tonight's queue with its reasons, and the paper book — every figure from the nightly ledger, paper only." current="/">
@@ -70,7 +74,7 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
         <div class="qh-main">
           <span class="wgt-label">{heroR != null ? 'Net result of the closes at this close' : 'Falls due at the next session'}</span>
           <b class={`wgt-hero ${heroR != null ? dir(heroR) : ''}`}>{heroR != null ? r(heroR) : n0(c.due)}</b>
-          <p class="q-hero-line">{`${n0(c.closed)} closed · ${n0(c.taken)} taken · ${n0(c.skipped)} passed over · ${n0(c.due)} due`}</p>
+          <p class="q-hero-line">{`${n0(c.closed)} closed · ${n0(c.taken)} taken · ${n0(c.passedOver)} passed, not picked · ${n0(c.due)} due`}</p>
         </div>
         <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Close of {longDate(d.asOf)}{timestampIst(d.recorded) ? ` · recorded ${timestampIst(d.recorded)}` : ''}</span>}</footer>
       </div>
@@ -87,18 +91,17 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
     </div>
     <FollowNotice />
     {openCards.length === 0 && awaiting.length === 0
-      ? <div class="empty-state"><b>The book is in cash</b><p>Nothing is open and nothing is waiting to enter. When a rule's observation is taken, it will appear here first as a one-line card.</p></div>
+      ? <div class="empty-state"><b>The book is in cash</b><p>Nothing is open and nothing is waiting to enter. When a rule's observation is taken, it will appear in the Book first.</p></div>
       : <>
-        {shownCards.length > 0 && <div class="pos-cards">{shownCards.map(({ p, o, left }) => <article class="panel pos-card">
-          <a class="pos-main" href={`/terminal/#pos-${p.sym}`}>
-            <b>{p.sym}</b><small>{engineName(p.engine)} · {p.sector ?? 'Unclassified'}</small>
-            <span class="pos-meta">{typeof o.sessions === 'number' ? <>Session {n0(o.sessions)} of {p.horizon}{left != null && left > 0 ? <> · {left} left</> : ''}</> : 'Sessions not recorded'}</span>
-          </a>
-          <span class={`q-r ${dir(o.r)}`}>{r(o.r)}</span>
-          <FollowButton symbol={p.sym} />
-        </article>)}
-        {openCards.length > shownCards.length && <div class="panel pos-more"><p><b>{openCards.length - shownCards.length} more open</b>, soonest exits first above.<br /><a href="/terminal/">Open them in the Terminal</a></p></div>}
-        </div>}
+        <div class="panel book-now">
+          <p>{bt.netR != null && bt.rupees.value != null
+            ? <><b>{n0(lv.open)} open</b> · open result <b class={dir(bt.netR)}>{r(bt.netR)}</b> and <b class={dir(bt.rupees.value)}>{bt.rupees.value > 0 ? '+' : bt.rupees.value < 0 ? '−' : ''}₹{px(Math.abs(bt.rupees.value))}</b>, over all {n0(bt.positions)} open positions, part-profit booked at first targets included.</>
+            : <><b>{n0(lv.open)} open</b> · the open result is withheld: dated marks on {n0(bt.measuredR)} of {n0(bt.positions)} open positions.</>}</p>
+          <p>{dueNext.length > 0
+            ? <>Soonest time exits: {dueNext.map(({ p, left }, i) => <>{i > 0 && ' · '}<b>{p.sym}</b> · {left} {left === 1 ? 'session' : 'sessions'} left</>)}</>
+            : 'No time exit is due within the sessions on record.'}</p>
+          <p><a href="/book/">Every position, in the Book — one table, or one at a time</a></p>
+        </div>
         {awaiting.length > 0 && <div class="panel q-group">
           <header class="q-head"><h3 class="t-heading">At the next open</h3><span class="q-count">{awaiting.length}</span></header>
           <ul class="q-items" role="list">{awaiting.map(({ p }) => <li class="q-item">
@@ -109,7 +112,7 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
           <footer class="wgt-foot"><span>Source: the nightly ledger</span><span>Close of {longDate(d?.asOf)}</span></footer>
         </div>}
       </>}
-    <p class="asof note">The cards are the Terminal's first layer: open one for its written levels and its whole story. The Book keeps every position in one table; the Record keeps every result.</p>
+    <p class="asof note">The Book keeps every position — in one table, or one at a time with its written levels and its whole story; the Record keeps every result.</p>
   </section>
   <p class="wrap asof note family-role">Alpha is the research screen. Tripwire tests nightly rules in R. Rulebook follows a separate, slower paper account, measured in rupees.</p>
   <script src="../scripts/record-seen.ts"></script>

@@ -37,3 +37,16 @@ export function normaliseTickerFeed(raw: unknown): TickerItem[] {
 
 export const tickerPrice = (v: number): string => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const tickerChange = (v: number): string => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}%`;
+
+/** The strip's label once a snapshot lands: the feed's own observed time (its fetched_at), in IST — the same
+ *  "Delayed · HH:MM IST" the family's other strips print, so a reader can always tell how old the tape is.
+ *  A feed without a readable fetched_at keeps the plain "Delayed quotes" label; a time is never invented. */
+const istClock = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export function tickerSnapshotLabel(raw: unknown): string | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const at = (raw as { fetched_at?: unknown }).fetched_at;
+  if (typeof at !== 'string') return null;
+  const t = Date.parse(at);
+  if (!Number.isFinite(t)) return null;
+  return `Delayed · ${istClock.format(new Date(t))} IST`;
+}

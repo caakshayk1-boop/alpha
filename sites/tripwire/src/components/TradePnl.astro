@@ -1,8 +1,16 @@
 ---
 import PaperPnl from '@askakshay/ui/components/PaperPnl.astro';
 import { paperPnl } from '../lib/paper-pnl.ts';
-const { open, closed } = paperPnl();
+import { openBookTotals } from '../lib/book-totals.ts';
+import { tw } from '../lib/load.ts';
+import { r, dir, n0 } from '../lib/fmt.ts';
+const { L, lv } = tw();
+const { open, closed, openRows } = paperPnl();
+const bt = openBookTotals({ outcomes: L.outcomes, lifecycles: lv.lifecycles, openRows, rupees: open });
 ---
 <PaperPnl {open} {closed} openHref="/book/#op-h" closedHref="/record/#closed"
   openBasis="From published ledger marks, after modelled costs and including recorded partial exits. Delayed prices are separate and do not change this total."
   closedBasis="Booked on paper after modelled costs and slippage. Rounded ledger returns can make rupee totals approximate." />
+<p class="wrap asof paper-pnl-r">The same open book in R: {bt.netR != null
+  ? <><b class={dir(bt.netR)}>{r(bt.netR)}</b>, summed over all {n0(bt.positions)} open positions, part-profit booked at first targets included.</>
+  : <>withheld — a stored net R on {n0(bt.measuredR)} of {n0(bt.positions)} open positions.</>}</p>

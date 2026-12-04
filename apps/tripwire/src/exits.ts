@@ -10,15 +10,17 @@ export type Style = 'short' | 'swing' | 'long';
 export interface StyleDef { id: Style; label: string; sessions: string; t1: number; t2: number }
 export const STYLES: StyleDef[] = [
   { id: 'short', label: 'Short term', sessions: 'up to 10 sessions', t1: 1, t2: 2 },
-  { id: 'swing', label: 'Swing', sessions: '11 to 30 sessions', t1: 1.5, t2: 3 },
-  { id: 'long', label: 'Long term', sessions: 'over 30 sessions', t1: 2, t2: 4 },
+  { id: 'swing', label: 'Swing', sessions: '11 to 20 sessions', t1: 1.5, t2: 3 },
+  { id: 'long', label: 'Long term', sessions: 'over 20 sessions', t1: 2, t2: 4 },
 ];
 export const POLICY_FROM = '2026-10-27';
 /** The date the ladder was extended to the picks filed before POLICY_FROM that were still open or waiting to enter. No multiple, engine rule or threshold changed on this date. */
 export const TARGETS_BACKFILL_ON = '2026-11-01';
 export const styleDef = (s: Style) => STYLES.find((x) => x.id === s)!;
-/** By the pick's own holding period, so a new engine lands in the right style without a list to remember. */
-export const styleOf = (horizon: number): Style => (horizon <= 10 ? 'short' : horizon <= 30 ? 'swing' : 'long');
+/** By the pick's own holding period, so a new engine lands in the right style without a list to remember.
+ *  The boundaries are the bands STYLES prints: each band contains exactly the horizons that map to it
+ *  (the engines run 10, 20 and 60 sessions), so a rule's maximum hold can never fall outside its own band. */
+export const styleOf = (horizon: number): Style => (horizon <= 10 ? 'short' : horizon <= 20 ? 'swing' : 'long');
 export interface Targets { style: Style; t1R: number; t2R: number }
 /** The ladder a pick trades under. Filed on or after POLICY_FROM: always. Filed before it: the backfill ladder while the position is unfinished,
  *  and null once it has finished (`final`), because a finished result keeps the stop-and-time rule it was closed under and is never re-evaluated. */

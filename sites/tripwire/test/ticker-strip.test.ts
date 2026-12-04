@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normaliseTickerFeed, tickerPrice, tickerChange } from '../src/lib/ticker-strip.ts';
+import { normaliseTickerFeed, tickerPrice, tickerChange, tickerSnapshotLabel } from '../src/lib/ticker-strip.ts';
 
 const FEED = {
   fetched_at: '2026-12-04T04:00:00.000Z',
@@ -56,6 +56,17 @@ test('a malformed feed yields nothing at all', () => {
 test('unknown symbols in the feed are ignored', () => {
   const extra = { quotes: { ...FEED.quotes, SENSEX: { price: 85000, prevClose: 84800 } } };
   assert.equal(normaliseTickerFeed(extra).length, 7);
+});
+
+test('the label carries the snapshot’s own observed time in IST', () => {
+  assert.equal(tickerSnapshotLabel(FEED), 'Delayed · 09:30 IST'); // 04:00 UTC = 09:30 IST
+  assert.equal(tickerSnapshotLabel({ fetched_at: '2026-12-04T10:05:00.000Z', quotes: {} }), 'Delayed · 15:35 IST');
+});
+
+test('a feed without a readable fetched_at gets no invented time', () => {
+  for (const raw of [null, 42, {}, { fetched_at: null }, { fetched_at: 1796292000 }, { fetched_at: 'not a date' }, { quotes: {} }]) {
+    assert.equal(tickerSnapshotLabel(raw), null);
+  }
 });
 
 test('formatting: Indian grouping, two decimals, true minus, signed percent', () => {

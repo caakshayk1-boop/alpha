@@ -1,0 +1,46 @@
+---
+import FollowButton from './FollowButton.astro';
+import { tw, lastDay } from '../lib/load.ts';
+import { lifecycleTimeline } from '@tw/glassbook.ts';
+import { ENGINES } from '@tw/quant.ts';
+import { longDate, shortDate, px, pct, r, dir, n0 } from '../lib/fmt.ts';
+/* The book one position at a time, in layers — the Terminal's reading of the book, merged into the Book page
+   (4 Dec 2026) so the two can never drift apart: the old /terminal/ address redirects here. The first layer is
+   calm — the name, its rule, the time it has left and its result so far. One tap down is the whole position: the
+   written levels and the position's own timeline from the Glass Book, every event with its date and source. No
+   second computation: the timeline is glassbook's lifecycleTimeline, the marks are the ledger's stored marks. */
+const { L, plan, lv } = tw(); const d = lastDay();
+const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+const pickOf = new Map(L.picks.map((p) => [p.id, p]));
+const open = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'open').map((x) => {
+  const p = pickOf.get(x.pickId)!; const o = L.outcomes[x.pickId] ?? {};
+  const left = typeof o.sessions === 'number' ? p.horizon - o.sessions : null;
+  return { x, p, o, left, tl: lifecycleTimeline(L, plan, x.id, lv) };
+}).sort((a, b) => (a.left ?? 9999) - (b.left ?? 9999) || a.p.sym.localeCompare(b.p.sym));
+---
+{open.length === 0
+  ? <div class="empty-state"><b>The book is in cash</b><p>Nothing is open. When a rule’s observation is taken, it will appear here first as a one-line summary.</p></div>
+  : <div class="term-list">{open.map(({ p, o, left, tl }) => <details class="panel term-pos" id={`pos-${p.sym}`}>
+    <summary class="term-sum">
+      <span class="q-sym"><b>{p.sym}</b><small>{name(p.engine)} · {p.sector ?? 'Unclassified'}</small></span>
+      <span class="term-meta">{typeof o.sessions === 'number' ? <>Session {n0(o.sessions)} of {p.horizon}{left != null && left > 0 ? <> · {left} left</> : ''}</> : 'Sessions not recorded'}</span>
+      <span class={`q-r ${dir(o.r)}`}>{r(o.r)}</span>
+    </summary>
+    <div class="term-body">
+      <dl class="term-facts">
+        <div><dt>Signal close</dt><dd>₹{px(p.ref)}<small>{longDate(p.asOf)} · score {Math.round(p.score)}, rank {p.rank}</small></dd></div>
+        <div><dt>Entry</dt><dd>{typeof o.entry === 'number' ? <>₹{px(o.entry)}<small>{longDate(o.entryDay)}</small></> : '—'}</dd></div>
+        <div><dt>Last mark</dt><dd>{typeof o.mark === 'number' ? <>₹{px(o.mark)}<small>{longDate(o.markDay)}</small></> : '—'}</dd></div>
+        <div><dt>Written stop</dt><dd>₹{px(p.stop)}</dd></div>
+        <div><dt>Result so far</dt><dd class={dir(o.r)}>{r(o.r)}{typeof o.pct === 'number' && <small>{pct(o.pct, 2)} on the entry, after modelled costs</small>}</dd></div>
+        <div><dt>Shares</dt><dd>{tl?.qty != null ? n0(tl.qty) : '—'}<small>planned at selection</small></dd></div>
+      </dl>
+      {tl && <ol class="term-events" role="list">{tl.events.map((e) => <li>
+        <span class="term-day">{e.day ? shortDate(e.day) : 'Not yet'}</span>
+        <span class="term-ev"><b>{e.title}</b><small>{e.detail}</small><small class="term-src">Source: {e.source} · {e.basis}</small></span>
+      </li>)}</ol>}
+      <div class="term-actions"><FollowButton symbol={p.sym} /><button type="button" class="term-table-link" data-book-view="table">See it in the table</button></div>
+      <footer class="wgt-foot"><span>Source: the nightly ledger</span><span>Mark {o.markDay ? `of ${longDate(o.markDay)}` : 'not dated'}</span></footer>
+    </div>
+  </details>)}</div>}
+{d && <p class="asof note">Marks are the ledger’s, through the close of {longDate(d.asOf)}. This is the same book as the table — read slowly, not a second record.</p>}

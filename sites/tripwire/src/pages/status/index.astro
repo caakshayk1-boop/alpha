@@ -12,6 +12,7 @@ const describeCoverage = coverage ? [
   `${coverage.current.toLocaleString('en-IN')} of ${coverage.total.toLocaleString('en-IN')} company rows have a price dated to this close`,
   coverage.older ? `${coverage.older.toLocaleString('en-IN')} older` : '',
   coverage.newer ? `${coverage.newer.toLocaleString('en-IN')} later` : '',
+  coverage.stale ? `${coverage.stale.toLocaleString('en-IN')} flagged stale` : '',
   coverage.undated ? `${coverage.undated.toLocaleString('en-IN')} undated` : '',
 ].filter(Boolean).join(' · ') + '.' : 'Date comes from the screen header; per-row dates are not available in this build.';
 const missing = unrecordedSessions(L.days.map((day) => day.asOf));

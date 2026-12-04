@@ -11,7 +11,7 @@ import { longDate, shortDate, px, pct, r, dir, n0, g1 } from '../../lib/fmt.ts';
 /* The public record (the Glass Book): the scoreboard, every closed position as a bar in R in exit order with the running total, the spread
    of results, each rule's line, every closed position, the sit-out log (observations the book did not take and what they did), skips,
    voids and corrections. All from scoreboard() and sitOutLog() over the nightly ledger; nothing is recounted here. */
-const { L, lv, sb, so, corrections } = tw();
+const { L, lv, sb, so } = tw();
 const current = engineScorecards(L, lv)[0];
 const gateFeed = signals();
 type O = { entry?: number; exit?: number; entryDay?: string; reason?: string; pct?: number | null; skipReason?: string; t1Hit?: boolean; t1Day?: string; t1Px?: number };
@@ -20,8 +20,15 @@ const pickOf = new Map(L.picks.map((p) => [p.id, p]));
 const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
 const closed = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'closed' && typeof x.r === 'number').sort((a, b) => String(a.exitDay).localeCompare(String(b.exitDay)));
 const skipped = Object.entries(out).filter(([, o]) => o.status === 'skipped').map(([id, o]) => ({ p: pickOf.get(id), why: o.skipReason ?? '' })).filter((x) => x.p);
-const voided = Object.entries((L.voided ?? {}) as Record<string, string>);
-const corr = (Array.isArray(corrections) ? corrections : []) as { engine: string; asOf: string; sym?: string; reason: string }[];
+/* The filed void map holds two different things, and they are headed as what they are: picks voided because the
+   record itself was invalid (a rule bug, an unadjusted split), and picks whose filing was corrected (recorded
+   after the entry open — kept as dated research, carrying no paper-book result). The corrections file's two
+   non-correction entries are the void reasons themselves, so nothing is listed twice. */
+const voidedAll = Object.entries((L.voided ?? {}) as Record<string, string>);
+const corrected = voidedAll.filter(([, why]) => why.startsWith('Corrected'));
+const voided = voidedAll.filter(([, why]) => !why.startsWith('Corrected'));
+const voidGroups = [...new Map(voided.map(([id, why]) => [why, { why, ids: [] as string[] }])).values()];
+for (const [id, why] of voided) voidGroups.find((g) => g.why === why)!.ids.push(id);
 const W = 960, H = 220; const maxAbs = Math.max(1, ...closed.map((x) => Math.abs(x.r!)));
 const bw = closed.length ? W / closed.length : W; const mid = H / 2;
 const pts = sb.curve.points; const cumMax = Math.max(1, ...pts.map((p) => Math.abs(p.cum)));
@@ -33,8 +40,8 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
 ---
 <Shell title="The record" description="Tripwire's public paper record: every closed position in R, each rule's line, the spread of results, the observations the book left out, skips, voids and corrections." current="/record/">
   <section class="wrap page-head"><h1 class="t-page">The record</h1>
-    <p class="t-standfirst">Every measured paper-book close, wins and losses alike. Research observations that were not selected have their own log. Outcomes are kept with their filed dates; corrections are marked, not hidden.</p>
-    <nav class="toc" aria-label="Record"><a href="#bars">Every result</a><a href="#lines">By rule</a><a href="#closed">Closed positions</a><a href="#sitout">Not taken</a><a href="#voids">Skips, voids and corrections</a></nav></section>
+    <p class="t-standfirst">Every measured paper-book close, wins and losses alike. Research observations that were not selected have their own log. Outcomes are kept with their filed dates; corrections are marked, not hidden.</p></section>
+  <nav class="wrap toc toc-sticky" aria-label="Record"><a href="#lines">Open · {lv.open} positions</a><a href="#closed">Closed · {closed.length} positions</a><a href="#voids">Skips, voids &amp; corrections · {voided.length + corrected.length + skipped.length}</a><a href="#sitout">Observations · {so.rows.length} not taken</a></nav>
 
   <div class="wrap acct" role="list" aria-label="The scoreboard" data-record-total={sb.totalR} data-record-n={sb.n}>
     <div role="listitem"><span class="asof">Book closes with net R</span><b>{sb.n}</b><small>All rule versions · {longDate(L.days.at(-1)?.asOf)}</small></div>
@@ -65,27 +72,22 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
   <EngineScorecards />
 
   <Chapter id="closed" title="Every closed position" sub={`${closed.length} so far, newest exit first. Final-leg price move compares the entry with the last exit only. Modelled net includes all recorded exits and costs. The archived swing gate tags describe the signal date, not why the book selected a position.`}>
-    {closed.length > 0 && <p id="record-benchmark-note" class="asof note">Nifty 50 is a same-session price comparison: entry session open to final exit session close, from Yahoo Finance daily index data. It is not a matched-time return for intraday exits, does not use partial exits, and excludes dividends and costs. <span data-record-benchmark-status role="status"></span></p>}
-    {closed.length === 0 ? <p>None yet.</p> : <div class="panel table-box" tabindex="0"><table class="tbl" aria-describedby="record-benchmark-note"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Final exit ₹</th><th scope="col" class="r">Final-leg price move</th><th scope="col">Why it ended</th><th scope="col" class="r">Modelled net %</th><th scope="col" class="r">Modelled net R</th><th scope="col" class="r">Nifty 50 %</th></tr></thead>
-      <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <tr><th scope="row">{x.sym}{reentry && <small>Re-entry</small>}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{px(o.entry)}{o.entryDay && <small>{shortDate(o.entryDay)}</small>}</td><td class="r">{px(o.exit)}</td><td class={`r ${dir(move)}`}>{pct(move, 1)}</td><td>{o.reason ?? '—'}{o.t1Hit === true && <small>Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td><td class="r" data-benchmark-cell data-record-benchmark={o.entryDay && x.exitDay ? "" : undefined} data-entry-day={o.entryDay} data-exit-day={x.exitDay ?? undefined}>Unavailable</td></tr>; })}</tbody></table></div>}
+    {closed.length === 0 ? <p>None yet.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Final exit ₹</th><th scope="col" class="r">Final-leg price move</th><th scope="col">Why it ended</th><th scope="col" class="r">Modelled net %</th><th scope="col" class="r">Modelled net R</th></tr></thead>
+      <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <tr><th scope="row">{x.sym}{reentry && <small>Re-entry</small>}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{px(o.entry)}{o.entryDay && <small>{shortDate(o.entryDay)}</small>}</td><td class="r">{px(o.exit)}</td><td class={`r ${dir(move)}`}>{pct(move, 1)}</td><td>{o.reason ?? '—'}{o.t1Hit === true && <small>Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</td><td class={`r ${dir(o.pct)}`}>{pct(o.pct, 1)}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>; })}</tbody></table></div>}
   </Chapter>
 
   <Chapter id="sitout" title="Resolved observations not taken" sub={`${so.rows.length} resolved research observations the book left out. These replay results are not closed paper-book positions or part of book P&L.`}>
-    {so.rows.length === 0 ? <p>None.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Why the book left it</th><th scope="col">What it did</th><th scope="col" class="r">Result</th></tr></thead>
-      <tbody>{so.rows.map((x) => <tr><th scope="row">{x.sym}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}</td><td>{x.why}</td><td>{x.ended ?? (x.exitDay ? `out ${shortDate(x.exitDay)}` : 'still running')}</td><td class={`r ${dir(x.r)}`}>{r(x.r)}</td></tr>)}</tbody></table></div>}
+    {so.rows.length === 0 ? <p>None.</p> : <details class="panel obs"><summary class="obs-sum">Show all {so.rows.length} observations</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Why the book left it</th><th scope="col">What it did</th><th scope="col" class="r">Result</th></tr></thead>
+      <tbody>{so.rows.map((x) => <tr><th scope="row">{x.sym}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}</td><td>{x.why}</td><td>{x.ended ?? (x.exitDay ? `out ${shortDate(x.exitDay)}` : 'still running')}</td><td class={`r ${dir(x.r)}`}>{r(x.r)}</td></tr>)}</tbody></table></div></details>}
   </Chapter>
 
   <Chapter id="voids" title="Skips, voids and corrections">
-    <p class="asof note">The gap check uses the unrounded opening price. A displayed 2.0% could be just over the limit. <a href="/method/#entries">How entry is checked</a>.</p>
+    <p class="asof note">The gap check uses the unrounded opening price: a gap of exactly +2% is allowed, and only a gap above it skips. Reasons filed before 4 Dec 2026 rounded the gap to one decimal, so a displayed 2.0% there could be just over the limit. <a href="/method/#entries">How entry is checked</a>.</p>
     <div class="grid-2">
       <section class="panel" aria-labelledby="sk-h"><header><h3 id="sk-h" class="t-heading">Skipped at the open</h3><span class="asof">{skipped.length}</span></header><ul class="rows" role="list">{skipped.map(({ p, why }) => <li><span><b>{p!.sym}</b><small>{name(p!.engine)}, {shortDate(p!.asOf)}: {why}</small></span></li>)}</ul></section>
-      <section class="panel record-voids" aria-labelledby="vd-h"><header><h3 id="vd-h" class="t-heading">Voided</h3><span class="asof">{voided.length}</span></header><ul class="rows" role="list">{voided.map(([id, why]) => <li><span><b>{id.split('|')[2]}</b><small>{name(id.split('|')[1])}, {shortDate(id.split('|')[0])}: {why}</small></span></li>)}</ul></section>
+      <section class="panel record-voids" aria-labelledby="vd-h"><header><h3 id="vd-h" class="t-heading">Voided</h3><span class="asof">{voided.length} picks</span></header><ul class="rows" role="list">{voidGroups.map((g) => <li><span><b>{g.ids.map((id) => id.split('|')[2]).join(', ')}</b><small>{[...new Set(g.ids.map((id) => `${name(id.split('|')[1])}, ${shortDate(id.split('|')[0])}`))].join(' · ')}: {g.why}</small></span></li>)}</ul></section>
     </div>
-    {corr.length > 0 && <div class="panel pad note"><h3 class="t-heading">Corrections</h3><ul>{corr.map((c) => <li><b>{name(c.engine)}{c.sym ? `, ${c.sym}` : ''}, {longDate(c.asOf)}.</b> {c.reason}</li>)}</ul></div>}
+    {corrected.length > 0 && <section class="panel record-corrected" aria-labelledby="cr-h"><header><h3 id="cr-h" class="t-heading">Corrected</h3><span class="asof">{corrected.length} picks</span></header><p class="asof note">Each was first recorded after its entry open. The correction keeps it as dated research only; it carries no paper-book result. It is headed as a correction, not a void: the record itself was not wrong, its timing was.</p><ul class="rows" role="list">{corrected.map(([id, why]) => <li><span><b>{id.split('|')[2]}</b><small>{name(id.split('|')[1])}, {shortDate(id.split('|')[0])}: {why}</small></span></li>)}</ul></section>}
   </Chapter>
-  <script>
-    import { updateRecordBenchmark } from '../../lib/record-benchmark-client.ts';
-    void updateRecordBenchmark();
-  </script>
   <script src="../../scripts/record-seen.ts"></script>
 </Shell>

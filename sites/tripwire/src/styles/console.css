@@ -30,6 +30,12 @@
   --glass-tint: color-mix(in srgb, var(--hue) 8%, transparent);
 }
 
+/* The shared chrome arrives with the family's ember pink-red on the mark and the ribbon's focus ring. On this
+   site pink-red is a data colour — a loss, always signed — so the mark and the focus ring take the console
+   blue instead: one accent for interaction, gain/loss colours for data only. */
+[data-site="tripwire"] .mark i { background: var(--hue); box-shadow: 0 0 10px color-mix(in srgb, var(--hue) 55%, transparent); }
+[data-site="tripwire"] .fbar :focus-visible { outline-color: var(--hue); }
+
 /* the ambient ground: two quiet pools of light for the glass to sit over, fixed so panels refract the same field everywhere */
 body {
   background-image:
@@ -127,6 +133,14 @@ body {
 .pos-card .q-r { flex: none; }
 .pos-more { display: grid; place-items: center; padding: var(--s6); text-align: center; color: var(--ink-2); }
 .pos-more a { color: var(--ink); font-weight: 600; text-decoration-color: var(--hue); text-underline-offset: 4px; }
+/* The book on Today: a three-line summary, not a second copy of the Book's cards. */
+.book-now { display: grid; gap: var(--s2); padding: var(--s4) var(--s6); margin-bottom: var(--s4); }
+.book-now p { margin: 0; }
+/* The Book's two readings: a segmented switch between the table and one-at-a-time layers. */
+.book-view { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 36px; }
+.book-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.term-actions button { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .book-strip { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s8); padding: var(--s4) var(--s6); align-items: baseline; }
 .book-strip > div { display: grid; gap: 1px; }
 .book-strip .asof { text-transform: none; letter-spacing: 0; }

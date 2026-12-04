@@ -53,7 +53,7 @@ export function evaluatePaper(p0: Paper, bars: readonly Bar[] | null, live: { px
   if (i0 < 0) return { ...base, status: 'pending' };
   const first = bars[i0];
   const fill = r2(first.o * (1 + SLIPPAGE_PCT / 100));        // a fill has paise precision; every figure below, and the what-if slider, uses this one number
-  if (first.o > p.ref * (1 + GAP_SKIP_PCT / 100)) return { ...base, status: 'skipped', skipReason: `Opened ${(((first.o / p.ref) - 1) * 100).toFixed(1)}% above the signal close (limit ${GAP_SKIP_PCT}%)` };
+  if (first.o > p.ref * (1 + GAP_SKIP_PCT / 100)) return { ...base, status: 'skipped', skipReason: `Opened ${(((first.o / p.ref) - 1) * 100).toFixed(2)}% above the signal close (limit ${GAP_SKIP_PCT}%)` };
   if (first.o <= p.stop) return { ...base, status: 'skipped', skipReason: 'Opened at or below the stop' };
   const risk = fill - p.stop;
   const costOf = (exit: number) => (costRoundTripPct / 100) * fill * p.qty + (SLIPPAGE_PCT / 100) * exit * p.qty;
