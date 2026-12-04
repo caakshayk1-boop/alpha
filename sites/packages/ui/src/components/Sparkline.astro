@@ -1,0 +1,37 @@
+---
+/** Sparkline — a tiny line for a short published series: no axes, one stroke, the caller's
+ *  aria-label carries the reading. From the old Signal UI kit. A missing point breaks the line
+ *  rather than being bridged (the family's rule from the paper-book curve); fewer than two
+ *  published points render the designed empty word, never a guessed shape. */
+interface Props { values: (number | null)[]; width?: number; height?: number; label: string; emptyText?: string }
+const { values, width = 132, height = 36, label, emptyText = 'Not published' } = Astro.props;
+const pts = values.map((v, i) => ({ i, v })).filter((p): p is { i: number; v: number } => typeof p.v === 'number' && Number.isFinite(p.v));
+let segments: string[] = [];
+if (pts.length >= 2) {
+  const vs = pts.map((p) => p.v);
+  const lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1;
+  const n = Math.max(values.length - 1, 1);
+  const x = (i: number) => (2 + (i / n) * (width - 4)).toFixed(1);
+  const y = (v: number) => (3 + (1 - (v - lo) / span) * (height - 6)).toFixed(1);
+  let cur: string[] = [];
+  let prev = -2;
+  for (const p of pts) {
+    if (p.i !== prev + 1 && cur.length) { segments.push(cur.join(' ')); cur = []; }
+    cur.push(`${x(p.i)},${y(p.v)}`);
+    prev = p.i;
+  }
+  if (cur.length) segments.push(cur.join(' '));
+  segments = segments.filter((s) => s.includes(' '));
+}
+---
+{segments.length ? (
+  <svg class="mw-spark" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} focusable="false">
+    {segments.map((s) => <polyline points={s} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />)}
+  </svg>
+) : (
+  <span class="mw-spark-empty">{emptyText}</span>
+)}
+<style>
+  .mw-spark { display: block; color: var(--accent); }
+  .mw-spark-empty { color: var(--ink-2); font-size: var(--t-small, 0.875rem); }
+</style>

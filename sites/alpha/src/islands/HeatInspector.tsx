@@ -8,7 +8,7 @@ const PriceChart = lazy(() => import('./PriceChart.tsx'));
 export const INSPECTOR_ID = 'hm-company-inspector';
 const sheetQuery = '(max-width: 850px)';
 
-export default function HeatInspector({row, movement, view, asOf, price, quoteAt, checkedAt, outsideFilters, onClose}: {
+export default function HeatInspector({row, movement, view, asOf, price, quoteAt, checkedAt, outsideFilters, onClose, colourLabel, colourFigure, colourProse}: {
   row: HeatRow;
   movement: Movement | undefined;
   view: 'live' | 'close' | 'week';
@@ -18,6 +18,11 @@ export default function HeatInspector({row, movement, view, asOf, price, quoteAt
   asOf: string | null;
   outsideFilters: boolean;
   onClose: () => void;
+  /* When the map's colour shows a non-change basis (52-week-high distance or RSI), the figure
+     named here is that basis figure, formatted by the map — never re-dressed as a day change. */
+  colourLabel?: string | null;
+  colourFigure?: string | null;
+  colourProse?: string | null;
 }) {
   const el = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -81,14 +86,16 @@ export default function HeatInspector({row, movement, view, asOf, price, quoteAt
           <dl className="hm-inspector-values">
             <div><dt>{delayed?'Last quoted price':'Published close price'}</dt>
               <dd data-inspector-price>{price!=null?`₹${num(price,2)}`:'Unavailable'}</dd></div>
-            <div><dt>{weekly?'Five-session return':'Change'}</dt>
-              <dd data-inspector-move className={movement ? movement.move>0?'up':movement.move<0?'down':'flat' : undefined}>{movement?pct(movement.move,2):'Unavailable'}</dd></div>
+            <div><dt>{colourLabel ?? (weekly?'Five-session return':'Change')}</dt>
+              <dd data-inspector-move className={!colourLabel && movement ? movement.move>0?'up':movement.move<0?'down':'flat' : undefined}>{colourLabel ? (colourFigure ?? 'Unavailable') : movement?pct(movement.move,2):'Unavailable'}</dd></div>
           </dl>
           {delayed
             ? at!=null
               ? <p className="asof">Alpha delayed NSE quote feed · <time dateTime={new Date(at*1000).toISOString()}>{quoteStamp(at)}</time>{age!==null ? ` · ${age===0?'less than 1 min':`${age} min`} old when checked` : ''}. {movement?'Change from the feed’s previous-close reference; not an exchange-confirmed close.':'Previous-close comparison unavailable.'}</p>
               : <p className="asof">No usable current-session quote for {sym}. An earlier quote or close is not substituted.</p>
-            : <p className="asof">Alpha screen snapshot{asOf && <> · <time dateTime={asOf}>{longDate(asOf)}</time></>}.{weekly
+            : <p className="asof">Alpha screen snapshot{asOf && <> · <time dateTime={asOf}>{longDate(asOf)}</time></>}.{colourLabel
+              ? movement?` The ${colourProse ?? colourLabel} the screen published at that close; the rupee price is the published close.`:` The screen did not publish a ${colourProse ?? colourLabel} for this company at that close.`
+              : weekly
               ? movement?' Five-session return from adjusted closes; the rupee price is the published close.':' No matching five-session return for this company.'
               : movement?' Published daily move, not a live quote.':' No matching daily move for this company.'}</p>}
         </div>

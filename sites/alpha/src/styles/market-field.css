@@ -1,0 +1,35 @@
+/* The Market Field (home): the whole screened market as one dot plot — sectors as rows, the day's
+   change as position, market value as dot size. Ported from the old Alpha 7 field (alpha7.css) to
+   the light token system: ink dots on paper, the accent reserved for followed names and the hover
+   ring. The fan-out lives in the canvas (transform-only, once a session, off with reduced motion);
+   the only CSS motion here is the tooltip's 120ms fade and the loading shimmer, both removed
+   under prefers-reduced-motion. */
+
+.mf { margin: 0; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--paper); padding: 14px 0 10px; }
+.mf-plot { position: relative; }
+.mf-cv { display: block; width: 100%; touch-action: pan-y; }
+.mf-rows { position: absolute; left: 0; top: 0; width: 212px; margin: 0; padding: 0; list-style: none; }
+.mf-rows li { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 14px 0 16px; font-size: 13px; color: var(--ink-2); cursor: default; transition: color 120ms ease-out; }
+.mf-rows li[data-on], .mf-rows li:hover { color: var(--ink); }
+.mf-sec { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mf-med { font: 500 12px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.mf-med.up { color: var(--up); } .mf-med.down { color: var(--down); }
+.mf-tip { position: absolute; z-index: 3; transform: translate(-50%, calc(-100% - 14px)); pointer-events: none; display: grid; grid-template-columns: auto auto; gap: 2px 12px;
+  padding: 8px 10px; border-radius: var(--r-s); background: var(--paper); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); font-size: 12px; color: var(--ink-2); white-space: nowrap;
+  animation: mf-tip 120ms ease-out both; }
+.mf-tip b { color: var(--ink); font-weight: 600; }
+.mf-tip .num { font-family: var(--font-mono); text-align: right; }
+.mf-tip .up { color: var(--up); } .mf-tip .down { color: var(--down); }
+@keyframes mf-tip { from { opacity: 0; transform: translate(-50%, calc(-100% - 8px)); } }
+.mf-cap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 12px 16px 2px; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+.mf-cap span { display: inline-flex; align-items: center; gap: 6px; }
+.mf-k { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.mf-k.up { background: var(--up); } .mf-k.down { background: var(--down); }
+.mf-k.ring { background: transparent; border: 1.5px solid var(--accent); }
+.mf-wait { height: 470px; display: grid; }
+.mf-sk { margin: 16px; border-radius: var(--r-s); background: linear-gradient(90deg, var(--paper-2) 0 40%, var(--accent-soft) 50%, var(--paper-2) 60% 100%); background-size: 300% 100%; animation: mf-sk 1.4s linear infinite; }
+@keyframes mf-sk { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.mf-note { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--s-5); margin: 0; }
+.mf-note a { color: var(--accent); }
+@media (max-width: 639px) { .mf-rows { display: none; } .mf-wait { height: 420px; } }
+@media (prefers-reduced-motion: reduce) { .mf-tip { animation: none; } .mf-sk { animation: none; } .mf-rows li { transition: none; } }

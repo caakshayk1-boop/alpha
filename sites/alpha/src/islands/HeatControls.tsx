@@ -1,9 +1,11 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { HEAT_BANDS, HEAT_SCOPES, type Filters, type HeatBand, type HeatView, type Source } from '../lib/heat-map.ts';
+import { COLOUR_BASES, HEAT_BANDS, HEAT_SCOPES, type ColourBasis, type Filters, type HeatBand, type HeatView, type Source } from '../lib/heat-map.ts';
 
 interface Props {
   filters: Filters;
   source: Source;
+  basis: ColourBasis;
+  selectBasis: (b:ColourBasis)=>void;
   sectors: string[];
   view: HeatView;
   counts: Partial<Record<HeatBand,number>>;
@@ -25,7 +27,9 @@ const presets = [
   {label:'Large-cap leaders', values:{direction:'up',floor:'0',order:'up',size:'large'}},
   {label:'Large-cap laggards', values:{direction:'down',floor:'0',order:'down',size:'large'}},
 ];
-export default function HeatControls({filters,source,sectors,view,counts,scopes,change,selectSource,selectView,reset,hasSaved,savedStatus,onSave,onRestore,onClear,applyPreset}:Props) {
+export default function HeatControls({filters,source,basis,selectBasis,sectors,view,counts,scopes,change,selectSource,selectView,reset,hasSaved,savedStatus,onSave,onRestore,onClear,applyPreset}:Props) {
+  const locked = basis !== 'change';   // the move filters describe the day change; they pause while colour shows another published figure
+  const basisLabel = COLOUR_BASES.find((b) => b.key === basis)?.prose ?? '';
   const search=useRef<HTMLInputElement>(null);
   const shortcut=(e:KeyboardEvent<HTMLFieldSetElement>)=>{
     const target=e.target;
@@ -42,17 +46,21 @@ export default function HeatControls({filters,source,sectors,view,counts,scopes,
     </div>
     <div className="hm-basis-control"><label><span id="hm-source-label">Price basis</span><select aria-labelledby="hm-source-label" className="input" value={source} onChange={e=>selectSource(e.target.value as Source)}>
         <option value="auto">Auto: delayed when available</option><option value="live">Current session only</option><option value="close">Last published close</option><option value="week">Last 5 completed sessions</option>
+      </select></label>
+      <label><span id="hm-colour-label">Colour by</span><select aria-labelledby="hm-colour-label" className="input" value={basis} onChange={e=>selectBasis(e.target.value as ColourBasis)}>
+        {COLOUR_BASES.map((b)=><option key={b.key} value={b.key}>{b.label}</option>)}
       </select></label></div>
-    <p className="asof hm-scope-note">These are screen groups, not Nifty index constituents.</p>
+    <p className="asof hm-scope-note">These are screen groups, not Nifty index constituents.{locked && <> The colour now shows the {basisLabel} at the last published close; the price basis above applies to the day-change colouring.</>}</p>
+    {locked && <p className="asof hm-basis-note">Move bands, quick views, direction and minimum move filter the day change, so they are paused while the colour shows the {basisLabel}.</p>}
     <div className="hm-actions hm-presets" aria-label="Quick views" role="group">
-      {presets.map(({label,values})=><button key={label} type="button" className="btn"
+      {presets.map(({label,values})=><button key={label} type="button" className="btn" disabled={locked}
         aria-pressed={Object.entries(values).every(([k,v])=>filters[k as keyof Filters]===v)}
         onClick={()=>applyPreset(values)}>{label}</button>)}
     </div>
-    <div className="hm-bands" role="group" aria-label="Move bands">
+    <div className="hm-bands" role="group" aria-label="Move bands" aria-disabled={locked}>
       <span className="hm-band-label">Filter by move band</span>
-      <div className="hm-band-row"><button className="btn" type="button" aria-pressed={!filters.bands.length} onClick={()=>change('bands',[])}>All bands</button>
-      {HEAT_BANDS.map(([key,label])=><button key={key} type="button" className="btn hm-band"
+      <div className="hm-band-row"><button className="btn" type="button" disabled={locked} aria-pressed={!filters.bands.length} onClick={()=>change('bands',[])}>All bands</button>
+      {HEAT_BANDS.map(([key,label])=><button key={key} type="button" className="btn hm-band" disabled={locked}
         aria-pressed={filters.bands.includes(key)} onClick={()=>change('bands',filters.bands.includes(key)?filters.bands.filter(x=>x!==key):[...filters.bands,key])}>
         <span className={`hm-band-swatch ${key}`} aria-hidden="true"/><span>{label}</span><small aria-hidden="true">{counts[key]??0}</small>
       </button>)}</div>
@@ -82,13 +90,13 @@ export default function HeatControls({filters,source,sectors,view,counts,scopes,
       <label><span id="hm-size-label">Company size</span><select aria-labelledby="hm-size-label" className="input" value={filters.size} onChange={e=>change('size',e.target.value)}>
         {sizes.map(([v,l])=><option key={v} value={v}>{l}</option>)}
       </select></label>
-      <label><span id="hm-direction-label">Direction</span><select aria-labelledby="hm-direction-label" className="input" value={filters.direction} onChange={e=>change('direction',e.target.value)}>
+      <label><span id="hm-direction-label">Direction</span><select aria-labelledby="hm-direction-label" className="input" disabled={locked} value={filters.direction} onChange={e=>change('direction',e.target.value)}>
         <option value="">Any move</option><option value="up">Up</option><option value="down">Down</option><option value="flat">Unchanged</option>
       </select></label>
-      <label><span id="hm-floor-label">Minimum absolute move</span><select aria-labelledby="hm-floor-label" className="input" value={filters.floor} onChange={e=>change('floor',e.target.value)}>
+      <label><span id="hm-floor-label">Minimum absolute move</span><select aria-labelledby="hm-floor-label" className="input" disabled={locked} value={filters.floor} onChange={e=>change('floor',e.target.value)}>
         {[0,1,2,3,5].map(x=><option key={x} value={x}>{x ? x+'% or more' : 'Any size move'}</option>)}
       </select></label>
-      <label><span id="hm-order-label">Order</span><select aria-labelledby="hm-order-label" className="input" value={filters.order} onChange={e=>change('order',e.target.value)}>
+      <label><span id="hm-order-label">Order</span><select aria-labelledby="hm-order-label" className="input" disabled={locked} value={filters.order} onChange={e=>change('order',e.target.value)}>
         <option value="cap">Largest first</option><option value="swing">Biggest moves</option><option value="up">Highest change first</option><option value="down">Lowest change first</option>
       </select></label>
     </div></details>

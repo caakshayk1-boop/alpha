@@ -1,0 +1,31 @@
+---
+/** DotGauge — a measured value against a stated maximum, drawn as lit dots on three concentric
+ *  semicircular arcs, with the figure itself as real text in the centre (the slot). Ported from
+ *  the old Next.js Alpha's DotGauge (design law v5). The dots are decoration (aria-hidden); the
+ *  figure and the caller's caption carry the meaning. Dots light in sequence once via CSS; the
+ *  site's reduced-motion setting removes the animation entirely. A missing value lights nothing
+ *  and the caller renders its own designed empty state in the slot. */
+import { gaugeDots, gaugeBox, gaugeFraction, gaugeLit } from '../gauge.mjs';
+interface Props { value?: number | null; max?: number; play?: boolean }
+const { value = null, max = 100, play = true } = Astro.props;
+const RINGS = 3, BASE = 13, R0 = 62, GAP = 15, DOT = 5;
+const dots = gaugeDots(RINGS, BASE, R0, GAP, DOT);
+const box = gaugeBox(RINGS, R0, GAP, DOT);
+const frac = gaugeFraction(value, max);
+---
+<div class="mw-dg" data-play={play ? '' : undefined}>
+  <svg viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true" focusable="false">
+    {dots.map((p) => <circle cx={p.x} cy={p.y} r={DOT} class={gaugeLit(p.t, frac) ? 'on' : ''} style={`--d:${Math.round(p.t * 700)}ms`} />)}
+  </svg>
+  <div class="mw-dg-c"><slot /></div>
+</div>
+<style>
+  .mw-dg { position: relative; width: 194px; max-width: 100%; }
+  .mw-dg svg { display: block; width: 100%; height: auto; }
+  .mw-dg circle { fill: var(--line); }
+  .mw-dg circle.on { fill: var(--accent); }
+  .mw-dg[data-play] circle.on { animation: mw-dg-on 240ms ease-out both; animation-delay: var(--d, 0ms); }
+  @keyframes mw-dg-on { from { fill: var(--line); } to { fill: var(--accent); } }
+  .mw-dg-c { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .mw-dg[data-play] circle.on { animation: none; } }
+</style>

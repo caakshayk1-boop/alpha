@@ -26,6 +26,11 @@
 @media (max-width: 620px) { .hm-groups { grid-template-columns: 1fr; } .hm-actions .btn { padding-inline: 10px; } }
 @media (max-width: 380px) { .hm-fields { grid-template-columns: 1fr; } }
 .hm-presets { margin-block-end: var(--s3); }
+.hm-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: 0; padding: var(--s2) var(--s3); font-size: var(--t-small); color: var(--ink-2); }
+.hm-legend-item { display: inline-flex; align-items: center; gap: .4rem; }
+.hm-basis-control { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.hm-basis-control label { display: grid; gap: var(--s1); font-size: var(--t-small); font-weight: 600; }
+.hm-basis-note { margin-block-end: var(--s3); }
 
 .hm-bands { display:grid; gap:var(--s1); margin-block-end:var(--s3); }
 .hm-band-label { font-size:var(--t-small); font-weight:650; }

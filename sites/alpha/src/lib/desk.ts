@@ -34,6 +34,25 @@ export function vitals(s: Screen): Vitals {
   };
 }
 
+/* ── market breadth: the market's state at this close, read from the screen's own published breadth
+   block — never recomputed, so the gauge can never disagree with the screen that published it.
+   Advancing, declining and counted are the block's own counts; the unchanged count is the one
+   subtraction the block implies (counted − advancing − declining) and is only stated when all
+   three inputs are published. This is a description of one close — a state, never a signal. */
+export interface Breadth { asOf: string | null; above200: number | null; advancing: number | null; declining: number | null; counted: number | null; unchanged: number | null }
+export function breadthState(s: Screen): Breadth {
+  const b = (s.breadth ?? {}) as { above200?: unknown; advancing?: unknown; declining?: unknown; counted?: unknown };
+  const advancing = fin(b.advancing) ? b.advancing : null;
+  const declining = fin(b.declining) ? b.declining : null;
+  const counted = fin(b.counted) ? b.counted : null;
+  return {
+    asOf: priceDay(s.breadth?.as_of),
+    above200: fin(b.above200) ? b.above200 : null,
+    advancing, declining, counted,
+    unchanged: advancing !== null && declining !== null && counted !== null ? counted - advancing - declining : null,
+  };
+}
+
 /* ── the funnel: how the tracked universe narrows to the Catalogue's shortlist (RULES pack, Alpha fix 3) ──
    Each stage is a true subset of the one above it, counted cumulatively from the same rows: a company
    counts at a stage only if it counted at every stage before. "Priced at this close" uses the same rule

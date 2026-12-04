@@ -1,0 +1,13 @@
+/* The four-spoke score visual (company pages, "How the score is built"): a hand-rolled SVG
+   radar of the score's four published parts — Quality, Growth, Trend, Value — at the screen's
+   published weights. Static server-rendered SVG: no motion at all. The polygon is accent-washed,
+   the grid rings are hairlines; there is no fifth spoke and no valuation element. */
+
+.spokes { display: grid; gap: var(--s3); justify-items: center; margin-top: var(--s3); }
+.spokes-svg { width: min(440px, 100%); height: auto; display: block; }
+.spokes-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.spokes-axis { stroke: var(--line); stroke-width: 1; }
+.spokes-poly { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.spokes-dot { fill: var(--accent); }
+.spokes-lab { font: 600 10.5px var(--font-mono); fill: var(--ink-2); letter-spacing: 0.02em; }
+.spokes-cap { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; margin: 0; max-width: 62ch; justify-self: start; }

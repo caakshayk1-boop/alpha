@@ -1,11 +1,16 @@
 ---
 import Shell from '../layouts/Shell.astro';
 import '../styles/sky.css';
+import '../styles/home-widgets.css';
 import MoverPrice from '../components/MoverPrice.astro';
+import MarketField from '../islands/MarketField.tsx';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
-import { screen } from '../lib/load.ts';
+import DotGauge from '@askakshay/ui/components/DotGauge.astro';
+import RangeBar from '@askakshay/ui/components/RangeBar.astro';
+import Sparkline from '@askakshay/ui/components/Sparkline.astro';
+import { screen, day } from '../lib/load.ts';
 import { num, pct, longDate, companyHref } from '../lib/format.ts';
-import { vitals, movers, sectorWall, editionCompleteness } from '../lib/desk.ts';
+import { vitals, movers, sectorWall, editionCompleteness, breadthState } from '../lib/desk.ts';
 
 /* The Market Desk: a mission-control console for the whole NSE market. One edition of the published screen,
    read four ways — the vitals, the movers, the sector wall, and how complete the edition's own inputs are.
@@ -17,6 +22,27 @@ const mv = movers(s);
 const wall = sectorWall(s);
 const ring = editionCompleteness(s);
 const asOf = v.asOf;
+const b = breadthState(s);
+
+/* "Explain this dashboard" (own-repo catalogue entry 7): a numbered prose summary of this page,
+   assembled by template from the same published values the sections below draw — there is no
+   model and no free text, so it cannot quote a figure that is not on the page, and every
+   sentence carries a link naming the surface it describes. A figure the screen did not publish
+   drops its sentence; nothing is filled in. */
+const byMedian = [...wall.cards].sort((a, c) => c.median - a.median);
+const explain: { text: string; href: string; link: string }[] = [];
+if (asOf) explain.push({ text: `At the close of ${longDate(asOf)}, the screen covered ${num(v.screened)} companies and published a score for ${num(v.scored)} of them.${v.median !== null ? ` The middle score was ${num(v.median, 1)}.` : ''} ${num(v.held)} companies were held by the vet's checks.`, href: '/screen/', link: 'The Catalogue' });
+if (b.advancing !== null && b.declining !== null && b.above200 !== null && b.counted !== null) explain.push({ text: `${num(b.advancing)} companies rose at this close and ${num(b.declining)} fell; ${num(b.above200, 1)}% of the ${num(b.counted)} counted companies closed above their 200-day average.`, href: '#breadth', link: 'Market breadth' });
+if (byMedian.length >= 2 && byMedian[0].name !== byMedian[byMedian.length - 1].name) explain.push({ text: `${byMedian[0].name} was the strongest sector by median score, at ${num(byMedian[0].median, 1)}; ${byMedian[byMedian.length - 1].name} was the weakest, at ${num(byMedian[byMedian.length - 1].median, 1)}.`, href: '#wall-h', link: 'The sector wall' });
+if (mv.gainers.length && mv.fallers.length) explain.push({ text: `The largest published score rise was ${mv.gainers[0].sym}, up ${num(mv.gainers[0].delta, 1)}; the largest fall was ${mv.fallers[0].sym}, down ${num(Math.abs(mv.fallers[0].delta), 1)}. Score changes are published for ${num(mv.changedCount)} companies.`, href: '#movers', link: 'The movers board' });
+explain.push({ text: `Full score inputs — every figure each part of the score is built from — were published for ${num(ring.full)} of ${num(ring.total)} companies.`, href: '#wall-h', link: 'Edition completeness' });
+
+/* The day's spread, for the breadth section's sparkline: how many placed companies fall in each
+   1% band of day change at this close, from the same /field.json rows the Market Field plots
+   (moves beyond ±6% count in the edge bands, exactly as the field holds them at its edge). */
+const d = await day();
+const placedChanges = d.field.rows.map((r) => r[3]).filter((x): x is number => x != null);
+const spread = Array.from({ length: 12 }, (_, i) => placedChanges.filter((c) => Math.min(11, Math.max(0, Math.floor(c + 6))) === i).length);
 const R = 34, CIRC = 2 * Math.PI * R, ARC = (ring.pct / 100) * CIRC;
 const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), 1)}`;
 ---
@@ -38,7 +64,17 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
     <div class="vital glass"><span class="vital-k">Above the 200-day average</span><span class="vital-v">{v.above200 !== null ? `${num(v.above200, 1)}%` : 'Not published'}</span><span class="vital-s">{v.counted !== null ? `Of ${num(v.counted)} counted companies` : 'Breadth not published in this edition'}</span></div>
   </section>
 
-  <section class="desk-movers" aria-label="The movers board">
+  {explain.length > 0 && (
+    <section class="desk-explain" aria-labelledby="explain-h">
+      <h2 id="explain-h" class="desk-h2">This dashboard, in plain words</h2>
+      <ol class="explain-list">
+        {explain.map((x) => <li><p>{x.text} <a href={x.href}>{x.link} {x.href.startsWith('#') ? '↓' : '↗'}</a></p></li>)}
+      </ol>
+      <p class="desk-source">Every sentence is assembled from the figures on this page and links to the surface it describes. Nothing here looks forward. Source: the published Alpha screen{asOf ? <>, close of {longDate(asOf)}</> : ''}.</p>
+    </section>
+  )}
+
+  <section class="desk-movers" id="movers" aria-label="The movers board">
     <div class="mover-panel glass">
       <h2>Score gainers</h2>
       {mv.gainers.length ? <ul role="list">{mv.gainers.map((m) => (
@@ -63,6 +99,56 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
       </ul> : <p class="desk-empty">No company cleared the exceptional bar at this close — a move beyond the day’s 99th percentile, and at least 5%.</p>}
       <p class="mover-note">Earned by the data rule, never picked: dated to the published close, not flagged stale, beyond the exceptional threshold.</p>
     </div>
+  </section>
+
+  <section class="desk-breadth" id="breadth" aria-labelledby="breadth-h">
+    <div class="breadth-head">
+      <div>
+        <h2 id="breadth-h" class="desk-h2">Market breadth</h2>
+        <p class="desk-sub">The market’s state at this close, in the screen’s own published counts — how many rose, how many fell, and how many sit above their 200-day average. A description of one close: <b>not a signal</b>, and not a recommendation.</p>
+      </div>
+      <p class="breadth-fresh"><FreshnessPill asOf={b.asOf} source="Alpha screen" basis={b.asOf ? `Published breadth · close of ${longDate(b.asOf)}` : 'Published breadth'} /></p>
+    </div>
+    <div class="breadth-grid">
+      <figure class="breadth-card glass">
+        <figcaption class="breadth-k">Above the 200-day average</figcaption>
+        {b.above200 !== null ? (
+          <>
+            <DotGauge value={b.above200} max={100}><span class="breadth-gauge-v">{num(b.above200, 1)}%</span></DotGauge>
+            <p class="breadth-note">{b.counted !== null ? <>Of the {num(b.counted)} companies the screen counted at this close.</> : 'The share of counted companies above their 200-day average.'}</p>
+          </>
+        ) : <p class="desk-empty">The screen did not publish a 200-day breadth share in this edition.</p>}
+      </figure>
+      <div class="breadth-card glass">
+        <p class="breadth-k">Rose, fell, unchanged</p>
+        {b.advancing !== null && b.declining !== null ? (
+          <>
+            <p class="breadth-ad-fig"><span class="up">{num(b.advancing)} rose</span> · <span class="down">{num(b.declining)} fell</span>{b.unchanged !== null && b.unchanged > 0 ? <> · {num(b.unchanged)} unchanged</> : ''}</p>
+            <RangeBar value={b.advancing} min={0} max={b.advancing + b.declining} startLabel={`Fell ${num(b.declining)}`} endLabel={`Rose ${num(b.advancing)}`} label={`Of the ${num(b.advancing + b.declining)} companies that moved at this close, ${num(b.advancing)} rose`} />
+            <p class="breadth-note">The marker sits at the advancing share of the companies that moved{b.counted !== null ? <>; the screen counted {num(b.counted)} companies in all</> : ''}.</p>
+          </>
+        ) : <p class="desk-empty">The screen did not publish advance and decline counts in this edition.</p>}
+      </div>
+      <div class="breadth-card glass">
+        <p class="breadth-k">The day’s spread</p>
+        {placedChanges.length >= 2 ? (
+          <>
+            <Sparkline values={spread} width={220} height={56} label={`Companies per 1 percent band of day change at this close, from 6 percent down to 6 percent up: ${spread.join(', ')}`} />
+            <p class="breadth-note">{num(placedChanges.length)} companies placed, one per 1% band of day change from −6% to +6%; bigger moves count in the edge bands.</p>
+          </>
+        ) : <p class="desk-empty">Too few companies carry a dated day change in this edition to draw the spread.</p>}
+      </div>
+    </div>
+    <p class="desk-source">Source: the published Alpha screen’s breadth block{asOf ? <>, close of {longDate(asOf)}</> : ''} — the same counts the screen itself publishes, never recomputed here. The spread is drawn from the edition’s /field.json rows.</p>
+  </section>
+
+  <section class="desk-field" id="field" aria-labelledby="field-h">
+    <h2 id="field-h" class="desk-h2">The market field</h2>
+    <p class="desk-sub">Every screened company at this close as one point: sectors are rows, ordered by their median move; position is the day’s change; size is market value. Names you follow wear the accent ring. Point at a dot to read it — open it for the company’s page.</p>
+    <div class="field-box">
+      <MarketField client:visible />
+    </div>
+    <p class="desk-source">Source: the published Alpha screen{asOf ? <>, close of {longDate(asOf)}</> : ''}, served as <a href="/field.json">/field.json</a> — the same feed the company pages read. Day changes are at the published close, not the current session.</p>
   </section>
 
   <section class="desk-wall" aria-labelledby="wall-h">

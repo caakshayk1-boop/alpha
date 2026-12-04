@@ -1,0 +1,32 @@
+/* Home widgets, Batch 2 (widget revival): "Explain this dashboard", Market breadth, and the
+   section chrome for the Market Field. All three sit in the Desk's light system — hairline
+   rules, paper cards, Newsreader headings, the micro-widget kit (@askakshay/ui) for the gauge,
+   range bar and sparkline. No motion of their own except the gauge's one-shot dot lighting
+   (removed by the kit under prefers-reduced-motion). */
+
+.desk-explain, .desk-breadth, .desk-field { max-width: var(--max); margin: 0 auto; padding: var(--s12) var(--gutter) 0; width: 100%; box-sizing: border-box; }
+
+/* ── Explain this dashboard ──────────────────────────────────────────── */
+.explain-list { list-style: none; counter-reset: explain; margin: var(--s6) 0 0; padding: 0; display: grid; gap: 0; max-width: 78ch; }
+.explain-list li { counter-increment: explain; border-top: 1px solid var(--line); padding: var(--s3) 0; display: grid; grid-template-columns: 2.2rem 1fr; gap: var(--s3); }
+.explain-list li::before { content: counter(explain, decimal-leading-zero); font: 600 var(--t-label) var(--font-mono); color: var(--accent); padding-top: 3px; }
+.explain-list p { margin: 0; line-height: 1.6; color: var(--ink-2); }
+.explain-list a { color: var(--accent); white-space: nowrap; }
+
+/* ── Market breadth ──────────────────────────────────────────────────── */
+.breadth-head { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s8); align-items: end; justify-content: space-between; }
+.breadth-fresh { margin: 0; }
+.breadth-fresh .pill { white-space: normal; }
+.breadth-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s3); margin-top: var(--s6); align-items: stretch; }
+.breadth-card { padding: var(--s4); margin: 0; display: grid; gap: var(--s3); align-content: start; }
+.breadth-k { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
+.breadth-gauge-v { font: 700 1.9rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.breadth-note { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; margin: 0; }
+.breadth-ad-fig { font: 650 1.25rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; margin: 0; }
+.breadth-ad-fig .up { color: var(--up); } .breadth-ad-fig .down { color: var(--down); }
+.breadth-card .mw-spark { margin-top: var(--s2); }
+
+/* ── The market field ────────────────────────────────────────────────── */
+.desk-field .desk-sub { margin-bottom: var(--s6); }
+.field-box { margin-top: var(--s6); }
+.desk-field .desk-sub + .field-box { margin-top: 0; }

@@ -1,6 +1,7 @@
 ---
 import Shell from '../../../layouts/Shell.astro';
 import '../../../styles/sky.css';
+import '../../../styles/score-spokes.css';
 import PriceChart from '../../../islands/PriceChart.tsx';
 import Follow from '../../../islands/Follow.tsx';
 import CompareToggle from '../../../islands/CompareToggle.tsx';
@@ -52,6 +53,21 @@ const figures = [
   ['Revenue growth', f(r.rev_cagr) ? `${num(r.rev_cagr, 1)}%` : NP, 'a year, compounded'], ['Piotroski score', f(r.piotroski) ? `${num(r.piotroski)} of 9` : NP, 'nine accounting checks'],
 ];
 const parts = [['Quality', r.q], ['Growth', r.g], ['Trend', r.tech], ['Value', r.v]] as const;
+/* The four-spoke score visual (Simply Wall St's snowflake, adapted to the screen's own parts):
+   one spoke per part, length = the published part score of 100, the polygon joining them. The
+   weights printed on each spoke are the screen's published weights (35/25/25/15 in this edition)
+   — the same weights the panel's prose states. There is deliberately no fair-value or valuation
+   spoke: the visual shows the score's four published parts and nothing else. The polygon is
+   drawn only when all four parts are published; a missing part leaves the meter grid below,
+   which names it not published — a shape is never completed with a guessed vertex. */
+const spokeWeight = (label: string) => weights?.find((w) => w.label === label)?.weight ?? ({ Quality: 0.35, Growth: 0.25, Trend: 0.25, Value: 0.15 } as Record<string, number>)[label];
+const SCX = 220, SCY = 120, SR = 76;
+const spokePt = (i: number, v: number) => { const a = (-90 + i * 90) * Math.PI / 180; return `${(SCX + Math.cos(a) * SR * v / 100).toFixed(1)},${(SCY + Math.sin(a) * SR * v / 100).toFixed(1)}`; };
+const spokeEnd = (i: number, d: number) => { const a = (-90 + i * 90) * Math.PI / 180; return { x: SCX + Math.cos(a) * d, y: SCY + Math.sin(a) * d }; };
+const allParts = parts.every(([, val]) => f(val));
+const spokePoly = allParts ? parts.map(([, val], i) => spokePt(i, val as number)).join(' ') : null;
+const spokeRings = [25, 50, 75, 100].map((ring) => [0, 1, 2, 3].map((i) => spokePt(i, ring)).join(' '));
+const spokeLabel = `Score spokes: ${parts.map(([k, val]) => `${k} ${f(val) ? num(val, 1) : 'not published'} of 100, weight ${Math.round((spokeWeight(k) ?? 0) * 100)}%`).join('; ')}.`;
 const weightText=weights?.map(({label,weight})=>`${num(weight*100,weight*100%1===0?0:1)}% ${label.toLowerCase()}`).join(' · ');
 const ENG: Record<string, string> = { MOM: 'Momentum', QLT: 'Quality', ST: 'Short-term', LVT: 'Low volatility' };
 const ys = years.slice(0, 5);
@@ -123,9 +139,32 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <div class="dl-body">
         {ev.vd?.o && !legacyValuationCopy(ev.vd.o) && <div class="panel pad ev-vd"><h3 class="t-heading">What the screen found</h3><p>{ev.vd.o.replace(/\.$/, '')}.</p><p class="asof">A dated observation from the source screen, not a recommendation.</p></div>}
         {ev.vet?.s && <div class="panel pad ev-vet"><p class="ev-c"><b>Vet {ev.vet.s}</b>{f(ev.vet.p) && f(ev.vet.n) && <span>{ev.vet.p} of {ev.vet.n} checks passed</span>}</p>{ev.vet.w && <p>{ev.vet.w}</p>}
-          {(vetFor.length > 0 || vetAgainst.length > 0) && <div class="ev-fa">{vetFor.length > 0 && <div><h3 class="t-small">For</h3><ul>{vetFor.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}{vetAgainst.length > 0 && <div><h3 class="t-small">Against</h3><ul>{vetAgainst.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></div>}</div>}</div>}
+          {/* The evidence lists, always as a pair (widget revival item 10): the screen's own checks
+              for and against, each row carrying the published figure that decided it (the small
+              line under the check). Neither list ever renders alone — a side the screen left
+              empty says so in words, and a company whose individual checks were not published
+              gets the designed line below instead of a silent gap. */}
+          {ev.vet.c ? <div class="ev-fa">
+            <div><h3 class="t-small">For</h3>{vetFor.length > 0 ? <ul>{vetFor.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul> : <p class="ev-none">The screen published no checks in this company’s favour.</p>}</div>
+            <div><h3 class="t-small">Against</h3>{vetAgainst.length > 0 ? <ul>{vetAgainst.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul> : <p class="ev-none">The screen published no checks against this company.</p>}</div>
+          </div> : <p class="ev-none">The screen published this company’s vet verdict and its check count, but not the individual checks — so there is no evidence list to show for it.</p>}</div>}
         <div class="panel pad ev-conf"><h3 class="t-heading">Score confidence — the source ladder</h3><ul class="kvl">{conf.map(([k, v]) => <li><span>{k}</span><span class="num">{f(v) ? `${Math.round(v * 100)}%` : 'not published'}</span></li>)}</ul><p class="asof">The share of each score’s inputs the sources supplied. Below 100%, the score rests on fewer figures than it is built for.{ev.has_stmts === false ? ' The source marks annual statements as unavailable.' : ''}{confKnown.length ? ` Across the four parts, inputs run from ${Math.round(Math.min(...confKnown) * 100)}% to ${Math.round(Math.max(...confKnown) * 100)}% complete.` : ''}</p></div>
-        {f(r.comp) && <div class="panel pad"><h3 class="t-heading">How the score is built</h3><div class="grid-4">{parts.map(([k, v]) => <div><span class="asof">{k}</span><div class="t-heading">{f(v) ? num(v, 1) : <span class="empty-word">Not published</span>}</div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div><p class="asof">{weightText ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.` : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.'} <a href="/about/#screen">How scores work</a></p></div>}
+        {f(r.comp) && <div class="panel pad"><h3 class="t-heading">How the score is built</h3>
+        {spokePoly ? (
+          <div class="spokes">
+            <svg class="spokes-svg" viewBox="0 0 440 240" role="img" aria-label={spokeLabel}>
+              {spokeRings.map((ring) => <polygon class="spokes-ring" points={ring} />)}
+              {[0, 1, 2, 3].map((i) => { const e = spokeEnd(i, SR); return <line class="spokes-axis" x1={SCX} y1={SCY} x2={e.x} y2={e.y} />; })}
+              <polygon class="spokes-poly" points={spokePoly} />
+              {parts.map(([, val], i) => { const p = spokePt(i, val as number).split(','); return <circle class="spokes-dot" cx={p[0]} cy={p[1]} r="3.2" />; })}
+              {parts.map(([k, val], i) => { const e = spokeEnd(i, SR + 17); const anchor = i === 0 || i === 2 ? 'middle' : i === 1 ? 'start' : 'end'; return <text class="spokes-lab" x={e.x} y={e.y + 3} text-anchor={anchor}>{k} {num(val, 1)} · {Math.round((spokeWeight(k) ?? 0) * 100)}%</text>; })}
+            </svg>
+            <p class="spokes-cap">One spoke per part of the score: its length is the part’s published score of 100, and the percentage is the weight that part carries in the composite. The four parts are the whole visual — there is no valuation spoke, because the score is a ranking, not a price judgement.</p>
+          </div>
+        ) : (
+          <div class="grid-4">{parts.map(([k, v]) => <div><span class="asof">{k}</span><div class="t-heading">{f(v) ? num(v, 1) : <span class="empty-word">Not published</span>}</div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div>
+        )}
+        <p class="asof">{weightText ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.` : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.'} <a href="/about/#screen">How scores work</a></p></div>}
         {lad && <div class="panel pad ev-lad"><h3 class="t-heading">Reference levels</h3><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">R</th><th scope="col">Why there</th></tr></thead><tbody>
           <tr><th scope="row">Stop</th><td class="r">₹{num(lad.s, 2)}</td><td class="r">−1.0</td><td>Risk per share ₹{num((lad.e as number) - (lad.s as number), 2)}</td></tr>
           <tr><th scope="row">Entry</th><td class="r">₹{num(lad.e, 2)}</td><td class="r">0</td><td>The reference price</td></tr>

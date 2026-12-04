@@ -2,7 +2,7 @@
 import { priceDay, type ScreenRow } from '@askakshay/data';
 import type { LiveState } from '../islands/live.ts';
 
-export type HeatRow = [sym: string, name: string, sector: string, size: string, cap: number, closeMove: number | null, weekMove?: number | null, closePrice?: number | null];
+export type HeatRow = [sym: string, name: string, sector: string, size: string, cap: number, closeMove: number | null, weekMove?: number | null, closePrice?: number | null, fromHigh?: number | null, rsi?: number | null];
 export type MarketScope = 'all'|'top50'|'mid';
 export const HEAT_SCOPES = [['all','All companies'],['top50','Top 50 by market value'],['mid','Mid-sized']] as const;
 export type Movement = { row: HeatRow; move: number; t: number | null };
@@ -28,7 +28,8 @@ export function heatRows(input: readonly ScreenRow[], asOf: string | null): Heat
     taken.add(r.sym);
     const dated = !!asOf && priceDay(r.last_date) === asOf && r.stale !== true;
     out.push([r.sym,r.name?.trim() || r.sym,r.sector,(['large','mid','small','micro'].includes(r.tier ?? '') ? r.tier! : 'unknown'),r.mcap_cr,
-      dated && finite(r.r1d) ? r.r1d : null, dated && finite(r.r1w) ? r.r1w : null, dated && finite(r.price) && r.price > 0 ? r.price : null]);
+      dated && finite(r.r1d) ? r.r1d : null, dated && finite(r.r1w) ? r.r1w : null, dated && finite(r.price) && r.price > 0 ? r.price : null,
+      dated && finite(r.from_high) ? r.from_high : null, dated && finite(r.rsi) ? r.rsi : null]);
   }
   return out;
 }
@@ -76,3 +77,42 @@ export function filterHeat(rows: readonly Movement[], f: Filters): Movement[] {
 }
 
 export const heatTone = (v:number):HeatBand => v>=3 ? 'u3' : v>=1 ? 'u2' : v>0 ? 'u1' : v<=-3 ? 'd3' : v<=-1 ? 'd2' : v<0 ? 'd1' : 'z';
+
+/* ── colour bases (widget revival item 9, the Finviz switcher adapted) ──────────────────────
+   The map's colour can show three published figures: the day change (the default, and the only
+   one the delayed-quote layer can refresh), the distance from the 52-week high, or RSI 14 —
+   the last two only as the screen published them at the close, on the same dated gate as the
+   close move, so a stale or older-dated row never borrows them. Each basis has its own fixed
+   bands onto the same tone classes the tiles already wear, so a colour keeps one meaning per
+   basis and the legend beside the map states it. A company the screen did not publish the
+   figure for is simply not coloured by it — it leaves the map for that basis, and the caption
+   counts how many remain. */
+export type ColourBasis = 'change' | 'high' | 'rsi';
+export const COLOUR_BASES: { key: ColourBasis; label: string; prose: string; legend: [HeatBand, string][] }[] = [
+  { key: 'change', label: 'Day change', prose: 'day change', legend: [] },
+  { key: 'high', label: 'Distance from 52-week high', prose: 'distance from the 52-week high', legend: [
+    ['u3', 'At the high'], ['u2', 'Within 2% below'], ['u1', '2–5% below'], ['z', '5–10% below'],
+    ['d1', '10–20% below'], ['d2', '20–35% below'], ['d3', 'More than 35% below'],
+  ] },
+  { key: 'rsi', label: 'RSI 14', prose: 'RSI 14', legend: [
+    ['u3', 'Burning hot · 70 or more'], ['u2', 'Warm · 55 to 70'], ['z', 'Near neutral · 45 to 55'],
+    ['d1', 'Cool · 30 to 45'], ['d3', 'Cold · under 30'],
+  ] },
+];
+export const basisTone = (basis: ColourBasis, v: number): HeatBand => {
+  if (basis === 'high') return v >= 0 ? 'u3' : v > -2 ? 'u2' : v > -5 ? 'u1' : v > -10 ? 'z' : v > -20 ? 'd1' : v > -35 ? 'd2' : 'd3';
+  if (basis === 'rsi') return v >= 70 ? 'u3' : v >= 55 ? 'u2' : v >= 45 ? 'z' : v >= 30 ? 'd1' : 'd3';
+  return heatTone(v);
+};
+/** The figure a tile prints for a basis: a signed percent for the two change-like bases, the
+ *  plain RSI number for RSI (it is not a percentage and is never dressed as one). */
+export const basisFigure = (basis: ColourBasis, v: number): string =>
+  basis === 'rsi' ? String(Math.round(v)) : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(basis === 'high' ? 1 : 2)}%`;
+/** The movements for a non-change basis: the close snapshot's own figure, no quote time. */
+export function basisMoves(rows: readonly HeatRow[], basis: ColourBasis): Movement[] {
+  if (basis === 'change') return [];
+  const idx = basis === 'high' ? 8 : 9;
+  const out: Movement[] = [];
+  for (const row of rows) { const v = row[idx]; if (finite(v)) out.push({ row, move: v, t: null }); }
+  return out;
+}
