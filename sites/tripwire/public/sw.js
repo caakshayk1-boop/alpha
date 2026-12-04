@@ -1,10 +1,12 @@
 // Tripwire app shell.
-const VERSION = 'tripwire-shell-2026-12-03-1';
-const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
-// The app-shell worker (renewed 3 Dec 2026; it replaces the old kill-switch worker at this same URL, which is how
-// browsers pick it up). The last published state opens offline — and says so: the page's offline strip appears and
-// every freshness pill reads stale. The network always wins when it answers; the cache is only ever a fallback for
-// a failed connection, never a source. Data files are network-first for the same reason.
+const VERSION = 'tripwire-shell-2026-12-04-1';
+const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+// The app-shell worker (freshness pass, 4 Dec 2026). The book's figures must never be served stale, so the
+// network wins wherever it answers: documents and data files are network-first and the cache is only ever an
+// offline fallback, never a source — and a document with no cached copy lands on the offline page, not on a
+// guess. API responses are never stored at all. Cache-first is reserved for what cannot change under its URL:
+// fingerprinted /_astro/ assets, fonts and images. The last published state opens offline — and says so: the
+// page's offline strip appears and every freshness pill reads stale.
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const DATA = `${VERSION}-data`;
@@ -34,10 +36,15 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) {
+    // Live figures only: straight to the network, and nothing is ever written to a cache.
+    event.respondWith(fetch(request));
+    return;
+  }
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try { return await networkFirst(request, PAGES); }
-      catch { return (await caches.match('/')) ?? Response.error(); }
+      catch { return (await caches.match('/offline/')) ?? Response.error(); }
     })());
     return;
   }
@@ -45,7 +52,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request, DATA).catch(() => Response.error()));
     return;
   }
-  if (url.pathname.startsWith('/_astro/') || /\.(?:css|js|mjs|woff2?|png|svg|ico|webmanifest)$/.test(url.pathname)) {
+  if (url.pathname.startsWith('/_astro/') || /\.(?:woff2?|ttf|otf|png|jpe?g|gif|webp|avif|svg|ico)$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(STATIC);
       const hit = await cache.match(request);

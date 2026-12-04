@@ -1,17 +1,23 @@
 ---
-import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/newsreader/standard.css';
+import '@fontsource-variable/newsreader/standard-italic.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/tripwire.css';
-import '../styles/console.css';
+import '../styles/tokens.css';
+import '../styles/paper.css';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
-import TerminalToggle from '@askakshay/ui/components/TerminalToggle.astro';
 import TickerStrip from '../components/TickerStrip.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
-import terminalTheme from '@askakshay/ui/components/terminal-theme.js?url&no-inline';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
 import CommandPalette from '@askakshay/ui/components/CommandPalette.astro';
@@ -33,8 +39,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={url} siteName="Tripwire" {noindex}
       image={{ path: '/og.png', alt: 'Tripwire, a paper-only record of rules at the close', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#070B0A" />
-    <script is:inline src={terminalTheme}></script>
+    <meta name="theme-color" content="#FFFFFF" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
@@ -58,7 +63,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
         { title: 'Method and sources', hint: 'How the record is built', href: '/method/', group: 'About' },
         { title: 'Data status', hint: 'What is fresh, what is not', href: '/status/', group: 'About' },
         { title: 'Terms', hint: '', href: '/terms/', group: 'About' },
-      ]} /><TerminalToggle /></Fragment>
+      ]} /></Fragment>
     </SiteHeader>
     <TickerStrip />
     <main id="main"><slot /></main>

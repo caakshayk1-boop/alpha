@@ -6,9 +6,11 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#070B0A",
-  "theme_color": "#070B0A",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "lang": "en",
+  "dir": "ltr",
+  "orientation": "any",
   "categories": [
     "finance",
     "education"
@@ -43,6 +45,22 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/today-wide.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Today on a wide screen: the status line, the three engines and tonight's queue"
+    },
+    {
+      "src": "/screenshots/today-narrow.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Today on a phone: the status line and the engines, over the app tab bar"
     }
   ],
   "shortcuts": [

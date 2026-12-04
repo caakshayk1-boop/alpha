@@ -1,0 +1,88 @@
+/* ── Tripwire's token source (Wave 3, 4 Dec 2026): the pack's light design system, one source for this site.
+ *
+ * The owner chose the pack's design on 4 Dec 2026, over the dark Control Room. The palette and type are the family
+ * anchor from Appendix A §5.3 of the write-up — paper white, deep indigo ink, one indigo accent — so Tripwire reads
+ * as one family with Alpha and Rulebook. Appendix C §6 carries Tripwire's own direction inside that system: metadata
+ * contrast raised (ink-3 is 6.1:1 on paper, not the dark system's grey-on-black), direction always travels with a
+ * sign or a word, and the gate is a row of per-check chips.
+ *
+ * This file is the ONLY place Tripwire's colours and typefaces are defined. It re-bases the family token names
+ * (--paper, --surface, --ink, --up, …) so every shared component and every site surface consumes the same values;
+ * the pack's own names (--accent, --pass, --caution, --block, --rule) are defined alongside and the family names
+ * point at them. Every text pair below was verified ≥ 4.5:1 on its ground before it was written down:
+ *   ink 18.2 · ink-2 9.5 · ink-3 6.1 · accent 8.2 · white on accent 8.2 · pass 6.6 · block 7.5 · caution 6.8
+ *   (on --paper; on --paper-2 the weakest pair, ink-3, is 5.7). --rule-strong is 3.2:1 — UI borders only, never text.
+ *
+ * Loss/profit semantics on paper: a gain is --pass green, a loss is --block red, a warning is --caution amber —
+ * the dark system's bright green/red would not hold 4.5:1 on white, so the pack's deeper print values carry the
+ * same meanings. On the one deep band (the indigo masthead: covers, the family bar, the Desk lead) the -n stops
+ * are the bright counterparts, verified on --night: night-ink 18.2 · night-2 11.3 · night-3 7.1 · up-n 9.1 ·
+ * down-n 7.2 · hue-n 7.8.
+ *
+ * TYPE — Newsreader (variable, optical sizing) for display, Inter for text and UI, IBM Plex Mono for tickers,
+ * prices and timestamps only. Numbers are tabular everywhere (the family base sets that role by role). */
+
+:root[data-site="tripwire"] {
+  color-scheme: light;
+
+  /* the pack's palette (Appendix A §5.3) */
+  --ink: #0E1330;          /* deep indigo-black, primary text */
+  --ink-2: #3D4466;        /* secondary text */
+  --ink-3: #5B6180;        /* captions, meta — raised contrast per Appendix C §6 */
+  --paper: #FFFFFF;
+  --paper-2: #F6F7FB;      /* alternate section ground */
+  --rule: #DCDFEA;         /* hairlines (decorative only) */
+  --rule-strong: #8A90AA;  /* input borders, ≥3:1 UI contrast */
+  --accent: #2B3FBF;       /* indigo: links, primary actions, the selected state */
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E9ECFB;
+  --pass: #0B6B43;    --pass-bg: #E6F4ED;
+  --caution: #8A4B00; --caution-bg: #FDF1E2;
+  --block: #A3221B;   --block-bg: #FBE9E8;
+
+  /* the family token names, pointed at the pack's values so shared components follow */
+  --surface: var(--paper);
+  --surface-2: var(--paper-2);
+  --surface-3: var(--accent-soft);
+  --line: var(--rule);
+  --line-strong: var(--rule-strong);
+  --hue: var(--accent);            /* the one action colour: information and selection, never direction */
+  --hue-n: #93A5F8;                /* the accent's night stop, for the indigo band */
+  --on-accent: var(--accent-ink);
+  --up: var(--pass);               /* direction is data only, always with a sign, an arrow or a word */
+  --down: var(--block);
+  --warn: var(--caution);
+  --flat: var(--ink-3);
+  --state: var(--accent);
+  --saffron: #F4B942;              /* a data tint only (meters, due chips), never text or the primary action */
+  --saffron-ink: #1A1205;
+  --saffron-text: var(--caution);  /* warning words take the caution stop, which holds 4.5:1 on paper */
+
+  /* the deep band: covers, the family bar and the Desk lead sit on the ink itself — a masthead, not a theme */
+  --night: var(--ink);
+  --night-ink: #FFFFFF;
+  --night-2: #C6CBDE;
+  --night-3: #9AA1BE;
+  --night-line: rgb(255 255 255 / 0.16);
+  --up-n: #3ECF8E; --down-n: #FF7A7A; --saffron-n: #F4B942; --state-n: var(--hue-n);
+
+  /* the family's editorial tokens follow the accent on this site: the mark, the cover spine and the focus
+     ring are indigo here, so pink-red appears nowhere except where a loss is printed */
+  --editorial-ember: var(--accent);
+  --editorial-ember-hot: #3D55D6;
+  --editorial-ink: var(--accent-ink);
+  --editorial-red-print: var(--block);
+  --editorial-focus: var(--accent);
+  --editorial-night: var(--ink);
+  --editorial-edge: var(--rule);
+  --editorial-halo: 0 0 0 transparent;
+
+  /* type: serif display, Inter text, Plex Mono for tickers, prices and timestamps */
+  --font-display: "Newsreader Variable", "Newsreader", "Source Serif 4", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "Inter", ui-monospace, Menlo, monospace;
+
+  /* elevation on paper: a hairline and a soft indigo-tinted drop — no glass, no blur */
+  --elev-1: 0 1px 2px rgb(14 19 48 / 0.05), 0 10px 30px -12px rgb(14 19 48 / 0.14);
+  --elev-2: 0 2px 4px rgb(14 19 48 / 0.06), 0 24px 48px -16px rgb(14 19 48 / 0.18);
+}

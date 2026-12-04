@@ -1,0 +1,142 @@
+/* ── Tripwire on paper (Wave 3, 4 Dec 2026): the surface layer of the pack's light design. This file replaces the
+   dark Control Room layer (console.css, retired): no glass, no blur, no ambient dark ground. Surfaces are the
+   tokens' paper and paper-2, separated by hairline rules and one soft elevation; headlines are Newsreader serif;
+   the indigo accent marks selection and links; green/red/amber appear only as data (a gain, a loss, a warning),
+   always with a sign, an arrow or a word. All values come from src/styles/tokens.css — nothing here hard-codes
+   the palette. Motion stays interaction feedback only (≤180ms); a record figure does not move. */
+
+::selection { background: var(--accent-soft); }
+
+/* ── type, art-directed per role: the serif display is set looser than the old grotesque ── */
+.t-page { letter-spacing: -0.012em; font-optical-sizing: auto; }
+.t-section { letter-spacing: -0.008em; font-optical-sizing: auto; }
+.t-heading { letter-spacing: -0.005em; }
+.t-standfirst { line-height: 1.58; }
+.wgt-label, .t-label { letter-spacing: 0.085em; }
+.wgt-hero, .big, .q-count, .eng-fig, .ring-num, .acct b, .cv-strip b, .rule-nums b { font-feature-settings: "tnum" 1; }
+.tbl, .num, .q-r, .q-count, .term-meta, .term-day, .wall, .pos-card, .statusline { font-feature-settings: "tnum" 1; }
+
+/* ── surfaces: paper panels with a hairline and one soft shadow ── */
+.panel { background: var(--surface); border-color: var(--line); box-shadow: var(--elev-1); }
+.panel > header { border-bottom-color: var(--line); }
+.panel > footer { border-top-color: var(--line); }
+.tbl th { background: var(--surface-2); }
+.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
+.acct > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--elev-1); }
+.rule-nums { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
+.rule-nums > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-s); }
+.btn { background: var(--surface); border-color: var(--line-strong); transition: background-color var(--d-fast), border-color var(--d-fast), box-shadow var(--d-fast); }
+.btn:hover { background: var(--surface-2); box-shadow: var(--elev-1); }
+.eds a { background: var(--surface); border-color: var(--line); box-shadow: var(--elev-1); transition: border-color var(--d-fast), background-color var(--d-fast); }
+.eds a:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.table-box { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+/* focus takes the accent on paper (the family table pattern named saffron, a dark-ground stop) */
+.table-box:focus-visible, .term-sum:focus-visible { outline-color: var(--accent); }
+
+/* ── chips: a dot and a word, never colour alone ── */
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 9px; border: 1px solid var(--line); border-radius: var(--r-chip);
+  background: var(--surface-2); color: var(--ink-2); font: 600 var(--t-micro)/1.5 var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--flat); flex: none; }
+.chip[data-state="active"] { color: var(--up); border-color: color-mix(in srgb, var(--up) 42%, var(--line)); } .chip[data-state="active"] i { background: var(--up); }
+.chip[data-state="drawdown"] { color: var(--down); border-color: color-mix(in srgb, var(--down) 42%, var(--line)); } .chip[data-state="drawdown"] i { background: var(--down); }
+.chip[data-state="cooling"] { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 42%, var(--line)); } .chip[data-state="cooling"] i { background: var(--warn); }
+.chip[data-state="gate-on"] { color: var(--up); border-color: color-mix(in srgb, var(--up) 42%, var(--line)); } .chip[data-state="gate-on"] i { background: var(--up); }
+.chip[data-state="gate-off"] { color: var(--ink-2); } .chip[data-state="gate-off"] i { background: var(--flat); }
+
+/* ── the status line: one paper bar under the page head — the gate, the night, the sample ── */
+.statusline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s6); padding: var(--s4) var(--s6); margin-top: var(--s8); }
+.statusline .sl-main { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.statusline p { color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; min-width: 0; }
+.statusline p b { color: var(--ink); font-weight: 600; }
+.statusline .sl-side { margin-left: auto; color: var(--ink-3); font-size: var(--t-label); }
+@media (max-width: 760px) { .statusline .sl-side { margin-left: 0; } }
+@media (max-width: 640px) {
+  .statusline .sl-main { flex-direction: column; align-items: flex-start; gap: var(--s2); }
+  .q-item .follow-toggle { justify-self: start; }
+}
+
+/* ── the engine wall: compact agent cards at natural width ── */
+.wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s6); align-items: start; }
+.eng-card { padding: var(--s6); display: grid; gap: var(--s4); align-content: start; }
+.eng-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.eng-top .t-heading { font-size: 1.25rem; }
+.eng-line { color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; margin-top: calc(-1 * var(--s2)); }
+.eng-figs { display: flex; gap: var(--s6); flex-wrap: wrap; }
+.eng-figs > div { display: grid; gap: 2px; }
+.eng-figs dt { font-size: var(--t-micro); letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.eng-figs dd { margin: 0; font: 700 1.375rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.eng-figs dd.up { color: var(--up); } .eng-figs dd.down { color: var(--down); }
+.eng-rate { color: var(--ink-3); font-size: var(--t-label); line-height: 1.5; border-top: 1px solid var(--line); padding-top: var(--s3); }
+.eng-rate b { color: var(--ink-2); font-weight: 600; }
+.eng-link { font-weight: 600; font-size: var(--t-small); color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 4px; }
+
+/* ── the live ring: tonight's queue, settled against due. Static by design — a record figure does not move. ── */
+.queue-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s6); }
+.ring-wrap { display: grid; justify-items: center; gap: var(--s2); flex: none; }
+.ring { position: relative; width: 96px; height: 96px; }
+.ring svg { transform: rotate(-90deg); }
+.ring .ring-track { stroke: color-mix(in srgb, var(--line-strong) 32%, var(--line)); }
+.ring .ring-value { stroke: var(--accent); }
+.ring-num { position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.0625rem/1 var(--font-display); letter-spacing: -0.01em; }
+.ring-cap { font-size: var(--t-micro); letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; text-align: center; }
+.queue-hero .qh-main { display: grid; gap: var(--s2); align-content: start; min-width: min(420px, 100%); flex: 1; }
+.queue-hero .wgt-foot { flex-basis: 100%; }
+
+/* ── the book as position cards: the Terminal's calm summary, as a card ── */
+.pos-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--s4); align-items: start; }
+.pos-card { display: flex; align-items: center; gap: var(--s3); padding: var(--s4) var(--s6); }
+.pos-main { display: grid; gap: 2px; min-width: 0; flex: 1; text-decoration: none; }
+.pos-main b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.pos-main small { color: var(--ink-3); font-size: var(--t-label); }
+.pos-main .pos-meta { color: var(--ink-2); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.pos-card .q-r { flex: none; }
+.pos-more { display: grid; place-items: center; padding: var(--s6); text-align: center; color: var(--ink-2); }
+.pos-more a { color: var(--ink); font-weight: 600; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+/* The book on Today: a three-line summary, not a second copy of the Book's cards. */
+.book-now { display: grid; gap: var(--s2); padding: var(--s4) var(--s6); margin-bottom: var(--s4); }
+.book-now p { margin: 0; }
+/* The Book's two readings: a segmented switch between the table and one-at-a-time layers. */
+.book-view { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); }
+.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 36px; }
+.book-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.term-actions button { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.book-strip { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s8); padding: var(--s4) var(--s6); align-items: baseline; }
+.book-strip > div { display: grid; gap: 1px; }
+.book-strip .asof { text-transform: none; letter-spacing: 0; }
+.book-strip b { font: 700 1.25rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* ── the improvement loop (Method): five quiet steps, each with its artefact ── */
+.loop { display: grid; gap: var(--s4); margin-top: var(--s6); }
+.loop-step { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: var(--s4); padding: var(--s6); align-items: start; }
+.loop-n { font: 700 1.5rem/1 var(--font-display); color: var(--accent); font-variant-numeric: tabular-nums; }
+.loop-step h3 { font: 600 var(--t-heading)/1.35 var(--font-sans); letter-spacing: -0.011em; }
+.loop-step p { color: var(--ink-2); line-height: 1.6; margin-top: var(--s2); max-width: 68ch; }
+.loop-step .asof { margin-top: var(--s2); }
+
+/* ── the ticker strip: one line of delayed quotes under the header, on paper with a hairline under it.
+   The label is fixed; the items swipe sideways on a phone. Direction is data colour only (up/down/flat);
+   the indigo accent never appears here, because it means information, not movement. ── */
+.ticker-strip { background: var(--surface); border-bottom: 1px solid var(--line); }
+.ticker-strip-in { display: flex; align-items: center; gap: var(--s3); min-height: 38px; }
+.ticker-strip-label { flex: none; font-size: var(--t-micro); font-weight: 600; letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
+.ticker-strip-items { display: flex; align-items: center; gap: var(--s4); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-block: 6px; }
+.ticker-strip-items::-webkit-scrollbar { display: none; }
+.ticker-strip-item { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: var(--t-label); font-feature-settings: "tnum" 1; }
+.ticker-strip-name { color: var(--ink-3); font-weight: 600; font-size: var(--t-micro); letter-spacing: 0.06em; text-transform: uppercase; }
+.ticker-strip-value { color: var(--ink); font-weight: 600; }
+.ticker-strip-move { font-weight: 600; }
+.ticker-strip-move[data-sign="up"] { color: var(--up); }
+.ticker-strip-move[data-sign="down"] { color: var(--down); }
+.ticker-strip-move[data-sign="flat"] { color: var(--flat); }
+@media print { .ticker-strip { display: none; } }
+
+/* ── section rhythm on the home page ── */
+.cr-head { display: flex; align-items: end; justify-content: space-between; gap: var(--s3) var(--s6); flex-wrap: wrap; margin-bottom: var(--s6); }
+.cr-head .asof { padding-bottom: 6px; }
+.cr { padding-top: var(--s12); }
+.cr:first-of-type { padding-top: var(--s8); }
+.cr .queue { margin-top: var(--s6); }
+.cr .book-strip { margin-bottom: var(--s6); }
+.cr .pos-cards { margin-top: var(--s6); }
+.cr .pos-cards + .q-group { margin-top: var(--s6); }
+.cr .empty-state { margin-top: var(--s2); }
