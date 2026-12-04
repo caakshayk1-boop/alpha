@@ -362,3 +362,7 @@ html[data-site="alpha"] {
 .chip-weak { color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, transparent); background: color-mix(in srgb, var(--down) 10%, transparent); }
 /* The screener's prices-only label sits directly in the filter panel; give it the group's own padding. */
 .filters > label.asof { display: flex; align-items: center; gap: var(--s2); padding: 14px 20px; cursor: pointer; }
+/* R10: the Catalogue table keeps its identity column frozen while the figures scroll sideways;
+   the header row already sticks (shared .tbl). Scoped to the screener so no other table changes. */
+.screener .tbl thead th:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface-2); }
+.screener .tbl tbody th[scope="row"] { position: sticky; left: 0; z-index: 1; background: var(--surface); }

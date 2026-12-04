@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { vitals, movers, sectorWall, sectorChip, editionCompleteness } from '../src/lib/desk.ts';
+import { vitals, movers, sectorWall, sectorChip, editionCompleteness, funnelStages } from '../src/lib/desk.ts';
 import type { Screen, ScreenRow } from '@askakshay/data';
 
 const row = (sym: string, extra: Partial<ScreenRow> & Record<string, unknown> = {}): ScreenRow => ({ sym, name: sym, sector: 'Tech', comp: 50, ...extra }) as ScreenRow;
@@ -44,4 +44,23 @@ test('the wall reconciles to the vitals: unscored is screened − scored, off-wa
   assert.deepEqual(w.offWall, { n: 2, held: 1 });
   assert.equal(w.cardCompanies + w.offWall.n, 4);
   assert.equal(w.cardHeld + w.offWall.held, 1);
+});
+
+test('the funnel narrows cumulatively: every stage is a subset of the one above (Alpha fix 3)', () => {
+  const f = funnelStages(screen([
+    row('A', { comp: 55, last_date: '2026-12-03' }),                                  /* priced, scored, clear */
+    row('B', { comp: 40, last_date: '2026-12-03', vet: { s: 'held' } }),              /* priced, scored, held */
+    row('C', { comp: null, last_date: '2026-12-03' }),                                /* priced, unscored */
+    row('D', { comp: 70, last_date: '2026-12-02' }),                                  /* scored but priced at the previous close */
+    row('E', { comp: 60, last_date: null }),                                          /* no price date */
+  ]));
+  assert.deepEqual(f.stages.map((x) => x.n), [5, 3, 2, 1]);
+  for (let i = 1; i < f.stages.length; i++) assert.ok(f.stages[i].n <= f.stages[i - 1].n, 'stages never widen');
+});
+
+test('the funnel reads the tracked universe from the screen header, and tolerates its absence', () => {
+  const withHead = funnelStages({ ...screen([row('A', {})]), universe: 'NSE test universe', universe_size: 1000 } as Screen);
+  assert.equal(withHead.tracked, 1000); assert.equal(withHead.universe, 'NSE test universe');
+  const bare = funnelStages(screen([row('A', {})]));
+  assert.equal(bare.tracked, null); assert.equal(bare.universe, null);
 });

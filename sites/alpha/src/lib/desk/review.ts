@@ -9,6 +9,15 @@ export interface Snapshot { v: number; at: string; data: string | null; price: n
 export interface ReviewChange { field: string; from: string; to: string }
 
 const fin = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
+
+/** The row snapshotOf reads, assembled from the lite feed's per-company fields (the Desk never parses the
+ *  full screen). Only the fields a snapshot records are carried; anything the feed did not publish stays
+ *  null, so a snapshot taken from the lite feed is exactly as honest as one taken from the full row. */
+export interface LiteFields { last_date: string | null; price: number | null; q: number | null; g: number | null; v: number | null; tech: number | null; riskLevel: string | null; vetStatus: string | null; next: string | null }
+export function rowFromLite(f: LiteFields): Row {
+  return { last_date: f.last_date, price: f.price, q: f.q, g: f.g, v: f.v, tech: f.tech, risk: f.riskLevel ? { level: f.riskLevel } : null, vet: f.vetStatus ? { s: f.vetStatus } : null, next_earnings: f.next } as unknown as Row;
+}
+
 export function snapshotOf(r: Row, at: string): Snapshot {
   return { v: REVIEW_VERSION, at, data: r.last_date ?? null, price: fin(r.price) ? r.price : null, q: fin(r.q) ? Math.round(r.q) : null, g: fin(r.g) ? Math.round(r.g) : null, val: fin(r.v) ? Math.round(r.v) : null, tech: fin(r.tech) ? Math.round(r.tech) : null, risk: r.risk?.level ?? null, next: r.next_earnings ?? null, elig: r.vet?.s ?? null };
 }

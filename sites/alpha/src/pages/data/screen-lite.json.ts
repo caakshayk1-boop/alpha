@@ -1,11 +1,15 @@
 import { priceDay } from '@askakshay/data';
 import { editionDayMove } from '../../lib/screener-price.ts';
 import { screen } from '../../lib/load.ts';
-/** The screen's columns the Screen page shows, one array per company: [sym, name, sector, tier, price, r1d, r1m, pe, roce_med, comp, mcap_cr]. */
+/** The screen's columns the Screen page shows, one array per company: [sym, name, sector, tier, price, r1d, r1m, pe, roce_med, comp, mcap_cr].
+ *  Indices 13–19 are appended for the Desk's review snapshots (the four score parts, the risk grade, the vet's
+ *  verdict, the next results date — exactly the fields lib/desk/review.ts snapshots). Appended only: the Screen
+ *  page reads indices 0–12 and is unaffected. */
 const fin = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
 export async function GET() {
   const s = await screen();
   const asOf=priceDay(s.breadth?.as_of);
-  const rows = s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((r) => [r.sym, String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, ''), r.sector ?? null, r.tier ?? null, fin(r.price), editionDayMove(r.r1d,priceDay(r.last_date),asOf,r.stale===true), fin(r.r1m), fin(r.pe), fin(r.roce_med), fin(r.comp), fin(r.mcap_cr), priceDay(r.last_date),r.stale===true]);
-  return new Response(JSON.stringify({ as_of: asOf, built_on: s.built_on, cols: ['sym', 'name', 'sector', 'tier', 'price', 'r1d', 'r1m', 'pe', 'roce', 'comp', 'mcap', 'price_as_of', 'price_flagged_stale'], rows }), { headers: { 'content-type': 'application/json' } });
+  const rows = s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((r) => { const ev = r as unknown as { risk?: { level?: unknown }; vet?: { s?: unknown } }; return [r.sym, String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, ''), r.sector ?? null, r.tier ?? null, fin(r.price), editionDayMove(r.r1d,priceDay(r.last_date),asOf,r.stale===true), fin(r.r1m), fin(r.pe), fin(r.roce_med), fin(r.comp), fin(r.mcap_cr), priceDay(r.last_date), r.stale===true, fin(r.q), fin(r.g), fin(r.v), fin(r.tech), str(ev.risk?.level), str(ev.vet?.s), str(r.next_earnings)]; });
+  return new Response(JSON.stringify({ as_of: asOf, built_on: s.built_on, cols: ['sym', 'name', 'sector', 'tier', 'price', 'r1d', 'r1m', 'pe', 'roce', 'comp', 'mcap', 'price_as_of', 'price_flagged_stale', 'q', 'g', 'v', 'tech', 'risk_level', 'vet_status', 'next_earnings'], rows }), { headers: { 'content-type': 'application/json' } });
 }

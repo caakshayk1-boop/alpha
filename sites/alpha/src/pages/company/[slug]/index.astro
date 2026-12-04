@@ -58,6 +58,7 @@ const delta = (r as { delta?: { comp?: unknown } }).delta;
 const dComp = f(delta?.comp) ? delta.comp : null;
 ---
 <SkyShell title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} parent="/screen/">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name, tickerSymbol: r.sym, ...(r.sector ? { industry: r.sector } : {}), isPartOf: { '@type': 'WebSite', name: 'Alpha', url: 'https://alpha.askakshay.com/' } })} />
   <section class="dossier-head">
     <div class="dossier-wrap">
       <p class="dossier-crumbs"><a href="/">THE DESK</a> / {r.sector ? `${r.sector.toUpperCase()} SECTOR` : 'UNCLASSIFIED'} / {r.sym}</p>

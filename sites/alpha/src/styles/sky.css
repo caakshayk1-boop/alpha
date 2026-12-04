@@ -363,6 +363,13 @@
 .cat-contents a { color: var(--night-2); text-decoration: none; display: inline-flex; gap: 7px; align-items: baseline; padding: 5px 0; min-height: 32px; }
 .cat-contents a:hover { color: var(--night-ink); }
 .cat-contents-n { font: 500 var(--t-label) var(--font-mono); color: var(--saffron-text); }
+/* The Catalogue's funnel: how the tracked universe narrows, stage by stage (RULES pack, Alpha fix 3). */
+.funnel { margin-top: var(--s6); max-width: 560px; }
+.funnel ol { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); }
+.funnel li { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s3); align-items: baseline; font-size: var(--t-small); color: var(--night-2); }
+.funnel li strong { font: 600 var(--t-small) var(--font-mono); color: var(--night-ink); font-variant-numeric: tabular-nums; }
+.funnel li i { grid-column: 1 / -1; display: block; height: 3px; background: var(--saffron); border-radius: 2px; opacity: .55; }
+.funnel .asof { margin-top: var(--s3); }
 /* Quiet sign-offs and the Instruments' colophon (light surfaces). */
 .mag-folio { color: var(--ink-3); font-size: var(--t-small); border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s6); }
 .mag-folio a { color: var(--ink-2); }

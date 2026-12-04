@@ -30,6 +30,10 @@ for (const pg of pages) {
   const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
   const bad = text.match(/\b(NaN|undefined|\[object Object\])\b|>\s*null\s*</);
   if (bad) fail.push(`${rel} shows "${bad[0]}"`);
+  /* C15 (RULES pack): advice-like and hype phrases never ship. The list is deliberately exact —
+     negations the site itself uses ("not a recommendation to buy or sell") do not trip it. */
+  const hype = text.match(/swing v2|top picks?|multibagger|guaranteed returns?|sure-shot|buy now|sell now|jackpot|hot stocks?|stock tips?/i);
+  if (hype) fail.push(`${rel} carries prohibited copy "${hype[0]}"`);
   for (const m of html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) {
     const u = m[1]; links++;
     if (u.startsWith('/api/') || u.startsWith('/cdn-cgi/') || redirects.includes(u)) continue;
@@ -68,6 +72,19 @@ for (const [,article] of reads.matchAll(/<article\b([^>]*id="spotlight-(\d{4}-\d
   if (!/data-spotlight-evidence="[a-f0-9]{64}"/.test(article) || !/data-spotlight-edition="[a-f0-9]{64}"/.test(article)) {
     fail.push('/reads/ dated Spotlight must bind both published hashes');
   }
+}
+/* C02 (RULES pack): identity is unique and stable across the published datasets — one row per
+   company in the screen, the lite feed and the universe, and the feeds agree on the count. */
+{
+  const screenJson = JSON.parse(readFileSync(file('/data/screen.json'), 'utf8'));
+  const lite = JSON.parse(readFileSync(file('/data/screen-lite.json'), 'utf8'));
+  const universe = JSON.parse(readFileSync(file('/universe.json'), 'utf8'));
+  const syms = (rows, key) => { const seen = new Set(); for (const r of rows) { const s = key(r); if (seen.has(s)) fail.push(`duplicate company ${s} in a published dataset`); seen.add(s); } return seen.size; };
+  const nScreen = syms(screenJson.rows ?? [], (r) => r.sym);
+  const nLite = syms(lite.rows ?? [], (r) => r[0]);
+  if (nScreen !== nLite) fail.push(`screen and screen-lite disagree: ${nScreen} vs ${nLite} companies`);
+  if (universe.count !== (universe.rows ?? []).length) fail.push(`universe.json declares ${universe.count} but carries ${(universe.rows ?? []).length} rows`);
+  syms(universe.rows ?? [], (r) => r[0]);
 }
 const uniq = [...new Set(fail)];
 console.log(`${pages.length} pages, ${links} internal links checked`);

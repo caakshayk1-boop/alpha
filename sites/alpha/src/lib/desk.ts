@@ -34,6 +34,34 @@ export function vitals(s: Screen): Vitals {
   };
 }
 
+/* ── the funnel: how the tracked universe narrows to the Catalogue's shortlist (RULES pack, Alpha fix 3) ──
+   Each stage is a true subset of the one above it, counted cumulatively from the same rows: a company
+   counts at a stage only if it counted at every stage before. "Priced at this close" uses the same rule
+   as the family's screenCoverage (the row's price date is the edition day), so the funnel's second stage
+   can never disagree with the coverage sentence printed beside the table. The final narrowing — the
+   reader's own filters — happens in the browser; the table's header count is that last stage, and the
+   funnel says so rather than pretending to know it here. */
+export interface FunnelStage { label: string; n: number }
+export interface Funnel { universe: string | null; tracked: number | null; stages: FunnelStage[] }
+export function funnelStages(s: Screen): Funnel {
+  const rows = s.rows.filter(validSym);
+  const at = priceDay(s.breadth?.as_of);
+  const priced = rows.filter((r) => at !== null && priceDay(r.last_date) === at);
+  const scored = priced.filter((r) => fin(r.comp));
+  const clear = scored.filter((r) => ev(r).vet?.s !== 'held');
+  const head = (s as unknown as { universe?: unknown; universe_size?: unknown });
+  return {
+    universe: typeof head.universe === 'string' && head.universe.trim() ? head.universe : null,
+    tracked: fin(head.universe_size) && (head.universe_size as number) > 0 ? (head.universe_size as number) : null,
+    stages: [
+      { label: 'In this edition', n: rows.length },
+      { label: 'Priced at this close', n: priced.length },
+      { label: 'With a published score', n: scored.length },
+      { label: 'Clear of the vet', n: clear.length },
+    ],
+  };
+}
+
 /* ── the movers board ─────────────────────────────────────────────────────────
    Score gainers and fallers rank the published score change (delta.comp, the change since the previous
    screen) — only where the screen published one; the board's footer states how many companies carry a

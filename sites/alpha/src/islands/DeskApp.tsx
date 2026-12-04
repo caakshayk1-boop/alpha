@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { readDesk, writeDesk, readLastExport, markExported, downloadText, STORE_EVENT, CARDS_EVENT, DESK_KEYS } from '../lib/desk/store.ts';
+import { readDesk, writeDesk, readLastExport, markExported, downloadText, storageWorks, STORE_EVENT, CARDS_EVENT, DESK_KEYS } from '../lib/desk/store.ts';
 import { backupReminder, mergeDesk, parseBackup, reportLines, serializeBackup, type DeskState } from '../lib/desk/backup.ts';
-import { makeEntry, outcome, reviewDue, type JournalEntry } from '../lib/desk/journal.ts';
+import { makeEntry, outcome, reviewDue, journalCsv, type JournalEntry } from '../lib/desk/journal.ts';
+import { snapshotOf, reviewRead, reviewSentence, rowFromLite, type LiteFields } from '../lib/desk/review.ts';
+import { longDate } from '../lib/format.ts';
 import { buildCard, newId, type ResearchCard } from '../lib/desk/card.ts';
 import { check, parseCondition } from '../lib/desk/conditions.ts';
 
 /** My Desk (the new Alpha; ApexPro's Desk features folded in): the companies you follow, your notes (research cards), decisions with review
  *  dates, checkpoints (data conditions checked against the latest screen), and one backup file for all of it. Everything stays in this
  *  browser under the old Alpha's keys, so nothing saved before is lost. Text you write is rendered as text, never as markup. */
-type Lite = { as_of: string | null; rows: [string, string, string | null, string | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null][] };
+type Lite = { as_of: string | null; rows: [string, string, string | null, string | null, number | null, number | null, number | null, number | null, number | null, number | null, number | null, string | null, boolean, number | null, number | null, number | null, number | null, string | null, string | null, string | null][] };
+/** The lite row as the fields a review snapshot records (indices per /data/screen-lite.json). */
+const liteFields = (r: Lite['rows'][number]): LiteFields => ({ last_date: r[11], price: r[4], q: r[13], g: r[14], v: r[15], tech: r[16], riskLevel: r[17], vetStatus: r[18], next: r[19] });
 const TABS = [['follow', 'Following'], ['notes', 'Notes'], ['journal', 'Decisions'], ['checks', 'Checkpoints'], ['backup', 'Backup']] as const;
 const slug = (s: string) => s.toUpperCase().replace(/&/g, '_');
 const sgn = (v: number, dp = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(dp)}%`;
@@ -17,6 +21,7 @@ const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 1
 
 export default function DeskApp() {
   const [desk, setDesk] = useState<DeskState | null>(null); const [tab, setTab] = useState<(typeof TABS)[number][0]>('follow');
+  const [blocked] = useState<boolean>(() => { try { return !storageWorks(); } catch { return false; } });
   const [lite, setLite] = useState<Lite | null>(null); const [msg, setMsg] = useState<string | null>(null);
   const reload = () => setDesk(readDesk());
   useEffect(() => {
@@ -35,6 +40,7 @@ export default function DeskApp() {
       <div className="desk-tabs" role="group" aria-label="My Desk">
         {TABS.map(([k, l]) => { const n = k === 'follow' ? desk.watchlist.length : k === 'notes' ? desk.cards.length : k === 'journal' ? desk.journal.length : k === 'checks' ? desk.conditions.length : null; return <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setTab(k); history.replaceState(null, '', `#${k}`); }}>{l}{n != null && <span className="cnt">{n}</span>}{k === 'journal' && due.length > 0 && <span className="due">{due.length} due</span>}</button>; })}
       </div>
+      {blocked && <p className="desk-msg" role="alert">This browser is not keeping your desk — storage is blocked, or this is a private window. That is why the desk looks empty: follows, notes and decisions made here cannot be kept. Open Alpha in a regular window, or allow site data, and the desk will keep your work again.</p>}
       {msg && <p className="desk-msg" role="status">{msg}</p>}
       {remind && tab !== 'backup' && <p className="desk-msg">{remind === 'never' ? 'Nothing on this desk has been backed up yet.' : 'Your last backup is over two weeks old.'} <button type="button" className="linkbtn" onClick={() => setTab('backup')}>Make a backup</button></p>}
       {tab === 'follow' && <Following desk={desk} by={by} asOf={lite?.as_of ?? null} onSave={save} />}
@@ -49,13 +55,29 @@ export default function DeskApp() {
 type SaveFn = (next: DeskState, which: Parameters<typeof writeDesk>[1], ok: string) => void;
 type By = Map<string, Lite['rows'][number]>;
 
+const KNOWN_NAMES = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ITC', 'SBIN', 'BHARTIARTL', 'TATAMOTORS'];
+
 function Following({ desk, by, asOf, onSave }: { desk: DeskState; by: By; asOf: string | null; onSave: SaveFn }) {
-  if (!desk.watchlist.length) return <div className="panel pad empty"><p>Follow a company from its page and it appears here with its day, beside your notes and decisions.</p><a className="btn" href="/screen/">Find companies to follow</a></div>;
+  if (!desk.watchlist.length) {
+    const known = KNOWN_NAMES.filter((s) => by.has(s)).slice(0, 6);
+    return <div className="panel pad empty"><p>Follow a company from its page and it appears here with its day, beside your notes and decisions.</p>
+      {known.length > 0 && <><p>New here? Start with companies you already know — most people know these names. Following is not a recommendation; it only puts the company on this desk, so tomorrow you can see exactly what changed.</p>
+      <p>{known.map((s) => <button key={s} type="button" className="btn" style={{ marginRight: '8px', marginBottom: '8px' }} onClick={() => onSave({ ...desk, watchlist: [...desk.watchlist, s] }, ['watchlist'], `Following ${s}.`)}>Follow {s} · {by.get(s)?.[1]}</button>)}</p></>}
+      <a className="btn" href="/screen/">Find companies to follow</a></div>;
+  }
+  const markReviewed = (s: string) => { const r = by.get(s); if (!r) return; const snap = snapshotOf(rowFromLite(liteFields(r)), new Date().toISOString()); onSave({ ...desk, reviews: { ...desk.reviews, [s]: snap } }, ['reviews'], `Marked ${s} reviewed. The next screen will be compared with this one.`); };
+  const reviewed = desk.watchlist.filter((s) => desk.reviews[s]);
   return (
-    <section className="panel" aria-label="Following">
-      <header><h2 className="t-heading">Following</h2><span className="asof">{asOf ? `Close of ${asOf}` : ''}</span></header>
-      <ul className="rows" role="list">{desk.watchlist.map((s) => { const r = by.get(s); return <li key={s} className="frow"><a href={`/company/${slug(s)}/`}><b>{s}</b><small>{r ? r[1] : 'Not in today’s screen'}</small></a><span className="num">{r?.[4] != null ? `₹${r[4].toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}</span><span className={`num ${cls(r?.[5])}`}>{r?.[5] != null ? sgn(r[5]) : '—'}</span><button type="button" className="linkbtn" onClick={() => onSave({ ...desk, watchlist: desk.watchlist.filter((x) => x !== s) }, ['watchlist'], `Stopped following ${s}.`)} aria-label={`Stop following ${s}`}>Remove</button></li>; })}</ul>
-    </section>
+    <>
+      {reviewed.length > 0 && <section className="panel" aria-label="Since your last review" style={{ marginBottom: 'var(--s4)' }}>
+        <header><h2 className="t-heading">Since your last review</h2><span className="asof">Compared with the checkpoint you saved</span></header>
+        <ul className="rows" role="list">{reviewed.map((s) => { const r = by.get(s); return <li key={s} className="frow"><a href={`/company/${slug(s)}/`}><b>{s}</b></a><span>{r ? reviewSentence(reviewRead(desk.reviews[s], rowFromLite(liteFields(r))), longDate) : 'Not in the current screen, so nothing can be compared yet.'}</span></li>; })}</ul>
+      </section>}
+      <section className="panel" aria-label="Following">
+        <header><h2 className="t-heading">Following</h2><span className="asof">{asOf ? `Close of ${asOf}` : ''}</span></header>
+        <ul className="rows" role="list">{desk.watchlist.map((s) => { const r = by.get(s); return <li key={s} className="frow"><a href={`/company/${slug(s)}/`}><b>{s}</b><small>{r ? r[1] : 'Not in today’s screen'}</small></a><span className="num">{r?.[4] != null ? `₹${r[4].toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'}</span><span className={`num ${cls(r?.[5])}`}>{r?.[5] != null ? sgn(r[5]) : '—'}</span>{r && <button type="button" className="linkbtn" onClick={() => markReviewed(s)} aria-label={`Mark ${s} reviewed`}>{desk.reviews[s] ? 'Mark reviewed again' : 'Mark reviewed'}</button>}<button type="button" className="linkbtn" onClick={() => onSave({ ...desk, watchlist: desk.watchlist.filter((x) => x !== s) }, ['watchlist'], `Stopped following ${s}.`)} aria-label={`Stop following ${s}`}>Remove</button></li>; })}</ul>
+      </section>
+    </>
   );
 }
 
@@ -164,6 +186,8 @@ function Backup({ desk, onSave }: { desk: DeskState; onSave: SaveFn }) {
         <p>Followed companies, notes, decisions, checkpoints, saved screens and review snapshots, in one file you keep. Nothing leaves this browser unless you download it.</p>
         <button type="button" className="btn dark" onClick={exp}>Download a backup</button>
         <p className="asof">{last ? `Last backup ${last.slice(0, 10)}.` : 'No backup made from this browser yet.'}</p>
+        {desk.journal.length > 0 && <><button type="button" className="btn" onClick={() => downloadText(`alpha-decisions-${today()}.csv`, journalCsv(desk.journal), 'text/csv')}>Download decisions as CSV</button>
+        <p className="asof">The CSV is for reading in a spreadsheet; it does not import back. The backup above is the file that restores the desk.</p></>}
       </section>
       <section className="panel pad dform" aria-labelledby="im-h">
         <h2 id="im-h" className="t-heading">Bring a backup in</h2>

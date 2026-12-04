@@ -103,6 +103,16 @@ export function parseJournal(raw: string | null): JournalEntry[] {
 
 export const serializeJournal = (list: JournalEntry[]): string => JSON.stringify({ kind: 'alpha-journal', version: 1, entries: list }, null, 1);
 
+/** The decisions as a spreadsheet file (P0-2: CSV export beside the JSON backup). One-way out by design —
+ *  the JSON backup is the format that imports back; the CSV exists so a journal can be read, sorted and
+ *  kept in a spreadsheet. Every field is quoted per RFC 4180, so commas and quotes in a thesis survive. */
+export function journalCsv(list: JournalEntry[]): string {
+  const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['date', 'company', 'action', 'why', 'price', 'stop', 'target', 'what would make it wrong', 'look again on', 'lesson'];
+  const lines = list.map((e) => [e.date, e.sym, e.action, e.why, e.price ?? '', e.stop ?? '', e.target ?? '', e.wrong ?? '', e.reviewBy ?? '', e.lesson ?? ''].map(cell).join(','));
+  return [head.map(cell).join(','), ...lines].join('\n') + '\n';
+}
+
 /** Merge an imported file into the current list: the same id keeps the existing entry, so importing twice changes nothing. */
 export function mergeJournal(current: JournalEntry[], incoming: JournalEntry[]): JournalEntry[] {
   const ids = new Set(current.map((e) => e.id));
