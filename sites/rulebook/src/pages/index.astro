@@ -1,5 +1,4 @@
 ---
-import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { paperPnl } from '../lib/paper-pnl.ts';
@@ -8,31 +7,26 @@ import '../styles/plain-entrances.css';
 import '../styles/ledger.css';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { callModels } from '@rb/callpage.ts';
-import { agg, dmy, tradeRows, heroSeries, recordStarted } from '@rb/view.ts';
+import { agg, dmy, tradeRows, heroSeries, recordStarted, signed } from '@rb/view.ts';
 import { SCREENS } from '@rb/screens.ts';
-import { MAX_OPEN, SECTOR_CAP, TICKET } from '@rb/book.ts';
-import { ruleText } from '@rb/exitrules.ts';
-import { rs, pct, dir, lines, g1 } from '../lib/fmt.ts';
+import { MAX_OPEN } from '@rb/book.ts';
+import { rs, pct, dir } from '../lib/fmt.ts';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 const DAY = 86_400_000;
 const isNewEntry = (t: (typeof open)[number]) => !!t.entry && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY >= 0 && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY <= 7;
-/* The Account: the home is a statement, not a cover. One hero figure (the book value at the recorded close), the two lines
-   that add up to it, then — in the order a reader needs them — what needs attention, the curve, the open book. Nothing of
-   substance sits behind a disclosure triangle any more; depth lives on the pages the statement links to. Every figure is
-   the ledger's own, read through the same modules the Entries and Record pages use. */
+/* The Ledger Console: the home is one calm console for the paper book. Three glass tiles state the account (the exact
+   published figures, reconciled before they are shown), the screens stand as agent cards with a status each, the
+   attention queue sits beside the book-health ring, and the open book is a wall of compact entry cards. Every figure
+   is the ledger's own, read through the same modules the Entries and Record pages use; depth lives on the pages the
+   console links to. */
 const L = ledger(), mark = markFn();
-const all = agg(L, 'all'), rows = tradeRows(L, mark);
+const rows = tradeRows(L, mark);
 const bridge = reconcileAccount(L, paperPnl().inputs);
 const exact = bridge?.status === 'tied';
 const shown = exact ? bridge?.equity : bridge?.filedEquity;
 const dateLabel = bridge?.date ? dmy(bridge.date) : null;
 const open = rows.filter((t) => t.status === 'open');
 const pts = heroSeries(L, 'all'), last = pts.at(-1), started = recordStarted(L);
-const W = 720, H = 260;
-const vals = pts.flatMap((p) => [p.ret, p.bench]).filter((v): v is number => v != null);
-const lo = Math.min(0, ...vals) - 0.5, hi = Math.max(0, ...vals) + 0.5;
-const yOf = (v: number) => H - ((v - lo) / (hi - lo)) * H;
-const runs = SCREENS.map((s) => L.runs.filter((r) => r.screen_id === s.id).pop());
 const best = [...open].filter((t) => t.gross_pct != null).sort((a, b) => (b.gross_pct as number) - (a.gross_pct as number));
 /* The attention queue: only facts the ledger itself carries, in the order they fall due. An exit whose one-month limit
    lands within seven days of the ledger close; an entry sitting within 5% of its stop at that close. Anything else is
@@ -45,17 +39,30 @@ const queue: { id: string; symbol: string; screen: string; line: string }[] = [
   ...nearStop.map(({ t, above }) => ({ id: t.id, symbol: t.symbol, screen: t.screen_id, line: `${above.toFixed(1)}% above its stop at the ledger close` })),
 ].slice(0, 5);
 const queueMore = dueSoon.length + nearStop.length - queue.length;
-const steps: [string, string][] = [
-  ['A rule runs', `Four published screens test every stock in the universe on Friday’s close. If nothing passes, nothing is bought.`],
-  ['Up to five are listed', 'Each screen lists at most five passing stocks, ordered by its published ranking, published on Saturday.'],
-  ['The book takes what fits', `At most ${MAX_OPEN} entries open and ${SECTOR_CAP} per sector; a name already held is skipped, and every skip is listed with its reason.`],
-  ['Size is fixed', `${rs(TICKET)} a ticket in whole shares, modelled at Friday’s close before Saturday publication. That historical fill was not available to readers.`],
-  ['An exit rule ends it', 'A stop, a target, leaving the list where the rule says so, or one month. The first rule met ends the entry.'],
-  ['It stays on the record', 'Wins, losses and voids alike. Nothing is deleted or rewritten.'],
-];
+/* Book health: the share of open entries NOT in the attention set (the full set, not the five shown). The ring is a
+   figure, so it is drawn once, statically — no motion. An empty book has no share to draw and says so. */
+const attentionIds = new Set([...dueSoon, ...nearStop].map((x) => x.t.id));
+const health = open.length ? (open.length - attentionIds.size) / open.length : null;
+const healthPct = health != null ? Math.round(health * 100) : null;
+const RING_C = 2 * Math.PI * 54, ringArc = health != null ? RING_C * health : 0;
+/* The screens wall: one card per screen, its state read from the same rows and aggregates the Screens and Record
+   pages publish. The status chip follows one deterministic rule, in this order: NEEDS ATTENTION — one of the screen's
+   open entries is in the attention set above; IN THE BOOK — it holds open entries, none needing attention; WATCHING —
+   it has run and holds nothing; NOT STARTED — it has never run. The result line is the Record scoreboard's own
+   expectancy (R per closed entry, after charges), shown only where closed entries exist. */
+const wall = SCREENS.map((s) => {
+  const a = agg(L, s.id);
+  const sOpen = open.filter((t) => t.screen_id === s.id);
+  const chip = sOpen.some((t) => attentionIds.has(t.id)) ? { cls: 'attention', label: 'Needs attention' }
+    : sOpen.length ? { cls: 'book', label: 'In the book' }
+    : L.runs.some((r) => r.screen_id === s.id) ? { cls: 'watching', label: 'Watching' }
+    : { cls: '', label: 'Not started' };
+  return { s, a, openN: sOpen.length, chip };
+});
+const latestRun = L.runs.at(-1)?.run_date;
 ---
 <Shell title="Rulebook" description="A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, and two tools to practise your own rules." current="/">
-  <section class="statement wrap" aria-labelledby="cv-h">
+  <section class="console-head wrap">
     <div class="statement-head">
       <div class="statement-brand">
         <p class="t-label">The public paper record{started ? ` · ${pts.length} recorded sessions` : ''}</p>
@@ -65,81 +72,81 @@ const steps: [string, string][] = [
       <div class="statement-actions"><a class="btn primary" href="/calls/">See the open entries</a><a class="btn" href="/record/">Read the record</a></div>
     </div>
 
-    <div class="account-card" data-home-account={bridge?.status ?? 'unavailable'}>
-      <div class="account-top">
-        <h2 class="wgt-label" id="rb-close-label">{exact ? 'Paper equity — the book value' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</h2>
-        <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined}><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /></p>
+    <div>
+      <div class="tiles" data-home-account={bridge?.status ?? 'unavailable'}>
+        <div class="tile-glass">
+          <div class="tile-top">
+            <h2 class="wgt-label" id="rb-close-label">{exact ? 'Paper equity — the book value' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</h2>
+            <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined}><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /></p>
+          </div>
+          <p class="tile-figure" data-count-up={exact && shown != null ? shown : undefined} data-count-key={exact && shown != null ? 'rulebook:equity:v1' : undefined}>{shown != null ? rs(shown, 2) : '—'}</p>
+          <div class="tile-sub">
+            {last?.ret != null && <span class={`delta-chip ${dir(last.ret)}`}>Account {pct(last.ret, 2)} since {pts[0] ? dmy(pts[0].date) : 'the start'}</span>}
+            {last?.bench != null && <span class="delta-chip flat">Nifty 500 {pct(last.bench, 2)}, same days</span>}
+          </div>
+        </div>
+        {exact && bridge && <>
+          <div class="tile-glass">
+            <div class="tile-top"><span class="wgt-label">Cash after charges</span></div>
+            <p class="tile-figure">{rs(bridge.cash, 2)}</p>
+            <p class="tile-sub">After recorded charges</p>
+          </div>
+          <div class="tile-glass">
+            <div class="tile-top"><span class="wgt-label">Open shares at that close</span></div>
+            <p class="tile-figure">{rs(bridge.markedValue, 2)}</p>
+            <p class="tile-sub">{open.length} of {MAX_OPEN} entries open</p>
+          </div>
+        </>}
       </div>
-      <p class="account-figure" data-count-up={exact && shown != null ? shown : undefined} data-count-key={exact && shown != null ? 'rulebook:equity:v1' : undefined}>{shown != null ? rs(shown, 2) : '—'}</p>
-      <div class="account-delta">
-        {last?.ret != null && <span class={`delta-chip ${dir(last.ret)}`}>Account {pct(last.ret, 2)} since {pts[0] ? dmy(pts[0].date) : 'the start'}</span>}
-        {last?.bench != null && <span class="delta-chip flat">Nifty 500 {pct(last.bench, 2)}, same days</span>}
-        <span class="account-open-count">{open.length} of {MAX_OPEN} entries open</span>
-      </div>
-      {exact && bridge ? <dl class="account-lines">
-        <div><dt>Cash after charges</dt><dd>{rs(bridge.cash, 2)}</dd></div>
-        <div><dt>Open shares at that close</dt><dd>{rs(bridge.markedValue, 2)}</dd></div>
-        <div class="account-total"><dt>Paper equity</dt><dd>{rs(bridge.equity, 2)}</dd></div>
-      </dl> : shown != null ? <p class="asof">The filed figure is shown. The cash-and-shares total could not be confirmed from marks for this date.</p> : null}
-      <p class="wgt-foot"><span>{dateLabel ? `Ledger close · ${dateLabel} · after recorded charges` : 'A dated ledger close is not yet available.'}</span>{bridge && <a href="/calls/#account-reconciliation">Check how the account balances</a>}</p>
+      {exact
+        ? <p class="tiles-foot"><span>Ledger close · {dateLabel} · after recorded charges</span>{bridge && <a href="/calls/#account-reconciliation">Check how the account balances</a>}</p>
+        : shown != null
+          ? <p class="tiles-foot">The filed figure is shown. The cash-and-shares total could not be confirmed from marks for this date.</p>
+          : <p class="tiles-foot">A dated ledger close is not yet available.</p>}
     </div>
   </section>
 
+  <Chapter id="wall-h" title="The four screens" sub={`Each screen's state in the book at this close. A screen needs attention when one of its open entries falls due within seven days or sits within 5% of its stop.${latestRun ? ` Latest lists dated ${dmy(latestRun)}.` : ''}`} action={{ href: '/screens/', label: 'All four, in full' }}>
+    <div class="wall">{wall.map(({ s, a, openN, chip }) => <a class="agent-card" href={`/screens/#${s.id}`}>
+      <span class="agent-top"><span class="agent-name">{s.name}</span><span class={`chip-status ${chip.cls}`}><i aria-hidden="true"></i>{chip.label}</span></span>
+      <span class="agent-stats"><span><span class="agent-fig">{openN}</span><span class="agent-lab">open entries</span></span><span><span class="agent-fig">{a?.n_closed ?? 0}</span><span class="agent-lab">closed</span></span></span>
+      <span class="agent-exp">{a && a.n_closed > 0 && a.expectancy_r != null ? <>Expectancy <b class={dir(a.expectancy_r)}>{signed(a.expectancy_r, 2, ' R')}</b> per closed entry, after charges</> : 'No closed entries yet'}</span>
+    </a>)}</div>
+  </Chapter>
+
   <section class="wrap queue" aria-labelledby="q-h">
     <div class="queue-head"><h2 id="q-h" class="t-heading">Needs attention</h2><span class="asof">At the ledger close{dateLabel ? ` of ${dateLabel}` : ''}, from the book’s own rules</span></div>
-    {queue.length === 0 ? <p class="queue-calm"><b>Nothing needs attention.</b> No exit falls due this week and no entry is near its stop. The book is inside its rules.</p> :
-    <ul class="queue-list" role="list">{queue.map((q) => <li><a href={hrefOf.get(q.id) ?? '/calls/'}><span><b>{q.symbol}</b><small>{SCREENS.find((s) => s.id === q.screen)?.name ?? q.screen}</small></span><span class="queue-line">{q.line}</span></a></li>)}</ul>}
-    {queueMore > 0 && <p class="asof note">{queueMore} more on the <a href="/calls/">Entries page</a>.</p>}
-  </section>
-
-  <div class="wrap">
-    <figure class="panel wgt curve-wgt" aria-labelledby="cv-cap">
-      <span class="wgt-label">The account against the Nifty 500</span>
-      <div class="cv-fig">
-        <div><span class="asof">Paper account, since {pts[0] ? dmy(pts[0].date) : 'the start'}</span><span class={`t-figure ${dir(last?.ret)}`}>{pct(last?.ret, 2)}</span></div>
-        <div><span class="asof">Nifty 500, same days</span><span class={`t-figure bench ${dir(last?.bench)}`}>{pct(last?.bench, 2)}</span></div>
+    <div class="queue-grid">
+      <div class="panel queue-panel">
+        {queue.length === 0 ? <p class="queue-calm"><b>Nothing needs attention.</b> No exit falls due this week and no entry is near its stop. The book is inside its rules.</p> :
+        <ul class="queue-list" role="list">{queue.map((q) => <li><a href={hrefOf.get(q.id) ?? '/calls/'}><span><b>{q.symbol}</b><small>{SCREENS.find((s) => s.id === q.screen)?.name ?? q.screen}</small></span><span class="queue-line">{q.line}</span></a></li>)}</ul>}
+        {queueMore > 0 && <p class="asof note">{queueMore} more on the <a href="/calls/">Entries page</a>.</p>}
       </div>
-      {pts.length >= 2 ? <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Paper account return ${pct(last?.ret, 2)} against the Nifty 500 ${pct(last?.bench, 2)} over ${pts.length} recorded sessions to ${dmy(last?.date)}`}>
-        {[0.2, 0.4, 0.6, 0.8].map((f) => <line class="ruled" x1="0" x2={W} y1={g1(H * f)} y2={g1(H * f)} vector-effect="non-scaling-stroke" />)}
-        <line class="zero" x1="0" x2={W} y1={g1(yOf(0))} y2={g1(yOf(0))} vector-effect="non-scaling-stroke" />
-        {lines(pts.map((p) => p.bench), W, H, lo, hi).map((d) => <polyline class="l-bench" points={d} vector-effect="non-scaling-stroke" />)}
-        {lines(pts.map((p) => p.ret), W, H, lo, hi).map((d) => <polyline class="l-ret" points={d} vector-effect="non-scaling-stroke" />)}
-      </svg> : <p class="cv-empty">{started ? `Day ${pts.length} of the record. A curve needs two days.` : 'The record has not started; nothing is drawn in its place.'}</p>}
-      <figcaption id="cv-cap" class="wgt-foot"><span>Cumulative return on the ₹1 crore paper account after charges, and the Nifty 500 price index from the first record day. n = {all?.n_closed ?? 0} closed{(all?.n_closed ?? 0) < 30 ? ', too few to conclude anything' : ''}. Simulated, not real returns.</span><span>Ledger · {dateLabel ?? 'not dated'}</span></figcaption>
-    </figure>
-  </div>
-
-  <TradePnl />
+      <div class="health-card">
+        <span class="health-label">Book health — open entries not needing attention</span>
+        <div class="health-ring-wrap">
+          <svg class="health-ring" viewBox="0 0 132 132" role="img" aria-label={healthPct != null ? `Book health ${healthPct}%: ${open.length - attentionIds.size} of ${open.length} open entries need no attention` : 'Book health: no open entries'}>
+            <circle class="ring-track" cx="66" cy="66" r="54" />
+            {health != null && health > 0 && <circle class={`ring-arc ${attentionIds.size === 0 ? 'calm' : ''}`} cx="66" cy="66" r="54" stroke-dasharray={`${ringArc.toFixed(1)} ${RING_C.toFixed(1)}`} transform="rotate(-90 66 66)" />}
+          </svg>
+          <div class="health-centre"><span class="health-pct">{healthPct != null ? `${healthPct}%` : '—'}</span></div>
+        </div>
+        <p class="health-note">{open.length === 0 ? 'No open entries — the book is in cash. That is a position, and it is recorded as one.' : `${open.length - attentionIds.size} of ${open.length} open entries need no attention.`}</p>
+        <span class="health-cap">Ledger · {dateLabel ?? 'not dated'}</span>
+      </div>
+    </div>
+  </section>
 
   <Chapter id="open-h" title="The open book" sub={`${open.length} paper entries at the ledger close of ${dmy(L.as_of)}, before charges.`} action={{ href: '/calls/', label: 'Every entry' }}>
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
-    <div class="grid-2 ab">{[['Furthest ahead', best.slice(0, 5)], ['Furthest behind', [...best].reverse().slice(0, 5)]].map(([h, xs]) => <section class="panel" aria-label={h as string}><header><h3 class="t-heading">{h}</h3></header><ul class="rows" role="list">{(xs as typeof best).map((t) => <li><span><b>{t.symbol}</b>{isNewEntry(t) && <span class="new-chip">New this week</span>}<small>{SCREENS.find((s) => s.id === t.screen_id)?.name ?? t.screen_id}, in {t.entry ? dmy(t.entry) : '—'}</small></span><span class={`num ${dir(t.gross_pct)}`}>{pct(t.gross_pct, 1)}</span></li>)}</ul></section>)}</div>}
+    <div class="book-grid">{best.map((t) => <a class="entry-card" href={hrefOf.get(t.id) ?? '/calls/'}>
+      <span class="entry-top"><span class="entry-sym">{t.symbol}</span><span class={`entry-pct ${dir(t.gross_pct)}`}>{pct(t.gross_pct, 1)}</span></span>
+      {isNewEntry(t) && <span class="entry-new">New this week</span>}
+      <span class="entry-meta"><span>{SCREENS.find((s) => s.id === t.screen_id)?.name ?? t.screen_id}</span><span>in {t.entry ? dmy(t.entry) : '—'}</span></span>
+    </a>)}</div>}
     {open.length > 0 && <p class="asof note">Price change since entry at the ledger close, before charges.{open.length > best.length ? ` ${open.length - best.length} of the ${open.length} entries are not marked yet and are not shown.` : ''}</p>}
   </Chapter>
 
-  <Chapter id="how-h" title="How the weekly book works" sub="The method, in the order it runs.">
-    <ol class="steps">{steps.map(([t, d]) => <li><b>{t}</b><span>{d}</span></li>)}</ol>
-    <p class="asof note"><a href="/method/#price-basis">Price basis, charges and other assumptions</a></p>
-  </Chapter>
-
-  <Chapter id="scr-h" title="The four screens" sub={`Open counts include earlier runs. Each screen has its own exit rule. Latest lists dated ${runs.find(Boolean)?.run_date ? dmy(runs.find(Boolean)!.run_date) : 'the last run'}.`} action={{ href: '/screens/', label: 'All four, in full' }}>
-    <div class="screens">{SCREENS.map((s, i) => { const r = runs[i]; const nOpen = open.filter(t => t.screen_id === s.id).length; return <a class="scr" href={`/screens/#${s.id}`}>
-      <span class="scr-h"><b>{s.name}</b><span class="asof">v{s.version}</span></span>
-      <span class="scr-s">{s.short}</span>
-      <span class="scr-n"><span><b>{r ? r.passed.length : '—'}</b> passed</span><span><b>{r ? (r.listed ?? r.passed).length : '—'}</b> listed</span><span><b>{nOpen}</b> open</span></span>
-      <span class="asof">Exit: {ruleText(s.id)}</span>
-    </a>; })}</div>
-  </Chapter>
-
-  <Chapter id="pr-h" title="Practise your own rules" sub="Check one paper entry or write a monthly plan. Both stay on this device; no real trade is placed."
-    action={{href: '/practice/', label: 'Open Practice'}} />
   <script>import { initCountUps } from '@askakshay/ui/count-up'; initCountUps();</script>
   <script src="../scripts/ledger-pill.ts"></script>
 </Shell>
-
-<style>
-  /* Keep the full paper equity amount readable on narrow phones without clipping it. */
-  @media (max-width: 380px) {
-    .account-figure { font-size: clamp(2rem, 11vw, 2.4rem); }
-  }
-</style>

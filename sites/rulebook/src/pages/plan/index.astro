@@ -9,6 +9,6 @@ const lists = latestLists();
   <section class="wrap page-head"><nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/practice/">Practice</a><span aria-hidden="true">/</span><span>The Plan</span></nav><h1 class="t-page">The Plan</h1><p class="t-standfirst">Six steps to a dated plan. The monthly paper amount is split equally across the screen list you choose. Paper only, kept in this browser.</p><p class="asof">Screen lists dated {[...new Set(Object.values(lists).map((l) => (l.asOf ? dmy(l.asOf) : 'unavailable')))].join(', ')}.</p>
     <nav class="seg" aria-label="Practice"><a href="/gate/">The Gate</a><a href="/plan/" aria-current="page">The Plan</a></nav></section>
   <div class="wrap app"><script type="application/json" id="plan-data" set:html={JSON.stringify(lists)}></script><script type="application/json" id="bench-data" set:html={JSON.stringify(benchmarkLast())}></script>
-    <div id="plan-root" data-ledger-date={ledger().as_of}><noscript><p class="card">The Plan needs JavaScript, because it is kept in your browser.</p></noscript></div></div>
+    <div id="plan-root" data-ledger-date={ledger().as_of}><div class="app-skeleton" aria-hidden="true"><span class="sk-line w40"></span><span class="sk-line w70"></span><span class="sk-line w55"></span></div><noscript><p class="card">The Plan needs JavaScript, because it is kept in your browser.</p></noscript></div></div>
   <script src="../../islands/app/plan.tsx"></script>
 </Shell>

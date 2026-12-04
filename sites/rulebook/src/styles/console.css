@@ -1,0 +1,244 @@
+/* The Ledger Console (Rulebook, 4 Dec 2026). The site's entire design language, in one layer over the family token spine:
+   dark frosted glass — translucent surfaces, a blur, a hairline — with Mercury's restraint and an ops console's finish.
+   Compact cards at natural width, generous whitespace, only decision-relevant figures on a surface. Nothing here changes
+   a figure, a rule or a route: it restyles the components every page already uses (.panel, .acct, .verdict, the app
+   cards) and adds the console's own pieces (tiles, the screens wall, the health ring, entry cards). Motion stays inside
+   the family's limits and never touches a figure. */
+
+:root {
+  /* frosted glass on the dark spine: a translucent lit surface, a hairline of caught light, a soft deep shadow */
+  --glass-bg: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 58%, transparent), color-mix(in srgb, var(--surface) 66%, transparent));
+  --glass-line: color-mix(in srgb, white 10%, var(--line));
+  --glass-blur: blur(16px) saturate(1.35);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 42px -18px rgba(0, 0, 0, 0.55);
+  --glass-inset: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+
+/* ── Rulebook's own palette and type, inside the family spine ──
+   The colour system is derived from the printed ledger: ink black with a violet cast, paper-white ink, ruled lines,
+   and one stamp — the indigo a clerk presses onto a page. Nothing here is a default dark theme: every surface tone
+   carries the indigo, every text tone carries paper warmth. The type is a book's system, not a dev stack: Fraunces,
+   an old-style serif with optical sizing, speaks for the book (titles, the hero figures); IBM Plex Sans works the
+   page (text, tables, controls) with true tabular figures; IBM Plex Mono — same superfamily, not a generic mono —
+   is kept only where a ledger wants a stamp: dates, labels, the pill. */
+:root[data-site="rulebook"] {
+  --paper: #0C0C11; --surface: #131420; --surface-2: #1A1C2B; --surface-3: #24263C;
+  --line: #282A3E; --line-strong: #62667F;
+  --ink: #F5F1E8; --ink-2: #CBC6D8; --ink-3: #9B94AD;
+  --hue: #A3A8F5; --hue-n: #A3A8F5;
+  --up: #46CE8E; --down: #F2737E; --warn: #EDA93F; --state: #7CC9E2; --flat: #9B94AD;
+  --up-n: var(--up); --down-n: var(--down); --state-n: var(--state);
+  --night: #07080D; --night-ink: #F5F1E8; --night-2: #B3ACC6; --night-3: #847C99;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Sans", ui-monospace, Menlo, monospace;
+}
+
+/* type tuning per role: the serif is optically sized by the browser at display sizes; data always sets tabular */
+body { font-optical-sizing: auto; }
+.tbl td, .tbl th, .agent-fig, .tile-figure { font-feature-settings: "tnum" 1, "lnum" 1; }
+
+/* the ground the glass sits on: the paper, with two faint glows so translucency has something to refract */
+body {
+  background:
+    radial-gradient(1100px 520px at 85% -80px, color-mix(in srgb, var(--hue) 7%, transparent), transparent 70%),
+    radial-gradient(900px 480px at -120px 30%, color-mix(in srgb, var(--state) 4%, transparent), transparent 70%),
+    var(--paper);
+  background-attachment: fixed;
+}
+
+/* ── every panel in the product is glass now ── */
+.panel {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-line);
+  box-shadow: var(--glass-shadow);
+}
+.panel > header { border-bottom-color: color-mix(in srgb, white 6%, var(--line)); }
+.panel > footer { border-top-color: color-mix(in srgb, white 6%, var(--line)); }
+
+/* the primary action carries a soft glow of the accent, nothing more */
+.btn.primary { box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--hue) 70%, transparent); }
+
+/* ── status chips: one language for state, everywhere (dot + word, never colour alone) ── */
+.chip-status {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: var(--r-chip);
+  border: 1px solid var(--glass-line); background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  font: 600 var(--t-micro)/1.6 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2);
+  white-space: nowrap; flex: none;
+}
+.chip-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--flat); flex: none; }
+.chip-status.book { color: var(--up); border-color: color-mix(in srgb, var(--up) 42%, transparent); }
+.chip-status.book i { background: var(--up); }
+.chip-status.attention { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 48%, transparent); }
+.chip-status.attention i { background: var(--warn); }
+.chip-status.watching { color: var(--state); border-color: color-mix(in srgb, var(--state) 40%, transparent); }
+.chip-status.watching i { background: var(--state); }
+
+/* ── the console head: the promise, kept — set like a console title bar, not a cover ── */
+.console-head { padding-block: var(--s12) 0; display: grid; gap: var(--s6); }
+.console-head .statement-head { align-items: end; }
+
+/* ── the three account tiles ── */
+.tiles { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+.tile-glass {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  padding: var(--s6) var(--s4); display: grid; gap: var(--s2); align-content: start; min-width: 0;
+}
+.tile-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); min-height: 26px; }
+.tile-figure { font: 700 clamp(1.55rem, 0.9rem + 4.2vw, 2.5rem)/1.05 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile-sub { font-size: var(--t-small); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; }
+.tiles-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding-top: var(--s3); font-size: var(--t-label); color: var(--ink-3); }
+.tiles-foot a { color: var(--ink-2); }
+@media (min-width: 901px) { .tiles { grid-template-columns: 1.22fr 1fr 1fr; } }
+
+/* ── the screens wall: the four screens as agent cards ── */
+.wall { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+.agent-card {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  padding: var(--s6); display: grid; gap: var(--s4); align-content: start; min-width: 0;
+  color: var(--ink); text-decoration: none;
+  transition: border-color var(--d-fast) var(--ease);
+}
+.agent-card:hover { border-color: color-mix(in srgb, var(--hue) 55%, transparent); }
+.agent-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px; }
+.agent-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); }
+.agent-top .chip-status { margin-top: 2px; }
+.agent-name { font: 600 var(--t-heading)/1.25 var(--font-sans); }
+.agent-stats { display: flex; gap: var(--s8); }
+.agent-stats > span { display: grid; gap: 2px; }
+.agent-fig { font: 700 1.5rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.agent-lab { font-size: var(--t-label); color: var(--ink-3); }
+.agent-exp { font-size: var(--t-small); color: var(--ink-2); border-top: 1px solid color-mix(in srgb, white 6%, var(--line)); padding-top: var(--s3); }
+.agent-exp b { font-variant-numeric: tabular-nums; }
+
+/* ── the attention queue, with the book-health ring beside it ── */
+.queue-grid { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr) minmax(228px, 264px); align-items: start; }
+@media (max-width: 760px) { .queue-grid { grid-template-columns: minmax(0, 1fr); } }
+.queue-panel { padding: var(--s2) var(--s6); }
+.queue-panel .queue-calm { padding-block: var(--s6); }
+.health-card {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  padding: var(--s6) var(--s4); display: grid; gap: var(--s2); justify-items: center; align-content: center; text-align: center; min-width: 0;
+}
+.health-ring-wrap { position: relative; width: 132px; height: 132px; }
+.health-ring { width: 132px; height: 132px; display: block; }
+.health-ring .ring-track { fill: none; stroke: var(--surface-3); stroke-width: 10; }
+.health-ring .ring-arc { fill: none; stroke: var(--hue); stroke-width: 10; stroke-linecap: round; }
+.health-ring .ring-arc.calm { stroke: var(--up); }
+.health-centre { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 0; }
+.health-pct { font: 700 1.75rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.health-cap { font-size: var(--t-label); color: var(--ink-3); }
+.health-label { font: 600 var(--t-micro)/1.5 var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-2); }
+.health-note { font-size: var(--t-small); color: var(--ink-2); }
+
+/* ── the open book as compact entry cards ── */
+.book-grid { display: grid; gap: var(--s3); grid-template-columns: repeat(auto-fill, minmax(min(218px, 100%), 1fr)); }
+.entry-card {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line); border-radius: var(--r-m); box-shadow: var(--glass-shadow);
+  padding: var(--s4); display: grid; gap: var(--s2); align-content: start; min-width: 0;
+  color: var(--ink); text-decoration: none;
+  transition: border-color var(--d-fast) var(--ease);
+}
+a.entry-card:hover { border-color: color-mix(in srgb, var(--hue) 55%, transparent); }
+a.entry-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px; }
+.entry-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.entry-sym { font-weight: 700; display: inline-flex; align-items: center; min-width: 0; }
+.entry-pct { font: 700 1.25rem/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.entry-meta { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--t-label); color: var(--ink-3); }
+.entry-new { font: 600 var(--t-micro)/1.4 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--hue); }
+
+/* ── Entries: the account strip becomes five glass cells ── */
+.acct { background: var(--glass-line); border-color: var(--glass-line); box-shadow: var(--glass-shadow); }
+.acct > div { background: var(--glass-inset); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+
+/* ── Record: the verdict strip and the stat cells take the glass too ── */
+.wrap .verdict { background: var(--glass-line); border-color: var(--glass-line); box-shadow: var(--glass-shadow); }
+.wrap .verdict > div { background: var(--glass-inset); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.kvs { background: var(--glass-line); }
+.kvs > div { background: var(--glass-inset); }
+
+/* ── the method steps, as glass cells ── */
+.steps { background: var(--glass-line); border-color: var(--glass-line); }
+.steps li { background: var(--glass-inset); }
+
+/* ── Screens: the listed-name chips and the cash note go glass ── */
+.chip-s { background: color-mix(in srgb, var(--surface-2) 55%, transparent); border-color: var(--glass-line); }
+.chip-s.taken { background: color-mix(in srgb, var(--hue) 10%, transparent); border-color: color-mix(in srgb, var(--hue) 45%, transparent); }
+.cash { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+
+/* an entry's status pill speaks the chip language */
+.st-pill { border: 1px solid var(--glass-line); background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.st-pill.open { background: color-mix(in srgb, var(--hue) 14%, transparent); border-color: color-mix(in srgb, var(--hue) 45%, transparent); color: var(--hue); }
+
+/* ── the Gate and the Plan: glass cards, glass controls ── */
+.app .card {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-line); box-shadow: var(--glass-shadow); border-radius: var(--r-l);
+}
+.app input, .app select, .app textarea { background: color-mix(in srgb, var(--surface) 55%, transparent); border-color: var(--glass-line); }
+.app input[readonly] { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.seg, .app .tabbar {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+}
+.seg a[aria-current], .app .tabbar button[aria-selected="true"] { background: color-mix(in srgb, var(--surface-3) 82%, transparent); box-shadow: none; }
+.app .disclaimer { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.app .chart-empty { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.dlg.popup {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line); box-shadow: var(--elev-2);
+}
+
+/* the Gate's pre-commit panel as a console order ticket: one glass ticket, the worst case as its foot band.
+   The figures and their order are the app's own; only the dress changes. */
+.app .gate-panel {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line); border-top: 2px solid var(--hue); border-radius: var(--r-l);
+  box-shadow: var(--glass-shadow); padding: var(--s6);
+}
+.app .gate-panel .gp-worst {
+  border-top: 1px solid color-mix(in srgb, white 6%, var(--line));
+  background: color-mix(in srgb, var(--down) 7%, transparent);
+  margin: var(--s2) calc(-1 * var(--s6)) calc(-1 * var(--s6));
+  padding: var(--s3) var(--s6) var(--s4);
+  border-radius: 0 0 var(--r-l) var(--r-l);
+}
+.app .gate-panel.gp-wait { border-top: 1px dashed var(--line-strong); }
+/* on an entry page the panel itself is the ticket: the hue rule on top, the worst case as a tinted band */
+.panel.gate-panel { border-top: 2px solid var(--hue); }
+.panel.gate-panel .gp-worst {
+  border-top: none; background: color-mix(in srgb, var(--down) 7%, transparent);
+  border-radius: var(--r-s); padding: var(--s3) var(--s4); margin-top: var(--s2);
+}
+
+/* the apps' designed loading state: a quiet glass skeleton inside the mount point, replaced the moment the app renders */
+.app-skeleton {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  padding: var(--s6); display: grid; gap: var(--s4);
+}
+.sk-line { display: block; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--surface-3) 75%, transparent); animation: sk-pulse 1600ms var(--ease) infinite alternate; }
+.sk-line.w40 { width: 40%; } .sk-line.w55 { width: 55%; } .sk-line.w70 { width: 70%; }
+@keyframes sk-pulse { from { opacity: 0.45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sk-line { animation: none; } }
+
+/* the Plan's completion ring, in the console's accent (its fill state is the app's own) */
+.app .month-state.done .month-ring { border-color: var(--hue); background: var(--hue); box-shadow: inset 0 0 0 3px var(--surface); }
+
+/* ── Terminal (the members' brief): the breadth block takes the glass; the cover keeps its depth, with the accent's glow ── */
+.member-cover {
+  background:
+    radial-gradient(900px 420px at 88% -60px, color-mix(in srgb, var(--hue) 13%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--night) 92%, var(--hue) 8%), var(--night));
+}
+.member-breadth {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line); border-radius: var(--r-l); box-shadow: var(--glass-shadow);
+  padding: var(--s6);
+}
