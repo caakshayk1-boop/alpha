@@ -150,3 +150,8 @@
 .spot-body::after {
   content: '✦'; display: block; margin-top: var(--s4); color: var(--editorial-ember); font-size: 0.85em;
 }
+
+/* Keep long corrected/held date labels from widening the Journal's implicit grid track. */
+@media (max-width: 360px) {
+  .weekly-reads .journal-index .ji-date { white-space: normal; }
+}
