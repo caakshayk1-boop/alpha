@@ -49,7 +49,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .picks .candidate-quote small { overflow-wrap: anywhere; }
 .picks .st { max-inline-size: 100%; font-size: .75rem; font-weight: 650; padding: .2rem .55rem; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
 .rules { display: grid; gap: var(--s6); padding-bottom: var(--s4); }
-.rule { padding: var(--s8); display: grid; gap: var(--s6); scroll-margin-top: max(90px, var(--terminal-anchor-offset, 0px)); } .rule.retired { opacity: .85; border-style: dashed; }
+.rule { padding: var(--s8); display: grid; gap: var(--s6); scroll-margin-top: max(90px, var(--terminal-anchor-offset, 0px)); } .rule.retired { border-style: dashed; }
 .rule-top { display: flex; justify-content: space-between; gap: var(--s4); align-items: start; flex-wrap: wrap; } .rule-top .t-standfirst { margin-top: var(--s2); }
 .rule-body { display: grid; gap: var(--s8); grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .rule-body ul, .panel ol { padding-left: 1.2em; display: grid; gap: var(--s2); margin: var(--s2) 0; } .rule-body li { color: var(--ink-2); line-height: 1.6; }
@@ -71,7 +71,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .panel .rows li span small { white-space: normal; }
 .ed { display: grid; gap: var(--s6); padding-bottom: var(--s4); } .ed .panel ul { padding-left: 1.2em; display: grid; gap: var(--s2); }
 .gate { list-style: none; padding: 0 !important; } .gate li { display: grid; gap: 2px; padding-left: var(--s4); border-left: 3px solid var(--line-strong); } .gate li.ok { border-color: var(--up); } .gate li.no { border-color: var(--down); } .gate small { color: var(--ink-3); }
-.eds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); padding-bottom: var(--s12); } .eds a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); color: var(--ink); text-decoration: none; }
+.eds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); padding-bottom: var(--s12); } .eds a { display: inline-flex; min-height: 44px; align-items: center; gap: var(--s2); padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); color: var(--ink); text-decoration: none; }
 .pager { display: flex; justify-content: space-between; gap: var(--s3); padding-block: var(--s6); }
 .desk { padding-bottom: var(--s12); } .desk .empty { color: var(--ink-3); padding: var(--s6); }
 .row-b { display: flex; flex-wrap: wrap; gap: var(--s3); } label.btn { cursor: pointer; }
@@ -82,7 +82,6 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .evw { font-size: var(--t-label); padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); } .evw.supported { background: color-mix(in srgb, var(--up) 12%, transparent); color: var(--up); } .evw.rejected, .evw.not-supported, .evw.unsupported { background: color-mix(in srgb, var(--down) 10%, transparent); color: var(--down); }
 .status-row[data-state="ok"] [data-state] { color: var(--up); font-weight: 600; } .status-row[data-state="warn"] [data-state] { color: var(--saffron-text); font-weight: 600; } .status-row[data-state="bad"] [data-state] { color: var(--down); font-weight: 600; }
 .rule.retired { opacity: 1; background: var(--surface-2); }
-.evw.unsupported, .evw.mixed { color: #9C2236; }
 
 .book-price [data-delayed-price]:not([hidden]) { display: block; margin-block-start: var(--s1); color: var(--ink-2); }
 .book-price [data-quote-figure] { font-weight: 700; }

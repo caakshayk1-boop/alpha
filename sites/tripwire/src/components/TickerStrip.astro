@@ -1,0 +1,14 @@
+---
+/* The slim ticker (4 Dec 2026): one line of delayed market quotes directly under the header, in the Control
+   Room's own glass — the owner's ask ("a ticker; everything live; no unnecessary info") answered in place of
+   the old tape's expandable board of per-quote sources, dates and unavailable rows. One label covers the
+   whole strip ("Delayed quotes"); the figures are Alpha's delayed feed, fetched in the browser, and the
+   strip renders only what the feed carries — it stays hidden until it does. */
+---
+<section class="ticker-strip" data-ticker-strip hidden aria-label="Market ticker, delayed quotes">
+  <div class="wrap ticker-strip-in">
+    <span class="ticker-strip-label">Delayed quotes</span>
+    <ul class="ticker-strip-items" role="list" data-ticker-items></ul>
+  </div>
+</section>
+<script src="../scripts/ticker-strip.ts"></script>

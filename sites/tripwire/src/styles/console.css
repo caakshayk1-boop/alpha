@@ -140,6 +140,23 @@ body {
 .loop-step p { color: var(--ink-2); line-height: 1.6; margin-top: var(--s2); max-width: 68ch; }
 .loop-step .asof { margin-top: var(--s2); }
 
+/* ── the ticker strip: one line of delayed quotes under the header — the console's glass at its thinnest.
+   The label is fixed; the items swipe sideways on a phone. Direction is data colour only (up/down/flat);
+   the console blue never appears here, because it means information, not movement. ── */
+.ticker-strip { background: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0) 72%), var(--glass-2); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-bottom: 1px solid var(--glass-brd); }
+.ticker-strip-in { display: flex; align-items: center; gap: var(--s3); min-height: 38px; }
+.ticker-strip-label { flex: none; font-size: var(--t-micro); font-weight: 600; letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
+.ticker-strip-items { display: flex; align-items: center; gap: var(--s4); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-block: 6px; }
+.ticker-strip-items::-webkit-scrollbar { display: none; }
+.ticker-strip-item { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: var(--t-label); font-feature-settings: "tnum" 1; }
+.ticker-strip-name { color: var(--ink-3); font-weight: 600; font-size: var(--t-micro); letter-spacing: 0.06em; text-transform: uppercase; }
+.ticker-strip-value { color: var(--ink); font-weight: 600; }
+.ticker-strip-move { font-weight: 600; }
+.ticker-strip-move[data-sign="up"] { color: var(--up); }
+.ticker-strip-move[data-sign="down"] { color: var(--down); }
+.ticker-strip-move[data-sign="flat"] { color: var(--flat); }
+@media print { .ticker-strip { display: none; } }
+
 /* ── section rhythm on the control room home ── */
 .cr-head { display: flex; align-items: end; justify-content: space-between; gap: var(--s3) var(--s6); flex-wrap: wrap; margin-bottom: var(--s6); }
 .cr-head .asof { padding-bottom: 6px; }
