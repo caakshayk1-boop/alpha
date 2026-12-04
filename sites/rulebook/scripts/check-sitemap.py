@@ -25,7 +25,7 @@ ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 assert root.tag == ns + "urlset"
 symbols = [row["sym"] for row in json.loads((APP / "feed/screen.json").read_text())["rows"]]
 # /terminal/ and /editions/ are members-only from 2 Dec 2026 (members.js): not indexable, so not in the sitemap
-expected = {"/", "/calls/", "/screens/", "/record/", "/practice/", "/gate/", "/plan/", "/about/", "/method/", "/privacy/", "/terms/", "/status/"}
+expected = {"/", "/calls/", "/screens/", "/record/", "/models/", "/practice/", "/gate/", "/plan/", "/about/", "/method/", "/privacy/", "/terms/", "/status/"}
 # /stock/ and /screener/ moved to Alpha on 30 Nov 2026 (the Worker redirects them)
 # one page per paper call (22 Nov 2026): the slug mirrors callSlug in src/lib/callpage.ts, SYMBOL-entry-date-screen (the listing date while a call is pending)
 for pick in json.loads((APP / "ledger/ledger.json").read_text())["picks"]:

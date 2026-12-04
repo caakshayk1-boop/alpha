@@ -1,0 +1,46 @@
+/* The Models (/models/): the four screens as a wall of agent cards under one wide chart card, in the family's
+   card grammar (.wall / .agent-card live in console.css). This sheet adds only the page's own pieces: the
+   eyebrow, the card mark, the readout spacing, and the entrance cascade. Motion is transform/opacity only,
+   in steps of at most 200ms, and is removed whole under prefers-reduced-motion. */
+
+/* ── the eyebrow count line, in the edition line's label voice ── */
+.models-eyebrow {
+  font-size: var(--t-label); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--hue); margin-bottom: var(--s3);
+}
+
+/* ── the hero chart card: the readout sits inside the panel, under the curve ── */
+.models-readout { border-radius: var(--r-s); overflow: hidden; }
+.models-links { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.models-links a { color: var(--ink-2); }
+
+/* ── the card wall ── */
+.model-card { position: relative; }
+.model-mark {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: none;
+  border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--paper-2);
+  font: 700 var(--t-small)/1 var(--font-mono); letter-spacing: 0.04em; color: var(--hue);
+}
+.model-since { margin-top: calc(-1 * var(--s2)); }
+.model-desc { font-size: var(--t-body); color: var(--ink-2); }
+.model-honesty { display: block; margin-top: 2px; color: var(--ink-3); }
+.model-more { font-size: var(--t-small); font-weight: 600; color: var(--hue); }
+.model-more::after { content: " →"; }
+
+/* ── entrance: a staggered fade/rise cascade, hero first, then the wall ── */
+.models-hero { animation: model-rise 200ms var(--ease-out) both; }
+.model-card { animation: model-rise 200ms var(--ease-out) both; }
+.wall .model-card:nth-child(2) { animation-delay: 60ms; }
+.wall .model-card:nth-child(3) { animation-delay: 120ms; }
+.wall .model-card:nth-child(4) { animation-delay: 180ms; }
+@keyframes model-rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* ── hover lift (the border shift is .agent-card's own) ── */
+.model-card { transition: border-color var(--d-fast) var(--ease), transform var(--d-fast) var(--ease-out); }
+.model-card:hover { transform: translateY(-2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .models-hero, .model-card { animation: none; }
+  .model-card { transition: none; }
+  .model-card:hover { transform: none; }
+}
