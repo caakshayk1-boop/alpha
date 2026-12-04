@@ -1,0 +1,82 @@
+/* ── Tripwire in motion (Wave 4, 4 Dec 2026): the pro pass over transitions and widgets.
+ *
+ * The ClientRouter (Shell.astro) swaps pages in place; this file names the pieces that must read as
+ * persistent through the swap — the ribbon, the header, the ticker, the tab bar — and gives the main
+ * column the family's one page motion (a 180ms fade with a 6px rise; the old page is gone in 120ms).
+ * Everything else here is micro-interaction: hover, press and state changes on cards, rows, buttons and
+ * disclosures, 120–200ms, transform and opacity only where anything moves. Motion means state change,
+ * spatial continuity or feedback — never decoration, and never anything that implies the nightly figures
+ * are live. prefers-reduced-motion stills all of it (the family base already removes transitions and
+ * animations under reduce; the view-transition groups are stilled here too). */
+
+/* ── view transitions: the shell persists, the column turns the page ── */
+.fbar { view-transition-name: tw-ribbon; }
+.hdr { view-transition-name: tw-header; }
+.ticker-strip { view-transition-name: tw-ticker; }
+.tabbar-m { view-transition-name: tw-tabbar; }
+main { view-transition-name: tw-main; }
+::view-transition-old(tw-ribbon), ::view-transition-new(tw-ribbon),
+::view-transition-old(tw-header), ::view-transition-new(tw-header),
+::view-transition-old(tw-ticker), ::view-transition-new(tw-ticker),
+::view-transition-old(tw-tabbar), ::view-transition-new(tw-tabbar) { animation: none; }
+::view-transition-old(tw-main) { animation: 120ms var(--ease) both tw-vt-out; }
+::view-transition-new(tw-main) { animation: 180ms var(--ease-out) both tw-vt-in; }
+@keyframes tw-vt-out { to { opacity: 0; } }
+@keyframes tw-vt-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ── the tab bar's sliding pill: shell-boot creates it in the fresh nav and eases it from the previous
+      tab's position to the new one. Without JS the current tab keeps its own background (base.css). ── */
+.tab-pill { position: absolute; top: 6px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); left: 0; width: 0;
+  border-radius: var(--r-m); background: color-mix(in srgb, var(--hue) 13%, transparent); opacity: 0; pointer-events: none;
+  transition: transform var(--d-page) var(--ease-out), width var(--d-page) var(--ease-out), opacity var(--d-micro) var(--ease-out); }
+.tabbar-m a { position: relative; z-index: 1; transition: color var(--d-fast), transform var(--d-fast); }
+.tabbar-m[data-pill] a[aria-current] { background: transparent; }
+.tabbar-m a:focus-visible { outline-offset: -3px; }
+
+/* ── cards: a small lift and a deepening edge on hover; nothing travels, nothing loops ── */
+.pos-card, .eng-card { transition: transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out); }
+.pos-card:hover, .eng-card:hover { transform: translateY(-2px); box-shadow: var(--elev-2); border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); }
+.engine-card { transition: background-color var(--d-fast) var(--ease-out); border-radius: 0 0 var(--r-s) var(--r-s); }
+.engine-card:hover { background: var(--surface-2); }
+.loop-step, .status-row { transition: border-color var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out); }
+.loop-step:hover, .status-row:hover { border-color: color-mix(in srgb, var(--accent) 32%, var(--line)); }
+
+/* ── rows: tables and lists answer the pointer with the alternate ground ── */
+.tbl tbody tr { transition: background-color var(--d-fast) var(--ease-out); }
+.tbl tbody tr:hover { background: var(--surface-2); }
+.tbl tbody tr:hover > th:first-child { background: var(--surface-2); }
+.rows > li { transition: background-color var(--d-fast) var(--ease-out); }
+.rows > li:hover { background: var(--surface-2); }
+.q-item { margin-inline: calc(-1 * var(--s3)); padding-inline: var(--s3); border-radius: var(--r-s); transition: background-color var(--d-fast) var(--ease-out); }
+.q-item:hover { background: var(--surface-2); }
+
+/* ── buttons, chips and switches: state changes ease, presses answer ── */
+.book-view button { transition: background-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out); }
+.book-view button:active { transform: scale(0.97); }
+.follow-toggle { transition: background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out); }
+.follow-toggle:hover { background: var(--surface-2); border-color: var(--line-strong); }
+.follow-toggle:active { transform: scale(0.96); }
+.follow-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--ink); }
+.eds a { transition: border-color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out); }
+.eds a:active { transform: scale(0.98); }
+.term-sum { transition: background-color var(--d-fast) var(--ease-out); }
+.term-sum:hover { background: var(--surface-2); }
+.toc a { transition: color var(--d-fast) var(--ease-out); }
+.toc a:hover { color: var(--ink); }
+
+/* ── disclosures: opening eases the body in (180ms, a fade and a 3px settle); closing stays instant ── */
+details[open] > :not(summary) { animation: tw-disclose 180ms var(--ease-out) both; }
+@keyframes tw-disclose { from { opacity: 0; transform: translateY(-3px); } }
+
+/* ── async figures: space is reserved before the figure exists, and arrival is a fade, never a jump ── */
+/* The Book's delayed-quote line keeps its height while it is still hidden, so a row never grows when the
+   quote lands; when it lands, it fades in over the reserved space. */
+.book-price [data-delayed-price][hidden] { display: block; visibility: hidden; }
+.book-price [data-delayed-price]:not([hidden]) { animation: tw-fade-in var(--d-panel) var(--ease-out) both; }
+.ticker-strip:not([hidden]) { animation: tw-fade-in var(--d-panel) var(--ease-out) both; }
+@keyframes tw-fade-in { from { opacity: 0; } }
+/* The Desk's lists are painted by script after a fetch; their panels reserve one row's height meanwhile. */
+#desk-follow, #desk-watch, #desk-plans, #desk-journal, #desk-paper { min-height: 52px; }

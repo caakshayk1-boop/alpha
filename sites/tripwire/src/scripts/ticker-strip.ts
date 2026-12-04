@@ -1,11 +1,17 @@
 /** The ticker strip's client: fetch Alpha's delayed quotes on load and refresh every minute while the page
- *  is visible — no reload, no motion, nothing labelled live. The strip stays hidden until the first feed
- *  that carries at least one symbol; a failed refresh simply keeps the last good paint. Symbols the feed
- *  drops are removed, never placeholdered. */
+ *  is visible — no reload, nothing labelled live. The strip stays hidden until the first feed that carries
+ *  at least one symbol; a failed refresh simply keeps the last good paint. Symbols the feed drops are
+ *  removed, never placeholdered.
+ *  Wave 4 adds the drift: when the painted line is wider than the strip, it scrolls — slowly, seamlessly
+ *  (the line is duplicated once and the scroll wraps by exactly one copy's width), and only while nobody
+ *  is touching it: hover, touch, focus and wheel all pause it, and prefers-reduced-motion stills it
+ *  entirely. The figures are the feed's delayed quotes, drifting or not — the motion never touches a
+ *  value, and the duplicated copy is aria-hidden so the line is read once. */
 import { normaliseTickerFeed, tickerPrice, tickerChange, tickerSnapshotLabel, type TickerItem } from '../lib/ticker-strip.ts';
 
 const FEED = 'https://alpha.askakshay.com/api/ticker';
 const PERIOD = 60_000;
+const DRIFT_PER_FRAME = 0.35; /* ≈21px a second at 60fps: a read-along pace, not a broadcast crawl */
 
 const strip = document.querySelector<HTMLElement>('[data-ticker-strip]');
 const list = strip?.querySelector<HTMLElement>('[data-ticker-items]');
@@ -16,6 +22,56 @@ if (strip && list) {
   let timer: number | undefined;
   let active: AbortController | null = null;
   let since = 0;
+
+  /* ── the drift ── */
+  let raf = 0;
+  let loopW = 0;
+  let held = false;
+  let holdUntil = 0;
+  /* The position lives in this accumulator, never in scrollLeft: engines that quantise scrollLeft to
+     whole pixels would read a sub-pixel increment back as no movement at all, and the drift would stall
+     at zero. Each frame assigns the accumulated position; if the actual position has moved away from
+     what was last assigned (a reader's own scroll), the accumulator adopts it instead of fighting. */
+  let pos = 0;
+  let assigned = 0;
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const drift = () => {
+    raf = requestAnimationFrame(drift);
+    if (!loopW || held || Date.now() < holdUntil || document.visibilityState !== 'visible') return;
+    if (Math.abs(list.scrollLeft - assigned) > 1.5) pos = list.scrollLeft;
+    pos += DRIFT_PER_FRAME;
+    if (pos >= loopW) pos -= loopW;
+    list.scrollLeft = pos;
+    assigned = pos;
+  };
+  const syncLoop = () => {
+    for (const dup of list.querySelectorAll('[data-ticker-dup]')) dup.remove();
+    loopW = 0;
+    if (reduced() || strip.hidden) return;
+    if (list.scrollWidth <= list.clientWidth + 1) return;
+    const originals = [...list.querySelectorAll<HTMLElement>(':scope > li:not([data-ticker-dup])')];
+    if (!originals.length) return;
+    for (const li of originals) {
+      const clone = li.cloneNode(true) as HTMLElement;
+      clone.setAttribute('aria-hidden', 'true');
+      clone.dataset.tickerDup = '';
+      list.append(clone);
+    }
+    const firstDup = list.querySelector<HTMLElement>('[data-ticker-dup]');
+    if (firstDup) loopW = firstDup.offsetLeft - originals[0].offsetLeft;
+    if (loopW > 0 && list.scrollLeft >= loopW) list.scrollLeft -= loopW;
+    pos = list.scrollLeft;
+    assigned = pos;
+  };
+  strip.addEventListener('pointerenter', () => { held = true; });
+  strip.addEventListener('pointerleave', () => { held = false; });
+  strip.addEventListener('focusin', () => { held = true; });
+  strip.addEventListener('focusout', () => { held = false; });
+  strip.addEventListener('pointerdown', () => { held = true; });
+  window.addEventListener('pointerup', () => { held = false; holdUntil = Date.now() + 1500; });
+  strip.addEventListener('wheel', () => { holdUntil = Date.now() + 1500; }, { passive: true });
+  window.addEventListener('resize', syncLoop, { passive: true });
 
   const paint = (items: TickerItem[]) => {
     if (!items.length) return;
@@ -46,6 +102,7 @@ if (strip && list) {
     }
     for (const [key, row] of rows) if (!seen.has(key)) { row.li.remove(); rows.delete(key); }
     strip.hidden = false;
+    syncLoop();
   };
 
   async function refresh() {
@@ -72,7 +129,8 @@ if (strip && list) {
     timer = window.setInterval(() => { void refresh(); }, PERIOD);
   };
   document.addEventListener('visibilitychange', start);
-  window.addEventListener('pagehide', () => { window.clearInterval(timer); active?.abort(); });
+  window.addEventListener('pagehide', () => { window.clearInterval(timer); active?.abort(); cancelAnimationFrame(raf); });
   window.addEventListener('pageshow', start);
   start();
+  raf = requestAnimationFrame(drift);
 }

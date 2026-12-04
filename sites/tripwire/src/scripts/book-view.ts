@@ -1,10 +1,15 @@
 /* The Book's two readings — the table, or one position at a time — are one page with two panels; this switch
    only changes which is visible. The choice is kept on this device. A #pos-SYMBOL address (the old Terminal's
-   anchors, which now land here) opens the layered reading with that position unfolded. */
+   anchors, which now land here) opens the layered reading with that position unfolded.
+   Navigation-aware (Wave 4): the init also runs on astro:page-load; a button already bound carries a mark in
+   the WeakSet and is never bound twice, so a repeat pass on one document only re-applies the saved reading. */
 const KEY = 'tripwire:bookview';
-const panels = [...document.querySelectorAll<HTMLElement>('[data-book-panel]')];
-const buttons = [...document.querySelectorAll<HTMLElement>('[data-book-view]')];
-if (panels.length) {
+const boundButtons = new WeakSet<HTMLElement>();
+
+function init() {
+  const panels = [...document.querySelectorAll<HTMLElement>('[data-book-panel]')];
+  const buttons = [...document.querySelectorAll<HTMLElement>('[data-book-view]')];
+  if (!panels.length) return;
   const show = (view: string, focusHash = false) => {
     for (const p of panels) p.hidden = p.dataset.bookPanel !== view;
     for (const b of buttons) if (b.hasAttribute('data-book-view-toggle')) b.setAttribute('aria-pressed', String(b.dataset.bookView === view));
@@ -14,9 +19,15 @@ if (panels.length) {
       if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView({ block: 'start' }); }
     }
   };
-  for (const b of buttons) b.addEventListener('click', () => show(b.dataset.bookView ?? 'table', true));
+  for (const b of buttons) {
+    if (boundButtons.has(b)) continue;
+    boundButtons.add(b);
+    b.addEventListener('click', () => show(b.dataset.bookView ?? 'table', true));
+  }
   let initial = 'table';
   try { initial = localStorage.getItem(KEY) ?? 'table'; } catch { /* keep the default */ }
   if (location.hash.startsWith('#pos-')) initial = 'layers';
   show(initial === 'layers' ? 'layers' : 'table', true);
 }
+init();
+document.addEventListener('astro:page-load', init);
