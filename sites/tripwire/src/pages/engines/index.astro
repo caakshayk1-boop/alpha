@@ -1,0 +1,139 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
+import { tw, lastDay, signals } from '../../lib/load.ts';
+import { engineScorecards } from '@tw/performance.ts';
+import { realisedCurve } from '@tw/attribution.ts';
+import { SIGNAL_ENGINES } from '@tw/quant.ts';
+import { engineStatus } from '../../lib/engine-wall.ts';
+import { dir, longDate, shortDate, n0, r, g1 } from '../../lib/fmt.ts';
+/* The Engines (Wave 5, 5 Dec 2026): the showcase wall in the reference grammar — an eyebrow count line, one wide chart
+   card on top, then a wall of compact cards. The chart is the paper book's own running total: scoreboard()'s curve,
+   the same points the Record draws, with each rule's running total beside it from the same module family
+   (realisedCurve over that rule's closed lifecycles — the Record's per-rule nets are these lines' end points).
+   No NAV series is published for this book — it is kept in R, not rupees — so no benchmark line is drawn and none
+   is implied. Every card figure is engineScorecards()' or the gate feed's, exactly as the home wall and the Record
+   publish them; this page recomputes nothing of its own. */
+const { L, lv, sb } = tw(); const d = lastDay();
+const swing = signals();
+const gate = swing?.gate && typeof swing.gate.on === 'boolean' ? swing.gate : null;
+const sessions = L.days.map((day) => day.asOf);
+const byId = new Map(engineScorecards(L, lv).map((card) => [card.id, card]));
+const bookCard = byId.get('ALL')!;
+const closedRows = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'closed' && typeof x.r === 'number');
+const engineCurves = SIGNAL_ENGINES.map((def) => ({
+  def,
+  curve: realisedCurve(closedRows.filter((x) => x.engine === def.id).map((x) => ({ id: x.id, exitDay: x.exitDay, r: x.r }))),
+}));
+const curveOf = new Map(engineCurves.map((e) => [e.def.id, e.curve]));
+const book = sb.curve;
+const days = [...new Set([...book.points.map((p) => p.day), ...engineCurves.flatMap((e) => e.curve.points.map((p) => p.day))])].sort();
+const seriesOf = (pts: { day: string; cum: number }[]) => {
+  let cum = 0; const at = new Map(pts.map((p) => [p.day, p.cum]));
+  return days.map((day) => { if (at.has(day)) cum = at.get(day)!; return cum; });
+};
+const lines = [
+  { id: 'BOOK', label: 'Book', cls: 'x-line-book', dash: '', values: seriesOf(book.points), total: book.total },
+  ...engineCurves.map((e, i) => ({ id: e.def.id, label: e.def.id, cls: `x-line-e${i}`, dash: ['', '7 5', '2.5 4'][i] ?? '', values: seriesOf(e.curve.points), total: e.curve.total })),
+];
+const allVals = lines.flatMap((l) => l.values);
+const lo = Math.min(0, ...allVals), hi = Math.max(0, ...allVals), span = hi - lo || 1;
+const W = 960, H = 300, PADL = 6, PADR = 148, PADT = 16, PADB = 16;
+const X = (i: number) => PADL + (days.length > 1 ? (i / (days.length - 1)) * (W - PADL - PADR) : 0);
+const Y = (v: number) => PADT + ((hi - v) / span) * (H - PADT - PADB);
+const pathOf = (values: number[]) => values.map((v, i) => `${i === 0 ? 'M' : 'L'}${g1(X(i))},${g1(Y(v))}`).join(' ');
+/* End labels sit at each line's last point, nudged apart so no two collide. */
+const ends = lines.map((l) => ({ ...l, y: Y(l.values.at(-1) ?? 0) })).sort((a, b) => a.y - b.y);
+for (let i = 1; i < ends.length; i++) if (ends[i].y < ends[i - 1].y + 17) ends[i].y = ends[i - 1].y + 17;
+const cards = SIGNAL_ENGINES.map((def, i) => ({ def, card: byId.get(def.id)!, status: engineStatus(def.id, lv.lifecycles, sessions), i }));
+const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
+---
+<Shell title="The engines" description="Tripwire's three rules on one wall: the paper book's running total in R, and each engine's card — its rule in its own words and its published record so far. Paper only." current="/engines/">
+  <section class="wrap page-head">
+    <p class="t-label">{SIGNAL_ENGINES.length} engines / one book</p>
+    <h1 class="t-page">The engines</h1>
+    <p class="t-standfirst">Three fixed rules run at every close and write into one paper book. This is the wall: the book's running total on top, then each rule on its own card — what it is, in its own words, and what its record says so far. A record, not a feed. Paper only.</p>
+  </section>
+
+  <section class="wrap x-hero x-rise x-d0" aria-labelledby="curve-h">
+    <figure class="panel x-chart-card">
+      <header class="x-chart-head">
+        <div>
+          <h2 class="t-section" id="curve-h">The book's running total</h2>
+          <p class="x-chart-sub">Cumulative net R, from closed positions in exit order. Each engine's line is the same running total kept for its own closes alone; the book's line is their sum.</p>
+        </div>
+        {lastCurveDay && <FreshnessPill asOf={lastCurveDay} source="The nightly ledger" basis="Cumulative net R · closed positions in exit order" />}
+      </header>
+      {days.length > 1 ? <>
+        <svg class="x-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Running total of the paper book in R, from ${longDate(firstDay)} to ${longDate(lastCurveDay)}: the book ends at ${r(book.total)} over ${n0(sb.n)} closes. Momentum ends at ${r(curveOf.get('MOM')?.total)}, Short-Term at ${r(curveOf.get('ST')?.total)}, Quality at a fair price at ${r(curveOf.get('QLT')?.total)}.`}>
+          <line class="zero" x1={PADL} x2={W - PADR} y1={g1(Y(0))} y2={g1(Y(0))} vector-effect="non-scaling-stroke" />
+          {lines.map((l) => <path class={`x-line ${l.cls}`} d={pathOf(l.values)} stroke-dasharray={l.dash || undefined} fill="none" vector-effect="non-scaling-stroke" />)}
+          {ends.map((l) => <text class="x-end" x={g1(W - PADR + 12)} y={g1(l.y + 4)}>{l.label} · {r(l.total)}</text>)}
+        </svg>
+        <dl class="eng-figs x-readout">
+          <div><dt>Net total · closed book</dt><dd class={dir(sb.totalR)}>{r(sb.totalR)}</dd></div>
+          <div><dt>Closes with net R</dt><dd>{n0(sb.n)}</dd></div>
+          <div><dt>Window</dt><dd>{firstDay && lastCurveDay ? `${shortDate(firstDay)} – ${shortDate(lastCurveDay)}` : '—'}</dd></div>
+          <div><dt>Deepest fall</dt><dd class={sb.drawdown ? 'down' : ''}>{sb.drawdown ? r(-sb.drawdown.r) : sb.n > 0 ? 'None' : 'No closes yet'}</dd></div>
+        </dl>
+        <figcaption class="asof x-caption">{sb.drawdownBasis} The book is kept in R, not rupees, and no benchmark series is published for it — so no benchmark line is drawn.</figcaption>
+      </> : <div class="empty-state"><b>No position has closed yet</b><p>When the first position closes, its result starts the running total here. Open positions are not in this figure.</p></div>}
+      <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Rules ran on the close of {longDate(d.asOf)}</span>}</footer>
+    </figure>
+  </section>
+
+  <section class="wrap x-wall-sec" aria-label="The engine cards">
+    <div class="wall">
+      {cards.map(({ def, card, status, i }) => <article class={`panel eng-card x-card x-rise x-d${i + 1}`} data-wall-card={def.id} aria-labelledby={`x-${def.id}`}>
+        <div class="eng-top x-head">
+          <span class="x-id"><span class="x-mark">{def.id}</span><span class="x-name">{def.name}</span></span>
+          <span class="chip" data-state={status.state}><i aria-hidden="true"></i>{status.word}</span>
+        </div>
+        <h3 class="x-title" id={`x-${def.id}`}>{def.line}</h3>
+        <p class="x-desc">{def.how[0]}</p>
+        <dl class="eng-figs">
+          <div><dt>Closed · net</dt><dd class={dir(card.net.value)}>{r(card.net.value)}</dd></div>
+          <div><dt>Closed</dt><dd>{n0(card.closed)}</dd></div>
+          <div><dt>Open</dt><dd>{n0(card.open)}</dd></div>
+        </dl>
+        <p class="eng-rate">{card.winRate != null
+          ? <>Win rate <b>{card.winRate.toFixed(1)}%</b> · profit factor <b>{card.profitFactor == null ? (card.noLosses ? 'no losses' : 'withheld') : `${card.profitFactor.toFixed(2)}×`}</b> · current rules</>
+          : <>Win rate and profit factor withheld · <b>{card.qualifying} of {card.needed}</b> qualifying closes so far</>}</p>
+        <p class="x-links"><a class="eng-link" href={`/rules/#${def.id}`}>The rule in full</a> · <a class="eng-link" href={`/record/#engine-card-${def.id}`}>Its full scoreboard</a></p>
+      </article>)}
+
+      <article class={`panel eng-card x-card x-rise x-d${cards.length + 1}`} aria-labelledby="x-GATE">
+        <div class="eng-top x-head">
+          <span class="x-id"><span class="x-mark">GATE</span><span class="x-name">Market gate</span></span>
+          {gate ? <span class="chip" data-state={gate.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {gate.on ? 'on' : 'off'}</span>
+                : <span class="chip"><i aria-hidden="true"></i>Not published</span>}
+        </div>
+        <h3 class="x-title" id="x-GATE">Context for the engines, never their switch</h3>
+        <p class="x-desc">{gate ? <>At the close of {longDate(gate.date)}, {gate.passed} of {gate.checks?.length ?? 0} checks passed.{swing?.data_through ? <> The feed's data runs through {longDate(swing.data_through)}.</> : ''}</> : 'The Swing feed has not published a gate state.'}</p>
+        <dl class="eng-figs">
+          <div><dt>Checks passed</dt><dd>{gate ? `${n0(gate.passed)} of ${n0(gate.checks?.length ?? 0)}` : '—'}</dd></div>
+          <div><dt>At the close of</dt><dd>{gate ? shortDate(gate.date) : '—'}</dd></div>
+        </dl>
+        <p class="eng-rate">{gate ? <>The gate is read from the Swing feed, the same state the front page states. It colours the engines' context; it does not turn any of them on or off.</> : <>When the feed publishes a state, it will stand here with its date.</>}</p>
+        <p class="x-links"><a class="eng-link" href="/status/">The gate, check by check</a></p>
+      </article>
+
+      <article class={`panel eng-card x-card x-rise x-d${cards.length + 2}`} aria-labelledby="x-BOOK">
+        <div class="eng-top x-head">
+          <span class="x-id"><span class="x-mark">BOOK</span><span class="x-name">The paper book</span></span>
+          <span class="chip"><i aria-hidden="true"></i>{n0(lv.open)} open</span>
+        </div>
+        <h3 class="x-title" id="x-BOOK">The book now</h3>
+        <p class="x-desc">{sb.sampleLine}</p>
+        <dl class="eng-figs">
+          <div><dt>Open positions</dt><dd>{n0(lv.open)}</dd></div>
+          <div><dt>Closed</dt><dd>{n0(bookCard.closed)}</dd></div>
+          <div><dt>Closed · net</dt><dd class={dir(bookCard.net.value)}>{r(bookCard.net.value)}</dd></div>
+        </dl>
+        <p class="eng-rate">Every position the rules took is kept — open ones in the Book, closed ones in the Record, with the reasons they ended.</p>
+        <p class="x-links"><a class="eng-link" href="/book/">Every position, in the Book</a> · <a class="eng-link" href="/record/">Every result, in the Record</a></p>
+      </article>
+    </div>
+    <p class="asof note">Status is read from the record itself: an engine is <b>cooling down</b> when it holds nothing and its last close, a loss, is at most five sessions old; <b>in drawdown</b> when its last five closes sum negative; otherwise <b>active</b>. Source: the nightly ledger{d ? ` · close of ${longDate(d.asOf)}` : ''}.</p>
+  </section>
+</Shell>

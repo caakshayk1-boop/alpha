@@ -80,3 +80,12 @@ details[open] > :not(summary) { animation: tw-disclose 180ms var(--ease-out) bot
 @keyframes tw-fade-in { from { opacity: 0; } }
 /* The Desk's lists are painted by script after a fetch; their panels reserve one row's height meanwhile. */
 #desk-follow, #desk-watch, #desk-plans, #desk-journal, #desk-paper { min-height: 52px; }
+
+/* ── the engines showcase (Wave 5): the wall arrives as a staggered cascade — hero first, then the cards,
+   90ms apart (inside the 200ms step budget), transform and opacity only. It plays once, on load; a record
+   figure itself never moves, and reduced motion stills the whole cascade. */
+.x-rise { animation: tw-rise 480ms var(--ease-out) both; }
+@keyframes tw-rise { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .x-rise { animation: none; } }
+.x-d0 { animation-delay: 0ms; } .x-d1 { animation-delay: 90ms; } .x-d2 { animation-delay: 180ms; }
+.x-d3 { animation-delay: 270ms; } .x-d4 { animation-delay: 360ms; } .x-d5 { animation-delay: 450ms; }
