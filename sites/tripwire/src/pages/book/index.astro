@@ -3,6 +3,8 @@ import FollowButton from '../../components/FollowButton.astro';
 import FollowNotice from '../../components/FollowNotice.astro';
 import TradePnl from '../../components/TradePnl.astro';
 import BookLayers from '../../components/BookLayers.astro';
+import Passports from '../../components/Passports.astro';
+import Sizer from '../../components/Sizer.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import PositionTable from '@askakshay/ui/components/PositionTable.astro';
@@ -77,7 +79,7 @@ const sumR = bt.netR;
         const net = valuation?.value ?? null;
         const resultPct = net != null ? o.pct : null, resultR = net != null ? o.r : null;
         return <tr data-pos-row data-pnl-id={p.id} data-pos-method={engine} data-pos-terms={`${p.sym} ${companies.get(p.sym) ?? p.name ?? ''} ${p.sector ?? ''} ${engine}`}>
-          <th scope="row" data-pos-key="symbol" data-pos-sort={p.sym}>{p.sym}<small>{p.sector ?? 'Unclassified'}</small></th>
+          <th scope="row" data-pos-key="symbol" data-pos-sort={p.sym}>{p.sym}<small>{p.sector ?? 'Unclassified'}</small><a class="pp-link" href={`#passport-${p.id}`}>Passport</a></th>
           <td data-pos-key="engine" data-pos-sort={engine}>{engine}</td>
           <td data-pos-key="entered" data-pos-sort={o.entryDay ?? ''}>{o.entryDay ? shortDate(o.entryDay) : 'Not recorded'}</td>
           <td class="r" data-pos-key="qty" data-pos-sort={qty ?? ''}>{qty == null ? 'Not recorded' : n0(qty)}</td>
@@ -104,12 +106,22 @@ const sumR = bt.netR;
   </section>
 
   {waiting.length > 0 && <Chapter id="aw-h" title="Taken, awaiting entry" sub={entryGapRule}>
-    <div class="panel"><ul class="rows" role="list">{waiting.map(({ p }) => <li><span><b>{p.sym}</b><small>{name(p.engine)}, signal on {longDate(p.asOf)}</small></span><span class="num">ref ₹{px(p.ref)}, stop ₹{px(p.stop)}</span></li>)}</ul></div>
+    <div class="panel"><ul class="rows" role="list">{waiting.map(({ p }) => <li><span><b>{p.sym}</b><small>{name(p.engine)}, signal on {longDate(p.asOf)}</small></span><span class="num">ref ₹{px(p.ref)}, stop ₹{px(p.stop)}</span><a class="pp-link" href={`#passport-${p.id}`}>Passport</a></li>)}</ul></div>
   </Chapter>}
+
+  <Chapter id="pp-h" title="Trade passports" sub="One card per current pick — open, or taken and awaiting entry — gathering what the book already publishes about it: the pick as filed, the plan it trades under, its entry and its state.">
+    <Passports />
+  </Chapter>
+
+  <section class="chapter-lite" aria-labelledby="sizer-sec-h">
+    <h2 id="sizer-sec-h" class="t-section">Check a position's sums</h2>
+    <Sizer />
+  </section>
 
   <Chapter id="cl-h" title="Latest exits" sub="The ten most recent. Every exit is on the record." action={{ href: '/record/#closed', label: 'Every closed position' }}>
     {closed.length === 0 ? <p>No position has closed yet.</p> : <div class="panel"><ul class="rows" role="list">{closed.map(({ p, o, x }) => <li><span><b>{p.sym}</b><small>{name(p.engine)}, out {longDate(x.exitDay)}{o.reason ? `: ${o.reason}` : ''}</small></span><span class={`num ${dir(x.r)}`}>{r(x.r)}</span></li>)}</ul></div>}
   </Chapter>
   <script src="../../scripts/book-marks.ts"></script>
   <script src="../../scripts/book-view.ts"></script>
+  <script src="../../scripts/sizer.ts"></script>
 </Shell>

@@ -1,0 +1,47 @@
+---
+import { ENGINES } from '@tw/quant.ts';
+import { BOOK_POLICY_FROM } from '@tw/autobook.ts';
+import { TICKET, TICKET_WEIGHT } from '../lib/sizer.ts';
+import { longDate, n0 } from '../lib/fmt.ts';
+/* The position sizer (Batch 3, item 18, 5 Dec 2026): the book's own sizing maths as a calculator — the base
+   ticket split by the book-2 engine weights, shares floored at the reference price, the planned risk the
+   written stop implies. The arithmetic is lib/sizer.ts, which imports its constants from the auto-book
+   itself. It is framed as what it is: the paper book's arithmetic, shown so any position in the Book can be
+   checked against it — not a suggestion for the reader's money. Without scripts the panel states the rule
+   and waits for prices; the script (scripts/sizer.ts) does the sums as the fields change. */
+const engines = ENGINES.filter((e) => TICKET_WEIGHT[e.id] != null);
+---
+<section class="panel sizer" aria-labelledby="sizer-h" data-sizer>
+  <header class="baro-head">
+    <h3 class="t-heading" id="sizer-h">The sizing maths</h3>
+    <span class="asof">Book policy since {longDate(BOOK_POLICY_FROM)}</span>
+  </header>
+  <p class="sizer-intro">How the book sizes a position, exactly as the auto-book runs it: the base ticket is split by the rule's weight, the shares are the whole shares that split buys at the signal close, and the planned risk is those shares times the distance to the written stop. Put any pick's prices in and the book's arithmetic comes out — the same sums behind every position above.</p>
+  <form class="sizer-form" data-sizer-form>
+    <label>Base ticket ₹
+      <input type="number" inputmode="decimal" min="1" step="any" value={TICKET} data-sizer-ticket />
+    </label>
+    <label>Rule
+      <select data-sizer-engine>
+        {engines.map((e) => <option value={e.id}>{e.name} · {Math.round(TICKET_WEIGHT[e.id] * 100)}%</option>)}
+      </select>
+    </label>
+    <label>Signal close ₹
+      <input type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 730.18" data-sizer-ref />
+    </label>
+    <label>Written stop ₹
+      <input type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 690" data-sizer-stop />
+    </label>
+  </form>
+  <dl class="pp-facts sizer-out" aria-live="polite">
+    <div><dt>Rule's share of the ticket</dt><dd data-sizer-allocation>—</dd></div>
+    <div><dt>Shares</dt><dd data-sizer-shares>—</dd></div>
+    <div><dt>Deployed at the signal close</dt><dd data-sizer-deployed>—</dd></div>
+    <div><dt>Left unspent</dt><dd data-sizer-leftover>—</dd></div>
+    <div><dt>Risk per share</dt><dd data-sizer-risk-share>—</dd></div>
+    <div><dt>Planned risk</dt><dd data-sizer-risk>—</dd></div>
+  </dl>
+  <p class="asof" data-sizer-note>Enter a signal close and a stop to see the book's sums. One share dearer than the rule's share of the ticket is the book's own refusal — it takes nothing.</p>
+  <p class="asof note">This is the paper book's arithmetic, printed so the record can be checked. It sizes the book's positions; it is not a suggestion for your money, and no real money is placed.</p>
+  <footer class="wgt-foot"><span>Source: the book's policy — ticket ₹{n0(TICKET)}, weights from the auto-book</span><span>Policy since {longDate(BOOK_POLICY_FROM)}</span></footer>
+</section>

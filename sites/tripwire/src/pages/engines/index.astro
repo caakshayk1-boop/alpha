@@ -6,6 +6,7 @@ import { engineScorecards } from '@tw/performance.ts';
 import { realisedCurve } from '@tw/attribution.ts';
 import { SIGNAL_ENGINES } from '@tw/quant.ts';
 import { engineStatus } from '../../lib/engine-wall.ts';
+import { distributionsOf } from '../../lib/r-distribution.ts';
 import { dir, longDate, shortDate, n0, r, g1 } from '../../lib/fmt.ts';
 /* The Engines (Wave 5, 5 Dec 2026): the showcase wall in the reference grammar — an eyebrow count line, one wide chart
    card on top, then a wall of compact cards. The chart is the paper book's own running total: scoreboard()'s curve,
@@ -46,6 +47,11 @@ const pathOf = (values: number[]) => values.map((v, i) => `${i === 0 ? 'M' : 'L'
 const ends = lines.map((l) => ({ ...l, y: Y(l.values.at(-1) ?? 0) })).sort((a, b) => a.y - b.y);
 for (let i = 1; i < ends.length; i++) if (ends[i].y < ends[i - 1].y + 17) ends[i].y = ends[i - 1].y + 17;
 const cards = SIGNAL_ENGINES.map((def, i) => ({ def, card: byId.get(def.id)!, status: engineStatus(def.id, lv.lifecycles, sessions), i }));
+/* Batch 3 (item 15): the spread of results per engine — the Record's own bins, counted for each engine's
+   closed positions alone. The bars count closes that are already listed one by one in the Record; the
+   rates stay withheld under the same minimum the cards above apply. */
+const dists = distributionsOf(lv.lifecycles, SIGNAL_ENGINES.map((e) => e.id));
+const distMax = Math.max(1, ...dists.flatMap((x) => x.bins.map((b) => b.n)));
 const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
 ---
 <Shell title="The engines" description="Tripwire's three rules on one wall: the paper book's running total in R, and each engine's card — its rule in its own words and its published record so far. Paper only." current="/engines/">
@@ -135,5 +141,26 @@ const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
       </article>
     </div>
     <p class="asof note">Status is read from the record itself: an engine is <b>cooling down</b> when it holds nothing and its last close, a loss, is at most five sessions old; <b>in drawdown</b> when its last five closes sum negative; otherwise <b>active</b>. Source: the nightly ledger{d ? ` · close of ${longDate(d.asOf)}` : ''}.</p>
+  </section>
+
+  <section class="wrap x-dist-sec" aria-labelledby="dist-h">
+    <div class="cr-head"><h2 class="t-section" id="dist-h">The spread of results, by engine</h2>{lastCurveDay && <span class="asof">Closed positions only · to the close of {longDate(lastCurveDay)}</span>}</div>
+    <div class="wall">
+      {dists.map((dist) => { const card = byId.get(dist.engine)!; const def = SIGNAL_ENGINES.find((e) => e.id === dist.engine)!; return <article class="panel eng-card" aria-labelledby={`dist-${dist.engine}`}>
+        <div class="eng-top x-head">
+          <span class="x-id"><span class="x-mark">{dist.engine}</span><span class="x-name">{def.name}</span></span>
+          <span class="chip"><i aria-hidden="true"></i>{n0(dist.n)} closes</span>
+        </div>
+        <h3 class="x-title" id={`dist-${dist.engine}`}>Where its results fall</h3>
+        {dist.n === 0 ? <div class="empty-state"><b>No position has closed yet</b><p>When this rule's first position closes, its result starts the spread here. Open positions are not in this figure.</p></div> : <>
+          <ul class="bins" role="list">{dist.bins.map((b) => <li><span>{b.label}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bin-bg" width="100" height="10" /><rect class={b.hi != null && b.hi <= 0 ? 'b-dn' : 'b-up'} width={g1((b.n / distMax) * 100)} height="10" /></svg><b>{b.n}</b></li>)}</ul>
+          <p class="eng-rate">{card.winRate != null
+            ? <>Win rate <b>{card.winRate.toFixed(1)}%</b> · profit factor <b>{card.profitFactor == null ? (card.noLosses ? 'no losses' : 'withheld') : `${card.profitFactor.toFixed(2)}×`}</b> · current rules</>
+            : <>Win rate and profit factor withheld · <b>{card.qualifying} of {card.needed}</b> qualifying closes so far — the bars above count every closed position, as the Record lists them.</>}</p>
+        </>}
+      </article>; })}
+    </div>
+    <p class="asof note">{sb.sampleLine} Every close behind these bars is listed, one by one, in the Record — the spread adds no figure of its own.</p>
+    <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Rules ran on the close of {longDate(d.asOf)}</span>}</footer>
   </section>
 </Shell>

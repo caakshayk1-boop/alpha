@@ -1,0 +1,58 @@
+---
+import { tw } from '../lib/load.ts';
+import { ENGINES } from '@tw/quant.ts';
+import { targetsFor, targetBasis } from '@tw/exits.ts';
+import { outcomeView } from '@tw/positionstate.ts';
+import { longDate, px, r, dir, n0 } from '../lib/fmt.ts';
+/* Trade Passports (Batch 3, item 14, 5 Dec 2026): one card per current pick — open positions and those taken
+   and awaiting entry — composed only from fields the published book already carries: the pick as filed
+   (engine, score, rank, signal close, stop, horizon), the plan it trades under (the ladder from exits.ts, the
+   same module the Book's table reads), its entry as recorded, and its state. Nothing is computed here that
+   the Book does not already publish somewhere; the passport only gathers it onto one card. */
+const { L, lv, plan } = tw();
+const pickOf = new Map(L.picks.map((p) => [p.id, p]));
+const taken = new Map(plan.taken.map((t) => [t.pick.id, t]));
+const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+type O = { entry?: number; entryDay?: string; markDay?: string; sessions?: number; r?: number; pct?: number; t1Hit?: boolean };
+const out = L.outcomes as Record<string, O>;
+const book = lv.lifecycles.filter((x) => x.owner === 'engine');
+const cards = [
+  ...book.filter((x) => x.state === 'open'),
+  ...book.filter((x) => x.state === 'awaiting'),
+].map((x) => {
+  const p = pickOf.get(x.pickId)!; const o = out[x.pickId] ?? ({} as O); const t = taken.get(x.pickId);
+  const view = t ? outcomeView({ ...t.pick, qty: t.qty, takenAt: t.takenAt, targets: targetsFor(t.pick) }, L.outcomes[x.pickId]) : undefined;
+  const targets = targetsFor(p);
+  const basis = targetBasis(p, false);
+  return { x, p, o, t, view, targets, basis };
+}).sort((a, b) => a.p.sym.localeCompare(b.p.sym));
+const d = L.days.at(-1);
+---
+{cards.length === 0 ? <div class="empty-state"><b>No passports to issue</b><p>The book is in cash and nothing is awaiting entry. When a rule's observation is taken, its passport is written here from the pick as filed.</p></div> :
+<div class="wall passports">
+  {cards.map(({ x, p, o, t, view, targets, basis }) => <article class="panel eng-card passport" id={`passport-${p.id}`} aria-labelledby={`pp-${p.id}`}>
+    <div class="eng-top x-head">
+      <span class="x-id"><span class="x-mark">{p.engine}</span><span class="x-name">{name(p.engine)}</span></span>
+      <span class="chip" data-state={x.state === 'open' ? 'active' : undefined}><i aria-hidden="true"></i>{x.state === 'open' ? 'Open in book' : 'Awaiting entry'}</span>
+    </div>
+    <h3 class="x-title" id={`pp-${p.id}`}>{p.sym}</h3>
+    <p class="x-desc">{p.sector ?? 'Unclassified'} · signal on {longDate(p.asOf)} · score {typeof p.score === 'number' ? p.score.toFixed(1) : 'Not recorded'} · rank {typeof p.rank === 'number' ? n0(p.rank) : 'Not recorded'} of that night's picks for the rule</p>
+    <dl class="pp-facts">
+      <div><dt>Signal close</dt><dd>₹{px(p.ref)}</dd></div>
+      <div><dt>Written stop</dt><dd>₹{px(p.stop)}</dd></div>
+      <div><dt>Time limit</dt><dd>{n0(p.horizon)} sessions</dd></div>
+      {x.state === 'open' && <div><dt>Entered</dt><dd>{o.entryDay ? longDate(o.entryDay) : 'Not recorded'}{typeof o.entry === 'number' ? <> at ₹{px(o.entry)}</> : ''}</dd></div>}
+      {x.state === 'open' && <div><dt>Sessions held</dt><dd>{typeof o.sessions === 'number' ? `${n0(o.sessions)} of ${n0(p.horizon)}` : 'Not recorded'}</dd></div>}
+      {x.state === 'open' && <div><dt>Result so far</dt><dd class={dir(o.r)}>{typeof o.r === 'number' ? r(o.r) : 'Not measured'}</dd></div>}
+      {x.state === 'awaiting' && <div><dt>Entry</dt><dd>At the next open, if the entry gap rule allows</dd></div>}
+      {t && <div><dt>Shares taken</dt><dd>{n0(t.qty)}</dd></div>}
+    </dl>
+    <p class="eng-rate">{targets
+      ? <>{view?.ladder
+          ? <>The plan: Target 1 at ₹{px(view.ladder.t1)} ({view.ladder.t1Hit ? 'reached — half sold, stop moved to the entry' : 'half sold there, stop then moves to the entry'}), Target 2 at ₹{px(view.ladder.t2)}, the stop and the time limit end what is left.</>
+          : <>The plan, in R from the entry when it fills: Target 1 at +{targets.t1R}R (half sold there, the stop then moves to the entry), Target 2 at +{targets.t2R}R, the stop and the time limit end what is left.</>}
+        {basis === 'backfilled' ? <> This pick was filed before the ladder; it trades under it from its entry, by the backfill of 1 Nov 2026.</> : ''}</>
+      : <>The plan: the written stop and the time limit only — this pick trades under no target ladder.</>}</p>
+    <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Close of {longDate(d.asOf)}</span>}</footer>
+  </article>)}
+</div>}

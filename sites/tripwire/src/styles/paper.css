@@ -171,3 +171,88 @@
 .x-head { flex-wrap: wrap; row-gap: var(--s2); }
 .x-name { min-width: 0; }
 @media (max-width: 640px) { .x-chart-head .pill { min-width: 0; white-space: normal; line-height: 1.5; } }
+
+/* ── Batch 3 (5 Dec 2026): the review queue, the barometer, passports, per-engine spreads, replays, the sizer.
+   Same paper rules: hairlines, one soft elevation, data colours only with a sign or a word, motion ≤180ms
+   and interaction-only. ── */
+
+/* the review pass over tonight's queue (item 13): a quiet bar, a current item the accent outlines, and a
+   reviewed state that says so in words on its button — never colour alone. */
+.q-review-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s6); margin-bottom: var(--s4); }
+.q-review-status { font: 600 var(--t-small)/1.5 var(--font-sans); color: var(--ink); margin: 0; }
+.q-review-keys { color: var(--ink-3); font-size: var(--t-label); margin: 0; }
+.q-review-keys kbd { font: 600 var(--t-micro)/1 var(--font-mono); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: var(--surface); color: var(--ink-2); }
+.q-review-reset { margin-left: auto; font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 36px; }
+.q-item[data-review-item] { grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr) auto auto; border-radius: var(--r-s); }
+.q-item.is-current { outline: 2px solid var(--accent); outline-offset: -2px; }
+.q-item.is-reviewed .q-sym b, .q-item.is-reviewed .q-detail { color: var(--ink-3); }
+.q-mark { font: 600 var(--t-label)/1 var(--font-sans); color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 12px; cursor: pointer; min-height: 32px; white-space: nowrap; transition: background-color var(--d-fast), color var(--d-fast), border-color var(--d-fast); }
+.q-mark:hover { background: var(--surface-2); }
+.q-mark[aria-pressed="true"] { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, var(--line)); }
+@media (max-width: 640px) {
+  .q-item[data-review-item] { grid-template-columns: minmax(0, 1fr) auto; }
+  .q-item[data-review-item] .q-mark { grid-column: 1 / -1; justify-self: start; }
+  .q-review-reset { margin-left: 0; }
+}
+
+/* the market barometer (item 16): one segmented bar of the gate's own checks, the checks in words beneath,
+   and the recent published nights as dots — a filled dot is a night the gate was on, a hollow one off. */
+.baro { padding: var(--s6); display: grid; gap: var(--s4); align-content: start; margin-top: var(--s6); }
+.baro-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.baro-bar { display: flex; gap: 4px; }
+.baro-seg { flex: 1; height: 10px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--line-strong); }
+.baro-seg.is-pass { background: var(--accent); border-color: var(--accent); }
+.baro-line { margin: 0; color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; }
+.baro-line b { color: var(--ink); }
+.baro-checks { list-style: none; margin: 0; padding: 0; display: grid; }
+.baro-checks li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s6); padding-block: var(--s3); border-top: 1px solid var(--line); }
+.baro-check-main { display: flex; gap: var(--s3); align-items: baseline; min-width: 0; }
+.baro-check-main b { font: 600 var(--t-micro)/1.5 var(--font-sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+.baro-check-main span { color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; }
+.baro-check-value { font-family: var(--font-mono); font-size: var(--t-label); color: var(--ink); white-space: nowrap; }
+.baro-hist { display: grid; gap: var(--s2); }
+.baro-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+.baro-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink-3); background: transparent; }
+.baro-dot.is-on { background: var(--accent); border-color: var(--accent); }
+.baro-dot.is-unknown { border-style: dashed; }
+
+/* trade passports (item 14): the engine-card grammar with a fact grid; the link that reaches a card from a
+   Book row is a small underlined word under the sector, so the table's figures never move. */
+.pp-link { display: inline-block; margin-top: 2px; font: 600 var(--t-label)/1.4 var(--font-sans); color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.pp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: var(--s3) var(--s6); margin: 0; }
+.pp-facts > div { display: grid; gap: 2px; }
+.pp-facts dt { font-size: var(--t-micro); letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.pp-facts dd { margin: 0; font: 600 var(--t-small)/1.45 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+.pp-facts dd.up { color: var(--up); } .pp-facts dd.down { color: var(--down); }
+.passport { scroll-margin-top: 90px; }
+
+/* the per-engine spread on the engines wall (item 15) */
+.x-dist-sec { padding-top: var(--s4); padding-bottom: var(--s12); }
+.x-dist-sec .wgt-foot { margin-top: var(--s6); }
+
+/* setup replays (item 17): quiet disclosures; the line joins recorded waypoints, the stop is a dashed rule. */
+.replay-list { display: grid; gap: var(--s4); }
+.replay { padding: 0; overflow: hidden; }
+.replay-sum { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); padding: var(--s4) var(--s6); cursor: pointer; list-style: none; }
+.replay-sum::-webkit-details-marker { display: none; }
+.replay-body { border-top: 1px solid var(--line); padding: var(--s4) var(--s6); display: grid; gap: var(--s3); }
+.replay-chart { width: 100%; height: auto; display: block; }
+.replay-line { stroke: var(--ink); stroke-width: 1.8; }
+.replay-stop { stroke: var(--down); stroke-width: 1; stroke-dasharray: 5 4; }
+.replay-pt { fill: var(--paper); stroke: var(--accent); stroke-width: 1.8; }
+.replay-pt-label { font: 600 11px var(--font-mono); fill: var(--ink); }
+.replay-day-label, .replay-stop-label { font: 500 10.5px var(--font-mono); fill: var(--ink-3); }
+.replay-stop-label { fill: var(--down); }
+.replay-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s8); }
+.replay-steps li { display: grid; gap: 1px; }
+.replay-steps b { font-size: var(--t-small); }
+.replay-steps span { color: var(--ink-3); font-size: var(--t-label); font-variant-numeric: tabular-nums; }
+
+/* the position sizer (item 18): four plain fields, the book's sums beneath; figures in the mono face. */
+.sizer { padding: var(--s6); display: grid; gap: var(--s4); align-content: start; }
+.sizer-intro { color: var(--ink-2); font-size: var(--t-small); line-height: 1.6; margin: 0; max-width: 72ch; }
+.sizer-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: var(--s4); }
+.sizer-form label { display: grid; gap: var(--s2); font: 600 var(--t-label)/1.4 var(--font-sans); color: var(--ink-2); }
+.sizer-form input, .sizer-form select { font: 500 var(--t-small)/1.4 var(--font-mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-s); padding: 9px 11px; min-height: 40px; width: 100%; }
+.sizer-form input:focus-visible, .sizer-form select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sizer-out dd { font-family: var(--font-mono); font-weight: 600; }

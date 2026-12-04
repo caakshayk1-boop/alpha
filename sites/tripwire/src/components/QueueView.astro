@@ -1,9 +1,13 @@
 ---
 import { ENGINES } from '@tw/quant.ts';
 import { longDate, r, dir } from '../lib/fmt.ts';
+import { reviewItemKey } from '../lib/review-queue.ts';
 import type { TodayQueue } from '../lib/today-queue.ts';
 /* The work queue, rendered (Ramp pattern): four calm groups, each item one line with its reason, each group closing with the
-   family source + date footer. No motion on this surface: the record is solemn, and a queue is read, not watched. */
+   family source + date footer. No motion on this surface: the record is solemn, and a queue is read, not watched.
+   Batch 3 (item 13, 5 Dec 2026) adds the review pass: each item can be marked reviewed — by its button, or with
+   J/K to move and R to mark once the review is armed (scripts/review-queue.ts). Marks live on this device only,
+   keyed to this night; reviewing is a reading workflow over the published queue, never an action on the book. */
 interface Props { queue: TodayQueue; only?: ('closed' | 'taken' | 'skipped' | 'due')[] }
 const { queue, only } = Astro.props;
 const groups = only ? queue.groups.filter((g) => only.includes(g.id)) : queue.groups;
@@ -15,14 +19,20 @@ const empty: Record<string, string> = {
   due: 'Nothing is due at the next session. The queue is clear.',
 };
 ---
-<div class="queue">
+<div class="queue" data-review-queue data-night={queue.asOf}>
+  <div class="q-review-bar">
+    <p class="q-review-status" data-review-status>Reviewing is kept on this device only.</p>
+    <p class="q-review-keys">Work through it: <kbd>J</kbd> next · <kbd>K</kbd> back · <kbd>R</kbd> mark reviewed</p>
+    <button type="button" class="btn q-review-reset" data-review-reset>Start the night again</button>
+  </div>
   {groups.map((g) => <section class="panel q-group" aria-label={g.title}>
     <header class="q-head"><h3 class="t-heading">{g.title}</h3><span class="q-count" aria-label={`${g.items.length} items`}>{g.items.length}</span></header>
     {g.items.length === 0 ? <p class="q-empty">{empty[g.id]}</p> :
-    <ul class="q-items" role="list">{g.items.map((i) => <li class="q-item">
+    <ul class="q-items" role="list">{g.items.map((i, idx) => <li class="q-item" data-review-item data-review-key={reviewItemKey(g.id, idx, i.sym)} tabindex="-1">
       <span class="q-sym"><b>{i.sym}</b><small>{name(i.engine)}</small></span>
       <span class="q-detail">{i.detail}</span>
       {typeof i.r === 'number' && <span class={`q-r ${dir(i.r)}`}>{r(i.r)}</span>}
+      <button type="button" class="q-mark" data-review-mark aria-pressed="false">Mark reviewed</button>
     </li>)}</ul>}
     {g.notes.map((n) => <p class="asof q-note">{n}</p>)}
     <footer class="wgt-foot"><span>Source: the nightly ledger</span><span>Close of {longDate(queue.asOf)}</span></footer>

@@ -1,6 +1,7 @@
 ---
 import FollowButton from '../components/FollowButton.astro';
 import FollowNotice from '../components/FollowNotice.astro';
+import Barometer from '../components/Barometer.astro';
 import QueueView from '../components/QueueView.astro';
 import EngineWall from '../components/EngineWall.astro';
 import Shell from '../layouts/Shell.astro';
@@ -50,6 +51,7 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
       </div>
       <span class="sl-side">{d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}</span>
     </div>
+    <Barometer />
   </section>
 
   <section class="wrap cr" aria-labelledby="wall-h">
@@ -117,4 +119,5 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
   </section>
   <p class="wrap asof note family-role">Alpha is the research screen. Tripwire tests nightly rules in R. Rulebook follows a separate, slower paper account, measured in rupees.</p>
   <script src="../scripts/record-seen.ts"></script>
+  <script src="../scripts/review-queue.ts"></script>
 </Shell>

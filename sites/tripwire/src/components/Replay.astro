@@ -1,0 +1,56 @@
+---
+import { tw } from '../lib/load.ts';
+import { ENGINES } from '@tw/quant.ts';
+import { replayCoverage, replayFor, type Replay } from '../lib/replay.ts';
+import { longDate, shortDate, px, r, dir, n0, g1 } from '../lib/fmt.ts';
+/* Setup Replay (Batch 3, item 17, 5 Dec 2026): every closed book position that carries the full set of
+   recorded prices, replayed on its own waypoints — signal close, entry, first target when reached, exit —
+   with the written stop drawn beside them. The ledger records these prices, not the daily path between
+   them, so the chart joins the waypoints and the caption says exactly that. Coverage is stated, not
+   rounded away: a closed position missing any recorded price stays in the table above and out of here. */
+const { L, lv } = tw();
+const pickOf = new Map(L.picks.map((p) => [p.id, p]));
+const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+const closedLc = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'closed')
+  .sort((a, b) => String(b.exitDay).localeCompare(String(a.exitDay)));
+const built = closedLc.map((x) => replayFor(pickOf.get(x.pickId)!, L.outcomes[x.pickId]));
+const coverage = replayCoverage(built);
+const replays = built.filter((x): x is Replay => x !== null);
+const d = L.days.at(-1);
+const W = 640, H = 150, PADX = 10, PADT = 14, PADB = 22;
+const chart = (rep: Replay) => {
+  const prices = [...rep.waypoints.map((w) => w.price), rep.stop];
+  const lo = Math.min(...prices), hi = Math.max(...prices), span = hi - lo || 1;
+  const X = (i: number) => PADX + (rep.waypoints.length > 1 ? (i / (rep.waypoints.length - 1)) * (W - PADX * 2) : (W - PADX * 2) / 2);
+  const Y = (v: number) => PADT + ((hi - v) / span) * (H - PADT - PADB);
+  const last = rep.waypoints.length - 1;
+  return {
+    line: rep.waypoints.map((w, i) => `${i === 0 ? 'M' : 'L'}${g1(X(i))},${g1(Y(w.price))}`).join(' '),
+    stopY: g1(Y(rep.stop)),
+    pts: rep.waypoints.map((w, i) => ({ ...w, x: g1(X(i)), y: g1(Y(w.price)), anchor: i === 0 ? 'start' : i === last ? 'end' : 'middle' })),
+  };
+};
+---
+{replays.length === 0 ? <div class="empty-state"><b>No replay can be drawn yet</b><p>A replay needs a closed position with every recorded price — signal close, entry and exit. When the first one closes with its prices on file, it will stand here.</p></div> :
+<div class="replay-list">
+  {replays.map((rep) => { const c = chart(rep); return <details class="panel replay">
+    <summary class="replay-sum">
+      <span class="q-sym"><b>{rep.sym}</b><small>{name(rep.engine)} · out {longDate(rep.waypoints.at(-1)!.day)}</small></span>
+      <span class={`q-r ${dir(rep.r)}`}>{rep.r != null ? r(rep.r) : 'Not recorded'}</span>
+    </summary>
+    <div class="replay-body">
+      <svg class="replay-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Recorded prices for ${rep.sym}: ${rep.waypoints.map((w) => `${w.label} ₹${px(w.price)} on ${longDate(w.day)}`).join('; ')}. Written stop ₹${px(rep.stop)}.`}>
+        <line class="replay-stop" x1={PADX} x2={W - PADX} y1={c.stopY} y2={c.stopY} />
+        <path class="replay-line" d={c.line} fill="none" />
+        {c.pts.map((w) => <circle class="replay-pt" cx={w.x} cy={w.y} r="3.5" />)}
+        {c.pts.map((w) => <text class="replay-pt-label" x={w.x} y={g1(Number(w.y) - 8)} text-anchor={w.anchor}>₹{px(w.price)}</text>)}
+        {c.pts.map((w) => <text class="replay-day-label" x={w.x} y={H - 6} text-anchor={w.anchor}>{shortDate(w.day)}</text>)}
+        <text class="replay-stop-label" x={W - PADX} y={g1(Number(c.stopY) - 5)} text-anchor="end">stop ₹{px(rep.stop)}</text>
+      </svg>
+      <ol class="replay-steps" role="list">{rep.waypoints.map((w) => <li><b>{w.label}</b><span>{longDate(w.day)} · ₹{px(w.price)}</span></li>)}</ol>
+      <p class="asof">{rep.reason ?? 'No reason recorded'}{rep.sessions != null ? <> · {n0(rep.sessions)} sessions held</> : ''} · net {rep.r != null ? r(rep.r) : 'not recorded'}.</p>
+    </div>
+  </details>; })}
+  <p class="asof note">Recorded prices only: the ledger keeps the signal close, the entry, the first target on the day it was reached, and the exit — not the daily path between them, so the line joins the waypoints and claims nothing between. {coverage.withReplay} of {coverage.total} closed positions carry every recorded price; the rest are in the table above.</p>
+  <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Close of {longDate(d.asOf)}</span>}</footer>
+</div>}
