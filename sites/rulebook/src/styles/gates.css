@@ -1,0 +1,35 @@
+/* The Method's rules-as-gate-cards (Batch 4, 5 Dec 2026): each screen's published rules as a wall of
+   gate cards, in the family's card grammar (.wall / .agent-card / .chip-status live in console.css).
+   This sheet adds only the section's own pieces: the screen mark, the rule text, the group heads, and
+   the entrance cascade. Motion is transform/opacity only, 200ms steps, removed whole under
+   prefers-reduced-motion. */
+
+.gate-group { margin-top: var(--s8); }
+.gate-screen-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
+.gate-screen-h .t-heading { margin: 0; }
+.gate-mark {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: none;
+  border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--paper-2);
+  font: 700 var(--t-small)/1 var(--font-mono); letter-spacing: 0.04em; color: var(--hue);
+}
+.gate-rule { font-size: var(--t-body); color: var(--ink-2); }
+.gate-card .agent-exp a { color: var(--ink-2); }
+
+/* ── entrance: a staggered fade/rise cascade across each wall ── */
+.gate-card { animation: gate-rise 200ms var(--ease-out) both; transition: border-color var(--d-fast) var(--ease), transform var(--d-fast) var(--ease-out); }
+.gate-card:hover { transform: translateY(-2px); }
+.gate-wall .gate-card:nth-child(2) { animation-delay: 30ms; }
+.gate-wall .gate-card:nth-child(3) { animation-delay: 60ms; }
+.gate-wall .gate-card:nth-child(4) { animation-delay: 90ms; }
+.gate-wall .gate-card:nth-child(5) { animation-delay: 120ms; }
+.gate-wall .gate-card:nth-child(6) { animation-delay: 150ms; }
+.gate-wall .gate-card:nth-child(7) { animation-delay: 180ms; }
+.gate-wall .gate-card:nth-child(8) { animation-delay: 210ms; }
+.gate-wall .gate-card:nth-child(9) { animation-delay: 240ms; }
+.gate-wall .gate-card:nth-child(10) { animation-delay: 270ms; }
+@keyframes gate-rise { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-card { animation: none; transition: none; }
+  .gate-card:hover { transform: none; }
+}

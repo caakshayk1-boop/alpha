@@ -1,12 +1,17 @@
 ---
 import { loadFeed } from '@rb/feed.ts';
 import Shell from '../layouts/Shell.astro';
-import { explainNearMiss } from '../lib/near-miss.ts'; import { COMMON } from '@rb/methodology.ts'; import { RATES, CHARGES_VERSION, chargesFor, sum } from '@rb/charges.ts';  import { ledger } from '@rb/data.ts'; import { dmy } from '@rb/view.ts'; import { GLOSSARY, KINDS } from '@rb/glossary.ts';
+import { explainNearMiss } from '../lib/near-miss.ts'; import { COMMON, METHOD } from '@rb/methodology.ts'; import { RATES, CHARGES_VERSION, chargesFor, sum } from '@rb/charges.ts';  import { ledger } from '@rb/data.ts'; import { dmy } from '@rb/view.ts'; import { GLOSSARY, KINDS } from '@rb/glossary.ts';
+import '../styles/gates.css';
 const fees = sum(chargesFor("buy", 100, 100)) + sum(chargesFor("sell", 50, 120));
 const L = ledger();
 import archive from '@rbledger/snapshots/2026-11-17.json';
 import initial from '@rbledger/archive/v1-2026-11-17/ledger.json';
 import { SCREENS } from '@rb/screens.ts';
+/* The rules as gate cards (Batch 4): the same METHOD rule strings the Screens page prints, one card per
+   rule, with each screen's latest published run as the card wall's state line. Wording is not paraphrased. */
+const GATE_MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 'quality-momentum': 'QM', 'conservative-quality': 'CQ' };
+const gateRuns = new Map(SCREENS.map((s) => [s.id, L.runs.filter((r) => r.screen_id === s.id).pop()]));
 const run = archive.runs.find(r => r.screen_id === 'conservative-quality')!;
 const fill = archive.picks.find(p => p.screen_id === run.screen_id && p.symbol === 'CAMS')!.fills[0];
 const miss = run.near_miss.find(m => m.symbol === 'ABBOTINDIA')!;
@@ -16,13 +21,30 @@ const missText = explainNearMiss(miss);
 <Shell title="Method" description="How every figure on Rulebook is made: the ledger, the accounting, how entries are chosen, the data sources, every number defined once, and what changed and why.">
 <section class="wrap page-head"><h1 class="t-page">Method</h1><p class="t-standfirst">How every figure on Rulebook is made: the ledger, the accounting, how entries are chosen, the data, every number defined once, and what changed.</p></section>
 <div class="wrap prose-col method">
-<nav class="toc" aria-label="Method contents"><a href="#accounting">Accounting</a><a href="#price-basis">Price basis</a><a href="#reproduce">Reproduce a record</a><a href="#numbers">Glossary</a><a href="#changes">Version history</a></nav><p>Paper fills use closing prices. Slippage, partial fills and taxes on gains can change a real outcome. A short record cannot establish skill.</p><h2 id="accounting">The method, in short</h2>
+<nav class="toc" aria-label="Method contents"><a href="#accounting">Accounting</a><a href="#gates">The gates</a><a href="#price-basis">Price basis</a><a href="#reproduce">Reproduce a record</a><a href="#numbers">Glossary</a><a href="#changes">Version history</a></nav><p>Paper fills use closing prices. Slippage, partial fills and taxes on gains can change a real outcome. A short record cannot establish skill.</p><h2 id="accounting">The method, in short</h2>
 <details class="table-alt" open><summary>One ledger, append-only</summary><p>A single record holds the screens, every weekly run (on Friday's close, published Saturday), every entry, trade and void, and one book snapshot a day. New nights add rows and never rewrite old ones; a test fails the build if they try. Pages format it and never compute their own version. As of {dmy(L.as_of)}.</p></details>
 <details class="table-alt"><summary>The accounting, with a worked example</summary><ul><li><strong>Realised</strong> is what exits have booked, partial exits included, after their share of charges.</li><li><strong>Unrealised</strong> is the remaining quantity against its remaining cost, after the buy charges that belong to it.</li><li><strong>Every charge is counted once</strong>, attached to one fill.</li><li><strong>R</strong> is measured against the original risk to that entry's own stop, set at entry and unchanged by partial exits.</li></ul><p>Before charges: buy 100 at ₹100 with a stop at ₹90, sell 50 at ₹120, mark the other 50 at ₹110. Realised ₹1,000, unrealised ₹500, total ₹1,500, initial risk ₹1,000, so 1.5R. With schedule {CHARGES_VERSION}, those fills incur ₹{fees.toFixed(2)} in charges. Net P&amp;L is ₹{(1500-fees).toFixed(2)}, or {((1500-fees)/1000).toFixed(3)}R on the same initial risk. As a second example, buying and selling at the same price produces zero gross P&amp;L and a net loss equal to both fills’ charges.</p></details>
 <details class="table-alt"><summary>How entries are chosen</summary><p>{COMMON.book}</p><p>{COMMON.mechanics}</p><p>{COMMON.size}</p></details>
 <details class="table-alt"><summary>What the simulation leaves out</summary><p>{COMMON.basis}</p><p>Real trades have slippage, partial fills, taxes on gains and halts that this simulation ignores or simplifies, which makes the simulated record more flattering than a real one would be.</p><p>{COMMON.lag}</p><p>{COMMON.missing}</p></details>
 <details class="table-alt"><summary>Charges and benchmark</summary><p>Schedule {CHARGES_VERSION}: delivery equity. Securities transaction tax {RATES.sttPct}% on both sides, exchange transaction charge {RATES.exchangePct}%, SEBI fee {RATES.sebiPct}%, stamp duty {RATES.stampBuyPct}% on buys, GST {RATES.gstPct}% on exchange and SEBI fees, and a flat ₹{RATES.dpSellFlat} depository charge on sells. These are simulation assumptions. <a href="https://www.nseindia.com/static/invest/first-time-investor-sebi-turnover-fees-stt-other-levies">NSE’s statutory levies table</a> lists delivery STT of 0.1% on each side under the schedule effective 1 April 2026, buyer stamp duty of 0.015% from 1 July 2020, the SEBI turnover fee and 18% GST on brokerage services. The model’s exchange rate differs from <a href="https://nsearchives.nseindia.com/content/circulars/FA73061.pdf">NSE circular FA73061</a>: effective 1 March 2026, the cash-market charge was ₹306.99 per crore on each side, plus ₹0.01 IPFT. This model uses ₹297 and omits IPFT, so it understates this component by ₹10 per crore per side. Recorded fills retain their original assumptions. The depository fee varies by broker. The benchmark is the Nifty 500 price index, which excludes dividends; the simulated entries exclude them too, so the two are compared on the same basis.</p></details>
 <details class="table-alt"><summary>Sample size</summary><p>Every statistic shows the number of closed trades behind it. Under 30, it carries the label "too few to conclude anything". The record is new and takes months to reach that size.</p></details>
+<h2 id="gates">The rules, as gates</h2>
+<p>Each screen is a gate made of rule cards: a stock is listed only when every card in its screen's wall holds for it. The cards below are the rules exactly as the <a href="/screens/">Screens page</a> publishes them — the wording is unchanged, and each card's threshold is the sentence itself. A rule with a missing input is shown as missing; a stock with any missing rule is not scorable, never passed or failed by guess.</p>
+{SCREENS.map((s) => { const m = METHOD[s.id], run = gateRuns.get(s.id), gateAt = s.id === 'piotroski' ? m.rules.length - 1 : -1; return (
+  <section class="gate-group" aria-labelledby={`gate-${s.id}`}>
+    <div class="gate-screen-h"><h3 id={`gate-${s.id}`} class="t-heading">{s.name}</h3><span class="asof">Version {s.version} · {run ? <>Latest run {dmy(run.run_date)}: {run.passed.length} passed, {(run.listed ?? run.passed).length} listed</> : 'No run yet'}</span></div>
+    <div class="wall gate-wall">
+      {m.rules.map((rule, i) => (
+        <article class="agent-card gate-card">
+          <div class="agent-top"><span class="gate-mark" aria-hidden="true">{GATE_MARKS[s.id]}</span>{i === gateAt ? <span class="chip-status watching"><i aria-hidden="true"></i>The gate itself</span> : <span class="chip-status"><i aria-hidden="true"></i>Rule {i + 1} of {gateAt === -1 ? m.rules.length : gateAt}</span>}</div>
+          <p class="gate-rule">{rule}</p>
+          <p class="agent-exp"><a href={`/screens/#${s.id}`}>{s.name} on the Screens page</a></p>
+        </article>
+      ))}
+    </div>
+  </section>
+); })}
+<p class="src">Source: the published rule sets (version {SCREENS[0].version}) and the ledger's latest run per screen, at the ledger close of {dmy(L.as_of)}. Where a card and the glossary below differ in wording, the glossary is the one to trust.</p>
 <h2 id="price-basis">How to read the numbers</h2>
 <p>Daily-feed figures and the public record use dated closing prices. Delayed quotes can come from a later session: their timestamp is the exchange print time, not the time you opened this page. The Last price and P&amp;L in an entry row use the same quote. A missing quote leaves that row at its labelled ledger close.</p>
 <p>P&amp;L before charges is quantity × (last price − entry price). After charges also deducts the costs attached to the fills. Cash is the starting capital plus sell proceeds, minus buy costs and all charges. The record's return is cumulative since inception, not a daily return; drawdown includes entry charges from the initial zero-return baseline. If the benchmark's starting close is missing, its return stays missing.</p>

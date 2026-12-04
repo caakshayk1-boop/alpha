@@ -2,14 +2,16 @@
 import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
-import { ledger, markFn, prices } from '@rb/data.ts';
+import { editions, ledger, markFn, prices } from '@rb/data.ts';
 import { agg, dmy, tradeRows, closedStats, holdDays, maxDrawdown, heroSeries, signed, recordStarted } from '@rb/view.ts';
 import { callModels } from '@rb/callpage.ts';
 import { SCREENS } from '@rb/screens.ts';
 import { SMALL_N } from '@rb/ledger.ts';
 import { closeDisplay, drawdownSummary, missingBookSessions, profitFactorText, riskMultipleText } from '../lib/record-trust.ts';
 import { rs, rsSigned, pct, px, dir, n0, lines, g1 } from '../lib/fmt.ts';
+import { diffEditions, navSeries, sessionCalendar } from '../lib/record-widgets.ts';
 import '../styles/ledger.css';
+import '../styles/record-widgets.css';
 /* The public record: the paper account against the Nifty 500 with its drawdown, the scoreboard by screen, closed-trade statistics, every
    closed trade and every void. Nothing on it can be deleted. Each statistic carries its n; under 30 it says that is too few to conclude. */
 const L = ledger(), mark = markFn(), rows = tradeRows(L, mark);
@@ -23,6 +25,17 @@ const cs = closedStats(rows.map((row) => {
   return { ...row, entry: filed?.firstDay ?? null, exit: filed?.lastDay ?? null, pnl: filed?.net ?? null };
 }));
 const pts = heroSeries(L, 'all'), started = recordStarted(L), last = pts.at(-1);
+/* Batch 4 widgets: the edition diff (the two most recent published editions, compared field by field) and
+   the sessions chapter (the NAV curve re-based to 100, and the calendar of recorded sessions). */
+const eds = editions(), edPrev = eds.at(-2), edNext = eds.at(-1);
+const edDiff = edPrev && edNext ? diffEditions(edPrev, edNext) : null;
+const nav = navSeries(L), navLast = nav.at(-1);
+const navVals = nav.flatMap((p) => [p.account, p.bench]).filter((v): v is number => v != null);
+const navLo = Math.min(100, ...navVals) - 0.5, navHi = Math.max(100, ...navVals) + 0.5;
+const cal = sessionCalendar(L, rows, missing);
+const calOpened = rows.filter((t) => t.entry && t.status !== 'voided' && t.status !== 'pending').length;
+const calClosed = rows.filter((t) => t.exit && t.status === 'closed').length;
+const signedN = (v: number) => (v > 0 ? `+${v}` : `${v}`);
 const closed = rows.filter((t) => t.status === 'closed').sort((a, b) => (closeValues.get(b.id)?.lastDay ?? '').localeCompare(closeValues.get(a.id)?.lastDay ?? ''));
 const ids = [...SCREENS.map((s) => s.id), 'all'];
 const name = (id: string) => (id === 'all' ? 'All screens' : SCREENS.find((s) => s.id === id)?.name ?? id);
@@ -47,6 +60,33 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
     <div role="listitem"><span class="asof">Worst drawdown</span><b>{drawn ? rs(drawn.worstRupees, 2) : 'Not recorded yet'}</b><small class="asof">largest fall from a prior peak</small></div>
   </div><p class="asof note">All figures at the ledger close of {dmy(L.as_of)}, from the published ledger.</p></div>}
 
+  <Chapter id="diff-h" title="What changed in the latest edition" sub={edDiff ? `The edition of ${dmy(edNext!.date)} against the edition of ${dmy(edPrev!.date)} — each edition's own figures, compared. An edition is written once and never edited.` : 'The last two published editions, compared.'}>
+    {edDiff ? <>
+      <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">The paper book, as each edition states it</th><th scope="col" class="r">Edition of {dmy(edPrev!.date)}</th><th scope="col" class="r">Edition of {dmy(edNext!.date)}</th><th scope="col" class="r">Change</th></tr></thead><tbody>
+        <tr><th scope="row">Ledger close the edition carries</th><td class="r">{dmy(edPrev!.book.as_of)}</td><td class="r">{dmy(edNext!.book.as_of)}</td><td class="r">{edPrev!.book.as_of === edNext!.book.as_of ? 'Same close' : 'New close'}</td></tr>
+        <tr><th scope="row">Book result since the record began</th><td class="r">{rs(edPrev!.book.equity, 2)}</td><td class="r">{rs(edNext!.book.equity, 2)}</td><td class={`r ${dir(edDiff.equityDelta)}`}>{edDiff.equityDelta == null ? '—' : rsSigned(edDiff.equityDelta, 2)}</td></tr>
+        <tr><th scope="row">Account return</th><td class="r">{pct(edPrev!.book.return_pct, 2)}</td><td class="r">{pct(edNext!.book.return_pct, 2)}</td><td class={`r ${dir(edDiff.returnDelta)}`}>{edDiff.returnDelta == null ? '—' : pct(edDiff.returnDelta, 2)}</td></tr>
+        <tr><th scope="row">Nifty 500</th><td class="r">{pct(edPrev!.book.benchmark_pct, 2)}</td><td class="r">{pct(edNext!.book.benchmark_pct, 2)}</td><td class={`r ${dir(edDiff.benchDelta)}`}>{edDiff.benchDelta == null ? '—' : pct(edDiff.benchDelta, 2)}</td></tr>
+        <tr><th scope="row">Open entries</th><td class="r">{edPrev!.book.open}</td><td class="r">{edNext!.book.open}</td><td class="r">{edDiff.openDelta === 0 ? 'No change' : signedN(edDiff.openDelta)}</td></tr>
+        <tr><th scope="row">Closed entries</th><td class="r">{edPrev!.book.closed}</td><td class="r">{edNext!.book.closed}</td><td class="r">{edDiff.closedDelta === 0 ? 'No change' : signedN(edDiff.closedDelta)}</td></tr>
+      </tbody></table></div>
+      {!edDiff.bookMoved && <p class="asof note diff-note">The book did not move between these two editions: both carry the ledger close of {dmy(edNext!.book.as_of)}, so every book figure above is the same figure stated twice. What changed sits in the day's observations and breadth, below.</p>}
+      <div class="diff-lists">
+        <div><h3>Closed on the newer edition's day</h3>{edDiff.closedToday.length ? <ul>{edDiff.closedToday.map((c) => <li><b>{c.symbol}</b> — {c.reason}{c.pnl == null ? '' : <>, <span class={dir(c.pnl)}>{rsSigned(c.pnl, 2)}</span> after charges</>}</li>)}</ul> : <p class="asof">No entry closed that day.</p>}</div>
+        <div><h3>Breakout observations</h3>{edDiff.breakoutsAdded.length || edDiff.breakoutsRemoved.length ? <ul>{edDiff.breakoutsAdded.map((s) => <li><b>{s}</b> — newly listed</li>)}{edDiff.breakoutsRemoved.map((s) => <li><b>{s}</b> — no longer listed</li>)}</ul> : <p class="asof">The same names were listed in both editions.</p>}</div>
+        <div><h3>The market that day</h3><ul>
+          <li>Rose <b>{edPrev!.market.advancers.toLocaleString('en-IN')}</b> → <b>{edNext!.market.advancers.toLocaleString('en-IN')}</b>; fell <b>{edPrev!.market.decliners.toLocaleString('en-IN')}</b> → <b>{edNext!.market.decliners.toLocaleString('en-IN')}</b>, of {edNext!.market.priced.toLocaleString('en-IN')} priced</li>
+          <li>Above the 50-day average: <b>{edPrev!.market.above_50_pct == null ? 'not available' : `${edPrev!.market.above_50_pct}%`}</b> → <b>{edNext!.market.above_50_pct == null ? 'not available' : `${edNext!.market.above_50_pct}%`}</b></li>
+          <li>Above the 200-day average: <b>{edPrev!.market.above_200_pct == null ? 'not available' : `${edPrev!.market.above_200_pct}%`}</b> → <b>{edNext!.market.above_200_pct == null ? 'not available' : `${edNext!.market.above_200_pct}%`}</b></li>
+        </ul></div>
+      </div>
+      {edDiff.screens.length ? <div class="panel table-box widget-gap" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Screen listings, as the editions carry them</th><th scope="col" class="r">Passed, {dmy(edPrev!.date)}</th><th scope="col" class="r">Passed, {dmy(edNext!.date)}</th><th scope="col">Listing changes</th></tr></thead><tbody>
+        {edDiff.screens.map((s) => <tr><th scope="row">{s.name}</th><td class="r">{s.prevPassed ?? '—'}</td><td class="r">{s.nextPassed ?? '—'}</td><td>{s.added.length || s.removed.length ? <>{s.added.map((x) => <span><b>{x}</b> newly listed. </span>)}{s.removed.map((x) => <span><b>{x}</b> no longer listed. </span>)}</> : 'No change'}</td></tr>)}
+      </tbody></table></div> : <p class="asof note">Neither edition carries a screen listing, so there are no listing changes to show. The screens run weekly; their runs stand on the <a href="/screens/">Screens page</a>.</p>}
+      <p class="asof note">Cash is not carried in an edition, so no cash change is shown here; the account's cash stands in the record above, at the ledger close. Source: the published editions of {dmy(edPrev!.date)} and {dmy(edNext!.date)}, written {dmy(edPrev!.generated_at.slice(0, 10))} and {dmy(edNext!.generated_at.slice(0, 10))}. The editions in full: <a href="/editions/">Daily editions</a>.</p>
+    </> : <div class="panel pad"><p class="cv-empty-l">{eds.length === 1 ? <>Only one edition has been published so far — {dmy(edNext!.date)}. A change needs two editions; this section fills itself when the next one lands.</> : 'No edition has been published yet, so there is nothing to compare. The first edition starts this section.'}</p></div>}
+  </Chapter>
+
   <TradePnl />
 
   <section class="wrap" aria-labelledby="eq-h">
@@ -67,6 +107,33 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
       <details><summary>The figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account %</th><th scope="col" class="r">Nifty 500 %</th><th scope="col" class="r">Drawdown, pp</th></tr></thead><tbody>{pts.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{pct(p.ret, 2)}</td><td class="r">{pct(p.bench, 2)}</td><td class="r">{p.dd.toFixed(2)}</td></tr>)}</tbody></table></div></details>
     </figure>
   </section>
+
+  <Chapter id="nav-h" title="Sessions and the NAV curve" sub={`The same published series as the curve above, re-based to 100, and every session the ledger covers, day by day.`}>
+    <figure class="panel pad eq">
+      <div class="eq-h"><h3 class="t-heading">NAV, indexed to 100 at the first recorded session</h3><div class="eq-k"><span><i class="k-ret"></i>Paper account <b>{navLast?.account == null ? '—' : navLast.account.toFixed(2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{navLast?.bench == null ? '—' : navLast.bench.toFixed(2)}</b></span></div></div>
+      {nav.length >= 2 ? <>
+        <svg class="nav-svg" viewBox={`0 0 ${W} 240`} preserveAspectRatio="none" role="img" aria-label={`Net asset value indexed to 100: paper account ${navLast?.account == null ? 'not recorded' : navLast.account.toFixed(2)} against the Nifty 500 ${navLast?.bench == null ? 'not recorded' : navLast.bench.toFixed(2)}, from ${dmy(nav[0].date)} to ${dmy(navLast?.date)}`}>
+          {[0.25, 0.5, 0.75].map((f) => <line class="ruled-l" x1="0" x2={W} y1={g1(240 * f)} y2={g1(240 * f)} vector-effect="non-scaling-stroke" />)}
+          <line class="zero-l" x1="0" x2={W} y1={g1(240 - ((100 - navLo) / (navHi - navLo)) * 240)} y2={g1(240 - ((100 - navLo) / (navHi - navLo)) * 240)} vector-effect="non-scaling-stroke" />
+          {lines(nav.map((p) => p.bench), W, 240, navLo, navHi).map((d) => <polyline class="e-bench" points={d} vector-effect="non-scaling-stroke" />)}
+          {lines(nav.map((p) => p.account), W, 240, navLo, navHi).map((d) => <polyline class="e-ret" points={d} vector-effect="non-scaling-stroke" />)}
+        </svg>
+      </> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
+      <figcaption class="asof">Both lines start at 100 on the first recorded session ({nav.length ? dmy(nav[0].date) : 'not yet'}). The account's NAV is the published cumulative return after charges on the same basis — a NAV of 100.97 is the account's +0.97% stated as an index. The benchmark line is the Nifty 500 price index (dividends excluded) on the same basis. Nothing new is measured here; the basis changes, the figures do not.</figcaption>
+      <details><summary>The NAV figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account NAV</th><th scope="col" class="r">Nifty 500 NAV</th></tr></thead><tbody>{nav.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{p.account == null ? '—' : p.account.toFixed(2)}</td><td class="r">{p.bench == null ? '—' : p.bench.toFixed(2)}</td></tr>)}</tbody></table></div></details>
+    </figure>
+
+    {cal.length ? <div class="panel pad widget-gap">
+      <h3 class="t-heading">Every recorded session</h3>
+      <p class="asof">{pts.length} recorded sessions from {dmy(pts[0]?.date)} to {dmy(last?.date)}: {calOpened} entries opened and {calClosed} closed across them, counted from the record's own rows. A filled cell is a day the book was marked; “in” and “out” count entries whose first and final fills fell that day.</p>
+      <div class="cal-months">{cal.map((mo) => <div class="cal-month"><h3>{mo.label}</h3>
+        <div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        {mo.weeks.map((wk) => <div class="cal-week">{wk.map((c) => c == null ? <span class="cal-blank"></span> : <span class={c.recorded ? 'cal-day recorded' : c.missing ? 'cal-day missing' : 'cal-day'} title={c.date}><span class="cal-n">{c.day}</span>{c.recorded && <><span class="cal-counts">{c.opened} in · {c.closed} out</span><span class="cal-open">{c.openN} open at close</span></>}{c.missing && <span class="cal-miss">Exchange session, not recorded</span>}</span>)}</div>)}
+      </div>)}</div>
+      <div class="cal-key"><span><i class="cal-swatch"></i>Recorded session</span><span><i class="cal-swatch dash"></i>Exchange session the book does not record</span><span><i class="cal-swatch plain"></i>Any other day — weekends and holidays are not told apart</span></div>
+      <p class="asof note">Source: the ledger's book days and entry rows at the close of {dmy(L.as_of)}. Days are the book's own marks, not the exchange's calendar; a session the exchange held but the book does not record is shown as such, never filled in.</p>
+    </div> : <div class="panel pad widget-gap"><p class="cv-empty-l">No sessions recorded yet. The calendar starts with the first book day.</p></div>}
+  </Chapter>
 
   <Chapter id="sb-h" title="Scoreboard" sub={`By screen, at the ledger close of ${dmy(L.as_of)}. Win rate and expectancy use closed entries only.`} action={{ href: '/models/', label: 'The models' }}>
     <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Screen</th><th scope="col" class="r">Entries</th><th scope="col" class="r">Open</th><th scope="col" class="r">Closed</th><th scope="col" class="r">Void</th><th scope="col" class="r">Win rate</th><th scope="col" class="r">Expectancy</th><th scope="col" class="r">Worst drawdown (₹)</th></tr></thead>
