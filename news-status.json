@@ -1,0 +1,1 @@
+{"schema":"tripwire-news-status/1","snapshotVersion":205,"status":"ok","checkedAt":"2026-12-05T22:25:56.001Z","lastSuccessfulAt":"2026-12-05T22:25:56.001Z","nextScheduledAt":"2026-12-05T22:55:56.001Z","cadenceMin":30,"sourcesTotal":4,"sourcesFailed":0,"lastError":null,"eventCount":250,"rankingVersion":"news-rank-1","pipelineVersion":"news-pipe-4"}
