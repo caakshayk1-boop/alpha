@@ -209,3 +209,27 @@ runtime); a new surface inherits it, it does not reinvent it:
    pattern reference only (per the 5 Dec evaluation).
 6. **Terminal (dark) theme.** Tripwire keeps its opt-in terminal theme as a reader's local choice;
    it re-points the same tokens and changes no rule in this file.
+
+## 11. Icon system (5 Dec 2026)
+
+One family of marks, decided 5 Dec 2026 (AK delegated; recommendation of the three-sites design
+report). Masters live in `packages/ui/icons/`; each site's production set lives in its own
+`public/` (Alpha's under `public/icons/`) and is generated from these geometries — never redrawn
+per page or per surface.
+
+- **Family master — AK Stem.** The A and K sharing one stem, white on `--ink`. The family's own
+  mark: any family landing or shared chrome that carries a graphic mark uses this, and no other.
+- **Alpha — Peak.** A climbing ink line with the accent dot on the summit, on white. Serves as
+  Alpha's `icon.svg`, maskable variant, 192/512 PNGs and apple-touch-icon.
+- **Tripwire — Pulse.** A taut ink wire breaking into one block-red alarm spike, on white. Same
+  serving roles as Alpha, plus the white-on-transparent monochrome 512 (themed-icon slot).
+- **Rulebook — Open Lock.** A white padlock with its shackle open, on `--ink` — LockedFree,
+  literally. Same serving roles. The gold **Seal** (`packages/ui/icons/rulebook-seal.svg`) is
+  reserved for edition/seal use only; it is not an app icon and appears nowhere by default.
+- **Favicons — AK Blocks.** The solid print-weight AK (ink A, accent K). It is the tab favicon
+  wherever a site's favicon is not simply its app icon rendered small; where a site already uses
+  its app icon as its favicon (Tripwire, Rulebook), that pattern stands with the new mark.
+- Geometry: one 64-unit grid, tile radius 14/64 (112/512 at production size), stroke weights
+  shared across the per-site marks so the three app icons read as siblings on a home screen.
+  Maskable variants are the full-bleed tile with the artwork at 0.8 in the safe zone. A mark
+  change bumps Alpha's manifest icon version (`?v=`) so installed PWAs pick up the new art.
