@@ -5,6 +5,7 @@
  * queue — so J/K keep their ordinary meaning everywhere else on the page. Navigation-aware, like
  * book-view.ts: init runs on astro:page-load and never binds one element twice. */
 import { REVIEW_KEY, parseReviewState, reviewProgress, toggleReviewKey, type ReviewState } from '../lib/review-queue.ts';
+import { saveVerified } from '@askakshay/ui/storage';
 
 const bound = new WeakSet<HTMLElement>();
 
@@ -23,7 +24,7 @@ function init() {
   let armed = false;
 
   function read(): string | null { try { return localStorage.getItem(REVIEW_KEY); } catch { return null; } }
-  function save() { try { localStorage.setItem(REVIEW_KEY, JSON.stringify(state)); } catch { /* private mode: marks last for this visit */ } }
+  function save() { saveVerified(REVIEW_KEY, JSON.stringify(state)); /* a verified save; private mode: marks last for this visit */ }
 
   function paint() {
     for (const el of items) {
@@ -60,6 +61,19 @@ function init() {
   }
   root.querySelector<HTMLButtonElement>('[data-review-reset]')?.addEventListener('click', () => {
     state = { night, done: [] }; save(); paint();
+  });
+
+  /* The ⌘K verb (widget revival item 22): the shell palette dispatches the family's palette-action event,
+     and the queue answers for its own action name — mark the first item tonight not yet reviewed, using
+     the same toggle + save + paint path as the R key. When every item is reviewed there is nothing to
+     mark, and the verb has already been withheld from pages with no queue by its `requires` selector. */
+  window.addEventListener('family:palette-action', (ev) => {
+    if (!root.isConnected) return;
+    if ((ev as CustomEvent<string>).detail !== 'tripwire:mark-next-reviewed') return;
+    const i = items.findIndex((el) => !state.done.includes(el.dataset.reviewKey ?? ''));
+    if (i < 0) return;
+    state = toggleReviewKey(state, items[i].dataset.reviewKey ?? '');
+    save(); setCurrent(i);
   });
 
   document.addEventListener('keydown', (ev) => {

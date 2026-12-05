@@ -12,7 +12,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const dist = new URL('../dist/', import.meta.url).pathname;
 const fail = [];
-const must = ['/', '/calls/', '/screens/', '/record/', '/practice/', '/gate/', '/plan/', '/terminal/', '/editions/', '/method/', '/about/', '/status/', '/privacy/', '/terms/', '/404.html', '/sitemap.xml', '/robots.txt', '/sw.js', '/manifest.webmanifest', '/data/hub.json', '/data/freshness.json', '/data/snapshot.json', '/data/search.json', '/data/universe.json', '/editions/feed.xml', '/og/default.png'];
+const must = ['/', '/calls/', '/screens/', '/record/', '/practice/', '/gate/', '/plan/', '/terminal/', '/editions/', '/method/', '/about/', '/status/', '/privacy/', '/terms/', '/404.html', '/sitemap.xml', '/robots.txt', '/sw.js', '/manifest.webmanifest', '/health.json', '/data/hub.json', '/data/freshness.json', '/data/snapshot.json', '/data/search.json', '/data/universe.json', '/editions/feed.xml', '/og/default.png'];
 const file = (p) => { const f = join(dist, decodeURIComponent(p)); return p.endsWith('/') ? join(f, 'index.html') : f; };
 for (const p of must) if (!existsSync(file(p))) fail.push(`missing ${p}`);
 const redirects = readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/)[0]);

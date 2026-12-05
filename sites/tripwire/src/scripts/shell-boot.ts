@@ -17,6 +17,7 @@
        is the paper token's #FFFFFF.
    Motion respects prefers-reduced-motion throughout: the pill is placed, never slid. */
 import { initAppShell } from '@askakshay/ui/app-shell';
+import { saveVerified } from '@askakshay/ui/storage';
 import { attachTradeQuotes } from '@askakshay/ui/trade-quotes';
 import { initPalettes } from '@askakshay/ui/components/command-palette.mjs';
 import { initPositionTables } from '@askakshay/ui/components/position-table.mjs';
@@ -120,7 +121,7 @@ function bindTerminalToggle() {
     const root = document.documentElement;
     const next = root.dataset.theme === 'terminal' ? 'light' : 'terminal';
     if (next === 'terminal') root.dataset.theme = 'terminal'; else delete root.dataset.theme;
-    try { localStorage.setItem(TERM_KEY, next); } catch { /* no storage: the choice lasts this page */ }
+    saveVerified(TERM_KEY, next); /* a verified save; no storage: the choice lasts this page */
     renderTerminal();
   });
   renderTerminal();

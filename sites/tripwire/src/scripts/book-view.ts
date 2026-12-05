@@ -3,6 +3,8 @@
    anchors, which now land here) opens the layered reading with that position unfolded.
    Navigation-aware (Wave 4): the init also runs on astro:page-load; a button already bound carries a mark in
    the WeakSet and is never bound twice, so a repeat pass on one document only re-applies the saved reading. */
+import { saveVerified } from '@askakshay/ui/storage';
+
 const KEY = 'tripwire:bookview';
 const boundButtons = new WeakSet<HTMLElement>();
 
@@ -13,7 +15,7 @@ function init() {
   const show = (view: string, focusHash = false) => {
     for (const p of panels) p.hidden = p.dataset.bookPanel !== view;
     for (const b of buttons) if (b.hasAttribute('data-book-view-toggle')) b.setAttribute('aria-pressed', String(b.dataset.bookView === view));
-    try { localStorage.setItem(KEY, view); } catch { /* private mode: the switch still works for this visit */ }
+    saveVerified(KEY, view); /* a verified save; private mode: the switch still works for this visit */
     if (focusHash && view === 'layers' && location.hash.startsWith('#pos-')) {
       const el = document.getElementById(location.hash.slice(1));
       if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView({ block: 'start' }); }

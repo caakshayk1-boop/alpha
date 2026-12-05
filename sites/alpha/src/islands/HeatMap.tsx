@@ -8,6 +8,7 @@ import HeatInspector, { INSPECTOR_ID } from './HeatInspector.tsx';
 import HeatInsights from './HeatInsights.tsx';
 import { sectorContext } from '../lib/heat-insights.ts';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
+import { saveVerified } from '@askakshay/ui/storage';
 import { squarify, tileLabel } from '../lib/treemap.ts';
 
 const moveWord = (n:number) => n>0 ? 'up' : n<0 ? 'down' : 'unchanged';
@@ -77,10 +78,9 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
     catch { /* Optional: the inspector still works if the browser disallows history updates. */ }
   },[restored,filters,source,view,page,selected]);
   const saveView=()=>{
-    try {
-      window.localStorage.setItem(SAVED_MAP_VIEW_KEY,stringifyMapView({filters,source,view}));
+    if (saveVerified(SAVED_MAP_VIEW_KEY, stringifyMapView({filters,source,view}), window.localStorage)) {
       setHasSaved(true);setSavedStatus('View saved in this browser.');
-    } catch {setSavedStatus('Could not save this view in this browser.');}
+    } else setSavedStatus('Could not save this view in this browser.');
   };
   const restoreView=()=>{
     try {

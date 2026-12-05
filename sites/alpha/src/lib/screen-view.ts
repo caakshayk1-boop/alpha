@@ -1,3 +1,5 @@
+import { saveVerified } from '@askakshay/ui/storage';
+
 export const SCREEN_VIEW_KEY = 'alpha-screen-view-v1';
 // The old key is shared with Desk backups. Read its legacy single-object form but never write over it.
 const LEGACY_SCREEN_KEY = 'alpha-screen-saved';
@@ -32,9 +34,7 @@ export function readScreenView(storage: ReadStorage): ScreenView | null {
   return null;
 }
 export function saveScreenView(storage: WriteStorage, view: ScreenView): boolean {
-  const data = JSON.stringify({version:1, view:screenView(view)});
-  try { storage.setItem(SCREEN_VIEW_KEY, data); return storage.getItem(SCREEN_VIEW_KEY) === data; }
-  catch { return false; }
+  return saveVerified(SCREEN_VIEW_KEY, JSON.stringify({version:1, view:screenView(view)}), storage);
 }
 const PARAMS = ['sector','size','sort','q','basis'];
 export function initialScreenView(url: URLSearchParams, saved: ScreenView | null): ScreenView {

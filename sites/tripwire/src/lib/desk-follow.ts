@@ -1,5 +1,6 @@
 import { checkBackup, VERSION } from '../../../../apps/tripwire/src/store.ts';
 import { DESK_KEY } from './desk-restore.ts';
+import { verifyStored } from '@askakshay/ui/storage';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 const canFollow = (sym: string) => /^[A-Z0-9&-]{1,20}$/.test(sym);
@@ -29,9 +30,9 @@ export function toggleDeskFollow(store: Store, sym: string) {
   try {
     if (store.getItem(DESK_KEY) !== prior.raw) return { ok: false as const, reason: 'Your Desk just changed in another view. Try again.' };
     store.setItem(DESK_KEY, next);
-    if (store.getItem(DESK_KEY) !== next) return { ok: false as const, reason: 'This change could not be verified. Reopen My Desk to check what is saved.' };
-    return { ok: true as const, following: !wasFollowing, first: prior.raw === null };
   } catch {
     return { ok: false as const, reason: 'This browser did not confirm the change. Reopen My Desk to check what is saved.' };
   }
+  if (!verifyStored(DESK_KEY, next, store)) return { ok: false as const, reason: 'This change could not be verified. Reopen My Desk to check what is saved.' };
+  return { ok: true as const, following: !wasFollowing, first: prior.raw === null };
 }

@@ -1,4 +1,6 @@
 /** Shared open-position desk; sorting does not change paper results or fetch prices. */
+import { saveVerified } from '../storage.mjs';
+
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 export function comparePositionValues(a, b, numeric, direction) {
@@ -94,7 +96,7 @@ export function initPositionTables(scope = document) {
         paint();
         star.addEventListener('click', () => {
           watched = new Set(toggleWatch([...watched], id));
-          try { window.localStorage.setItem(view.dataset.positionWatch, JSON.stringify([...watched])); } catch { /* the filter still works for this page view */ }
+          saveVerified(view.dataset.positionWatch, JSON.stringify([...watched]), window.localStorage); /* a verified save; the filter still works for this page view */
           paint(); apply(false);
         });
         host.append(star);
@@ -139,12 +141,13 @@ export function initPositionTables(scope = document) {
         }
       } catch { store = null; }
       save.addEventListener('click', () => {
-        try {
-          if (!store) throw new Error();
-          store.setItem(storageKey, JSON.stringify({ version: VIEW_VERSION, query: search.value.slice(0, POSITION_QUERY_LIMIT), method: methods.value, result: results.value, column, direction }));
+        /* "View saved" is claimed only when the shared verified save read the value back (P0-5):
+           storage that silently drops the write now earns the failure sentence, not the claim. */
+        const text = JSON.stringify({ version: VIEW_VERSION, query: search.value.slice(0, POSITION_QUERY_LIMIT), method: methods.value, result: results.value, column, direction });
+        if (store && saveVerified(storageKey, text, store)) {
           clear.disabled = false;
           feedback.textContent = 'View saved in this browser.';
-        } catch { feedback.textContent = 'Could not save this view. Your current filters still work.'; }
+        } else feedback.textContent = 'Could not save this view. Your current filters still work.';
       });
       clear.addEventListener('click', () => {
         try {

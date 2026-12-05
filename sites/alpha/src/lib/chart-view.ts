@@ -1,4 +1,5 @@
 import type { Period } from './chart-periods.ts';
+import { saveVerified } from '@askakshay/ui/storage';
 
 export const CHART_VIEW_KEY = 'alpha-company-chart-v1';
 export const WINDOWS: Record<Period, readonly number[]> = {daily:[30,60,120],weekly:[13,26,52],monthly:[6,12,24]};
@@ -15,7 +16,6 @@ export function readChartView(storage: Pick<Storage,'getItem'>): ChartView {
   try { const v=JSON.parse(storage.getItem(CHART_VIEW_KEY) ?? 'null'); return chartView(v?.version===1?v.view:null); }
   catch { return chartView(null); }
 }
-export function saveChartView(storage: Pick<Storage,'setItem'>, view: ChartView): void {
-  try { storage.setItem(CHART_VIEW_KEY,JSON.stringify({version:1,view:chartView(view)})); }
-  catch { /* preference is optional; the chart stays interactive */ }
+export function saveChartView(storage: Pick<Storage,'getItem'|'setItem'>, view: ChartView): void {
+  saveVerified(CHART_VIEW_KEY, JSON.stringify({version:1,view:chartView(view)}), storage); /* preference is optional; the chart stays interactive */
 }

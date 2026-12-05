@@ -4,6 +4,8 @@
  *  unchanged record, or blocked storage simply shows no chip; the figures on the page are the site's own, untouched.
  *  Navigation-aware (Wave 4): the pass also runs on astro:page-load, and it is safe to repeat on one document —
  *  the first pass writes the seen state it then reads back, so a second pass can never add a second chip. */
+import { saveVerified } from '@askakshay/ui/storage';
+
 const KEY = 'tripwire:record-seen:v1';
 
 interface Seen { total: number; n: number }
@@ -30,7 +32,7 @@ function init() {
       chip.textContent = `${d > 0 ? '+' : ''}${d.toFixed(2)}R since your last visit${dn > 0 ? ` · ${dn} more ${dn === 1 ? 'close' : 'closes'}` : ''}`;
       el.append(chip);
     }
-    try { window.localStorage.setItem(KEY, JSON.stringify({ total, n } satisfies Seen)); } catch { /* read-only device: no chip next time either */ }
+    saveVerified(KEY, JSON.stringify({ total, n } satisfies Seen), window.localStorage); /* a verified save; read-only device: no chip next time either */
   }
 }
 init();

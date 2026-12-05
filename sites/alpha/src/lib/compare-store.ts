@@ -1,5 +1,6 @@
 /** The Compare Tray's store (master document, widget 13): up to four companies, kept on this device only.
  *  The tray and every toggle read and write through here, so a choice made on any page is the same choice. */
+import { saveVerified } from '@askakshay/ui/storage';
 export interface CompareEntry { sym: string; name: string }
 const KEY = 'alpha-compare';
 export const COMPARE_MAX = 4;
@@ -14,7 +15,7 @@ export function readCompare(): CompareEntry[] {
 }
 
 export function writeCompare(list: CompareEntry[]): void {
-  try { window.localStorage.setItem(KEY, JSON.stringify(list.slice(0, COMPARE_MAX))); } catch { /* the tray still works for this page */ }
+  saveVerified(KEY, JSON.stringify(list.slice(0, COMPARE_MAX)), window.localStorage); /* an unkept save: the tray still works for this page */
   window.dispatchEvent(new CustomEvent(COMPARE_EVENT));
 }
 

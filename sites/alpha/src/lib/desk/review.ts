@@ -2,6 +2,7 @@
  *  it reviewed and the figures now. Only recorded snapshots are compared: with no baseline, the page says so instead of
  *  guessing a history. Kept in this browser (key alpha-reviewed). Pure diff; tested in tests/lib.test.ts. */
 import type { Row } from './types.ts';
+import { saveVerified } from '@askakshay/ui/storage';
 
 export const REVIEW_KEY = 'alpha-reviewed';
 export const REVIEW_VERSION = 1;
@@ -44,7 +45,9 @@ export function readSnapshots(): Record<string, Snapshot> {
   try { const v = JSON.parse(localStorage.getItem(REVIEW_KEY) ?? '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; }
 }
 export function saveSnapshot(sym: string, snap: Snapshot): boolean {
-  try { const all = readSnapshots(); all[sym] = snap; localStorage.setItem(REVIEW_KEY, JSON.stringify(all)); window.dispatchEvent(new Event('alpha-reviewed')); return true; } catch { return false; }
+  const all = readSnapshots(); all[sym] = snap;
+  if (!saveVerified(REVIEW_KEY, JSON.stringify(all))) return false;
+  window.dispatchEvent(new Event('alpha-reviewed')); return true;
 }
 
 /** What a return visit can honestly say about a reviewed company (28 Nov 2026, the build brief's return-visit states).

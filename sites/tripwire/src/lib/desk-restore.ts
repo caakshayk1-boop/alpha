@@ -1,4 +1,5 @@
 import { checkBackup } from '../../../../apps/tripwire/src/store.ts';
+import { verifyStored } from '@askakshay/ui/storage';
 
 export const DESK_KEY = 'tripwire:v1';
 const EARLIER = `${DESK_KEY}:earlier`;
@@ -7,7 +8,7 @@ type Result = { ok: true; earlierKept: boolean } | { ok: false; reason: string }
 
 function writeVerified(store: Store, key: string, value: string) {
   store.setItem(key, value);
-  if (store.getItem(key) !== value) throw new Error('Storage could not be verified.');
+  if (!verifyStored(key, value, store)) throw new Error('Storage could not be verified.');
 }
 function restoreSlot(store: Store, key: string, previous: string | null) {
   try {

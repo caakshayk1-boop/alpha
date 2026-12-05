@@ -1,15 +1,23 @@
 // The visitor's own book and plan live in THEIR browser. Every storage call is guarded: private windows and blocked storage must not break the page.
+// Saves and the availability judgement go through the family's shared storage helper (@askakshay/ui/storage): a save counts only when it reads back.
 import { useState, useCallback } from 'react';
 import { emptyBook, type Book } from '@rb/gate.ts'; import type { Plan } from '@rb/plan.ts'; import { prevSession, isSession } from '@rb/calendar.ts';
+import { saveVerified, storageAvailable } from '@askakshay/ui/storage';
 export const BOOK_KEY = 'rulebook-book/1', PLAN_KEY = 'rulebook-plan/1';
 function load<T>(k: string, fallback: T): T { try { const r = localStorage.getItem(k); return r ? (JSON.parse(r) as T) : fallback; } catch { return fallback; } }
 let storageOk = true;
+let probed: boolean | null = null;
 function save(k: string, v: unknown): boolean {
-  try { const raw = JSON.stringify(v); localStorage.setItem(k, raw); storageOk = localStorage.getItem(k) === raw; }
+  try { storageOk = saveVerified(k, JSON.stringify(v)); }
   catch { storageOk = false; }
   return storageOk;
 }
-export const storageWorks = () => storageOk;
+/** Probed once per page, in the browser only (a server render keeps the benefit of the doubt, as before):
+ *  a browser that cannot keep anything hears so from the pages' own notices instead of after a lost save. */
+export const storageWorks = () => {
+  if (probed === null) probed = typeof window === 'undefined' ? true : storageAvailable();
+  return probed && storageOk;
+};
 export function useStored<T>(key: string, init: T): [T, (v: T, requireStorage?: boolean) => boolean] {
   const [v, set] = useState<T>(() => load(key, init));
   const put = useCallback((n: T, requireStorage = false) => {
