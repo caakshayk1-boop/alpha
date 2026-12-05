@@ -1,0 +1,87 @@
+---
+/* SmartCard (family purpose programme, Wave A, 5 Dec 2026): the family's ONE foldable card grammar,
+   generalised from the Alpha dossier's labelled layers and Instruments' one-line rows (spec §3).
+   Head = label + the one decision-relevant line + state word + chevron — the whole row is the toggle.
+   Body = the evidence, server-rendered in the DOM (never fetched on open; opening is instant).
+   Foot = source + as-of, mandatory, always the body's last element.
+   Motion is DESIGN.md meaning 3 only (the user moved): chevron 160ms, content fade + 6px rise 180ms,
+   no height tween; a fold never opens itself. A card with no body content is the designed empty/error
+   state: its head line IS the sentence, and it renders no toggle and no chevron — no dead controls.
+   The one implementation is native <details>/<summary> (works with no JS, in print, and when another
+   runtime restates the card's contents); `static` opts out of even the small enhancement script
+   (deep-link open + Esc-to-collapse). */
+import './smart-card.css';
+interface Props {
+  id: string;
+  label: string;
+  /** The decision line, as plain text. For a line carrying figures or live spans, use the `line` slot instead. */
+  line?: string;
+  /** The state word/chip, as plain text. For rich state markup (a themed chip), use the `state` slot instead. */
+  state?: string;
+  /** Rendered as data-state on the plain-text state span, for state styling hooks. */
+  stateValue?: string;
+  /** The as-of text for the foot — and the date a stale card must never hide (it also prints in the head's foot line). */
+  asOf?: string;
+  source: string;
+  href?: string;
+  hrefLabel?: string;
+  open?: boolean;
+  static?: boolean;
+  class?: string;
+  /** id for the label element, where a surface's aria-labelledby or a runtime template names it. */
+  labelId?: string;
+  /** Attributes spread verbatim on the card root (e.g. a runtime's data-region contract). */
+  rootAttrs?: Record<string, string>;
+}
+const { id, label, line, state, stateValue, asOf, source, href, hrefLabel, open = false, static: isStatic = false,
+  class: className, labelId, rootAttrs = {} } = Astro.props;
+const hasBody = await Astro.slots.has('default');
+const hasLineSlot = await Astro.slots.has('line');
+const hasStateSlot = await Astro.slots.has('state');
+---
+{hasBody ? (
+  <details class:list={['smart-card', className]} id={id} open={open || undefined} data-smart-card={isStatic ? undefined : ''} aria-labelledby={labelId} {...rootAttrs}>
+    <summary class="smart-card-head">
+      <span class="smart-card-label" id={labelId}>{label}</span>
+      <span class="smart-card-line">{hasLineSlot ? <slot name="line" /> : line}</span>
+      {hasStateSlot ? <slot name="state" /> : state && <span class="smart-card-state" data-state={stateValue}>{state}</span>}
+      <svg class="smart-card-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="smart-card-body">
+      <div class="smart-card-inner">
+        <slot />
+        <footer class="smart-card-foot"><span>Source: {source}</span>{asOf && <span>{asOf}</span>}{href && <a class="smart-card-door" href={href}>{hrefLabel ?? 'Open the full surface'} →</a>}</footer>
+      </div>
+    </div>
+  </details>
+) : (
+  <div class:list={['smart-card', 'smart-card-static', className]} id={id} aria-labelledby={labelId} {...rootAttrs}>
+    <div class="smart-card-head">
+      <span class="smart-card-label" id={labelId}>{label}</span>
+      <span class="smart-card-line">{hasLineSlot ? <slot name="line" /> : line}</span>
+      {hasStateSlot ? <slot name="state" /> : state && <span class="smart-card-state" data-state={stateValue}>{state}</span>}
+    </div>
+    <footer class="smart-card-foot"><span>Source: {source}</span>{asOf && <span>{asOf}</span>}{href && <a class="smart-card-door" href={href}>{hrefLabel ?? 'Open the full surface'} →</a>}</footer>
+  </div>
+)}
+{!isStatic && <script>
+  /* Enhancement only — the card works without it. Two behaviours: a deep link (#the-card-id) opens its
+     card (the Journal's disclosure-reveal pattern), and Esc inside an open card collapses it and
+     returns focus to its head. Nothing here ever opens a card on data arrival. */
+  const openFromHash = () => {
+    const id = location.hash.slice(1);
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (el instanceof HTMLDetailsElement && el.hasAttribute('data-smart-card') && !el.open) el.open = true;
+  };
+  openFromHash();
+  document.addEventListener('astro:page-load', openFromHash);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const card = (e.target as HTMLElement)?.closest?.('details.smart-card[data-smart-card]');
+    if (card instanceof HTMLDetailsElement && card.open) {
+      card.open = false;
+      card.querySelector('summary')?.focus();
+    }
+  });
+</script>}

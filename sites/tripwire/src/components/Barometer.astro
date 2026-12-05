@@ -2,38 +2,43 @@
 import { signals } from '../lib/load.ts';
 import { composeBarometer } from '../lib/barometer.ts';
 import { longDate, n0 } from '../lib/fmt.ts';
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 /* The Market Barometer (Batch 3, item 16, 5 Dec 2026): the Swing feed's market gate as one composed visual —
    a segmented bar of its own checks, each check with its published value, and the gate's recent published
    nights as dots. Breadth reaches Tripwire only as one of the gate's own checks (the share of stocks above
    their 50-day average); no separate breadth series is published on this site, so the barometer is composed
    from the gate's checks alone and says so on its face. Nothing here is computed beyond counting what the
-   feed published. */
+   feed published.
+   Wave A (5 Dec 2026): the barometer is a SmartCard — the gate's verdict line stands in the head (it is
+   the status line's evidence, one tap down), the bar, the checks, the history dots and the honesty note
+   fold beneath it, and the wgt-foot becomes the card foot. The data-gate-region / data-gate-date
+   attributes ride the card root verbatim: the live gate runtime (scripts/gate-live.ts) reads them and
+   restates the card in this same anatomy when the feed moves a generation on. */
 const b = composeBarometer(signals());
 ---
-{b ? <section class="panel baro" aria-labelledby="baro-h" data-gate-region="barometer" data-gate-date={b.date}>
-  <header class="baro-head">
-    <h3 class="t-heading" id="baro-h">The market barometer</h3>
-    <span class="chip" data-state={b.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {b.on ? 'on' : 'off'}</span>
-  </header>
-  <div class="baro-bar" role="img" aria-label={`Market gate ${b.on ? 'on' : 'off'}: ${b.passed} of ${b.total} checks passed at the close of ${longDate(b.date)}.`}>
-    {b.checks.map((c) => <span class={`baro-seg ${c.ok ? 'is-pass' : 'is-fail'}`} title={`${c.rule}: ${c.ok ? 'passed' : 'not passed'}`}></span>)}
-  </div>
-  <p class="baro-line"><b>Gate {b.on ? 'on' : 'off'}</b> · {n0(b.passed)} of {n0(b.total)} checks passed, at the close of {longDate(b.date)}.</p>
-  <ul class="baro-checks" role="list">{b.checks.map((c) => <li>
-    <span class="baro-check-main"><b>{c.ok ? 'Passed' : 'Not passed'}</b><span>{c.rule}</span></span>
-    {c.value && <span class="baro-check-value">{c.value}</span>}
-  </li>)}</ul>
-  {b.history.length > 1 && <div class="baro-hist">
-    <div class="baro-dots" role="img" aria-label={`The gate was on for ${b.historyOn} of the last ${b.historyKnown} published nights with a stated state.`}>
-      {b.history.map((h) => <span class={`baro-dot ${h.on === true ? 'is-on' : h.on === false ? 'is-off' : 'is-unknown'}`} title={`${longDate(h.d)}: ${h.on === null ? 'the archive states this night two ways' : h.on ? 'gate on' : 'gate off'}`}></span>)}
+{b ? <SmartCard id="barometer" label="The market barometer" labelId="baro-h" class="baro-card"
+    line={`Gate ${b.on ? 'on' : 'off'} · ${n0(b.passed)} of ${n0(b.total)} checks passed · close of ${longDate(b.date)}`}
+    source="the Swing feed"
+    asOf={`Gate at the close of ${longDate(b.date)}${b.dataThrough ? ` · feed data through ${longDate(b.dataThrough)}` : ''}`}
+    rootAttrs={{ 'data-gate-region': 'barometer', 'data-gate-date': b.date }}>
+  <span slot="state" class="chip" data-state={b.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {b.on ? 'on' : 'off'}</span>
+  <div class="baro-body">
+    <div class="baro-bar" role="img" aria-label={`Market gate ${b.on ? 'on' : 'off'}: ${b.passed} of ${b.total} checks passed at the close of ${longDate(b.date)}.`}>
+      {b.checks.map((c) => <span class={`baro-seg ${c.ok ? 'is-pass' : 'is-fail'}`} title={`${c.rule}: ${c.ok ? 'passed' : 'not passed'}`}></span>)}
     </div>
-    <p class="asof">The last {n0(b.history.length)} published nights, oldest first · gate on for {n0(b.historyOn)} of {n0(b.historyKnown)} with a stated state.</p>
-  </div>}
-  <p class="asof note">Breadth reaches Tripwire only as one of the gate's own checks — the share of stocks above their own 50-day average. No separate breadth series is published here, so this barometer is the gate's checks alone, composed. The gate is context for the engines, never their switch.</p>
-  <footer class="wgt-foot"><span>Source: the Swing feed</span><span>Gate at the close of {longDate(b.date)}{b.dataThrough ? ` · feed data through ${longDate(b.dataThrough)}` : ''}</span></footer>
-</section> : <section class="panel baro" aria-labelledby="baro-h" data-gate-region="barometer" data-gate-date="">
-  <header class="baro-head"><h3 class="t-heading" id="baro-h">The market barometer</h3>
-  <span class="chip"><i aria-hidden="true"></i>Not published</span></header>
-  <div class="empty-state"><b>No gate state is published</b><p>The Swing feed has not published a market gate state. When it does, its checks will stand here as one barometer — the gate's own checks, nothing added.</p></div>
-  <footer class="wgt-foot"><span>Source: the Swing feed</span><span>No gate state on file</span></footer>
-</section>}
+    <ul class="baro-checks" role="list">{b.checks.map((c) => <li>
+      <span class="baro-check-main"><b>{c.ok ? 'Passed' : 'Not passed'}</b><span>{c.rule}</span></span>
+      {c.value && <span class="baro-check-value">{c.value}</span>}
+    </li>)}</ul>
+    {b.history.length > 1 && <div class="baro-hist">
+      <div class="baro-dots" role="img" aria-label={`The gate was on for ${b.historyOn} of the last ${b.historyKnown} published nights with a stated state.`}>
+        {b.history.map((h) => <span class={`baro-dot ${h.on === true ? 'is-on' : h.on === false ? 'is-off' : 'is-unknown'}`} title={`${longDate(h.d)}: ${h.on === null ? 'the archive states this night two ways' : h.on ? 'gate on' : 'gate off'}`}></span>)}
+      </div>
+      <p class="asof">The last {n0(b.history.length)} published nights, oldest first · gate on for {n0(b.historyOn)} of {n0(b.historyKnown)} with a stated state.</p>
+    </div>}
+    <p class="asof note">Breadth reaches Tripwire only as one of the gate's own checks — the share of stocks above their own 50-day average. No separate breadth series is published here, so this barometer is the gate's checks alone, composed. The gate is context for the engines, never their switch.</p>
+  </div>
+</SmartCard> : <SmartCard id="barometer" label="The market barometer" labelId="baro-h" class="baro-card"
+    line="No gate state is published"
+    source="the Swing feed" asOf="No gate state on file"
+    rootAttrs={{ 'data-gate-region': 'barometer', 'data-gate-date': '' }}><span slot="state" class="chip"><i aria-hidden="true"></i>Not published</span></SmartCard>}

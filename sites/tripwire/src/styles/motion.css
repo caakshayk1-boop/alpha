@@ -100,9 +100,7 @@ details[open] > :not(summary) { animation: tw-disclose 180ms var(--ease-out) bot
 .x-d0 { animation-delay: 0ms; } .x-d1 { animation-delay: 30ms; } .x-d2 { animation-delay: 55ms; }
 .x-d3 { animation-delay: 85ms; } .x-d4 { animation-delay: 115ms; } .x-d5 { animation-delay: 140ms; }
 
-/* ── the command palette opens instantly on Tripwire (item 0p; DESIGN.md §5) ──
-   The shared palette CSS animates the dialog in (180ms scale/fade). A keyboard-summoned surface
-   earns no entrance — it is opened a hundred times a day, and the wait is felt every time
-   (emil_design_eng; Raycast is the reference). Tripwire overrides it here; the shared fix belongs
-   to the Alpha/Rulebook port waves (DESIGN.md §10). */
-dialog.palette[open] { animation: none; }
+/* ── the command palette opens instantly, on all three sites (DESIGN.md §5) ──
+   Item 0p applied the rule on Tripwire as a local override; Wave A (5 Dec 2026) executed the
+   shared fix in packages/ui's command-palette.css — the entrance animation is gone from the
+   shared CSS, so no site needs an override any more. */

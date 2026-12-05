@@ -81,6 +81,16 @@ family-file change, reviewed once for all three sites.
 - Hover may lift a card 2px and deepen its edge — only where a real pointer can hover
   (`@media (hover: hover) and (pointer: fine)`); a tap must never leave a stuck hover state
   (emil_design_eng).
+- **Foldable evidence is one component: `SmartCard`** (`packages/ui/src/components/SmartCard.astro`,
+  Wave A, 5 Dec 2026 — the family purpose audit's §3 grammar, generalised from the dossier's layers
+  and Instruments' rows). No new fold pattern is invented per page. Anatomy: a head — label (label
+  voice), the one decision-relevant line (the answer, not the topic), the state word where one
+  exists, a chevron — the whole head row a ≥44px toggle; a body of evidence, server-rendered in the
+  DOM and never fetched on open; a foot inside the body carrying source + as-of, always. Expansion
+  is motion meaning 3 only (chevron `--d-micro`, content fade + 6px rise `--d-panel`, no height
+  tween); a fold never opens itself; a card with nothing to show renders its sentence in the head
+  and no toggle at all. **Never folded:** hero numbers; work queues; record tables' primary
+  figures; anything the reader must act on tonight; the first screen of a page.
 
 ## 5. Motion vocabulary
 
@@ -101,8 +111,9 @@ Hard rules:
 - **No motion on losses, corrections, record tables, or the review queue.** The record is read,
   not watched.
 - **Keyboard-summoned surfaces never animate.** The ⌘K palette opens instantly (emil_design_eng:
-  a surface invoked hundreds of times a day earns no entrance; Raycast is the reference). This
-  pass applies the rule on Tripwire; the shared palette CSS is flagged for the port waves (§10).
+  a surface invoked hundreds of times a day earns no entrance; Raycast is the reference). Applied
+  first on Tripwire (item 0p); the shared fix shipped in Wave A (5 Dec 2026) — the entrance
+  animation is gone from the shared palette CSS, so all three sites open instantly (§10.2).
 - Multi-element entrances are rare, non-uniform (25–80ms apart), and settle inside 300ms in
   total (choreograph). The Wave 5 engines cascade (480ms + 90ms uniform steps, ~930ms to settle)
   violated this and was retimed this pass (160ms a card, the last settled at 300ms).
@@ -182,9 +193,11 @@ runtime); a new surface inherits it, it does not reinvent it:
 1. **"One token file" vs two layers.** The build command says one token file; the family settled
    into a family file plus per-site re-bases during Wave 3. Kept as the two-layer contract in §1 —
    the command's intent (no per-page invention, one scale) is what binds.
-2. **⌘K palette entrance.** The shared palette CSS animates its entrance (180ms scale/fade);
-   emil_design_eng's rule — adopted here as a clear defect — says it must not. Tripwire overrides
-   it locally this pass; the shared fix belongs to the Alpha/Rulebook port waves, not this one.
+2. **⌘K palette entrance — resolved (Wave A, 5 Dec 2026).** The shared palette CSS animated its
+   entrance (180ms scale/fade); emil_design_eng's rule — adopted here as a clear defect — says it
+   must not. Item 0p overrode it locally on Tripwire; Wave A executed the shared fix: the entrance
+   animation is removed from `packages/ui`'s command-palette.css, the palette opens instantly on
+   all three sites, and Tripwire's local override was retired as redundant.
 3. **Easing curve.** emil_design_eng's recommended ease-out (`cubic-bezier(0.23, 1, 0.32, 1)`)
    differs slightly from the settled `--ease-out` (`cubic-bezier(0.16, 1, 0.3, 1)`). Both are
    exponential-out; the settled token stands (no defect shown).

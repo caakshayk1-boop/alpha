@@ -35,22 +35,39 @@ function applyGateCard(el: HTMLElement, f: GateFeed) {
   if (rate) rate.innerHTML = 'The gate is read from the Swing feed, the same state the front page states. It colours the engines’ context; it does not turn any of them on or off.';
 }
 
-/* The barometer's published-state markup, the same shapes Barometer.astro renders at build time. */
+/* The barometer's published-state markup, in the SmartCard anatomy Barometer.astro renders at build
+   time (Wave A): the summary head (label, verdict line, chip, chevron) and the folded body (bar,
+   checks, history, honesty note, card foot). The card root — a <details> carrying the gate
+   attributes — is never replaced, only its children, so the fold's state survives a restatement. */
+const CHEVRON = '<svg class="smart-card-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 function barometerHtml(b: Barometer) {
   const segs = b.checks.map((c) => `<span class="baro-seg ${c.ok ? 'is-pass' : 'is-fail'}" title="${esc(`${c.rule}: ${c.ok ? 'passed' : 'not passed'}`)}"></span>`).join('');
   const checks = b.checks.map((c) => `<li><span class="baro-check-main"><b>${c.ok ? 'Passed' : 'Not passed'}</b><span>${esc(c.rule)}</span></span>${c.value ? `<span class="baro-check-value">${esc(c.value)}</span>` : ''}</li>`).join('');
   const hist = b.history.length > 1 ? `<div class="baro-hist"><div class="baro-dots" role="img" aria-label="The gate was on for ${b.historyOn} of the last ${b.historyKnown} published nights with a stated state.">${b.history.map((h) => `<span class="baro-dot ${h.on === true ? 'is-on' : h.on === false ? 'is-off' : 'is-unknown'}" title="${esc(`${longDate(h.d)}: ${h.on === null ? 'the archive states this night two ways' : h.on ? 'gate on' : 'gate off'}`)}"></span>`).join('')}</div><p class="asof">The last ${n0(b.history.length)} published nights, oldest first · gate on for ${n0(b.historyOn)} of ${n0(b.historyKnown)} with a stated state.</p></div>` : '';
-  return `<header class="baro-head"><h3 class="t-heading" id="baro-h">The market barometer</h3><span class="chip" data-state="${b.on ? 'gate-on' : 'gate-off'}">${chipHtml(b.on)}</span></header>`
+  return `<summary class="smart-card-head"><span class="smart-card-label" id="baro-h">The market barometer</span>`
+    + `<span class="smart-card-line">Gate ${b.on ? 'on' : 'off'} · ${n0(b.passed)} of ${n0(b.total)} checks passed · close of ${longDate(b.date)}</span>`
+    + `<span class="chip" data-state="${b.on ? 'gate-on' : 'gate-off'}">${chipHtml(b.on)}</span>${CHEVRON}</summary>`
+    + `<div class="smart-card-body"><div class="smart-card-inner"><div class="baro-body">`
     + `<div class="baro-bar" role="img" aria-label="Market gate ${b.on ? 'on' : 'off'}: ${b.passed} of ${b.total} checks passed at the close of ${longDate(b.date)}.">${segs}</div>`
-    + `<p class="baro-line"><b>Gate ${b.on ? 'on' : 'off'}</b> · ${n0(b.passed)} of ${n0(b.total)} checks passed, at the close of ${longDate(b.date)}.</p>`
     + `<ul class="baro-checks" role="list">${checks}</ul>${hist}`
-    + `<p class="asof note">Breadth reaches Tripwire only as one of the gate's own checks — the share of stocks above their own 50-day average. No separate breadth series is published here, so this barometer is the gate's checks alone, composed. The gate is context for the engines, never their switch.</p>`
-    + `<footer class="wgt-foot"><span>Source: the Swing feed</span><span>Gate at the close of ${longDate(b.date)}${b.dataThrough ? ` · feed data through ${longDate(b.dataThrough)}` : ''}</span></footer>`;
+    + `<p class="asof note">Breadth reaches Tripwire only as one of the gate's own checks — the share of stocks above their own 50-day average. No separate breadth series is published here, so this barometer is the gate's checks alone, composed. The gate is context for the engines, never their switch.</p></div>`
+    + `<footer class="smart-card-foot"><span>Source: the Swing feed</span><span>Gate at the close of ${longDate(b.date)}${b.dataThrough ? ` · feed data through ${longDate(b.dataThrough)}` : ''}</span></footer>`
+    + `</div></div>`;
 }
 
 function applyBarometer(el: HTMLElement, f: GateFeed) {
   const b = composeBarometer(f);
-  if (b) el.innerHTML = barometerHtml(b);
+  if (!b) return;
+  if (el instanceof HTMLDetailsElement) { el.innerHTML = barometerHtml(b); return; }
+  /* The build found no published gate, so the card root is the static (toggle-less) variant. A live
+     gate upgrades it to the real card: same attributes, the card's anatomy, the fold closed. */
+  const card = document.createElement('details');
+  for (const name of el.getAttributeNames()) card.setAttribute(name, el.getAttribute(name) ?? '');
+  card.classList.remove('smart-card-static');
+  card.dataset.gateDate = b.date;
+  card.dataset.gateLive = 'live';
+  card.innerHTML = barometerHtml(b);
+  el.replaceWith(card);
 }
 
 function applyStatusGate(el: HTMLElement, f: GateFeed) {

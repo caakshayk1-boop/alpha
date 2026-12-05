@@ -16,7 +16,10 @@ import { longDate, px, r, dir, n0, timestampIst } from '../lib/fmt.ts';
    needs them — the status line (the market gate, stated plainly with its date), the engine wall (each rule as an agent:
    its status, its closed record, its open count), tonight's queue as an approval list with the live ring, and the book
    as a three-line summary. Every figure is the nightly ledger's, through Tripwire's own modules; the detail —
-   observations, the funnel, the full scoreboards, every position — lives one tap down on Rules, the Record and the Book. */
+   observations, the funnel, the full scoreboards, every position — lives one tap down on Rules, the Record and the Book.
+   Wave A (5 Dec 2026): the gate is one surface, not two — the status line keeps the gate sentence (the page's
+   verdict) and the Barometer directly beneath it is its evidence, folded into a SmartCard: the duplicated full
+   statement is gone; the checks stand one tap down, behind the card's verdict line. */
 const { L, plan, lv, sb, so } = tw(); const d = lastDay();
 const swing = signals();
 const gate = swing?.gate && typeof swing.gate.on === 'boolean' ? swing.gate : null;

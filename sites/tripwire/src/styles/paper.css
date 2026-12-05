@@ -209,14 +209,15 @@
 }
 
 /* the market barometer (item 16): one segmented bar of the gate's own checks, the checks in words beneath,
-   and the recent published nights as dots — a filled dot is a night the gate was on, a hollow one off. */
-.baro { padding: var(--s6); display: grid; gap: var(--s4); align-content: start; margin-top: var(--s6); }
+   and the recent published nights as dots — a filled dot is a night the gate was on, a hollow one off.
+   Wave A: the barometer is a SmartCard — the card root carries the spacing, the body keeps this grid;
+   the verdict line lives in the card's head, so the old .baro panel and .baro-line are retired. */
+.baro-card { margin-top: var(--s6); }
+.baro-body { display: grid; gap: var(--s4); align-content: start; }
 .baro-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
 .baro-bar { display: flex; gap: 4px; }
 .baro-seg { flex: 1; height: 10px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--line-strong); }
 .baro-seg.is-pass { background: var(--accent); border-color: var(--accent); }
-.baro-line { margin: 0; color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; }
-.baro-line b { color: var(--ink); }
 .baro-checks { list-style: none; margin: 0; padding: 0; display: grid; }
 .baro-checks li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s6); padding-block: var(--s3); border-top: 1px solid var(--line); }
 .baro-check-main { display: flex; gap: var(--s3); align-items: baseline; min-width: 0; }

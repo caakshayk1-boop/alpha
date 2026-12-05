@@ -1,0 +1,45 @@
+/* SmartCard (Wave A): the family's one foldable card. All styling from family tokens only.
+   The card is a panel: one hairline border, --elev-1 at rest, --r-l corners. The head is the toggle
+   (the whole row, ≥44px); the body is server-rendered and hidden by the details state, never fetched.
+   Motion is DESIGN.md meaning 3 (the user moved) and nothing else: the chevron turns over --d-micro,
+   the body content fades and rises 6px over --d-panel — transform + opacity only, no height tween,
+   so a fold never causes layout shift beyond its own box, and closed cards cost no paint at load. */
+.smart-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface) 42%);
+  border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--elev-1); overflow: hidden; }
+.smart-card > summary { display: flex; align-items: center; gap: var(--s3); min-height: 44px;
+  padding: var(--s3) var(--s6); cursor: pointer; list-style: none; }
+.smart-card > summary::-webkit-details-marker { display: none; }
+.smart-card > .smart-card-head { display: flex; align-items: center; gap: var(--s3); min-height: 44px; padding: var(--s3) var(--s6); }
+.smart-card > summary:hover { background: var(--surface-2); }
+.smart-card-label { flex: none; font: 600 var(--t-label)/1.4 var(--font-mono); letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--ink-3); }
+.smart-card-line { flex: 1 1 auto; min-width: 0; font-size: var(--t-body); font-weight: 550; color: var(--ink);
+  font-variant-numeric: tabular-nums; }
+.smart-card-state { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+  border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--surface-2); color: var(--ink-2);
+  font: 600 var(--t-micro)/1.5 var(--font-mono); letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; }
+.smart-card-chevron { flex: none; color: var(--ink-3); transition: transform var(--d-micro) var(--ease-out); }
+.smart-card[open ] > summary .smart-card-chevron { transform: rotate(180deg); }
+.smart-card-body { border-top: 1px solid var(--line); padding: var(--s6); }
+.smart-card[open ] .smart-card-inner { animation: smart-card-in var(--d-panel) var(--ease-out) both; }
+@keyframes smart-card-in { from { opacity: 0; transform: translateY(6px); } }
+.smart-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin-top: var(--s4);
+  padding-top: var(--s3); border-top: 1px solid var(--line);
+  font: 500 var(--t-micro)/1.5 var(--font-mono); letter-spacing: 0.05em; color: var(--ink-3); }
+.smart-card-foot .smart-card-door { margin-left: auto; color: var(--ink); text-decoration-color: var(--hue);
+  text-underline-offset: 3px; font-family: var(--font-sans); font-size: var(--t-label); letter-spacing: 0; }
+.smart-card-static .smart-card-foot { margin-top: 0; border-top: 1px solid var(--line); padding: var(--s3) var(--s6); }
+@media (max-width: 640px) {
+  .smart-card > summary, .smart-card > .smart-card-head { padding-inline: var(--s4); flex-wrap: wrap; }
+  .smart-card-body { padding: var(--s4); }
+  .smart-card-label { flex-basis: 100%; }
+}
+@media print {
+  /* The evidence prints with its card: a printed page is a record, and the record is complete. */
+  .smart-card .smart-card-body { display: block !important; }
+  .smart-card-chevron { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smart-card[open ] .smart-card-inner { animation: none; }
+  .smart-card-chevron { transition: none; }
+}

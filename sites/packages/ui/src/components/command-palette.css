@@ -10,8 +10,9 @@
 .palette { width: min(640px, calc(100vw - 24px)); margin-top: 10vh; padding: 0; border: 1px solid var(--line-strong);
   border-radius: var(--r-l); background: var(--surface); color: var(--ink); box-shadow: var(--elev-2); }
 .palette::backdrop { background: rgba(3, 5, 9, 0.62); backdrop-filter: blur(4px); }
-.palette[open] { animation: palette-in var(--d-panel) var(--ease-out) both; }
-@keyframes palette-in { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
+/* The palette opens instantly (DESIGN.md §5): a keyboard-summoned surface earns no entrance —
+   it is opened a hundred times a day, and the wait would be felt every time (emil_design_eng;
+   Raycast is the reference). No [open] animation, on any of the three sites. */
 .palette-box input { width: 100%; min-height: 60px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--line);
   font: 500 1.125rem var(--font-sans); color: var(--ink); background: transparent; outline: none; }
 .palette-box input::placeholder { color: var(--ink-3); }

@@ -87,7 +87,10 @@ export function bindPnl(mark) {
     const note = el.querySelector('[data-paper-estimate-note]');
     const payload = el.querySelector('[data-paper-pnl-input]');
     if (!value || !label || !note || !payload) return [];
-    try { return [{ value, label, note, rows: JSON.parse(payload.getAttribute('data-paper-pnl-input')), basis: null, previous: null }]; }
+    /* The strip's head line carries the estimate as a state word (Wave A): it stands in the card's
+       summary, outside this article, so it is found through the strip's own section. */
+    const head = el.closest('.paper-pnl')?.querySelector('[data-paper-estimate-head]') ?? null;
+    try { return [{ value, label, note, head, rows: JSON.parse(payload.getAttribute('data-paper-pnl-input')), basis: null, previous: null }]; }
     catch { return []; }
   });
   if (!widgets.length) return;
@@ -113,6 +116,13 @@ export function bindPnl(mark) {
         : c.active ? `${c.covered} of ${c.count} positions have comparable ${closed ? 'last trades' : 'delayed quotes'}. Estimate withheld; use the dated ledger value above.`
         : 'No repricing in this market phase. The dated ledger value above still applies.');
       widget.value.setAttribute('data-tone', tone(value));
+      /* The head's state word resolves with the estimate: pending until a full-coverage estimate
+         exists, then the estimate itself — the strip's collapsed line never claims more than the
+         fold can show. */
+      if (widget.head) {
+        write(widget.head, full ? `${closed ? 'Last-trade estimate' : 'Delayed estimate'} ${money(value)}` : closed ? 'Last-trade estimate withheld' : 'Delayed estimate pending');
+        widget.head.setAttribute('data-tone', full ? tone(value) : 'flat');
+      }
     }
   };
   document.addEventListener('askakshay:quotes', (e) => { latest = e.detail; paint(); });

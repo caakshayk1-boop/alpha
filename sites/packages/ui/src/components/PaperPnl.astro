@@ -1,5 +1,6 @@
 ---
 import { ledgerNote, money, tone } from './paper-pnl.mjs';
+import SmartCard from './SmartCard.astro';
 import './paper-pnl.css';
 interface Summary { count: number; measured: number; value: number | null; dates: string | null }
 interface Props {
@@ -13,30 +14,34 @@ interface Props {
 }
 const { open, closed, openHref, closedHref, openBasis, closedBasis, inputs = [] } = Astro.props;
 const symbols = [...new Set(inputs.map((row) => row.sym))];
+const dates = open.dates ?? closed.dates;
 ---
 <section class="wrap paper-pnl" aria-labelledby="paper-pnl">
   <div class="paper-pnl-head"><h2 id="paper-pnl" class="t-section">Paper trade P&amp;L</h2><span class="asof">Simulated, not real returns</span></div>
-  <div class="paper-pnl-pair">
-    <article data-paper-pnl-live={inputs.length > 0 ? '' : undefined}>
-      <h3 class="t-heading">Open positions</h3>
-      <p class="asof paper-pnl-ledger-label">Dated ledger value</p>
-      <p class="paper-pnl-value" data-paper-pnl-value data-tone={tone(open.value)}>{money(open.value)}</p>
-      <p class="asof" data-paper-pnl-note>{ledgerNote(open, 'open')}</p>
-      <p class="paper-pnl-basis">{openBasis}</p>
-      {inputs.length > 0 && <div class="paper-estimate">
-        <p class="paper-estimate-label" data-paper-estimate-label>Delayed estimate</p>
-        <p class="paper-estimate-value is-waiting" data-paper-estimate-value data-tone="flat">Awaiting delayed prices</p>
-        <p class="asof" data-paper-estimate-note>Uses a comparable price for every open position or withholds the estimate. Does not book or close trades.</p>
-      </div>}
-      <a href={openHref}>Review open positions</a>
-      {inputs.length > 0 && <div hidden data-paper-pnl-input={JSON.stringify(inputs)}>{symbols.map((sym) => <span data-quote-symbol={sym}></span>)}</div>}
-    </article>
-    <article>
-      <h3 class="t-heading">Closed trades</h3>
-      <p class="paper-pnl-value" data-tone={tone(closed.value)}>{money(closed.value)}</p>
-      <p class="asof">{ledgerNote(closed, 'closed')}</p>
-      <p class="paper-pnl-basis">{closedBasis}</p>
-      <a href={closedHref}>Review the closed record</a>
-    </article>
-  </div>
+  <SmartCard id="paper-pnl-strip" label="Paper P&L" source="the paper trade ledger" asOf={dates ? `Close of ${dates}` : undefined}>
+    <Fragment slot="line">Open <span data-tone={tone(open.value)}>{money(open.value)}</span> · Closed <span data-tone={tone(closed.value)}>{money(closed.value)}</span>{inputs.length > 0 && <> · <span data-paper-estimate-head>Delayed estimate pending</span></>}{dates && <> · close of {dates}</>}</Fragment>
+    <div class="paper-pnl-pair">
+      <article data-paper-pnl-live={inputs.length > 0 ? '' : undefined}>
+        <h3 class="t-heading">Open positions</h3>
+        <p class="asof paper-pnl-ledger-label">Dated ledger value</p>
+        <p class="paper-pnl-value" data-paper-pnl-value data-tone={tone(open.value)}>{money(open.value)}</p>
+        <p class="asof" data-paper-pnl-note>{ledgerNote(open, 'open')}</p>
+        <p class="paper-pnl-basis">{openBasis}</p>
+        {inputs.length > 0 && <div class="paper-estimate">
+          <p class="paper-estimate-label" data-paper-estimate-label>Delayed estimate</p>
+          <p class="paper-estimate-value is-waiting" data-paper-estimate-value data-tone="flat">Awaiting delayed prices</p>
+          <p class="asof" data-paper-estimate-note>Uses a comparable price for every open position or withholds the estimate. Does not book or close trades.</p>
+        </div>}
+        <a href={openHref}>Review open positions</a>
+        {inputs.length > 0 && <div hidden data-paper-pnl-input={JSON.stringify(inputs)}>{symbols.map((sym) => <span data-quote-symbol={sym}></span>)}</div>}
+      </article>
+      <article>
+        <h3 class="t-heading">Closed trades</h3>
+        <p class="paper-pnl-value" data-tone={tone(closed.value)}>{money(closed.value)}</p>
+        <p class="asof">{ledgerNote(closed, 'closed')}</p>
+        <p class="paper-pnl-basis">{closedBasis}</p>
+        <a href={closedHref}>Review the closed record</a>
+      </article>
+    </div>
+  </SmartCard>
 </section>

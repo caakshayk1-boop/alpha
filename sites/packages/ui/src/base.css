@@ -1,6 +1,7 @@
 /* The family's base layer: page, type, the shell (family bar, header, footer), chapters, panels, rows, tables, buttons, the night cover,
    tiles, and the four motion moments (lines rise once; live prices glow; a chapter's rule draws; the saffron line on a page change).
    Reduced motion removes all motion. */
+@import './components/smart-card.css';
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--t-body)/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; }
