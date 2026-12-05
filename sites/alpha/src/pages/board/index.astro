@@ -26,7 +26,7 @@ const line = (c: (typeof cards)[number]) => c.lead
     <p class="board-eyebrow">{num(v.screened)} companies / one screen</p>
     <h1 class="board-h1">The Board</h1>
     <p class="board-standfirst">The edition on one wall: the Nifty’s session above, and below it the twenty companies this edition scored highest — each card carrying only what the screen published. Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
-    <p class="board-fresh"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /></p>
+    <p class="board-fresh" data-gen data-gen-date={asOf ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /><span data-gen-note hidden></span></p>
   </section>
 
   <section class="board-hero" aria-label="The Nifty 50 this session">

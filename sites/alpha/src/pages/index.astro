@@ -54,7 +54,7 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
       ? <>The screen at the close of {longDate(asOf)} — {num(v.screened)} companies, one edition, read four ways. Every figure below is the published screen's own; nothing here is a recommendation.</>
       : <>The published screen’s date could not be verified for this build, so no close is claimed. The figures below are the screened universe as published.</>}{' '}
       Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
-    <p class="desk-fresh"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /></p>
+    <p class="desk-fresh" data-gen data-gen-date={asOf ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /><span data-gen-note hidden></span></p>
   </section>
 
   <section class="desk-vitals" aria-label="This edition's vital signs">

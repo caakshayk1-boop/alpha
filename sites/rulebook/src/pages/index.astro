@@ -74,7 +74,7 @@ const latestRun = L.runs.at(-1)?.run_date;
         <div class="tile-glass">
           <div class="tile-top">
             <h2 class="wgt-label" id="rb-close-label">{exact ? 'Paper equity — the book value' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</h2>
-            <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined}><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /></p>
+            <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined} data-gen data-gen-date={bridge?.date ?? undefined} data-gen-url="https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json" data-gen-keys="as_of" data-gen-noun="ledger edition"><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /><span data-gen-note hidden></span></p>
           </div>
           <p class="tile-figure">{shown != null ? rs(shown, 2) : '—'}</p>
           <div class="tile-sub">

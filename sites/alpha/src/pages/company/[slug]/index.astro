@@ -46,11 +46,19 @@ const basisLabel=screenPriceBasisWord(closeDay, asOf, r.stale===true);
 const atHigh = f(r.from_high) && r.from_high === 0;
 const changes = [['1 week', r.r1w], ['1 month', r.r1m], ['3 months', r.r3m], ['6 months', r.r6m], ['1 year', r.r1y]] as const;
 const NP = 'Not published';
+/* Per-figure citations (widget revival item 25): every figure block names its source and its as-of, from
+   provenance the page's data itself carries — the screen's close day for price figures, the latest dated
+   statement year for statement figures. A figure whose provenance the data does not carry gets the
+   designed line instead; no citation is ever invented. */
+const datedYears = years.filter((y) => /^\d{4}-\d{2}-\d{2}$/.test(y.end ?? ''));
+const latestYear = datedYears.length ? datedYears.reduce((a, b) => (b.end > a.end ? b : a)) : null;
+const priceCite = closeDay ? `Source: Alpha screen · close of ${longDate(closeDay)}` : 'Source not published';
+const stmtCite = (form: string) => (latestYear ? `Source: company statements · ${form} ${longDate(latestYear.end)}` : 'Source not published');
 const figures = [
-  ['Price to earnings', f(r.pe) ? num(r.pe, 1) : NP, valuation ? `Lower than ${num(valuation.percentile, 1)}% of positive P/Es in ${valuation.pool}${valuation.count ? ` (${num(valuation.count)} ratios)` : ''}. Higher share means cheaper on this measure.` : 'times earnings'], ['Price to book', f(r.pb) ? num(r.pb, 1) : NP, 'times book value'],
-  ['Return on capital', f(r.roce_med) ? `${num(r.roce_med, 1)}%` : NP, 'median across the statement years'], ['Return on equity', f(r.roe) ? `${num(r.roe, 1)}%` : NP, 'latest year'],
-  ['Debt to equity', f(r.de) ? num(r.de, 2) : NP, 'latest balance sheet'], ['Net margin', f(r.net_margin) ? `${num(r.net_margin, 1)}%` : NP, 'latest year'],
-  ['Revenue growth', f(r.rev_cagr) ? `${num(r.rev_cagr, 1)}%` : NP, 'a year, compounded'], ['Piotroski score', f(r.piotroski) ? `${num(r.piotroski)} of 9` : NP, 'nine accounting checks'],
+  ['Price to earnings', f(r.pe) ? num(r.pe, 1) : NP, valuation ? `Lower than ${num(valuation.percentile, 1)}% of positive P/Es in ${valuation.pool}${valuation.count ? ` (${num(valuation.count)} ratios)` : ''}. Higher share means cheaper on this measure.` : 'times earnings', priceCite], ['Price to book', f(r.pb) ? num(r.pb, 1) : NP, 'times book value', priceCite],
+  ['Return on capital', f(r.roce_med) ? `${num(r.roce_med, 1)}%` : NP, 'median across the statement years', stmtCite('median to the year ended')], ['Return on equity', f(r.roe) ? `${num(r.roe, 1)}%` : NP, 'latest year', stmtCite('year ended')],
+  ['Debt to equity', f(r.de) ? num(r.de, 2) : NP, 'latest balance sheet', stmtCite('balance sheet at')], ['Net margin', f(r.net_margin) ? `${num(r.net_margin, 1)}%` : NP, 'latest year', stmtCite('year ended')],
+  ['Revenue growth', f(r.rev_cagr) ? `${num(r.rev_cagr, 1)}%` : NP, 'a year, compounded', stmtCite('compounded to the year ended')], ['Piotroski score', f(r.piotroski) ? `${num(r.piotroski)} of 9` : NP, 'nine accounting checks', stmtCite('year ended')],
 ];
 const parts = [['Quality', r.q], ['Growth', r.g], ['Trend', r.tech], ['Value', r.v]] as const;
 /* The four-spoke score visual (Simply Wall St's snowflake, adapted to the screen's own parts):
@@ -84,7 +92,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <h1 class="dossier-name"><svg class="dossier-star" id="dossier-star" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#8E9DB4"/></svg>{name}</h1>
       <p class="dossier-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, in the ${r.sector} sector` : ''}.{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
       <DossierPrice sym={r.sym} price={closeDay && f(r.price) && r.price > 0 ? r.price : null} closeDay={closeDay} basisLabel={basisLabel} atHigh={atHigh} closeMove={closeMove} client:load />
-      <p class="dossier-fresh"><FreshnessPill asOf={closeDay} source="Alpha screen" basis={closeDay ? `${basisLabel} · ${longDate(closeDay)}` : basisLabel} /></p>
+      <p class="dossier-fresh" data-gen data-gen-date={closeDay ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={closeDay} source="Alpha screen" basis={closeDay ? `${basisLabel} · ${longDate(closeDay)}` : basisLabel} /><span data-gen-note hidden></span></p>
       <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
     </div>
   </section>
@@ -94,16 +102,19 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <p class={`d-big${f(r.comp) ? '' : ' is-empty'}`}>{f(r.comp) ? num(r.comp, 1) : 'Not published'}</p>
       <p class="d-sub">{f(r.comp) ? <>{dComp !== null ? `${dComp > 0 ? 'Up' : dComp < 0 ? 'Down' : 'Unchanged'} ${num(Math.abs(dComp), 1)} since the previous screen.` : 'The published composite.'} A ranking aid, not a rating.</> : 'Not published by the screen.'}</p>
       <p class="d-sub">Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
+      {f(r.comp) && <p class="fig-cite">{asOf ? `Source: Alpha screen · edition of ${longDate(asOf)}` : 'Source not published'}</p>}
     </div>
     <div class="decide">
       <h2>RSI state</h2>
       <p class={`d-big${f(r.rsi) ? '' : ' is-empty'}`}>{f(r.rsi) ? num(r.rsi, 1) : 'Not published'}</p>
       <p class="d-sub">{f(r.rsi) ? <>{heatWord ? `${heatWord[0].toUpperCase()}${heatWord.slice(1)}` : ''}, by RSI 14{closeDay ? ` at ${longDate(closeDay)}` : ''}.</> : 'Not published by the screen.'}</p>
+      {f(r.rsi) && <p class="fig-cite">{closeDay ? `Source: Alpha screen · RSI 14 at the close of ${longDate(closeDay)}` : 'Source not published'}</p>}
     </div>
     <div class="decide">
       <h2>The day’s move</h2>
       <p class={`d-big${closeMove !== null ? '' : ' is-empty'}`}>{closeMove !== null ? pct(closeMove, 1) : 'Not published'}</p>
       <p class="d-sub">{closeMove !== null ? `${basisLabel}, ${longDate(closeDay)}.` : 'No move dated to the published close.'}</p>
+      {closeMove !== null && <p class="fig-cite">Source: Alpha screen · {basisLabel} · {longDate(closeDay)}</p>}
     </div>
     <div class="decide">
       <h2>Your Desk</h2>
@@ -177,7 +188,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
     <details class="dossier-layer" id="fig-h">
       <summary><span class="dl-title">The business in figures</span><span class="dl-hint">Ratios and statement figures from the screen</span></summary>
       <div class="dl-body">
-        <div class="panel kv">{figures.map(([k, v, d]) => <div><span class="asof">{k}</span><span class={`t-figure kv-v${v === NP ? ' is-empty' : ''}`}>{v}</span><span class="t-small">{v === NP ? 'The screen did not publish this figure' : d}</span></div>)}</div>
+        <div class="panel kv">{figures.map(([k, v, d, cite]) => <div><span class="asof">{k}</span><span class={`t-figure kv-v${v === NP ? ' is-empty' : ''}`}>{v}</span><span class="t-small">{v === NP ? 'The screen did not publish this figure' : d}</span>{v !== NP && <span class="fig-cite">{cite}</span>}</div>)}</div>
         {r.risk_top && !legacyValuationCopy(r.risk_top) && <div class="panel pad risk"><p><b>Risk flag:</b> {r.risk_top}.</p>{r.risk_lvl && <p class="asof">The screen grades this company’s risk as {String(r.risk_lvl).toLowerCase()}: a count of screen flags, not a safety rating.</p>}</div>}
       </div>
     </details>
@@ -187,7 +198,7 @@ const dComp = f(delta?.comp) ? delta.comp : null;
       <div class="dl-body"><div class="panel table-box" tabindex="0"><table class="tbl">
         <thead><tr><th scope="col">Year</th>{ys.map((y) => <th scope="col" class="r">{y.fy}{/^\d{4}-\d{2}-\d{2}$/.test(y.end ?? '') && <small class="asof" style="display:block">Ended {longDate(y.end)}</small>}</th>)}</tr></thead>
         <tbody>{([['Revenue', 'rev_cr', 0], ['Operating profit (EBIT)', 'ebit_cr', 0], ['Net profit', 'pat_cr', 0], ['EPS, ₹', 'eps', 2], ['Operating margin, %', 'ebit_margin', 1], ['Return on equity, %', 'roe', 1], ['Return on capital, %', 'roce', 1], ['Debt to equity', 'de', 2], ['Operating cash flow', 'cfo_cr', 0], ['Free cash flow', 'fcf_cr', 0]] as const).map(([l, k, dp]) => <tr><th scope="row">{l}</th>{ys.map((y) => <td class="r">{f(y[k]) ? num(y[k], dp) : <span class="empty-cell">Not published</span>}</td>)}</tr>)}</tbody>
-      </table></div></div>
+      </table></div><p class="fig-cite">Source: company statements · each year is dated in its column head.</p></div>
     </details>}
 
     {sw && swotGroups.some(([,k])=>sw[k]?.some(reliableText)) && <details class="dossier-layer" id="sw-h">

@@ -10,4 +10,4 @@ interface Props { asOf?: string | null; live?: boolean; source?: string; basis?:
 const { asOf = null, live = false, source, basis } = Astro.props;
 const f = freshnessOf(asOf, { live });
 ---
-<span class="pill" data-fresh={f.state} role="status"><i aria-hidden="true"></i>{f.label}{basis ? ` · ${basis}` : ''}{source ? ` · ${source}` : ''}</span>
+<span class="pill" data-fresh={f.state} data-asof={asOf ?? undefined} role="status"><i aria-hidden="true"></i>{f.label}{basis ? ` · ${basis}` : ''}{source ? ` · ${source}` : ''}</span>

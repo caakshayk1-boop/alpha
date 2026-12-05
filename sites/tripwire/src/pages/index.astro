@@ -55,7 +55,7 @@ const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: 
   </section>
 
   <section class="wrap cr" aria-labelledby="wall-h">
-    <div class="cr-head"><h2 class="t-section" id="wall-h">The engines</h2><span class="asof">{d ? `Status and record at the close of ${longDate(d.asOf)}` : 'Status and record at the last recorded close'}</span><a class="eng-link" href="/engines/">The wall, with the book's running total</a></div>
+    <div class="cr-head" data-gen data-gen-date={d?.asOf ?? undefined} data-gen-url="/api/snapshots" data-gen-path="days[-1].day" data-gen-noun="ledger night"><h2 class="t-section" id="wall-h">The engines</h2><span class="asof">{d ? `Status and record at the close of ${longDate(d.asOf)}` : 'Status and record at the last recorded close'}</span><a class="eng-link" href="/engines/">The wall, with the book's running total</a><span data-gen-note hidden></span></div>
     <EngineWall />
   </section>
 

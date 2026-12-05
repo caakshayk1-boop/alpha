@@ -57,8 +57,9 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <MarketTicker transition:persist="alpha-ticker" />
     <main id="main"><slot /></main>
     <script src="../scripts/live-page.ts"></script>
+    <script src="../scripts/generation-live.ts"></script>
     <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/about/', label: 'Method and sources' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]}
-      status={{ asOf: summary.as_of, label: 'Screen data', note: summary.as_of ? `close of ${longDate(summary.as_of)}` : 'date not published', href: '/status/' }} />
+      status={{ asOf: summary.as_of, label: 'Screen data', note: summary.as_of ? `close of ${longDate(summary.as_of)}` : 'date not published', href: '/status/', gen: { probe: '/api/feed-date?name=screen', path: 'date', noun: 'screen edition' } }} />
     <TabBar name="Alpha" current={current} tabs={[
       { href: '/', label: 'Today', icon: 'today' }, { href: '/screen/', label: 'Screen', icon: 'screen' },
       { href: '/brief/', label: 'Brief', icon: 'brief' }, { href: '/research/', label: 'Studies', icon: 'studies' },

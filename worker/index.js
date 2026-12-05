@@ -13,6 +13,7 @@ import { makeMarketTicker } from './market-ticker.mjs';
 import { equityQuoteCache } from './quote-cache.js';
 import { Waitlist, waitlist } from './waitlist.js';
 import { readFamily, readHub, useMirror } from './family.js';
+import { extractFeedDate } from './feed-date.js';
 import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, factsForWatchlist, noIdentifiedCause, parseSuggestions, validateEntities, validateFiling, validateThesis } from './askalpha.js';
 
 export { Rum, Waitlist };
@@ -199,6 +200,24 @@ async function publishedSummary(env) {
     const j = await r.json();
     return j && typeof j.count === 'number' && j.count >= 500 && j.day && Array.isArray(j.sectors) ? j : null;
   } catch { return null; }
+}
+
+/** /api/feed-date?name=<feed>: the generation probe (5 Dec 2026). Pages bake the nightly feeds at build time;
+ *  this reads the named feed at request time (edge-cached like /data/<feed>.json) and returns only the dates it
+ *  carries about itself, so a page can tell whether a newer edition has been published than the one it was
+ *  built from — and say so, instead of silently ageing. A name off the feed allow-list is a 404; an upstream
+ *  failure is an honest 502; neither is ever a made-up date. */
+async function feedDate(url) {
+  const name = url.searchParams.get('name') ?? '';
+  if (!Object.hasOwn(FEEDS, name)) return json({ ok: false, error: 'unknown feed' }, 404);
+  try {
+    const r = await fetch(FEEDS[name], { cf: { cacheTtl: 600, cacheEverything: true }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return json({ ok: false, error: `upstream ${r.status}` }, 502);
+    const d = extractFeedDate(name, await r.text());
+    return json({ ok: true, name, ...d, at: new Date().toISOString() }, 200, 'public, max-age=300, s-maxage=600');
+  } catch (e) {
+    return json({ ok: false, error: `feed fetch failed: ${e.message}` }, 502);
+  }
 }
 
 async function summary(ctx, env) {
@@ -870,6 +889,9 @@ export default {
     }
     if (url.pathname === '/api/summary' || url.pathname === '/api/summary/') {
       return summary(ctx, env);
+    }
+    if (url.pathname === '/api/feed-date' || url.pathname === '/api/feed-date/') {
+      return feedDate(url);
     }
     if (url.pathname === '/api/instrument' || url.pathname === '/api/instrument/') {
       return instrument(url, ctx);

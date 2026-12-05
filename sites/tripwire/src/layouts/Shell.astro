@@ -88,13 +88,14 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <Footer name="Tripwire" heading="Paper-only research, not investment advice."
       note="Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns."
       links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }]}
-      status={{ asOf: d?.asOf ?? null, label: 'Rules ran', note: d ? `on the close of ${longDate(d.asOf)}` : 'no night recorded yet', href: '/status/' }} />
+      status={{ asOf: d?.asOf ?? null, label: 'Rules ran', note: d ? `on the close of ${longDate(d.asOf)}` : 'no night recorded yet', href: '/status/', gen: { probe: '/api/snapshots', path: 'days[-1].day', noun: 'ledger night' } }} />
     <TabBar name="Tripwire" current={current} tabs={[
       { href: '/', label: 'Today', icon: 'today' }, { href: '/book/', label: 'Book', icon: 'book' },
       { href: '/record/', label: 'Record', icon: 'record' }, { href: '/desk/', label: 'Desk', icon: 'desk' },
     ]} />
     <script src="../scripts/oldlinks.ts"></script>
     <script src="../scripts/shell-boot.ts"></script>
+    <script src="../scripts/generation-live.ts"></script>
     <ScrollProgress />
   </body>
 </html>

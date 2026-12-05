@@ -243,6 +243,9 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
 .pill[data-fresh="degraded"] { color: var(--down); border-color: color-mix(in srgb, var(--down) 45%, var(--line)); }
 .pill[data-fresh="degraded"] i { background: var(--down); }
 @keyframes pill-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--up) 45%, transparent); } 55% { box-shadow: 0 0 0 5px transparent; } }
+/* The designed superseded note (generation-live.mjs): hidden in the built page, stated only when a probe proves
+   a newer generation has been published than the one the page was built from. */
+[data-gen-note]:not([hidden]) { display: block; flex-basis: 100%; margin-top: 6px; font-size: var(--t-label); color: var(--ink-2); }
 /* Offline, every pill is read as stale, whatever it said when the page was built. */
 :root[data-offline] .pill { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
 :root[data-offline] .pill i { background: var(--warn); animation: none; }

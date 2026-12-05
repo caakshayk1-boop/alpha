@@ -137,6 +137,30 @@ the queue's quiet-night lines are the reference), stale (the as-of date is print
 error (the last good paint stands; the surface never apologises in a banner), offline (the strip
 says so). A state that moves layout when it arrives is a defect under §6.
 
+### 8.1 Freshness — live, or dated and self-aware (5 Dec 2026)
+
+A surface either shows live data, or shows its date and knows how old it is. Nothing baked may
+silently age: every nightly dataset is a *generation*, and a page built from one must be able to
+tell that a newer generation has been published. The mechanism is shared, in
+`packages/ui/src/generation.mjs` (the pure decision) and `generation-live.mjs` (the browser
+runtime); a new surface inherits it, it does not reinvent it:
+
+- The surface's date rides in the DOM: `FreshnessPill` and the footer status pill carry
+  `data-asof`, and the runtime re-judges every pill by the **visitor's** calendar (the verdict is
+  calendar-based; build time is the wrong clock). A re-judgement may only hold or downgrade —
+  never undo a stricter verdict another script already applied.
+- A region that depends on one generation marks itself `data-gen` with `data-gen-date` (the
+  generation it was built from), `data-gen-url` (its probe), `data-gen-path` (where the date sits
+  in a JSON probe) or `data-gen-keys` (a file-head probe, read by Range), and `data-gen-noun`.
+- A probe that proves a newer generation puts the region in its designed **superseded** state:
+  the pill flips to the degraded presentation and a `data-gen-note` states both generations in
+  their own dates. Figures are never restated from a probe that does not carry them — the one
+  restating surface is Tripwire's gate, whose Worker route serves the gate itself. An equal,
+  older, unreadable or failed probe leaves the built page standing exactly as built.
+- Probes are same-origin runtime reads the family already trusts (Alpha `/api/feed-date`,
+  Tripwire `/api/snapshots`, a Range read of the ledger's own file head) — never a rebuild, and
+  never a second source of truth: the probe reads the same file the build read.
+
 ## 9. Per-skill usage rules
 
 | Skill | Reach for it when |

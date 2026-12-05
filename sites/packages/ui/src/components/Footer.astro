@@ -4,7 +4,12 @@
  *  the one date every page depends on, plus its own words for what that date is. No second source of truth:
  *  a shell that cannot name its date renders the designed Unknown state. */
 import { statusWord } from '../freshness.mjs';
-interface StatusProp { asOf?: string | null; live?: boolean; label: string; note: string; href?: string }
+/** `gen` (5 Dec 2026) names the surface's generation probe: the URL a browser can read the newest published
+ *  generation from, where its date sits (`path` in a JSON payload, or `keys` in a file head), and the noun the
+ *  designed superseded note uses. With it, the status line carries data-gen and the shared generation-live
+ *  runtime keeps the footer honest between rebuilds; without it, the line is the build's verdict alone. */
+interface GenProp { probe: string; path?: string; keys?: string; noun: string }
+interface StatusProp { asOf?: string | null; live?: boolean; label: string; note: string; href?: string; gen?: GenProp }
 interface Props { name: string; heading: string; note: string; links: { href: string; label: string }[]; status?: StatusProp }
 const { name, heading, note, links, status } = Astro.props;
 const s = status ? statusWord(status.asOf ?? null, { live: status.live ?? false }) : null;
@@ -17,10 +22,11 @@ const s = status ? statusWord(status.asOf ?? null, { live: status.live ?? false 
     </aside>
     <nav aria-label={name + ' footer'}><ul role="list">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul></nav>
     {status && s && (
-      <p class="site-status-line">
-        <span class="pill" data-fresh={s.state} role="status"><i aria-hidden="true"></i>{s.word}</span>
+      <p class="site-status-line" {...(status.gen && status.asOf ? { 'data-gen': true, 'data-gen-date': status.asOf, 'data-gen-url': status.gen.probe, 'data-gen-path': status.gen.path, 'data-gen-keys': status.gen.keys, 'data-gen-noun': status.gen.noun } : {})}>
+        <span class="pill" data-fresh={s.state} data-asof={status.asOf ?? undefined} role="status"><i aria-hidden="true"></i>{s.word}</span>
         <span class="site-status-note">{status.label} · {status.note}</span>
         {status.href && <a class="site-status-link" href={status.href}>Data status</a>}
+        {status.gen && <span class="gen-note" data-gen-note hidden></span>}
       </p>
     )}
   </div>
@@ -39,6 +45,7 @@ const s = status ? statusWord(status.asOf ?? null, { live: status.live ?? false 
   margin: 0; padding-top: var(--s4); border-top: 1px solid var(--line); font-size: var(--t-label); color: var(--ink-2); }
 .site-status-line .pill { flex: none; }
 .site-status-note { color: var(--ink-2); }
+.site-status-line .gen-note { flex-basis: 100%; color: var(--ink-2); }
 .site-status-link { text-underline-offset: .2em; }
 @media (max-width: 640px) { .site-footer .wrap { grid-template-columns: minmax(0, 1fr); } }
 </style>

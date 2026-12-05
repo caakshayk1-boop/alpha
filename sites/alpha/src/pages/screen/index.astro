@@ -37,8 +37,8 @@ const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].locale
         basis its prices stand — the same delayed-quote basis the Heat map states. The next edition is
         built overnight from the next completed close; until it lands, this one is the latest. */}
     {coverage.editionDay ? (
-      <div class="edition-band">
-        <FreshnessPill asOf={coverage.editionDay} source="Alpha screen" basis={`Nightly edition · close of ${longDate(coverage.editionDay)}`} />
+      <div class="edition-band" data-gen data-gen-date={coverage.editionDay} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition">
+        <FreshnessPill asOf={coverage.editionDay} source="Alpha screen" basis={`Nightly edition · close of ${longDate(coverage.editionDay)}`} /><span data-gen-note hidden></span>
         <p class="edition-note"><strong>Edition of {longDate(coverage.editionDay)}</strong> — built from the close of {longDate(coverage.editionDay)}. Prices in the table are that close’s published screen prices. Where this session’s delayed quote is newer, it takes the price cell and is labelled Delayed, with its time — never live. The next edition is built overnight from the next completed close.</p>
       </div>
     ) : (

@@ -74,7 +74,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <Footer name="Rulebook" heading="Educational and paper-only."
       note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
       links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]}
-      status={{ asOf: L.as_of, label: 'Ledger', note: `close of ${dmy(L.as_of)}`, href: '/status/' }} />
+      status={{ asOf: L.as_of, label: 'Ledger', note: `close of ${dmy(L.as_of)}`, href: '/status/', gen: { probe: 'https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json', keys: 'as_of', noun: 'ledger edition' } }} />
     <TabBar name="Rulebook" current={current} tabs={[
       { href: '/', label: 'Ledger', icon: 'today' }, { href: '/screens/', label: 'Screens', icon: 'screen' },
       { href: '/calls/', label: 'Entries', icon: 'book' }, { href: '/record/', label: 'Record', icon: 'record' },
@@ -82,6 +82,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     ]} />
     <script src="../scripts/entries-live.ts"></script>
     <script src="../scripts/router.ts"></script>
+    <script src="../scripts/generation-live.ts"></script>
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
     <ScrollProgress />
   </body>
