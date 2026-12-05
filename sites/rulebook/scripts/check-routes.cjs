@@ -44,8 +44,8 @@ if(await near.count()){
   assert.ok(!(await near.first().innerText()).includes('failed vs test passed'));
 }
 await pg.goto('https://lockedfree.test/calls/#record');await pg.waitForURL('**/record/');assert.equal(await pg.locator('main h1').innerText(),'The public record');
-assert.match(await pg.locator('.eq-k').innerText(), /Worst drawdown/);
-assert.match(await pg.locator('.eq-k').innerText(), /Current drawdown/);
+assert.match(await pg.locator('.eq-k').first().innerText(), /Worst drawdown/);
+assert.match(await pg.locator('.eq-k').first().innerText(), /Current drawdown/);
 await pg.goto('https://lockedfree.test/plan/');
 assert.ok(await pg.getByRole('button',{name:'Next',exact:true}).isDisabled());
 assert.match(await pg.locator('#plan-next-hint').innerText(),/Choose a goal/);
