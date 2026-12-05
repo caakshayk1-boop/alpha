@@ -10,7 +10,13 @@
 // signal without breaking on the known baseline. THE GATE FLIP IS ONE LINE: prefix the invocation in each
 // site's package.json check script with A11Y_GATE=1 — then any serious/critical axe violation, any keyboard
 // failure, or any reduced-motion failure exits 1.
-const { chromium } = require('playwright');
+// Playwright is not a sites dependency: it lives in the repo-root install and the apps'
+// installs, and not every CI job that runs a site's `check` has it (or a browser) available
+// — e.g. lockedfree.yml's build step and deploy.yml run the check with only the sites
+// install present. Resolve it from wherever the family keeps it; when neither the package
+// nor a browser can be had, SKIP with a loud notice (exit 0) instead of failing the deploy:
+// the audit is report-first, and it runs in full in the Tripwire pipeline and locally.
+// The day it becomes a hard gate (A11Y_GATE=1), the gate jobs must provide the browser.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,7 +26,37 @@ if (!['alpha', 'tripwire', 'rulebook'].includes(site)) { console.error('usage: n
 const GATE = process.env.A11Y_GATE === '1';
 const DIST = path.join(__dirname, '..', site, 'dist');
 const ORIGIN = { alpha: 'https://alpha.test', tripwire: 'https://tripwire.test', rulebook: 'https://lockedfree.test' }[site];
-const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+function fromFamilyHomes(rel) {
+  const here = __dirname; // sites/scripts
+  const homes = [
+    path.join(here, '..', '..', 'node_modules'),
+    path.join(here, '..', '..', 'apps', 'lockedfree', 'node_modules'),
+    path.join(here, '..', '..', 'apps', 'tripwire', 'node_modules'),
+    path.join(here, '..', 'node_modules'),
+  ];
+  for (const h of homes) {
+    const p = path.join(h, rel);
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+function skipNotice(what) {
+  console.log(`a11y-audit [${site}]: SKIPPED — ${what} is unavailable in this job, so the audit did not run. It runs in full in the Tripwire pipeline and locally; this skip is not a pass.`);
+  process.exit(0);
+}
+let chromium = null;
+try { chromium = require('playwright').chromium; } catch { /* fall through to the family homes */ }
+if (!chromium) {
+  const p = fromFamilyHomes('playwright');
+  if (p) { try { chromium = require(p).chromium; } catch { /* handled below */ } }
+}
+if (!chromium) skipNotice('playwright');
+let axePath = null;
+try { axePath = require.resolve('axe-core/axe.min.js'); } catch { /* fall through */ }
+if (!axePath) axePath = fromFamilyHomes(path.join('axe-core', 'axe.min.js'));
+if (!axePath) skipNotice('axe-core');
+const axeSource = fs.readFileSync(axePath, 'utf8');
 
 if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error(`${site}: dist/index.html is missing — run the build first`); process.exit(1); }
 
@@ -44,7 +80,9 @@ const serve = (ctx) => ctx.route(`${ORIGIN}/**`, async (route) => {
 
 (async () => {
   const launch = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : (process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {});
-  const b = await chromium.launch(launch);
+  let b;
+  try { b = await chromium.launch(launch); }
+  catch { skipNotice('a chromium browser'); }
   const findings = [];   // gate-relevant failures (keyboard / reduced motion)
   const axeByRule = new Map(); // ruleId -> { impact, help, pages: Map(route -> {nodes, sample}) }
   let axeTotals = { critical: 0, serious: 0, moderate: 0, minor: 0 };

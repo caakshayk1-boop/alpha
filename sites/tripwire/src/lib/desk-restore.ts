@@ -1,5 +1,9 @@
 import { checkBackup } from '../../../../apps/tripwire/src/store.ts';
-import { verifyStored } from '@askakshay/ui/storage';
+// Relative, not the @askakshay/ui specifier: this module is also imported by the root
+// tripwire test run, which executes before the sites install exists (CI job order), so
+// package resolution cannot be relied on here — the same reason the store import above
+// is relative. The helper's types ride along via the adjacent storage.d.mts.
+import { verifyStored } from '../../../packages/ui/src/storage.mjs';
 
 export const DESK_KEY = 'tripwire:v1';
 const EARLIER = `${DESK_KEY}:earlier`;
