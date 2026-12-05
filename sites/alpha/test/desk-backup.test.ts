@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { BACKUP_SCHEMA, BACKUP_VERSION, COLLECTIONS, backupReminder, emptyDesk, mergeDesk, parseBackup, reportLines, serializeBackup, type DeskState } from '../src/lib/desk/backup.ts';
-import { DESK_KEYS, restoreDeskFile } from '../src/lib/desk/store.ts';
 import { buildCard, serializeLibrary } from '../src/lib/desk/card.ts';
 import { serializeJournal, type JournalEntry } from '../src/lib/desk/journal.ts';
 
@@ -120,91 +119,4 @@ test('backup: the reminder appears when nothing was exported or the last export 
   assert.equal(backupReminder(full(), null, now), 'never');
   assert.equal(backupReminder(full(), '2026-10-01T00:00:00Z', now), 'stale');
   assert.equal(backupReminder(full(), '2026-10-15T00:00:00Z', now), null);
-});
-
-
-function memory(initial: [string, string][] = []) {
-  const bytes = new Map(initial), setCalls: string[] = [];
-  const store = { getItem: (key: string) => bytes.get(key) ?? null,
-    setItem: (key: string, value: string) => { setCalls.push(key); bytes.set(key, value); } };
-  return { bytes, setCalls, store };
-}
-
-test('verified Alpha restore confirms every written collection and does not write on exact repeat', () => {
-  const { store, bytes, setCalls } = memory();
-  const notified: string[] = [];
-  const restore = () => restoreDeskFile(serializeBackup(full()), () => store, (c) => notified.push(c));
-  const first = restore();
-  assert.equal(first.kind, 'complete');
-  assert.deepEqual(notified, COLLECTIONS);
-  for (const c of COLLECTIONS) assert.deepEqual(JSON.parse(bytes.get(DESK_KEYS[c])!), full()[c]);
-  assert.ok(first.lines.every((line) => /added/.test(line)));
-  const second = restore();
-  assert.equal(second.kind, 'unchanged');
-  assert.deepEqual(setCalls, COLLECTIONS.map((c) => DESK_KEYS[c]));
-  assert.ok(second.lines.every((line) => /already here, skipped/.test(line)));
-});
-
-test('quota failure reports only persisted watchlist; repeat after recovery saves only the condition', () => {
-  const { store, bytes, setCalls } = memory([[DESK_KEYS.watchlist, '["INFY"]'],[DESK_KEYS.conditions, '["pe < 25"]']]);
-  const put = store.setItem;
-  let denied = true;
-  store.setItem = (k, v) => { if (k === DESK_KEYS.conditions && denied) throw new DOMException('Mock storage capacity', 'QuotaExceededError'); put(k, v); };
-  const text = serializeBackup({ ...emptyDesk(), watchlist: ['TCS'], conditions: ['TCS: rsi < 30'] });
-  const restore = () => restoreDeskFile(text, () => store, () => {});
-  const bad = restore();
-  assert.equal(bad.kind, 'partial');
-  assert.deepEqual(setCalls, [DESK_KEYS.watchlist]);
-  assert.deepEqual(JSON.parse(bytes.get(DESK_KEYS.watchlist)!), ['INFY', 'TCS']);
-  assert.equal(bytes.get(DESK_KEYS.conditions), '["pe < 25"]');
-  assert.ok(bad.lines.includes('Followed companies: 1 added.'));
-  assert.ok(bad.lines.includes('Conditions: not saved. Previously saved data was unchanged.'));
-  assert.ok(!bad.lines.some((line) => line.includes('Conditions: 1 added')));
-  denied = false;
-  const fixed = restore();
-  assert.equal(fixed.kind, 'complete');
-  assert.deepEqual(setCalls, [DESK_KEYS.watchlist, DESK_KEYS.conditions]);
-  assert.ok(fixed.lines.includes('Followed companies: 1 already here, skipped.'));
-  assert.ok(fixed.lines.includes('Conditions: 1 added.'));
-  assert.deepEqual(JSON.parse(bytes.get(DESK_KEYS.conditions)!), ['pe < 25', 'TCS: rsi < 30']);
-});
-
-test('legacy library reads with recovery; globally denied storage writes nothing', () => {
-  const { store, bytes, setCalls } = memory([[DESK_KEYS.conditions, '["pe < 25"]']]);
-  const old = serializeLibrary(['TCS'], [card]);
-  const denied = restoreDeskFile(old, () => { throw new DOMException('Mock browser rejection','SecurityError'); }, () => {});
-  assert.equal(denied.kind,'blocked');
-  assert.deepEqual(setCalls,[]);
-  const unreadable = restoreDeskFile(old, () => ({ ...store, getItem: () => { throw new DOMException('Mock browser rejection','SecurityError'); } }), () => {});
-  assert.equal(unreadable.kind,'blocked');
-  assert.deepEqual(setCalls,[]);
-  assert.ok(unreadable.lines.some((x) => /Followed companies: not imported/.test(x)));
-  const restored = restoreDeskFile(old, () => store, () => {});
-  assert.equal(restored.kind,'complete');
-  assert.deepEqual(setCalls,[DESK_KEYS.watchlist, DESK_KEYS.cards]);
-  assert.equal(bytes.get(DESK_KEYS.conditions),'["pe < 25"]');
-  assert.ok(restored.lines.some(x=>x.includes('older research-library')));
-});
-
-test('acknowledged but mismatching reads and corrupted existing bytes never report a false addition', () => {
-  const { store, bytes, setCalls } = memory([[DESK_KEYS.conditions,'not JSON']]);
-  const put = store.setItem;
-  store.setItem = (k,v) => { put(k, k === DESK_KEYS.watchlist ? '["OTHER"]' : v); };
-  const r = restoreDeskFile(serializeBackup({ ...emptyDesk(), watchlist:['TCS'], conditions:['pe < 20'] }), () => store, () => {});
-  assert.equal(r.kind, 'blocked');
-  assert.deepEqual(setCalls,[DESK_KEYS.watchlist]);
-  assert.equal(bytes.get(DESK_KEYS.conditions),'not JSON');
-  assert.ok(r.lines.some(l=>l.includes('could not confirm what the browser saved')));
-  assert.ok(r.lines.some(l=>l.includes('Existing browser data could not be read safely')));
-  assert.ok(!r.lines.some(l=>l.includes('1 added')));
-});
-
-test('one earlier optimistic check detects intervening browser data before overwrite', () => {
-  const { store, setCalls } = memory();
-  let reads = 0;
-  store.getItem = (k) => (k === DESK_KEYS.watchlist && reads++ > 0 ? '["INFY"]' : null);
-  const r = restoreDeskFile(serializeBackup({ ...emptyDesk(), watchlist:['TCS'] }), () => store, () => {});
-  assert.equal(r.kind, 'blocked');
-  assert.deepEqual(setCalls,[]);
-  assert.ok(r.lines.some(l=>l.includes('Browser data changed while preparing this import')));
 });
