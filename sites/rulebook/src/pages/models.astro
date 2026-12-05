@@ -4,7 +4,8 @@ import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { ledger, markFn } from '@rb/data.ts';
 import { agg, bookState, dmy, heroSeries, recordStarted, signed } from '@rb/view.ts';
 import { SCREENS } from '@rb/screens.ts';
-import { rs, pct, dir, lines, g1 } from '../lib/fmt.ts';
+import { rs, pct, dir } from '../lib/fmt.ts';
+import EquityChart from '../islands/EquityChart.tsx';
 import '../styles/ledger.css';
 import '../styles/models.css';
 /* The Models: the four screens that run the one paper book, shown as a wall in the family's agent-card grammar.
@@ -17,9 +18,6 @@ const pts = heroSeries(L, 'all'), started = recordStarted(L), last = pts.at(-1);
 const book = bookState(L, mark);
 const since = new Map(L.screens.map((s) => [s.id, s.started_on]));
 const MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 'quality-momentum': 'QM', 'conservative-quality': 'CQ' };
-const W = 960, H = 280;
-const vals = pts.flatMap((p) => [p.ret, p.bench]).filter((v): v is number => v != null);
-const lo = Math.min(0, ...vals) - 0.5, hi = Math.max(0, ...vals) + 0.5;
 ---
 <Shell title="The models" description="The four screens that run Rulebook's paper book, on one wall: the account's published curve, and each model's method and scoreboard at the ledger close. Simulated." current="/models/">
   <section class="wrap page-head">
@@ -32,14 +30,7 @@ const lo = Math.min(0, ...vals) - 0.5, hi = Math.max(0, ...vals) + 0.5;
   <section class="wrap" aria-labelledby="curve-h">
     <figure class="panel pad eq models-hero">
       <div class="eq-h"><h2 id="curve-h" class="t-heading">The paper account against the Nifty 500</h2><div class="eq-k"><span><i class="k-ret"></i>Paper account <b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{pct(last?.bench, 2)}</b></span></div></div>
-      {pts.length >= 2 ? <>
-        <svg class="eq-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Paper account ${pct(last?.ret, 2)} against the Nifty 500 ${pct(last?.bench, 2)} from ${dmy(pts[0].date)} to ${dmy(last?.date)}`}>
-          {[0.25, 0.5, 0.75].map((f) => <line class="ruled-l" x1="0" x2={W} y1={g1(H * f)} y2={g1(H * f)} vector-effect="non-scaling-stroke" />)}
-          <line class="zero-l" x1="0" x2={W} y1={g1(H - ((0 - lo) / (hi - lo)) * H)} y2={g1(H - ((0 - lo) / (hi - lo)) * H)} vector-effect="non-scaling-stroke" />
-          {lines(pts.map((p) => p.bench), W, H, lo, hi).map((d) => <polyline class="e-bench" points={d} vector-effect="non-scaling-stroke" />)}
-          {lines(pts.map((p) => p.ret), W, H, lo, hi).map((d) => <polyline class="e-ret" points={d} vector-effect="non-scaling-stroke" />)}
-        </svg>
-      </> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
+      {pts.length >= 2 ? <EquityChart points={pts} client:visible /> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
       {book && <div class="kvs models-readout" role="list" aria-label="The account at the published close">
         <div role="listitem"><span class="asof">Cash after charges</span><b>{rs(book.cash, 2)}</b></div>
         <div role="listitem"><span class="asof">Paper equity</span><b>{rs(book.equity, 2)}</b></div>

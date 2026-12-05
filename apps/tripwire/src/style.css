@@ -838,6 +838,12 @@ html.fx .scrolltop:active{transform:scale(.94)}
 .dc .dc-ref-t.entry{fill:var(--ink)}.dc .dc-ref-t.stop{fill:var(--down)}.dc .dc-ref-t.target{fill:var(--up)}
 .dc-edge{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}.dc-edge .stop{color:var(--down)}.dc-edge .target{color:var(--up)}.dc-edge .entry{color:var(--ink)}
 .dc-note{margin:6px 0 0}.dc-card{margin:12px 0}.dc-table{margin-top:6px}
+.dc-ind{display:flex;gap:6px 18px;flex-wrap:wrap;margin:2px 0 0}
+.dc-ma{fill:none;stroke:var(--series-2);stroke-width:1.4}
+.dc-rsi{max-width:640px;margin:2px auto 0}
+.dc-rsi-band{fill:var(--ink-3);fill-opacity:.07}
+.dc-rsi-line{fill:none;stroke:var(--series-2);stroke-width:1.5}
+.dc-rsi-dot{fill:var(--series-2)}
 .dc-table table{width:100%;border-collapse:collapse;margin-top:8px}.dc-table th,.dc-table td{padding:6px;text-align:right;border-top:1px solid var(--line)}.dc-table th[scope=row],.dc-table thead th:first-child{text-align:left;font-weight:500}
 .brief-spark .dc-compact{height:56px}.ix .sp .dc-compact,.sp .dc-compact{height:28px}
 html.fx .dc-full .dc-line{stroke-dasharray:1;stroke-dashoffset:1;animation:dc-draw 700ms var(--ease,ease) forwards}

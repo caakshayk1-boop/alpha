@@ -1,4 +1,5 @@
 import { completedDailySeries, type DailyChart } from './daily-chart.ts';
+import { smaAt, rsiAt as sharedRsiAt } from '@askakshay/ui/chart-series';
 export type Period = 'daily' | 'weekly' | 'monthly';
 export type ChartFeed = DailyChart & { interval?: string; o?: unknown[]; h?: unknown[]; l?: unknown[] };
 export type Bar = { key: string; t: number; close: number; candle: { open: number; high: number; low: number } | null };
@@ -52,26 +53,14 @@ export function withScreenClose(data: ChartFeed | null, price: unknown, day: str
   return { ...data, t: [...data.t, t], c: [...data.c, price] };
 }
 
+/** The averages and the RSI are the family's one mathematics (packages/ui chart-series, 5 Dec 2026):
+ *  these keep their bar-shaped signatures for the chart's callers, and the values are the shared
+ *  module's, identical by construction — the delegation is pinned by chart-periods.test.ts. */
 export function averageAt(bars:readonly Bar[],span:number){
-  let sum=0;
-  return bars.map((b,i)=>{sum+=b.close;if(i>=span)sum-=bars[i-span].close;return i>=span-1?sum/span:null;});
+  return smaAt(bars.map((b)=>b.close),span);
 }
 
 /** Wilder RSI over the selected bar interval; a perfectly flat series is neutral. */
 export function rsiAt(bars:readonly Bar[],span=14):(number|null)[]{
-  const values:(number|null)[]=bars.map(()=>null);
-  if(!Number.isInteger(span)||span<1||bars.length<=span)return values;
-  let up=0,down=0;
-  const scale=()=>up===0&&down===0?50:down===0?100:100-100/(1+up/down);
-  for(let i=1;i<bars.length;i++){
-    const d=bars[i].close-bars[i-1].close;
-    if(i<=span){
-      up+=Math.max(0,d)/span;down+=Math.max(0,-d)/span;
-      if(i===span)values[i]=scale();
-    }else{
-      up=(up*(span-1)+Math.max(0,d))/span;down=(down*(span-1)+Math.max(0,-d))/span;
-      values[i]=scale();
-    }
-  }
-  return values;
+  return sharedRsiAt(bars.map((b)=>b.close),span);
 }

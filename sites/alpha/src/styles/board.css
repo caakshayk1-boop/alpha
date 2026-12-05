@@ -28,16 +28,11 @@
 .bh-readout dt { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 2px; }
 .bh-readout dd { font: 700 1.45rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin: 0; }
 .bh-readout dd.up { color: var(--up); } .bh-readout dd.down { color: var(--down); } .bh-readout dd.flat { color: var(--ink-2); }
-.bh-chart { display: block; width: 100%; height: auto; }
-.bh-grid { stroke: var(--line); stroke-width: 1; }
-.bh-prev { stroke: var(--rule-strong); stroke-width: 1; stroke-dasharray: 5 5; }
-.bh-line { stroke-width: 2; }
-.bh-line.up { stroke: var(--up); } .bh-line.down { stroke: var(--down); } .bh-line.flat { stroke: var(--ink-3); }
-.bh-area { stroke: none; opacity: 0.08; }
-.bh-area.up { fill: var(--up); } .bh-area.down { fill: var(--down); } .bh-area.flat { fill: var(--ink-3); }
-.bh-dot.up { fill: var(--up); } .bh-dot.down { fill: var(--down); } .bh-dot.flat { fill: var(--ink-3); }
+/* The session chart itself is the family's one chart (packages/ui SeriesChart + series-chart.css). */
 .bh-note { color: var(--ink-3); font-size: var(--t-small); margin: var(--s-3) 0 0; max-width: 78ch; line-height: 1.55; }
-.bh-state { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; margin: 0; padding: var(--s-5) 0; }
+/* The state line stands where the pill, readout and chart will land: it reserves their height, so the wall below never moves when the prints arrive. */
+.bh-state { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; margin: 0; padding: var(--s-5) 0; min-height: 35.5rem; }
+@media (max-width: 760px) { .bh-state { min-height: 50rem; } }
 
 /* ── the card wall ───────────────────────────────────────────────────── */
 .board-wall { padding-top: var(--s-7); }
