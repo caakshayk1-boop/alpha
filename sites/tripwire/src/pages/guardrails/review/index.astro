@@ -1,0 +1,62 @@
+---
+import Shell from '../../../layouts/Shell.astro';
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
+import { monthReview } from '../../../lib/guardrail-facts.ts';
+import { longDate, shortDate, r, dir, n0 } from '../../../lib/fmt.ts';
+import '../../../styles/guardrails.css';
+/* The Monthly Review (blueprint Phase 2, §9 T-04): the current month of the canonical book — the
+   month of the ledger's last recorded day — read back calmly. Every figure is one the Record
+   already prints: the close count and net R are the P&L calendar's own month line, the by-rule
+   lines are sums of the Record table's rows, and the best, worst, stop-outs and re-entries are
+   rows of that same table under its own tests. A figure that cannot be traced to the Record
+   does not appear here. */
+const m = monthReview();
+---
+<Shell title="The monthly review" description="The current month of Tripwire's paper book: closes, net R, each rule's line, best and worst closes, stop-outs and re-entries — every figure traced to the Record." current="/guardrails/">
+  <section class="wrap page-head">
+    <p class="t-label">The discipline engine · the monthly review</p>
+    <h1 class="t-page">{m.label}, reviewed</h1>
+    <p class="t-standfirst">The current month of the paper book, read the way a review is meant to be read: what closed, what it added up to, which rule carried it, and where discipline was tested. Every figure stands in the Record — this page gathers the month; it computes nothing the Record does not print.</p>
+    <p><FreshnessBadge at={m.asOf} source="The nightly ledger — the same file the Record is built from" policy="The review covers the month of the last recorded day and is rebuilt at every recorded close." /></p>
+  </section>
+
+  {m.closes === 0 ? (
+    <section class="wrap panel pad"><p>Nothing has closed in {m.label} yet. When the month&rsquo;s first position closes, its review will stand here — the Record already holds every earlier month in its P&amp;L calendar.</p></section>
+  ) : (
+    <>
+      <div class="wrap acct" role="list" aria-label={`The month in figures, ${m.label}`}>
+        <div role="listitem"><span class="asof">Closes</span><b>{n0(m.closes)}</b><small>The P&amp;L calendar&rsquo;s count for {m.label}</small></div>
+        <div role="listitem"><span class="asof">Net R</span><b class={dir(m.netR)}>{r(m.netR)}</b><small>The calendar&rsquo;s month total</small></div>
+        <div role="listitem"><span class="asof">Best close</span><b class={dir(m.best?.r)}>{m.best ? r(m.best.r) : '—'}</b><small>{m.best ? `${m.best.sym} · out ${shortDate(m.best.exitDay)}` : ''}</small></div>
+        <div role="listitem"><span class="asof">Worst close</span><b class={dir(m.worst?.r)}>{m.worst ? r(m.worst.r) : '—'}</b><small>{m.worst ? `${m.worst.sym} · out ${shortDate(m.worst.exitDay)}` : ''}</small></div>
+        <div role="listitem"><span class="asof">Stop-outs</span><b>{n0(m.stopOuts.length)}</b><small>Closes whose filed reason is the stop itself</small></div>
+      </div>
+
+      <Chapter id="by-rule" title="The month by rule" sub="Sums of the Record table's own rows for this month. If you marked rules as yours on the limits page, they are named here.">
+        <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Rule</th><th scope="col" class="r">Closes</th><th scope="col" class="r">Net R</th><th scope="col">Yours</th></tr></thead>
+          <tbody>{m.byEngine.map((line) => <tr><th scope="row">{line.name}</th><td class="r">{n0(line.closes)}</td><td class={`r ${dir(line.netR)}`}><b>{r(line.netR)}</b></td><td><span class="gr-followed" data-gr-followed-for={line.engine} hidden>You follow this rule</span></td></tr>)}</tbody></table></div>
+      </Chapter>
+
+      <Chapter id="adherence" title="Where discipline was tested" sub="Read off the same rows: the closes that hit their stop, the ones that banked a partial exit first, and the names the book came back to.">
+        <ul class="gr-notes" role="list">
+          {m.stopOuts.length === 0
+            ? <li><b>No stop-outs.</b> No close this month ended at its written stop.</li>
+            : <li><b>{n0(m.stopOuts.length)} {m.stopOuts.length === 1 ? 'stop-out' : 'stop-outs'}:</b> {m.stopOuts.map((s, i) => <>{i > 0 && ' · '}{s.sym} ({s.engine === 'MOM' ? 'Momentum' : s.engine === 'QLT' ? 'Quality at a fair price' : s.engine === 'ST' ? 'Short-Term' : s.engine}), out {shortDate(s.exitDay)}, <span class={dir(s.r)}>{r(s.r)}</span></>)}</li>}
+          <li><b>{n0(m.targetFirst)} {m.targetFirst === 1 ? 'close' : 'closes'}</b> reached Target 1 before ending, banking a partial exit on the way.</li>
+          {m.reentries.length === 0
+            ? <li><b>No re-entries.</b> Every name closed this month was new to the book.</li>
+            : <li><b>{n0(m.reentries.length)} {m.reentries.length === 1 ? 're-entry' : 're-entries'}:</b> {m.reentries.map((s, i) => <>{i > 0 && ' · '}{s.sym}, out {shortDate(s.exitDay)}, <span class={dir(s.r)}>{r(s.r)}</span></>)}</li>}
+          <li>Best close: <b>{m.best?.sym}</b> at <span class={dir(m.best?.r)}>{m.best ? r(m.best.r) : ''}</span>{m.best?.reason ? <> — {m.best.reason}</> : ''}. Worst close: <b>{m.worst?.sym}</b> at <span class={dir(m.worst?.r)}>{m.worst ? r(m.worst.r) : ''}</span>{m.worst?.reason ? <> — {m.worst.reason}</> : ''}.</li>
+        </ul>
+      </Chapter>
+
+      <Chapter id="closes" title={`Every close in ${m.label}`} sub="The month's rows from the Record's table, in exit order. The full table, with prices, stands in the Record.">
+        <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Out</th><th scope="col">Why it ended</th><th scope="col" class="r">Modelled net R</th></tr></thead>
+          <tbody>{m.rows.map((x) => <tr><th scope="row">{x.sym}</th><td>{x.engineName}</td><td>{shortDate(x.exitDay)}</td><td>{x.reason ?? 'No reason recorded'}{x.t1 && <small>Partial exit at Target 1</small>}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>)}</tbody></table></div>
+        <p class="asof note">Traced to the Record: the count and net R are its P&amp;L calendar&rsquo;s line for {m.label}, and every row above stands in its closed-positions table. <a href="/record/#closed">Every closed position, in the Record</a> · <a href="/record/#calendar">The P&amp;L calendar</a></p>
+      </Chapter>
+    </>
+  )}
+  <script src="../../../scripts/guardrails-review.ts"></script>
+</Shell>

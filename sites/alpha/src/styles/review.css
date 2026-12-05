@@ -1,0 +1,32 @@
+/* The Review (Change Inbox + Research Queue, blueprint §8 Review Mode). Server-rendered groups for
+   the screen as a whole; the personal layer (ReviewDesk island) prints the same row shapes for the
+   visitor's own names. Geometry is reserved by the island's first paint so nothing reflows. */
+.rv-panel { margin: 0 0 18px; }
+.obs-page > .data-gen { color: var(--ink-2); font-size: var(--type-13); margin: 0 0 18px; }
+.rv-panel > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 18px 10px; }
+.rv-panel > header h2 { margin: 0; }
+.rv-panel > header .asof { text-align: right; }
+.rv-panel .rows { margin: 0; }
+.rv-row { align-items: flex-start; gap: 12px; }
+.rv-row > a { display: grid; gap: 1px; text-decoration: none; color: inherit; flex: none; min-width: 132px; }
+.rv-row > a small { color: var(--ink-2); }
+.rv-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; flex: 1; }
+.rv-changes li { display: flex; align-items: center; gap: 8px; }
+.rv-chg { flex: 1; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rv-chg .up { color: var(--good); }
+.rv-chg .down { color: var(--bad); }
+.rv-visit { border-top: 1px solid var(--line); padding: 12px 18px 16px; }
+.rv-h3 { margin: 0 0 8px; font-size: var(--type-13); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+.rv-visit p { margin: 0; }
+.rv-visit-lines { flex: 1; display: grid; gap: 2px; }
+.rv-queue { counter-reset: none; }
+.rv-rank { flex: none; width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-numeric); font-size: var(--type-12); color: var(--ink-2); }
+.rv-reasons { flex: 1; display: grid; gap: 2px; }
+.rv-reasons .asof { margin: 0; }
+.rv-method { margin: 0 0 18px; }
+.rv-method p { margin: 0 0 8px; }
+.rv-method p:last-child { margin-bottom: 0; }
+@media (max-width: 640px) {
+  .rv-row { flex-wrap: wrap; }
+  .rv-row > a { min-width: 0; }
+}

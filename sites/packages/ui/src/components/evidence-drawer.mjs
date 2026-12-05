@@ -90,6 +90,22 @@ export function openEvidence(root, id, { focus = true, trigger = null } = {}) {
   return true;
 }
 
+/** Register records that only exist at runtime — an island's personal layer (the Change Inbox's
+ *  followed-names changes, computed in the browser from the visitor's own list) builds its records
+ *  from the same strings its rows print, then hands them to the page's one drawer here. Records are
+ *  validated by the same normaliser as page-supplied ones; an id the drawer already holds is kept
+ *  (first record wins, as in evidenceRecords) and never overwritten. Returns how many were added. */
+export function registerEvidenceRecords(root, rawRecords) {
+  const s = stateOf(root);
+  const have = new Set(s.records.map((r) => r.id));
+  let added = 0;
+  for (const rec of evidenceRecords(rawRecords)) {
+    if (have.has(rec.id)) continue;
+    have.add(rec.id); s.records.push(rec); added++;
+  }
+  return added;
+}
+
 export function closeEvidence(root, { focus = true } = {}) {
   const s = stateOf(root);
   if (!s.current) return;

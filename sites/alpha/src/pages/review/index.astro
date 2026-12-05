@@ -1,0 +1,201 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
+import '../../styles/review.css';
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
+import EvidenceDrawer, { type EvidenceRecord } from '@askakshay/ui/components/EvidenceDrawer.astro';
+import ReviewDesk from '../../islands/ReviewDesk.tsx';
+import { screen } from '../../lib/load.ts';
+import { editionChanges, GROUP_CAP } from '../../lib/changes.ts';
+import { scoreWeights } from '../../lib/screen-trust.ts';
+import { screenPriceBasisWord } from '../../lib/screener-price.ts';
+import { companyHref, longDate } from '../../lib/format.ts';
+
+/* The Review (blueprint §8): the change inbox and the research queue. The screen-wide half is
+ * server-rendered from the edition the build already publishes — every change computed by
+ * lib/changes.ts from the feed's own previous-edition deltas, against the comparison baseline the
+ * feed itself declares. The personal half (ReviewDesk) enhances in the browser from the Desk's own
+ * data. Screen exits are NOT here: the published feed carries no record of who left, and the method
+ * note below says so rather than inventing a list. */
+const s = await screen();
+const ch = editionChanges(s);
+const asOf = ch.asOf;
+const since = ch.comparedWith ? `the screen of ${longDate(ch.comparedWith)}` : 'the previous screen';
+const num = (n: number) => n.toLocaleString('en-IN');
+const num1 = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct1 = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
+
+const weights = scoreWeights((s as unknown as { weights?: unknown }).weights);
+const weightText = weights?.map(({ label, weight }) => `${num1(weight * 100).replace(/\.0$/, '')}% ${label.toLowerCase()}`).join(' · ');
+const scoreMethod = weightText
+  ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.`
+  : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.';
+const SCORE_CAVEAT = 'A ranking aid, not a rating. A weighted ranking of the company’s published financial strength — not a forecast.';
+const editionDate = asOf ? `edition of ${longDate(asOf)}` : undefined;
+
+const records: EvidenceRecord[] = [];
+for (const it of ch.scoreChanges) {
+  records.push({
+    id: `chg-score-${it.sym}`,
+    claim: `Score ${num1(it.to)} of 100 — ${it.name}`, value: num1(it.to),
+    comparison: `${it.delta > 0 ? 'Up' : 'Down'} ${num1(Math.abs(it.delta))} since ${since} (was ${num1(it.from)})`,
+    method: scoreMethod, source: 'Alpha screen', sourceHref: '/about/#screen', ...(editionDate ? { date: editionDate } : {}), caveat: SCORE_CAVEAT,
+  });
+}
+for (const it of ch.bigMoves) {
+  records.push({
+    id: `chg-move-${it.sym}`,
+    claim: `The day’s move — ${it.name}`, value: pct1(it.move),
+    comparison: `${screenPriceBasisWord(it.close, asOf, false)}${it.close ? `, ${longDate(it.close)}` : ''}`,
+    source: 'Alpha screen', ...(it.close ? { date: longDate(it.close) } : {}),
+  });
+}
+for (const it of ch.rsiChanges) {
+  records.push({
+    id: `chg-rsi-${it.sym}`,
+    claim: `RSI state changed — ${it.name}`, value: num1(it.to),
+    comparison: `${it.fromBand} → ${it.toBand} since ${since} (RSI was ${num1(it.from)}, now ${num1(it.to)})`,
+    source: 'Alpha screen', sourceHref: '/about/#screen', ...(editionDate ? { date: editionDate } : {}),
+  });
+}
+for (const it of ch.entrants) {
+  if (it.score === null && it.price === null) continue;
+  records.push({
+    id: `chg-new-${it.sym}`,
+    claim: `New to the screen — ${it.name}`,
+    value: it.score !== null ? `score ${num1(it.score)}` : `₹${num1(it.price!)}`,
+    comparison: `Not in ${since}; present in the edition of ${asOf ? longDate(asOf) : 'today'}${it.price !== null ? ` at ₹${num1(it.price)}` : ''}.`,
+    source: 'Alpha screen', ...(editionDate ? { date: editionDate } : {}),
+    caveat: '“New to the screen” means the company carries no previous-edition comparison in the published feed. It does not by itself say the company is newly listed.',
+  });
+}
+
+const clauses: string[] = [];
+if (ch.scoreMaterial) clauses.push(`${num(ch.scoreMaterial)} score${ch.scoreMaterial === 1 ? '' : 's'} moved by 5 points or more`);
+if (ch.bigMoveCount) clauses.push(`${num(ch.bigMoveCount)} companies moved 5% or more on the day`);
+if (ch.rsiChangeCount) clauses.push(`${num(ch.rsiChangeCount)} changed RSI state`);
+if (typeof ch.newCount === 'number' && ch.newCount) clauses.push(`${num(ch.newCount)} joined the screen`);
+const dominant = clauses.length
+  ? `Between ${since} and the close of ${asOf ? longDate(asOf) : 'the latest session'}: ${clauses.join('; ')}. Your names are checked first, then the whole screen.`
+  : `Nothing crossed the stated floors between ${since} and the close of ${asOf ? longDate(asOf) : 'the latest session'}: no score moved by 5 points or more, no company moved 5% or more on the day, and no RSI state changed.`;
+---
+<Shell title="The Review — what changed, and what asks for a look · Ask Akshay Alpha"
+  description="What changed since the previous edition of the screen and since your last visit: score changes, big day moves, RSI state changes and new names — each with its evidence — and the queue of followed companies that ask to be looked at."
+  current="/desk/" canonical="/review/" bodyClass="sky-body">
+  <div class="wrap obs-page">
+    <header class="obs-head">
+      <p class="obs-kicker">The Review</p>
+      <h1>What changed, and what asks for a look</h1>
+      <p class="obs-standfirst">{dominant}</p>
+    </header>
+    <p class="desk-fresh" data-gen data-gen-date={asOf ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /><span data-gen-note hidden></span></p>
+    <p class="data-gen">
+      Changes are computed from the screen of {asOf ? longDate(asOf) : 'the latest session'} against {since}. Every figure below is one the screen publishes; the ? beside an item opens its evidence.
+    </p>
+
+    <ReviewDesk client:load asOf={asOf} comparedWith={ch.comparedWith} scoreMethod={scoreMethod} scoreCaveat={SCORE_CAVEAT} />
+
+    <section class="panel rv-panel" aria-label="Score changes across the screen">
+      <header><h2 class="t-heading">Score changes</h2><span class="asof">5 points or more · since {since}</span></header>
+      {ch.scoreMaterial ? (
+        <>
+          <ul class="rows" role="list">
+            {ch.scoreChanges.map((it) => (
+              <li class="frow rv-row">
+                <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
+                <span class="rv-chg">
+                  <span>Score <b>{num1(it.to)}</b>, <span class={it.delta > 0 ? 'up' : 'down'}>{it.delta > 0 ? 'up' : 'down'} {num1(Math.abs(it.delta))}</span> (was {num1(it.from)})</span>
+                  <button type="button" class="evidence-open" data-evidence-open={`chg-score-${it.sym}`} aria-expanded="false" aria-label={`Evidence for the score change in ${it.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="pad asof">The feed publishes a previous-edition comparison for {num(ch.scorePublished)} of {num(ch.screened)} companies; {num(ch.scoreMaterial)} moved by 5 points or more.{ch.scoreMaterial > GROUP_CAP ? <> The {GROUP_CAP} largest stand above, largest first.</> : ''}</p>
+        </>
+      ) : (
+        <p class="pad">No company’s score moved by 5 points or more between these screens. Smaller moves are inside the screen’s own noise and are not listed.</p>
+      )}
+    </section>
+
+    <section class="panel rv-panel" aria-label="Big day moves across the screen">
+      <header><h2 class="t-heading">Big day moves</h2><span class="asof">5% or more at the close of {asOf ? longDate(asOf) : 'the latest session'}</span></header>
+      {ch.bigMoveCount ? (
+        <>
+          <ul class="rows" role="list">
+            {ch.bigMoves.map((it) => (
+              <li class="frow rv-row">
+                <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
+                <span class="rv-chg">
+                  <span class={it.move > 0 ? 'up' : 'down'}><b>{pct1(it.move)}</b></span>
+                  {it.price !== null && <span>₹{num1(it.price)}</span>}
+                  <button type="button" class="evidence-open" data-evidence-open={`chg-move-${it.sym}`} aria-expanded="false" aria-label={`Evidence for the day move in ${it.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="pad asof">{num(ch.bigMoveCount)} of {num(ch.screened)} companies moved 5% or more on the day.{ch.bigMoveCount > GROUP_CAP ? <> The {GROUP_CAP} largest stand above, largest first.</> : ''} A day move is the edition’s own published move against the previous close — the same figure the catalogue prints.</p>
+        </>
+      ) : (
+        <p class="pad">No company moved 5% or more on the day at this close.</p>
+      )}
+    </section>
+
+    <section class="panel rv-panel" aria-label="RSI state changes across the screen">
+      <header><h2 class="t-heading">RSI state changes</h2><span class="asof">Crossed a state boundary · since {since}</span></header>
+      {ch.rsiChangeCount ? (
+        <>
+          <ul class="rows" role="list">
+            {ch.rsiChanges.map((it) => (
+              <li class="frow rv-row">
+                <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
+                <span class="rv-chg">
+                  <span>RSI state <b>{it.fromBand} → {it.toBand}</b> ({num1(it.from)} → {num1(it.to)})</span>
+                  <button type="button" class="evidence-open" data-evidence-open={`chg-rsi-${it.sym}`} aria-expanded="false" aria-label={`Evidence for the RSI state change in ${it.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="pad asof">{num(ch.rsiChangeCount)} companies crossed an RSI state boundary between these screens.{ch.rsiChangeCount > GROUP_CAP ? <> The {GROUP_CAP} largest RSI moves stand above.</> : ''} The states are the ones the dossier uses: burning hot from 70, warm from 55, near neutral from 45, cool from 30, cold below.</p>
+        </>
+      ) : (
+        <p class="pad">No company crossed an RSI state boundary between these screens.</p>
+      )}
+    </section>
+
+    <section class="panel rv-panel" aria-label="New to the screen">
+      <header><h2 class="t-heading">New to the screen</h2><span class="asof">Since {since}</span></header>
+      {ch.entrants.length ? (
+        <>
+          <ul class="rows" role="list">
+            {ch.entrants.map((it) => (
+              <li class="frow rv-row">
+                <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
+                <span class="rv-chg">
+                  <span>{it.score !== null ? <>Score {num1(it.score)} · </> : ''}{it.price !== null ? <>₹{num1(it.price)}</> : ''}</span>
+                  {(it.score !== null || it.price !== null) && <button type="button" class="evidence-open" data-evidence-open={`chg-new-${it.sym}`} aria-expanded="false" aria-label={`Evidence for ${it.sym} being new to the screen`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="pad asof">{num(ch.newCount ?? ch.entrants.length)} companies joined the screen since {since}; they carry no previous-edition comparison, which is how this page can name them.</p>
+        </>
+      ) : typeof ch.newCount === 'number' && ch.newCount > 0 ? (
+        <p class="pad">The feed counts {num(ch.newCount)} companies as new to the screen since {since}, but the rows it publishes cannot be matched to that count, so they are not named here.</p>
+      ) : typeof ch.newCount === 'number' ? (
+        <p class="pad">No company joined the screen between these editions.</p>
+      ) : (
+        <p class="pad">The feed does not publish a count of new companies for this comparison, so none are listed.</p>
+      )}
+    </section>
+
+    <section class="panel pad rv-method" aria-label="How changes are counted">
+      <h2 class="t-heading">How changes are counted</h2>
+      <p><b>Two baselines, both stated.</b> Edition changes compare the screen of {asOf ? longDate(asOf) : 'the latest session'} with {since} — the comparison the feed itself declares. Personal changes compare the figures this browser stored at your last visit to this page; the first visit only sets that baseline, and says so.</p>
+      <p><b>Thresholds.</b> A score change counts at 5 points or more, the noise floor the Desk’s own review uses. A price move counts at 5% or more on the day. An RSI change counts when the state changes — burning hot, warm, near neutral, cool, cold — not on any move inside a state.</p>
+      <p><b>Exits are not listed.</b> The published feed names the companies in the current screen and counts the new ones; it carries no record of companies that left, so this page does not claim any. When the feed publishes departures, they will appear here.</p>
+      <p><b>Your data stays yours.</b> The personal sections read the Desk’s data in this browser and store one baseline of published figures (price, score, RSI, data date) for the names you follow. Nothing is sent anywhere.</p>
+    </section>
+
+    <EvidenceDrawer records={records} />
+  </div>
+</Shell>

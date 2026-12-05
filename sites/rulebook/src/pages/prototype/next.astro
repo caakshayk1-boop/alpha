@@ -1,0 +1,28 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/prototype.css';
+/* The prototype's end screen — the interview signal surface. The three answers are the ones
+   the hypothesis turns on; the tally is kept only in this browser (scripts/prototype-next.ts)
+   and never leaves the device. In the interviews themselves, the facilitator records the
+   answer in the interview kit's results table. */
+---
+<Shell title="What would you do next? — a prototype" description="One question at the end of the Freedom Planner prototype. Your tap stays on this device." noindex>
+  <section class="wrap page-head">
+    <p class="proto-badge">Prototype — testing an idea, not a product</p>
+    <h1 class="t-page">What would you do next?</h1>
+    <p class="t-standfirst">You have seen your freedom number, your date, and the levers that move it. If this were a real product, what would you actually do?</p>
+    <p class="proto-privacy">Tap one answer. Your tap is counted only on this device — it is never sent anywhere — and the tally below is this device's own, nobody else's.</p>
+  </section>
+  <div class="wrap">
+    <div class="proto-choices" role="group" aria-label="What would you do next?">
+      <button type="button" class="proto-choice" data-choice="save" aria-pressed="false"><span>Save this plan and come back to it</span><span class="count" data-count>0</span></button>
+      <button type="button" class="proto-choice" data-choice="nudge" aria-pressed="false"><span>Get a monthly nudge to update my numbers</span><span class="count" data-count>0</span></button>
+      <button type="button" class="proto-choice" data-choice="notforme" aria-pressed="false"><span>This isn't for me</span><span class="count" data-count>0</span></button>
+    </div>
+    <p class="proto-tally-note" id="tally-note">The numbers on the buttons are the taps kept on this device so far.</p>
+    <noscript><p class="card">The tally needs JavaScript, because it is kept in your browser — nothing about it is sent anywhere.</p></noscript>
+    <p class="asof note">Thank you — that answer is the most useful thing this prototype produces. Whether the idea becomes a product depends on answers like yours, collected across five interviews.</p>
+    <p><a class="btn" href="/prototype/plan/">Back to the numbers</a></p>
+  </div>
+  <script src="../../scripts/prototype-next.ts"></script>
+</Shell>

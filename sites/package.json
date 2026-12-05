@@ -10,7 +10,7 @@
     "tripwire"
   ],
   "scripts": {
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test packages/data/test/*.test.ts alpha/test/*.test.ts packages/ui/test/*.test.mjs",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test packages/data/test/*.test.ts alpha/test/*.test.ts packages/ui/test/*.test.mjs rulebook/scripts/freedom.test.ts",
     "alpha:build": "npm run build -w alpha",
     "alpha:dev": "npm run dev -w alpha",
     "rulebook:build": "npm run build -w rulebook",

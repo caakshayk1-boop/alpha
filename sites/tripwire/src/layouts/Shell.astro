@@ -38,7 +38,7 @@ import { longDate } from '../lib/fmt.ts';
 interface Props { title: string; description: string; current?: string; noindex?: boolean }
 const { title, description, current, noindex = false } = Astro.props;
 const d = lastDay();
-const NAV = [{ href: '/', label: 'Today' }, { href: '/rules/', label: 'Rules' }, { href: '/book/', label: 'Book' }, { href: '/record/', label: 'Record' }, { href: '/edition/', label: 'Edition' }, { href: '/desk/', label: 'Desk' }];
+const NAV = [{ href: '/', label: 'Today' }, { href: '/rules/', label: 'Rules' }, { href: '/book/', label: 'Book' }, { href: '/guardrails/', label: 'Guardrails' }, { href: '/record/', label: 'Record' }, { href: '/edition/', label: 'Edition' }, { href: '/desk/', label: 'Desk' }];
 const full = title === 'Tripwire' ? 'Tripwire: rules that fire at the close, on paper' : `${title} · Tripwire`;
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -68,6 +68,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
         { title: 'Today', hint: 'The latest published night', href: '/', group: 'Sections' },
         { title: 'Book', hint: 'Open paper positions', href: '/book/', group: 'Sections' },
         { title: 'Book, one at a time', hint: 'Each position in layers, on the Book page', href: '/book/', group: 'Sections' },
+        { title: 'Guardrails', hint: 'Your own limits, checked against the book', href: '/guardrails/', group: 'Sections' },
+        { title: 'Set your limits', hint: 'The guardrails onboarding, on this device', href: '/guardrails/start/', group: 'Sections' },
+        { title: 'Monthly review', hint: 'The current month, from the Record', href: '/guardrails/review/', group: 'Sections' },
         { title: 'Record', hint: 'Every closed result, in R', href: '/record/', group: 'Sections' },
         { title: 'Edition', hint: 'Night by night', href: '/edition/', group: 'Sections' },
         { title: 'Desk', hint: 'Your followed symbols, this device', href: '/desk/', group: 'Sections' },
@@ -91,6 +94,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       status={{ asOf: d?.asOf ?? null, label: 'Rules ran', note: d ? `on the close of ${longDate(d.asOf)}` : 'no night recorded yet', href: '/status/', gen: { probe: '/api/snapshots', path: 'days[-1].day', noun: 'ledger night' } }} />
     <TabBar name="Tripwire" current={current} tabs={[
       { href: '/', label: 'Today', icon: 'today' }, { href: '/book/', label: 'Book', icon: 'book' },
+      { href: '/guardrails/', label: 'Guardrails', icon: 'guardrails' },
       { href: '/record/', label: 'Record', icon: 'record' }, { href: '/desk/', label: 'Desk', icon: 'desk' },
     ]} />
     <script src="../scripts/oldlinks.ts"></script>

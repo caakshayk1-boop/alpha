@@ -1,0 +1,24 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/prototype.css';
+/* The Freedom Planner prototype (blueprint §10, Concept A): a hidden test of one idea, not a
+   product and not linked from anywhere on the site. It exists to be walked through in five
+   interviews; the go/no-go rule lives in the interview kit, not here. */
+---
+<Shell title="Freedom Planner — a prototype" description="A prototype testing one idea: know your freedom number and the date your work becomes optional. Everything runs in your browser." noindex>
+  <section class="wrap page-head">
+    <p class="proto-badge">Prototype — testing an idea, not a product</p>
+    <h1 class="t-page">Know your freedom number and the date your work becomes optional</h1>
+    <p class="t-standfirst">One number — the savings pile at which your spending no longer needs your salary — and the date you reach it on your current path. Then the three levers that move the date, and by how much.</p>
+    <p class="proto-privacy">Everything runs in your browser. The numbers you type are never sent anywhere, never stored on a server, and are gone when you close the tab. There is nothing to sign up for.</p>
+  </section>
+  <div class="wrap">
+    <ol class="proto-steps">
+      <li><b>Your numbers</b><span>Income, spending, what you have saved, and the return and inflation you expect. Two minutes, rough is fine — you can change every figure and watch the answer move.</span></li>
+      <li><b>Your freedom number and date</b><span>The pile, the years it takes from here, and the month it lands — worked out in today's rupees, with the method printed beside it.</span></li>
+      <li><b>The three levers</b><span>Save more, earn more, spend less. Each one recomputed on its own, so you can see which moves your date most — and by how many months.</span></li>
+    </ol>
+    <p><a class="btn" href="/prototype/plan/">Begin — it takes two minutes</a></p>
+    <p class="asof note">This prototype calculates from the numbers you give it. It does not recommend any product, fund or action, and it is not financial advice. Whether the idea deserves to become a product is being decided by interviews, not by this page.</p>
+  </div>
+</Shell>

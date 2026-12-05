@@ -1,0 +1,124 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
+import { bookFacts, engineName } from '../../lib/guardrail-facts.ts';
+import { longDate, px, r, dir, n0 } from '../../lib/fmt.ts';
+import '../../styles/guardrails.css';
+/* The Guardrail Board (blueprint Phase 2, §9 T-02): the visitor's own limits, checked against the
+   published paper book at its last recorded close. The book facts are rendered here from the ledger;
+   the limits live on the visitor's device and are read by scripts/guardrails.ts — without the script
+   (or before it runs) the page stands in its unset state, which is the truth for a new visitor.
+   Every limit is the visitor's own number. Tripwire sets none, advises nothing, and the book being
+   measured is the public paper book, not the visitor's money. */
+const f = bookFacts();
+const inr = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}₹${px(Math.abs(v))}`;
+const dayCloses = f.lastDay.closes.length;
+const weekCloses = f.week.reduce((a, d) => a + d.closes.length, 0);
+const entryDays = f.openPositions.map((p) => p.entryDay).filter((d): d is string => !!d).sort();
+const oldestEntry = entryDays[0] ?? null;
+---
+<Shell title="Your guardrails" description="Your own limits — risk in one position, positions open, a day and week loss stop — checked against Tripwire's published paper book. Kept on your device; education only, not advice." current="/guardrails/">
+  <section class="wrap page-head">
+    <p class="t-label">The discipline engine · your limits, the published book</p>
+    <h1 class="t-page">Your guardrails</h1>
+    <p class="t-standfirst">Limits you set for yourself, checked against the paper book Tripwire publishes — the same book, with the same figures, that the Book and the Record show. Your limits are kept on this device only; nothing is sent anywhere. This is education software: it tracks discipline, it does not advise, and the book it measures is paper, not your money.</p>
+    <p><FreshnessBadge at={f.asOf} source="The nightly ledger — the same file the Book and the Record are built from" policy="The board is rebuilt at every recorded close; a limit is judged against the book as of the last recorded day, never against a live price." /></p>
+  </section>
+
+  <section class="wrap panel pad gr-status" data-gr-status data-state="loading" aria-live="polite">
+    <b data-gr-verdict>Your limits live on this device</b>
+    <p data-gr-verdict-line>Set them once and this board checks them against the book at every close. <a href="/guardrails/start/">Set your limits</a> · <a href="/guardrails/review/">This month&rsquo;s review</a></p>
+  </section>
+
+  <div class="wrap gr-grid">
+    <section class="panel pad gr-card" data-gr-card="risk" aria-labelledby="gr-risk-h">
+      <header><h3 id="gr-risk-h" class="t-heading">Risk in one position</h3><span class="gr-state" data-gr-state data-state="unset"><i aria-hidden="true"></i><span data-gr-state-word>Not set</span></span></header>
+      <p class="gr-fact">{f.largestRisk
+        ? <>The book&rsquo;s largest single risk at this close is <b>₹{px(f.largestRisk.riskInr)}</b> — {f.largestRisk.sym} ({engineName(f.largestRisk.engine)}), entered {f.largestRisk.entryDay ? longDate(f.largestRisk.entryDay) : 'on a day not on file'}. Risk means: if the position reaches its written stop, this is what it loses.</>
+        : <>Nothing measurable is open, so there is no single risk to check.</>}{!f.riskComplete && <> The written stop or the shares for {f.riskMissing.join(', ')} are not on file, so this card cannot be checked honestly until they are.</>}</p>
+      <div class="gr-limit"><span class="gr-limit-line" data-gr-limit>Your limit: not set on this device yet</span><span class="gr-head" data-gr-head></span></div>
+      <div class="gr-breach" data-gr-breach hidden>
+        <h4>This limit has tripped</h4>
+        <p data-gr-breach-line></p>
+        <div class="gr-actions">
+          <button type="button" class="btn" data-gr-ack>Acknowledge</button>
+          <button type="button" class="btn" data-gr-cooloff>Start a 24-hour cool-off</button>
+          <a class="btn" href="/book/">See the position in the Book</a>
+        </div>
+        <p data-gr-ack-line></p>
+      </div>
+    </section>
+
+    <section class="panel pad gr-card" data-gr-card="positions" aria-labelledby="gr-pos-h">
+      <header><h3 id="gr-pos-h" class="t-heading">Positions open at once</h3><span class="gr-state" data-gr-state data-state="unset"><i aria-hidden="true"></i><span data-gr-state-word>Not set</span></span></header>
+      <p class="gr-fact">The book holds <b>{n0(f.openCount)}</b> open {f.openCount === 1 ? 'position' : 'positions'} at this close{oldestEntry && <>, the oldest entered {longDate(oldestEntry)}</>}.</p>
+      <div class="gr-limit"><span class="gr-limit-line" data-gr-limit>Your limit: not set on this device yet</span><span class="gr-head" data-gr-head></span></div>
+      <div class="gr-breach" data-gr-breach hidden>
+        <h4>This limit has tripped</h4>
+        <p data-gr-breach-line></p>
+        <div class="gr-actions">
+          <button type="button" class="btn" data-gr-ack>Acknowledge</button>
+          <button type="button" class="btn" data-gr-cooloff>Start a 24-hour cool-off</button>
+          <a class="btn" href="/book/">See the positions in the Book</a>
+        </div>
+        <p data-gr-ack-line></p>
+      </div>
+    </section>
+
+    <section class="panel pad gr-card" data-gr-card="daystop" aria-labelledby="gr-day-h">
+      <header><h3 id="gr-day-h" class="t-heading">One day&rsquo;s loss stop</h3><span class="gr-state" data-gr-state data-state="unset"><i aria-hidden="true"></i><span data-gr-state-word>Not set</span></span></header>
+      <p class="gr-fact">{dayCloses === 0
+        ? <>Nothing closed on the last recorded day, {longDate(f.asOf)}, so the day lost nothing.</>
+        : <>On the last recorded day, {longDate(f.asOf)}, {dayCloses} {dayCloses === 1 ? 'position' : 'positions'} closed for <b class={dir(f.lastDay.inr ?? 0)}>{f.lastDay.inr == null ? 'a rupee figure not on file' : inr(f.lastDay.inr)}</b> ({r(f.lastDay.r)}).</>}</p>
+      <div class="gr-limit"><span class="gr-limit-line" data-gr-limit>Your limit: not set on this device yet</span><span class="gr-head" data-gr-head></span></div>
+      <div class="gr-breach" data-gr-breach hidden>
+        <h4>This limit has tripped</h4>
+        <p data-gr-breach-line></p>
+        {dayCloses > 0 && <ul role="list">{f.lastDay.closes.map((c) => <li><b>{c.sym}</b> · {engineName(c.engine)} · <span class={dir(c.r)}>{r(c.r)}</span>{c.inr != null && <> · {inr(c.inr)}</>}</li>)}</ul>}
+        <div class="gr-actions">
+          <button type="button" class="btn" data-gr-ack>Acknowledge</button>
+          <button type="button" class="btn" data-gr-cooloff>Start a 24-hour cool-off</button>
+          <a class="btn" href="/record/#closed">See the closes in the Record</a>
+        </div>
+        <p data-gr-ack-line></p>
+      </div>
+    </section>
+
+    <section class="panel pad gr-card" data-gr-card="weekstop" aria-labelledby="gr-week-h">
+      <header><h3 id="gr-week-h" class="t-heading">One week&rsquo;s loss stop</h3><span class="gr-state" data-gr-state data-state="unset"><i aria-hidden="true"></i><span data-gr-state-word>Not set</span></span></header>
+      <p class="gr-fact">{weekCloses === 0
+        ? <>Nothing has closed in the recorded week from {longDate(f.weekFrom)}, so the week has lost nothing so far.</>
+        : <>In the recorded week from {longDate(f.weekFrom)} to {longDate(f.asOf)}, {weekCloses} {weekCloses === 1 ? 'position' : 'positions'} closed for <b class={dir(f.weekInr ?? 0)}>{f.weekInr == null ? 'a rupee figure not on file' : inr(f.weekInr)}</b> ({r(f.weekR)}).</>}{f.weekInr == null && weekCloses > 0 && <> A close this week has no rupee value on file, so the week&rsquo;s loss cannot be added up honestly.</>}</p>
+      <div class="gr-limit"><span class="gr-limit-line" data-gr-limit>Your limit: not set on this device yet</span><span class="gr-head" data-gr-head></span></div>
+      <div class="gr-breach" data-gr-breach hidden>
+        <h4>This limit has tripped</h4>
+        <p data-gr-breach-line></p>
+        {weekCloses > 0 && <ul role="list">{f.week.flatMap((d) => d.closes.map((c) => ({ ...c, day: d.day }))).map((c) => <li><b>{c.sym}</b> · {engineName(c.engine)} · out {longDate(c.day)} · <span class={dir(c.r)}>{r(c.r)}</span>{c.inr != null && <> · {inr(c.inr)}</>}</li>)}</ul>}
+        <div class="gr-actions">
+          <button type="button" class="btn" data-gr-ack>Acknowledge</button>
+          <button type="button" class="btn" data-gr-cooloff>Start a 24-hour cool-off</button>
+          <a class="btn" href="/record/#closed">See the closes in the Record</a>
+        </div>
+        <p data-gr-ack-line></p>
+      </div>
+    </section>
+  </div>
+
+  <section class="wrap grid-2">
+    <div class="panel pad gr-door">
+      <h3 class="t-heading">Your limits</h3>
+      <p data-gr-settings-line>None are set on this device yet. Setting them takes a few minutes, each one is explained where it is asked, and you can leave and come back — what you enter stays here.</p>
+      <p><a class="btn primary" href="/guardrails/start/">Set or change your limits</a></p>
+    </div>
+    <div class="panel pad gr-door">
+      <h3 class="t-heading">The monthly review</h3>
+      <p>The current month from the book&rsquo;s record — its closes, its net R, each rule&rsquo;s line, and the month&rsquo;s stop-outs and re-entries, all traced to the Record&rsquo;s own table.</p>
+      <p><a class="btn" href="/guardrails/review/">Read this month&rsquo;s review</a></p>
+    </div>
+  </section>
+
+  <p class="wrap asof note">The board checks the whole published book, whichever rules you follow; the rules you follow are marked in the monthly review. Figures are the ledger&rsquo;s, at the close of {longDate(f.asOf)} — the same figures the Book and the Record print. Source: the nightly ledger.</p>
+
+  <script type="application/json" id="guardrail-facts" set:html={JSON.stringify(f)} />
+  <script src="../../scripts/guardrails.ts"></script>
+</Shell>

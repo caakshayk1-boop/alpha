@@ -1,0 +1,101 @@
+---
+import Shell from '../../../layouts/Shell.astro';
+import { ENGINES } from '@tw/quant.ts';
+import '../../../styles/guardrails.css';
+/* Onboarding for the personal layer (blueprint Phase 2, §9): the visitor's own limits, asked one at
+   a time, each explained in one line at the point of asking (the family's Groww rule). Skippable at
+   every point, resumable because every field is saved to this device as it is entered — leave and
+   come back, the page stands as it was left. Nothing here is a default or a suggestion: an empty
+   field means "not set", and the board says so rather than filling in a number of its own. */
+const engines = ENGINES.filter((e) => !e.retired);
+---
+<Shell title="Set your limits" description="Set your own guardrails for Tripwire's paper book: capital, risk in one position, positions open, a day and week loss stop, and the rules you follow. Kept on your device only." current="/guardrails/">
+  <section class="wrap page-head">
+    <p class="t-label">The discipline engine · set your limits</p>
+    <h1 class="t-page">Your limits, in your words</h1>
+    <p class="t-standfirst">Five short questions and one choice. Each answer is a limit you set for yourself; the board checks the published paper book against them at every close. There are no defaults and no suggested numbers — an empty field simply means that limit is not set. Everything is kept on this device, and you can skip this entirely and set limits later.</p>
+    <p class="asof"><a href="/guardrails/">Skip for now — see the board as it stands</a></p>
+    <p class="gr-savestate" data-gr-form-state>Nothing saved on this device yet.</p>
+  </section>
+
+  <form class="wrap gr-steps" data-gr-form novalidate>
+    <section class="panel pad gr-step" aria-labelledby="gr-s1-h">
+      <header><p class="t-label">1 · The pot</p><h2 id="gr-s1-h" class="t-section">Capital you track</h2>
+        <p class="gr-why">The money pot these limits protect. Percentages below are worked out from this figure, so it comes first. It is a number for the sums, not an account — nothing is connected and nothing is verified.</p></header>
+      <div class="gr-fields">
+        <div class="gr-field"><label for="gr-capital">Capital (₹)</label>
+          <input id="gr-capital" data-gr-field="capital" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 500000" />
+          <span class="gr-equiv" data-gr-equiv="capital"></span></div>
+      </div>
+    </section>
+
+    <section class="panel pad gr-step" aria-labelledby="gr-s2-h">
+      <header><p class="t-label">2 · One position</p><h2 id="gr-s2-h" class="t-section">Most risk in one position</h2>
+        <p class="gr-why">If one position goes to its written stop, this is the most of your capital it is allowed to cost you. Small percentages are how a bad week stays a bad week, not a bad year.</p></header>
+      <div class="gr-fields">
+        <div class="gr-field"><label for="gr-risk">Risk per position (% of capital)</label>
+          <input id="gr-risk" data-gr-field="riskPct" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="e.g. 1" />
+          <span class="gr-equiv" data-gr-equiv="riskPct"></span></div>
+      </div>
+    </section>
+
+    <section class="panel pad gr-step" aria-labelledby="gr-s3-h">
+      <header><p class="t-label">3 · How many at once</p><h2 id="gr-s3-h" class="t-section">Most positions open together</h2>
+        <p class="gr-why">A cap on how many positions may run at the same time. When the book is at your cap, the board says the room is used — what happens next is your call, as it should be.</p></header>
+      <div class="gr-fields">
+        <div class="gr-field"><label for="gr-maxopen">Positions open at once</label>
+          <input id="gr-maxopen" data-gr-field="maxOpen" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 5" />
+          <span class="gr-equiv" data-gr-equiv="maxOpen"></span></div>
+      </div>
+    </section>
+
+    <section class="panel pad gr-step" aria-labelledby="gr-s4-h">
+      <header><p class="t-label">4 · A bad day</p><h2 id="gr-s4-h" class="t-section">One day&rsquo;s loss stop</h2>
+        <p class="gr-why">The most one recorded day is allowed to lose before the day counts as done. The board adds up the day&rsquo;s closes in rupees and holds them against this line.</p></header>
+      <div class="gr-fields">
+        <div class="gr-field"><span id="gr-day-mode-label">Day stop, in</span>
+          <span class="gr-modes" role="group" aria-labelledby="gr-day-mode-label">
+            <button type="button" data-gr-mode="dayStop:inr" aria-pressed="true">₹ rupees</button>
+            <button type="button" data-gr-mode="dayStop:pct" aria-pressed="false">% of capital</button>
+          </span></div>
+        <div class="gr-field"><label for="gr-daystop">Day loss stop</label>
+          <input id="gr-daystop" data-gr-field="dayStop" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 5000" />
+          <span class="gr-equiv" data-gr-equiv="dayStop"></span></div>
+      </div>
+    </section>
+
+    <section class="panel pad gr-step" aria-labelledby="gr-s5-h">
+      <header><p class="t-label">5 · A bad week</p><h2 id="gr-s5-h" class="t-section">One week&rsquo;s loss stop</h2>
+        <p class="gr-why">The same idea over a recorded week, Monday to the last close. A week&rsquo;s line is what stops three ordinary bad days becoming one extraordinary one.</p></header>
+      <div class="gr-fields">
+        <div class="gr-field"><span id="gr-week-mode-label">Week stop, in</span>
+          <span class="gr-modes" role="group" aria-labelledby="gr-week-mode-label">
+            <button type="button" data-gr-mode="weekStop:inr" aria-pressed="true">₹ rupees</button>
+            <button type="button" data-gr-mode="weekStop:pct" aria-pressed="false">% of capital</button>
+          </span></div>
+        <div class="gr-field"><label for="gr-weekstop">Week loss stop</label>
+          <input id="gr-weekstop" data-gr-field="weekStop" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 15000" />
+          <span class="gr-equiv" data-gr-equiv="weekStop"></span></div>
+      </div>
+    </section>
+
+    <section class="panel pad gr-step" aria-labelledby="gr-s6-h">
+      <header><p class="t-label">6 · Your rules</p><h2 id="gr-s6-h" class="t-section">The rules you follow</h2>
+        <p class="gr-why">Tripwire runs three rules on paper. Mark the ones you pay attention to — the monthly review marks them as yours. The board checks the whole book either way; this choice changes no figure.</p></header>
+      <div class="gr-engines">
+        {engines.map((e) => (
+          <label class="gr-engine"><input type="checkbox" data-gr-engine={e.id} />
+            <span><b>{e.name}</b><span>{e.line}. Held up to {e.horizon} sessions.</span></span></label>
+        ))}
+      </div>
+    </section>
+
+    <div class="gr-save">
+      <a class="btn primary" href="/guardrails/">Done — see my board</a>
+      <a class="btn" href="/guardrails/review/">This month&rsquo;s review</a>
+      <span class="gr-savestate" data-gr-form-state>Nothing saved on this device yet.</span>
+    </div>
+    <p class="asof note">Your answers are kept in this browser, on this device, under your control — the privacy page covers what that means. Clearing the browser&rsquo;s data clears them. Tripwire is education software: these limits are yours alone, and this page offers no advice on what they should be.</p>
+  </form>
+  <script src="../../../scripts/guardrails-start.ts"></script>
+</Shell>

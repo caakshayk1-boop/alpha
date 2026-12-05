@@ -1,0 +1,99 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/prototype.css';
+/* The prototype's calculator: one form, one result, three levers, the method in plain words.
+   All computation is client-side (scripts/prototype-plan.ts over lib/freedom.ts); the example
+   figures are placeholders to be replaced, labelled as such. */
+---
+<Shell title="Your freedom number — a prototype" description="Work out your freedom number and the date your work becomes optional, in your browser only. A prototype testing an idea, not a product." noindex>
+  <section class="wrap page-head">
+    <p class="proto-badge">Prototype — testing an idea, not a product</p>
+    <h1 class="t-page">Your freedom number</h1>
+    <p class="t-standfirst">Change any figure and the answer moves. The numbers below are examples — replace them with your own.</p>
+    <p class="proto-privacy">Everything runs in your browser. Nothing you type is sent anywhere or stored; close the tab and it is gone.</p>
+  </section>
+  <div class="wrap">
+    <form class="proto-form" id="proto-form" autocomplete="off">
+      <div class="proto-field">
+        <label for="p-income">Monthly income, after tax (₹)</label>
+        <input id="p-income" name="income" type="number" inputmode="numeric" min="0" step="1000" value="150000" />
+      </div>
+      <div class="proto-field">
+        <label for="p-spend">Monthly spending (₹)</label>
+        <input id="p-spend" name="spend" type="number" inputmode="numeric" min="0" step="1000" value="80000" />
+        <span class="hint">Everything — rent, bills, family, fun. The freedom number is built from this.</span>
+      </div>
+      <div class="proto-field">
+        <label for="p-current">Saved and invested so far (₹)</label>
+        <input id="p-current" name="current" type="number" inputmode="numeric" min="0" step="10000" value="1000000" />
+      </div>
+      <div class="proto-field">
+        <label for="p-return">Expected return (% a year)</label>
+        <input id="p-return" name="return" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="12" />
+      </div>
+      <div class="proto-field">
+        <label for="p-inflation">Expected inflation (% a year)</label>
+        <input id="p-inflation" name="inflation" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="6" />
+      </div>
+      <fieldset class="proto-mult">
+        <legend>Freedom multiple — years of spending to hold</legend>
+        <div class="opts">
+          <label><input type="radio" name="p-multiple" value="25" checked />25×</label>
+          <label><input type="radio" name="p-multiple" value="30" />30×</label>
+          <label><input type="radio" name="p-multiple" value="33" />33×</label>
+        </div>
+        <span class="hint">25× is the common starting point; a higher multiple is a bigger cushion and a later date.</span>
+      </fieldset>
+      <div class="proto-field">
+        <label for="p-age">Your age now (optional)</label>
+        <input id="p-age" name="age" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="Optional" />
+      </div>
+      <div class="proto-field">
+        <label for="p-target-age">Age you want work to be optional (optional)</label>
+        <input id="p-target-age" name="target-age" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="Optional" />
+        <span class="hint">Give both ages and the result shows the monthly saving that date needs.</span>
+      </div>
+    </form>
+    <noscript><p class="card">This prototype needs JavaScript, because the arithmetic happens in your browser — that is the point of it.</p></noscript>
+
+    <section class="proto-result" aria-live="polite" aria-label="Your result">
+      <p class="kicker">Your freedom number</p>
+      <p class="figure" id="r-number">—</p>
+      <p class="sub" id="r-number-note"></p>
+      <p class="when" id="r-when"></p>
+      <p class="sub" id="r-sub"></p>
+      <p class="sub" id="r-target-row" hidden><span id="r-target"></span></p>
+    </section>
+
+    <h2 class="t-section">The three levers</h2>
+    <p class="proto-privacy">Each lever is applied on its own. Set an amount and see what it does to your date.</p>
+    <div class="proto-levers">
+      <div class="proto-lever" id="lever-save">
+        <div class="what"><b>Save more each month</b><span>Invest extra on top of what you save now.</span></div>
+        <div class="proto-field"><label for="p-lever-save">Extra saving (₹/month)</label><input id="p-lever-save" type="number" inputmode="numeric" min="0" step="1000" value="5000" /></div>
+        <div class="moves"><b data-when></b><span data-gain></span></div>
+      </div>
+      <div class="proto-lever" id="lever-earn">
+        <div class="what"><b>Earn more each month</b><span>Income up, spending held — the whole rise is saved.</span></div>
+        <div class="proto-field"><label for="p-lever-earn">Extra income (₹/month)</label><input id="p-lever-earn" type="number" inputmode="numeric" min="0" step="1000" value="10000" /></div>
+        <div class="moves"><b data-when></b><span data-gain></span></div>
+      </div>
+      <div class="proto-lever" id="lever-spend">
+        <div class="what"><b>Spend less each month</b><span>Works twice: you save more, and the freedom number itself gets smaller.</span></div>
+        <div class="proto-field"><label for="p-lever-spend">Spending cut (₹/month)</label><input id="p-lever-spend" type="number" inputmode="numeric" min="0" step="1000" value="5000" /></div>
+        <div class="moves"><b data-when></b><span data-gain></span></div>
+      </div>
+    </div>
+
+    <section class="proto-method" aria-labelledby="method-h">
+      <h2 id="method-h" class="t-section">How this is worked out</h2>
+      <p><b>The freedom number</b> is the multiple you chose (25× to start) of one year of your spending. A pile that size, growing at a modest real return, can roughly pay for that spending year after year without being eaten away.</p>
+      <p><b>Everything is in today's rupees.</b> Your expected return and your expected inflation are combined into one real return — at 12% return and 6% inflation, that is 5.7% a year, not 6% — so the target never quietly shrinks in real terms while you save towards it.</p>
+      <p><b>The date</b> assumes your savings go in at the end of each month and what you already have is invested from today, compounding monthly at that real return. The date shown is the first month in which the pile reaches the number — a whole month, not a fraction dressed up as precision.</p>
+      <p><b>What this leaves out, honestly:</b> taxes, income growth, bonuses, emergencies, and the fact that returns do not arrive in a smooth line. It is a planning sketch from your own numbers, not a forecast — and not a recommendation of any product or action.</p>
+    </section>
+
+    <p><a class="btn" href="/prototype/next/">Done — one last question</a></p>
+  </div>
+  <script src="../../scripts/prototype-plan.ts"></script>
+</Shell>

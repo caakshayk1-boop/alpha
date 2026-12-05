@@ -1,0 +1,69 @@
+/* The personal layer (blueprint Phase 2): the Guardrail Board, the onboarding page and the Monthly
+   Review. Paper styling like the rest of the site — direction and state always carry a sign or a
+   word, never colour alone (DESIGN.md §5). The board's dynamic zones reserve their geometry so a
+   state change never moves layout: the status strip is two lines tall before any script runs,
+   each card's limit zone is three lines, and the breach panel opens inside the card's own frame. */
+
+.gr-status { display: grid; gap: var(--s2); min-height: 5.5rem; align-content: center; }
+.gr-status b { font: 600 1.15rem/1.3 var(--font-sans); }
+.gr-status p { color: var(--ink-2); line-height: 1.55; }
+
+.gr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+@media (max-width: 760px) { .gr-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.gr-card { display: grid; gap: var(--s3); align-content: start; }
+.gr-card > header { display: flex; justify-content: space-between; gap: var(--s3); align-items: start; }
+.gr-card h3 { margin: 0; }
+.gr-fact { color: var(--ink-2); line-height: 1.55; }
+.gr-fact b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.gr-limit { display: grid; gap: 2px; min-height: 4.6rem; align-content: start; border-top: 1px solid var(--line); padding-top: var(--s3); }
+.gr-limit .gr-limit-line { font-variant-numeric: tabular-nums; }
+.gr-limit .gr-head { color: var(--ink-2); }
+.gr-limit .gr-head b { color: var(--ink); }
+
+.gr-state { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 9px; border: 1px solid var(--line); border-radius: var(--r-chip); font-size: var(--t-label); white-space: nowrap; }
+.gr-state i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.gr-state[data-state="within"] i { background: var(--pass); }
+.gr-state[data-state="near"] i { background: var(--caution); }
+.gr-state[data-state="tripped"] i { background: var(--block); }
+.gr-state[data-state="tripped"] { border-color: var(--block); }
+
+.gr-breach { border-top: 1px solid var(--line); padding-top: var(--s3); display: grid; gap: var(--s3); }
+.gr-breach[hidden] { display: none; }
+.gr-breach h4 { margin: 0; font: 600 1rem/1.35 var(--font-sans); }
+.gr-breach p { color: var(--ink-2); line-height: 1.55; }
+.gr-breach ul { padding-left: 1.2em; display: grid; gap: var(--s1); margin: 0; color: var(--ink-2); line-height: 1.5; }
+.gr-actions { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
+.gr-actions .btn { min-height: 44px; }
+.gr-cool { color: var(--caution); font-weight: 600; }
+
+.gr-door { display: grid; gap: var(--s2); }
+.gr-door p { color: var(--ink-2); line-height: 1.55; }
+
+/* Onboarding: numbered sections, one idea each, the explanation beside the field it explains. */
+.gr-steps { display: grid; gap: var(--s6); counter-reset: grstep; }
+.gr-step { display: grid; gap: var(--s3); }
+.gr-step > header { display: grid; gap: 2px; }
+.gr-step h2 { margin: 0; }
+.gr-step .gr-why { color: var(--ink-2); line-height: 1.55; max-width: 62ch; }
+.gr-fields { display: flex; flex-wrap: wrap; gap: var(--s4); align-items: end; }
+.gr-field { display: grid; gap: var(--s1); }
+.gr-field label { font-weight: 600; }
+.gr-field input[type="number"] { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; width: 12rem; }
+.gr-field .gr-equiv { color: var(--ink-3); font-size: var(--t-label); min-height: 1.2em; }
+.gr-modes { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-s); overflow: hidden; }
+.gr-modes button { min-height: 44px; padding: 8px 14px; background: var(--surface); color: var(--ink-2); border: 0; font: inherit; cursor: pointer; }
+.gr-modes button[aria-pressed="true"] { background: var(--surface-3); color: var(--ink); font-weight: 600; }
+.gr-engines { display: grid; gap: var(--s3); }
+.gr-engine { display: flex; gap: var(--s3); align-items: start; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
+.gr-engine input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--accent); }
+.gr-engine b { display: block; }
+.gr-engine span { color: var(--ink-2); line-height: 1.5; }
+.gr-save { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
+.gr-savestate { color: var(--ink-3); font-size: var(--t-label); }
+
+/* Monthly review: the by-rule table reuses the family table; followed rules carry a marker word. */
+.gr-followed { color: var(--caution); font-weight: 600; white-space: nowrap; }
+.gr-notes { display: grid; gap: var(--s2); padding-left: 1.2em; margin: 0; }
+.gr-notes li { color: var(--ink-2); line-height: 1.6; }
+.gr-notes b { color: var(--ink); }

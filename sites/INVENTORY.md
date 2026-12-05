@@ -129,6 +129,10 @@ three sites fall back to empty/default state — no page breaks, and no surface 
 | `__storage_test__` | local | Nothing — the helper's default probe key, written and removed inside the call | `storage.mjs` `storageAvailable` | — |
 | (page-named) | local | The figure a count-up animation last showed, under whatever key a page names in `data-count-key` | `count-up.mjs` | Guarded; failure → the figure renders without animation memory (it is server-rendered regardless) |
 | `askakshay:terminal:v1` | local | Theme choice — see Tripwire's row; the key belongs to the family, not one site | `terminal-theme.js` | Guarded (unbundled head script) |
+| `alpha-inbox-seen:v1` | local | Review page last-visit baseline: published figures (price, score, RSI, data date) per followed company | Review island `src/islands/ReviewDesk.tsx`; `src/lib/inbox-seen.ts` `baselineOf` | Verified via helper (`@askakshay/ui/storage` `saveVerified`); written after the diff is computed — a first visit only sets the baseline, never claims a comparison |
+| `tripwire:guardrails:v1` | local | The visitor's own guardrail settings `{capital, riskPct, maxOpen, dayStop, weekStop, engines, updatedAt}` (blueprint Phase 2) | `src/scripts/guardrails-start.ts` (onboarding form); read by `src/scripts/guardrails.ts` + `src/scripts/guardrails-review.ts` | Verified via helper; failure → the form shows the storage-unavailable message and the board reads the limits as not set |
+| `tripwire:guardrails:breaches:v1` | local | Per-rule breach records `{trippedOn, acknowledgedAt, cooloffUntil}` for the Guardrail Board's acknowledge / cool-off actions | `src/scripts/guardrails.ts` | Verified via helper; failure → the action lasts for this view only |
+| `rulebook-prototype/1` | local | Freedom Planner prototype: the visitor's end-screen tap + this device's tally (hidden /prototype/ routes only) | `src/scripts/prototype-next.ts` | Verified via helper; a tap is shown as counted only on read-back. New key added 6 Dec 2026 for the Phase 2 hypothesis test; no existing key renamed or migrated |
 
 ### Not storage keys
 

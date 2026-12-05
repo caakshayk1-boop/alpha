@@ -254,6 +254,11 @@ and it lives in one shared surface, the **Evidence Drawer**
   restores on refresh without stealing focus; other params and the fragment are never touched);
   on mobile it is a full-height sheet with a visible Close control; an open drawer prints with
   the page. Motion is the §5 entrance (fade + settle, `--d-panel`, transform/opacity only).
+- An island whose records exist only at runtime (the Review's personal layer: changes in the
+  visitor's own names) registers them into the same drawer through the controller's exported
+  `registerEvidenceRecords(root, records)` — validated by the same rules, merged without
+  overwriting a record the page already carries; the island restores a deep link naming one of
+  its own ids with `openEvidence(..., { focus: false })`, the drawer's own restore semantics.
 
 **SmartMetricCard** (`packages/ui/src/components/SmartMetricCard.astro`) is the blueprint §13
 metric card standing alongside SmartCard, not replacing it: label, figure (tabular, never
@@ -262,6 +267,24 @@ foot that states the as-of and the source. With an `evidenceId`, its Explain but
 button open the drawer; without one it renders no controls at all. First adoption: the Alpha
 company dossier's decision layer (Score, RSI state, the day's move) and its eight-figure panel
 each open the drawer with the page's own published evidence.
+
+### 8.4 The personal layer — Tripwire's guardrails (blueprint Phase 2, 6 Dec 2026)
+
+Tripwire carries a personal layer over the paper book: a visitor's **own limits** (capital
+tracked, risk in one position, positions open at once, a day and a week loss stop, the rules
+they follow), set on `/guardrails/start/`, judged on `/guardrails/` against the book's
+published state, and reviewed on `/guardrails/review/` from the Record's own figures. The
+framing is fixed: education/software only — every limit is the visitor's number, the book
+being measured is the public paper book (never the visitor's money), and no surface advises
+or recommends anything. The model is `sites/tripwire/src/lib/guardrails.ts` (pure: settings,
+facts, deterministic evaluation in the playbook §12 shape, near = within a tenth of the
+line); facts are built by `lib/guardrail-facts.ts` from the ledger through the book's own
+modules, and a figure that cannot be measured from what is on file stays unmeasurable on
+the card rather than estimated. Settings and breach records (acknowledge / 24-hour cool-off,
+keyed to the trip's own date) live under two registered keys in INVENTORY.md
+(`tripwire:guardrails:v1`, `tripwire:guardrails:breaches:v1`), saved only through the
+verified-save helper. The board's status strip speaks the StateBoundary vocabulary
+(§8.2); each card's state always carries a word beside its colour.
 
 ## 9. Per-skill usage rules
 

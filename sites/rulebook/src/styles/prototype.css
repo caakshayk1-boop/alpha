@@ -1,0 +1,52 @@
+/* The Freedom Planner prototype (blueprint §10, Concept A): hidden routes under /prototype/,
+   testing an idea before anything is built. Styles only for these pages; every value comes
+   from the site's token layer, and the live Rulebook's own styles are untouched. */
+
+.proto-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--hue); border-radius: 999px; background: var(--accent-soft); color: var(--hue); font: 600 var(--t-small)/1 var(--font-sans); letter-spacing: .02em; }
+.proto-privacy { color: var(--ink-2); max-width: 62ch; }
+.proto-steps { display: grid; gap: var(--s3); margin: var(--s4) 0; padding: 0; list-style: none; }
+.proto-steps li { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.proto-steps b { display: block; font: 600 var(--t-body)/1.35 var(--font-sans); }
+.proto-steps span { color: var(--ink-2); }
+
+.proto-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s3) var(--s4); margin: var(--s4) 0; }
+.proto-field { display: grid; gap: 6px; align-content: start; }
+.proto-field label { font: 600 var(--t-small)/1.3 var(--font-sans); color: var(--ink); }
+.proto-field .hint { font-size: var(--t-small); color: var(--ink-3); }
+.proto-field input { font: inherit; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--ink); width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.proto-field input:focus-visible { outline: 3px solid var(--hue); outline-offset: 1px; }
+.proto-mult { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; align-content: start; }
+.proto-mult legend { font: 600 var(--t-small)/1.3 var(--font-sans); padding: 0; margin-bottom: 6px; }
+.proto-mult .opts { display: flex; gap: var(--s2); }
+.proto-mult label { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 56px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); cursor: pointer; font-weight: 600; }
+.proto-mult input { position: absolute; opacity: 0; pointer-events: none; }
+.proto-mult label:has(input:checked) { background: var(--hue); border-color: var(--hue); color: var(--on-accent); }
+.proto-mult label:has(input:focus-visible) { outline: 3px solid var(--hue); outline-offset: 1px; }
+
+.proto-result { border-top: 2px solid var(--hue); background: var(--paper-2); padding: var(--s4); margin: var(--s4) 0; }
+.proto-result .kicker { font: 600 var(--t-small)/1.3 var(--font-sans); color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; }
+.proto-result .figure { font: 700 var(--t-figure)/1.05 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 4px 0; }
+.proto-result .when { font: 600 var(--t-heading)/1.35 var(--font-sans); }
+.proto-result .sub { color: var(--ink-2); margin-top: 4px; }
+
+.proto-levers { display: grid; gap: var(--s3); margin: var(--s4) 0; }
+.proto-lever { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(140px, 200px) minmax(200px, 1.2fr); gap: var(--s3) var(--s4); align-items: center; border-top: 1px solid var(--line); padding-top: var(--s3); }
+.proto-lever .what b { display: block; font: 600 var(--t-body)/1.35 var(--font-sans); }
+.proto-lever .what span { color: var(--ink-2); font-size: var(--t-small); }
+.proto-lever .moves { font-variant-numeric: tabular-nums; }
+.proto-lever .moves b { display: block; font: 600 var(--t-body)/1.35 var(--font-sans); }
+.proto-lever .moves span { color: var(--state); font-size: var(--t-small); font-weight: 600; }
+.proto-lever .moves span.none { color: var(--ink-3); font-weight: 400; }
+@media (max-width: 720px) { .proto-lever { grid-template-columns: 1fr; } }
+
+.proto-method { max-width: 68ch; }
+.proto-method p { color: var(--ink-2); }
+.proto-method b { color: var(--ink); }
+
+.proto-choices { display: grid; gap: var(--s3); margin: var(--s4) 0; max-width: 640px; }
+.proto-choice { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 56px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--ink); font: 600 var(--t-body)/1.35 var(--font-sans); cursor: pointer; text-align: left; width: 100%; }
+.proto-choice:hover { background: var(--paper-2); }
+.proto-choice:focus-visible { outline: 3px solid var(--hue); outline-offset: 1px; }
+.proto-choice[aria-pressed="true"] { background: var(--hue); border-color: var(--hue); color: var(--on-accent); }
+.proto-choice .count { font-variant-numeric: tabular-nums; font-weight: 700; }
+.proto-tally-note { color: var(--ink-2); max-width: 62ch; }
