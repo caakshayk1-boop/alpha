@@ -1,6 +1,6 @@
 /** The trading session, from the Indian clock and the exchange calendar (holidays included, see calendar.ts). Callers pass `anyLive` (true when a quote printed in
  *  the last 25 minutes) to override the clock: a live print always wins over the calendar, because the calendar can be wrong and a print cannot. */
-import { OPEN_MIN, CLOSE_MIN, closureToday, holidayName, isTradingDay, istClock, nextSession } from './calendar.ts';
+import { OPEN_MIN, CLOSE_MIN, AUCTION_FROM, AUCTION_END_MIN, closureToday, holidayName, isTradingDay, istClock, nextSession } from './calendar.ts';
 export type Phase = 'pre' | 'open' | 'closed';
 export interface Session { phase: Phase; label: string; detail: string }
 const ist = (ms: number) => new Date(ms + 330 * 60000);
@@ -13,6 +13,11 @@ export function sessionNow(nowMs = Date.now(), anyLive: boolean | null = null): 
   if (trading && mins >= OPEN_MIN && mins < CLOSE_MIN) {
     if (anyLive === false) return { phase: 'closed', label: 'No live prints', detail: 'the price source is quiet, or an unscheduled closure' };
     return { phase: 'open', label: 'Market open', detail: `closes in ${hm(CLOSE_MIN - mins)}` };
+  }
+  if (trading && day >= AUCTION_FROM && mins >= CLOSE_MIN && mins < AUCTION_END_MIN) {
+    // The closing auction (from 7 Dec 2026): continuous trading has ended but the session has not — never call this closed.
+    if (anyLive === false) return { phase: 'closed', label: 'No live prints', detail: 'the price source is quiet, or an unscheduled closure' };
+    return { phase: 'open', label: 'Closing auction', detail: `ends in ${hm(AUCTION_END_MIN - mins)}` };
   }
   // closed: say why when it is a holiday, and when it opens next
   const next = trading && mins < OPEN_MIN ? day : nextSession(day); const dayMs = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10));

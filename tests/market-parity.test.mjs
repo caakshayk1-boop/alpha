@@ -36,3 +36,8 @@ test('market hours follow the NSE calendar in both copies: a weekday holiday is 
   const holiday = Date.parse('2026-11-24T06:00:00Z'), ordinary = Date.parse('2026-11-25T06:00:00Z');   // 11:30 IST; 24 Nov 2026 was an exchange holiday
   for (const m of [hub, tw]) { assert.equal(m.marketOpenNow(holiday), false); assert.equal(m.marketOpenNow(ordinary), true); }
 });
+
+test('market hours include the closing auction from 7 Dec 2026, in both copies', () => {
+  const auction = Date.parse('2026-12-07T10:05:00Z'), after = Date.parse('2026-12-07T10:11:00Z'), beforeEra = Date.parse('2026-12-04T10:05:00Z');   // 15:35, 15:41 and 15:35 IST
+  for (const m of [hub, tw]) { assert.equal(m.marketOpenNow(auction), true, '15:35 IST on the first auction day'); assert.equal(m.marketOpenNow(after), false, 'the auction has ended by 15:41'); assert.equal(m.marketOpenNow(beforeEra), false, 'no auction before 7 Dec'); }
+});

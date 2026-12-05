@@ -8,7 +8,10 @@
  *    Delayed       the session is on and the print is older than five minutes, and nothing shows the feed itself is current.
  *    Live (quiet)  the session is on, the feed is current (the Nifty printed within three minutes) and THIS stock last traded more than five minutes ago today: its last trade is its live price. Said with the time it traded.
  *    Not traded yet  the session is on, the feed is current, and this stock has not traded today: the figure shown is yesterday's close, and it says so. Never called Live, never called Delayed.
- *    Last traded   the session is shut (weekend, holiday, before 09:15, after 15:30), or the market trades round the clock but nothing printed for a while: the last print is the last price.
+ *    Last traded   the session is shut (weekend, holiday, before 09:15, after the close), or the market trades round the clock but nothing printed for a while: the last print is the last price.
+ *  The closing auction (from 7 Dec 2026, 15:30 to 15:40) is deliberately NOT a live session for this vocabulary: an auction
+ *  print is a last trade, never "Live" — the shared quote layer (packages/ui nse-quotes) is the one surface that names the
+ *  auction phase, and it never calls an auction print the official close either.
  *    Unavailable   there is no print time to judge and nothing is loading.
  *  The moment the app fetched a price decides nothing here. */
 export type QState = 'live' | 'lagging' | 'stale' | 'last';
@@ -24,7 +27,7 @@ export const feedIsFresh = (nowMs: number): boolean => feedSec != null && nowMs 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 import { marketOpenNow, istClock, isSpecialDay } from './calendar.ts';
 const ist = (ms: number) => new Date(ms + 330 * 60000);
-/** True when the Indian clock and the exchange calendar say the NSE cash session is on (a trading day, 09:15 to 15:30). */
+/** True when the Indian clock and the exchange calendar say the NSE continuous cash session is on (a trading day, 09:15 to 15:30; the closing auction after it is not a live session for this vocabulary — see the header). */
 export function nseClockOpen(nowMs: number): boolean { return marketOpenNow(nowMs); }
 /** The session is on, or the calendar lists today as a special session (its hours are not modelled, so a current print is then believed). */
 export const nseSessionOn = (nowMs: number): boolean => nseClockOpen(nowMs) || isSpecialDay(istClock(nowMs).day);

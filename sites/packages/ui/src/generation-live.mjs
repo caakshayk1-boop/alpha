@@ -1,7 +1,7 @@
 /** The generation check, run in the visitor's browser on every site (the family's freshness rule, DESIGN.md:
  *  a surface either shows live data, or shows its date and knows how old it is). Two duties, both conservative:
  *
- *  1. Re-judge every freshness pill by the VISITOR's calendar. A pill's state is computed at build time from
+ *  1. Re-judge every freshness pill by the SESSION calendar (Asia/Kolkata — the calendar the figures' dates live on). A pill's state is computed at build time from
  *     the date the figure carries (freshness.mjs); a page served days after its build — a stalled deploy, a
  *     cached copy — would otherwise go on saying "Fresh" forever. The rule is calendar-based, so it is applied
  *     again at view time. Time only moves forward: a re-judgement can hold or downgrade a verdict, never

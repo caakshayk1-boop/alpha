@@ -98,3 +98,8 @@ test('alert message: one ping, capped at 8 lines with a count of the rest', () =
   assert.match(m, /\+3 more/);
   assert.equal((m.match(/^• /gm) || []).length, 8);
 });
+test('the alert window includes the closing auction from 7 Dec 2026, and not before', () => {
+  assert.equal(isMarketHours(at('2026-12-07T10:05:00Z')), true, '15:35 IST on the first auction day: the closing auction is running');
+  assert.equal(isMarketHours(at('2026-12-07T10:10:00Z')), false, '15:40 IST: the auction is over');
+  assert.equal(isMarketHours(at('2026-12-04T10:05:00Z')), false, '15:35 IST before 7 Dec: the session ended at 15:30');
+});

@@ -157,9 +157,11 @@ tell that a newer generation has been published. The mechanism is shared, in
 runtime); a new surface inherits it, it does not reinvent it:
 
 - The surface's date rides in the DOM: `FreshnessPill` and the footer status pill carry
-  `data-asof`, and the runtime re-judges every pill by the **visitor's** calendar (the verdict is
-  calendar-based; build time is the wrong clock). A re-judgement may only hold or downgrade —
-  never undo a stricter verdict another script already applied.
+  `data-asof`, and the runtime re-judges every pill at view time (the verdict is
+  calendar-based; build time is the wrong clock) — counted on the calendar the data itself
+  lives on, **Asia/Kolkata**, never UTC, which lags the session date in the early IST hours.
+  A re-judgement may only hold or downgrade — never undo a stricter verdict another script
+  already applied.
 - A region that depends on one generation marks itself `data-gen` with `data-gen-date` (the
   generation it was built from), `data-gen-url` (its probe), `data-gen-path` (where the date sits
   in a JSON probe) or `data-gen-keys` (a file-head probe, read by Range), and `data-gen-noun`.

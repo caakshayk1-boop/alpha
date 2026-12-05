@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { HOLIDAYS, SPECIAL, covered, isTradingDay, lastFinishedSession, marketOpenNow, nextSession, prevSession, sessionsBetween, closureToday, calendarNote } from '../src/calendar.ts';
+import { HOLIDAYS, SPECIAL, covered, isTradingDay, lastFinishedSession, marketOpenNow, marketActiveNow, sessionEndMin, nextSession, prevSession, sessionsBetween, closureToday, calendarNote } from '../src/calendar.ts';
 import { sessionNow } from '../src/market.ts';
 import { sessionsBehind, freshness } from '../src/fresh.ts';
 import { nseClockOpen } from '../src/stamp.ts';
@@ -44,4 +44,19 @@ test('the header, the market-open test and the polling agree: shut on a holiday 
 test('a live print beats the calendar: if the exchange traded on a day the calendar lists, the page says open', () => assert.equal(sessionNow(ist('2026-10-20', 11, 0), true).phase, 'open'));
 test('a year the calendar does not cover is not guessed: weekdays are sessions and the page is told the calendar ends', () => {
   assert.equal(covered('2027-01-26'), false); assert.equal(isTradingDay('2027-01-26'), true); assert.match(calendarNote(ist('2027-03-01', 10)) ?? '', /covers 2026 only/); assert.equal(calendarNote(ist('2026-10-27', 10)), null);
+});
+test('the closing auction: from 7 Dec 2026 the session stays active to 15:40; before that date 15:30 was the end', () => {
+  assert.equal(sessionEndMin('2026-12-04'), 15 * 60 + 30);
+  assert.equal(sessionEndMin('2026-12-07'), 15 * 60 + 40);
+  assert.equal(marketActiveNow(ist('2026-12-07', 15, 35)), true, 'the auction window on the first auction day');
+  assert.equal(marketActiveNow(ist('2026-12-07', 15, 40)), false, 'the auction is over at 15:40');
+  assert.equal(marketActiveNow(ist('2026-12-04', 15, 35)), false, 'no auction before 7 Dec: the session ended at 15:30');
+  assert.equal(marketOpenNow(ist('2026-12-07', 15, 35)), false, 'the continuous session still ends at 15:30, even in the auction era');
+  assert.equal(marketActiveNow(ist('2026-12-05', 11, 0)), false, 'a Saturday is never active');
+  assert.equal(marketActiveNow(ist('2026-12-25', 11, 0)), false, 'a listed holiday is never active');
+});
+test('the session clock names the closing auction instead of calling the market closed', () => {
+  const a = sessionNow(ist('2026-12-07', 15, 35)); assert.equal(a.phase, 'open'); assert.equal(a.label, 'Closing auction'); assert.match(a.detail, /ends in 0h 05m/);
+  const b = sessionNow(ist('2026-12-04', 15, 35)); assert.equal(b.phase, 'closed'); assert.equal(b.label, 'Market closed');
+  const c = sessionNow(ist('2026-12-07', 15, 45)); assert.equal(c.phase, 'closed'); assert.equal(c.label, 'Market closed');
 });

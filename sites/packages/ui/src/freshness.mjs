@@ -1,7 +1,10 @@
 /** Freshness, judged from the date a figure itself carries (master document §3.3: LIVE / FRESH / STALE / DEGRADED).
  *  The rule is calendar-based and deliberately forgiving around market weekends: a close up to three days old is the
  *  normal state of a dated figure (Friday's close read on Monday), four to seven days is stale, older — or no date at
- *  all — is degraded. Nothing here estimates a date the data did not publish: a missing date is DEGRADED, never guessed. */
+ *  all — is degraded. Nothing here estimates a date the data did not publish: a missing date is DEGRADED, never guessed.
+ *  "Today" is read on the calendar every dated figure in the family lives on — Asia/Kolkata, the session calendar —
+ *  never on UTC: a UTC today lags the session date by up to a day in the early IST hours and would call a four-day-old
+ *  close "Fresh" until 05:30 IST. */
 
 export const FRESHNESS_STATES = ['live', 'fresh', 'stale', 'degraded'];
 
@@ -17,12 +20,19 @@ function dayStartUTC(iso) {
   return t;
 }
 
+const istDayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
+/** The current calendar day on the session calendar (Asia/Kolkata), as a UTC-midnight timestamp for day arithmetic. */
+function todayStartIST(now) {
+  const parts = istDayFmt.formatToParts(now);
+  const get = (type) => Number(parts.find((p) => p.type === type)?.value);
+  return Date.UTC(get('year'), get('month') - 1, get('day'));
+}
+
 /** Age of a dated figure in whole days, against `now` (defaults to the moment of the call). Null when undated. */
 export function freshnessAgeDays(iso, now = new Date()) {
   const start = dayStartUTC(iso);
   if (start == null) return null;
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  return Math.round((today - start) / DAY_MS);
+  return Math.round((todayStartIST(now) - start) / DAY_MS);
 }
 
 /** The pill state for a dated figure. `live: true` is only ever passed for a figure the page itself updates in-session. */

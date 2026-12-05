@@ -41,3 +41,12 @@ test('the footer status for an unpublished date is the designed unknown, never a
   assert.deepEqual(statusWord(null, { now }), { state: 'unknown', word: 'Unknown' });
   assert.deepEqual(statusWord('not a date', { now }), { state: 'unknown', word: 'Unknown' });
 });
+
+test('age is counted on the calendar the dates live on (Asia/Kolkata), not on UTC', () => {
+  const early = new Date(Date.UTC(2026, 11, 7, 20, 30, 0)); // Tue 8 Dec 2026, 02:00 IST — still 7 Dec in UTC
+  assert.equal(freshnessAgeDays('2026-12-04', early), 4);
+  assert.equal(freshnessOf('2026-12-04', { now: early }).state, 'stale');
+  const istEvening = new Date(Date.UTC(2026, 11, 7, 17, 0, 0)); // Mon 7 Dec 2026, 22:30 IST (8 Dec 01:00 in Kuala Lumpur)
+  assert.equal(freshnessAgeDays('2026-12-04', istEvening), 3);
+  assert.equal(freshnessOf('2026-12-04', { now: istEvening }).state, 'fresh');
+});

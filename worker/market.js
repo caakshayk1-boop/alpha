@@ -83,8 +83,8 @@ export function parseSpark(e, nowMs = Date.now()) {
 }
 const SPARK = 20;
 const RETRY_MAX = 8;
-/** Monday to Friday, 09:15 to 15:30 on the Indian clock. Exchange holidays come from configs/nse_holidays.json, the calendar the engines and the hub read (28 Nov 2026; before, a holiday counted as open). */
-export function marketOpenNow(nowMs = Date.now()) { const d = new Date(nowMs + 19800000); const wd = d.getUTCDay(); const m = d.getUTCHours() * 60 + d.getUTCMinutes(); return wd >= 1 && wd <= 5 && !NSE_HOLIDAYS.has(d.toISOString().slice(0, 10)) && m >= 9 * 60 + 15 && m <= 15 * 60 + 30; }
+/** Monday to Friday, 09:15 to 15:30 on the Indian clock — to 15:40 from 7 Dec 2026, when the closing auction extends the session. Exchange holidays come from configs/nse_holidays.json, the calendar the engines and the hub read (28 Nov 2026; before, a holiday counted as open). */
+export function marketOpenNow(nowMs = Date.now()) { const d = new Date(nowMs + 19800000); const wd = d.getUTCDay(); const m = d.getUTCHours() * 60 + d.getUTCMinutes(); const day = d.toISOString().slice(0, 10); const end = day >= '2026-12-07' ? 15 * 60 + 40 : 15 * 60 + 30; return wd >= 1 && wd <= 5 && !NSE_HOLIDAYS.has(day) && m >= 9 * 60 + 15 && m <= end; }
 /** The probe that says whether the FEED is current: the Nifty's newest print. Added to every quote request (unless the caller already asked for the Nifty) and reported as feed_t. */
 const FEED_PROBE = ['__feed', '^NSEI'];
 /** Live quotes for many symbols with few requests: Yahoo's spark endpoint takes twenty at a time, and each batch is cached for six seconds so

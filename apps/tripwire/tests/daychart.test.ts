@@ -45,3 +45,9 @@ test('markets that trade round the clock use the data\'s own extent; bad input d
 test('prints outside the session (a pre-open print) widen the axis rather than falling off it', () => {
   const g = dayGeometry({ t: [OPEN - 600, ...t], c: [66.7, ...c], prev: 66.71 }, 320, 168)!; assert.ok(g.start < OPEN); assert.ok(g.pts[0].x >= g.pad.l - 1e-9);
 });
+test('from 7 Dec 2026 the axis runs to the 15:40 closing-auction end; before, it ended at 15:30', () => {
+  const b7 = sessionBounds(Date.parse('2026-12-07T10:00:00+05:30') / 1000);
+  assert.equal(hhmm(b7.end), '15:40'); assert.equal(b7.end - b7.start, 385 * 60);
+  const b4 = sessionBounds(Date.parse('2026-12-04T10:00:00+05:30') / 1000);
+  assert.equal(hhmm(b4.end), '15:30'); assert.equal(b4.end - b4.start, 375 * 60);
+});

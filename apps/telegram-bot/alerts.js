@@ -4,7 +4,7 @@ import { esc } from './commands.js';
 import { localParts } from './news.js';
 import { TZ } from './briefs.js';
 import {day,previousStockClose,reportSessions,safeStockTick} from './scorecard.js';
-import {marketOpenNow,prevSession} from '../tripwire/src/calendar.ts';
+import {marketActiveNow,prevSession} from '../tripwire/src/calendar.ts';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const n = (v, d = 2) => (isNum(v) ? v.toLocaleString('en-IN', { maximumFractionDigits: d }) : 'n/a');
@@ -18,8 +18,9 @@ export const RSI_LO = 30;
 const minutes = (nowMs) => { const p = localParts(nowMs, TZ); return p.hour * 60 + p.minute; };
 /** 23:00 to 07:30 Malaysia time: alerts wait for the morning. */
 export const isQuiet = (nowMs) => { const m = minutes(nowMs); return m >= 23 * 60 || m < 7 * 60 + 30; };
-/** Indian cash market: 09:15-15:30 IST is 11:45-18:00 Malaysia time, Mon-Fri. Price alerts only run inside it. */
-export const isMarketHours = marketOpenNow;
+/** Indian cash market: 09:15-15:30 IST is 11:45-18:00 Malaysia time, Mon-Fri — and from 7 Dec 2026 the closing auction
+ *  keeps the market active to 15:40 IST (18:10 MYT). Price alerts run while the market is active, auction included. */
+export const isMarketHours = (nowMs) => marketActiveNow(nowMs);
 
 /** Tripwire ledger -> a small comparable snapshot. */
 export function ledgerSnap(ledger) {

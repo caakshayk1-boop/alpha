@@ -4,7 +4,7 @@
  *  "Expected" always comes from the calendar (calendar.ts), never from "yesterday", so a holiday weekend is not a failure and a missed night is.
  *  A stage is one of: ok, waiting (not yet due; being late would be a fault), late (due and missing, but within a grace), behind (a session or more missing), unknown (no fact to judge by).
  *  The overall verdict is the WORST stage. Nothing here repairs anything or hides a stage that is unknown: unknown is stated. */
-import { lastFinishedSession, marketOpenNow, sessionsBetween, istClock, isTradingDay, prevSession, nextSession } from './calendar.ts';
+import { lastFinishedSession, marketActiveNow, sessionsBetween, istClock, isTradingDay, prevSession, nextSession } from './calendar.ts';
 
 export type Health = 'ok' | 'waiting' | 'late' | 'behind' | 'unknown';
 export interface Stage { id: string; label: string; health: Health; expected: string | null; actual: string | null; detail: string }
@@ -34,7 +34,7 @@ export function pipelineHealth(f: Facts, nowMs = Date.now()): { stages: Stage[];
   { const h: Health = f.ledgerUpdated === null ? 'unknown' : f.pendingOld === 0 ? 'ok' : 'late';
     stages.push({ id: 'ledger-bars', label: 'Forward ledger, paper-entry outcomes', health: h, expected: null, actual: f.ledgerUpdated, detail: f.ledgerUpdated === null ? 'The ledger has not been read.' : f.pendingOld === 0 ? `Every pick older than a finished session has an outcome (${plural(f.pendingTotal, 'pick')} still pending, none overdue).` : `${plural(f.pendingOld, 'pick')} older than a finished session still show no entry bar: the price source has not published their bars yet, or the nightly job has not run. Their outcomes are blank, not zero.` }); }
   // 4. live quotes: judged only while the market is open
-  { const open = marketOpenNow(nowMs); let h: Health = 'ok'; let detail = '';
+  { const open = marketActiveNow(nowMs); let h: Health = 'ok'; let detail = '';
     if (f.quoteErr) { h = open ? 'behind' : 'late'; detail = `The price service did not answer: ${f.quoteErr}.`; }
     else if (f.quoteLastAt === null) { h = open ? 'unknown' : 'ok'; detail = open ? 'No quote has been fetched in this visit yet.' : 'The market is shut; quotes are not being asked for.'; }
     else { const age = Math.round((nowMs - f.quoteLastAt) / 1000); if (open && age > 120) { h = 'late'; detail = `Last quote fetched ${age} s ago while the market is open.`; } else detail = open ? `Last quote fetched ${age} s ago.` : `The market is shut; the last fetch was ${age < 3600 ? `${Math.round(age / 60)} min` : `${Math.round(age / 3600)} h`} ago.`; }

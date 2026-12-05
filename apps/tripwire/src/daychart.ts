@@ -4,8 +4,9 @@
  *  line squashed against the top. Here the scale is today's own range plus the previous close and nothing else. Entry, stop and targets that fall outside it are drawn as markers on the edge
  *  of the chart (see `where`), never allowed to stretch the axis.
  *
- *  The horizontal axis is the whole NSE session (09:15 to 15:30 IST) for Indian names, so a half-finished day is visibly half a day; markets that trade round the clock use the data's own extent. */
-export interface DayIn { t: number[]; c: number[]; prev: number; /** an Indian cash-market name: the axis is the 09:15 to 15:30 session. false: the data's own extent. */ nse?: boolean }
+ *  The horizontal axis is the whole NSE session for Indian names (09:15 to the session's end: 15:30, or 15:40 from
+ *  7 Dec 2026, when the closing auction extends the day), so a half-finished day is visibly half a day; markets that trade round the clock use the data's own extent. */
+export interface DayIn { t: number[]; c: number[]; prev: number; /** an Indian cash-market name: the axis is the 09:15-to-session-end session. false: the data's own extent. */ nse?: boolean }
 export interface DayPt { t: number; c: number; x: number; y: number }
 export interface Pad { l: number; r: number; t: number; b: number }
 export interface DayGeo {
@@ -19,11 +20,15 @@ export interface DayGeo {
   /** the point nearest to a horizontal position, for scrubbing */
   nearest: (px: number) => number;
 }
-const SESSION_OPEN_IST = '09:15:00+05:30', SESSION_CLOSE_IST = '15:30:00+05:30';
-/** The epoch-second bounds of the NSE session on the Indian calendar day of `t`. */
+const SESSION_OPEN_IST = '09:15:00+05:30', SESSION_CLOSE_IST = '15:30:00+05:30', SESSION_AUCTION_CLOSE_IST = '15:40:00+05:30';
+/** The closing auction's first day (mirrors AUCTION_FROM in calendar.ts, the family's one statement of the change). */
+const AUCTION_FROM_DAY = '2026-12-07';
+/** The epoch-second bounds of the NSE session on the Indian calendar day of `t`: the end is the day's own — 15:40 on a
+ *  day with a closing auction (from 7 Dec 2026), 15:30 before — so an auction-era day is never drawn ten minutes short. */
 export function sessionBounds(t: number): { start: number; end: number } {
   const day = new Date((t + 19800) * 1000).toISOString().slice(0, 10);
-  return { start: Date.parse(`${day}T${SESSION_OPEN_IST}`) / 1000, end: Date.parse(`${day}T${SESSION_CLOSE_IST}`) / 1000 };
+  const close = day >= AUCTION_FROM_DAY ? SESSION_AUCTION_CLOSE_IST : SESSION_CLOSE_IST;
+  return { start: Date.parse(`${day}T${SESSION_OPEN_IST}`) / 1000, end: Date.parse(`${day}T${close}`) / 1000 };
 }
 /** The smallest vertical range worth drawing, as a share of the previous close: below it a quiet day would be blown up into noise. */
 export const MIN_SPAN = 0.004;

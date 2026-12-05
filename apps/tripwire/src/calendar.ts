@@ -20,6 +20,12 @@ export const SPECIAL: Readonly<Record<string, string>> = { '2026-11-08': 'Diwali
 
 const DAY_MS = 86400000;
 export const OPEN_MIN = 9 * 60 + 15, CLOSE_MIN = 15 * 60 + 30;
+/** The closing auction (NSE, from Monday 7 Dec 2026): continuous trading still ends at CLOSE_MIN, but the session's final
+ *  window — the closing auction for eligible names — runs to AUCTION_END_MIN. Before AUCTION_FROM there was no such window
+ *  and the session simply ended at 15:30. One statement of the change, here, so every clock below inherits it. */
+export const AUCTION_FROM = '2026-12-07', AUCTION_END_MIN = 15 * 60 + 40;
+/** The minute the session's last window ends on `day`: the auction end on a day that has one, the continuous close before. */
+export const sessionEndMin = (day: string): number => (day >= AUCTION_FROM ? AUCTION_END_MIN : CLOSE_MIN);
 const parse = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** The Indian calendar day and minutes since midnight for an instant. */
@@ -33,12 +39,14 @@ export function nextSession(day: string): string { let t = parse(day) + DAY_MS; 
 /** Trading days strictly after `a` up to and including `b`. */
 export function sessionsBetween(a: string, b: string): number { let n = 0; for (let t = parse(a) + DAY_MS; t <= parse(b); t += DAY_MS) if (isTradingDay(iso(t))) n++; return n; }
 
-/** The latest session whose 15:30 close has passed (16:00 IST, to let the last prints and the close settle). */
+/** The latest session whose close has passed (16:00 IST, to let the last prints and the close settle — the auction-era close completes at 15:40, so 16:00 still leaves the settle room). */
 export function lastFinishedSession(nowMs = Date.now()): string {
   const { day, mins } = istClock(nowMs); return isTradingDay(day) && mins >= 16 * 60 ? day : prevSession(day);
 }
-/** True when the cash session is on right now by the clock and the calendar. */
+/** True when the CONTINUOUS cash session is on right now by the clock and the calendar (09:15 to 15:30; the closing auction is a separate window — see marketActiveNow). */
 export function marketOpenNow(nowMs = Date.now()): boolean { const { day, mins } = istClock(nowMs); return isTradingDay(day) && mins >= OPEN_MIN && mins < CLOSE_MIN; }
+/** True while the market is still ACTIVE: the continuous session, or the closing-auction window on a day that has one (from 7 Dec 2026, to 15:40). For consumers that must keep working while prices can still print — the alert window, the quote-health judgement — rather than only while continuous trading runs. */
+export function marketActiveNow(nowMs = Date.now()): boolean { const { day, mins } = istClock(nowMs); return isTradingDay(day) && mins >= OPEN_MIN && mins < sessionEndMin(day); }
 /** Why the market is shut today, in words, or null when it is an ordinary trading day (or a weekend). */
 export function closureToday(nowMs = Date.now()): string | null { const { day } = istClock(nowMs); const h = holidayName(day); return h ? `NSE holiday: ${h}` : null; }
 export const calendarNote = (nowMs = Date.now()): string | null => { const { day } = istClock(nowMs); return covered(day) ? null : `The session calendar covers ${CALENDAR.from.slice(0, 4)} only; for ${day.slice(0, 4)} every weekday is treated as a session.`; };
