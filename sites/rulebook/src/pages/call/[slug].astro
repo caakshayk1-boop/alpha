@@ -31,7 +31,7 @@ const gate = f0 && t.stop != null && p.status !== 'voided' ? (() => {
   return { qty, entry, stop, risk, buyTotal, sellTotal, sellAtStop, committed: qty * entry + buyTotal, worst: risk + buyTotal + sellTotal };
 })() : null;
 ---
-<Shell title={`${p.symbol} paper entry`} description={`${p.symbol}: a paper entry listed by the ${c.screenName} screen on ${dmy(c.firstListed)}. ${c.headline}. Simulated, not advice.`} image={`/og/call-${c.slug}.png`} current="/calls/">
+<Shell title={`${p.symbol} paper entry — ${c.screenName}, ${dmy(c.firstListed)}`} description={`${p.symbol}: a paper entry listed by the ${c.screenName} screen on ${dmy(c.firstListed)}. ${c.headline}. Simulated, not advice.`} image={`/og/call-${c.slug}.png`} current="/calls/">
   <section class="wrap page-head">
     <nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/calls/">Paper entries</a><span aria-hidden="true">/</span><span>{c.screenName}</span></nav>
     <h1 class="t-page">{p.symbol}</h1>
