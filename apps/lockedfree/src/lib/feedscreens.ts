@@ -53,5 +53,16 @@ export function conservativeFeed(F: Feed): ScreenRun { const uni = universe(F);
   return withList(F, run('conservative-quality', uni, per, (s) => s.scorable && s.failed.length === 1)); }
 export const runAllFeed = (F: Feed): ScreenRun[] => [piotroskiFeed(F), magicFeed(F), qualityMomentumFeed(F), conservativeFeed(F)];
 
+/** BUILD-PLAN R2, enforced 5 Dec 2026 (audit F4): a screen refuses to publish if less than 70% of its universe is scorable.
+ *  The screens workflow's header always promised this gate ("a screen mostly not scorable… writes nothing and goes red"); until now
+ *  nothing in the runner computed it, so a week whose statement data silently thinned out would have published as a near-empty sit-out. */
+export const MIN_SCORABLE_SHARE = 0.7;
+export const scorableShare = (r: ScreenRun): number => (r.universe_n > 0 ? (r.universe_n - r.not_scorable.length) / r.universe_n : 0);
+/** One failure string per blind screen (empty = every screen may publish). The runner fails on any failure, before writing anything. */
+export function coverageGate(runs: ScreenRun[]): string[] {
+  return runs.filter((r) => scorableShare(r) < MIN_SCORABLE_SHARE)
+    .map((r) => `${r.screen_id}: only ${Math.round(scorableShare(r) * 100)}% of its ${r.universe_n}-stock universe is scorable (${r.not_scorable.length} not scorable); the gate is at least ${MIN_SCORABLE_SHARE * 100}%`);
+}
+
 let memo: ScreenRun[] | null = null; /** The four runs, computed once per build and shared by every stock page. */
 export const runsFor = (F: Feed): ScreenRun[] => (memo ??= runAllFeed(F));

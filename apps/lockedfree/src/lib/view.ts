@@ -1,5 +1,5 @@
 /** Selectors over the ledger. Pages call these and format; nothing else derives a performance number (check 2). */
-import type { Ledger, Aggregate, Pick, BookDay } from './ledger.ts';
+import { dayPnl, type Ledger, type Aggregate, type Pick, type BookDay } from './ledger.ts';
 import { evaluate, r2 } from './accounting.ts';
 import { tradeResult } from './gate.ts'; import { timeLimit, ruleText } from './exitrules.ts';
 export const inr = (x: number | null | undefined, d = 0) => (x == null ? '—' : (x < 0 ? '−' : '') + '₹' + Math.abs(x).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }));
@@ -9,7 +9,7 @@ export interface HeroPoint { date: string; ret: number | null; bench: number | n
 /** Return on notional committed (%), benchmark change since the first book day (%), and drawdown in percentage points from the running peak. Gaps stay gaps. */
 export function heroSeries(L: Ledger, screen = 'all'): HeroPoint[] {
   const days = L.book_days.filter((b) => b.screen_id === screen).sort((a, b) => a.date.localeCompare(b.date)); const closeOf = (d: BookDay): number | null => d.benchmark_close ?? (L.benchmark_start && L.benchmark_start.date === d.date ? L.benchmark_start.close : null); const b0 = days[0] ? closeOf(days[0]) : null;
-  const base = (d: BookDay) => (L.config.capital && screen === 'all' ? L.config.capital : d.committed); let peak = 0; return days.map((d) => { const ret = base(d) > 0 ? (d.equity / base(d)) * 100 : null; if (ret != null) peak = Math.max(peak, ret);
+  const base = (d: BookDay) => (L.config.capital && screen === 'all' ? L.config.capital : d.committed); let peak = 0; return days.map((d) => { const ret = base(d) > 0 ? (dayPnl(d) / base(d)) * 100 : null; if (ret != null) peak = Math.max(peak, ret);
     return { date: d.date, ret: ret == null ? null : Math.round(ret * 100) / 100, bench: b0 && closeOf(d) ? Math.round((closeOf(d)! / b0 - 1) * 1e4) / 100 : null, dd: ret != null && peak > -Infinity ? Math.round((ret - peak) * 100) / 100 : 0 }; });
 }
 export const agg = (L: Ledger, id: string): Aggregate | undefined => L.aggregates.find((a) => a.screen_id === id);
@@ -49,6 +49,8 @@ export function closedStats(rows: TradeRow[]): ClosedStats {
   const c = rows.filter((t) => t.status === 'closed' && t.pnl != null); const w = c.filter((t) => (t.pnl as number) > 0), l = c.filter((t) => (t.pnl as number) <= 0); const sum = (a: TradeRow[]) => a.reduce((x, t) => x + (t.pnl as number), 0); const holds = c.map((t) => holdDays(t.entry, t.exit)).filter((x): x is number => x != null);
   return { n: c.length, wins: w.length, losses: l.length, profitFactor: l.length && sum(l) !== 0 ? Math.round((sum(w) / Math.abs(sum(l))) * 100) / 100 : null, avgWin: w.length ? Math.round(sum(w) / w.length) : null, avgLoss: l.length ? Math.round(sum(l) / l.length) : null, avgHold: holds.length ? Math.round((holds.reduce((a, b) => a + b, 0) / holds.length) * 10) / 10 : null, best: c.length ? Math.max(...c.map((t) => t.pnl as number)) : null, worst: c.length ? Math.min(...c.map((t) => t.pnl as number)) : null };
 }
+/** `equity` here IS the account value (cash + open positions at their marks) — the opposite namesake of BookDay.equity, which is
+ *  cumulative P&L under a legacy field name (audit F3; see the warning on BookDay in ledger.ts). */
 export interface BookState { capital: number; ticket: number; maxOpen: number; sectorCap: number; open: number; deployed: number; cash: number; equity: number; charges: number }
 /** The account in rupees from the ledger's own fills: cost of open positions, cash left after costs and booked results, and equity. Uses the shared accounting, nothing else. */
 export function bookState(L: Ledger, mark: (s: string) => number | null): BookState | null {
@@ -68,6 +70,6 @@ export function bookState(L: Ledger, mark: (s: string) => number | null): BookSt
 /** Rupee drawdown includes the starting account before the first entry charges. */
 export function maxDrawdown(L: Ledger, screen = 'all'): number {
   let peak = 0, worst = 0;
-  for (const d of L.book_days.filter((b) => b.screen_id === screen).sort((a, b) => a.date.localeCompare(b.date))) { peak = Math.max(peak, d.equity); worst = Math.min(worst, d.equity - peak); }
+  for (const d of L.book_days.filter((b) => b.screen_id === screen).sort((a, b) => a.date.localeCompare(b.date))) { peak = Math.max(peak, dayPnl(d)); worst = Math.min(worst, dayPnl(d) - peak); }
   return r2(worst);
 }

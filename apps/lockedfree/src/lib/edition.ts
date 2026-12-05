@@ -2,7 +2,7 @@
  *  what the paper book did and how the market breadth looked. The weekly note is computed from that week's editions. ONE structure (blocks) feeds both the archive pages and the email text, so they cannot differ.
  *  Everything here is a pure function of the feed, the ledger and earlier editions. Observations, not recommendations; nothing predicts. */
 import { num, type Feed } from './feed.ts';
-import type { Ledger } from './ledger.ts';
+import { dayPnl, type Ledger } from './ledger.ts';
 import { tradeRows, heroSeries, dmy, signed, inr } from './view.ts';
 import { isSession } from './calendar.ts';
 import { SCREENS } from './screens.ts';
@@ -15,6 +15,8 @@ export interface Edition {
   schema: string; date: string; generated_at: string;
   feed: { price_date: string; built_on: string | null; rows: number };
   market: { priced: number; advancers: number; decliners: number; unchanged: number; above_50_pct: number | null; above_200_pct: number | null; new_50_highs: number; new_52w_highs: number };
+  /** `book.equity` carries the last book day's cumulative P&L under BookDay's legacy field name (audit F3 — it is NOT the account
+   *  value; return_pct beside it is that P&L on the ₹1 crore capital). The stored edition shape is unchanged. */
   book: { as_of: string | null; equity: number | null; day_change: number | null; return_pct: number | null; benchmark_pct: number | null; open: number; closed: number };
   screens: { id: string; name: string; listed: string[]; passed: number }[];
   closed_today: { symbol: string; reason: string; pnl: number | null; r: number | null }[];
@@ -41,7 +43,7 @@ export function buildEdition(inp: EditionInputs): Edition {
   return {
     schema: EDITION_SCHEMA, date, generated_at: inp.now, feed: { price_date: date, built_on: F.builtOn ?? null, rows: F.rows.length },
     market: { priced: today.length, advancers: up, decliners: down, unchanged: today.length - up - down, above_50_pct: frac('sma50'), above_200_pct: frac('sma200'), new_50_highs: today.filter((r) => r.brk50 === true).length, new_52w_highs: today.filter((r) => r.brk52w === true).length },
-    book: { as_of: L.as_of, equity: last?.equity ?? null, day_change: last && prev && last.date !== prev.date ? r2(last.equity - prev.equity) : null, return_pct: tip?.ret ?? null, benchmark_pct: tip?.bench ?? null, open: a?.n_open ?? 0, closed: a?.n_closed ?? 0 },
+    book: { as_of: L.as_of, equity: last ? dayPnl(last) : null, day_change: last && prev && last.date !== prev.date ? r2(dayPnl(last) - dayPnl(prev)) : null, return_pct: tip?.ret ?? null, benchmark_pct: tip?.bench ?? null, open: a?.n_open ?? 0, closed: a?.n_closed ?? 0 },
     screens: SCREENS.flatMap((s) => { const run = L.runs.find((r) => r.screen_id === s.id && r.run_date === date); return run ? [{ id: s.id, name: s.name, listed: run.listed ?? run.passed ?? [], passed: run.passed?.length ?? 0 }] : []; }),
     closed_today: tradeRows(L, inp.mark).filter((t) => t.status === 'closed' && t.exit === date).map((t) => ({ symbol: t.symbol, reason: t.reason, pnl: t.pnl, r: t.r })),
     breakouts: scanBreakouts({ rows: F.rows, asOf: date }), earlier,

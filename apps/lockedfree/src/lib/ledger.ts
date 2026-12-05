@@ -13,7 +13,13 @@ export type Bars = Record<string, Record<string, Bar>>;       // symbol -> date 
 export interface RunIn { screen_id: string; run_date: string; passed: string[]; /** the passers the book took as entries (ADR-014); absent = every passer is taken */ taken?: string[]; /** the screen's own list (its best passers); v2 */ listed?: string[]; skipped?: { symbol: string; why: string }[]; near_miss?: { symbol: string; failed_rule: string; gap: string }[]; refused?: string[]; universe_n: number; not_scorable_n: number; /** the screen's own post-filter universe, when the run recorded it (absent on earlier runs) */ judged_n?: number }
 export interface Pick { id: string; screen_id: string; symbol: string; first_listed_run: string; status: 'pending' | 'open' | 'closed' | 'voided';
   fills: Fill[]; stop: number | null; exit_after: string | null; exit_reason: 'dropped' | 'stop' | 'gap-stop' | 'target' | 'gap-target' | 'time' | null; /** the exit rule in force (ADR-017); added to a pick when it is entered */ rule?: ExitRule; voided: { date: string; reason: string } | null }
+/** One append-only row per screen (and 'all') per recorded day.
+ *  NAMING WARNING (audit F3): `equity` is a legacy field name. Its value is the day's cumulative paper P&L (realised + unrealised),
+ *  NOT the account value — for the 'all' row the account value is config.capital + equity, and BookState.equity in view.ts is the
+ *  account value. The field name is written into every committed ledger and snapshot, so it is NOT renamed; read it via dayPnl(). */
 export interface BookDay { date: string; screen_id: string; equity: number; committed: number; realised: number; unrealised: number; open_n: number; benchmark_close: number | null }
+/** A book day's cumulative paper P&L (realised + unrealised) — the value BookDay's legacy `equity` field carries. See the warning on BookDay. */
+export const dayPnl = (d: BookDay): number => d.equity;
 export interface Aggregate { screen_id: string; as_of: string; n_picks: number; n_open: number; n_closed: number; n_void: number; win_rate: number | null; expectancy_r: number | null;
   avg_win: number | null; avg_loss: number | null; max_drawdown: number; longest_losing_streak: number; honesty: string | null }
 export interface Ledger { schema: string; as_of: string | null; built_on: string | null;
@@ -92,6 +98,7 @@ export function buildNext(prev: Ledger, inp: Inputs): Ledger {
     for (const p of L.picks) { if (p.status === 'voided' || p.status === 'pending' || (sid !== 'all' && p.screen_id !== sid)) continue;
       const m = markOf(inp.bars[p.symbol], inp.as_of); const r = evaluate(p.fills, p.stop!, p.status === 'open' ? m : null);
       realised += r.realised; unrealised += r.unrealised; committed += p.fills[0].qty * p.fills[0].price; if (p.status === 'open') open++; }
+    // BookDay.equity (legacy name) is the cumulative P&L: realised + unrealised. It is not the account value — see BookDay.
     return { date: inp.as_of, screen_id: sid, equity: r2(realised + unrealised), committed: r2(committed), realised: r2(realised), unrealised: r2(unrealised), open_n: open, benchmark_close: inp.benchmark_close };
   };
   for (const sid of [...ids, 'all']) if (!L.book_days.find((b) => b.date === inp.as_of && b.screen_id === sid)) L.book_days.push(rows(sid));
@@ -131,7 +138,7 @@ export function aggregate(L: Ledger, sid: string, inp: { bars: Bars; as_of: stri
   const wins = res.filter((x) => x.r.total > 0), losses = res.filter((x) => x.r.total <= 0), n = res.length;
   const mean = (a: number[]) => (a.length ? r2(a.reduce((x, y) => x + y, 0) / a.length) : null);
   let streak = 0, longest = 0; for (const x of res) { if (x.r.total <= 0) { streak++; longest = Math.max(longest, streak); } else streak = 0; }
-  const curve = L.book_days.filter((b) => b.screen_id === sid).sort((a, b) => a.date.localeCompare(b.date)).map((b) => b.equity);
+  const curve = L.book_days.filter((b) => b.screen_id === sid).sort((a, b) => a.date.localeCompare(b.date)).map(dayPnl);
   let peak = 0, dd = 0; for (const e of curve) { peak = Math.max(peak, e); dd = Math.min(dd, e - peak); }
   return { screen_id: sid, as_of: inp.as_of, n_picks: ps.length, n_open: ps.filter((p) => p.status === 'open' || p.status === 'pending').length, n_closed: n, n_void: ps.filter((p) => p.status === 'voided').length,
     win_rate: n ? r2(wins.length / n) : null, expectancy_r: mean(res.map((x) => x.r.r ?? 0)), avg_win: mean(wins.map((x) => x.r.total)), avg_loss: mean(losses.map((x) => x.r.total)),

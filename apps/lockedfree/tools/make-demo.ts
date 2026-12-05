@@ -19,7 +19,9 @@ fridays.forEach((fri, wi) => { const runs: RunIn[] = [];
     let pass: string[] = si === 3 && wi % 3 !== 2 ? [] : syms.filter((_, i) => (i + wi * 3 + si * 5) % 9 === 0).slice(0, 6 + si);
     const near = syms.filter((x) => !pass.includes(x)).slice(0, 3).map((symbol) => ({ symbol, failed_rule: 'Cash flow exceeds net income', gap: '₹92 cr vs ₹110 cr' }));
     runs.push({ screen_id: s.id, run_date: fri, passed: pass, near_miss: near, refused: syms.filter((x) => !pass.includes(x)).slice(0, 4), universe_n: 600, not_scorable_n: 41 });
-    const stocks: any = {}; for (const sym of [...pass, ...near.map((n) => n.symbol)]) { const c = pool.find((x) => x.symbol === sym)!; const det = s.run([c]).detail[sym]; stocks[sym] = { ...det, name: c.name, sector: c.sector }; }
+    // The screens' definitions carry no engines since 5 Dec 2026 (audit F1: production runs feedscreens.ts), so the demo detail is
+    // fabricated like everything else here — one synthetic rule per name, passed exactly when the name is in this week's pass list.
+    const stocks: any = {}; for (const sym of [...pass, ...near.map((n) => n.symbol)]) { const c = pool.find((x) => x.symbol === sym)!; const det = { symbol: sym, scorable: true, passes: pass.includes(sym), failed: [], score: pass.includes(sym) ? 1 : 0, rules: [{ id: 'demo', label: 'Demo rule (synthetic)', pass: pass.includes(sym), value: 'made up', threshold: 'made up' }] }; stocks[sym] = { ...det, name: c.name, sector: c.sector }; }
     writeFileSync(join(out, 'detail', `${s.id}__${fri}.json`), JSON.stringify({ screen_id: s.id, run_date: fri, stocks })); lastDetail[s.id] = pass; }
   const asOf = days[Math.min(days.indexOf(fri) + 1, days.length - 1)]; for (const d of days.filter((x) => x > (wi ? fridays[wi - 1] : '') && x <= asOf)) L = buildNext(L, { as_of: d, built_on: d + 'T11:30:00Z', runs: d === asOf ? runs : [], bars, benchmark_close: bench[d], screens: sc }); });
 for (const d of days.filter((x) => x > L.as_of!)) L = buildNext(L, { as_of: d, built_on: d + 'T11:30:00Z', runs: [], bars, benchmark_close: bench[d], screens: sc });

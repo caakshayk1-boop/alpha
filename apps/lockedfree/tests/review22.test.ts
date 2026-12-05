@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bookQuote } from '../src/lib/quotes.ts';
 import { signedPct } from '../src/lib/pricechart.ts';
-import { qualityMomentum, type Company, type Year } from '../src/lib/screens.ts';
+import { piotroskiFeed } from '../src/lib/feedscreens.ts';
+import type { Feed } from '../src/lib/feed.ts';
 
 // 20 Nov 2026, 15:28 IST: the ledger closed on 20 Nov, and the last print of the day is dated 20 Nov too.
 const t = Math.floor(Date.parse('2026-11-20T09:58:00Z') / 1000);
@@ -19,12 +20,14 @@ test('during the session a print dated after the ledger close does move it; one 
 test('a huge move reads as a number: Indian grouping, no decimals from 1,000%, two below', () => {
   assert.equal(signedPct(137150), '▲ +1,37,150%'); assert.equal(signedPct(-2500.4), '▼ −2,500%'); assert.equal(signedPct(1.5), '▲ +1.50%'); assert.equal(signedPct(-12.345, 1), '▼ −12.3%'); assert.equal(signedPct(null), '—');
 });
-test('rule values group digits the Indian way: ₹31,260 vs ₹26,411 cr, never ₹31260 vs ₹26411', () => {
-  const yr = (fy: number, ni: number): Year => ({ fy, net_income: ni, ebit: 100, total_assets: 1000, current_liabilities: 200 });
-  const c: Company = { symbol: 'X', sector: 'Technology', mcap_cr: 9000, years: [yr(2026, 31260), yr(2025, 28000), yr(2024, 26411)], close: 125000.5, ma200: 100000, mom_12_1: 30 };
-  const run = qualityMomentum([c]); const rules = run.detail.X.rules;
-  assert.equal(rules.find((r) => r.id === 'q2')!.value, '₹31,260 vs ₹26,411 cr');
-  assert.equal(rules.find((r) => r.id === 'q4')!.value, '₹1,25,000.5 vs ₹1,00,000');
+test('rule values group digits the Indian way: ₹31,260.0 cr, never ₹31260.0 (on the executing feed screens, ADR-015)', () => {
+  // Until 5 Dec 2026 this test exercised the retired v1 statement engines in screens.ts (audit F1). The same reader-facing
+  // property is now pinned where readers actually meet it: the feed screens' trend and liquidity rule values.
+  const row = { sym: 'X', sector: 'Technology', mcap_cr: 9000, price: 125000.5, sma200: 100000, liquid: true, turnover_cr: 31260 };
+  const F = { rows: [row], bySym: new Map([['X', row]]), detail: { X: { piotroski_bits: '111111111' } }, swot: {}, season: null, meta: {}, asOf: '2026-12-02', builtOn: '' } as unknown as Feed;
+  const rules = piotroskiFeed(F).detail.X.rules;
+  assert.equal(rules.find((r) => r.id === 'trend')!.value, '₹1,25,000.5 vs ₹1,00,000.0');
+  assert.equal(rules.find((r) => r.id === 'liq')!.value, '₹31,260.0 cr');
 });
 
 // The Nifty 500 line needs the benchmark's close on the first book day, which the first night's build did not store.
