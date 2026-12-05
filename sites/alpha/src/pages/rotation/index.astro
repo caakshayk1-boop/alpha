@@ -1,17 +1,27 @@
 ---
 import Shell from '../../layouts/Shell.astro';
-import { repoFile } from '../../lib/load.ts';
-import { longDate } from '../../lib/format.ts';
-import { buildRotation, explainRotation, fits, ordered, phase, POINTS, pp, pricePct, quickRotationGroup, rotationReading, sourceName, tone, trail, usable, xy, type RotationFeed } from '../../lib/rotation.ts';
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
+import { repoFile, screen } from '../../lib/load.ts';
+import { longDate, shortDate } from '../../lib/format.ts';
+import { buildRotation, dotLabel, explainRotation, fits, gapDelta, ordered, phase, plotPos, POINTS, pp, pricePct, quickRotationGroup, rotationReading, sourceName, tone, trail, usable, verdictText, xy, type RotationFeed } from '../../lib/rotation.ts';
 import '../../styles/rotation.css';
 
 const buildDay = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 const model = buildRotation(await repoFile<RotationFeed>('rotation.json'), buildDay);
 const current = model.frames[0], n = current ? usable(current.points) : 0;
+const verdict = current ? verdictText(model, 0) : null;
+/* Company names for the reader's-names card: the screen's name for each group member, keyed by symbol.
+   Only names are carried — the join itself happens in the reader's browser, against their own follows. */
+const scr = await screen();
+const memberNames: Record<string, string> = {};
+{ const bySym = new Map(scr.rows.map(r => [r.sym, r.name])); for (const list of model.members) for (const sym of list) { const nm = bySym.get(sym); if (nm && nm !== sym) memberNames[sym] = nm; } }
 const selected = current ? (model.groups.findIndex((g, i) => g.source === 'nse' && current.points[i]) >= 0
   ? model.groups.findIndex((g, i) => g.source === 'nse' && current.points[i]) : current.points.findIndex(Boolean)) : -1;
 const start = current?.points[selected];
 const reading = rotationReading(model,0,selected);
+const cardLine = !current ? '' : start
+  ? `${model.groups[selected].name} — ${reading.label} · ${pp(start[0])} over 4 weeks · ${pp(start[1])} over 13 weeks`
+  : `${model.groups[selected].name} — not comparable this week`;
 const outOfDate = !!model.publicationDay && Date.parse(buildDay) - Date.parse(model.publicationDay) > 7 * 86400_000;
 const inMap = (p: NonNullable<typeof start>) => fits(p,model.coreLimit);
 const selectedTrail = trail(model, 0, selected).reverse();
@@ -30,7 +40,7 @@ const hiddenWeekText = model.withheld.length
     <section class="rotation-intro" aria-labelledby="rotation-title">
       <div><p class="rotation-kicker">Markets / Relative performance</p>
         <h1 class="t-page" id="rotation-title">Sector rotation</h1>
-        <p class="t-standfirst">Start with sectors ranked against the Nifty 50. Compare the last 4 and 13 completed weeks, then open a group or the chart for more detail.</p>
+        <p class="t-standfirst">Start with the verdict, then the rankings: sector groups against the Nifty 50 over the last 4 and 13 completed weeks, with what changed since last week.</p>
         <p class="rotation-map-link t-small"><a href="/map/">Open the daily sector map</a> <span class="asof">Inspect individual companies on a separate daily price basis.</span>{current && n > 0 && <a href="#rotation-quadrant">Chart option</a>}</p>
       </div>
       <p class="asof">Rotation feed: {model.publicationDay ? longDate(model.publicationDay) : 'publication date unavailable'}. {outOfDate ? 'More than a week old. ' : ''}{hiddenWeekText}</p>
@@ -41,6 +51,13 @@ const hiddenWeekText = model.withheld.length
       <p>No complete 4-week and 13-week comparison could be verified for the latest published period. Unavailable figures aren’t treated as zero.</p>
       <a href="/map/">See the daily sector map</a>
     </section> : <div data-rotation-root data-rotation-model={JSON.stringify(model)}>
+      {verdict && <section class="panel rotation-verdict" aria-labelledby="rotation-verdict-title" data-r-verdict>
+        <p class="rotation-kicker">The verdict</p>
+        <h2 class="rotation-verdict-line" id="rotation-verdict-title" data-r-verdict-headline>{verdict.headline.map(s => s.b ? <strong>{s.t}</strong> : s.t)}</h2>
+        <p class="rotation-verdict-detail" data-r-verdict-detail hidden={!verdict.detail}>{verdict.detail?.map(s => s.b ? <strong>{s.t}</strong> : s.t)}</p>
+        <p class="rotation-verdict-detail" data-r-verdict-move hidden={!verdict.movement}>{verdict.movement?.map(s => s.b ? <strong>{s.t}</strong> : s.t)}</p>
+        <p class="asof rotation-verdict-foot">Week ending <span data-r-verdict-date>{longDate(current.date)}</span> · Relative price return vs the Nifty 50 — this describes prices, not money flows. For who is actually buying and selling, see <a href="/flows/">Institutional flows</a>.</p>
+      </section>}
       <section class="rotation-list" aria-labelledby="rotation-list-title">
         <header class="rotation-table-head"><div><p class="rotation-kicker">Weekly comparison</p><h2 class="t-section" id="rotation-list-title" tabindex="-1">Sector rankings</h2><p class="asof" data-rotation-coverage>{n} of {model.groups.length} groups comparable · week ending {longDate(current.date)}</p></div>
           <div class="rotation-presets" data-rotation-controls hidden role="group" aria-label="Quick filters">
@@ -59,18 +76,18 @@ const hiddenWeekText = model.withheld.length
         <div class="panel table-box" role="region" aria-label="Ranked sector returns, scroll if needed" tabindex="0">
           <table class="tbl rotation-table">
             <caption class="sr">Sector group price returns and returns relative to the Nifty 50.</caption>
-            <thead><tr><th scope="col">Group / source</th><th scope="col" class="r">4w vs Nifty</th><th scope="col" class="r">13w vs Nifty</th><th scope="col">Reading</th></tr></thead>
-            <tbody data-r-body>{ordered(model, current, 'short').map(i=>{ const g=model.groups[i], p=current.points[i], rowReading=rotationReading(model,0,i); return <tr data-r-row={i}>
+            <thead><tr><th scope="col">Group / source</th><th scope="col" class="r">4w vs Nifty</th><th scope="col" class="r r-col13">13w vs Nifty</th><th scope="col" class="r">Since last week</th></tr></thead>
+            <tbody data-r-body>{ordered(model, current, 'short').map(i=>{ const g=model.groups[i], p=current.points[i], rowReading=rotationReading(model,0,i), d=gapDelta(model,0,i); return <tr data-r-row={i}>
               <th scope="row"><span data-r-name-static>{g.name}</span><button type="button" class="r-inspect" data-r-inspect={i} data-rotation-controls aria-controls="rotation-focus" aria-pressed={String(i===selected)} hidden>{g.name}</button><small>{sourceName(g)}</small>
                 <div class="r-position-compact" data-r-reading><strong data-r-reading-label>{rowReading.label}</strong><small data-r-reading-clue>{rowReading.clue}</small></div></th>
               <td class="r" data-r-value4>{p ? pp(p[0]) : 'Not comparable'}<small data-r-price4>{p ? `${pricePct(p[2])} price` : ''}</small></td>
-              <td class="r" data-r-value13>{p ? pp(p[1]) : 'Not comparable'}<small data-r-price13>{p ? `${pricePct(p[3])} price` : ''}</small></td>
-              <td data-r-position data-r-reading><strong data-r-reading-label>{rowReading.label}</strong><small data-r-reading-clue>{rowReading.clue}</small></td>
+              <td class="r r-col13" data-r-value13>{p ? pp(p[1]) : 'Not comparable'}<small data-r-price13>{p ? `${pricePct(p[3])} price` : ''}</small></td>
+              <td class="r" data-r-delta>{d ? `${pp(d.delta)} ${d.arrow}` : '—'}<small data-r-delta-word>{d ? d.word : 'no prior week'}</small></td>
             </tr>; })}</tbody>
           </table>
         </div>
         <p class="asof" data-r-count>{model.groups.length} groups shown. Groups without both date-aligned returns are marked Not comparable.</p>
-        <p class="asof rotation-rank-note">Default order: 4-week gap versus Nifty 50, highest first. “pp” means percentage points, not the group’s price return. </p>
+        <p class="asof rotation-rank-note">Default order: 4-week gap versus Nifty 50, highest first. “pp” means percentage points, not the group’s price return. “Since last week” is the change in the 4-week gap against the prior Friday — widening means the gap’s distance from the Nifty grew, narrowing that it shrank.</p>
         <details class="rotation-method"><summary>How the comparison is built</summary>
           <p>Relative return = group price return − Nifty 50 price return, in percentage points (pp), using the same week-ending dates. The feed labels weekly buckets on Friday. A bucket ending on or after its publication date is omitted.</p>
           <p>Nifty IT, Pharma and Bank are NSE index series sourced through the price provider. Alpha-built groups are equal-weight series from screened names; some are small. Similar labels do not mean equivalent groups. The publisher can carry forward a missing weekly observation, so coverage here measures usable inputs, not a guarantee of fresh prints. This describes prices, not money flows.</p>
@@ -80,6 +97,8 @@ const hiddenWeekText = model.withheld.length
       </section>
       <section class="rotation-board" aria-labelledby="rotation-board-title">
         <header class="rotation-board-head"><div><p class="rotation-kicker">Details</p><h2 class="t-section" id="rotation-board-title">Inspect a group</h2></div><a href="#rotation-list-title">Back to rankings</a></header>
+        <SmartCard id="rotation-quadrant" label="Inspect a group" source="Rotation feed — NSE index series and Alpha-built groups" asOf={`Week ending ${longDate(current.date)}`} href="/map/" hrefLabel="Open the daily sector map">
+          <span slot="line" data-r-cardline>{cardLine}</span>
         <div class="rotation-controls" data-rotation-controls hidden>
           <label>Group to inspect<select data-rotation-group>{model.groups.map((g, i) => <option value={i} selected={i===selected}>{g.name}</option>)}</select></label>
         </div>
@@ -105,9 +124,6 @@ const hiddenWeekText = model.withheld.length
               <p><span>13 weeks</span><b data-r-n13>{pricePct(current.n13)}</b><small data-r-range13>{longDate(current.from13)} to {longDate(current.date)}</small></p>
             </div>
           </article>
-          <details class="rotation-chart" id="rotation-quadrant" data-r-chart>
-            <summary><span class="r-chart-open">Show quadrant chart</span><span class="r-chart-close">Hide quadrant chart</span></summary>
-            <div class="rotation-chart-body">
               <div class="rotation-controls" data-rotation-controls hidden>
           {model.coreLimit < model.limit && <label>Chart scale<select data-rotation-scale><option value="core">Focused range (±{model.coreLimit} pp)</option><option value="all">All values (±{model.limit} pp)</option></select></label>}
               </div>
@@ -121,23 +137,39 @@ const hiddenWeekText = model.withheld.length
               <rect x={left} y={mid[1]} width={mid[0]-left} height={bottom-mid[1]} class="r-map-negative"/>
               <line x1={left} y1={mid[1]} x2={right} y2={mid[1]} class="r-map-axis"/>
               <line x1={mid[0]} y1={top} x2={mid[0]} y2={bottom} class="r-map-axis"/>
-              <text x={right-8} y={top+24} text-anchor="end" class="r-map-text">Ahead both</text>
-              <text x={left+8} y={bottom-10} class="r-map-text">Behind both</text>
+              <text x={left+8} y={top+24} class="r-map-text">Catching up</text>
+              <text x={right-8} y={top+24} text-anchor="end" class="r-map-text">Ahead on both</text>
+              <text x={left+8} y={bottom-10} class="r-map-text">Behind on both</text>
+              <text x={right-8} y={bottom-10} text-anchor="end" class="r-map-text">Losing steam</text>
               <text x={mid[0]+6} y={mid[1]+17} class="r-map-zero">0</text>
-              {current.points.map((p, i) => {const [x,y] = p ? xy(p,model.coreLimit) : mid; return <circle class={`r-point ${p ? tone(p) : 'flat'}`} data-r-dot={i} cx={x} cy={y} r="5" visibility={p && inMap(p) ? 'visible' : 'hidden'}><title>{p ? `${model.groups[i].name}: ${pp(p[0])} over 4 weeks, ${pp(p[1])} over 13 weeks` : model.groups[i].name}</title></circle>; })}
+              {current.points.map((p, i) => { const pos = p ? plotPos(p, model.coreLimit) : null; const lab = pos ? dotLabel(pos.x, pos.y) : null; return <g>
+                <circle class={`r-point ${p ? tone(p) : 'flat'}`} data-r-dot={i} cx={pos?.x ?? mid[0]} cy={pos?.y ?? mid[1]} r="5" visibility={pos ? 'visible' : 'hidden'}><title>{p ? `${model.groups[i].name}: ${pp(p[0])} over 4 weeks, ${pp(p[1])} over 13 weeks` : model.groups[i].name}</title></circle>
+                <path class={`r-edge ${p ? tone(p) : 'flat'}`} data-r-edge={i} d="M-1-5 L9 0 L-1 5 Z" transform={`translate(${pos?.x ?? mid[0]} ${pos?.y ?? mid[1]}) rotate(${pos?.angle ?? 0})`} visibility={pos?.outside ? 'visible' : 'hidden'} />
+                <text class="r-map-label" data-r-label={i} x={lab?.x ?? mid[0]} y={lab?.y ?? mid[1]} text-anchor={lab?.anchor ?? 'middle'} visibility={pos ? 'visible' : 'hidden'}>{model.groups[i].name}</text>
+              </g>; })}
               <polyline class="r-trail" data-r-trail points={points.map(x=>x.join(',')).join(' ')}/>
               {[0,1,2,3].map(i => <circle data-r-step={i} class="r-step" cx={points[i]?.[0] ?? mid[0]} cy={points[i]?.[1] ?? mid[1]} r="4" visibility={points[i] ? 'visible' : 'hidden'}/>)}
               <circle class="r-selected" data-r-highlight cx={points.at(-1)?.[0] ?? mid[0]} cy={points.at(-1)?.[1] ?? mid[1]} r="10" visibility={points.length ? 'visible' : 'hidden'}/>
+              <text class="r-map-label r-trail-date" data-r-trail-date x={points[0]?.[0] ?? mid[0]} y={(points[0]?.[1] ?? mid[1]) - 12} text-anchor="middle" visibility={points.length ? 'visible' : 'hidden'}>{drawnTrail.length ? shortDate(drawnTrail[0].date) : ''}</text>
             </svg>
             <div class="rotation-x-label"><span>Behind ←</span><strong>13-week relative return</strong><span>→ ahead</span></div>
-            <figcaption class="asof"><span data-r-scale-caption>Axes: ±{model.coreLimit} pp. {outside ? `${outside} ${outside===1?'group outside':'groups outside'} this map scale; exact values stay in the table.` : 'All comparable groups fit this scale.'}</span> The ring marks the selected group; the line shows up to four consecutive weeks on the map.</figcaption>
+            <figcaption class="asof"><span data-r-scale-caption>Axes: ±{model.coreLimit} pp. {outside ? `${outside} ${outside===1?'group sits':'groups sit'} beyond this scale — plotted at the edge with an arrow; exact values stay in the table.` : 'All comparable groups fit this scale.'}</span> Every dot is named. The ring marks the selected group; the line shows up to four consecutive weeks on the map, from the dated point.</figcaption>
           </figure>
             <p class="asof rotation-path" data-r-history>{start && !inMap(start) ? 'Selected group is outside this map scale. Choose All values to plot it.' : drawnTrail.map(x => longDate(x.date)).join(' → ')}</p>
-            </div>
-          </details>
+        </SmartCard>
         <p class="sr" role="status" data-r-update></p>
+      </section>
+      <section class="rotation-names" aria-label="Your names in this rotation">
+        <SmartCard id="rotation-your-names" label="Your names in this rotation" source="Your Desk follows, read in this browser only" asOf={`Week ending ${longDate(current.date)}`} href="/desk/" hrefLabel="Open your Desk" rootAttrs={{ 'data-r-names-card': '', 'data-r-member-names': JSON.stringify(memberNames) }}>
+          <span slot="line" data-r-names-line>Follow names on any company page and this card will read the rotation against them.</span>
+          <div data-r-names-body>
+            <p class="rotation-names-note">Follow a name on its company page; when you come back, this card reads the rotation against your list, name by name, each linking to its dossier. Your follows stay in this browser; nothing is sent anywhere.</p>
+          </div>
+        </SmartCard>
       </section>
     </div>}
   </div>
 </Shell>
-<script data-astro-rerun src="../../scripts/rotation.ts"></script>
+<script>
+  import '../../scripts/rotation.ts';
+</script>
