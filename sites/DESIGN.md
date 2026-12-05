@@ -77,6 +77,23 @@ family-file change, reviewed once for all three sites.
   rule lines and seals. On Rulebook, gold never carries a warning — warnings there take words.
 - Measure: reading columns cap at `--measure` (44rem); the wrap caps at 1440px with `--s5` gutters.
 
+### 3.1 The cover contract (header-stack pass, 5 Dec 2026)
+
+Every page's hero below the chrome is the same object — the *cover* — so the header stack reads as
+one flow (ribbon → masthead → ticker → cover → tab bar) instead of five per-page improvisations:
+
+- Geometry: night ground, `--s12` (48px) above, `--s6` (24px) below, content wrapped at `--max`
+  (1280px) and centred — the Desk home (`.desk-head`/`.desk-wrap`), the company dossier
+  (`.dossier-head`/`.dossier-wrap`) and the magazine cover (`.mag-cover`) all carry exactly this;
+  a cover without the inner wrap is a defect.
+- Order inside the cover: kicker/crumbs → title → standfirst/meta → the as-of pill **last**, set
+  `--s4` (16px) below the block it dates. The pill is part of the cover, never of the chrome.
+- The surface's primary visual (the company chart slot, the desk vitals) starts directly below the
+  cover — no second header, no repeated title.
+- Article-internal covers (a study, a spot) are a borrowed pattern of their own and sit outside
+  this contract; page-head strips on index surfaces (Board, Markets) keep their lighter geometry
+  by design — they are section heads, not covers.
+
 ## 4. Card and widget grammar
 
 - A panel is: a head (what this is, in the label voice), the figure or figure group, and a foot.
@@ -137,6 +154,10 @@ Hard rules:
   is visibility-gated until the first snapshot lands).
 - Controls that appear when a script binds (the terminal toggle) reserve their box while hidden,
   so the header never resizes.
+- The masthead search trigger is **server-rendered static HTML** on every site that carries one
+  (header-stack pass, 5 Dec 2026): the island renders only the dialog and binds the static button
+  when it hydrates, so the masthead's box is final at first paint and no late binding can move it.
+  An island-rendered trigger in the masthead is a defect.
 - Images and charts carry fixed geometry (aspect ratio or explicit height) in the markup.
 
 ## 7. Touch and app feel
@@ -180,6 +201,13 @@ runtime); a new surface inherits it, it does not reinvent it:
 - Probes are same-origin runtime reads the family already trusts (Alpha `/api/feed-date`,
   Tripwire `/api/snapshots`, a Range read of the ledger's own file head) — never a rebuild, and
   never a second source of truth: the probe reads the same file the build read.
+- **Ticker stamp grammar** (header-stack pass, 5 Dec 2026): wherever a ticker stamp appears, the
+  state leads and the same words and formats are used — the full meta reads
+  `[Stale quote · ]<basis> · <source> · <D Mon YYYY, HH:MM IST>` (24-hour, zero-padded hour,
+  Asia/Kolkata) and the quick strip reads `[Stale · ]<D Mon>`. A date-last stale stamp
+  (`25 Nov · Stale`) or an unpadded hour (`9:05 IST`) is a defect; the grammar lives in
+  `packages/ui/src/components/market-ticker.mjs` (`quoteMeta` / `quickDate` / `tickerDate`) and
+  nowhere else.
 
 ## 9. Per-skill usage rules
 
@@ -240,3 +268,9 @@ per page or per surface.
   shared across the per-site marks so the three app icons read as siblings on a home screen.
   Maskable variants are the full-bleed tile with the artwork at 0.8 in the safe zone. A mark
   change bumps Alpha's manifest icon version (`?v=`) so installed PWAs pick up the new art.
+- **Tab-glyph tier** (header-stack pass, 5 Dec 2026): the mobile tab bar's glyphs are one family
+  with the marks above, at UI scale — a single 24-unit grid, `fill: none`, stroke `currentColor`
+  at 1.75 with round caps and joins, drawn once in `TabBar.astro`'s `PATHS` and nowhere else.
+  Every tab carries a glyph from that set; a text-only tab or a glyph drawn in another stroke
+  system is a defect. Alpha's six (Today, Markets, Board, Companies, Research, Desk) all draw
+  from it, as do Tripwire's and Rulebook's.

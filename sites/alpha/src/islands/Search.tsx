@@ -14,17 +14,31 @@ const VERBS: Verb[] = [
   { label: 'Open the heat map', hint: 'The whole market, one map', href: '/map/' },
   { label: 'Back up this Desk', hint: 'Opens the Desk’s Backup tab', action: 'alpha:desk-backup', requires: '[data-desk-app]' },
 ];
-export default function Search({ variant = 'header', count, shortcut = true }: { variant?: 'header' | 'cover'; count?: number; shortcut?: boolean }) {
+export default function Search({ variant = 'header', count, shortcut = true, staticTrigger = false }: { variant?: 'header' | 'cover'; count?: number; shortcut?: boolean; staticTrigger?: boolean }) {
   const [open, setOpen] = useState(false); const [rows, setRows] = useState<Row[] | null>(null); const [q, setQ] = useState(''); const [i, setI] = useState(0); const [err, setErr] = useState(false);
   // The main page mounts both variants as separate islands. Namespace each accessibility target.
   const prefix = `alpha-search-${variant}`;
   const optionId = (symbol: string) => `${prefix}-option-${symbol}`;
   const btn = useRef<HTMLButtonElement>(null); const input = useRef<HTMLInputElement>(null); const dlg = useRef<HTMLDialogElement>(null);
+  /* The masthead trigger is server-rendered static HTML (Shell.astro) so the header's search box is
+     final at first paint — an island-rendered button only reaches its box when the island hydrates,
+     and that late binding moved the masthead (measured CLS, header-stack pass, 5 Dec 2026). With
+     staticTrigger this island renders only the dialog and opens it for the static button's clicks. */
+  const trigger = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!staticTrigger) return;
+    const onClick = (e: MouseEvent) => {
+      const t = (e.target as HTMLElement).closest?.('[data-alpha-search-open]');
+      if (t) { trigger.current = t as HTMLElement; setOpen(true); }
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [staticTrigger]);
   useEffect(() => { const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (variant !== 'header' || !shortcut) return; const cmdk = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'; const slash = e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable; if (cmdk || slash) { e.preventDefault(); setOpen((v) => !v || slash); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [variant,shortcut]);
   useEffect(() => {
     const d = dlg.current; if (!d) return;
     if (open && !d.open) { d.showModal(); window.setTimeout(() => input.current?.focus(), 0); }
-    if (!open && d.open) { d.close(); btn.current?.focus(); }
+    if (!open && d.open) { d.close(); (btn.current ?? trigger.current)?.focus(); }
   }, [open]);
   useEffect(() => {
     if (!open || rows) return;
@@ -74,11 +88,13 @@ export default function Search({ variant = 'header', count, shortcut = true }: {
   const go = (r: Row) => { window.location.href = `/company/${slug(r[0])}/`; };
   return (
     <>
+      {!staticTrigger && (
       <button ref={btn} type="button" className={variant === 'cover' ? 'cover-search' : 'btn'} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-controls={`${prefix}-dialog`} aria-keyshortcuts={variant === 'header' ? '/' : undefined}>
         <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
         <span>{variant === 'cover' ? `Search ${count ? count.toLocaleString('en-IN') + ' ' : ''}companies by name or symbol` : 'Search'}</span>
         {variant === 'cover' ? <kbd aria-hidden="true">/</kbd> : <kbd aria-hidden="true">⌘K</kbd>}
       </button>
+      )}
       <dialog id={`${prefix}-dialog`} ref={dlg} className="search-dlg" aria-label="Search companies" onClose={() => setOpen(false)} onClick={(e) => { if (e.target === dlg.current) setOpen(false); }}>
         <div className="search-box">
           <label className="sr" htmlFor={`${prefix}-input`}>Company name or symbol</label>

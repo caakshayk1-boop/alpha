@@ -59,7 +59,7 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
         <div><span class="asof">Cumulative net R · closed paper book</span><b class={`curve-total ${dir(sb.totalR)}`}>{r(sb.totalR)}</b></div>
         <div class="curve-meta"><span class="asof">{sb.n} closes · {pts.length ? `${longDate(pts[0].day)} to ${longDate(pts[pts.length - 1].day)}` : 'nothing closed yet'}</span><span class="asof">All rule versions · the scoreboard's own running total</span></div>
       </div>
-      {pts.length ? <RecordCurve points={pts} /> : <p>No position has closed yet, so there is no curve to draw.</p>}
+      {pts.length ? <RecordCurve points={pts} client:visible /> : <p>No position has closed yet, so there is no curve to draw.</p>}
     </figure>
   </section>
 

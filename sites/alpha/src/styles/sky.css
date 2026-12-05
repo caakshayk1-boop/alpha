@@ -167,7 +167,7 @@
 .catalogue li .cat-fig { font-variant-numeric: tabular-nums; font-size: var(--t-label); color: var(--saffron-text); }
 
 /* ── dossier ── */
-.dossier-head { padding: var(--s8) var(--gutter) var(--s6); background: var(--night); border-bottom: 1px solid var(--night-line); }
+.dossier-head { padding: var(--s12) var(--gutter) var(--s6); background: var(--night); border-bottom: 1px solid var(--night-line); }
 .dossier-wrap { max-width: var(--max); margin: 0 auto; }
 .dossier-crumbs { font: 500 var(--t-label) var(--font-mono); letter-spacing: 0.06em; color: var(--night-3); margin: 0 0 var(--s3); }
 .dossier-crumbs a { color: var(--night-2); }
@@ -257,7 +257,7 @@
 /* ── the magazine: the Journal's edition system, carried across the observatory ──
    One editorial pattern, borrowed whole: a folio line, a cover, a contents list, and quiet sign-offs.
    Fraunces leads display headlines on the magazine surfaces; the Sky and the instruments keep the grotesk. */
-.mag-cover { padding: var(--s8) var(--gutter) var(--s6); background: var(--night); border-bottom: 1px solid var(--night-line); }
+.mag-cover { padding: var(--s12) var(--gutter) var(--s6); background: var(--night); border-bottom: 1px solid var(--night-line); }
 .mag-cover .wrap { max-width: var(--max); margin: 0 auto; }
 .mag-folio-line { display: flex; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap;
   font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--night-2);
@@ -293,7 +293,7 @@
 .edition-note { margin: 0; color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; max-width: 72ch; }
 .edition-note strong { color: var(--ink); }
 /* The dossier's freshness line, under the headline price. */
-.dossier-fresh { margin: var(--s3) 0 0; }
+.dossier-fresh { margin: var(--s4) 0 0; }
 .dossier-fresh .pill { white-space: normal; }
 /* A missing figure, named rather than dashed, where prose-sized text carries it (decide cards,
    statement cells, change panels). Table cells use .empty-cell (alpha.css). */
@@ -324,6 +324,7 @@
 
 /* ── the Desk home ── */
 .desk-head { padding: var(--s12) var(--gutter) var(--s6); background: var(--night); border-bottom: 1px solid var(--night-line); }
+.desk-wrap { max-width: var(--max); margin: 0 auto; }
 .desk-kicker { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
 .desk-h1 { font: 700 var(--t-page)/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; max-width: 22ch; }
 .desk-edition { color: var(--night-2); margin: var(--s3) 0 0; max-width: 68ch; }

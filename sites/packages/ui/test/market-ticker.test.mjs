@@ -28,7 +28,7 @@ test('ranks healthy dated movers with explicit signs and coverage and caps each 
 test('does not repaint an old or undated source as now', () => {
   const out = normaliseTicker({schema, quotes:[{...q,asOf:'2026-11-25',basis:'Live'}]},NOW);
   const saved=out.quotes.get('nifty');
-  assert.equal(quickDate(saved, NOW), '25 Nov · Stale');
+  assert.equal(quickDate(saved, NOW), 'Stale · 25 Nov');
   assert.match(quoteMeta(saved,NOW),/^Stale quote · Delayed quote · Existing provider · 25 Nov 2026$/);
   assert.equal(quoteMeta(null,NOW),'Unavailable');
 });

@@ -91,7 +91,27 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     }
     assert.deepEqual(await pg.locator('[data-engine-card]').evaluateAll((els) => els.map((el) => el.dataset.engineCard).sort()), ['ALL', 'MOM', 'QLT', 'ST']);
     assert.equal(await pg.locator('.paper-pnl').count(), 1);
-    assert.match(await pg.locator('[data-engine-card="ALL"]').innerText(), /Closed · net[\s\S]+qualifying closes/);
+    // The ALL statement's contract (Console rebuild, 5 Dec 2026): the folded SmartCard head carries the
+    // book's net and close count with the win-rate state; the body carries the statement itself — the
+    // Closed · net row and the qualifying-basis sentence. No count is frozen here: the head's state is
+    // asserted against the body's own basis sentence (withheld below the minimum, a rate at or above
+    // it), so a ledger advance cannot stale this check the way the pre-rebuild visible-text match did
+    // (the folded body is not in the head's innerText, and the old regex read only that).
+    const allCard = pg.locator('[data-engine-card="ALL"]');
+    const headText = await allCard.locator('summary').innerText();
+    assert.match(headText, /[\d.]+R net · \d+ closes?/);
+    await allCard.locator('summary').click();
+    const bodyText = await allCard.innerText();
+    assert.match(bodyText, /Closed · net[\s\S]+qualifying closes/);
+    const basisNeeded = bodyText.match(/(\d+) of (\d+) qualifying closes needed/);
+    if (basisNeeded) {
+      assert.ok(Number(basisNeeded[1]) < Number(basisNeeded[2]), 'withheld basis states its own shortfall');
+      assert.match(headText, /Win rate withheld/);
+      assert.match(bodyText, /Win rate · current rules[\s\S]+?Withheld/);
+    } else {
+      assert.match(bodyText, /\d+ qualifying closes\./);
+      assert.match(headText, /Win rate [\d.]+%/);
+    }
     const historicalRate = pg.getByRole('listitem').filter({ hasText: 'Win rate · current rules' });
     const count = (await historicalRate.locator('small').innerText()).match(/(\d+) qualifying closes · minimum (\d+)/);
     assert.ok(count);

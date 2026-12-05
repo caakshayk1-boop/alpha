@@ -4,11 +4,12 @@ import SeriesChart from '@askakshay/ui/components/SeriesChart.tsx';
    own curve: the running total of closed paper-book positions in R, read at the end of each exit day —
    the same points the engines page carries forward and the bars below draw as a polyline. Nothing is
    recomputed here; the component only presents the series the page already publishes.
- * It is rendered on the server, with no client directive: Tripwire's CSP is script-src 'self' with no
- * inline allowance (public/_headers), and an island's inline runtime would be blocked by it — the same
- * open question Rulebook's chart island carries. Until the family settles islands under this CSP, the
- * chart ships in its resting state (the readout at the last close), which is also its print state; the
- * geometry, the mathematics and the figure are the shared component's own. No moving average and no
+ * It is server-rendered and then hydrated as an island (client:visible in record/index.astro) so the
+ * crosshair scrubs: Tripwire's script-src was aligned with Alpha's on 5 Dec 2026 (public/_headers —
+ * 'self' plus the inline allowance an island's bootstrap needs), settling the question this file
+ * used to carry as open. The server render is the resting state (the readout at the last close),
+ * which is also its print state; the geometry, the mathematics and the figure are the shared
+ * component's own. No moving average and no
  * RSI is drawn, by design, and the note under the chart says why on the page itself: averages and RSI
  * are price-series indicators, and this is a cumulative total of trades. */
 export interface RecordCurvePoint { day: string; cum: number; drop: number; n: number }

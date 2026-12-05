@@ -17,7 +17,7 @@ export const admittedSourceLink = v => {
 const SCHEMA = 'askakshay-market-ticker/1';
 const calendarFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const shortFmt = new Intl.DateTimeFormat('en-IN', { day:'numeric', month:'short', timeZone:'Asia/Kolkata' });
-const quoteFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' });
+const quoteFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Kolkata' });
 const finite = v => typeof v === 'number' && Number.isFinite(v);
 const clean = (v, lim) => typeof v === 'string' ? v.trim().slice(0, lim) : '';
 const dateValue = v => {
@@ -38,7 +38,7 @@ export const quoteIsStale = (q, now = Date.now()) => {
 };
 export const quickDate = (q, now = Date.now()) => {
   const t = dateValue(q?.asOf);
-  return q?.value != null && t ? shortFmt.format(t.date) + (quoteIsStale(q, now) ? ' · Stale' : '') : '';
+  return q?.value != null && t ? (quoteIsStale(q, now) ? 'Stale · ' : '') + shortFmt.format(t.date) : '';
 };
 export const direction = n => n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
 export const changeText = n => finite(n) ? (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(2) + '%' : '';

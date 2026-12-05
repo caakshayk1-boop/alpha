@@ -61,7 +61,17 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
     <SiteHeader name="Alpha" home="/" nav={NAV} current={current}>
       <FamilyBar slot="ribbon" site="alpha" asOf={summary.as_of} state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
-      <Fragment slot="tools"><Search client:idle shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} /></Fragment>
+      <Fragment slot="tools">
+        {/* The masthead search trigger is static server-rendered HTML (header-stack pass, 5 Dec 2026):
+            its box is final at first paint, so no island hydration can resize the masthead. The Search
+            island (staticTrigger) renders only the dialog and binds this button when it hydrates. */}
+        <button type="button" class="btn" data-alpha-search-open aria-haspopup="dialog" aria-controls="alpha-search-header-dialog" aria-keyshortcuts="/">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <span>Search</span>
+          <kbd aria-hidden="true">⌘K</kbd>
+        </button>
+        <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
+      </Fragment>
     </SiteHeader>
     <MarketTicker transition:persist="alpha-ticker" />
     <main id="main"><slot /></main>
