@@ -77,12 +77,15 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
         labels={bars.map(b=>day(b.t))}
         values={bars.map(b=>b.close)}
         seriesLabel="Close"
+        candles={bars.map(b=>(b.candle?{o:b.candle.open,h:b.candle.high,l:b.candle.low,c:b.close}:null))}
+        mode={view.kind}
+        onModeChange={m=>updateView({kind:m})}
         overlays={overlays}
         rsi={showRsi?rsi:null}
         rsiAbsence="Not enough dated bars for RSI (14)."
         formatValue={fmt}
         floorZero
-        ariaLabel={`${sym} ${period} line, ${bars.length} ${units} through ${day(last.t)}`}
+        ariaLabel={`${sym} ${period} ${view.kind}, ${bars.length} ${units} through ${day(last.t)}`}
       />
       <div className="ap-foot"><label><input type="checkbox" checked={average} onChange={e=>updateView({average:e.target.checked})}/> 20-period average</label>
         <label><input type="checkbox" checked={ma200} onChange={e=>updateView({ma200:e.target.checked})}/> 200-day MA</label>

@@ -1,0 +1,69 @@
+---
+import Shell from '../../../layouts/Shell.astro';
+import { bookSymbols, symBook, symSlug, engineName } from '../../../lib/book-chart.ts';
+import { longDate, px, r } from '../../../lib/fmt.ts';
+import '../../../styles/book-chart.css';
+
+/* One name in the paper book (5 Dec 2026): its price chart with the book's own levels and fills
+   drawn on it — Tripwire's unique layer. The levels are @tw/levels.ts' one definition, computed
+   from the ledger at build time; the panels below the chart are the same figures in words, with
+   their dates, so nothing on the chart is the only copy of itself. A name the engines picked but
+   the book never took shows the chart with no levels and the stance stated plainly; a name the
+   book never touched has no page here at all. */
+export async function getStaticPaths() {
+  return bookSymbols().map((sym) => ({ params: { sym: symSlug(sym) }, props: { book: symBook(sym) } }));
+}
+const { book: b } = Astro.props;
+if (!b) throw new Error('book chart page built without a book');
+const stanceLine = b.stance === 'held'
+  ? `The book holds this name on paper: ${b.held.map((h) => engineName(h.engine)).join(', ')}.`
+  : b.stance === 'watched'
+    ? 'The engines picked this name, but the paper book does not hold it. No levels are drawn — there is no position to draw them from.'
+    : 'The paper book held this name and closed it. Its levels and fills stay on the chart as the record of that position.';
+---
+<Shell title={`${b.sym} — the book's chart`} description={`${b.sym} on Tripwire: the price chart with the paper book's entry, stop and targets drawn on it, and the engines' stance on the name.`} current="/book/">
+  <section class="wrap page-head">
+    <p class="bc-crumbs"><a href="/book/">← The paper book</a></p>
+    <h1 class="t-page">{b.sym}{b.name ? ` — ${b.name}` : ''}</h1>
+    <p class="bc-stance">{stanceLine}</p>
+    {b.sector && <p class="asof">{b.sector} · paper levels only — nothing here is a recommendation or real money.</p>}
+  </section>
+  <div class="wrap">
+    {/* The chart mounts from an external module (islands/book-chart-entry.ts), not an Astro island:
+        this site's CSP audit allows no inline script or style. The mount point holds the chart's
+        full stack height while it loads, so nothing below moves (see book-chart.css). */}
+    <div id="book-chart"><p class="bc-message" role="status">Loading the bars…</p></div>
+    <script type="application/json" id="book-chart-data" set:html={JSON.stringify({ sym: b.sym, levels: b.levels, markers: b.markers })} />
+    <script>import '../../../islands/book-chart-entry.ts';</script>
+    {b.levels.length > 0 && <section aria-labelledby="bc-levels-h">
+      <h2 class="t-heading" id="bc-levels-h">The levels on the chart</h2>
+      <table class="bc-levels">
+        <thead><tr><th scope="col">Level</th><th scope="col">Price</th><th scope="col">Set</th></tr></thead>
+        <tbody>{b.levels.map((l) => <tr><td>{l.label}</td><td>₹{px(l.value)}</td><td>{b.levelDate ? `Pick of ${longDate(b.levelDate)}` : '—'}</td></tr>)}</tbody>
+      </table>
+      {b.levelNote && <p class="asof">{b.levelNote} All levels are paper levels from the published book.</p>}
+    </section>}
+    {b.held.length > 0 && <section aria-labelledby="bc-held-h">
+      <h2 class="t-heading" id="bc-held-h">Held by the engines</h2>
+      <div class="bc-rows">{b.held.map((h) => <article class="bc-row">
+        <div class="bc-row-head"><b>{engineName(h.engine)}</b><span>{h.state === 'open' ? 'Open' : 'Taken — awaiting its entry'}</span><span class="asof">Picked {longDate(h.asOf)} · score {h.score} · rank {h.rank}</span></div>
+        <p>{h.entry != null ? <>Filled {h.entryDay ? longDate(h.entryDay) : ''} at ₹{px(h.entry)}. </> : <>No fill recorded yet. </>}Stop ₹{px(h.stop)}{h.t1 != null ? <> · target 1 ₹{px(h.t1)}</> : ''}{h.t2 != null ? <> · target 2 ₹{px(h.t2)}</> : ''} — paper levels from the book.</p>
+      </article>)}</div>
+    </section>}
+    {b.watching.length > 0 && <section aria-labelledby="bc-watch-h">
+      <h2 class="t-heading" id="bc-watch-h">Watched, not held</h2>
+      <div class="bc-rows">{b.watching.map((w) => <article class="bc-row">
+        <div class="bc-row-head"><b>{engineName(w.engine)}</b><span class="asof">Picked {longDate(w.asOf)} · score {w.score} · rank {w.rank}</span></div>
+        <p>{w.note}.</p>
+      </article>)}</div>
+    </section>}
+    {b.closed.length > 0 && <section aria-labelledby="bc-closed-h">
+      <h2 class="t-heading" id="bc-closed-h">Closed on this name</h2>
+      <div class="bc-rows">{b.closed.map((c) => <article class="bc-row">
+        <div class="bc-row-head"><b>{engineName(c.engine)}</b><span>{c.r != null ? r(c.r) : 'Result not published'}</span><span class="asof">Picked {longDate(c.asOf)}</span></div>
+        <p>{c.entryDay ? <>In {longDate(c.entryDay)}</> : 'Entry date not published'}{c.exitDay ? <> · out {longDate(c.exitDay)}</> : ''}{c.exit != null ? <> at ₹{px(c.exit)}</> : ''}{c.reason ? <> · {c.reason}</> : ''}.</p>
+      </article>)}</div>
+    </section>}
+    {!b.held.length && !b.watching.length && !b.closed.length && <p class="empty-word">The book has no position, pick or closed record for this name.</p>}
+  </div>
+</Shell>

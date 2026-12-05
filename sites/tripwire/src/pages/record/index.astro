@@ -1,7 +1,10 @@
 ---
 import EngineScorecards from '../../components/EngineScorecards.astro';
+import PnlCalendar from '../../components/PnlCalendar.astro';
+import RecordCurve from '../../islands/RecordCurve.tsx';
 import Replay from '../../components/Replay.astro';
 import { engineScorecards, gateForDate } from '@tw/performance.ts';
+import { SHADOW_ENGINES } from '@tw/ledger.ts';
 import TradePnl from '../../components/TradePnl.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
@@ -9,6 +12,7 @@ import { tw, signals } from '../../lib/load.ts';
 import { ENGINES } from '@tw/quant.ts';
 import { markedPriceChange } from '../../lib/book-provenance.ts';
 import { longDate, shortDate, px, pct, r, dir, n0, g1 } from '../../lib/fmt.ts';
+import '../../styles/record-console.css';
 /* The public record (the Glass Book): the scoreboard, every closed position as a bar in R in exit order with the running total, the spread
    of results, each rule's line, every closed position, the sit-out log (observations the book did not take and what they did), skips,
    voids and corrections. All from scoreboard() and sitOutLog() over the nightly ledger; nothing is recounted here. */
@@ -21,6 +25,9 @@ const out = L.outcomes as Record<string, O & { status: string }>;
 const pickOf = new Map(L.picks.map((p) => [p.id, p]));
 const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
 const closed = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'closed' && typeof x.r === 'number').sort((a, b) => String(a.exitDay).localeCompare(String(b.exitDay)));
+/* The P&L calendar's closes: the same closed lifecycles, with shadow engines (item 0r) kept out of the
+   calendar as they are kept out of every headline — a shadow twin is measured separately, never booked. */
+const calCloses = closed.filter((x) => x.exitDay && !SHADOW_ENGINES.has(x.engine)).map((x) => ({ sym: x.sym, engineName: name(x.engine), r: x.r!, exitDay: x.exitDay! }));
 const skipped = Object.entries(out).filter(([, o]) => o.status === 'skipped').map(([id, o]) => ({ p: pickOf.get(id), why: o.skipReason ?? '' })).filter((x) => x.p);
 /* The filed void map holds two different things, and they are headed as what they are: picks voided because the
    record itself was invalid (a rule bug, an unadjusted split), and picks whose filing was corrected (recorded
@@ -43,7 +50,18 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
 <Shell title="The record" description="Tripwire's public paper record: every closed position in R, each rule's line, the spread of results, the observations the book left out, skips, voids and corrections." current="/record/">
   <section class="wrap page-head"><h1 class="t-page">The record</h1>
     <p class="t-standfirst">Every measured paper-book close, wins and losses alike. Research observations that were not selected have their own log. Outcomes are kept with their filed dates; corrections are marked, not hidden.</p></section>
-  <nav class="wrap toc toc-sticky" aria-label="Record"><a href="#lines">Open · {lv.open} positions</a><a href="#closed">Closed · {closed.length} positions</a><a href="#voids">Skips, voids &amp; corrections · {voided.length + corrected.length + skipped.length}</a><a href="#sitout">Observations · {so.rows.length} not taken</a></nav>
+  <nav class="wrap toc toc-sticky" aria-label="Record"><a href="#curve">The curve</a><a href="#calendar">P&amp;L calendar</a><a href="#lines">Open · {lv.open} positions</a><a href="#closed">Closed · {closed.length} positions</a><a href="#voids">Skips, voids &amp; corrections · {voided.length + corrected.length + skipped.length}</a><a href="#sitout">Observations · {so.rows.length} not taken</a></nav>
+
+  <section class="wrap chapter-lite" id="curve" aria-labelledby="curve-h">
+    <h2 id="curve-h" class="t-section">The book, as one line</h2>
+    <figure class="panel pad curve-fig">
+      <div class="curve-head">
+        <div><span class="asof">Cumulative net R · closed paper book</span><b class={`curve-total ${dir(sb.totalR)}`}>{r(sb.totalR)}</b></div>
+        <div class="curve-meta"><span class="asof">{sb.n} closes · {pts.length ? `${longDate(pts[0].day)} to ${longDate(pts[pts.length - 1].day)}` : 'nothing closed yet'}</span><span class="asof">All rule versions · the scoreboard's own running total</span></div>
+      </div>
+      {pts.length ? <RecordCurve points={pts} /> : <p>No position has closed yet, so there is no curve to draw.</p>}
+    </figure>
+  </section>
 
   <div class="wrap acct" role="list" aria-label="The scoreboard" data-record-total={sb.totalR} data-record-n={sb.n}>
     <div role="listitem"><span class="asof">Book closes with net R</span><b>{sb.n}</b><small>All rule versions · {longDate(L.days.at(-1)?.asOf)}</small></div>
@@ -54,6 +72,10 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
   </div>
 
   <TradePnl />
+
+  <PnlCalendar closes={calCloses} first={L.days[0]?.asOf} last={L.days.at(-1)?.asOf} />
+
+  <EngineScorecards />
 
   <section class="wrap chapter-lite" id="bars" aria-labelledby="bars-h">
     <h2 id="bars-h" class="t-section">Every result, in exit order</h2>
@@ -70,8 +92,6 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
         <ul class="bins" role="list">{sb.bins.map((b) => <li><span>{b.label}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bin-bg" width="100" height="10" /><rect class={b.hi != null && b.hi <= 0 ? 'b-dn' : 'b-up'} width={g1((b.n / binMax) * 100)} height="10" /></svg><b>{b.n}</b></li>)}</ul></section>
     </div>
   </section>
-
-  <EngineScorecards />
 
   <Chapter id="closed" title="Every closed position" sub={`${closed.length} so far, newest exit first. Final-leg price move compares the entry with the last exit only. Modelled net includes all recorded exits and costs. The archived swing gate tags describe the signal date, not why the book selected a position.`}>
     {closed.length === 0 ? <p>None yet.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Final exit ₹</th><th scope="col" class="r">Final-leg price move</th><th scope="col">Why it ended</th><th scope="col" class="r">Modelled net %</th><th scope="col" class="r">Modelled net R</th></tr></thead>

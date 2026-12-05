@@ -1,10 +1,14 @@
-.engine-scorecards { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr)); }
-.engine-card { min-width: 0; border-top: 3px solid var(--hue); }
-.engine-card dl { display: grid; gap: var(--s2); margin: 0; }
-.engine-card dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3); border-top: 1px solid var(--line); padding-top: var(--s2); }
-.engine-card dt { font-size: var(--t-small); color: var(--ink-2); }
-.engine-card dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
-.engine-card small { display: block; color: var(--ink-3); font-size: var(--t-label); font-weight: 400; }
+/* Two statements per row at desktop widths: a statement head carries its label, its decision
+   line and its win-rate state on one row, and that row needs a statement's width, not a tile's —
+   at the old 255px tile width the head squeezed its line into word-by-word wrapping. */
+.engine-scorecards { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit, minmax(min(430px, 100%), 1fr)); }
+.engine-scorecards .smart-card { min-width: 0; }
+.engine-statement dl { display: grid; gap: var(--s2); margin: 0; }
+.engine-statement dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s3); border-top: 1px solid var(--line); padding-top: var(--s2); }
+.engine-statement dt { font-size: var(--t-small); color: var(--ink-2); }
+.engine-statement dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.engine-statement small { display: block; color: var(--ink-3); font-size: var(--t-label); font-weight: 400; }
+.engine-statement .smart-card-line b { font-variant-numeric: tabular-nums; }
 /* The Record jumps to headings beneath the sticky site navigation and its own sticky index
    (taller once the header wraps at ≤1000px). */
 #lines, #closed, #voids, #sitout { scroll-margin-top: max(7.5rem, var(--terminal-anchor-offset, 0px)); }

@@ -1,0 +1,106 @@
+---
+import Shell from '../../../../layouts/Shell.astro';
+import '../../../../styles/sky.css';
+import '../../../../styles/score-spokes.css';
+import '../../../../styles/chart-studio.css';
+import ChartStudio from '../../../../islands/ChartStudio.tsx';
+import { repoFile, screen } from '../../../../lib/load.ts';
+import { num, longDate, symToSlug, companyHref } from '../../../../lib/format.ts';
+import { priceDay, type ScreenRow } from '@askakshay/data';
+import { legacyValuationCopy, scoreWeights } from '../../../../lib/screen-trust.ts';
+import { buildRotation, pp, rotationReading, sourceName, type RotationFeed } from '../../../../lib/rotation.ts';
+
+/* The dedicated chart page (5 Dec 2026, AK's direction): one address per company, chart first and
+   full width — line or candles, daily to monthly from the daily bars, 1-hour and 4-hour from the
+   Worker's intraday feed — with the 52-week high and low drawn from the screen's published fields.
+   Below the chart sits Alpha's unique layer: what this company is in the model — its score and
+   four spokes, its sector group's current rotation reading, and the screen's evidence for and
+   against. Every figure is the dossier's own published figure, restated nowhere else on this page
+   except by reference; the dossier remains the record, this page is the chart. */
+export async function getStaticPaths() {
+  const s = await screen();
+  const buildDay = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+  const model = buildRotation(await repoFile<RotationFeed>('rotation.json'), buildDay);
+  const frame = model.frames[0];
+  return s.rows.filter((r) => /^[A-Za-z0-9&-]{1,20}$/.test(r.sym)).map((row) => {
+    const gi = model.members.findIndex((list) => list.includes(row.sym));
+    const point = gi >= 0 && frame ? frame.points[gi] : null;
+    const rotation = gi >= 0 && frame ? {
+      group: model.groups[gi].name, source: sourceName(model.groups[gi]),
+      reading: rotationReading(model, 0, gi), gap4: point ? point[0] : null, gap13: point ? point[1] : null,
+      frameDate: frame.date,
+    } : null;
+    return { params: { slug: symToSlug(row.sym) }, props: { row, weights: scoreWeights((s as unknown as { weights?: unknown }).weights), asOf: priceDay(s.breadth?.as_of), rotation } };
+  });
+}
+interface Rot { group: string; source: string; reading: { label: string; clue: string }; gap4: number | null; gap13: number | null; frameDate: string }
+interface Props { row: ScreenRow; weights: ReturnType<typeof scoreWeights>; asOf: string | null; rotation: Rot | null }
+const { row: r, weights, asOf, rotation } = Astro.props as Props;
+const f = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+type Ev = { vet?: { s?: string; p?: number; n?: number; c?: { for?: { t: string; k?: string }[]; against?: { t: string; k?: string }[] } } };
+const ev = r as unknown as Ev;
+const reliableText = (x: { t: string; k?: string }) => !legacyValuationCopy(x.t) && !legacyValuationCopy(x.k);
+const vetFor = (ev.vet?.c?.for ?? []).filter(reliableText), vetAgainst = (ev.vet?.c?.against ?? []).filter(reliableText);
+const name = String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
+const closeDay = priceDay(r.last_date);
+const parts = [['Quality', r.q], ['Growth', r.g], ['Trend', r.tech], ['Value', r.v]] as const;
+const spokeWeight = (label: string) => weights?.find((w) => w.label === label)?.weight ?? ({ Quality: 0.35, Growth: 0.25, Trend: 0.25, Value: 0.15 } as Record<string, number>)[label];
+const SCX = 220, SCY = 120, SR = 76;
+const spokePt = (i: number, v: number) => { const a = (-90 + i * 90) * Math.PI / 180; return `${(SCX + Math.cos(a) * SR * v / 100).toFixed(1)},${(SCY + Math.sin(a) * SR * v / 100).toFixed(1)}`; };
+const spokeEnd = (i: number, d: number) => { const a = (-90 + i * 90) * Math.PI / 180; return { x: SCX + Math.cos(a) * d, y: SCY + Math.sin(a) * d }; };
+const allParts = parts.every(([, val]) => f(val));
+const spokePoly = allParts ? parts.map(([, val], i) => spokePt(i, val as number)).join(' ') : null;
+const spokeRings = [25, 50, 75, 100].map((ring) => [0, 1, 2, 3].map((i) => spokePt(i, ring)).join(' '));
+const spokeLabel = `Score spokes: ${parts.map(([k, val]) => `${k} ${f(val) ? num(val, 1) : 'not published'} of 100, weight ${Math.round((spokeWeight(k) ?? 0) * 100)}%`).join('; ')}.`;
+const dossierHref = companyHref(r.sym);
+---
+<Shell bodyClass="sky-body" title={`${name} (${r.sym}) — chart`} description={`${name} on NSE: the full chart — candles and line, daily to monthly, 1-hour and 4-hour — with the score, its sector's rotation reading, and the screen's evidence.`} current="/screen/">
+  <div class="cchart-wrap">
+    <section class="cchart-head">
+      <p class="cchart-crumbs"><a href={dossierHref}>← {name} dossier</a></p>
+      <h1 class="cchart-name t-display">{name} — the chart</h1>
+      <p class="cchart-meta">{r.sym} on NSE{r.sector ? ` · ${r.sector}` : ''}{closeDay ? ` · screen close of ${longDate(closeDay)}` : ''}. The dossier holds the record; this page is the chart, with what the model says about the name.</p>
+    </section>
+    <ChartStudio sym={r.sym} snapshotDay={asOf ?? null} price={f(r.price) ? r.price : null} priceAsOf={closeDay} high52={f(r.high52) ? r.high52 : null} low52={f(r.low52) ? r.low52 : null} client:load />
+    <section class="cchart-intel" aria-label="What the model says about this company">
+      <div class="panel ci-panel">
+        <h2 class="t-heading">The score, in the model</h2>
+        <div class="ci-score"><p class="ci-score-num">{f(r.comp) ? num(r.comp, 1) : 'Not published'}</p><p class="asof">of 100 · a weighted ranking of published financial strength, not a rating or a forecast.{asOf ? ` Screen edition of ${longDate(asOf)}.` : ''}</p></div>
+        {spokePoly ? (
+          <div class="spokes">
+            <svg class="spokes-svg" viewBox="0 0 440 240" role="img" aria-label={spokeLabel}>
+              {spokeRings.map((ring) => <polygon class="spokes-ring" points={ring} />)}
+              {[0, 1, 2, 3].map((i) => { const e = spokeEnd(i, SR); return <line class="spokes-axis" x1={SCX} y1={SCY} x2={e.x} y2={e.y} />; })}
+              <polygon class="spokes-poly" points={spokePoly} />
+              {parts.map(([, val], i) => { const p = spokePt(i, val as number).split(','); return <circle class="spokes-dot" cx={p[0]} cy={p[1]} r="3.2" />; })}
+              {parts.map(([k, val], i) => { const e = spokeEnd(i, SR + 17); const anchor = i === 0 || i === 2 ? 'middle' : i === 1 ? 'start' : 'end'; return <text class="spokes-lab" x={e.x} y={e.y + 3} text-anchor={anchor}>{k} {num(val, 1)} · {Math.round((spokeWeight(k) ?? 0) * 100)}%</text>; })}
+            </svg>
+            <p class="spokes-cap">One spoke per part of the score: its length is the part’s published score of 100, and the percentage is the weight that part carries in the composite.</p>
+          </div>
+        ) : (
+          <div class="grid-4">{parts.map(([k, v]) => <div><span class="asof">{k}</span><div class="t-heading">{f(v) ? num(v, 1) : <span class="empty-word">Not published</span>}</div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div>
+        )}
+      </div>
+      <div class="panel ci-panel">
+        <h2 class="t-heading">Its sector, in the rotation</h2>
+        {rotation ? <>
+          <p class="ci-rot-line"><b>{rotation.group}</b> — {rotation.reading.label}</p>
+          <p>{rotation.reading.clue}</p>
+          <div class="ci-gaps">
+            <div><span class="k">Against Nifty 50 · 4 weeks</span><b>{rotation.gap4 != null ? pp(rotation.gap4) : 'Not comparable'}</b></div>
+            <div><span class="k">Against Nifty 50 · 13 weeks</span><b>{rotation.gap13 != null ? pp(rotation.gap13) : 'Not comparable'}</b></div>
+          </div>
+          <p class="asof">{rotation.source} · week of {longDate(rotation.frameDate)}. Prices only — rotation compares sector prices with the index, never money flows. <a href="/rotation/">The rotation, in full</a></p>
+        </> : <p class="empty-word">This name is not a member of any published rotation group, so the model offers no rotation reading for it.</p>}
+      </div>
+      <div class="panel ci-panel ci-wide">
+        <h2 class="t-heading">The evidence</h2>
+        {vetFor.length || vetAgainst.length ? <div class="ci-vet">
+          <div><h3>For</h3>{vetFor.length ? <ul>{vetFor.map((x) => <li>{x.t}</li>)}</ul> : <p class="empty-word">Nothing published in favour.</p>}</div>
+          <div><h3>Against</h3>{vetAgainst.length ? <ul>{vetAgainst.map((x) => <li>{x.t}</li>)}</ul> : <p class="empty-word">Nothing published against.</p>}</div>
+        </div> : <p class="empty-word">The screen published no evidence summary for this name in this edition.</p>}
+        {ev.vet?.s && <p class="asof">The screen’s vet: {ev.vet.s}{f(ev.vet.p) && f(ev.vet.n) ? ` — ${ev.vet.p} of ${ev.vet.n} checks passed` : ''}. The full evidence, figures and statements are on <a href={dossierHref}>the dossier</a>.</p>}
+      </div>
+    </section>
+  </div>
+</Shell>

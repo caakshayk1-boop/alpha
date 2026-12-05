@@ -1,0 +1,11 @@
+/* The Record's Console layer (5 Dec 2026): the cumulative-R hero that opens the page. The figure stands
+   beside the curve's head; the chart itself is the family's SeriesChart with its own reserved geometry,
+   so nothing here moves the page. */
+.curve-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s2) var(--s6); margin-bottom: var(--s4); }
+.curve-total { display: block; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.curve-head .asof { display: block; }
+.curve-meta { text-align: right; }
+/* The Record's newer anchors clear the sticky navigation like the older ones (rule kept with
+   engine-scorecards.css for #lines/#closed/#voids/#sitout). */
+#curve, #calendar { scroll-margin-top: max(7.5rem, var(--terminal-anchor-offset, 0px)); }
+@media (max-width: 1000px) { #curve, #calendar { scroll-margin-top: max(10rem, var(--terminal-anchor-offset, 0px)); } }

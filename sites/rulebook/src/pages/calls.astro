@@ -11,6 +11,7 @@ import { openNetPercent } from '@askakshay/ui/components/position-table.mjs';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { dmy, tradeRows, bookState } from '@rb/view.ts';
 import { callModels } from '@rb/callpage.ts';
+import { nameHref } from '../lib/name-model.ts';
 import { bookRisk } from '@rb/risk.ts';
 import { feedAvailable, loadFeed } from '@rb/feed.ts';
 import { SCREENS } from '@rb/screens.ts';
@@ -60,7 +61,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
         const input = inputs.get(t.id), marked = input ? ledgerOpenMark(input) : null, engine = name(t.screen_id);
         const netPct = openNetPercent(marked?.net, marked?.avgEntry, marked?.qty);
         return <tr data-pos-row data-live={input?.sym} data-pnl-id={input?.id} data-pos-method={engine} data-pos-terms={`${t.symbol} ${F?.bySym.get(t.symbol)?.name ?? ''} ${sector(t.symbol)} ${engine}`}>
-          <th scope="row" data-pos-key="symbol" data-pos-sort={t.symbol}>{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}<small>{sector(t.symbol)}</small></th>
+          <th scope="row" data-pos-key="symbol" data-pos-sort={t.symbol}>{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol} <a href={nameHref(t.symbol)}>Chart</a><small>{sector(t.symbol)}</small></th>
           <td data-pos-key="engine" data-pos-sort={engine}>{engine}</td>
           <td data-pos-key="entered" data-pos-sort={t.entry ?? ''}>{t.entry ? dmy(t.entry) : 'pending'}</td>
           <td class="r" data-pos-key="qty" data-pos-sort={marked?.qty ?? ''}>{n0(marked?.qty)}</td>

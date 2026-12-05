@@ -1,0 +1,29 @@
+/* The per-name book chart (5 Dec 2026): the family's shared chart inside Tripwire's page grammar,
+   with the controls in the same switch pattern the app uses. The chart itself (SeriesChart) carries
+   its own reserved geometry; this file only frames the panel and the engines'-view lists below. */
+.bc-panel { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); padding: var(--s4); margin: 0 0 var(--s5); }
+/* Before the module mounts, the mount point itself holds the whole figure's height — panel
+   padding, controls, the chart stack and the caption — so the swap moves nothing (CLS ≤ 0.01). */
+#book-chart { min-height: calc(clamp(11rem, 28vw, 16.5rem) + 18.4rem); }
+.bc-controls { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; margin-bottom: var(--s3); }
+.bc-switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r-s); }
+.bc-switch button { min-height: 42px; padding: .35rem .65rem; font: 600 var(--t-small) var(--font-sans); color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--r-s); cursor: pointer; }
+.bc-switch button[aria-pressed="true"] { border-color: var(--ink-3); background: var(--surface); }
+.bc-range { display: flex; gap: .45rem; align-items: center; font-size: var(--t-small); }
+.bc-range select { min-height: 42px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); color: var(--ink); font: inherit; }
+/* The placeholder holds the chart's full stack height (readout, price panel at its clamped
+   height, RSI panel, foot) so the panels below never move when the bars arrive (CLS ≤ 0.01). */
+.bc-message { min-height: calc(clamp(11rem, 28vw, 16.5rem) + 9.9rem); display: grid; align-content: center; gap: var(--s2); margin: 0; color: var(--ink-2); }
+.bc-cap { font-size: var(--t-small); color: var(--ink-3); margin-top: var(--s3); line-height: 1.55; }
+.bc-crumbs { font-size: var(--t-small); color: var(--ink-3); margin: 0 0 var(--s2); }
+.bc-crumbs a { color: var(--ink-2); }
+.bc-stance { font-size: var(--t-lede); margin: 0; }
+.bc-rows { display: grid; gap: var(--s2); margin: 0; }
+.bc-row { display: grid; gap: .15rem; padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
+.bc-row .bc-row-head { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; }
+.bc-row .bc-row-head b { font-weight: 650; }
+.bc-row p { margin: 0; color: var(--ink-2); }
+.bc-levels { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bc-levels th, .bc-levels td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
+.bc-levels th { font-size: var(--t-small); color: var(--ink-3); font-weight: 600; }
+.bc-chart-link { font-size: var(--t-small); white-space: nowrap; }

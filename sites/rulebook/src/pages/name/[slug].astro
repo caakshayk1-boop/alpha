@@ -1,0 +1,58 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import NameChart from '../../islands/NameChart.tsx';
+import { nameSymbols, nameModel, nameSlug } from '../../lib/name-model.ts';
+import { dmy, signed } from '@rb/view.ts';
+import { px } from '../../lib/fmt.ts';
+import '../../styles/ledger.css';
+import '../../styles/name-chart.css';
+
+/* One name, as the rule remembers it (5 Dec 2026): its price chart with the ledger's actual calls
+   marked on it — entries, exits, and the live call's stop and target — and below the chart, the
+   memory in words plus the name's current standing in every screen's published checks. A name the
+   screens currently pass but the ledger has not called yet gets this page with the checks only,
+   and says so. Nothing here is a recommendation; the calls are a paper record. */
+export async function getStaticPaths() {
+  return nameSymbols().map((sym) => ({ params: { slug: nameSlug(sym) }, props: { m: nameModel(sym) } }));
+}
+const { m } = Astro.props;
+if (!m) throw new Error('name page built without a model');
+const stateWord = (s: string) => s === 'passes' ? 'Passes today' : s === 'fails' ? 'Does not pass today' : s === 'not-scorable' ? 'Cannot be scored on the current feed' : 'Not in this screen’s universe on the current feed';
+---
+<Shell title={`${m.sym} — the rule's memory`} description={`${m.sym} on Rulebook: the price chart with the ledger's paper calls marked on it, and the name's current results in every screen's published checks. Simulated, not advice.`} current="/calls/">
+  <section class="wrap page-head">
+    <nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/calls/">Paper entries</a><span aria-hidden="true">/</span><span>{m.sym}</span></nav>
+    <h1 class="t-page">{m.sym}{m.company ? ` — ${m.company}` : ''}</h1>
+    <p class="t-standfirst">{m.calls.length
+      ? `The ledger holds ${m.calls.length} paper ${m.calls.length === 1 ? 'call' : 'calls'} on this name, marked on the chart below. ${m.checks ? 'Under the chart: what the screens’ published checks say about it today.' : ''}`
+      : 'The screens pass this name on the current feed, but the ledger has not called it — there are no calls to mark. Its current check results are below; that is the whole of what the rule says about it today.'}</p>
+    {m.ledgerAsOf && <p class="asof">Ledger as of {dmy(m.ledgerAsOf)}.{m.feedAsOf ? ` Checks evaluated on the feed of ${dmy(m.feedAsOf)}.` : ' The current feed is not available, so today’s checks cannot be shown.'}</p>}
+  </section>
+  <div class="wrap">
+    <NameChart sym={m.sym} levels={m.levels} markers={m.markers} client:visible />
+    {m.calls.length > 0 && <section aria-labelledby="nm-h">
+      <h2 class="t-heading" id="nm-h">The rule’s memory — every call on this name</h2>
+      <div class="nc-calls">{m.calls.map((c) => <article class="panel pad">
+        <h3 class="t-heading">{c.screenName} · listed {dmy(c.listed)}</h3>
+        <p>{c.headline}</p>
+        <dl class="kv2">
+          {c.entryDate && <><dt>Entry</dt><dd>{dmy(c.entryDate)}{c.entryPx != null ? ` at ₹${px(c.entryPx)}` : ''}</dd></>}
+          {c.exitDate && <><dt>Exit</dt><dd>{dmy(c.exitDate)}{c.exitPx != null ? ` at ₹${px(c.exitPx)}` : ''} · {c.reason}</dd></>}
+          {!c.exitDate && c.status === 'open' && <><dt>Exit</dt><dd>Still open{c.stop != null ? ` · stop ₹${px(c.stop)}` : ''}{c.target != null ? ` · target ₹${px(c.target)}` : ''}</dd></>}
+          {c.r != null && <><dt>Result</dt><dd>{signed(c.r, 2, ' R')}</dd></>}
+        </dl>
+        <p class="asof"><a href={`/call/${c.slug}/`}>This call, in full</a></p>
+      </article>)}</div>
+    </section>}
+    {m.checks && <section aria-labelledby="nc-h">
+      <h2 class="t-heading" id="nc-h">Today’s checks</h2>
+      <p class="asof">Each screen’s published rules, evaluated on the current feed{m.feedAsOf ? ` of ${dmy(m.feedAsOf)}` : ''}. A check the feed cannot answer is named not published — never guessed.</p>
+      <div class="nc-checks">{m.checks.map((s) => <article class="panel pad">
+        <h3 class="t-heading">{s.screenName}</h3>
+        <p><b>{stateWord(s.state)}</b>{s.total > 0 && s.state !== 'not-judged' ? ` — ${s.passed} of ${s.total} checks pass.` : ''}</p>
+        {s.rules.length > 0 && <table class="nc-rules"><thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Reading</th></tr></thead>
+          <tbody>{s.rules.map((x) => <tr><td>{x.label}<br /><span class="asof">{x.threshold}</span></td><td>{x.pass === true ? <span class="nc-pass">Pass</span> : x.pass === false ? <span class="nc-fail">Fail</span> : <span class="nc-miss">Not published</span>}</td><td>{x.value}</td></tr>)}</tbody></table>}
+      </article>)}</div>
+    </section>}
+  </div>
+</Shell>

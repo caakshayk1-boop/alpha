@@ -92,3 +92,62 @@ export function areaSegments(values: readonly SeriesValue[], x: (i: number) => n
 }
 
 const round1 = (v: number) => String(Math.round(v * 10) / 10);
+
+/* ── Bars: the candle mathematics (5 Dec 2026, second pass — AK: candles are required). A bar is
+ *  one period's open/high/low/close AS PUBLISHED by a bar feed (Yahoo's daily or 60-minute bars,
+ *  served by the family's Workers). Candles are never built from closes alone: a bar whose four
+ *  prices are not all present and consistent is dropped or carried as null by the callers, exactly
+ *  as the feeds themselves drop it. The two derivations below only ever combine real bars:
+ *  - rollupBars(bars, 'weekly' | 'monthly'): a period's candle is its first bar's open, its highest
+ *    high, its lowest low and its last bar's close, stamped with its last bar's time (the same
+ *    convention Alpha's chartBars has always used). The first rolled period is dropped: a history
+ *    can begin mid-week or mid-month, and a partial first candle would misstate the period.
+ *  - aggregateHours(bars, per): intraday buckets of `per` consecutive bars inside one IST session
+ *    day (never across days): first open, highest high, lowest low, last close, stamped with the
+ *    bucket's first bar time. A day's final bucket may hold fewer bars — the session's own length
+ *    decides that (375 minutes is not divisible by 4 hours), and the bucket is the day's real tail,
+ *    never padded. */
+export interface OhlcBar { t: number; o: number; h: number; l: number; c: number }
+
+/** The family's candle-validity rule (Alpha's chartBars rule, shared): all four prices positive and
+ *  the high/low bracketing both the open and the close. Anything else is not a candle. */
+export const validCandle = (o: unknown, h: unknown, l: unknown, c: unknown): boolean =>
+  [o, h, l, c].every((v) => typeof v === 'number' && Number.isFinite(v) && (v as number) > 0)
+  && (l as number) <= Math.min(o as number, c as number) && (h as number) >= Math.max(o as number, c as number);
+
+/** The IST calendar day (YYYY-MM-DD) of an epoch-seconds stamp — the calendar the data lives on. */
+export const istDayKey = (t: number): string => new Date((t + 19800) * 1000).toISOString().slice(0, 10);
+
+/** The grouping key of an IST day under a period: the day itself, its week's Monday, or its month. */
+export function barPeriodKey(day: string, period: 'daily' | 'weekly' | 'monthly'): string {
+  if (period === 'daily') return day;
+  if (period === 'monthly') return day.slice(0, 7);
+  const d = new Date(day + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
+export function rollupBars(bars: readonly OhlcBar[], period: 'daily' | 'weekly' | 'monthly'): OhlcBar[] {
+  if (period === 'daily') return [...bars];
+  const out: OhlcBar[] = [];
+  let key = '';
+  for (const b of bars) {
+    const k = barPeriodKey(istDayKey(b.t), period);
+    if (k !== key) { key = k; out.push({ ...b }); }
+    else { const a = out[out.length - 1]; a.h = Math.max(a.h, b.h); a.l = Math.min(a.l, b.l); a.c = b.c; a.t = b.t; }
+  }
+  return out.slice(1);
+}
+
+export function aggregateHours(bars: readonly OhlcBar[], per: number): OhlcBar[] {
+  if (!Number.isInteger(per) || per < 1) return [...bars];
+  const out: OhlcBar[] = [];
+  let day = '', n = 0;
+  for (const b of bars) {
+    const d = istDayKey(b.t);
+    if (d !== day || n >= per) { day = d; n = 0; out.push({ ...b }); }
+    else { const a = out[out.length - 1]; a.h = Math.max(a.h, b.h); a.l = Math.min(a.l, b.l); a.c = b.c; }
+    n++;
+  }
+  return out;
+}

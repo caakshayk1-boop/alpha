@@ -1,0 +1,27 @@
+/* The dedicated chart page (5 Dec 2026): the chart first and full width, the company's intelligence
+   below it in the dossier's own panel grammar. The island reuses price-chart.css for the panel,
+   switch and readout furniture; this file only widens the panel and lays out the page. */
+.cs-panel { max-width: none; }
+/* While the bars load (or fail, or come back short) the message holds the chart's own full stack
+   height — readout, price panel at its clamped height, RSI panel, feet — so the intelligence
+   layer below never moves when the chart arrives (the family's CLS ≤ 0.01 rule). */
+.cs-panel .ap-message { min-height: calc(clamp(11rem, 28vw, 16.5rem) + 12.6rem); }
+.cchart-wrap { max-width: 76rem; margin-inline: auto; padding-inline: var(--s4); }
+.cchart-head { padding-block: var(--s5) var(--s3); }
+.cchart-crumbs { font-size: var(--t-small); color: var(--ink-3); margin: 0 0 var(--s2); }
+.cchart-crumbs a { color: var(--ink-2); }
+.cchart-name { margin: 0; }
+.cchart-meta { color: var(--ink-2); margin: var(--s1) 0 0; }
+.cchart-intel { display: grid; gap: var(--s4); margin-block: var(--s5); }
+@media (min-width: 900px) { .cchart-intel { grid-template-columns: 1fr 1fr; } .cchart-intel .ci-wide { grid-column: 1 / -1; } }
+.ci-panel h2 { margin-top: 0; }
+.ci-score { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; }
+.ci-score-num { font: 600 2.1rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin: 0; }
+.ci-rot-line { font-size: var(--t-lede); margin: 0 0 var(--s2); }
+.ci-gaps { display: flex; gap: var(--s5); flex-wrap: wrap; margin: var(--s3) 0; }
+.ci-gaps div { display: grid; gap: .1rem; }
+.ci-gaps .k { font-size: var(--t-small); color: var(--ink-3); }
+.ci-vet { display: grid; gap: var(--s4); }
+@media (min-width: 700px) { .ci-vet { grid-template-columns: 1fr 1fr; } }
+.ci-vet h3 { margin: 0 0 var(--s2); font-size: var(--t-small); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.ci-vet ul { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--s1); }

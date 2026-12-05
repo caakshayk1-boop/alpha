@@ -41,6 +41,36 @@
 .sc-rsi-band { fill: var(--surface-2); }
 .sc-rsi-line { fill: none; stroke: var(--state); stroke-width: 1.6; }
 .sc-dot-rsi { fill: var(--state); }
+/* Candles (second pass, 5 Dec 2026): the feed's own OHLC bars, drawn where the feed published
+   them. Up and down are the family's direction tokens; the wick is a hairline, the body solid. */
+.sc-plotwrap { position: relative; min-width: 0; }
+.sc-candle line { stroke-width: 1; }
+.sc-candle.cd-up line { stroke: var(--up); } .sc-candle.cd-down line { stroke: var(--down); }
+.sc-candle rect { stroke: none; }
+.sc-candle.cd-up rect { fill: var(--up); } .sc-candle.cd-down rect { fill: var(--down); }
+/* Reference levels: published figures only (a 52-week high, a book's stop), dashed, each labelled
+   on the axis by its chip. The stop reads in the loss tone, a target in the gain tone, an entry in
+   ink; a plain reference stays muted. */
+.sc-level { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 6 4; }
+.sc-level.lv-entry { stroke: var(--ink-2); } .sc-level.lv-stop { stroke: var(--down); } .sc-level.lv-target { stroke: var(--up); }
+.sc-lvchip { position: absolute; right: .3rem; transform: translateY(-50%); pointer-events: none;
+  padding: .05rem .35rem; border-radius: var(--r-s); background: var(--paper); border: 1px solid var(--line);
+  font-size: var(--t-micro); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.sc-lvchip.lv-entry { color: var(--ink); border-color: var(--line-strong); }
+.sc-lvchip.lv-stop { color: var(--down); } .sc-lvchip.lv-target { color: var(--up); }
+/* Event markers: an entry triangle under its bar, an exit triangle over its bar; the label itself
+   rides the readout when the crosshair reaches the bar (.sc-read-mark). */
+.sc-marker.mk-entry { fill: var(--up); } .sc-marker.mk-exit { fill: var(--down); } .sc-marker.mk-info { fill: var(--ink-3); }
+.sc-read-mark { color: var(--ink); }
+/* The Line/Candles toggle: a quiet segmented control at the readout's right edge, sized like the
+   family's other switches (42px targets). */
+.sc-mode { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; }
+.sc-mode button { appearance: none; border: 0; background: var(--paper); color: var(--ink-3); cursor: pointer;
+  font: 600 var(--t-small) var(--font-sans); padding: .35rem .65rem; min-height: 42px; }
+.sc-mode button + button { border-left: 1px solid var(--line); }
+.sc-mode button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+.sc-sw.sw-mk-entry { border: 0; width: 0; height: 0; border-left: .32rem solid transparent; border-right: .32rem solid transparent; border-bottom: .55rem solid var(--up); }
+.sc-sw.sw-mk-exit { border: 0; width: 0; height: 0; border-left: .32rem solid transparent; border-right: .32rem solid transparent; border-top: .55rem solid var(--down); }
 .sc-foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); flex-wrap: wrap;
   font-size: var(--t-micro); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .sc-legend { display: flex; gap: .4rem 1rem; flex-wrap: wrap; }

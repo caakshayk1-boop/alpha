@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { smaAt, rsiAt, valueDomain, lineSegments, areaSegments } from '../src/chart-series.ts';
+import { smaAt, rsiAt, valueDomain, lineSegments, areaSegments, validCandle, istDayKey, rollupBars, aggregateHours } from '../src/chart-series.ts';
 
 /* The family's one chart mathematics (5 Dec 2026): the values are pinned here once, and every
    surface (Alpha company + Board, Tripwire day chart, Rulebook curve) reads them from this module,
@@ -47,6 +47,57 @@ test('areaSegments: one polygon per unbroken run, closed on the baseline', () =>
   const x = (i) => i * 10, y = (v) => 100 - v;
   assert.deepEqual(areaSegments([10, 20], x, y, 100), ['0,100 0,90 10,80 10,100']);
   assert.equal(areaSegments([10, null, 30], x, y, 100).length, 2);
+});
+
+test('validCandle: the four prices must exist, be positive, and bracket open and close', () => {
+  assert.equal(validCandle(10, 12, 9, 11), true);
+  assert.equal(validCandle(10, 12, 9, null), false);
+  assert.equal(validCandle(10, 12, 0, 11), false);
+  assert.equal(validCandle(10, 10.5, 9, 11), false, 'a close above the high is not a candle');
+  assert.equal(validCandle(10, 12, 10.5, 11), false, 'a low above the open is not a candle');
+});
+
+test('istDayKey reads the IST calendar, not UTC', () => {
+  // 2026-12-04T19:00:00Z is 2026-12-05 00:30 in India.
+  assert.equal(istDayKey(Date.parse('2026-12-04T19:00:00Z') / 1000), '2026-12-05');
+  assert.equal(istDayKey(Date.parse('2026-12-04T03:45:00Z') / 1000), '2026-12-04');
+});
+
+const dayBar = (day, o, h, l, c) => ({ t: Date.parse(`${day}T03:45:00Z`) / 1000, o, h, l, c });
+
+test('rollupBars: a week is first open, highest high, lowest low, last close; the partial first period is dropped', () => {
+  const bars = [
+    dayBar('2026-11-25', 10, 12, 9, 11),   // Wednesday of week 1 (history begins mid-week)
+    dayBar('2026-11-27', 11, 13, 10, 12),  // Friday of week 1
+    dayBar('2026-11-30', 12, 14, 11, 13),  // Monday of week 2
+    dayBar('2026-12-02', 13, 15, 12, 12),  // Wednesday of week 2
+  ];
+  const w = rollupBars(bars, 'weekly');
+  assert.equal(w.length, 1, 'week 1 is dropped as partial; week 2 remains');
+  assert.deepEqual([w[0].o, w[0].h, w[0].l, w[0].c], [12, 15, 11, 12]);
+  assert.equal(w[0].t, bars[3].t, 'the rolled bar is stamped with its last day');
+  const m = rollupBars(bars, 'monthly');
+  assert.equal(m.length, 1, 'November is dropped as partial; December remains');
+  assert.deepEqual([m[0].o, m[0].h, m[0].l, m[0].c], [13, 15, 12, 12]);
+  assert.deepEqual(rollupBars(bars, 'daily'), bars, 'daily is the bars themselves');
+});
+
+test('aggregateHours: buckets of N consecutive bars inside one IST day, never across days', () => {
+  const at = (day, hh, mm, o, h, l, c) => ({ t: Date.parse(`${day}T${hh}:${mm}:00Z`) / 1000, o, h, l, c });
+  // IST 09:15 = 03:45Z; hourly stamps 03:45, 04:45, ... A day of 5 hourly bars at 4h -> buckets of 4 + 1.
+  const bars = [
+    at('2026-12-04', '03', '45', 10, 12, 9, 11), at('2026-12-04', '04', '45', 11, 13, 10, 12),
+    at('2026-12-04', '05', '45', 12, 12, 8, 9), at('2026-12-04', '06', '45', 9, 11, 9, 10),
+    at('2026-12-04', '07', '45', 10, 14, 10, 13),
+    at('2026-12-05', '03', '45', 20, 21, 19, 20),
+  ];
+  const b4 = aggregateHours(bars, 4);
+  assert.equal(b4.length, 3, 'day 1 gives 4+1, day 2 starts a fresh bucket');
+  assert.deepEqual([b4[0].o, b4[0].h, b4[0].l, b4[0].c], [10, 13, 8, 10]);
+  assert.equal(b4[0].t, bars[0].t, 'a bucket is stamped with its first bar');
+  assert.deepEqual([b4[1].o, b4[1].h, b4[1].l, b4[1].c], [10, 14, 10, 13], 'the tail bucket is the real remainder, unpadded');
+  assert.deepEqual([b4[2].o, b4[2].c], [20, 20]);
+  assert.deepEqual(aggregateHours(bars, 1), bars, 'a bucket of one is the bar itself');
 });
 
 test('the shared component carries the family contract', () => {

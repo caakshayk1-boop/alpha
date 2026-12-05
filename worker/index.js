@@ -532,7 +532,12 @@ async function intraday(url, ctx) {
 // /api/chart?s=TCS&r=1y  →  { sym, range, interval, t:[epoch s], o,h,l,c,v:[…], nifty:[close aligned to t] }
 // Ranges 3mo 6mo 1y 2y 5y (weekly bars for 5y). Cached 15 minutes. A bar missing any of open/high/low/close is dropped,
 // never filled; an unknown symbol answers 404, never an empty chart that looks like a flat line.
-const RANGES = { '3mo': ['3mo', '1d'], '6mo': ['6mo', '1d'], '1y': ['1y', '1d'], '2y': ['2y', '1d'], '5y': ['5y', '1wk'] };
+/* i1mo (5 Dec 2026, chart second pass): one month of Yahoo's own 60-minute bars — the only intraday
+   series this Worker serves. The chart page's 1-hour view draws these bars as published; its 4-hour
+   view aggregates four consecutive same-day 60-minute bars client-side (chart-series.aggregateHours)
+   and says so. No other intraday interval exists here: Yahoo serves nothing finer for these symbols
+   that this route could honestly pass on. */
+const RANGES = { '3mo': ['3mo', '1d'], '6mo': ['6mo', '1d'], '1y': ['1y', '1d'], '2y': ['2y', '1d'], '5y': ['5y', '1wk'], 'i1mo': ['1mo', '60m'] };
 async function yahooBars(symbol, range, interval) {
   const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) return null;

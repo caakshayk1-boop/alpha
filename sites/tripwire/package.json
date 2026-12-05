@@ -5,11 +5,14 @@
   "scripts": {
     "dev": "astro dev --port 4323",
     "build": "astro build && node scripts/postbuild.mjs",
-    "check": "node --experimental-strip-types --test scripts/book-provenance.test.mjs test/screen-coverage.test.ts test/review-display.test.ts test/desk-follow.test.ts test/today-queue.test.ts test/engine-wall.test.ts test/ticker-strip.test.ts test/book-totals.test.ts test/evaluation.test.ts test/widget-batch3.test.ts test/gate-live.test.ts test/smart-card.test.ts && node scripts/check.mjs"
+    "check": "node --experimental-strip-types --test scripts/book-provenance.test.mjs test/screen-coverage.test.ts test/review-display.test.ts test/desk-follow.test.ts test/today-queue.test.ts test/engine-wall.test.ts test/ticker-strip.test.ts test/book-totals.test.ts test/evaluation.test.ts test/widget-batch3.test.ts test/gate-live.test.ts test/smart-card.test.ts test/record-console.test.ts && node scripts/check.mjs"
   },
   "dependencies": {
     "@askakshay/data": "*",
     "@askakshay/ui": "*",
+    "@astrojs/react": "7.1.9",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/instrument-sans": "^5.3.0",
     "@fontsource-variable/newsreader": "^5.3.0",

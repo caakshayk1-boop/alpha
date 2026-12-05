@@ -1,0 +1,46 @@
+---
+import Chapter from '@askakshay/ui/components/Chapter.astro';
+import { pnlCalendar, type ConsoleClose } from '../lib/record-console.ts';
+import { dir, r } from '../lib/fmt.ts';
+import '../styles/pnl-calendar.css';
+
+/* The P&L calendar (Console layer, 5 Dec 2026): one cell per day, a month at a time, carrying the net R
+   of the positions that closed that day — summed from the same closed lifecycles the Record's table
+   prints, so the months add up to the book's published total. A day with no closes is blank: the ledger
+   records exits, not daily marks, so a blank day is an absence, not a flat day, and is never shown as 0.
+   A day with closes opens in place (native details, no script) to that day's closes. The record is
+   read, not animated: no motion is attached to any of it (DESIGN.md §5). */
+interface Props { closes: ConsoleClose[]; first?: string; last?: string }
+const { closes, first, last } = Astro.props;
+const months = pnlCalendar(closes, { first, last });
+const word = (v: number) => (v > 0 ? 'profit' : v < 0 ? 'loss' : 'flat');
+---
+<Chapter id="calendar" title="P&L calendar" sub="Each day a position closed, and what those closes added up to in R. The months add up to the book's net total above.">
+  {months.length === 0 ? <p>Nothing has closed yet, so there is no calendar to show.</p> : months.map((mo) => (
+    <section class="cal-month" aria-label={mo.label}>
+      <header class="cal-month-head"><h3 class="t-heading">{mo.label}</h3><span class="asof"><b class={dir(mo.totalR)}>{r(mo.totalR)}</b> · {mo.closes} {mo.closes === 1 ? 'close' : 'closes'}</span></header>
+      <div class="cal-grid" role="table" aria-label={`Closes by day, ${mo.label}`}>
+        <div class="cal-week cal-dow" role="row" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        {mo.weeks.map((week) => (
+          <div class="cal-week" role="row">
+            {week.map((cell) => cell == null ? <div class="cal-cell cal-pad" aria-hidden="true"></div> : cell.r == null ? (
+              <div class:list={['cal-cell', 'cal-none', !cell.inSpan && 'cal-out']} role="cell" aria-label={`${cell.date}: no closes`}><span class="cal-d">{cell.day}</span></div>
+            ) : (
+              <details class:list={['cal-cell', 'cal-day', dir(cell.r)]} role="cell">
+                <summary aria-label={`${cell.date}: ${r(cell.r)}, ${cell.closes.length} ${cell.closes.length === 1 ? 'close' : 'closes'}, ${word(cell.r)}`}>
+                  <span class="cal-d">{cell.day}</span>
+                  <b class="cal-r">{r(cell.r)}</b>
+                  <small>{cell.closes.length} {cell.closes.length === 1 ? 'close' : 'closes'} · {word(cell.r)}</small>
+                </summary>
+                <ul class="cal-closes" role="list">
+                  {cell.closes.map((c) => <li><span><b>{c.sym}</b><small>{c.engineName}</small></span><b class={dir(c.r)}>{r(c.r)}</b></li>)}
+                </ul>
+              </details>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+  ))}
+  <p class="asof note">Blank days had no closes. The ledger records exits, not daily marks, so a blank day is not a flat day — open positions are not in this calendar. Days before the ledger's first day and after its last are dimmed.</p>
+</Chapter>
