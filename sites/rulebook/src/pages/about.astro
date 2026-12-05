@@ -1,5 +1,6 @@
 ---
 import Shell from '../layouts/Shell.astro';
+import FounderBlock from '@askakshay/ui/components/FounderBlock.astro';
 import { ledger } from '@rb/data.ts';
 import { dmy } from '@rb/view.ts';
 import { CONTACT } from '@rb/site.ts';
@@ -17,5 +18,6 @@ const L = ledger();
     <h2 class="t-heading" id="contact">Who runs Rulebook</h2>
     <p>Akshay Kothari builds and runs Rulebook. The address, lockedfree.askakshay.com, is an older working name; the product is Rulebook. To flag a number, include the page, the symbol and the date so it can be checked against the record.</p>
     <p><a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a></p>
+    <FounderBlock />
   </div>
 </Shell>

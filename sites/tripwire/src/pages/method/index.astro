@@ -1,5 +1,6 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import FounderBlock from '@askakshay/ui/components/FounderBlock.astro';
 import { tw, backtest } from '../../lib/load.ts';
 import { ENGINES } from '@tw/quant.ts';
 import { engineEvidence } from '@tw/evidence.ts';
@@ -67,5 +68,6 @@ const stopNames = topStops.map((s) => s.sym).join(' and ');
     </div>
     <h2 class="t-heading" id="limits">Limits</h2>
     <ul><li>Win rate and profit factor require at least {MIN_TRADES} comparable paper-book closes as filed under the current rules. Historical totals retain older versions and corrections; positions can overlap, so even a larger sample does not establish an edge.</li><li>A rank is a position among eligible names, not a chance of winning. A name with no flags is not a name with no risks.</li><li>Paper fills assume prices real markets may not give: gaps past a stop, failed fills, slippage and taxes are modelled simply or not at all.</li><li>Prices come from Yahoo Finance, an unofficial source that can lag or be wrong.</li></ul>
+    <FounderBlock />
   </div>
 </Shell>

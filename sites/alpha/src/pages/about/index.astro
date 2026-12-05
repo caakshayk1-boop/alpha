@@ -1,5 +1,6 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import FounderBlock from '@askakshay/ui/components/FounderBlock.astro';
 import '../../styles/sky.css';
 /* Method and sources: how every number is made, one anchored section per surface, plus the sources. Rules and limits, never a figure.
    The Desk's standing "how we work" page, in the magazine's editorial system. Anchors are linked from the pages they describe
@@ -29,4 +30,5 @@ const SECTIONS: [string, string, string[]][] = [
   </div></div>
   <div class="wrap about">{SECTIONS.map(([id, t, ps]) => <section class="panel pad" id={id} aria-labelledby={`${id}-h`}><h2 id={`${id}-h`} class="t-heading mag-sec-h">{t}</h2>{ps.map((p) => <p>{p}</p>)}</section>)}</div>
   <section class="wrap chapter-lite" id="sources" aria-labelledby="src-h"><h2 id="src-h" class="t-heading mag-sec-h">Sources</h2><div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">Refreshed</th></tr></thead><tbody>{SOURCES.map(([a, b, c]) => <tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>)}</tbody></table></div><p class="asof note"><a href="https://github.com/caakshayk1-boop/trading-dashboard/blob/main/stock_screen.py">Published screen calculations</a>. Whether each dataset is current right now: <a href="/status/">Data status</a>.</p></section>
+  <div class="wrap"><FounderBlock /></div>
 </Shell>
