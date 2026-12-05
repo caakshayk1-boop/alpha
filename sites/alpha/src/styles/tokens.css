@@ -24,6 +24,18 @@ html[data-site="alpha"] {
   --caution: #8A4B00; --caution-bg: #FDF1E2;
   --block: #A3221B;   --block-bg: #FBE9E8;
 
+  /* ── Alpha's chart livery (DESIGN.md §12, 5 Dec 2026): the flagship's indigo carries the price
+     line; the averages are the saffron fast line and the steel-indigo slow line the price chart
+     already drew (#5265AD, tokenised here); the RSI takes a violet so it never reads as price.
+     Candles stay the print direction stops — direction means the same on all three sites. */
+  --chart-line: #2B3FBF;
+  --chart-up: var(--pass);  --chart-down: var(--block);
+  --chart-bench: #8A90AA;
+  --chart-ma: #D97706;      --chart-ma-2: #5265AD;
+  --chart-rsi: #6D4AC8;
+  --chart-accent: var(--accent); --chart-compare: var(--chart-bench); --chart-grid: var(--line);
+  --chart-vol: #C9D2F2;
+
   /* ── §5.3 type ── */
   --font-display: "Newsreader", "Source Serif 4", Georgia, serif;
   --font-ui: "Inter", "IBM Plex Sans", system-ui, sans-serif;

@@ -7,6 +7,7 @@
    localStorage books), so links to them are tagged data-astro-reload and always take a full page load. */
 import { initPalettes } from '@askakshay/ui/components/command-palette.mjs';
 import { connectScrollProgress } from '@askakshay/ui/components/scroll-progress.mjs';
+import { initTabPill } from '@askakshay/ui/components/tab-pill.mjs';
 import { verdictOf, verdictWord } from '@rb/datastatus.ts';
 
 const NAV_FOR = (p: string): string | null =>
@@ -83,6 +84,9 @@ function onPageLoad() {
   connectScrollProgress(document.querySelector('[data-scroll-progress]'));
 }
 document.addEventListener('astro:page-load', onPageLoad);
+/* The tab bar's sliding pill (the shared module; Tripwire shipped the behaviour first in its
+   shell boot): registered once here, it places and glides the pill on every page load. */
+initTabPill();
 window.addEventListener('resize', refreshChrome, { passive: true });
 document.addEventListener('focusin', (e) => {
   const link = e.target;

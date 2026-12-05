@@ -36,7 +36,7 @@
 
 .pos-watch-toggle { display: flex !important; align-items: center; gap: var(--s2); min-height: 44px; cursor: pointer; }
 .pos-watch-toggle input { width: 20px !important; height: 20px; min-height: 0 !important; accent-color: var(--hue); cursor: pointer; }
-.pos-star { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-left: var(--s1);
+.pos-star { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: var(--s1);
   border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); font-size: 1.05rem; line-height: 1; cursor: pointer; vertical-align: middle;
   transition: color var(--d-fast), background-color var(--d-fast), transform var(--d-fast); }
 .pos-star:hover { background: var(--surface-2); color: var(--ink); }
@@ -45,7 +45,7 @@
 .pos-cols-wrap { align-self: end; font-size: var(--t-small); font-weight: 600; }
 .pos-cols-wrap summary { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; padding: 0 6px; }
 .pos-cols { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); padding: var(--s2) 0; }
-.pos-cols label { display: inline-flex !important; align-items: center; gap: 6px; font-weight: 400; min-height: 36px; cursor: pointer; }
+.pos-cols label { display: inline-flex !important; align-items: center; gap: 6px; font-weight: 400; min-height: 44px; cursor: pointer; }
 .pos-cols input { width: 18px; height: 18px; accent-color: var(--hue); cursor: pointer; }
 
 .pos-view-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; border-top: 1px solid var(--line); padding-top: var(--s3); }

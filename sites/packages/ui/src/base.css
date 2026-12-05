@@ -50,7 +50,7 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
 /* ── the site header ── */
 .hdr { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--paper) 78%, transparent); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
 .hdr .wrap { display: flex; align-items: center; gap: var(--s8); min-height: 64px; }
-.mark { display: inline-flex; align-items: center; gap: 10px; font: 600 1.25rem/1 var(--font-sans); letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
+.mark { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 600 1.25rem/1 var(--font-sans); letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
 .mark i { width: 14px; height: 14px; border-radius: 3px; background: var(--editorial-ember); box-shadow: var(--editorial-halo); }
 .hdr nav { display: flex; gap: var(--s1); flex: 1; overflow-x: auto; scrollbar-width: none; }
 .hdr nav::-webkit-scrollbar { display: none; }
@@ -209,7 +209,7 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
 .foot .wrap { display: flex; flex-wrap: wrap; gap: var(--s6) var(--s12); justify-content: space-between; padding-block: 40px; }
 .foot p { max-width: 72ch; color: var(--ink-3); font-size: var(--t-small); }
 .foot nav { display: flex; gap: var(--s2) var(--s6); flex-wrap: wrap; font-size: var(--t-small); }
-.foot nav a { color: var(--ink-2); min-height: 44px; display: inline-flex; align-items: center; }
+.foot nav a { color: var(--ink-2); min-height: 44px; padding-inline: 4px; display: inline-flex; align-items: center; }
 
 /* Page transitions are progressive enhancement; reduced motion opts out of navigation transitions. */
 @media (prefers-reduced-motion: no-preference) {
@@ -242,6 +242,14 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
   .tabbar-m a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tabbar-m a[aria-current] { color: var(--hue); background: color-mix(in srgb, var(--hue) 13%, transparent); }
   .tabbar-m a:active { transform: scale(0.97); }
+  /* The sliding pill (components/tab-pill.mjs, the shared port of Tripwire's Wave 4 boot logic):
+     created by script in the fresh nav and eased from the previous tab's position to the new one.
+     Without JS — or before the script runs — the current tab keeps its own background above. */
+  .tabbar-m a { position: relative; z-index: 1; transition: color var(--d-fast), transform var(--d-fast); }
+  .tabbar-m[data-pill] a[aria-current] { background: transparent; }
+  .tab-pill { position: absolute; top: 6px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); left: 0; width: 0;
+    border-radius: var(--r-m); background: color-mix(in srgb, var(--hue) 13%, transparent); opacity: 0; pointer-events: none;
+    transition: transform var(--d-page) var(--ease-out), width var(--d-page) var(--ease-out), opacity var(--d-micro) var(--ease-out); }
 }
 @media print { .tabbar-m { display: none !important; } }
 

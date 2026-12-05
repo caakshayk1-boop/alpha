@@ -5,6 +5,7 @@ import '../styles/home-widgets.css';
 import MoverPrice from '../components/MoverPrice.astro';
 import MarketField from '../islands/MarketField.tsx';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import DotGauge from '@askakshay/ui/components/DotGauge.astro';
 import RangeBar from '@askakshay/ui/components/RangeBar.astro';
 import Sparkline from '@askakshay/ui/components/Sparkline.astro';
@@ -103,12 +104,14 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
     </div>
   </section>
 
-  <section class="desk-breadth" id="breadth" aria-labelledby="breadth-h">
+  {/* Breadth's canonical home is Markets; the Desk keeps it as one folded card carrying the same counts
+      and the same date (purpose audit §1.1/§5) — the full surface stands open there. */}
+  <SmartCard id="breadth" label="Market breadth" class="desk-breadth" source="The published Alpha screen’s breadth block" asOf={asOf ? `Close of ${longDate(asOf)}` : undefined} href="/markets/#breadth-h" hrefLabel="Breadth in full, on Markets">
+    <span slot="line">{b.advancing !== null && b.declining !== null && b.above200 !== null
+      ? <><b>{num(b.advancing)} rose</b> · <b>{num(b.declining)} fell</b> · <b>{num(b.above200, 1)}%</b> above the 200-day average</>
+      : 'The screen did not publish breadth counts in this edition'}</span>
     <div class="breadth-head">
-      <div>
-        <h2 id="breadth-h" class="desk-h2">Market breadth</h2>
-        <p class="desk-sub">The market’s state at this close, in the screen’s own published counts — how many rose, how many fell, and how many sit above their 200-day average. A description of one close: <b>not a signal</b>, and not a recommendation.</p>
-      </div>
+      <p class="desk-sub">The market’s state at this close, in the screen’s own published counts — how many rose, how many fell, and how many sit above their 200-day average. A description of one close: <b>not a signal</b>, and not a recommendation.</p>
       <p class="breadth-fresh"><FreshnessPill asOf={b.asOf} source="Alpha screen" basis={b.asOf ? `Published breadth · close of ${longDate(b.asOf)}` : 'Published breadth'} /></p>
     </div>
     <div class="breadth-grid">
@@ -141,8 +144,8 @@ const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs
         ) : <p class="desk-empty">Too few companies carry a dated day change in this edition to draw the spread.</p>}
       </div>
     </div>
-    <p class="desk-source">Source: the published Alpha screen’s breadth block{asOf ? <>, close of {longDate(asOf)}</> : ''} — the same counts the screen itself publishes, never recomputed here. The spread is drawn from the edition’s /field.json rows.</p>
-  </section>
+    <p class="desk-source">The same counts the screen itself publishes, never recomputed here. The spread is drawn from the edition’s /field.json rows.</p>
+  </SmartCard>
 
   <section class="desk-field" id="field" aria-labelledby="field-h">
     <h2 id="field-h" class="desk-h2">The market field</h2>

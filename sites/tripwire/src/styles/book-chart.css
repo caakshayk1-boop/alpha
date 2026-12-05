@@ -7,10 +7,10 @@
 #book-chart { min-height: calc(clamp(11rem, 28vw, 16.5rem) + 18.4rem); }
 .bc-controls { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; margin-bottom: var(--s3); }
 .bc-switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r-s); }
-.bc-switch button { min-height: 42px; padding: .35rem .65rem; font: 600 var(--t-small) var(--font-sans); color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--r-s); cursor: pointer; }
+.bc-switch button { min-height: 44px; padding: .35rem .65rem; font: 600 var(--t-small) var(--font-sans); color: var(--ink); background: transparent; border: 1px solid transparent; border-radius: var(--r-s); cursor: pointer; }
 .bc-switch button[aria-pressed="true"] { border-color: var(--ink-3); background: var(--surface); }
 .bc-range { display: flex; gap: .45rem; align-items: center; font-size: var(--t-small); }
-.bc-range select { min-height: 42px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); color: var(--ink); font: inherit; }
+.bc-range select { min-height: 44px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); color: var(--ink); font: inherit; }
 /* The placeholder holds the chart's full stack height (readout, price panel at its clamped
    height, RSI panel, foot) so the panels below never move when the bars arrive (CLS ≤ 0.01). */
 .bc-message { min-height: calc(clamp(11rem, 28vw, 16.5rem) + 9.9rem); display: grid; align-content: center; gap: var(--s2); margin: 0; color: var(--ink-2); }

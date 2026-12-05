@@ -2,6 +2,7 @@
 import TradePnl from '../components/TradePnl.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import { editions, ledger, markFn, prices } from '@rb/data.ts';
 import { agg, dmy, tradeRows, closedStats, holdDays, maxDrawdown, heroSeries, signed, recordStarted } from '@rb/view.ts';
 import { callModels } from '@rb/callpage.ts';
@@ -60,7 +61,48 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
     <div role="listitem"><span class="asof">Worst drawdown</span><b>{drawn ? rs(drawn.worstRupees, 2) : 'Not recorded yet'}</b><small class="asof">largest fall from a prior peak</small></div>
   </div><p class="asof note">All figures at the ledger close of {dmy(L.as_of)}, from the published ledger.</p></div>}
 
-  <Chapter id="diff-h" title="What changed in the latest edition" sub={edDiff ? `The edition of ${dmy(edNext!.date)} against the edition of ${dmy(edPrev!.date)} — each edition's own figures, compared. An edition is written once and never edited.` : 'The last two published editions, compared.'}>
+
+  <TradePnl />
+
+  <section class="wrap" aria-labelledby="eq-h">
+    <figure class="panel pad eq">
+      <div class="eq-h"><h2 id="eq-h" class="t-heading">The paper account against the Nifty 500</h2><div class="eq-k"><span><i class="k-ret"></i>Paper account <b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{pct(last?.bench, 2)}</b></span><span><i class="k-dd"></i>Worst drawdown <b data-worst-drawdown>{drawn ? `${drawn.worstPp.toFixed(2)} pp` : 'Not recorded yet'}</b></span><span>Current drawdown <b>{drawn ? `${drawn.currentPp.toFixed(2)} pp` : 'Not recorded yet'}</b></span></div></div>
+      {pts.length >= 2 ? <>
+        <svg class="eq-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Paper account ${pct(last?.ret, 2)} against the Nifty 500 ${pct(last?.bench, 2)} from ${dmy(pts[0].date)} to ${dmy(last?.date)}`}>
+          {[0.25, 0.5, 0.75].map((f) => <line class="ruled-l" x1="0" x2={W} y1={g1(H * f)} y2={g1(H * f)} vector-effect="non-scaling-stroke" />)}
+          <line class="zero-l" x1="0" x2={W} y1={g1(H - ((0 - lo) / (hi - lo)) * H)} y2={g1(H - ((0 - lo) / (hi - lo)) * H)} vector-effect="non-scaling-stroke" />
+          {lines(pts.map((p) => p.bench), W, H, lo, hi).map((d) => <polyline class="e-bench" points={d} vector-effect="non-scaling-stroke" />)}
+          {lines(pts.map((p) => p.ret), W, H, lo, hi).map((d) => <polyline class="e-ret" points={d} vector-effect="non-scaling-stroke" />)}
+        </svg>
+        <svg class="dd-svg" viewBox={`0 0 ${W} ${HD}`} preserveAspectRatio="none" role="img" aria-label={`Drawdown from the running peak, deepest ${Math.min(...pts.map((p) => p.dd)).toFixed(2)} percentage points`}>
+          {lines(pts.map((p) => p.dd), W, HD, ddLo, 0).map((d) => <polyline class="e-dd" points={d} vector-effect="non-scaling-stroke" />)}
+        </svg>
+      </> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
+      <figcaption class="asof">Cumulative return on the ₹1 crore paper account after charges; the Nifty 500 price index from the first record day’s close (dividends excluded from both). Worst drawdown is the largest drop from a prior peak on any recorded day. Current drawdown is how far the last recorded close sits below the highest recorded value (including the starting capital). It can be zero even after an earlier loss. Here both are percentage-point changes in cumulative return on starting capital (pp); the scoreboard shows the worst drop in rupees. n = {cs.n} closed{small(cs.n)}. The chart uses recorded sessions only, with equal spacing between observations.</figcaption>
+      <details><summary>The figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account %</th><th scope="col" class="r">Nifty 500 %</th><th scope="col" class="r">Drawdown, pp</th></tr></thead><tbody>{pts.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{pct(p.ret, 2)}</td><td class="r">{pct(p.bench, 2)}</td><td class="r">{p.dd.toFixed(2)}</td></tr>)}</tbody></table></div></details>
+    </figure>
+    <SmartCard id="nav-basis" label="NAV, indexed to 100" source="The published ledger" asOf={`Ledger close of ${dmy(L.as_of)}`}>
+      <span slot="line">Paper account {navLast?.account == null ? '—' : navLast.account.toFixed(2)} · Nifty 500 {navLast?.bench == null ? '—' : navLast.bench.toFixed(2)} — the same series as the curve above, re-based</span>
+    <figure class="panel pad eq">
+      <div class="eq-h"><h3 class="t-heading">NAV, indexed to 100 at the first recorded session</h3><div class="eq-k"><span><i class="k-ret"></i>Paper account <b>{navLast?.account == null ? '—' : navLast.account.toFixed(2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{navLast?.bench == null ? '—' : navLast.bench.toFixed(2)}</b></span></div></div>
+      {nav.length >= 2 ? <>
+        <svg class="nav-svg" viewBox={`0 0 ${W} 240`} preserveAspectRatio="none" role="img" aria-label={`Net asset value indexed to 100: paper account ${navLast?.account == null ? 'not recorded' : navLast.account.toFixed(2)} against the Nifty 500 ${navLast?.bench == null ? 'not recorded' : navLast.bench.toFixed(2)}, from ${dmy(nav[0].date)} to ${dmy(navLast?.date)}`}>
+          {[0.25, 0.5, 0.75].map((f) => <line class="ruled-l" x1="0" x2={W} y1={g1(240 * f)} y2={g1(240 * f)} vector-effect="non-scaling-stroke" />)}
+          <line class="zero-l" x1="0" x2={W} y1={g1(240 - ((100 - navLo) / (navHi - navLo)) * 240)} y2={g1(240 - ((100 - navLo) / (navHi - navLo)) * 240)} vector-effect="non-scaling-stroke" />
+          {lines(nav.map((p) => p.bench), W, 240, navLo, navHi).map((d) => <polyline class="e-bench" points={d} vector-effect="non-scaling-stroke" />)}
+          {lines(nav.map((p) => p.account), W, 240, navLo, navHi).map((d) => <polyline class="e-ret" points={d} vector-effect="non-scaling-stroke" />)}
+        </svg>
+      </> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
+      <figcaption class="asof">Both lines start at 100 on the first recorded session ({nav.length ? dmy(nav[0].date) : 'not yet'}). The account's NAV is the published cumulative return after charges on the same basis — a NAV of 100.97 is the account's +0.97% stated as an index. The benchmark line is the Nifty 500 price index (dividends excluded) on the same basis. Nothing new is measured here; the basis changes, the figures do not.</figcaption>
+      <details><summary>The NAV figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account NAV</th><th scope="col" class="r">Nifty 500 NAV</th></tr></thead><tbody>{nav.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{p.account == null ? '—' : p.account.toFixed(2)}</td><td class="r">{p.bench == null ? '—' : p.bench.toFixed(2)}</td></tr>)}</tbody></table></div></details>
+    </figure>
+
+    </SmartCard>
+  </section>
+
+  <div class="wrap"><SmartCard id="diff-h" label="What changed in the latest edition" source="The published editions" asOf={edDiff ? `Editions of ${dmy(edPrev!.date)} and ${dmy(edNext!.date)}` : undefined}>
+    <span slot="line">{edDiff ? <>Since the last edition: equity {edDiff.equityDelta == null ? '—' : rsSigned(edDiff.equityDelta, 2)} · closed entries {signedN(edDiff.closedDelta)} · the book {edDiff.bookMoved ? 'moved' : 'did not move'}</> : 'The last two published editions, compared'}</span>
+    <p class="asof">{edDiff ? `The edition of ${dmy(edNext!.date)} against the edition of ${dmy(edPrev!.date)} — each edition's own figures, compared. An edition is written once and never edited.` : 'The last two published editions, compared.'}</p>
     {edDiff ? <>
       <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">The paper book, as each edition states it</th><th scope="col" class="r">Edition of {dmy(edPrev!.date)}</th><th scope="col" class="r">Edition of {dmy(edNext!.date)}</th><th scope="col" class="r">Change</th></tr></thead><tbody>
         <tr><th scope="row">Ledger close the edition carries</th><td class="r">{dmy(edPrev!.book.as_of)}</td><td class="r">{dmy(edNext!.book.as_of)}</td><td class="r">{edPrev!.book.as_of === edNext!.book.as_of ? 'Same close' : 'New close'}</td></tr>
@@ -85,55 +127,7 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
       </tbody></table></div> : <p class="asof note">Neither edition carries a screen listing, so there are no listing changes to show. The screens run weekly; their runs stand on the <a href="/screens/">Screens page</a>.</p>}
       <p class="asof note">Cash is not carried in an edition, so no cash change is shown here; the account's cash stands in the record above, at the ledger close. Source: the published editions of {dmy(edPrev!.date)} and {dmy(edNext!.date)}, written {dmy(edPrev!.generated_at.slice(0, 10))} and {dmy(edNext!.generated_at.slice(0, 10))}. The editions in full: <a href="/editions/">Daily editions</a>.</p>
     </> : <div class="panel pad"><p class="cv-empty-l">{eds.length === 1 ? <>Only one edition has been published so far — {dmy(edNext!.date)}. A change needs two editions; this section fills itself when the next one lands.</> : 'No edition has been published yet, so there is nothing to compare. The first edition starts this section.'}</p></div>}
-  </Chapter>
-
-  <TradePnl />
-
-  <section class="wrap" aria-labelledby="eq-h">
-    <figure class="panel pad eq">
-      <div class="eq-h"><h2 id="eq-h" class="t-heading">The paper account against the Nifty 500</h2><div class="eq-k"><span><i class="k-ret"></i>Paper account <b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{pct(last?.bench, 2)}</b></span><span><i class="k-dd"></i>Worst drawdown <b data-worst-drawdown>{drawn ? `${drawn.worstPp.toFixed(2)} pp` : 'Not recorded yet'}</b></span><span>Current drawdown <b>{drawn ? `${drawn.currentPp.toFixed(2)} pp` : 'Not recorded yet'}</b></span></div></div>
-      {pts.length >= 2 ? <>
-        <svg class="eq-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Paper account ${pct(last?.ret, 2)} against the Nifty 500 ${pct(last?.bench, 2)} from ${dmy(pts[0].date)} to ${dmy(last?.date)}`}>
-          {[0.25, 0.5, 0.75].map((f) => <line class="ruled-l" x1="0" x2={W} y1={g1(H * f)} y2={g1(H * f)} vector-effect="non-scaling-stroke" />)}
-          <line class="zero-l" x1="0" x2={W} y1={g1(H - ((0 - lo) / (hi - lo)) * H)} y2={g1(H - ((0 - lo) / (hi - lo)) * H)} vector-effect="non-scaling-stroke" />
-          {lines(pts.map((p) => p.bench), W, H, lo, hi).map((d) => <polyline class="e-bench" points={d} vector-effect="non-scaling-stroke" />)}
-          {lines(pts.map((p) => p.ret), W, H, lo, hi).map((d) => <polyline class="e-ret" points={d} vector-effect="non-scaling-stroke" />)}
-        </svg>
-        <svg class="dd-svg" viewBox={`0 0 ${W} ${HD}`} preserveAspectRatio="none" role="img" aria-label={`Drawdown from the running peak, deepest ${Math.min(...pts.map((p) => p.dd)).toFixed(2)} percentage points`}>
-          {lines(pts.map((p) => p.dd), W, HD, ddLo, 0).map((d) => <polyline class="e-dd" points={d} vector-effect="non-scaling-stroke" />)}
-        </svg>
-      </> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
-      <figcaption class="asof">Cumulative return on the ₹1 crore paper account after charges; the Nifty 500 price index from the first record day’s close (dividends excluded from both). Worst drawdown is the largest drop from a prior peak on any recorded day. Current drawdown is how far the last recorded close sits below the highest recorded value (including the starting capital). It can be zero even after an earlier loss. Here both are percentage-point changes in cumulative return on starting capital (pp); the scoreboard shows the worst drop in rupees. n = {cs.n} closed{small(cs.n)}. The chart uses recorded sessions only, with equal spacing between observations.</figcaption>
-      <details><summary>The figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account %</th><th scope="col" class="r">Nifty 500 %</th><th scope="col" class="r">Drawdown, pp</th></tr></thead><tbody>{pts.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{pct(p.ret, 2)}</td><td class="r">{pct(p.bench, 2)}</td><td class="r">{p.dd.toFixed(2)}</td></tr>)}</tbody></table></div></details>
-    </figure>
-  </section>
-
-  <Chapter id="nav-h" title="Sessions and the NAV curve" sub={`The same published series as the curve above, re-based to 100, and every session the ledger covers, day by day.`}>
-    <figure class="panel pad eq">
-      <div class="eq-h"><h3 class="t-heading">NAV, indexed to 100 at the first recorded session</h3><div class="eq-k"><span><i class="k-ret"></i>Paper account <b>{navLast?.account == null ? '—' : navLast.account.toFixed(2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{navLast?.bench == null ? '—' : navLast.bench.toFixed(2)}</b></span></div></div>
-      {nav.length >= 2 ? <>
-        <svg class="nav-svg" viewBox={`0 0 ${W} 240`} preserveAspectRatio="none" role="img" aria-label={`Net asset value indexed to 100: paper account ${navLast?.account == null ? 'not recorded' : navLast.account.toFixed(2)} against the Nifty 500 ${navLast?.bench == null ? 'not recorded' : navLast.bench.toFixed(2)}, from ${dmy(nav[0].date)} to ${dmy(navLast?.date)}`}>
-          {[0.25, 0.5, 0.75].map((f) => <line class="ruled-l" x1="0" x2={W} y1={g1(240 * f)} y2={g1(240 * f)} vector-effect="non-scaling-stroke" />)}
-          <line class="zero-l" x1="0" x2={W} y1={g1(240 - ((100 - navLo) / (navHi - navLo)) * 240)} y2={g1(240 - ((100 - navLo) / (navHi - navLo)) * 240)} vector-effect="non-scaling-stroke" />
-          {lines(nav.map((p) => p.bench), W, 240, navLo, navHi).map((d) => <polyline class="e-bench" points={d} vector-effect="non-scaling-stroke" />)}
-          {lines(nav.map((p) => p.account), W, 240, navLo, navHi).map((d) => <polyline class="e-ret" points={d} vector-effect="non-scaling-stroke" />)}
-        </svg>
-      </> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
-      <figcaption class="asof">Both lines start at 100 on the first recorded session ({nav.length ? dmy(nav[0].date) : 'not yet'}). The account's NAV is the published cumulative return after charges on the same basis — a NAV of 100.97 is the account's +0.97% stated as an index. The benchmark line is the Nifty 500 price index (dividends excluded) on the same basis. Nothing new is measured here; the basis changes, the figures do not.</figcaption>
-      <details><summary>The NAV figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account NAV</th><th scope="col" class="r">Nifty 500 NAV</th></tr></thead><tbody>{nav.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{p.account == null ? '—' : p.account.toFixed(2)}</td><td class="r">{p.bench == null ? '—' : p.bench.toFixed(2)}</td></tr>)}</tbody></table></div></details>
-    </figure>
-
-    {cal.length ? <div class="panel pad widget-gap">
-      <h3 class="t-heading">Every recorded session</h3>
-      <p class="asof">{pts.length} recorded sessions from {dmy(pts[0]?.date)} to {dmy(last?.date)}: {calOpened} entries opened and {calClosed} closed across them, counted from the record's own rows. A filled cell is a day the book was marked; “in” and “out” count entries whose first and final fills fell that day.</p>
-      <div class="cal-months">{cal.map((mo) => <div class="cal-month"><h3>{mo.label}</h3>
-        <div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
-        {mo.weeks.map((wk) => <div class="cal-week">{wk.map((c) => c == null ? <span class="cal-blank"></span> : <span class={c.recorded ? 'cal-day recorded' : c.missing ? 'cal-day missing' : 'cal-day'} title={c.date}><span class="cal-n">{c.day}</span>{c.recorded && <><span class="cal-counts">{c.opened} in · {c.closed} out</span><span class="cal-open">{c.openN} open at close</span></>}{c.missing && <span class="cal-miss">Exchange session, not recorded</span>}</span>)}</div>)}
-      </div>)}</div>
-      <div class="cal-key"><span><i class="cal-swatch"></i>Recorded session</span><span><i class="cal-swatch dash"></i>Exchange session the book does not record</span><span><i class="cal-swatch plain"></i>Any other day — weekends and holidays are not told apart</span></div>
-      <p class="asof note">Source: the ledger's book days and entry rows at the close of {dmy(L.as_of)}. Days are the book's own marks, not the exchange's calendar; a session the exchange held but the book does not record is shown as such, never filled in.</p>
-    </div> : <div class="panel pad widget-gap"><p class="cv-empty-l">No sessions recorded yet. The calendar starts with the first book day.</p></div>}
-  </Chapter>
+  </SmartCard></div>
 
   <Chapter id="sb-h" title="Scoreboard" sub={`By screen, at the ledger close of ${dmy(L.as_of)}. Win rate and expectancy use closed entries only.`} action={{ href: '/models/', label: 'The models' }}>
     <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Screen</th><th scope="col" class="r">Entries</th><th scope="col" class="r">Open</th><th scope="col" class="r">Closed</th><th scope="col" class="r">Void</th><th scope="col" class="r">Win rate</th><th scope="col" class="r">Expectancy</th><th scope="col" class="r">Worst drawdown (₹)</th></tr></thead>
@@ -151,6 +145,20 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
     <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">In</th><th scope="col">Final sell</th><th scope="col" class="r">Days</th><th scope="col" class="r">Avg buy ₹</th><th scope="col" class="r">Avg sell ₹</th><th scope="col">Why it closed</th><th scope="col" class="r">Change</th><th scope="col" class="r">After charges ₹</th><th scope="col" class="r">R</th></tr></thead>
       <tbody>{closed.map((t) => { const filed = closeValues.get(t.id); return <tr><th scope="row">{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}</th><td>{name(t.screen_id)}</td><td>{filed ? dmy(filed.firstDay) : 'Not recorded'}</td><td>{filed ? dmy(filed.lastDay) : 'Not recorded'}</td><td class="r">{n0(holdDays(filed?.firstDay ?? null, filed?.lastDay ?? null))}</td><td class="r">{px(filed?.avgBuy)}</td><td class="r">{px(filed?.avgSell)}</td><td>{t.reason}</td><td class={`r ${dir(filed?.grossPct)}`}>{pct(filed?.grossPct, 2)}</td><td class={`r ${dir(filed?.net)}`}>{rsSigned(filed?.net, 2)}</td><td class="r">{riskMultipleText(filed?.r ?? null)}</td></tr>; })}</tbody></table></div>}
   </Chapter>
+
+  <div class="wrap"><SmartCard id="sessions" label="Every recorded session" source="The published ledger" asOf={`Ledger close of ${dmy(L.as_of)}`}>
+    <span slot="line">{pts.length} recorded sessions{missing && missing.length ? <> · {missing.length} exchange {missing.length === 1 ? 'session' : 'sessions'} not recorded</> : ''}</span>
+    {cal.length ? <div class="panel pad widget-gap">
+      <h3 class="t-heading">Every recorded session</h3>
+      <p class="asof">{pts.length} recorded sessions from {dmy(pts[0]?.date)} to {dmy(last?.date)}: {calOpened} entries opened and {calClosed} closed across them, counted from the record's own rows. A filled cell is a day the book was marked; “in” and “out” count entries whose first and final fills fell that day.</p>
+      <div class="cal-months">{cal.map((mo) => <div class="cal-month"><h3>{mo.label}</h3>
+        <div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        {mo.weeks.map((wk) => <div class="cal-week">{wk.map((c) => c == null ? <span class="cal-blank"></span> : <span class={c.recorded ? 'cal-day recorded' : c.missing ? 'cal-day missing' : 'cal-day'} title={c.date}><span class="cal-n">{c.day}</span>{c.recorded && <><span class="cal-counts">{c.opened} in · {c.closed} out</span><span class="cal-open">{c.openN} open at close</span></>}{c.missing && <span class="cal-miss">Exchange session, not recorded</span>}</span>)}</div>)}
+      </div>)}</div>
+      <div class="cal-key"><span><i class="cal-swatch"></i>Recorded session</span><span><i class="cal-swatch dash"></i>Exchange session the book does not record</span><span><i class="cal-swatch plain"></i>Any other day — weekends and holidays are not told apart</span></div>
+      <p class="asof note">Source: the ledger's book days and entry rows at the close of {dmy(L.as_of)}. Days are the book's own marks, not the exchange's calendar; a session the exchange held but the book does not record is shown as such, never filled in.</p>
+    </div> : <div class="panel pad widget-gap"><p class="cv-empty-l">No sessions recorded yet. The calendar starts with the first book day.</p></div>}
+  </SmartCard></div>
 
   <Chapter id="vd-h" title="Voided" sub={`${L.voids.length} struck from the record, each with its reason.`}>
     {L.voids.length === 0 ? <p>No voids so far. That is a fact about {L.picks.length} entries as of {dmy(L.as_of)}, not a promise.</p> :

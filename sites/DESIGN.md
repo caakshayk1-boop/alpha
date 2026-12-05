@@ -41,7 +41,11 @@ Tripwire's settled palette (Wave 3, verified pair by pair at ≥ 4.5:1 for text)
 
 Rules: colour is never the only carrier of meaning (a word or a sign travels with it); red/green
 figures keep their sign and their label; no new colour enters a site file — a needed colour is a
-family-file change, reviewed once for all three sites.
+family-file change, reviewed once for all three sites. **Amendment (5 Dec 2026):** the table above
+was the shared Wave 3 palette; the owner has since directed three distinct site palettes (§12).
+The table now describes Alpha's palette, which kept the anchor values; Tripwire's and Rulebook's
+palettes live in §12 and in their own token files. The rule stands in its new form: a site's
+colours live only in its token file and only as §12 defines them — still no per-page invention.
 
 ## 2. Type
 
@@ -274,3 +278,53 @@ per page or per surface.
   Every tab carries a glyph from that set; a text-only tab or a glyph drawn in another stroke
   system is a defect. Alpha's six (Today, Markets, Board, Companies, Research, Desk) all draw
   from it, as do Tripwire's and Rulebook's.
+
+## 12. Site palettes (5 Dec 2026)
+
+The owner directed three colour-coded palettes — one per site, tellable apart with the logos
+covered — over the family's shared scales, type roles and token names. A palette lives only in
+its site's token file; this section is its definition of record. Print discipline survives on all
+three: gains are `--pass` `#0B6B43`, losses `--block` `#A3221B`, always with a sign and a word;
+colour is never the only carrier. Every text pair below is verified ≥ 4.5:1 on its ground;
+control borders ≥ 3:1. The chart tokens (`--chart-line/-up/-down/-bench/-ma/-ma-2/-rsi/-vol`)
+are born in the family file and re-pointed per site; candles are the direction stops on all
+three sites — direction means the same thing everywhere; only the livery changes.
+
+**Alpha — the Indigo Broadsheet** (the flagship; the Wave 3 anchor, kept and fine-tuned):
+
+| Token | Value | Role |
+|---|---|---|
+| `--paper` / `--paper-2` | `#FFFFFF` / `#F6F7FB` | broadsheet white, recessed tint |
+| `--ink` / `--ink-2` / `--ink-3` | `#0E1330` / `#3D4466` / `#5B6180` | indigo-black scale |
+| `--accent` | `#2B3FBF` | the indigo: links, actions, selection, focus |
+| chart line / bench / ma / ma-2 / rsi / vol | `#2B3FBF` / `#8A90AA` / `#D97706` / `#5265AD` / `#6D4AC8` / `#C9D2F2` | indigo price line, saffron + steel averages, violet RSI |
+| `theme-color` | `#FFFFFF` | the paper itself |
+
+**Tripwire — the Desk Statement** (Kite/Console × Groww: a trading desk that reads like a statement):
+
+| Token | Value | Role |
+|---|---|---|
+| `--paper` / `--paper-2` | `#FFFFFF` / `#EEF2F5` | white, cool desk grey |
+| `--ink` / `--ink-2` / `--ink-3` | `#141A22` / `#3E4A59` / `#54687E` | exchange charcoal scale |
+| `--accent` | `#1F5FC4` | Kite blue, deepened to hold AA as link text |
+| `--saffron` (data tint only) | `#00B386` | Groww green: meters and due chips, never text or action |
+| `--night` band | `#0A1626` (ink `#FFFFFF`, 2 `#B9C8DC`, 3 `#8FA3BC`) | desk navy masthead; `--hue-n` `#7FB0F0` |
+| chart line / bench / ma / ma-2 / rsi / vol | `#1F5FC4` / `#8496AB` / `#A86A00` / `#54687E` / `#7C4DBE` / `#BCD2F2` | blue price line, amber average, violet RSI |
+| `theme-color` / manifest | `#0A1626` | the desk-navy band |
+
+**Rulebook — the Ivory Ledger** (CRED × 1% Club: a members' ledger; gold rules):
+
+| Token | Value | Role |
+|---|---|---|
+| `--paper` / `--paper-2` / `--surface-3` | `#FBF6EC` / `#F4ECDA` / `#EFE3C8` | ivory grounds |
+| `--ink` / `--ink-2` / `--ink-3` | `#2B2118` / `#57493A` / `#6E5F45` | warm ledger ink scale |
+| `--line` / `--line-strong` | `#E3D5B8` / `#8A744A` | warm hairlines, control borders |
+| `--hue` (accent) = `--rb-rule` | `#8A4B00` | the club gold: links, actions, seals, article numbers |
+| `--state` | `#0F5E52` | ledger teal, the information colour in place of blue |
+| chart line / bench / ma / ma-2 / rsi / vol | `#8A4B00` / `#A08C5F` / `#B45309` / `#6E5F45` / `#0F5E52` / `#E3D0A0` | gold price line, bronze average, teal RSI |
+| `theme-color` / manifest | `#FBF6EC` | the ivory itself |
+
+Rulebook keeps its ledger radii (§3) and gold never carries a warning there — warnings take
+words. Tripwire keeps Plex Mono for tickers, prices and timestamps. Alpha keeps Newsreader/Inter.
+A palette change is a token-file change plus this section, in the same commit, or it did not
+happen.

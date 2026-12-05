@@ -47,7 +47,7 @@
 .sky-how { position: absolute; right: var(--gutter); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; }
 .sky-how-btn {
   border: 1px solid var(--line); background: var(--surface); color: var(--night-2);
-  font: 500 var(--t-label) var(--font-sans); padding: 8px 13px; border-radius: var(--r-chip); cursor: pointer; min-height: 36px;
+  font: 500 var(--t-label) var(--font-sans); padding: 8px 13px; border-radius: var(--r-chip); cursor: pointer; min-height: 44px;
 }
 .sky-how-btn:hover { color: var(--night-ink); }
 .sky-how-btn:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
@@ -84,14 +84,14 @@
 .sky-heats legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .sky-heats button {
   border: 0; background: transparent; color: var(--night-2); font: 500 var(--t-label) var(--font-sans);
-  padding: 7px 11px; border-radius: var(--r-chip); cursor: pointer; min-height: 34px;
+  padding: 7px 11px; border-radius: var(--r-chip); cursor: pointer; min-height: 44px;
 }
 .sky-heats button.on { background: var(--saffron); color: var(--saffron-ink); font-weight: 650; }
 .sky-heats button:disabled { opacity: 0.38; cursor: not-allowed; }
 .sky-heats button:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 .sky-travel-btn {
   border: 1px solid var(--line-strong); background: var(--surface); color: var(--night-ink);
-  font: 600 var(--t-label) var(--font-sans); padding: 9px 14px; border-radius: var(--r-chip); cursor: pointer; min-height: 38px;
+  font: 600 var(--t-label) var(--font-sans); padding: 9px 14px; border-radius: var(--r-chip); cursor: pointer; min-height: 44px;
 }
 .sky-travel-btn.on { background: var(--night-ink); color: var(--night); border-color: var(--night-ink); }
 .sky-travel-btn:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
@@ -111,7 +111,7 @@
 }
 .sky-scrub label { font-size: var(--t-small); color: var(--night-2); white-space: nowrap; }
 .sky-scrub label b { color: var(--night-ink); }
-.sky-scrub input { flex: 1; accent-color: var(--saffron); min-height: 32px; }
+.sky-scrub input { flex: 1; accent-color: var(--saffron); min-height: 44px; }
 .sky-scrub-range { font-size: var(--t-label); color: var(--night-3); white-space: nowrap; }
 @media (max-width: 860px) {
   .sky-top { flex-direction: column; gap: var(--s2); padding-bottom: var(--s6); }
@@ -160,7 +160,7 @@
 .catalogue summary small { color: var(--night-3); font: 500 var(--t-small) var(--font-sans); margin-left: 8px; }
 .catalogue summary:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 .catalogue ul { list-style: none; margin: 0 0 var(--s4); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); gap: 2px var(--s6); }
-.catalogue li a { display: flex; align-items: baseline; gap: 8px; padding: 7px 4px; color: var(--night-2); text-decoration: none; border-radius: 6px; min-height: 40px; }
+.catalogue li a { display: flex; align-items: baseline; gap: 8px; padding: 7px 4px; color: var(--night-2); text-decoration: none; border-radius: 6px; min-height: 44px; }
 .catalogue li a:hover { background: var(--accent-soft); color: var(--night-ink); }
 .catalogue li b { font-family: var(--font-mono); font-size: var(--t-label); color: var(--night-ink); }
 .catalogue li .cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-size: var(--t-small); }
@@ -274,7 +274,7 @@
 /* The Catalogue's contents: constellations with counts, each opening the table filtered to that sector. */
 .cat-contents { margin-top: var(--s6); }
 .cat-contents ul { list-style: none; margin: var(--s3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px var(--s4); }
-.cat-contents a { color: var(--night-2); text-decoration: none; display: inline-flex; gap: 7px; align-items: baseline; padding: 5px 0; min-height: 32px; }
+.cat-contents a { color: var(--night-2); text-decoration: none; display: inline-flex; gap: 7px; align-items: baseline; padding: 5px 0; min-height: 44px; }
 .cat-contents a:hover { color: var(--night-ink); }
 .cat-contents-n { font: 500 var(--t-label) var(--font-mono); color: var(--saffron-text); }
 /* The Catalogue's funnel: how the tracked universe narrows, stage by stage (RULES pack, Alpha fix 3). */
@@ -414,5 +414,5 @@ a.stat-chip:hover { border-color: color-mix(in srgb, var(--up) 55%, transparent)
 .sector-card h3, .desk-links a b { font-family: var(--font-display); font-optical-sizing: auto; font-weight: 580; letter-spacing: -0.008em; }
 .desk-links a:active, .sector-card:active { transform: scale(0.99); }
 .sector-card, .desk-links a { transition: transform var(--d-fast) var(--ease), border-color var(--d-fast) var(--ease); }
-.sector-open { display: inline-block; padding-block: 6px; margin-block: -6px; }
+.sector-open { display: inline-block; padding-block: 11px; margin-block: -11px; }
 .wall-grid, .desk-links { align-items: start; }

@@ -1,5 +1,5 @@
 {
-  "background_color": "#FFFFFF",
+  "background_color": "#FBF6EC",
   "categories": [
     "finance",
     "education"
@@ -69,7 +69,7 @@
     }
   ],
   "start_url": "/",
-  "theme_color": "#FFFFFF",
+  "theme_color": "#FBF6EC",
   "dir": "ltr",
   "screenshots": [
     {

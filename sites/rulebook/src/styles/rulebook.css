@@ -163,7 +163,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .app .cards { width: 100%; border-collapse: collapse; } .app .cards th, .app .cards td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; } .app .cards .num { text-align: right; }
 .app .plan-sheet { padding: var(--s6); border: 1px dashed var(--line-strong); border-radius: var(--r-m); white-space: pre-wrap; }
 .app .plan-steps ol { list-style: none; margin: 0 0 var(--s4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-.app .plan-steps button { font: inherit; font-size: var(--t-small); font-weight: 500; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.app .plan-steps button { font: inherit; font-size: var(--t-small); font-weight: 500; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
 .app .plan-steps button.on { background: var(--surface-2); color: var(--ink); border-color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; }
 .app .panic { padding: var(--s6); border-radius: var(--r-m); background: color-mix(in srgb, var(--down) 8%, var(--surface)); border: 1px solid var(--down); }
 .backdrop { position: fixed; inset: 0; background: rgba(11, 19, 36, .45); z-index: 80; }

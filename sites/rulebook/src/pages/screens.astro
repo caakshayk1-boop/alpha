@@ -1,6 +1,7 @@
 ---
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import { ledger, markFn } from '@rb/data.ts';
 import { agg, dmy, tradeRows } from '@rb/view.ts';
 import { feedAvailable, loadFeed } from '@rb/feed.ts';
@@ -72,11 +73,11 @@ const listedLeftTotal = notTaken.reduce((a, g) => a + g.listedLeft.length, 0);
           <p class="t-small"><b>Exit:</b> {ruleText(s.id)}</p>
           <p><a class="btn" href={`/plan/?screen=${s.id}`}>Follow this screen in a paper plan</a></p>
         </div>
-        <div class="scr-rules">
-          <h3 class="t-heading">{s.id === 'piotroski' ? 'Nine financial tests' : 'The rules'}</h3><ol>{(s.id === 'piotroski' ? m.rules.slice(0, 9) : m.rules).map((x) => <li>{x}</li>)}</ol>
+        <SmartCard id={`rules-${s.id}`} label={s.id === 'piotroski' ? 'Nine financial tests' : 'The rules'} line={s.id === 'piotroski' ? 'The rules — 9 tests + gates' : `The rules — ${m.rules.length} rules`} source="The published methodology" href="/method/" hrefLabel="The rules as gate cards, on Method">
+          <ol>{(s.id === 'piotroski' ? m.rules.slice(0, 9) : m.rules).map((x) => <li>{x}</li>)}</ol>
           {s.id === 'piotroski' && <p class="t-small"><b>{explanation.piotroski}</b> {m.rules[9]}</p>}
           <details><summary>Where it comes from and what can go wrong</summary><p class="t-small">{m.origin}</p><ul class="t-small">{m.weaknesses.map((w) => <li>{w}</li>)}<li>{COMMON.trail}</li></ul></details>
-        </div>
+        </SmartCard>
       </div>
     </article>; })}</div>
 

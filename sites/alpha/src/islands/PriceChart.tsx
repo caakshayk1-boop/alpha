@@ -85,6 +85,7 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
         rsiAbsence="Not enough dated bars for RSI (14)."
         formatValue={fmt}
         floorZero
+        changePct
         ariaLabel={`${sym} ${period} ${view.kind}, ${bars.length} ${units} through ${day(last.t)}`}
       />
       <div className="ap-foot"><label><input type="checkbox" checked={average} onChange={e=>updateView({average:e.target.checked})}/> 20-period average</label>

@@ -6,7 +6,7 @@ import { engineScorecards } from '@tw/performance.ts';
 import { engineEvidence } from '@tw/evidence.ts';
 import { DEFAULT_AGREEMENT } from '@tw/agreement.ts';
 import { screenCoverage } from '../../lib/screen-coverage.ts';
-import { coverageText, eligibleLabel } from '../../lib/review-display.ts';
+import { eligibleLabel } from '../../lib/review-display.ts';
 import { ENGINES } from '@tw/quant.ts';
 import { RULES, CURRENT_RULES } from '@tw/rules.ts';
 import { STYLES, styleOf } from '@tw/exits.ts';
@@ -36,8 +36,11 @@ const current = new Map(engineScorecards(L, lv).map((c) => [c.id, c]));
         <div><h3 class="t-heading">How it works</h3><ul>{how.map((x) => <li>{x}</li>)}</ul>{e.retired && correction && <p class="asof">Its filed entries were voided after a risk-grade filter bug. <a href="/record/#voids">Read the correction</a>.</p>}{!e.retired && <p class="asof"><b>{ev.word}.</b>{ev.state === 'unsupported' && e.id === 'MOM' && ' The published Momentum back-test lagged its equal-weight benchmark in the latest test period.'} <a href="/method/#evidence">See the evidence</a>.</p>}<p class="asof">Basis: {e.theory}. At most {e.top} observations per recorded night, {e.perSector} per sector.{TICKET_WEIGHT[e.id] ? ` Each takes ${Math.round(TICKET_WEIGHT[e.id] * 100)}% of a full ticket in the book.` : ''}</p></div>
         <div class="rule-nums">
           {!e.retired && <div><span class="asof">Last close, {longDate(d?.asOf)}</span><b>{f ? `${n0(f.passed)} passed, ${n0(f.picked)} observed` : 'not recorded'}</b><small>{eligibleLabel(f?.eligible, d?.asOf, screen)} eligible</small></div>}
-          <div><span class="asof">Historical book closes with net R</span><b>{s?.n ?? 0}</b><small>{card ? coverageText(card.qualifying, card.needed) : 'Retired rule; no current-rules rate'}</small></div>
-          <div><span class="asof">Historical average per closed position</span><b>{s && s.n > 0 ? r(s.avgR) : 'No closes recorded'}</b>{card?.winRate != null && <small>{card.winRate.toFixed(1)}% win rate · current rules only</small>}</div>
+          {/* The record itself lives on Engines (cards) and the Record (closes) — this page states the rules only,
+              so the record block is one door line, not a restatement (purpose audit §1.2). */}
+          <p class="asof rule-record">{card
+            ? <>{e.name}’s record: <b>{r(card.net.value)}</b> over {n0(card.closed)} closes → <a href={`/engines/#x-${e.id}`}>Its card on the engines wall</a></>
+            : <>{e.name}’s record: {n0(s?.n ?? 0)} closes → <a href="/record/">The record</a></>}</p>
         </div>
       </div>
     </article>; })}</div>

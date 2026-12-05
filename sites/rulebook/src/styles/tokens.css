@@ -1,50 +1,61 @@
-/* Rulebook's token layer (Wave 3, 4 Dec 2026): the pack's light design, adopted by the owner's decision of
-   4 Dec 2026 for all three sites. This file is the site's one token source — the family spine in
-   @askakshay/ui/tokens.css stays untouched, and every Rulebook surface below this layer consumes these
-   values, so the three sites read as one family: white paper, indigo ink, one indigo accent, Newsreader
-   display over Inter, Plex Mono kept for stamps and tickers only.
-   Appendix A §5.3 supplies the anchor values verbatim (--ink, --ink-2, --ink-3, --paper, --paper-2,
-   --rule → --line, --rule-strong → --line-strong, --accent → --hue, --pass/--caution/--block → the
-   direction tokens). Every text pair is ≥ 4.5:1 on --paper (verified); --line-strong is ≥ 3:1 for UI
-   borders. Appendix B §6 asked for Alpha's serif on H1/H2 only and one accent doing one job — here the
-   serif is the family's Newsreader, the accent is indigo, and saffron survives only as a data tint
-   (meters, due chips, the Gate's fence), darkened to stay legible on paper. */
+/* Rulebook's token layer (Wave 3, 4 Dec 2026; palette 5 Dec 2026, DESIGN.md §12). This file is the
+   site's one token source — the family spine in @askakshay/ui/tokens.css stays untouched, and every
+   Rulebook surface below this layer consumes these values. The family's shared scales and type stand
+   (Newsreader display over Inter, Plex Mono for stamps and tickers only), but the palette is now
+   Rulebook's own, by the owner's direction (CRED × 1% Club — a members' ledger, deliberately unlike
+   Tripwire): ivory paper, warm ledger ink, and the gold #8A4B00 promoted from ruling colour to the
+   site's one accent. Every text pair is ≥ 4.5:1 on --paper (verified: ink 14.6 · ink-2 8.1 · ink-3
+   5.8 · gold 6.3 · white on gold 6.8 · up 6.1 · down 7.0 · state 7.1); --line-strong is ≥ 3:1 for UI
+   borders. Appendix B §6 asked for Alpha's serif on H1/H2 only and one accent doing one job — here
+   the serif is the family's Newsreader, the accent is gold, and saffron survives only as a data tint
+   (meters, due chips, the Gate's fence), darkened to stay legible on ivory. */
 
 :root[data-site="rulebook"] {
   color-scheme: light;
 
-  /* ground and surfaces: white paper, one alternate tint, hairlines instead of boxes */
-  --paper: #FFFFFF;
-  --paper-2: #F6F7FB;
-  --surface: #FFFFFF;
-  --surface-2: #F6F7FB;
-  --surface-3: #E9ECFB;
-  --line: #DCDFEA;
-  --line-strong: #8A90AA;
+  /* ground and surfaces: ivory paper, one deeper ivory tint, warm hairlines instead of boxes */
+  --paper: #FBF6EC;
+  --paper-2: #F4ECDA;
+  --surface: #FBF6EC;
+  --surface-2: #F4ECDA;
+  --surface-3: #EFE3C8;
+  --line: #E3D5B8;
+  --line-strong: #8A744A;
 
   /* ink: the indigo-black scale */
-  --ink: #0E1330;
-  --ink-2: #3D4466;
-  --ink-3: #5B6180;
+  --ink: #2B2118;
+  --ink-2: #57493A;
+  --ink-3: #6E5F45;
 
-  /* the one accent: indigo — links, primary actions, selection, the ring's arc */
-  --hue: #2B3FBF;
-  --hue-n: #2B3FBF;
-  --hue-rulebook: #2B3FBF;
-  --hue-rulebook-n: #2B3FBF;
+  /* the one accent: the club gold — links, primary actions, selection, the ring's arc */
+  --hue: #8A4B00;
+  --hue-n: #8A4B00;
+  --hue-rulebook: #8A4B00;
+  --hue-rulebook-n: #8A4B00;
   --on-accent: #FFFFFF;
-  --accent-soft: #E9ECFB;
+  --accent-soft: #EFE3C8;
 
   /* direction and state: Appendix A's pass / caution / block, always with a sign, an arrow or a word.
-     --state is the light-ground counterpart of the family's info blue (6.6:1 on paper). */
+     --state is the ledger teal (7.1:1 on ivory), Rulebook's information colour in place of blue. */
   --up: #0B6B43;
   --down: #A3221B;
   --warn: #8A4B00;
-  --state: #0B5FA5;
-  --flat: #5B6180;
+  --state: #0F5E52;
+  --flat: #6E5F45;
   --up-n: var(--up);
   --down-n: var(--down);
   --state-n: var(--state);
+  /* Rulebook's chart livery (§12): the gold rule carries the price line, a warm stone the
+     benchmark, bronze the fast average and the ledger teal the RSI; candles stay the print
+     direction stops, as on all three sites. */
+  --chart-line: #8A4B00;
+  --chart-up: var(--up);  --chart-down: var(--down);
+  --chart-bench: #A08C5F;
+  --chart-ma: #B45309;      --chart-ma-2: #6E5F45;
+  --chart-rsi: #0F5E52;
+  --chart-vol: #E3D0A0;
+  --chart-accent: var(--hue); --chart-compare: var(--chart-bench); --chart-grid: var(--line);
+
   --pass-bg: #E6F4ED;
   --caution-bg: #FDF1E2;
   --block-bg: #FBE9E8;
@@ -55,27 +66,27 @@
   --saffron-text: #8A4B00;
   --saffron-n: #B45309;
 
-  /* the "night" tokens now name the cover treatment on paper: an alternate-tint ground with ink text,
-     so covers, desk tiles and the family bar read as printed endpapers, not a second dark site */
-  --night: #F6F7FB;
-  --night-ink: #0E1330;
-  --night-2: #3D4466;
-  --night-3: #5B6180;
-  --night-line: #DCDFEA;
+  /* the "night" tokens now name the cover treatment on ivory: a deeper-ivory ground with warm ink
+     text, so covers, desk tiles and the family bar read as printed endpapers, not a second dark site */
+  --night: #F4ECDA;
+  --night-ink: #2B2118;
+  --night-2: #57493A;
+  --night-3: #6E5F45;
+  --night-line: #E3D5B8;
 
   /* the editorial tokens, folded into the one accent: no ember, no halo, focus is the accent ring */
-  --editorial-ember: #2B3FBF;
-  --editorial-ember-hot: #2B3FBF;
+  --editorial-ember: #8A4B00;
+  --editorial-ember-hot: #8A4B00;
   --editorial-ink: #FFFFFF;
   --editorial-red-print: #A3221B;
-  --editorial-focus: #2B3FBF;
-  --editorial-night: #F6F7FB;
-  --editorial-edge: #DCDFEA;
+  --editorial-focus: #8A4B00;
+  --editorial-night: #F4ECDA;
+  --editorial-edge: #E3D5B8;
   --editorial-halo: 0 0 0 0 transparent;
 
   /* elevation on paper: a hairline does the work; one soft shadow, popovers only */
-  --elev-1: 0 1px 2px rgba(14, 19, 48, 0.05);
-  --elev-2: 0 8px 24px rgba(14, 19, 48, 0.10);
+  --elev-1: 0 1px 2px rgba(43, 33, 24, 0.06);
+  --elev-2: 0 8px 24px rgba(43, 33, 24, 0.12);
 
   /* type: Newsreader for display (H1–H2, figures), Inter for everything else, Plex Mono for stamps */
   --font-display: "Newsreader Variable", "Newsreader", "Source Serif 4", Georgia, serif;
@@ -83,8 +94,9 @@
   --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
 
   /* the club's ruling colour (5 Dec 2026): the family gold #8A4B00 — the same value as --warn and
-     --saffron-text — re-pointed as a personality token. On Rulebook gold rules and seals: article
-     numbers, rule lines, graded bars. It never carries a warning here; warnings take words. */
+     --saffron-text — re-pointed as a personality token, and since the §12 palette it is also the
+     site's accent (--hue above): on Rulebook gold rules, seals and links — article numbers, rule
+     lines, graded bars. It never carries a warning here; warnings take words. */
   --rb-rule: #8A4B00;
 
   /* shape: the ledger radii — a declared personality token (DESIGN.md §3), not drift. Rulebook's

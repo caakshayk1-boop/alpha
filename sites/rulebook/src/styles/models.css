@@ -27,12 +27,15 @@
 .model-more { font-size: var(--t-small); font-weight: 600; color: var(--hue); }
 .model-more::after { content: " →"; }
 
-/* ── entrance: a staggered fade/rise cascade, hero first, then the wall ── */
-.models-hero { animation: model-rise 200ms var(--ease-out) both; }
-.model-card { animation: model-rise 200ms var(--ease-out) both; }
-.wall .model-card:nth-child(2) { animation-delay: 60ms; }
-.wall .model-card:nth-child(3) { animation-delay: 120ms; }
-.wall .model-card:nth-child(4) { animation-delay: 180ms; }
+/* ── entrance: a staggered fade/rise cascade, hero first, then the wall. Retimed in the app-feel
+   pass: at 200ms with 60/120/180ms steps the last card settled at 380ms — past the family's 300ms
+   total for a multi-element entrance (DESIGN.md §5, choreograph). Now 160ms a card with 30–35ms
+   non-uniform steps, the whole cascade settled at 255ms. ── */
+.models-hero { animation: model-rise 160ms var(--ease-out) both; }
+.model-card { animation: model-rise 160ms var(--ease-out) both; }
+.wall .model-card:nth-child(2) { animation-delay: 30ms; }
+.wall .model-card:nth-child(3) { animation-delay: 60ms; }
+.wall .model-card:nth-child(4) { animation-delay: 95ms; }
 @keyframes model-rise { from { opacity: 0; transform: translateY(6px); } }
 
 /* ── hover lift (the border shift is .agent-card's own) ── */

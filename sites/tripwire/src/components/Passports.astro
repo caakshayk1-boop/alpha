@@ -1,4 +1,5 @@
 ---
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import { tw } from '../lib/load.ts';
 import { ENGINES } from '@tw/quant.ts';
 import { targetsFor, targetBasis } from '@tw/exits.ts';
@@ -30,12 +31,8 @@ const d = L.days.at(-1);
 ---
 {cards.length === 0 ? <div class="empty-state"><b>No passports to issue</b><p>The book is in cash and nothing is awaiting entry. When a rule's observation is taken, its passport is written here from the pick as filed.</p></div> :
 <div class="wall passports">
-  {cards.map(({ x, p, o, t, view, targets, basis }) => <article class="panel eng-card passport" id={`passport-${p.id}`} aria-labelledby={`pp-${p.id}`}>
-    <div class="eng-top x-head">
-      <span class="x-id"><span class="x-mark">{p.engine}</span><span class="x-name">{name(p.engine)}</span></span>
-      <span class="chip" data-state={x.state === 'open' ? 'active' : undefined}><i aria-hidden="true"></i>{x.state === 'open' ? 'Open in book' : 'Awaiting entry'}</span>
-    </div>
-    <h3 class="x-title" id={`pp-${p.id}`}>{p.sym}</h3>
+  {cards.map(({ x, p, o, t, view, targets, basis }) => <SmartCard id={`passport-${p.id}`} label="Passport" source="The nightly ledger" asOf={d ? `Close of ${longDate(d.asOf)}` : undefined}>
+    <span slot="line"><b>{p.sym}</b> · {name(p.engine)} · {x.state === 'open' ? 'Open in book' : 'Awaiting entry'}{x.state === 'open' ? <> · {typeof o.r === 'number' ? <>{r(o.r)} so far</> : 'not measured yet'}</> : ''}</span>
     <p class="x-desc">{p.sector ?? 'Unclassified'} · signal on {longDate(p.asOf)} · score {typeof p.score === 'number' ? p.score.toFixed(1) : 'Not recorded'} · rank {typeof p.rank === 'number' ? n0(p.rank) : 'Not recorded'} of that night's picks for the rule</p>
     <dl class="pp-facts">
       <div><dt>Signal close</dt><dd>₹{px(p.ref)}</dd></div>
@@ -53,6 +50,5 @@ const d = L.days.at(-1);
           : <>The plan, in R from the entry when it fills: Target 1 at +{targets.t1R}R (half sold there, the stop then moves to the entry), Target 2 at +{targets.t2R}R, the stop and the time limit end what is left.</>}
         {basis === 'backfilled' ? <> This pick was filed before the ladder; it trades under it from its entry, by the backfill of 1 Nov 2026.</> : ''}</>
       : <>The plan: the written stop and the time limit only — this pick trades under no target ladder.</>}</p>
-    <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Close of {longDate(d.asOf)}</span>}</footer>
-  </article>)}
+  </SmartCard>)}
 </div>}

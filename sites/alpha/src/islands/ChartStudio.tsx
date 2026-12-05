@@ -169,7 +169,7 @@ export default function ChartStudio({ sym, snapshotDay, price, priceAsOf, high52
         : <>
           <SeriesChart labels={model.labels} values={model.values} seriesLabel="Close" candles={model.candles} mode={mode} onModeChange={chooseMode}
             overlays={model.overlays} rsi={model.rsi} rsiAbsence={model.rsiAbsence} levels={model.levels}
-            formatValue={fmt} tone={tone} floorZero ariaLabel={model.aria} />
+            formatValue={fmt} tone={tone} floorZero changePct ariaLabel={model.aria} />
           <div className="ap-foot">
             <label><input type="checkbox" checked={average} onChange={(e) => setAverage(e.target.checked)} /> 20-period average</label>
             {!intradayWanted && <label><input type="checkbox" checked={ma200} onChange={(e) => setMa200(e.target.checked)} /> 200-day MA</label>}

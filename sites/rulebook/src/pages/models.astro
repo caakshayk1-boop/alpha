@@ -2,45 +2,34 @@
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { ledger, markFn } from '@rb/data.ts';
-import { agg, bookState, dmy, heroSeries, recordStarted, signed } from '@rb/view.ts';
+import { agg, bookState, dmy, heroSeries, signed } from '@rb/view.ts';
 import { SCREENS } from '@rb/screens.ts';
 import { rs, pct, dir } from '../lib/fmt.ts';
-import EquityChart from '../islands/EquityChart.tsx';
 import '../styles/ledger.css';
 import '../styles/models.css';
 /* The Models: the four screens that run the one paper book, shown as a wall in the family's agent-card grammar.
-   One wide chart card on top (the published equity curve, the same heroSeries the Record plots), then one card
+   The book's verdict line on top (the equity curve itself lives on the Record, its one home), then one card
    per screen in the published scoreboard: its method in the Screens page's own one line, and its scoreboard
    figures (agg) at the same close. Nothing here derives a number of its own; a model with no closed entries
    carries the Record's designed state instead of a rate. */
 const L = ledger(), mark = markFn();
-const pts = heroSeries(L, 'all'), started = recordStarted(L), last = pts.at(-1);
+const pts = heroSeries(L, 'all'), last = pts.at(-1);
 const book = bookState(L, mark);
 const since = new Map(L.screens.map((s) => [s.id, s.started_on]));
 const MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 'quality-momentum': 'QM', 'conservative-quality': 'CQ' };
 ---
-<Shell title="The models" description="The four screens that run Rulebook's paper book, on one wall: the account's published curve, and each model's method and scoreboard at the ledger close. Simulated." current="/models/">
+<Shell title="The models" description="The four screens that run Rulebook's paper book, on one wall: each model's method and scoreboard at the ledger close. Simulated." current="/models/">
   <section class="wrap page-head">
     <p class="models-eyebrow">One ledger / every entry published</p>
     <h1 class="t-page">The models</h1>
     <p class="edition-line"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">Every figure on this page is as published at that close. A night adds rows; it never rewrites old ones.</span></p>
-    <p class="t-standfirst">Four screens run the one paper book. Above, the account's curve; below, one card per model — its method in one line, and its scoreboard at the close. Simulated, not real returns.</p>
+    <p class="t-standfirst">Four screens run the one paper book. One card per model — its method in one line, and its scoreboard at the close. Simulated, not real returns.</p>
   </section>
 
-  <section class="wrap" aria-labelledby="curve-h">
-    <figure class="panel pad eq models-hero">
-      <div class="eq-h"><h2 id="curve-h" class="t-heading">The paper account against the Nifty 500</h2><div class="eq-k"><span><i class="k-ret"></i>Paper account <b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{pct(last?.bench, 2)}</b></span></div></div>
-      {pts.length >= 2 ? <EquityChart points={pts} client:visible /> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
-      {book && <div class="kvs models-readout" role="list" aria-label="The account at the published close">
-        <div role="listitem"><span class="asof">Cash after charges</span><b>{rs(book.cash, 2)}</b></div>
-        <div role="listitem"><span class="asof">Paper equity</span><b>{rs(book.equity, 2)}</b></div>
-        <div role="listitem"><span class="asof">Account return</span><b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b></div>
-        <div role="listitem"><span class="asof">Nifty 500</span><b>{pct(last?.bench, 2)}</b></div>
-      </div>}
-      <figcaption class="asof">Cumulative return on the ₹1 crore paper account after charges; the Nifty 500 price index from the first record day's close (dividends excluded from both). The chart uses recorded sessions only, with equal spacing between observations. Cash and equity are the book's own figures at the same close: equity is cash plus the open entries at the ledger's marks.</figcaption>
-      <details><summary>The figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account %</th><th scope="col" class="r">Nifty 500 %</th><th scope="col" class="r">Drawdown, pp</th></tr></thead><tbody>{pts.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{pct(p.ret, 2)}</td><td class="r">{pct(p.bench, 2)}</td><td class="r">{p.dd.toFixed(2)}</td></tr>)}</tbody></table></div></details>
-      <p class="asof models-links">The same account, kept in full: <a href="/record/">the public record</a> · <a href="/terminal/">the Terminal</a></p>
-    </figure>
+  {/* The equity curve's one home is the Record; this page carries the book's verdict line and a door,
+      never a second drawing of the curve (purpose audit §1.3). */}
+  <section class="wrap" aria-label="The book in one line">
+    <div class="panel models-verdict"><p>The book: {book ? <><b>{rs(book.equity, 2)}</b> equity · </> : ''}<b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b> against the Nifty 500’s <b>{pct(last?.bench, 2)}</b> · close of {dmy(L.as_of)} → <a href="/record/">The public record</a></p></div>
   </section>
 
   <Chapter id="models-h" title="The four models" sub={`One card per screen in the published scoreboard, at the ledger close of ${dmy(L.as_of)}. Win rate and expectancy use closed entries only.`}>

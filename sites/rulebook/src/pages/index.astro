@@ -104,7 +104,7 @@ const latestRun = L.runs.at(-1)?.run_date;
   </section>
 
   <Chapter id="wall-h" title="The four screens" sub={`Open entries and net result per screen at the ledger close of ${dmy(L.as_of)}, after charges.${latestRun ? ` Latest lists dated ${dmy(latestRun)}.` : ''}`} action={{ href: '/screens/', label: 'All four, in full' }}>
-    <div class="panel wall-lines">{wall.map(({ s, openN, net }) => <a class="wall-line" href="/calls/">
+    <div class="panel wall-lines">{wall.map(({ s, openN, net }) => <a class="wall-line" href={`/screens/#${s.id}`}>
       <span class="wall-name">{s.name}</span>
       <span class="wall-fig">{openN} open · net <b class={net != null ? dir(net) : ''}>{net != null ? rsSigned(net, 2) : '—'}</b></span>
     </a>)}</div>

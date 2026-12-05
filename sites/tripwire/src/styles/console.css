@@ -138,7 +138,7 @@ body {
 .book-now p { margin: 0; }
 /* The Book's two readings: a segmented switch between the table and one-at-a-time layers. */
 .book-view { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
-.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 36px; }
+.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; }
 .book-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .term-actions button { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .book-strip { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s8); padding: var(--s4) var(--s6); align-items: baseline; }

@@ -43,6 +43,9 @@ main { view-transition-name: tw-main; }
 @media (hover: hover) and (pointer: fine) {
   .pos-card:hover, .eng-card:hover { transform: translateY(-2px); box-shadow: var(--elev-2); border-color: color-mix(in srgb, var(--accent) 38%, var(--line)); }
 }
+/* A press answers on the press itself (DESIGN.md §5, meaning 3): the cards lift for a fine
+   pointer on hover, and now answer a tap the same way the family's buttons do. */
+.pos-card:active, .eng-card:active { transform: scale(0.98); }
 .engine-card { transition: background-color var(--d-fast) var(--ease-out); border-radius: 0 0 var(--r-s) var(--r-s); }
 .engine-card:hover { background: var(--surface-2); }
 .loop-step, .status-row { transition: border-color var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out); }

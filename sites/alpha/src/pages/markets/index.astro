@@ -1,12 +1,23 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import MarketsBoard from '../../islands/MarketsBoard.tsx';
-import { day } from '../../lib/load.ts';
+import { day, feed, repoFile } from '../../lib/load.ts';
 import { num, pct, dir, longDate, g1 } from '../../lib/format.ts';
+import { buildRotation, verdictText, type RotationFeed } from '../../lib/rotation.ts';
 const { summary: s } = await day();
 const n = s.day.counted;
 const width = (x: number) => g1(n ? x / n * 100 : 0);
+/* Market state (purpose audit §4.1): this page is the canonical home of breadth (open, below), the Barometer
+   and the regime — both folded here as smart cards, moved from the Brief, which no longer restates them. */
+type Baro = { today: { score: number; band: { t: string }; parts: { key: string; label: string; score: number; weight: number; detail: string }[]; nifty_date?: string } };
+type Regime = { today: { t: string; d: string; vol_ann_pct: number; vol_pctile: number; drawdown_pct: number; above_200dma: boolean; date: string } };
+const [b, r] = await Promise.all([feed<Baro>('barometer'), feed<Regime>('regime')]);
+const buildDay = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const rotModel = buildRotation(await repoFile<RotationFeed>('rotation.json'), buildDay);
+const rotCurrent = rotModel.frames[0];
+const rotVerdict = rotCurrent ? verdictText(rotModel, 0) : null;
 ---
 <Shell title="Markets" description="Indian indices, sector indices, world markets, commodities and the rupee — delayed quotes, with dated breadth from the last published close." current="/markets/">
   <section class="wrap page-head">
@@ -37,4 +48,24 @@ const width = (x: number) => g1(n ? x / n * 100 : 0);
       </section>
     </div>
   </Chapter>
+  <div class="wrap" style="display:grid;gap:var(--s3)">
+    {b ? <SmartCard id="barometer" label="The Barometer" source="The barometer feed" asOf={b.today.nifty_date ? `Feed of ${longDate(b.today.nifty_date)}` : undefined}>
+      <span slot="line"><b>{b.today.score}</b> of 100, {b.today.band.t.toLowerCase()}</span>
+      <ul class="parts" role="list">{b.today.parts.map((x) => <li><div class="part-row"><span>{x.label}</span><span class="num">{num(x.score, 0)}/100</span></div><div class="meter-l" aria-hidden="true"><b style={`width:${g1(Math.max(0, Math.min(100, x.score)))}%`}></b></div><p class="asof">{x.key === 'trend' ? 'Position of the Nifty 50 inside the Barometer’s 52-week range' : x.key === 'participation' ? `${x.detail} in the Barometer’s broader source sample; not the matching-close count above` : x.detail}. Weight {x.weight}%.</p></li>)}</ul>
+      <p class="asof">Five measured parts, weighted, from the barometer feed{b.today.nifty_date ? ` of ${longDate(b.today.nifty_date)}` : ''}.</p>
+    </SmartCard> : <SmartCard id="barometer" label="The Barometer" line="The barometer feed could not be read for this build, so nothing is shown in its place." source="The barometer feed" />}
+    {r ? <SmartCard id="regime" label="The regime" source="The regime feed" asOf={`Classified on ${longDate(r.today.date)}`}>
+      <span slot="line">{r.today.t} — volatility {num(r.today.vol_ann_pct, 1)}%, {r.today.above_200dma ? 'above' : 'not above'} the 200-day average</span>
+      <p class="read-lead">{r.today.t}.</p><p>Historical volatility measures realised price moves. India VIX is a separate options-based expectation.</p>
+      <dl class="kvl"><dt>Nifty volatility, annualised</dt><dd>{num(r.today.vol_ann_pct, 1)}%</dd><dt>Percentile of its last two years</dt><dd>{num(r.today.vol_pctile, 0)}</dd><dt>Distance below the regime feed’s 52-week high</dt><dd>{Number.isFinite(r.today.drawdown_pct) ? `${num(Math.abs(r.today.drawdown_pct), 1)}%` : 'Not published'}</dd><dt>Above its 200-day average</dt><dd>{r.today.above_200dma ? 'Yes' : 'No'}</dd></dl>
+      <p class="asof">Classified from index trend and volatility on {longDate(r.today.date)}. A label for the conditions, not a forecast.</p>
+    </SmartCard> : <SmartCard id="regime" label="The regime" line="The regime feed could not be read for this build." source="The regime feed" />}
+    {rotVerdict && rotCurrent && <SmartCard id="rotation-verdict" label="Sector rotation" source="The rotation feed" asOf={`Week ending ${longDate(rotCurrent.date)}`} href="/rotation/" hrefLabel="Open sector rotation">
+      <span slot="line">{rotVerdict.headline.map((x) => x.t).join('')}</span>
+      {rotVerdict.detail && <p>{rotVerdict.detail.map((x) => x.b ? <strong>{x.t}</strong> : x.t)}</p>}
+      {rotVerdict.movement && <p>{rotVerdict.movement.map((x) => x.b ? <strong>{x.t}</strong> : x.t)}</p>}
+      <p class="asof">Relative price return vs the Nifty 50 — this describes prices, not money flows. For who is actually buying and selling, see <a href="/flows/">Institutional flows</a>.</p>
+    </SmartCard>}
+    <SmartCard id="flows-door" label="Institutional flows" line="Who is buying, who is selling — foreigners or domestic institutions" source="NSE’s FII/DII report" href="/flows/" hrefLabel="Open institutional flows" />
+  </div>
 </Shell>

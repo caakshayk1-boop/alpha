@@ -25,6 +25,12 @@
   /* night: covers and desk tiles — a deeper ground than the page, so a cover still reads as a cover */
   --night: var(--editorial-night); --night-ink: #F2F5FA; --night-2: #A9B6C9; --night-3: #7E8CA3; --night-line: rgba(226, 235, 255, 0.13);
   --up-n: var(--up); --down-n: var(--down); --saffron-n: var(--saffron); --state-n: var(--state);
+  /* chart series tokens (born 5 Dec 2026, DESIGN.md §12): the one chart reads these names on every
+     site; each site's re-base re-points them at its own palette, so the same chart wears three
+     liveries while its semantics (up/down always the direction tokens) never change. */
+  --chart-line: var(--ink); --chart-up: var(--up); --chart-down: var(--down);
+  --chart-bench: var(--ink-3); --chart-ma: var(--saffron-text); --chart-ma-2: var(--ink-2);
+  --chart-rsi: var(--state); --chart-vol: var(--surface-3);
   /* site accents: one per site, bright and deep stops plus a tint for washes */
   --hue-alpha: #F4B942; --hue-tripwire: #2DD4BF; --hue-rulebook: #8C95F0;
   --hue-alpha-n: var(--hue-alpha); --hue-tripwire-n: var(--hue-tripwire); --hue-rulebook-n: var(--hue-rulebook);

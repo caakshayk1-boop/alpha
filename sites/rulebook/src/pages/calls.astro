@@ -5,6 +5,7 @@ import { reconcileAccount } from '../lib/record-trust.ts';
 import { ledgerOpenMark } from '@rb/paper-mark.ts';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import PositionTable from '@askakshay/ui/components/PositionTable.astro';
 import PositionHead from '@askakshay/ui/components/PositionHead.astro';
 import { openNetPercent } from '@askakshay/ui/components/position-table.mjs';
@@ -85,6 +86,8 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
   </section>
 
   {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the delayed P&L above.`}>
+    <SmartCard id="reconciliation" label="Reconciliation" source="The published ledger" asOf={`Filed ledger close · ${dmy(bridge.date)}`}>
+      <span slot="line">{bridge.status === 'tied' ? 'The account balances — cash + open shares = filed equity, to the paisa' : bridge.status === 'missing' ? `Not fully reconciled: ${bridge.covered} of ${bridge.open} open entries have a mark for this ledger close` : `Review needed: the displayed equity difference is ${rsSigned(bridge.diff, 2)}`}</span>
     <div class="panel pad account-bridge" data-reconcile={bridge.status}>
       <dl>
         <div><dt>Cash after charges</dt><dd>{rs(bridge.cash, 2)}</dd></div>
@@ -99,14 +102,18 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
       </dl>
       <p class="asof">{bridge.status === 'tied' ? 'Both calculations agree, down to the paisa.' : bridge.status === 'missing' ? `Not fully reconciled: ${bridge.covered} of ${bridge.open} open entries have a mark for this ledger close, and an exact-date filed total is required.` : `Review needed: the displayed equity difference is ${rsSigned(bridge.diff, 2)}, or a filed net or count did not match.`} The open cost basis is not another asset. Charges are already in cash and the net results; do not add them separately.</p>
     </div>
+    </SmartCard>
   </Chapter>}
 
   <Chapter id="exp-h" title="Where the capital is exposed" sub={`Each bar is a share of the ${rs(book?.capital)} starting capital, at the ledger close of ${dmy(L.as_of)}.`}>
+    <SmartCard id="exposure" label="Exposure" source="The published ledger" asOf={`Ledger close of ${dmy(L.as_of)}`}>
+      <span slot="line">{risk ? <>Loss at stops <b>{rs(risk.riskAtStops)}</b> · {risk.riskPct.toFixed(1)}% of the account</> : 'Exposure is not available at this close'}</span>
     <div class="grid-2">
       <div class="panel pad exp">{bars.map(([l, v]) => <div class="exp-row"><span>{l}</span><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="8" class="exp-bg" /><rect width={Math.max(0, Math.min(100, v)).toFixed(1)} height="8" class="exp-fg" /></svg><b>{v.toFixed(1)}%</b></div>)}
         <p class="asof">Loss at stops assumes fills exactly at the original stops, before fees; real exits can be worse. The measures overlap.</p></div>
       <section class="panel" aria-label="Open entries by sector"><header><h3 class="t-heading">By sector</h3><span class="asof">at most {SECTOR_CAP} each</span></header><ul class="rows" role="list">{bySec.map(([k, v]) => <li><span>{k}</span><span class="num">{v}</span></li>)}</ul></section>
     </div>
+    </SmartCard>
   </Chapter>
 
   <Chapter id="ex-h" title="When each screen sells" sub="The first rule met ends the entry. No entry is held past one month.">

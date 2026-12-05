@@ -267,6 +267,6 @@
 .sizer-intro { color: var(--ink-2); font-size: var(--t-small); line-height: 1.6; margin: 0; max-width: 72ch; }
 .sizer-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: var(--s4); }
 .sizer-form label { display: grid; gap: var(--s2); font: 600 var(--t-label)/1.4 var(--font-sans); color: var(--ink-2); }
-.sizer-form input, .sizer-form select { font: 500 var(--t-small)/1.4 var(--font-mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-s); padding: 9px 11px; min-height: 40px; width: 100%; }
+.sizer-form input, .sizer-form select { font: 500 var(--t-small)/1.4 var(--font-mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-s); padding: 9px 11px; min-height: 44px; width: 100%; }
 .sizer-form input:focus-visible, .sizer-form select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sizer-out dd { font-family: var(--font-mono); font-weight: 600; }

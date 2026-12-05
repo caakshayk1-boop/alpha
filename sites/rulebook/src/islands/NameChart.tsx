@@ -93,7 +93,7 @@ export default function NameChart({ sym, levels, markers }: {
             candles={model.bars.map((b) => ({ o: b.o, h: b.h, l: b.l, c: b.c }))}
             overlays={model.overlays} rsi={model.rsi} levels={model.chartLevels} markers={model.chartMarkers}
             rsiAbsence={`RSI needs 15 ${period} closes in the window; this window has ${model.closes.length}. Widen the window.`}
-            formatValue={fmt} floorZero ariaLabel={`${sym} ${period} chart with the ledger's calls marked`} />}
+            formatValue={fmt} floorZero changePct ariaLabel={`${sym} ${period} chart with the ledger's calls marked`} />}
       <figcaption className="nc-cap">Daily bars · Yahoo Finance, delayed and unofficial, via the Rulebook Worker — the full history the source serves at a daily interval. Weekly and monthly candles combine those daily bars: first open, highest high, lowest low, last close. The source serves daily bars only, so this chart offers no intraday interval. The markers and lines are the ledger’s own calls and levels, kept below in words.</figcaption>
     </figure>
   );

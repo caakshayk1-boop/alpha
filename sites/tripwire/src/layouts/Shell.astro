@@ -49,7 +49,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={url} siteName="Tripwire" {noindex}
       image={{ path: '/og.png', alt: 'Tripwire, a paper-only record of rules at the close', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#0A1626" />
     {/* The two first-paint faces, preloaded so the optional faces in styles/fonts.css are usually the
         real ones: body text (Inter 400) and the display serif (Newsreader). DESIGN.md §2. */}
     <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={inter400Url} />

@@ -35,6 +35,9 @@ let pageSize;for(const p of ['/','/terminal/','/calls/','/screens/','/record/','
 await pg.goto('https://lockedfree.test/gate/');const gate=pg.getByRole('tab').first();await gate.focus();await pg.keyboard.press('End');assert.equal(await pg.locator(':focus').innerText(),'Rules');assert.ok(await pg.getByRole('tabpanel',{name:'Rules'}).isVisible());
 await pg.goto('https://lockedfree.test/calls/');
 assert.ok(await pg.getByRole('heading',{name:'How the account balances'}).isVisible());
+// Page-reorg wave (5 Dec 2026): the reconciliation bridges now sit inside the chapter's SmartCard fold —
+// the assertion opens the fold first, then checks the same bridge text as before.
+await pg.locator('#reconciliation > summary').click();
 assert.ok(await pg.getByText('Open shares at dated market value',{exact:false}).isVisible());
 await pg.goto('https://lockedfree.test/screens/');
 const near=pg.locator('.scr-run details').filter({hasText:'Near misses and the failed rule'});
