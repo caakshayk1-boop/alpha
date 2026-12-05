@@ -1,0 +1,8 @@
+/* ── the StateBoundary's shared visibility (widget-state.mjs): the machine owns the state, this
+   file owns what the data-ws roles do with it. The skeleton exists only while loading (its space
+   is the surface's own reserved geometry — a state never grows the page, DESIGN.md §6/§8); the
+   retry control exists only in the error state. Everything else is the surface's own rendering. ── */
+[data-ws="skeleton"] { display: none; }
+[data-state="loading"] [data-ws="skeleton"] { display: block; }
+[data-ws="retry"] { display: none; }
+[data-state="error"] [data-ws="retry"] { display: inline-flex; }

@@ -2,6 +2,25 @@
   "name": "@askakshay/ui",
   "private": true,
   "type": "module",
-  "exports": { "./tokens.css": "./src/tokens.css", "./base.css": "./src/base.css", "./chart-series": "./src/chart-series.ts", "./nse-quotes": "./src/nse-quotes.mjs", "./trade-quotes": "./src/trade-quotes.mjs", "./storage": "./src/storage.mjs", "./freshness": "./src/freshness.mjs", "./generation": "./src/generation.mjs", "./generation-live": "./src/generation-live.mjs", "./gauge": "./src/gauge.mjs", "./count-up": "./src/count-up.mjs", "./offline": "./src/offline.mjs", "./app-shell": "./src/app-shell.mjs", "./components/*": "./src/components/*" },
+  "exports": {
+    "./playbook.css": "./src/playbook.css",
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css",
+    "./chart-series": "./src/chart-series.ts",
+    "./nse-quotes": "./src/nse-quotes.mjs",
+    "./trade-quotes": "./src/trade-quotes.mjs",
+    "./storage": "./src/storage.mjs",
+    "./freshness": "./src/freshness.mjs",
+    "./freshness-badge": "./src/freshness-badge.mjs",
+    "./widget-state": "./src/widget-state.mjs",
+    "./evidence": "./src/evidence.mjs",
+    "./generation": "./src/generation.mjs",
+    "./generation-live": "./src/generation-live.mjs",
+    "./gauge": "./src/gauge.mjs",
+    "./count-up": "./src/count-up.mjs",
+    "./offline": "./src/offline.mjs",
+    "./app-shell": "./src/app-shell.mjs",
+    "./components/*": "./src/components/*"
+  },
   "description": "The askakshay family design system (light paper, night covers, IBM Plex, saffron for the one action): tokens, base styles and shared components for Alpha, Tripwire and Rulebook."
 }

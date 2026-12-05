@@ -1,0 +1,32 @@
+---
+/** The FreshnessBadge (blueprint §7 W-08): a dot, a state word, and the figure's own time — the
+ *  five session positions of freshness-badge.mjs, judged at view time on the session calendar.
+ *  With a `source` or `policy` the badge is a disclosure button: opening it shows where the data
+ *  comes from and how it is kept current — Rule 5, evidence travels with the claim. (A button, not
+ *  a second <details>: surfaces like the market tape already own a disclosure summary, and a badge
+ *  must never compete with it.) Without them it is a plain stamp. The judgement is badgeOf's; this
+ *  component only renders it, and a surface's client repaints it with freshness-badge-client.mjs
+ *  when fresher data lands. */
+import { badgeOf } from '../freshness-badge.mjs';
+import './freshness-badge.css';
+interface Props {
+  at?: string | number | null;
+  live?: boolean;
+  expectedBy?: string | number | null;
+  source?: string;
+  sourceUrl?: string;
+  policy?: string;
+}
+const { at = null, live = false, expectedBy = null, source, sourceUrl, policy } = Astro.props;
+const b = badgeOf({ at, live, expectedBy });
+const linked = typeof sourceUrl === 'string' && /^https:\/\//.test(sourceUrl) ? sourceUrl : null;
+---
+{source || policy ? (
+  <span class="freshness-badge-wrap" data-freshness-badge-wrap>
+    <button type="button" class="freshness-badge" data-freshness-badge data-badge={b.kind} aria-expanded="false"><i aria-hidden="true"></i><span data-badge-text>{b.text}</span></button>
+    <span class="freshness-badge-detail" data-badge-detail hidden>{source && <>Source: {source}{linked && <>. <a href={linked} target="_blank" rel="noopener noreferrer">View source</a></>}</>}{source && policy ? ' · ' : ''}{policy}</span>
+  </span>
+) : (
+  <span class="freshness-badge" data-freshness-badge-wrap data-freshness-badge data-badge={b.kind}><i aria-hidden="true"></i><span data-badge-text>{b.text}</span></span>
+)}
+<script src="./freshness-badge-client.mjs"></script>

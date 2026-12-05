@@ -1,0 +1,58 @@
+---
+/* The Evidence Drawer (blueprint §7 W-03, §13 checklist; Phase 1, part 3): the family's one evidence
+   surface. Any metric or claim that carries a record can open it; the drawer shows the chain the
+   blueprint names — claim → observed value → comparison → method → source → data date → coverage →
+   caveat — and nothing else. Every string in a record is one the publishing surface already prints
+   (its figures, its citations, its method prose): the drawer gathers published evidence into one
+   place, it never derives, formats or invents a value, and a field the surface did not publish is
+   simply absent (missing stays missing).
+   Behaviour is the §13 checklist, implemented in evidence-drawer.mjs: a complementary region (not a
+   modal — the page behind never moves and is never inert), aria-labelledby on the claim title, focus
+   to the title on open, Escape closes, focus returns to the invoking control, the evidence id lives
+   in the URL (?evidence=<id>) so refresh and share restore the same drawer, and on mobile the drawer
+   is a full-height sheet with a visible Close control. One drawer per page; render it once, after
+   the content it serves. Triggers anywhere on the page are buttons with data-evidence-open="<id>". */
+import './evidence-drawer.css';
+export interface EvidenceRecord {
+  /** Stable id; the deep link's ?evidence= value and every trigger's data-evidence-open. */
+  id: string;
+  /** The claim, as the surface states it — becomes the drawer title. */
+  claim: string;
+  /** The observed value, exactly as published. */
+  value: string;
+  /** The comparison the value was published beside, when one was. */
+  comparison?: string;
+  /** How the figure is worked out, in the surface's own published words. */
+  method?: string;
+  /** The source, as the surface's citation names it. */
+  source: string;
+  /** Where the source lives, when the surface links it (a path or https URL only). */
+  sourceHref?: string;
+  /** The data date, in the surface's own published dating phrase. */
+  date?: string;
+  /** How complete the figure's inputs are, when the surface publishes that. */
+  coverage?: string;
+  /** The caveat the surface itself attaches to the figure, when it does. */
+  caveat?: string;
+}
+interface Props { records: EvidenceRecord[]; id?: string }
+const { records, id = 'evidence' } = Astro.props;
+---
+<div class="evidence-root" id={`${id}-root`} data-evidence-root data-evidence-records={JSON.stringify(records)} hidden>
+  <aside class="evidence-drawer" aria-labelledby={`${id}-title`}>
+    <div class="evidence-bar">
+      <p class="evidence-kicker">Evidence</p>
+      <button type="button" class="evidence-close" data-evidence-close aria-label="Close evidence">Close</button>
+    </div>
+    <h2 class="evidence-title" id={`${id}-title`} tabindex="-1" data-evidence-title></h2>
+    <dl class="evidence-rows" data-evidence-rows></dl>
+    <footer class="evidence-foot">
+      <p class="evidence-source" data-evidence-source></p>
+      <p class="evidence-date" data-evidence-date hidden></p>
+    </footer>
+  </aside>
+</div>
+<script>
+  import { initEvidenceDrawers } from './evidence-drawer.mjs';
+  initEvidenceDrawers();
+</script>

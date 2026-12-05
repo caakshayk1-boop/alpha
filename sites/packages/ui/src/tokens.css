@@ -1,3 +1,4 @@
+@import "./playbook.css";
 /* The askakshay family tokens — renewed 3 Dec 2026: one dark, premium system for the three sites (the master document, Part 3).
    The only place colours, type, space, radii and motion are defined. A site sets its own accent with data-site on <html>:
    Alpha amber, Tripwire teal, Rulebook purple; every other token is shared, so a figure means the same thing on every site.
@@ -42,17 +43,18 @@
   --t-page: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
   --t-section: clamp(1.625rem, 1.3rem + 1.1vw, 2.125rem);
   --t-figure: clamp(2.75rem, 2rem + 2.6vw, 4.5rem);
-  --t-standfirst: 1.1875rem; --t-heading: 1.125rem; --t-body: 1rem; --t-small: 0.875rem; --t-label: 0.8125rem;
+  --t-standfirst: 1.1875rem; --t-heading: 1.125rem; --t-body: var(--text-body); --t-small: var(--text-compact); --t-label: 0.8125rem;
   --t-micro: 0.6875rem;
-  /* space and shape: 16px cards, 12px widgets, 999px chips */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px; --s16: 64px;
-  --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-chip: 999px;
+  /* space and shape: 16px cards, 12px widgets, 999px chips. The spacing and radius stops that the
+     playbook layer (playbook.css) already defines are aliased to it — same values, one source. */
+  --s1: var(--sp-4); --s2: var(--sp-8); --s3: var(--sp-12); --s4: var(--sp-16); --s6: var(--sp-24); --s8: var(--sp-32); --s12: var(--sp-48); --s16: var(--sp-64);
+  --r-s: var(--radius-control); --r-m: var(--radius-card); --r-l: var(--radius-modal); --r-chip: 999px;
   --max: 1280px; --gutter: clamp(16px, 3vw, 32px);
   /* elevation: a hairline, a top gloss line, and a soft drop — depth without glass */
   --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px -12px rgba(0, 0, 0, 0.6);
   --elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -16px rgba(0, 0, 0, 0.65);
   /* motion: micro 120–200ms, entrances 250–350ms, page changes ~200ms, nothing over 400ms */
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --ease-out: var(--ease-enter);
   --d-fast: 120ms; --d-micro: 160ms; --d-panel: 180ms; --d-enter: 300ms; --d-page: 200ms; --d-glow: 1000ms;
   --hue: var(--hue-alpha); --hue-n: var(--hue-alpha);
 }

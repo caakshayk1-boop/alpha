@@ -1,0 +1,73 @@
+/* The playbook layer — Phase 1 foundation (5 Dec 2026).
+   Source: PRODUCT_DESIGN___AI_IMPLE.txt §5 (shared visual system) and §6 (motion), adopted by the
+   owner as the governing blueprint on 5 Dec 2026. This file is the canonical family layer for the
+   playbook's scales: spacing, type, radius, grid and motion, plus its semantic palettes under the
+   --pb-* names. It is imported FIRST by tokens.css, ahead of the family tokens and every site's
+   re-base.
+
+   Nothing on any live page consumes the --sp-*, --text-*, --radius-*, --grid-* or --pb-* names yet:
+   pages adopt them in later Phase 1 steps, one surface at a time, behind the rendered-diff gate.
+   Where an existing family token already expresses a playbook value exactly, the family token is
+   aliased to this layer (see tokens.css: --s4 is var(--sp-16), --r-m is var(--radius-card),
+   --ease-out is var(--ease-enter)) — one source per value, no computed value changes.
+
+   Type values are the playbook's pixel scale expressed in rem (the family's convention, so the
+   scale still honours a reader's root font-size): 12px = 0.75rem, 14 = 0.875, 16 = 1, 20 = 1.25,
+   28 = 1.75, 40 = 2.5, 56 = 3.5. */
+
+:root {
+  /* ── §5 spacing: 2, 4, 8, 12, 16, 24, 32, 48, 64, 96 ── */
+  --sp-2: 2px; --sp-4: 4px; --sp-8: 8px; --sp-12: 12px; --sp-16: 16px;
+  --sp-24: 24px; --sp-32: 32px; --sp-48: 48px; --sp-64: 64px; --sp-96: 96px;
+  /* card padding and section separation, from the same section of §5 */
+  --card-pad-compact: var(--sp-16); --card-pad: var(--sp-24);
+  --section-gap-mobile: var(--sp-32); --section-gap-desktop: var(--sp-48);
+
+  /* ── §5 type scale: 12 metadata · 14 compact · 16 body · 20 card title · 28 section · 40 hero · 56 display ── */
+  --text-meta: 0.75rem; --text-compact: 0.875rem; --text-body: 1rem; --text-card-title: 1.25rem;
+  --text-section: 1.75rem; --text-hero: 2.5rem; --text-display: 3.5rem;
+  --leading-display: 1.25; --leading-ui: 1.45; --leading-reading: 1.6;
+
+  /* ── §5 radius: 8 controls · 12 analytical cards · 16 modal/drawer · 24 marketing only ── */
+  --radius-control: var(--sp-8); --radius-card: var(--sp-12);
+  --radius-modal: var(--sp-16); --radius-marketing: var(--sp-24);
+
+  /* ── §5 grid: 12 col / 1440 max / 24 gutter desktop · 8 col / 20 tablet · 4 col / 16 mobile ── */
+  --grid-max: 1440px;
+  --grid-gutter-desktop: var(--sp-24); --grid-gutter-tablet: 20px; --grid-gutter-mobile: var(--sp-16);
+  --card-gap-compact: var(--sp-16); --card-gap: var(--sp-24);
+
+  /* ── §6 motion: the playbook's timing tokens and easings, verbatim ── */
+  --motion-instant: 0ms;
+  --motion-micro: 110ms; --motion-fast: 170ms; --motion-standard: 240ms; --motion-deliberate: 340ms;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ── §5 data visualisation: a colour-blind-safe categorical set (Okabe–Ito), capped by the
+        playbook at six simultaneous categories; colour always travels with a sign, label or
+        position, never alone. Sequential scales stay one-hue; diverging scales keep a clear
+        zero midpoint — those are rules for chart code, recorded in the addendum. ── */
+  --viz-1: #0072B2; --viz-2: #E69F00; --viz-3: #009E73;
+  --viz-4: #D55E00; --viz-5: #56B4E9; --viz-6: #CC79A7;
+
+  /* ── §5 light palette, under the playbook semantic names (--pb-*). Defined, contrast-tested
+        (every text pair ≥ 4.5:1 — see packages/ui/test/playbook-tokens.test.mjs), NOT adopted:
+        the three sites keep their §12 palettes until AK rules at the Phase 1 gate. ── */
+  --pb-canvas: #F7F8FA; --pb-surface: #FFFFFF; --pb-surface-raised: #FCFCFD;
+  --pb-text: #111827; --pb-text-muted: #667085; --pb-border: #E4E7EC;
+  --pb-accent: #315EFB; --pb-accent-soft: #EEF2FF;
+  --pb-positive: #16794B; --pb-caution: #B54708; --pb-negative: #B42318; --pb-info: #175CD3;
+}
+
+/* ── §5 dark palette: the complete playbook dark set as a [data-theme="dark"] layer.
+      Defined and contrast-tested (every text pair ≥ 4.5:1 on canvas, surface and
+      surface-raised); NOT switched on for any site — no page sets data-theme="dark",
+      and adoption is a Phase 1 gate decision, not a default. ── */
+[data-theme="dark"] {
+  --pb-canvas: #0B0F14; --pb-surface: #111827; --pb-surface-raised: #182230;
+  --pb-text: #F5F7FA; --pb-text-muted: #98A2B3; --pb-border: #344054;
+  --pb-accent: #7B9CFF;
+  /* no --pb-accent-soft here: the playbook's dark set does not specify one (flagged in the addendum) */
+  --pb-positive: #47CD89; --pb-caution: #FDB022; --pb-negative: #F97066; --pb-info: #84ADFF;
+}

@@ -170,6 +170,12 @@
 .results > header { flex-wrap: wrap; }
 .sortbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; min-height: 32px; }
 .sortbtn[aria-pressed="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* The row's compare switch (W-09: add from any card): a pill under the company link, sized to the
+   table's own controls (the sort buttons' 32px), pressed state in the accent, disabled at the cap. */
+.cmp-add { font: 600 var(--t-micro) var(--font-sans); color: var(--ink-2); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 0 10px; min-height: 32px; margin-top: 6px; cursor: pointer; }
+.cmp-add:hover { border-color: var(--accent); color: var(--ink); }
+.cmp-add[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.cmp-add:disabled { color: var(--ink-3); border-color: var(--line); cursor: not-allowed; }
 .co { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); } .co small { color: var(--ink-3); font-weight: 400; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
 .tbl td.sec { color: var(--ink-2); }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }

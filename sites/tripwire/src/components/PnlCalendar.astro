@@ -27,7 +27,8 @@ const word = (v: number) => (v > 0 ? 'profit' : v < 0 ? 'loss' : 'flat');
               <div class:list={['cal-cell', 'cal-none', !cell.inSpan && 'cal-out']} role="cell" aria-label={`${cell.date}: no closes`}><span class="cal-d">{cell.day}</span></div>
             ) : (
               <details class:list={['cal-cell', 'cal-day', dir(cell.r)]} role="cell">
-                <summary aria-label={`${cell.date}: ${r(cell.r)}, ${cell.closes.length} ${cell.closes.length === 1 ? 'close' : 'closes'}, ${word(cell.r)}`}>
+                <summary>
+                  <span class="sr">{cell.date}: </span>
                   <span class="cal-d">{cell.day}</span>
                   <b class="cal-r">{r(cell.r)}</b>
                   <small>{cell.closes.length} {cell.closes.length === 1 ? 'close' : 'closes'} · {word(cell.r)}</small>

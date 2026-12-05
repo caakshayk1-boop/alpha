@@ -1,0 +1,24 @@
+/* SmartMetricCard (blueprint §13): one metric, presented — label, figure, change, and the citation
+   foot. A panel in the family's grammar (hairline border, --elev-1 at rest, --r-l corners), styled
+   from family tokens only. The figure is typographically stable (blueprint §4 Rule 8): tabular
+   numerals, never animated. The delta's tone picks a direction token; the signed, worded text the
+   caller supplies is the meaning — colour never travels alone. */
+.metric-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%), var(--surface) 42%);
+  border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--elev-1);
+  padding: var(--s4); box-sizing: border-box; }
+.metric-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  min-height: 44px; }
+.metric-card-label { margin: 0; font: 600 var(--t-label)/1.4 var(--font-mono); letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--ink-3); }
+.metric-card-value { margin: var(--s2) 0 0; font: 700 2.1rem/1 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.metric-card-delta { margin: var(--s2) 0 0; font-size: var(--t-small); color: var(--ink-2);
+  font-variant-numeric: tabular-nums; }
+.metric-card-delta[data-tone="positive"] { color: var(--up); }
+.metric-card-delta[data-tone="negative"] { color: var(--down); }
+.metric-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2);
+  min-height: 44px; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line);
+  font: 500 var(--t-micro)/1.5 var(--font-mono); letter-spacing: 0.05em; color: var(--ink-3); }
+.metric-card-source { font: inherit; letter-spacing: inherit; color: var(--ink); background: none;
+  border: 0; padding: 0; cursor: pointer; text-decoration: underline;
+  text-decoration-color: var(--hue); text-underline-offset: 3px; }

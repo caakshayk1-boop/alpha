@@ -1,0 +1,26 @@
+/* ── the FreshnessBadge (blueprint W-08): one dot, one state word, the figure's own time, state
+   first. Geometry and dot language are the freshness pill's (base.css .pill); the colours are the
+   pill's state colours mapped onto the session positions (freshness-badge.mjs): live is the live
+   green, last-trade the current-state colour, previous-close neutral (one session behind is a
+   fact, not a warning), stale the warning colour, unavailable muted — no claim, no colour. ── */
+.freshness-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 10px 3px 8px;
+  border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--surface-2); color: var(--ink-2);
+  font: 600 var(--t-label)/1.5 var(--font-sans); white-space: nowrap; }
+.freshness-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--flat); flex: none; }
+.freshness-badge[data-badge="live"] { color: var(--up); border-color: color-mix(in srgb, var(--up) 45%, var(--line)); }
+.freshness-badge[data-badge="live"] i { background: var(--up); animation: pill-pulse 1600ms var(--ease) infinite; }
+.freshness-badge[data-badge="last-trade"] { color: var(--state); } .freshness-badge[data-badge="last-trade"] i { background: var(--state); }
+.freshness-badge[data-badge="previous-close"] { color: var(--ink-2); } .freshness-badge[data-badge="previous-close"] i { background: var(--flat); }
+.freshness-badge[data-badge="stale"] { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.freshness-badge[data-badge="stale"] i { background: var(--warn); }
+.freshness-badge[data-badge="unavailable"] { color: var(--ink-3); } .freshness-badge[data-badge="unavailable"] i { background: var(--flat); }
+button.freshness-badge { cursor: pointer; text-align: left; }
+button.freshness-badge:focus-visible { outline-offset: 2px; }
+.freshness-badge-wrap { display: inline-block; max-width: 100%; }
+.freshness-badge-detail { display: block; margin-top: 6px; font-size: var(--t-label); color: var(--ink-2); overflow-wrap: anywhere; }
+.freshness-badge-detail[hidden] { display: none; }
+.freshness-badge-detail a { color: var(--ink); text-underline-offset: 2px; }
+/* Offline, a badge is read as stale, whatever it said when the page was built (the pill's rule). */
+:root[data-offline] .freshness-badge { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+:root[data-offline] .freshness-badge i { background: var(--warn); animation: none; }
+@media (prefers-reduced-motion: reduce) { .freshness-badge[data-badge="live"] i { animation: none; } }

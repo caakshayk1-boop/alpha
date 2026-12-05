@@ -181,6 +181,10 @@
 .dossier-decide { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s3); padding: var(--s6) var(--gutter) var(--s2); max-width: var(--max); margin: 0 auto; width: 100%; box-sizing: border-box; }
 .decide { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--s4); box-shadow: var(--elev-1); min-height: 128px; }
 .decide h2 { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 8px; }
+/* The Explain rows (Evidence Drawer, Phase 1 part 3): the block's label and its 44px Explain button
+   share one row, so the button never displaces the figure below it; the figure cell's label row is
+   the same shape. */
+.decide-head, .fig-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .decide .d-big { font: 700 2.1rem/1 var(--font-display); font-variant-numeric: tabular-nums; margin: 0; }
 .decide .d-sub { color: var(--ink-2); font-size: var(--t-small); margin: 8px 0 0; }
 /* Per-figure citations (item 25): the freshness pill's discipline at figure level — source and as-of in

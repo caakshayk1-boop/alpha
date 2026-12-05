@@ -1,0 +1,60 @@
+/* The Evidence Drawer (blueprint §7 W-03): a fixed overlay at the right edge — it opens over the
+   page, so the page behind it never moves (no layout shift is possible: the root is out of flow and
+   the drawer animates transform + opacity only). All styling from family tokens only. The entrance
+   is DESIGN.md meaning 3 (the user moved): a fade + 24px settle over --d-panel, stilled under
+   reduced motion. On a phone the drawer is a full-height sheet (blueprint §13), full width, with
+   the Close control always visible in its bar. In print an open drawer joins the page as a static
+   block — a printed page is a record, and the record is complete (W-03: deep-linkable, printable). */
+.evidence-root { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.evidence-drawer { pointer-events: auto; position: absolute; top: 0; right: 0; box-sizing: border-box;
+  width: min(420px, 92vw); height: 100dvh; overflow-y: auto;
+  background: var(--surface); border-left: 1px solid var(--line-strong); box-shadow: var(--elev-2);
+  padding: var(--s6); }
+.evidence-root.is-open .evidence-drawer { animation: evidence-in var(--d-panel) var(--ease-out) both; }
+@keyframes evidence-in { from { opacity: 0; transform: translateX(24px); } }
+.evidence-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  margin-bottom: var(--s4); }
+.evidence-kicker { margin: 0; font: 600 var(--t-label)/1.4 var(--font-mono); letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--ink-3); }
+.evidence-close { min-height: 44px; padding: 0 var(--s4); border: 1px solid var(--line);
+  border-radius: var(--r-m); background: var(--surface-2); color: var(--ink);
+  font: 600 var(--t-small) var(--font-sans); cursor: pointer; }
+.evidence-close:hover { border-color: var(--hue); }
+.evidence-title { font: 650 var(--t-heading)/1.35 var(--font-display); color: var(--ink); margin: 0 0 var(--s4); }
+.evidence-title:focus { outline: none; }
+.evidence-rows { margin: 0; }
+.evidence-rows dt { font: 600 var(--t-micro)/1.5 var(--font-mono); letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--ink-3); margin-top: var(--s4); }
+.evidence-rows dt:first-child { margin-top: 0; }
+.evidence-rows dd { margin: var(--s1) 0 0; font-size: var(--t-body); line-height: 1.55; color: var(--ink);
+  font-variant-numeric: tabular-nums; }
+.evidence-foot { margin-top: var(--s6); padding-top: var(--s3); border-top: 1px solid var(--line);
+  font: 500 var(--t-micro)/1.6 var(--font-mono); letter-spacing: 0.04em; color: var(--ink-3); }
+.evidence-foot p { margin: 0; }
+.evidence-source a { color: var(--ink); text-decoration-color: var(--hue); text-underline-offset: 3px; }
+
+/* The open trigger (blueprint §13's Explain affordance): a 44px target (DESIGN.md §7) carrying a
+   small circled glyph — the hit area is the family's floor, the glyph is only its face. Any surface
+   that renders a drawer may use it: <button class="evidence-open" data-evidence-open="<id>">. */
+.evidence-open { flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink-3); }
+.evidence-open .evidence-open-glyph { display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border: 1px solid var(--line-strong); border-radius: 999px;
+  font: 600 var(--t-small)/1 var(--font-sans); color: var(--ink-2); }
+.evidence-open:hover .evidence-open-glyph, .evidence-open[aria-expanded="true"] .evidence-open-glyph {
+  border-color: var(--hue); color: var(--ink); }
+
+@media (max-width: 760px) {
+  /* The full-height sheet: full width, no side border — the evidence takes the screen, with the
+     Close control in its bar, and the page returns exactly as it was on close. */
+  .evidence-drawer { width: 100vw; border-left: none; padding: var(--s4); }
+}
+@media print {
+  .evidence-root { position: static; }
+  .evidence-drawer { position: static; width: auto; height: auto; overflow: visible;
+    border: 1px solid var(--line); box-shadow: none; }
+  .evidence-close, .evidence-open { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evidence-root.is-open .evidence-drawer { animation: none; }
+}

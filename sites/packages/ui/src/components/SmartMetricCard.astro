@@ -1,0 +1,55 @@
+---
+/* SmartMetricCard (blueprint §13 starter, Phase 1 part 3): the blueprint's metric card, evolved from
+   the family's SmartCard grammar — a label, the figure, its change, and a foot that carries the
+   as-of and the source, with the Explain affordance that opens the Evidence Drawer. It stands
+   ALONGSIDE SmartCard, not in its place: SmartCard folds a decision line over evidence; this card
+   presents one metric whose evidence lives in the drawer (blueprint §4 Rule 5 — evidence travels
+   with the claim). Surfaces adopt it step by step; nothing deployed changes by its existing.
+   The change line's tone is a word-and-sign carrier, never colour alone (blueprint §4 Rule 7 +
+   family rule): the caller supplies the signed, worded text ("Up 1.2 since the previous screen");
+   the tone only picks the family direction token it is printed in. Without an evidenceId the card
+   renders no controls at all — the source is plain text and there is no dead button (the SmartCard
+   rule). With one, the page must also render an EvidenceDrawer carrying that record. */
+import './smart-metric-card.css';
+import './evidence-drawer.css';
+interface Props {
+  label: string;
+  /** The figure, exactly as published — the card formats nothing. */
+  value: string;
+  /** The published change, signed and worded by the caller; tone only colours it. */
+  change?: { text: string; tone?: 'positive' | 'negative' | 'neutral' };
+  /** The as-of text, as published (the foot never hides a date). */
+  asOf: string;
+  /** The source label, as the surface's citation names it. */
+  sourceLabel: string;
+  /** When set, the Explain button and the source button open this record in the Evidence Drawer. */
+  evidenceId?: string;
+  /** Element id stem; defaults to a slug of the label. */
+  id?: string;
+  class?: string;
+}
+const { label, value, change, asOf, sourceLabel, evidenceId, id, class: className } = Astro.props;
+const stem = id ?? label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const labelId = `metric-${stem}`;
+---
+<article class:list={['metric-card', className]} aria-labelledby={labelId}>
+  <header class="metric-card-head">
+    <h3 class="metric-card-label" id={labelId}>{label}</h3>
+    {evidenceId && (
+      <button type="button" class="evidence-open" data-evidence-open={evidenceId} aria-expanded="false" aria-label={`Explain ${label}`}>
+        <span class="evidence-open-glyph" aria-hidden="true">?</span>
+      </button>
+    )}
+  </header>
+  <p class="metric-card-value" aria-label={`${label}: ${value}`}>{value}</p>
+  {change && <p class="metric-card-delta" data-tone={change.tone ?? 'neutral'}>{change.text}</p>}
+  <footer class="metric-card-foot">
+    <span>As of {asOf}</span>
+    <span aria-hidden="true">·</span>
+    {evidenceId ? (
+      <button type="button" class="metric-card-source" data-evidence-open={evidenceId} aria-expanded="false">{sourceLabel}</button>
+    ) : (
+      <span>{sourceLabel}</span>
+    )}
+  </footer>
+</article>

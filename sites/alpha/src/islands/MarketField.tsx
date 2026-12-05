@@ -159,12 +159,12 @@ export default function MarketField() {
   };
 
   if (err) return <p className="mf-note">The market field could not be read just now. The rest of the page is unaffected.</p>;
-  if (!feed || !stats) return <div className="mf mf-wait" aria-busy="true" aria-label="Loading the market field"><div className="mf-sk" /></div>;
+  if (!feed || !stats) return <div className="mf mf-wait" role="status" aria-busy="true" aria-label="Loading the market field"><div className="mf-sk" /></div>;
   if (!stats.placed) return <p className="mf-note">No company in this edition carries a day change dated to the close, so the field has nothing to place. The edition itself is on the <a href="/screen/">Catalogue</a>.</p>;
 
   const secName = (i: number) => feed.sectors[i];
   return (
-    <figure className="mf" aria-label={`${stats.placed} companies at the close${feed.as_of ? ` of ${longDate(feed.as_of)}` : ''}: ${stats.up} rose and ${stats.down} fell. Sectors from the strongest median move to the weakest: ${stats.order.map((s) => `${s.name} ${s.med == null ? '' : fmtCh(s.med)}`).join(', ')}.`}>
+    <figure className="mf" role="figure" aria-label={`${stats.placed} companies at the close${feed.as_of ? ` of ${longDate(feed.as_of)}` : ''}: ${stats.up} rose and ${stats.down} fell. Sectors from the strongest median move to the weakest: ${stats.order.map((s) => `${s.name} ${s.med == null ? '' : fmtCh(s.med)}`).join(', ')}.`}>
       <div className="mf-plot" ref={box}>
         <ol className="mf-rows" aria-hidden="true">
           {stats.order.map((s) => <li key={s.i} onPointerEnter={() => setSecHover(s.i)} onPointerLeave={() => setSecHover(null)} data-on={secHover === s.i ? '' : undefined}>

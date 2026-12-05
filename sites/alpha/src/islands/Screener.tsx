@@ -4,6 +4,7 @@ import ScreenPrice from './ScreenPrice.tsx';
 import {editionDayMove,moreRecentScreenPrice} from '../lib/screener-price.ts';
 import {initialScreenView,readScreenView,saveScreenView,screenView,screenViewParams,type ScreenView} from '../lib/screen-view.ts';
 import {longDate, num} from '../lib/format.ts';
+import {readCompare, toggleCompare, COMPARE_EVENT, COMPARE_MAX} from '../lib/compare-store.ts';
 
 /** The screen: every company, filtered by sector and size, sorted by any column, 50 to a page. Filters live in the URL (?sector=&size=&sort=)
  *  so a screen can be shared; an explicitly saved view is local to this browser. Missing figures sort last and are named, not dashed. */
@@ -32,6 +33,17 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
   const [view,setView]=useState<ScreenView>(()=>screenView(null));
   const {sector,size,sort,q,publishedOnly}=view;
   const [page,setPage]=useState(0),[saveNote,setSaveNote]=useState('');
+  /* The compare tray, addable from any row (blueprint §7 W-09): one shared subscription for the whole
+     table — the tray's symbols, mirrored here so each row's switch can say whether its company is in,
+     and refuse a fifth name the same way the dossier's switch does. */
+  const [traySyms,setTraySyms]=useState<string[]>([]);
+  useEffect(() => {
+    const sync=()=>setTraySyms(readCompare().map((x)=>x.sym));
+    sync();
+    window.addEventListener(COMPARE_EVENT,sync);
+    window.addEventListener('storage',sync);
+    return ()=>{window.removeEventListener(COMPARE_EVENT,sync);window.removeEventListener('storage',sync);};
+  }, []);
   const updateView=(patch:Partial<ScreenView>)=>{setView(v=>screenView({...v,...patch}));setPage(0);setSaveNote('');};
   useEffect(() => {
     let saved:ScreenView|null=null;
@@ -100,7 +112,7 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
         <div className="table-box" tabIndex={0}><table className="tbl">
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => updateView({sort:c.k})}>{c.label}</button></th>)}</tr></thead>
           <tbody>{!data ? <tr><td colSpan={9} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
-            <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a></th>
+            <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a>{(() => { const inTray=traySyms.includes(r[0]); const trayFull=!inTray && traySyms.length>=COMPARE_MAX; return <button type="button" className="cmp-add" aria-pressed={inTray} disabled={trayFull} aria-label={inTray ? `Remove ${r[1]} from compare` : trayFull ? `The compare tray holds ${COMPARE_MAX}; remove one first` : `Add ${r[1]} to compare`} onClick={() => toggleCompare({sym:r[0],name:r[1]})}>{inTray ? 'In tray' : trayFull ? 'Tray full' : '+ Compare'}</button>; })()}</th>
             <td className="sec">{r[2] ?? 'Unclassified'}</td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} editionDay={data.as_of} flagged={r[12]===true} afterHours={live?.phase==='closed'} /></td>
             {COLS.map((c) => { const v = r[c.i] as number | null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? <span className="empty-cell">{c.empty}</span> : c.fmt(v)}</td>; })}</tr>)}
           </tbody>

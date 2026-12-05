@@ -14,7 +14,7 @@
 .cal-cell { min-width: 0; padding: var(--s2); min-height: 4.25rem; }
 .cal-pad { background: transparent; }
 .cal-none .cal-d { color: var(--ink-3); }
-.cal-out { opacity: .45; }
+.cal-out { background: color-mix(in srgb, var(--ink-3) 6%, transparent); }
 .cal-d { display: block; font-size: var(--t-label); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cal-day { padding: 0; }
 .cal-day.up { background: var(--pass-bg); }

@@ -213,6 +213,56 @@ runtime); a new surface inherits it, it does not reinvent it:
   `packages/ui/src/components/market-ticker.mjs` (`quoteMeta` / `quickDate` / `tickerDate`) and
   nowhere else.
 
+### 8.2 The badge and the boundary (blueprint Phase 1, 5 Dec 2026)
+
+Two shared pieces formalise §8, both in `packages/ui` — a surface inherits them, it does not
+reinvent them:
+
+- **FreshnessBadge** (`src/freshness-badge.mjs`, rendered by `components/FreshnessBadge.astro`):
+  one judgement of where a figure stands on the session calendar — **live / last-trade /
+  previous-close / stale / unavailable** — as a dot, the state word, and the figure's own time,
+  state first, judged at view time on Asia/Kolkata from the shared calendar. This is the
+  session-position axis; §8.1's calendar-age pill (live/fresh/stale/degraded) is a different axis
+  and both stand. The badge never claims live on its own (the caller asserts in-session updating,
+  the market must be active, the figure dated today), never guesses a missing date, and — with a
+  source or policy — opens as a disclosure stating both. The market tape is the reference adoption.
+- **StateBoundary** (`src/widget-state.mjs` + `components/widget-state.css`): every data widget
+  moves through the same eight states — idle, loading, refreshing, success-data, success-empty,
+  partial, stale, error — and the last-known-good value survives refreshing, stale and error; it
+  is never blanked by a state change. An empty state carries its reason and prints it; an error
+  state offers retry; the skeleton is the surface's own reserved geometry, so a state change never
+  moves layout (§6). The machine is pure; the DOM half is the `data-state` attribute plus the
+  `data-ws` roles (skeleton / retry / status). The market tape is the reference adoption.
+
+### 8.3 Evidence — the drawer and the metric card (blueprint Phase 1, part 3; 5 Dec 2026)
+
+Every consequential figure carries its evidence one tap away (blueprint §4 Rule 5, §7 W-03): the
+chain is claim → observed value → comparison → method → source → data date → coverage → caveat,
+and it lives in one shared surface, the **Evidence Drawer**
+(`packages/ui/src/components/EvidenceDrawer.astro` + `evidence.mjs` + `evidence-drawer.mjs`):
+
+- One drawer per page, rendered after the content it serves; its records ride in the page as JSON
+  (`data-evidence-records`) and every trigger is a button with `data-evidence-open="<id>"` (the
+  shared `.evidence-open` 44px "?" affordance). A figure the surface marks not published gets no
+  record and no button — missing stays missing, in the drawer as on the page.
+- Records are built ONLY from strings the surface already publishes (its figures, comparison
+  sentences, method prose, citations) — the drawer gathers published evidence, it never derives,
+  formats or invents a value. A field the surface did not publish is absent, never filled in.
+- The drawer is a complementary `<aside>`, not a modal: fixed overlay, so the page behind never
+  moves (CLS-safe by construction); focus goes to the claim title on open, Escape closes, focus
+  returns to the invoking control; the id lives in `?evidence=<id>` (deep-linkable, shareable,
+  restores on refresh without stealing focus; other params and the fragment are never touched);
+  on mobile it is a full-height sheet with a visible Close control; an open drawer prints with
+  the page. Motion is the §5 entrance (fade + settle, `--d-panel`, transform/opacity only).
+
+**SmartMetricCard** (`packages/ui/src/components/SmartMetricCard.astro`) is the blueprint §13
+metric card standing alongside SmartCard, not replacing it: label, figure (tabular, never
+animated), the change as signed and worded text whose tone only picks a direction token, and a
+foot that states the as-of and the source. With an `evidenceId`, its Explain button and source
+button open the drawer; without one it renders no controls at all. First adoption: the Alpha
+company dossier's decision layer (Score, RSI state, the day's move) and its eight-figure panel
+each open the drawer with the page's own published evidence.
+
 ## 9. Per-skill usage rules
 
 | Skill | Reach for it when |
