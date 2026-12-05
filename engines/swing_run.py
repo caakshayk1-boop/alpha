@@ -1,10 +1,13 @@
 """swing_run.py — every evening: the market gate, new Swing v2 signals under the book limits, every open trade walked
-through the plan, and the two published files.
+through the plan, and the published files.
 
   public/signals.json   the site's feed (Trades, Signals, company pages, Today)
   public/engines.json   the same book in the shape the Telegram alerts and the brief already read (trading-dashboard
                         engine_alerts.py / daily_brief.py), so nothing downstream breaks. `alertable` comes from the owner's
                         rule (21 Oct 2026): only when the backtest's holdout month-clustered t is at least 2.
+  public/universe.json  the universe this run scanned, with each name's 200-day average and 52-week high from the bars
+                        this run downloaded (5 Dec 2026: the engines job publishes it, so it can never drift a day
+                        apart from the feed again; scripts/shard.mjs derives the same shape at site-build time).
 
 State: engines/state/swing_registry.json. A plan is written once at issue and never recomputed. The ML engines' registry
 was archived on 21 Oct 2026 (engines/archive/) and is read by nothing.
@@ -15,6 +18,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import sys
 import time
 
@@ -76,6 +80,39 @@ def gate_view(gate: pd.DataFrame, d: pd.Timestamp) -> dict:
         {"rule": SW.RULES["gate"][3], "ok": bool(g["vix_ok"]) if pd.notna(g["vix"]) else False, "value": f"VIX {g['vix']:.1f}" if pd.notna(g["vix"]) else "VIX not available"},
     ]
     return {"date": str(d.date()), "on": bool(g["on"]), "checks": checks, "passed": sum(c["ok"] for c in checks)}
+
+
+UNIVERSE_SYM = re.compile(r"^[A-Za-z0-9&-]{1,20}$")     # the same symbol rule scripts/shard.mjs publishes under
+
+
+def _num(v: float):
+    """A price the way the published file has always carried it: two decimals at most, a whole number as an int."""
+    r = round(float(v), 2)
+    return int(r) if r == int(r) else r
+
+
+def universe_view(bars, uni, today) -> dict:
+    """public/universe.json, built from this run's own inputs and nothing else: the universe the scan used
+    (data.universe()) and the exchange bars it downloaded for that universe. Rows are
+    [symbol, sector, name, 200-day average, 52-week high], sorted by symbol — the shape shard.mjs has always
+    published and the readers expect (sites/tripwire load.ts and status page, apps/tripwire build.mjs, the
+    Worker's live breadth). A figure the bars cannot support is null, never a guess: the 200-day average needs
+    200 closes, and a name with no bars gets neither figure. `as_of` is the session the bars end at — the same
+    `today` the feed's data_through carries — so this file and signals.json describe the same close."""
+    rows = []
+    for u in sorted((u for u in uni if UNIVERSE_SYM.match(u["sym"])), key=lambda x: x["sym"]):
+        df = bars.get(u["sym"])
+        sma200 = high52 = None
+        if df is not None and len(df):
+            closes = df["Close"].dropna()
+            if len(closes) >= 200:
+                sma200 = _num(closes.tail(200).mean())
+            highs = df["High"].dropna() if "High" in df else closes
+            if len(highs):
+                high52 = _num(highs.tail(252).max())
+        rows.append([u["sym"], u.get("sector") or "", u.get("name") or u["sym"], sma200, high52])
+    ist = pd.Timestamp.now(tz="Asia/Kolkata")
+    return {"built_on": str(ist.date()), "built_at": ist.isoformat(), "as_of": str(pd.Timestamp(today).date()), "count": len(rows), "rows": rows}
 
 
 def build(bars, uni, bench, indices, vix, reg, log=print) -> tuple[dict, dict]:
@@ -163,6 +200,10 @@ def build(bars, uni, bench, indices, vix, reg, log=print) -> tuple[dict, dict]:
                      "max_hold_days": e["max_hold"], "also_names": []} for e in view],
     }
     log(f"gate {'ON' if feed['gate']['on'] else 'OFF'} ({feed['gate']['passed']}/4) on {today.date()}; {sum(1 for e in view if e['status'] in ('pending', 'open'))} active, {len(closed)} closed")
+    try:                                         # the universe this run scanned, published in the same run as the feed
+        (PUBLIC / "universe.json").write_text(json.dumps(universe_view(bars, uni, today), separators=(",", ":")))
+    except Exception as e:                       # secondary: must not stop the book, but must be loud
+        print(f"WARNING universe export failed: {e!r}", file=sys.stderr)
     return feed, compat
 
 
