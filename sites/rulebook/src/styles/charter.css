@@ -1,0 +1,40 @@
+/* The Charter (Method, 5 Dec 2026): the published rules kept as numbered Articles in three Parts —
+   the screens, the exits, the book. The club's presentation layer over the gate cards (gates.css):
+   serif Part and screen names, tracked uppercase labels, and the gold --rb-rule doing the ruling —
+   article numbers, part rules, evidence lines. Gold here never warns; it rules. Text is the site's
+   own published wording, unchanged; this sheet adds no words of its own. */
+
+/* ── a Part head: a gold rule, a tracked label, one plain sentence ── */
+.charter-part { margin-top: var(--s8); border-top: 2px solid var(--rb-rule); padding-top: var(--s4); }
+.charter-part-label {
+  font-size: var(--t-label); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--rb-rule); margin: 0 0 var(--s2);
+}
+.charter-part-sub { font-size: var(--t-body); color: var(--ink-2); margin: 0; max-width: var(--measure); }
+.charter-part + .charter-group { margin-top: var(--s6); }
+
+/* ── a screen's head inside Part I: the name in the display serif ── */
+.charter-name { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; }
+.charter-ev-line {
+  font-size: var(--t-small); color: var(--ink-3); margin: calc(-1 * var(--s2)) 0 var(--s4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── the Article furniture on each card ── */
+.charter-no {
+  font-size: var(--t-label); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--rb-rule); margin: var(--s3) 0 var(--s2);
+}
+.charter-ev {
+  font-size: var(--t-small); color: var(--ink-3); font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--line); padding-top: var(--s2); margin: var(--s3) 0 0;
+}
+.charter-wall { margin-bottom: var(--s4); }
+
+/* ── Part III: the book's Articles as ledger rows, not cards — long text, ruled lines ── */
+.charter-book { border-top: 2px solid var(--rb-rule); margin-top: var(--s5); }
+.charter-book-art { border-bottom: 1px solid var(--line); padding: var(--s5) 0; }
+.charter-book-art .charter-no { margin-top: 0; }
+.charter-book-head { font-family: var(--font-display); font-weight: 600; font-size: var(--t-standfirst); margin: 0 0 var(--s2); }
+.charter-book-art .gate-rule { max-width: var(--measure); }
+.charter-book-art .charter-ev { border-top: none; padding-top: 0; }

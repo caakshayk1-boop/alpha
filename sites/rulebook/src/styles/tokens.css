@@ -82,7 +82,13 @@
   --font-sans: "Inter", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
 
-  /* shape: the spec's control and panel radii */
+  /* the club's ruling colour (5 Dec 2026): the family gold #8A4B00 — the same value as --warn and
+     --saffron-text — re-pointed as a personality token. On Rulebook gold rules and seals: article
+     numbers, rule lines, graded bars. It never carries a warning here; warnings take words. */
+  --rb-rule: #8A4B00;
+
+  /* shape: the ledger radii — a declared personality token (DESIGN.md §3), not drift. Rulebook's
+     corners are squarer than the family scale by choice: the ledger's corners. Same values as ever. */
   --r-s: 6px;
   --r-m: 10px;
   --r-l: 10px;

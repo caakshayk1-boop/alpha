@@ -44,3 +44,25 @@
   .model-card { transition: none; }
   .model-card:hover { transform: none; }
 }
+
+/* ── the scorecards (5 Dec 2026): each model graded on its published record, Tickertape grammar in
+   the ledger's dress — a serif name, the counts, then graded rows. A grade exists only where the
+   record earns one: win rate and expectancy grade at 30 closed calls, never below; below it the
+   row carries the withholding line instead of a bar. Static by design — no entrance motion, so
+   nothing on this section can shift. ── */
+.sc-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(430px, 100%), 1fr)); gap: var(--s4); }
+.sc-card { display: grid; gap: var(--s3); align-content: start; }
+.sc-head { display: flex; align-items: center; gap: var(--s3); }
+.sc-name { font-family: var(--font-display); font-weight: 600; font-size: var(--t-standfirst); margin: 0; flex: 1; }
+.sc-counts { margin: 0; font-size: var(--t-body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sc-counts b { color: var(--ink); }
+.sc-row { display: grid; grid-template-columns: 7.5rem 1fr 4.5rem; align-items: center; gap: var(--s3); }
+.sc-lab { font-size: var(--t-label); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.sc-track { display: block; }
+.sc-track svg { display: block; width: 100%; height: 8px; border-radius: var(--r-s); }
+.sc-bg { fill: var(--paper-2); }
+.sc-fg { fill: var(--hue); }
+.sc-fg-gold { fill: var(--rb-rule); }
+.sc-fig { font-size: var(--t-body); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.sc-withheld { grid-column: 2 / -1; font-size: var(--t-small); color: var(--ink-3); }
+.sc-foot { border-top: 1px solid var(--line); padding-top: var(--s2); margin: 0; }

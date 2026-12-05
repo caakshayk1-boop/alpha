@@ -62,4 +62,28 @@ const MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 
     </div>
     <p class="asof note">Source: the published ledger at the close of {dmy(L.as_of)}. How each model works, in full: <a href="/method/">Method</a>. Each screen's rules and every run: <a href="/screens/">Screens</a>. Every closed entry, kept: <a href="/record/">Record</a>.</p>
   </Chapter>
+
+  <Chapter id="scorecards-h" title="The scorecards" sub={`Each model graded on its published record, at the same close. Win rate and expectancy are graded only at 30 closed calls — the family's minimum for a verdict; below it, the scorecard carries the withholding line in place of a grade.`}>
+    <div class="sc-wall">
+      {SCREENS.map((s) => { const a = agg(L, s.id); const graded = (a?.n_closed ?? 0) >= 30; return (
+        <section class="panel pad sc-card" aria-label={`${s.name} scorecard`}>
+          <div class="sc-head"><span class="model-mark" aria-hidden="true">{MARKS[s.id]}</span><h3 class="sc-name">{s.name}</h3><span class="asof">Version {s.version}</span></div>
+          <p class="sc-counts"><b>{a?.n_picks ?? 0}</b> calls made · <b>{a?.n_open ?? 0}</b> open · <b>{a?.n_closed ?? 0}</b> closed</p>
+          <div class="sc-row">
+            <span class="sc-lab">Record depth</span>
+            <span class="sc-track" role="img" aria-label={`${a?.n_closed ?? 0} of the 30 closed calls a verdict needs`}><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="8" class="sc-bg" /><rect width={Math.min(100, ((a?.n_closed ?? 0) / 30) * 100).toFixed(1)} height="8" class="sc-fg sc-fg-gold" /></svg></span>
+            <span class="sc-fig">{a?.n_closed ?? 0} of 30</span>
+          </div>
+          <div class="sc-row">
+            <span class="sc-lab">Win rate</span>
+            {graded && a?.win_rate != null ? <><span class="sc-track" role="img" aria-label={`Win rate ${Math.round(a.win_rate * 100)}%`}><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="8" class="sc-bg" /><rect width={(a.win_rate * 100).toFixed(1)} height="8" class="sc-fg" /></svg></span><span class="sc-fig">{Math.round(a.win_rate * 100)}%</span></> : <span class="sc-withheld">{a?.honesty}</span>}
+          </div>
+          <div class="sc-row">
+            <span class="sc-lab">Expectancy</span>
+            {graded && a?.expectancy_r != null ? <><span class="sc-track" role="img" aria-label={`Expectancy ${signed(a.expectancy_r, 2, ' R')}`}><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="8" class="sc-bg" /><rect width={Math.min(100, Math.abs(a.expectancy_r) * 50).toFixed(1)} height="8" class="sc-fg" /></svg></span><span class="sc-fig">{signed(a.expectancy_r, 2, ' R')}</span></> : <span class="sc-withheld">{a?.honesty}</span>}
+          </div>
+          <p class="asof sc-foot">Source: the published ledger at the close of {dmy(L.as_of)} — the same aggregates the cards above print.</p>
+        </section>); })}
+    </div>
+  </Chapter>
 </Shell>

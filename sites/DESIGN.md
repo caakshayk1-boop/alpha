@@ -68,6 +68,13 @@ family-file change, reviewed once for all three sites.
   breakpoints are not spacing and keep their own values).
 - Radii: `--r-s` 8px · `--r-m` 12px · `--r-l` 16px · pills 999px. Cards are panels, not bubbles:
   one hairline border, `--elev-1` at rest.
+- **Rulebook's ledger radii (declared personality token, 5 Dec 2026).** Rulebook's re-base sets
+  `--r-s` 6px · `--r-m` 10px · `--r-l` 10px — squarer than the family scale above. That is a
+  chosen token, *the ledger's corners*, not drift: the club's square-er geometry, named here so it
+  stops reading as an accident. The values are Rulebook-only and change only as a family-file
+  decision. Rulebook likewise carries one site token of its own, `--rb-rule` (`#8A4B00`, the
+  family's `--caution` value re-pointed, not a new colour): its ruling colour for article numbers,
+  rule lines and seals. On Rulebook, gold never carries a warning — warnings there take words.
 - Measure: reading columns cap at `--measure` (44rem); the wrap caps at 1440px with `--s5` gutters.
 
 ## 4. Card and widget grammar
