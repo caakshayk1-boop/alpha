@@ -30,10 +30,17 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
 .t-figure { font: 700 var(--t-figure)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
 /* ── the family bar ── */
-.fbar { background: var(--night); color: var(--night-2); font-size: var(--t-label); }
-.fbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 40px; flex-wrap: wrap; }
+/* The ribbon is the family's masthead (DESIGN.md §1: the band is the ink itself). Whatever a
+   site's --night names in its content — Alpha's covers are paper, Rulebook's are endpaper tint,
+   both deliberate content treatments — the band scopes the masthead stops inside itself, so the
+   chrome a reader sees first is identical on all three sites. Tripwire's own night stops are
+   these values, so its ribbon does not change. */
+.fbar { --night: var(--ink); --night-2: #C6CBDE; --night-3: #9AA1BE; --night-ink: #FFFFFF;
+  --night-line: rgb(255 255 255 / 0.16); --state-n: #93A5F8; --up-n: #3ECF8E; --down-n: #FF7A7A;
+  background: var(--night); color: var(--night-2); font-size: var(--t-label); }
+.fbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 44px; flex-wrap: wrap; }
 .fbar nav { display: flex; }
-.fbar nav a { display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 10px; text-decoration: none; color: var(--night-2); }
+.fbar nav a { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 10px; text-decoration: none; color: var(--night-2); }
 .fbar nav a[aria-current] { color: var(--night-ink); font-weight: 600; }
 .fbar nav a i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
 .fbar .state { display: flex; align-items: center; gap: var(--s2); }
@@ -59,7 +66,12 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
   box-shadow: 0 0 10px color-mix(in srgb, var(--hue) 55%, transparent); opacity: 0; pointer-events: none;
   transition: transform var(--d-page) var(--ease-out), width var(--d-page) var(--ease-out), opacity var(--d-micro); }
 .nav-ind[data-on] { opacity: 1; }
-.hdr .tools { display: flex; gap: var(--s2); }
+/* The tools box reserves the 44px control height from first paint (DESIGN.md §7): a tool that
+   arrives late — Alpha's search is a client:idle island and renders nothing until it hydrates —
+   lands in a box already its height instead of growing the header (measured CLS, unification
+   wave, 5 Dec 2026). Tripwire's and Rulebook's tools are server-rendered at 44px, so the
+   reservation changes nothing there. */
+.hdr .tools { display: flex; gap: var(--s2); min-height: 44px; align-items: center; }
 /* A nav that no longer fits wraps to its own row before any label can be sliced by the scrollport's edge —
    the old failure read as a truncated word ("Edition" → "Edit") with no cue that more sat off-screen. If a
    nav still overflows its row, the header script marks it data-overflow and the edge fades instead of cutting. */
@@ -150,10 +162,12 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
 /* ── desk tiles ── */
 .tiles { display: grid; gap: var(--s6); grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
 .tile { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s8); min-height: 280px; padding: 28px; border-radius: var(--r-l); border-top: 3px solid var(--t); background: var(--night); color: var(--night-ink); text-decoration: none; box-shadow: var(--elev-1); transition: transform var(--d-panel) var(--ease), box-shadow var(--d-panel) var(--ease); }
-.tile:hover { transform: translateY(-3px); box-shadow: var(--elev-2), 0 18px 36px -18px color-mix(in srgb, var(--t) 45%, transparent); }
-.tile .shape { position: absolute; z-index: -1; right: -36px; bottom: -36px; width: 180px; height: 180px; border: 2px solid var(--t); opacity: 0.5; transform: rotate(45deg); transition: transform 600ms var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover { transform: translateY(-3px); box-shadow: var(--elev-2), 0 18px 36px -18px color-mix(in srgb, var(--t) 45%, transparent); }
+  .tile:hover .shape { transform: rotate(135deg); } .tile:hover .shape.square { transform: rotate(90deg); }
+}
+.tile .shape { position: absolute; z-index: -1; right: -36px; bottom: -36px; width: 180px; height: 180px; border: 2px solid var(--t); opacity: 0.5; transform: rotate(45deg); transition: transform var(--d-enter) var(--ease); }
 .tile .shape.round { border-radius: 50%; } .tile .shape.square { transform: none; }
-.tile:hover .shape { transform: rotate(135deg); } .tile:hover .shape.square { transform: rotate(90deg); }
 .tile .name { font-weight: 600; font-size: var(--t-heading); color: var(--t); }
 .tile .fig { font: 700 clamp(2rem, 1.6rem + 1.6vw, 2.75rem)/1.05 var(--font-display); letter-spacing: -0.02em; }
 .tile p { color: var(--night-2); max-width: 38ch; font-size: 0.9375rem; }

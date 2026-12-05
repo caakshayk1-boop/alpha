@@ -1,16 +1,18 @@
 ---
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/inter/700.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource/ibm-plex-mono/600.css';
-import '@fontsource-variable/newsreader/standard.css';
-import '@fontsource-variable/newsreader/standard-italic.css';
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/tokens.css';
 import '../styles/alpha.css';
+/* The font faces are declared ONLY in styles/fonts.css, with font-display: optional (DESIGN.md §2).
+   The @fontsource CSS imports this Shell used to carry are gone: redeclaring the same faces beside
+   them left duplicate @font-face rules with identical descriptors, and the browser kept the swap
+   faces — measured as a late font swap reflowing the board and the mobile ribbon (unification
+   wave, 5 Dec 2026). One declaration, one behaviour: a face that misses the first-paint window is
+   not swapped in for that view. The faces cover the latin and latin-ext subsets — the scripts this
+   site renders; anything else falls back to the system stack, as it did before behind swap. */
+import '../styles/fonts.css';
+import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
+import newsreaderUrl from '@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2?url';
 import FamilyBar from '@askakshay/ui/components/FamilyBar.astro';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
@@ -28,8 +30,11 @@ import { ClientRouter } from 'astro:transitions';
 interface Props { title: string; description: string; current?: string; noindex?: boolean; bodyClass?: string }
 const { title, description, current, noindex = false, bodyClass } = Astro.props;
 const { summary } = await day();
+/* The spine (family purpose audit §4.1): one fixed order, carried identically by the header nav and
+   the mobile tab bar — they disagreed before this pass (Brief/Studies swapped in and out below).
+   The Heat map stays one tap down, from Markets and the search palette. */
 const NAV = [
-  { href: '/', label: 'Today' }, { href: '/markets/', label: 'Markets' }, { href: '/map/', label: 'Heat map' }, { href: '/board/', label: 'Board' }, { href: '/screen/', label: 'Companies' },
+  { href: '/', label: 'Today' }, { href: '/markets/', label: 'Markets' }, { href: '/board/', label: 'Board' }, { href: '/screen/', label: 'Companies' },
   { href: '/research/', label: 'Research' }, { href: '/desk/', label: 'Desk' },
 ];
 const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} · Alpha`;
@@ -44,6 +49,10 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <meta name="theme-color" content="#FFFFFF" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    {/* The two first-paint faces, preloaded so the optional faces in styles/fonts.css are usually the
+        real ones: body text (Inter 400) and the display serif (Newsreader). DESIGN.md §2. */}
+    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={inter400Url} />
+    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={newsreaderUrl} />
     <ClientRouter />
     <slot name="head" />
   </head>
@@ -61,9 +70,9 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/about/', label: 'Method and sources' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]}
       status={{ asOf: summary.as_of, label: 'Screen data', note: summary.as_of ? `close of ${longDate(summary.as_of)}` : 'date not published', href: '/status/', gen: { probe: '/api/feed-date?name=screen', path: 'date', noun: 'screen edition' } }} />
     <TabBar name="Alpha" current={current} tabs={[
-      { href: '/', label: 'Today', icon: 'today' }, { href: '/screen/', label: 'Screen', icon: 'screen' },
-      { href: '/brief/', label: 'Brief', icon: 'brief' }, { href: '/research/', label: 'Studies', icon: 'studies' },
-      { href: '/desk/', label: 'Desk', icon: 'desk' },
+      { href: '/', label: 'Today', icon: 'today' }, { href: '/markets/', label: 'Markets', icon: 'markets' },
+      { href: '/board/', label: 'Board', icon: 'board' }, { href: '/screen/', label: 'Companies', icon: 'screen' },
+      { href: '/research/', label: 'Research', icon: 'studies' }, { href: '/desk/', label: 'Desk', icon: 'desk' },
     ]} />
     <CompareTray client:idle />
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>

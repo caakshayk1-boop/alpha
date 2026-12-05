@@ -31,7 +31,7 @@
   .hdr .tools { margin-inline-start: auto; }
   .hdr nav { flex: 1 0 100%; order: 3; scrollbar-width: thin; }
   .hdr nav::-webkit-scrollbar { display: block; height: 3px; }
-  .hdr nav a { min-height: 42px; }
+  .hdr nav a { min-height: 44px; }
   :root[data-theme="terminal"] .acct > :last-child:nth-child(odd) { grid-column: 1/-1; }
 }
 

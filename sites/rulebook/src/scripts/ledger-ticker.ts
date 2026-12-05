@@ -49,7 +49,7 @@ async function load() {
     }
     if (frag.childElementCount) {
       track.replaceChildren(frag);
-      tape?.removeAttribute('hidden');
+      tape?.setAttribute('data-tape-ready', '');
       const stamp = stampOf(data?.fetched_at);
       if (tag && stamp) tag.textContent = `Delayed · ${stamp} IST`;
     }

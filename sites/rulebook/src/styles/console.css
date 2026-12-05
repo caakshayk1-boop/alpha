@@ -202,8 +202,8 @@ a.entry-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px;
    The strip carries no figure of the book's; its values arrive from Alpha's delayed-quote endpoint
    and are painted by scripts/ledger-ticker.ts. One stamp for the whole strip, no per-item sourcing. ── */
 .tape { border-bottom: 1px solid var(--line); background: var(--paper); }
-.tape[hidden] { display: none; }
-.tape-in { display: flex; align-items: center; gap: var(--s6); min-height: 34px; }
+.tape-in { display: flex; align-items: center; gap: var(--s6); min-height: 34px; visibility: hidden; }
+.tape[data-tape-ready] .tape-in { visibility: visible; }
 .tape-tag {
   font: 600 var(--t-micro)/1.5 var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase;
   color: var(--hue); white-space: nowrap; flex: none;

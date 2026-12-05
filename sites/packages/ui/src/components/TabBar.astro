@@ -2,7 +2,7 @@
 /** The per-site mobile bottom tab bar (master document §3.7). The same destinations as the site's own sections, in the
  *  order the document fixes; the current page carries the accent. Desktop keeps the header nav; this bar is mobile-only
  *  and the body reserves its height, so it never covers content. Icons are simple strokes, drawn here once. */
-interface Tab { href: string; label: string; icon: 'today' | 'screen' | 'book' | 'record' | 'desk' | 'brief' | 'studies' | 'practice' }
+interface Tab { href: string; label: string; icon: 'today' | 'screen' | 'book' | 'record' | 'desk' | 'brief' | 'studies' | 'practice' | 'markets' | 'board' }
 interface Props { tabs: Tab[]; current?: string; name: string }
 const { tabs, current, name } = Astro.props;
 const PATHS: Record<Tab['icon'], string> = {
@@ -14,6 +14,8 @@ const PATHS: Record<Tab['icon'], string> = {
   brief: '<path d="M6 3h9l4 4v14H6Z"/><path d="M9 12h7M9 16h5"/>',
   studies: '<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
   practice: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+  markets: '<path d="M4 19 9.5 11.5 13 14.5 19.5 6.5"/><path d="M15 6.5h4.5V11"/>',
+  board: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
 };
 ---
 <nav class="tabbar-m" aria-label={`${name} sections`}>

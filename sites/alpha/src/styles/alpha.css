@@ -85,9 +85,18 @@
 .empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s6); }
 .empty p { color: var(--ink-2); max-width: 64ch; }
 
+/* The header search trigger stays on one line: it is a client:idle island whose button used to wrap
+   to two lines in the narrow mobile tools box, growing the header when it hydrated at ~1.6s
+   (measured CLS, unification wave). The ⌘K hint is a keyboard artefact — it leaves the touch header;
+   the shared sheet reserves the tools box height from first paint (base.css .hdr .tools). */
+.hdr .tools .btn { white-space: nowrap; }
+@media (max-width: 720px) { .hdr .tools .btn kbd { display: none; } }
 .search-dlg { width: min(640px, calc(100vw - 24px)); margin-top: 12vh; padding: 0; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgba(15, 23, 41, 0.18); }
 .search-dlg::backdrop { background: rgba(15, 23, 41, 0.36); backdrop-filter: blur(4px); }
-.search-dlg[open] { animation: dlg 180ms var(--ease) both; }
+/* The search dialog is keyboard-summoned (⌘K and /): it opens instantly, with no entrance
+   animation — the family rule for keyboard surfaces (DESIGN.md §5), the same fix the shared
+   ⌘K palette carries. The dlg keyframes below now serve only the pre-commit card, a state
+   change the reader asked for. */
 @keyframes dlg { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 .search-box input { width: 100%; min-height: 60px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--line); font: 500 1.125rem var(--font-sans); color: var(--ink); background: transparent; outline: none; }
 .search-list { list-style: none; margin: 0; padding: var(--s2); max-height: 50vh; overflow-y: auto; }
@@ -101,6 +110,10 @@
 .search-pages .search-group { width: 100%; margin: 0 0 2px; font: 600 var(--t-micro) var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
 .search-pages a { padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-chip); color: var(--ink-2); text-decoration: none; font-size: var(--t-small); font-weight: 600; transition: border-color var(--d-fast), color var(--d-fast), background-color var(--d-fast); }
 .search-pages a:hover { border-color: var(--hue); color: var(--ink); background: color-mix(in srgb, var(--hue) 10%, transparent); }
+.search-pages a small, .search-pages button small { color: var(--ink-3); font-weight: 400; margin-left: 6px; }
+.search-pages a[aria-selected="true"], .search-pages button[aria-selected="true"] { border-color: var(--hue); color: var(--ink); background: color-mix(in srgb, var(--hue) 12%, transparent); }
+.search-pages button.search-verb { padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-chip); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--t-small); font-weight: 600; cursor: pointer; transition: border-color var(--d-fast), color var(--d-fast), background-color var(--d-fast); }
+.search-pages button.search-verb:hover { border-color: var(--hue); color: var(--ink); background: color-mix(in srgb, var(--hue) 10%, transparent); }
 .btn kbd { font: 600 var(--t-micro) var(--font-mono); color: var(--ink-3); border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; }
 /* The Compare Tray: rises from the foot of the screen when a company is picked, on every page. */
 .cmp-tray { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 55; width: min(680px, calc(100vw - 24px));
@@ -205,6 +218,14 @@
 .desk-tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px 0 var(--hue); }
 .cnt { font-size: var(--t-label); color: var(--ink-3); } .due { font-size: var(--t-label); font-weight: 600; color: var(--saffron-text); background: color-mix(in srgb, var(--saffron) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--saffron) 35%, transparent); border-radius: var(--r-chip); padding: 2px 9px; }
 .desk-msg { margin-bottom: var(--s4); padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); color: var(--ink-2); }
+/* The Wise pre-commit card (item 24): the file's name, contents and basis, stated before the download fires. */
+.precommit { display: grid; gap: var(--s3); padding: var(--s4); border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--surface-2); animation: dlg var(--d-fast) var(--ease-out) both; }
+.precommit h3 { margin: 0; }
+.precommit p { margin: 0; }
+.precommit-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s1) var(--s4); }
+.precommit-list li { display: flex; justify-content: space-between; gap: var(--s3); padding: 4px 0; border-bottom: 1px solid var(--line); font-size: var(--t-small); color: var(--ink-2); }
+.precommit-list li b { color: var(--ink); font-family: var(--font-mono); }
+.precommit-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; min-height: 32px; }
 .desk-two { display: flex; flex-wrap: wrap; gap: var(--s6); align-items: flex-start; }
 .desk-two > :first-child { flex: 1 1 340px; } .desk-two > :last-child { flex: 999 1 520px; min-width: 0; }
@@ -364,20 +385,29 @@ body::before { background: none; }   /* the accent wash at the page top was a gr
    signal, not an animation loop). The shared base already disables all of this under
    prefers-reduced-motion, including the view-transition animations below. */
 @media (prefers-reduced-motion: no-preference) {
-  /* The header and the market tape are the same objects on every page: naming them keeps
-     them visually pinned while the page crossfades/slides beneath (base.css vt-in/out). */
+  /* The shell is the same objects on every page: naming them keeps them visually pinned while
+     the page crossfades/slides beneath (base.css vt-in/out). The ribbon and the tab bar join the
+     header and the tape here — the same pinned set Tripwire and Rulebook carry (unification
+     wave, 5 Dec 2026), so a page turn feels identical family-wide. */
+  .fbar { view-transition-name: alpha-ribbon; }
   .hdr { view-transition-name: alpha-header; }
   .market-ticker { view-transition-name: alpha-ticker; }
-  ::view-transition-group(alpha-header), ::view-transition-group(alpha-ticker) { animation: none; }
+  .tabbar-m { view-transition-name: alpha-tabbar; }
+  ::view-transition-group(alpha-ribbon), ::view-transition-group(alpha-header),
+  ::view-transition-group(alpha-ticker), ::view-transition-group(alpha-tabbar) { animation: none; }
+  ::view-transition-old(alpha-ribbon), ::view-transition-new(alpha-ribbon),
   ::view-transition-old(alpha-header), ::view-transition-new(alpha-header),
-  ::view-transition-old(alpha-ticker), ::view-transition-new(alpha-ticker) { animation: none; }
+  ::view-transition-old(alpha-ticker), ::view-transition-new(alpha-ticker),
+  ::view-transition-old(alpha-tabbar), ::view-transition-new(alpha-tabbar) { animation: none; }
 }
 /* Press feedback and hovers: 120–200ms ease-out, transform/opacity/background only. */
 .btn:active { transform: translateY(1px); }
 .btn[aria-pressed="true"] { transition: background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out); }
 .tbl tbody tr { transition: background-color 140ms var(--ease-out); }
 .tbl tbody tr:hover { background: var(--paper-2); }
-html[data-site="alpha"] .tile:hover { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  html[data-site="alpha"] .tile:hover { transform: translateY(-2px); }
+}
 .foot nav a { background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% 1px; transition: background-size 160ms var(--ease-out), color var(--d-fast); }
 .foot nav a:hover { background-size: 100% 1px; }
 /* The tape reserves its figures' room before quotes land, so a painted value never shifts

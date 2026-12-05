@@ -13,12 +13,34 @@
 @keyframes rb-vt-out { to { opacity: 0; transform: translateY(-4px); } }
 @keyframes rb-vt-in { from { opacity: 0; transform: translateY(6px); } }
 
+/* ── the shell persists through the swap (unification wave, 5 Dec 2026): the same pinned set the
+   other two sites carry — ribbon, header, tape, tab bar — named so only the main column turns the
+   page, with the family's one page motion (120ms out, 180ms in, 6px rise; DESIGN.md §5). Before
+   this pass no Rulebook element was named, so the whole page — header included — slid on every
+   navigation while the other two sites kept their shells still. ── */
+.fbar { view-transition-name: rb-ribbon; }
+.hdr { view-transition-name: rb-header; }
+.tape { view-transition-name: rb-tape; }
+.tabbar-m { view-transition-name: rb-tabbar; }
+main { view-transition-name: rb-main; }
+::view-transition-old(rb-ribbon), ::view-transition-new(rb-ribbon),
+::view-transition-old(rb-header), ::view-transition-new(rb-header),
+::view-transition-old(rb-tape), ::view-transition-new(rb-tape),
+::view-transition-old(rb-tabbar), ::view-transition-new(rb-tabbar) { animation: none; }
+::view-transition-old(rb-main) { animation: rb-vt-out 120ms var(--ease) both; }
+::view-transition-new(rb-main) { animation: rb-vt-in 180ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
 /* ── micro-interactions: cards, buttons, chips, rows — 120–200ms ease-out, transform/opacity only ── */
 a.agent-card, a.entry-card, .tile, .btn, .app .chip, .app .tabbar button, .app .plan-steps button,
 .seg a, .tabbar-m a, .wall-line, .tape-item {
   transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);
 }
-a.agent-card:hover, a.entry-card:hover { transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  a.agent-card:hover, a.entry-card:hover { transform: translateY(-2px); }
+}
 a.agent-card:active, a.entry-card:active, .app .chip:active, .seg a:active { transform: scale(0.98); }
 .rows > li, .tbl tbody tr { transition: opacity 140ms var(--ease-out); }
 
