@@ -3,7 +3,7 @@
  * only overrides; tokens live in tokens.css. No inline styles anywhere (the sites' CSPs ban them). */
 
 /* Sharper shape: the playbook radii (8/12) become 4/6 on Alpha. */
-html[data-site="alpha"] { --r-control: 4px; --r-panel: 6px; }
+html[data-site="alpha"] { --r-control: 4px; --r-panel: 6px; --r-l: 8px; }
 
 /* Pro is a tag, not a door. */
 html[data-site="alpha"] .pro-tag {
