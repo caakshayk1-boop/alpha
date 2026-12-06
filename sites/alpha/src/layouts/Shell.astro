@@ -15,11 +15,10 @@ import '../styles/hub.css';
 import '../styles/fonts.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import grotesk700Url from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
-import FamilyBar from '@askakshay/ui/components/FamilyBar.astro';
+import AppRail from '../components/AppRail.astro';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
@@ -79,21 +78,22 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
   <body class={bodyClass || undefined}>
     <a class="skip" href="#main">Skip to content</a>
     <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
-    <SiteHeader name="Alpha" home="/" nav={NAV} current={door}>
-      <FamilyBar slot="ribbon" site="alpha" asOf={summary.as_of} state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
-      <Fragment slot="tools">
-        {/* The masthead search trigger is static server-rendered HTML (header-stack pass, 5 Dec 2026):
-            its box is final at first paint, so no island hydration can resize the masthead. The Search
-            island (staticTrigger) renders only the dialog and binds this button when it hydrates. */}
-        <button type="button" class="search-open" data-alpha-search-open aria-haspopup="dialog" aria-controls="alpha-search-header-dialog" aria-keyshortcuts="/">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-          <span class="search-open-label">Search companies…</span>
-          <kbd aria-hidden="true">⌘K</kbd>
-        </button>
-        <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
-        <a class="pro-tag" href="/pro/" title="Alpha Pro is not open yet">Pro · not open</a>
-      </Fragment>
-    </SiteHeader>
+    <div class="app">
+    <AppRail door={door} path={Astro.url.pathname} />
+    <div class="stage">
+    <div class="cmd">
+      <a class="cmd-brand" href="/"><i aria-hidden="true"></i>Alpha</a>
+      {/* The masthead search trigger is static server-rendered HTML (header-stack pass, 5 Dec 2026):
+          its box is final at first paint, so no island hydration can resize the bar. The Search
+          island (staticTrigger) renders only the dialog and binds this button when it hydrates. */}
+      <button type="button" class="search-open" data-alpha-search-open aria-haspopup="dialog" aria-controls="alpha-search-header-dialog" aria-keyshortcuts="/">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        <span class="search-open-label">Search companies…</span>
+        <kbd aria-hidden="true">⌘K</kbd>
+      </button>
+      <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
+      <span class="cmd-fresh"><i aria-hidden="true"></i>{summary.as_of ? `Nightly · close ${longDate(summary.as_of)}` : 'Data date not published'}</span>
+    </div>
     <MarketTicker snapshot={ticker} transition:persist="alpha-ticker" />
     {strip && <CoreStrip />}
     <main id="main"><slot /></main>
@@ -102,6 +102,8 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <script src="../scripts/generation-live.ts"></script>
     <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/', label: 'Today' }, { href: '/research/', label: 'Explore' }, { href: '/desk/', label: 'Workspace' }, { href: '/review/', label: 'Review' }, { href: '/about/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/privacy/', label: 'Privacy' }]}
       status={{ asOf: summary.as_of, label: 'Screen data', note: summary.as_of ? `close of ${longDate(summary.as_of)}` : 'date not published', href: '/status/', gen: { probe: '/api/feed-date?name=screen', path: 'date', noun: 'screen edition' } }} />
+    </div>
+    </div>
     <TabBar name="Alpha" current={door} tabs={[
       { href: '/', label: 'Today', icon: 'today' }, { href: '/research/', label: 'Explore', icon: 'studies' },
       { href: '/desk/', label: 'Workspace', icon: 'desk' }, { href: '/about/', label: 'Method', icon: 'book' },
