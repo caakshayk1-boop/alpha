@@ -139,7 +139,10 @@ async function alphaSection(browser) {
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'unavailable refresh kept original source link and focus');
           assert.equal(calls,3);
           serve=true; revision=3;
+          const tBefore = await page.evaluate(() => Date.now());
           await page.clock.fastForward(120_100);
+          const tAfter = await page.evaluate(() => Date.now());
+          console.log('FF3 before='+tBefore+' after='+tAfter+' delta='+(tAfter-tBefore)+' calls='+calls);
           try { await gold.waitFor({state:'detached'}); } catch (e) {
             const d = await page.evaluate(() => { const t=document.querySelector('[data-market-ticker]'); const g=t.querySelector('a.market-ticker-source'); return JSON.stringify({vis:document.visibilityState, now:Date.now(), status:(t.querySelector('[data-ticker-status]')||{}).textContent, nifty:(t.querySelector('[data-ticker-row=nifty] .market-ticker-figure')||{}).textContent, goldRow:(t.querySelector('[data-ticker-row=gold]')||{}).outerHTML, seed:!!t.getAttribute('data-seed'), active:document.activeElement&&document.activeElement.outerHTML.slice(0,160)}); });
             console.log('TL '+JSON.stringify(await page.evaluate(()=>window.__tl)));
