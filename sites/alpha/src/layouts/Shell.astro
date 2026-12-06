@@ -54,7 +54,10 @@ const NAV = [
   { href: '/desk/', label: 'Workspace' }, { href: '/about/', label: 'Method' },
 ];
 const DOOR_OF: Record<string, string> = { '/review/': '/about/', '/status/': '/about/', '/privacy/': '/about/' };
-const door = current ? (DOOR_OF[current] ?? current) : current;
+/* A page that names no door (the Review, the printed study briefs) is placed by its path. */
+const BY_PATH: [string, string][] = [['/reads/', '/research/'], ['/review/', '/about/'], ['/company/', '/research/']];
+const here = Astro.url.pathname;
+const door = current ? (DOOR_OF[current] ?? current) : BY_PATH.find(([p]) => here.startsWith(p))?.[1] ?? current;
 const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} · Alpha`;
 ---
 <!doctype html>

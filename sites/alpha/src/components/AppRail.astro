@@ -6,11 +6,12 @@
 interface Props { door?: string; path: string }
 const { door, path } = Astro.props;
 const DOORS = [
-  { href: '/', label: 'Today', icon: '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>' },
+  { href: '/', label: 'Today', icon: '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+    tabs: [{ href: '/', label: 'The desk' }, { href: '/markets/', label: 'Markets' }, { href: '/news/', label: 'News' }, { href: '/brief/', label: 'Brief' }, { href: '/flows/', label: 'Flows' }, { href: '/calendar/', label: 'Calendar' }] },
   { href: '/research/', label: 'Explore', icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
-    tabs: [{ href: '/board/', label: 'Board' }, { href: '/screen/', label: 'Catalogue' }, { href: '/compare/', label: 'Compare' }, { href: '/map/', label: 'Map' }, { href: '/funds/', label: 'Funds' }, { href: '/rotation/', label: 'Rotation' }, { href: '/reads/', label: 'Studies' }] },
+    tabs: [{ href: '/board/', label: 'Board' }, { href: '/screen/', label: 'Catalogue' }, { href: '/map/', label: 'Map' }, { href: '/funds/', label: 'Funds' }, { href: '/rotation/', label: 'Rotation' }, { href: '/reads/', label: 'Studies' }] },
   { href: '/desk/', label: 'Workspace', icon: '<rect x="3" y="4" width="18" height="14" rx="1"/><path d="M8 21h8"/>',
-    tabs: [{ href: '/desk/', label: 'Desk' }, { href: '/flows/', label: 'Flows' }, { href: '/calendar/', label: 'Calendar' }, { href: '/brief/', label: 'Brief' }] },
+    tabs: [{ href: '/desk/', label: 'Desk' }, { href: '/compare/', label: 'Compare' }, { href: '/tools/', label: 'Tools' }] },
   { href: '/about/', label: 'Method', icon: '<path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2z"/><path d="M5 18a2 2 0 012-2h12"/>',
     tabs: [{ href: '/review/', label: 'Review' }, { href: '/about/', label: 'Score and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }] },
 ];
