@@ -57,3 +57,21 @@
 .proto-choice[aria-pressed="true"] { background: var(--hue); border-color: var(--hue); color: var(--on-accent); }
 .proto-choice .count { font-variant-numeric: tabular-nums; font-weight: 700; }
 .proto-tally-note { color: var(--ink-2); max-width: 62ch; }
+
+/* The sticky answer strip (mobile fix, 6 Dec 2026): the freedom number and its date, pinned above
+   the tab bar while the form scrolls; the script hides it whenever the result section is in view.
+   A prototype surface only — it never leaves this page. */
+.proto-strip { display: none; }
+@media (max-width: 760px) {
+  .proto-strip:not([hidden]) { display: flex; align-items: baseline; gap: var(--s3); position: fixed; left: var(--gutter); right: var(--gutter);
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 55; padding: var(--s3) var(--s4);
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-m); box-shadow: var(--elev-2); }
+  .proto-strip .ps-label { font-size: var(--t-label); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .proto-strip b { font: 700 1.25rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .proto-strip .ps-when { margin-left: auto; font-weight: 600; text-align: right; }
+}
+
+/* The path explorer's number input takes the 16px floor on a phone (under it, iOS zooms on focus). */
+@media (max-width: 760px) {
+  .fc-input { font-size: 16px; }
+}

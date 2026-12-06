@@ -5,6 +5,7 @@ import '../../styles/review.css';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import EvidenceDrawer, { type EvidenceRecord } from '@askakshay/ui/components/EvidenceDrawer.astro';
 import ReviewDesk from '../../islands/ReviewDesk.tsx';
+import AskEdition from '../../islands/AskEdition.tsx';
 import { screen } from '../../lib/load.ts';
 import { editionChanges, GROUP_CAP } from '../../lib/changes.ts';
 import { scoreWeights } from '../../lib/screen-trust.ts';
@@ -110,6 +111,8 @@ const dominant = clauses.length
     </p>
 
     <ReviewDesk client:load asOf={asOf} comparedWith={ch.comparedWith} scoreMethod={scoreMethod} scoreCaveat={SCORE_CAVEAT} />
+
+    <AskEdition client:load asOf={asOf} comparedWith={ch.comparedWith} scoreMethod={scoreMethod} scoreCaveat={SCORE_CAVEAT} />
 
     <section class="panel rv-panel" aria-label="Score changes across the screen">
       <header><h2 class="t-heading">Score changes</h2><span class="asof">5 points or more · since {since}</span></header>
@@ -238,6 +241,7 @@ const dominant = clauses.length
       <p><b>Thresholds.</b> A score change counts at 5 points or more, the noise floor the Desk’s own review uses. A price move counts at 5% or more on the day. An RSI change counts when the state changes — burning hot, warm, near neutral, cool, cold — not on any move inside a state.</p>
       <p><b>Exits come from the feed’s departure record.</b> The producer derives the names that left from the two editions it holds and publishes them in the feed; this page lists exactly those, and only when the record is present. A name is never inferred to have left from its absence in this edition’s rows alone — editions published before the record existed list no exits.</p>
       <p><b>Your data stays yours.</b> The personal sections read the Desk’s data in this browser and store one baseline of published figures (price, score, RSI, data date) for the names you follow. Nothing is sent anywhere.</p>
+      <p><b>Ask the edition.</b> The ask box answers three shapes of question — what changed in a company, why a company moved, and a comparison of two companies — from the same published figures, in this browser. Every answer is checked against the evidence behind its claims before it is shown; a question the edition cannot answer is refused with the reason, never guessed. The screen publishes that a price moved and the close it was measured on, not a cause, and the answer says so.</p>
     </section>
 
     <EvidenceDrawer records={records} />

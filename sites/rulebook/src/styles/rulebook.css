@@ -221,3 +221,41 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
   .status-table thead th:first-child { width: 52%; }
 }
 #account-reconciliation, #numbers, #price-basis, #changes, .scr-art { scroll-margin-top: max(6rem, var(--terminal-anchor-offset, 0px)); }
+
+/* ── Mobile app-view layer (6 Dec 2026) ───────────────────────────────────────────────────────
+   The rename ribbon, dismissed once: the pre-paint boot script stamps data-ribbon="off" and the
+   note steps aside — the ledger-close state, the site's status strip, always stays. The dismiss
+   button itself is plain and full-height while the note stands. */
+:root[data-ribbon="off"] .site-ribbon .wrap > span { display: none; }
+.fb-dismiss { font: inherit; min-height: 40px; padding: 0 14px; border: 1px solid var(--night-line); border-radius: 999px; background: transparent; color: var(--night-ink); cursor: pointer; flex: none; }
+/* While the note stands, the state row reserves the button's height, so the button's arrival
+   moves nothing (measured: an unreserved injection cost 0.0224 CLS on every page). Once the note
+   is dismissed the reservation stands down with it. */
+@media (max-width: 760px) {
+  :root:not([data-ribbon="off"]) .site-ribbon .state { min-height: 40px; }
+}
+
+@media (max-width: 760px) {
+  /* Disclosure summaries are full 44px rows on a phone (the Record's "figures as a table", the
+     screens' near misses, the method's worked examples). */
+  details > summary { min-height: 44px; display: flex; align-items: center; padding-block: var(--s3); }
+
+  /* One call: the result panel leads on a phone; entry, rules and the why follow. */
+  .call-grid { display: flex; flex-direction: column; }
+  .call-grid > section[aria-labelledby="rs-h"] { order: -1; }
+
+  /* Method: the contents row rides as a sticky chip row of 44px links under the header. */
+  .method .toc { position: sticky; top: 64px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    background: var(--paper); padding-block: var(--s1); border-bottom: 1px solid var(--line); }
+  .method .toc::-webkit-scrollbar { display: none; }
+  .method .toc a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; padding-inline: 2px; }
+
+  /* Screens: the contents row is the tab row — sticky, one line, 44px links; the current screen
+     is underlined. Panels the tab script has not chosen are hidden outright. */
+  .page-head .toc { position: sticky; top: 64px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    background: var(--paper); padding-block: var(--s1); }
+  .page-head .toc::-webkit-scrollbar { display: none; }
+  .page-head .toc a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; padding-inline: 2px; }
+  .page-head .toc a[aria-current="true"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--hue); text-underline-offset: 4px; }
+}
+[data-scr-panel][hidden] { display: none !important; }

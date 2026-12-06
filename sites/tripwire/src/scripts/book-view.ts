@@ -27,7 +27,12 @@ function init() {
     b.addEventListener('click', () => show(b.dataset.bookView ?? 'table', true));
   }
   let initial = 'table';
-  try { initial = localStorage.getItem(KEY) ?? 'table'; } catch { /* keep the default */ }
+  let stored: string | null = null;
+  try { stored = localStorage.getItem(KEY); initial = stored ?? 'table'; } catch { /* keep the default */ }
+  /* Mobile fix (6 Dec 2026): with no saved choice, a phone opens on the layered reading — one
+     position at a time — instead of the wide table; the table is one tap away on the same switch,
+     and any choice the reader has actually made (stored, either way) still wins. */
+  if (stored == null && window.matchMedia('(max-width: 760px)').matches) initial = 'layers';
   if (location.hash.startsWith('#pos-')) initial = 'layers';
   show(initial === 'layers' ? 'layers' : 'table', true);
 }

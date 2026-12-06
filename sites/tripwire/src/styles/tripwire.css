@@ -167,3 +167,47 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 /* ── Phase 3: edition completion (Things 3) — a settled night says so, in words, at the top. ── */
 .ed-state { font: 600 var(--t-heading)/1.45 var(--font-sans); color: var(--ink); border-left: 3px solid var(--hue); padding-left: var(--s4); margin: 0; }
 .eds a small { display: block; color: var(--ink-3); font-size: var(--t-label); }
+
+/* ── Mobile app-view layer (6 Dec 2026) ───────────────────────────────────────────────────────
+   The ribbon on a phone is one line: the state (the deliberate status strip) keeps the line and
+   the motto stands down — it stands in the page head and the footer on this site already. The
+   sticky header is one 64px row from the shared layer, so sticky furniture tops out at 64px. */
+@media (max-width: 760px) {
+  html[data-site="tripwire"] .fbar .wrap { flex-wrap: nowrap; min-height: 36px; }
+  html[data-site="tripwire"] .fbar .wrap > span { display: none; }
+  html[data-site="tripwire"] .fbar .state { white-space: nowrap; }
+
+  /* The Record's contents and the Edition's section nav: one scrolling chip row of 44px links
+     under the header, instead of a wrapped block eating the first screen. */
+  .toc-sticky { top: 64px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .toc-sticky::-webkit-scrollbar { display: none; }
+  .toc-sticky a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; padding-inline: 2px; }
+
+  /* Today: the gate's verdict (the status line) rises above the standfirst; the barometer's
+     evidence follows it. The words are unchanged — only their order on a phone. */
+  .home-head { display: flex; flex-direction: column; }
+  .home-head > * { order: 10; }
+  .home-head > .t-label { order: 1; }
+  .home-head > .t-page { order: 2; }
+  .home-head > .statusline { order: 3; }
+  .home-head > .t-standfirst { order: 4; }
+  .home-head > .baro-card { order: 5; }
+
+  /* The edition index: dated rows, one per line, the state word at the right. */
+  .eds { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .eds a { width: 100%; justify-content: space-between; }
+}
+
+/* The queue cap (kit: queue-cap.mjs): the button exists only where the script has stamped the
+   group, and the cap only at phone widths — a no-JS phone and every desktop keep the full list. */
+.q-more { display: none; }
+@media (max-width: 760px) {
+  .q-group[data-qcap] .q-more { display: inline-flex; align-items: center; min-height: 44px; margin: var(--s2) var(--s6) var(--s4); padding: 0 var(--s4); font: inherit; font-weight: 600; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .q-group[data-qcap]:not([data-q-open]) .q-items > li:nth-child(n+7) { display: none; }
+}
+
+/* The Sizer's controls take the 16px floor on a phone too (its labels sit at 14px and the
+   controls inherit them; under 16px iOS zooms on focus). */
+@media (max-width: 760px) {
+  .sizer-form input, .sizer-form select { font-size: 16px; }
+}

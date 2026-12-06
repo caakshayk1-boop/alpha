@@ -53,3 +53,34 @@
 .pos-view-message { flex-basis: 100%; }
 .pos-view-message:empty { position: absolute; }
 @media (max-width: 720px) { .pos-view-help { flex-basis: 100%; } }
+
+/* ── Mobile app-view layer (6 Dec 2026) ── */
+/* The 16px control floor: under it, iOS zooms the page on focus. The filter labels sit at 14px, and
+   the controls inherit that size — so at phone widths the controls on Tripwire and Rulebook take
+   16px. Desktop keeps the inherited size; Alpha is not part of this round. */
+@media (max-width: 760px) {
+  html[data-site="tripwire"] .pos-tools input, html[data-site="tripwire"] .pos-tools select,
+  html[data-site="rulebook"] .pos-tools input, html[data-site="rulebook"] .pos-tools select { font-size: 16px; }
+}
+
+/* Cards mode (opt-in via data-pos-cards): the panel dissolves and each row becomes a card of
+   labelled lines — the same cells, so nothing is recomputed and live marks keep landing. The
+   toggle (built by position-table.mjs) sets data-pos-as-table to bring the scrolled table back. */
+.pos-cards-bar { display: none; }
+@media (max-width: 760px) {
+  [data-pos-cards] .pos-cards-bar { display: flex; gap: var(--s2); }
+  .pos-cards-bar button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 var(--s4); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+  .pos-cards-bar button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-hint { display: none; }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-scroll { overflow: visible; border: 0; background: none; box-shadow: none; mask-image: none; }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table { display: block; width: 100%; }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table tbody { display: grid; gap: var(--s3); }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table tbody tr { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); padding: var(--s3) var(--s4); }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table tbody tr:nth-child(even) { background: var(--surface); }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table :is(thead, tbody) tr > th:first-child { position: static; box-shadow: none; background: none; }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table th, [data-pos-cards]:not([data-pos-as-table]) .pos-table td { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: 2px 0; border: 0; white-space: normal; text-align: right; font-size: 0.8125rem; }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table tbody th { font-size: 1rem; padding-bottom: var(--s2); }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table tbody tr > th:first-child { display: block; text-align: left; }
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table [data-label]::before { content: attr(data-label); color: var(--ink-3); font-weight: 400; text-align: left; flex: none; }
+}

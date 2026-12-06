@@ -14,6 +14,7 @@ import '../styles/transitions.css';
    renders; anything else falls back to the system stack, as it did before behind swap. */
 import '../styles/fonts.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
+import ribbonBoot from '../scripts/ribbon-boot.js?url&no-inline';
 import { ClientRouter } from 'astro:transitions';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
@@ -44,6 +45,18 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <SiteHead title={full} {description} canonical={url} siteName="Rulebook" {noindex} showNoindexSocial
       image={{ path: image, alt: title === 'Rulebook' ? 'Rulebook, simulated results in a public record' : title + ', a paper-only Rulebook card', width: 1200, height: 630 }} />
     <meta name="theme-color" content="#FBF6EC" />
+    {/* The home-screen app metas (mobile fix, 6 Dec 2026): without these, iOS opens the installed
+        icon in a Safari tab with browser chrome instead of the standalone app view. The status bar
+        keeps the default style because Rulebook's ground is its paper. */}
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rulebook" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    {/* The launch image for the 390×844 @3x phones: the home page's own first screen, rendered
+        from the built site, so the installed app opens on its own face instead of a blank. */}
+    {/* The rename ribbon is dismissible once (scripts/ribbon-boot.js): when the visitor has already
+        acknowledged it, this pre-paint file marks the document so the note never paints at all. */}
+    <script is:inline src={ribbonBoot}></script>
     {/* The first-paint face, preloaded so the optional face in styles/fonts.css is usually the real
         one: Inter 400 carries body and display alike since the C2 migration (6 Dec 2026); the
         editorial serif is never preloaded — it serves long-form pages only. DESIGN.md §2. */}
@@ -88,6 +101,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <script src="../scripts/entries-live.ts"></script>
     <script src="../scripts/router.ts"></script>
     <script src="../scripts/generation-live.ts"></script>
+    <script src="../scripts/ribbon.ts"></script>
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
     <ScrollProgress />
   </body>

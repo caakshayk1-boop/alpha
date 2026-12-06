@@ -35,25 +35,29 @@ const bySec = Object.entries(open.reduce<Record<string, number>>((a, t) => ((a[s
 const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedPct], ['Loss at original stops', risk.riskPct], ...(risk.topSector ? [[`${risk.topSector.name}, the largest sector`, risk.topSector.pct] as [string, number]] : [])] : [];
 ---
 <Shell title="Paper entries" description="The open paper book: every entry a published screen produced, marked at the ledger close and to delayed prices while NSE is open. Simulated, not advice." current="/calls/">
-  <section class="wrap page-head"><h1 class="t-page">Paper entries</h1>
-    <p class="edition-line"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">The book as published at that close. A more recent last price updates an open result only when its price basis passes the check.</span></p>
-    <p class="t-standfirst">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A more recent last price updates the open result only when its price basis passes the check. The weekly selection is distinct from those price updates. Simulated, not real returns, and not a recommendation to anyone.</p></section>
+  {/* Mobile fix (6 Dec 2026): on a phone the account strip follows the title directly; the
+      edition line and the standfirst drop below it. Every word stays, moved. */}
+  <div class="mflow">
+  <section class="wrap page-head"><h1 class="t-page" data-mo="1">Paper entries</h1>
+    <p class="edition-line" data-mo="3"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">The book as published at that close. A more recent last price updates an open result only when its price basis passes the check.</span></p>
+    <p class="t-standfirst" data-mo="4">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A more recent last price updates the open result only when its price basis passes the check. The weekly selection is distinct from those price updates. Simulated, not real returns, and not a recommendation to anyone.</p></section>
 
-  {book && <div class="wrap acct" role="list" aria-label="The paper account">
+  {book && <div class="wrap acct" role="list" aria-label="The paper account" data-mo="2">
     <div role="listitem"><span class="asof">Open</span><b>{book.open} of {MAX_OPEN}</b></div>
     <div role="listitem"><span class="asof">Open cost basis</span><b>{rs(bridge?.openCost)}</b><small>Remaining shares at their buy prices</small></div>
     <div role="listitem"><span class="asof">Cash after charges</span><b>{rs(book.cash)}</b></div>
     <div role="listitem"><span class="asof">Recorded charges</span><b>{rs(book.charges)}</b><small>Already included in cash and P&amp;L</small></div>
     <div role="listitem"><span class="asof">Loss at original stops</span><b class="down">{risk ? rs(risk.riskAtStops) : 'Not available'}</b><small>{risk ? `${risk.riskPct.toFixed(1)}% of the account` : ''}</small></div>
   </div>}
-  {book && <div class="wrap"><p class="asof note">Account figures at the ledger close of {dmy(L.as_of)}.</p></div>}
+  {book && <div class="wrap" data-mo="5"><p class="asof note">Account figures at the ledger close of {dmy(L.as_of)}.</p></div>}
+  </div>
 
   <TradePnl />
 
   <section class="wrap chapter-lite" aria-labelledby="open-h">
     <h2 id="open-h" class="t-section">Open entries</h2>
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
-    <PositionTable caption="Open paper entries with delayed quotes when available and dated ledger marks" methodLabel="Screen" tableClass="ent" viewKey="rulebook" watchKey="rulebook:watch:v1">
+    <PositionTable caption="Open paper entries with delayed quotes when available and dated ledger marks" methodLabel="Screen" tableClass="ent" viewKey="rulebook" watchKey="rulebook:watch:v1" cards>
       <thead><tr><PositionHead field="symbol">Stock</PositionHead><PositionHead field="engine">Method</PositionHead><PositionHead field="entered">Entry date</PositionHead>
         <PositionHead field="qty" numeric>Shares open</PositionHead><PositionHead field="entry" numeric>Entry ₹</PositionHead><PositionHead field="last" numeric>Last price ₹</PositionHead>
         <PositionHead field="priceMove" numeric>Price move %</PositionHead><PositionHead field="netAmount" numeric>Net P&amp;L ₹</PositionHead><PositionHead field="netPercent" numeric>Net P&amp;L %</PositionHead><PositionHead field="stop" numeric>Stop ₹</PositionHead>

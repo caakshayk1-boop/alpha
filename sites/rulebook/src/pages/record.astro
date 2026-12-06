@@ -47,20 +47,23 @@ const ddLo = Math.min(-0.5, ...pts.map((p) => p.dd));
 const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '');
 ---
 <Shell title="The public record" description="Rulebook's paper record: the account against the Nifty 500, the scoreboard by screen, and every closed trade and void. Nothing can be deleted. Simulated." current="/record/">
-  <section class="wrap page-head"><h1 class="t-page">The public record</h1>
-    <p class="edition-line"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">Every figure on this page is as published at that close. A night adds rows; it never rewrites old ones.</span></p>
-    <p class="t-standfirst">{started ? `${pts.length} recorded sessions since ${dmy(pts[0]?.date)}. ${cs.n} entries have closed${small(cs.n)}.` : 'The record has not started.'} Wins, losses and voids are all kept; a night adds rows and never rewrites old ones. Simulated, not real returns.</p>
-    {missing && missing.length > 0 && <p class="asof">Not recorded in the curve: {missing.length} exchange {missing.length === 1 ? 'session' : 'sessions'} ({missing.slice(0, 6).map((day) => dmy(day)).join(', ')}{missing.length > 6 ? ', plus earlier gaps' : ''}). No values were filled in.</p>}
-    <p class="asof">One caveat travels with every run, the first included: the feed does not record when each annual statement became public, so a screen may have used a statement the market saw only days earlier. The first run itself — 17 Nov 2026, its lists, entries and reasons — is fully recorded and can be <a href="/method/#reproduce">reproduced from Method</a>.</p>
+  {/* Mobile fix (6 Dec 2026): on a phone the verdict strip — the record in one line — follows the
+      title directly; the edition line, the standfirst and the caveats drop below it. */}
+  <div class="mflow">
+  <section class="wrap page-head"><h1 class="t-page" data-mo="1">The public record</h1>
+    <p class="edition-line" data-mo="3"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">Every figure on this page is as published at that close. A night adds rows; it never rewrites old ones.</span></p>
+    <p class="t-standfirst" data-mo="4">{started ? `${pts.length} recorded sessions since ${dmy(pts[0]?.date)}. ${cs.n} entries have closed${small(cs.n)}.` : 'The record has not started.'} Wins, losses and voids are all kept; a night adds rows and never rewrites old ones. Simulated, not real returns.</p>
+    {missing && missing.length > 0 && <p class="asof" data-mo="5">Not recorded in the curve: {missing.length} exchange {missing.length === 1 ? 'session' : 'sessions'} ({missing.slice(0, 6).map((day) => dmy(day)).join(', ')}{missing.length > 6 ? ', plus earlier gaps' : ''}). No values were filled in.</p>}
+    <p class="asof" data-mo="6">One caveat travels with every run, the first included: the feed does not record when each annual statement became public, so a screen may have used a statement the market saw only days earlier. The first run itself — 17 Nov 2026, its lists, entries and reasons — is fully recorded and can be <a href="/method/#reproduce">reproduced from Method</a>.</p>
   </section>
 
-  {started && <div class="wrap"><div class="verdict" role="list" aria-label="The record in one line">
+  {started && <div class="wrap" data-mo="2"><div class="verdict" role="list" aria-label="The record in one line">
     <div role="listitem"><span class="asof">Recorded sessions</span><b>{pts.length}</b><small class="asof">since {dmy(pts[0]?.date)}</small></div>
     <div role="listitem"><span class="asof">Closed entries</span><b>{cs.n}</b><small class="asof">{cs.wins} wins, {cs.losses} losses{small(cs.n)}</small></div>
     <div role="listitem"><span class="asof">Net after charges</span><b class={dir(closedNets.reduce((a, x) => a + x, 0))}>{rsSigned(closedNets.reduce((a, x) => a + x, 0), 2)}</b><small class="asof">closed entries only</small></div>
     <div role="listitem"><span class="asof">Worst drawdown</span><b>{drawn ? rs(drawn.worstRupees, 2) : 'Not recorded yet'}</b><small class="asof">largest fall from a prior peak</small></div>
   </div><p class="asof note">All figures at the ledger close of {dmy(L.as_of)}, from the published ledger.</p></div>}
-
+  </div>
 
   <TradePnl />
 
@@ -104,13 +107,13 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
     <span slot="line">{edDiff ? <>Since the last edition: equity {edDiff.equityDelta == null ? '—' : rsSigned(edDiff.equityDelta, 2)} · closed entries {signedN(edDiff.closedDelta)} · the book {edDiff.bookMoved ? 'moved' : 'did not move'}</> : 'The last two published editions, compared'}</span>
     <p class="asof">{edDiff ? `The edition of ${dmy(edNext!.date)} against the edition of ${dmy(edPrev!.date)} — each edition's own figures, compared. An edition is written once and never edited.` : 'The last two published editions, compared.'}</p>
     {edDiff ? <>
-      <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">The paper book, as each edition states it</th><th scope="col" class="r">Edition of {dmy(edPrev!.date)}</th><th scope="col" class="r">Edition of {dmy(edNext!.date)}</th><th scope="col" class="r">Change</th></tr></thead><tbody>
-        <tr><th scope="row">Ledger close the edition carries</th><td class="r">{dmy(edPrev!.book.as_of)}</td><td class="r">{dmy(edNext!.book.as_of)}</td><td class="r">{edPrev!.book.as_of === edNext!.book.as_of ? 'Same close' : 'New close'}</td></tr>
-        <tr><th scope="row">Book result since the record began</th><td class="r">{rs(edPrev!.book.equity, 2)}</td><td class="r">{rs(edNext!.book.equity, 2)}</td><td class={`r ${dir(edDiff.equityDelta)}`}>{edDiff.equityDelta == null ? '—' : rsSigned(edDiff.equityDelta, 2)}</td></tr>
-        <tr><th scope="row">Account return</th><td class="r">{pct(edPrev!.book.return_pct, 2)}</td><td class="r">{pct(edNext!.book.return_pct, 2)}</td><td class={`r ${dir(edDiff.returnDelta)}`}>{edDiff.returnDelta == null ? '—' : pct(edDiff.returnDelta, 2)}</td></tr>
-        <tr><th scope="row">Nifty 500</th><td class="r">{pct(edPrev!.book.benchmark_pct, 2)}</td><td class="r">{pct(edNext!.book.benchmark_pct, 2)}</td><td class={`r ${dir(edDiff.benchDelta)}`}>{edDiff.benchDelta == null ? '—' : pct(edDiff.benchDelta, 2)}</td></tr>
-        <tr><th scope="row">Open entries</th><td class="r">{edPrev!.book.open}</td><td class="r">{edNext!.book.open}</td><td class="r">{edDiff.openDelta === 0 ? 'No change' : signedN(edDiff.openDelta)}</td></tr>
-        <tr><th scope="row">Closed entries</th><td class="r">{edPrev!.book.closed}</td><td class="r">{edNext!.book.closed}</td><td class="r">{edDiff.closedDelta === 0 ? 'No change' : signedN(edDiff.closedDelta)}</td></tr>
+      <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">The paper book, as each edition states it</th><th scope="col" class="r">Edition of {dmy(edPrev!.date)}</th><th scope="col" class="r">Edition of {dmy(edNext!.date)}</th><th scope="col" class="r">Change</th></tr></thead><tbody>
+        <tr><th scope="row">Ledger close the edition carries</th><td class="r" data-label={`Edition of ${dmy(edPrev!.date)}`}>{dmy(edPrev!.book.as_of)}</td><td class="r" data-label={`Edition of ${dmy(edNext!.date)}`}>{dmy(edNext!.book.as_of)}</td><td class="r" data-label="Change">{edPrev!.book.as_of === edNext!.book.as_of ? 'Same close' : 'New close'}</td></tr>
+        <tr><th scope="row">Book result since the record began</th><td class="r" data-label={`Edition of ${dmy(edPrev!.date)}`}>{rs(edPrev!.book.equity, 2)}</td><td class="r" data-label={`Edition of ${dmy(edNext!.date)}`}>{rs(edNext!.book.equity, 2)}</td><td class={`r ${dir(edDiff.equityDelta)}`} data-label="Change">{edDiff.equityDelta == null ? '—' : rsSigned(edDiff.equityDelta, 2)}</td></tr>
+        <tr><th scope="row">Account return</th><td class="r" data-label={`Edition of ${dmy(edPrev!.date)}`}>{pct(edPrev!.book.return_pct, 2)}</td><td class="r" data-label={`Edition of ${dmy(edNext!.date)}`}>{pct(edNext!.book.return_pct, 2)}</td><td class={`r ${dir(edDiff.returnDelta)}`} data-label="Change">{edDiff.returnDelta == null ? '—' : pct(edDiff.returnDelta, 2)}</td></tr>
+        <tr><th scope="row">Nifty 500</th><td class="r" data-label={`Edition of ${dmy(edPrev!.date)}`}>{pct(edPrev!.book.benchmark_pct, 2)}</td><td class="r" data-label={`Edition of ${dmy(edNext!.date)}`}>{pct(edNext!.book.benchmark_pct, 2)}</td><td class={`r ${dir(edDiff.benchDelta)}`} data-label="Change">{edDiff.benchDelta == null ? '—' : pct(edDiff.benchDelta, 2)}</td></tr>
+        <tr><th scope="row">Open entries</th><td class="r" data-label={`Edition of ${dmy(edPrev!.date)}`}>{edPrev!.book.open}</td><td class="r" data-label={`Edition of ${dmy(edNext!.date)}`}>{edNext!.book.open}</td><td class="r" data-label="Change">{edDiff.openDelta === 0 ? 'No change' : signedN(edDiff.openDelta)}</td></tr>
+        <tr><th scope="row">Closed entries</th><td class="r" data-label={`Edition of ${dmy(edPrev!.date)}`}>{edPrev!.book.closed}</td><td class="r" data-label={`Edition of ${dmy(edNext!.date)}`}>{edNext!.book.closed}</td><td class="r" data-label="Change">{edDiff.closedDelta === 0 ? 'No change' : signedN(edDiff.closedDelta)}</td></tr>
       </tbody></table></div>
       {!edDiff.bookMoved && <p class="asof note diff-note">The book did not move between these two editions: both carry the ledger close of {dmy(edNext!.book.as_of)}, so every book figure above is the same figure stated twice. What changed sits in the day's observations and breadth, below.</p>}
       <div class="diff-lists">
@@ -122,16 +125,16 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
           <li>Above the 200-day average: <b>{edPrev!.market.above_200_pct == null ? 'not available' : `${edPrev!.market.above_200_pct}%`}</b> → <b>{edNext!.market.above_200_pct == null ? 'not available' : `${edNext!.market.above_200_pct}%`}</b></li>
         </ul></div>
       </div>
-      {edDiff.screens.length ? <div class="panel table-box widget-gap" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Screen listings, as the editions carry them</th><th scope="col" class="r">Passed, {dmy(edPrev!.date)}</th><th scope="col" class="r">Passed, {dmy(edNext!.date)}</th><th scope="col">Listing changes</th></tr></thead><tbody>
-        {edDiff.screens.map((s) => <tr><th scope="row">{s.name}</th><td class="r">{s.prevPassed ?? '—'}</td><td class="r">{s.nextPassed ?? '—'}</td><td>{s.added.length || s.removed.length ? <>{s.added.map((x) => <span><b>{x}</b> newly listed. </span>)}{s.removed.map((x) => <span><b>{x}</b> no longer listed. </span>)}</> : 'No change'}</td></tr>)}
+      {edDiff.screens.length ? <div class="panel table-box widget-gap" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">Screen listings, as the editions carry them</th><th scope="col" class="r">Passed, {dmy(edPrev!.date)}</th><th scope="col" class="r">Passed, {dmy(edNext!.date)}</th><th scope="col">Listing changes</th></tr></thead><tbody>
+        {edDiff.screens.map((s) => <tr><th scope="row">{s.name}</th><td class="r" data-label={`Passed, ${dmy(edPrev!.date)}`}>{s.prevPassed ?? '—'}</td><td class="r" data-label={`Passed, ${dmy(edNext!.date)}`}>{s.nextPassed ?? '—'}</td><td data-label="Listing changes">{s.added.length || s.removed.length ? <>{s.added.map((x) => <span><b>{x}</b> newly listed. </span>)}{s.removed.map((x) => <span><b>{x}</b> no longer listed. </span>)}</> : 'No change'}</td></tr>)}
       </tbody></table></div> : <p class="asof note">Neither edition carries a screen listing, so there are no listing changes to show. The screens run weekly; their runs stand on the <a href="/screens/">Screens page</a>.</p>}
       <p class="asof note">Cash is not carried in an edition, so no cash change is shown here; the account's cash stands in the record above, at the ledger close. Source: the published editions of {dmy(edPrev!.date)} and {dmy(edNext!.date)}, written {dmy(edPrev!.generated_at.slice(0, 10))} and {dmy(edNext!.generated_at.slice(0, 10))}. The editions in full: <a href="/editions/">Daily editions</a>.</p>
     </> : <div class="panel pad"><p class="cv-empty-l">{eds.length === 1 ? <>Only one edition has been published so far — {dmy(edNext!.date)}. A change needs two editions; this section fills itself when the next one lands.</> : 'No edition has been published yet, so there is nothing to compare. The first edition starts this section.'}</p></div>}
   </SmartCard></div>
 
   <Chapter id="sb-h" title="Scoreboard" sub={`By screen, at the ledger close of ${dmy(L.as_of)}. Win rate and expectancy use closed entries only.`} action={{ href: '/models/', label: 'The models' }}>
-    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Screen</th><th scope="col" class="r">Entries</th><th scope="col" class="r">Open</th><th scope="col" class="r">Closed</th><th scope="col" class="r">Void</th><th scope="col" class="r">Win rate</th><th scope="col" class="r">Expectancy</th><th scope="col" class="r">Worst drawdown (₹)</th></tr></thead>
-      <tbody>{ids.map((id) => { const a = agg(L, id); return <tr class={id === 'all' ? 'tot' : ''}><th scope="row">{name(id)}{a?.honesty && <small>{a.honesty}</small>}</th><td class="r">{a?.n_picks ?? 0}</td><td class="r">{a?.n_open ?? 0}</td><td class="r">{a?.n_closed ?? 0}</td><td class="r">{a?.n_void ?? 0}</td><td class="r">{a?.win_rate == null ? <span class="cell-empty">No closed entries yet</span> : `${Math.round(a.win_rate * 100)}%`}</td><td class="r">{a?.expectancy_r == null ? <span class="cell-empty">No closed entries yet</span> : signed(a.expectancy_r, 2, ' R')}</td><td class="r">{a ? rs(maxDrawdown(L, id), 2) : <span class="cell-empty">Not recorded</span>}</td></tr>; })}</tbody></table></div>
+    <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">Screen</th><th scope="col" class="r">Entries</th><th scope="col" class="r">Open</th><th scope="col" class="r">Closed</th><th scope="col" class="r">Void</th><th scope="col" class="r">Win rate</th><th scope="col" class="r">Expectancy</th><th scope="col" class="r">Worst drawdown (₹)</th></tr></thead>
+      <tbody>{ids.map((id) => { const a = agg(L, id); return <tr class={id === 'all' ? 'tot' : ''}><th scope="row">{name(id)}{a?.honesty && <small>{a.honesty}</small>}</th><td class="r" data-label="Entries">{a?.n_picks ?? 0}</td><td class="r" data-label="Open">{a?.n_open ?? 0}</td><td class="r" data-label="Closed">{a?.n_closed ?? 0}</td><td class="r" data-label="Void">{a?.n_void ?? 0}</td><td class="r" data-label="Win rate">{a?.win_rate == null ? <span class="cell-empty">No closed entries yet</span> : `${Math.round(a.win_rate * 100)}%`}</td><td class="r" data-label="Expectancy">{a?.expectancy_r == null ? <span class="cell-empty">No closed entries yet</span> : signed(a.expectancy_r, 2, ' R')}</td><td class="r" data-label="Worst drawdown (₹)">{a ? rs(maxDrawdown(L, id), 2) : <span class="cell-empty">Not recorded</span>}</td></tr>; })}</tbody></table></div>
     <p class="asof note">1R is the original risk to an entry’s own stop. The All screens drawdown is the portfolio-level fall of the whole book measured at once — the screens overlap in time, so it is not the sum of the per-screen rows.</p>
   </Chapter>
 
@@ -142,8 +145,30 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
 
   <Chapter id="ct-h" title="Every closed entry" sub={`${closed.length} so far, newest first by the final fill. Change and net P&L use every recorded fill.`}>
     {closed.length === 0 ? <p>No entry has closed yet. Each one, including every loss, is listed here the day it closes.</p> :
-    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">In</th><th scope="col">Final sell</th><th scope="col" class="r">Days</th><th scope="col" class="r">Avg buy ₹</th><th scope="col" class="r">Avg sell ₹</th><th scope="col">Why it closed</th><th scope="col" class="r">Change</th><th scope="col" class="r">After charges ₹</th><th scope="col" class="r">R</th></tr></thead>
-      <tbody>{closed.map((t) => { const filed = closeValues.get(t.id); return <tr><th scope="row">{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}</th><td>{name(t.screen_id)}</td><td>{filed ? dmy(filed.firstDay) : 'Not recorded'}</td><td>{filed ? dmy(filed.lastDay) : 'Not recorded'}</td><td class="r">{n0(holdDays(filed?.firstDay ?? null, filed?.lastDay ?? null))}</td><td class="r">{px(filed?.avgBuy)}</td><td class="r">{px(filed?.avgSell)}</td><td>{t.reason}</td><td class={`r ${dir(filed?.grossPct)}`}>{pct(filed?.grossPct, 2)}</td><td class={`r ${dir(filed?.net)}`}>{rsSigned(filed?.net, 2)}</td><td class="r">{riskMultipleText(filed?.r ?? null)}</td></tr>; })}</tbody></table></div>}
+    <div data-ct>
+      {/* Mobile fix (6 Dec 2026): at phone widths the closed entries lead as cards — the same
+          figures, one entry per card — and the full table is one tap away. */}
+      <div class="ct-bar" role="group" aria-label="How to read the closed entries">
+        <button type="button" data-ct-show="cards" aria-pressed="true">Cards</button>
+        <button type="button" data-ct-show="table" aria-pressed="false">As a table</button>
+      </div>
+      <ul class="ct-cards" data-ct-panel="cards" role="list">{closed.map((t) => { const filed = closeValues.get(t.id); return <li class="ct-card">
+        <div class="ct-top"><span class="ct-name">{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}</span><span class={`ct-fig ${dir(filed?.net)}`}>{rsSigned(filed?.net, 2)}</span></div>
+        <dl>
+          <dt>Screen</dt><dd>{name(t.screen_id)}</dd>
+          <dt>In</dt><dd>{filed ? dmy(filed.firstDay) : 'Not recorded'}</dd>
+          <dt>Final sell</dt><dd>{filed ? dmy(filed.lastDay) : 'Not recorded'}</dd>
+          <dt>Days</dt><dd>{n0(holdDays(filed?.firstDay ?? null, filed?.lastDay ?? null))}</dd>
+          <dt>Avg buy ₹</dt><dd>{px(filed?.avgBuy)}</dd>
+          <dt>Avg sell ₹</dt><dd>{px(filed?.avgSell)}</dd>
+          <dt>Change</dt><dd class={dir(filed?.grossPct)}>{pct(filed?.grossPct, 2)}</dd>
+          <dt>R</dt><dd>{riskMultipleText(filed?.r ?? null)}</dd>
+        </dl>
+        <p class="ct-note">{t.reason}</p>
+      </li>; })}</ul>
+      <div class="panel table-box ct-table" data-ct-panel="table" tabindex="0" hidden><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">In</th><th scope="col">Final sell</th><th scope="col" class="r">Days</th><th scope="col" class="r">Avg buy ₹</th><th scope="col" class="r">Avg sell ₹</th><th scope="col">Why it closed</th><th scope="col" class="r">Change</th><th scope="col" class="r">After charges ₹</th><th scope="col" class="r">R</th></tr></thead>
+      <tbody>{closed.map((t) => { const filed = closeValues.get(t.id); return <tr><th scope="row">{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol}</th><td>{name(t.screen_id)}</td><td>{filed ? dmy(filed.firstDay) : 'Not recorded'}</td><td>{filed ? dmy(filed.lastDay) : 'Not recorded'}</td><td class="r">{n0(holdDays(filed?.firstDay ?? null, filed?.lastDay ?? null))}</td><td class="r">{px(filed?.avgBuy)}</td><td class="r">{px(filed?.avgSell)}</td><td>{t.reason}</td><td class={`r ${dir(filed?.grossPct)}`}>{pct(filed?.grossPct, 2)}</td><td class={`r ${dir(filed?.net)}`}>{rsSigned(filed?.net, 2)}</td><td class="r">{riskMultipleText(filed?.r ?? null)}</td></tr>; })}</tbody></table></div>
+    </div>}
   </Chapter>
 
   <div class="wrap"><SmartCard id="sessions" label="Every recorded session" source="The published ledger" asOf={`Ledger close of ${dmy(L.as_of)}`}>
@@ -162,6 +187,6 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
 
   <Chapter id="vd-h" title="Voided" sub={`${L.voids.length} struck from the record, each with its reason.`}>
     {L.voids.length === 0 ? <p>No voids so far. That is a fact about {L.picks.length} entries as of {dmy(L.as_of)}, not a promise.</p> :
-    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col">Stock</th><th scope="col">Reason</th></tr></thead><tbody>{L.voids.map((v) => <tr><td>{dmy(v.date)}</td><th scope="row">{L.picks.find((p) => p.id === v.pick_id)?.symbol}</th><td>{v.reason}</td></tr>)}</tbody></table></div>}
+    <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">Date</th><th scope="col">Stock</th><th scope="col">Reason</th></tr></thead><tbody>{L.voids.map((v) => <tr><td data-label="Date">{dmy(v.date)}</td><th scope="row">{L.picks.find((p) => p.id === v.pick_id)?.symbol}</th><td data-label="Reason">{v.reason}</td></tr>)}</tbody></table></div>}
   </Chapter>
 </Shell>

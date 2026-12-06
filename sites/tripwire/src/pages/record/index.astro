@@ -94,8 +94,29 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
   </section>
 
   <Chapter id="closed" title="Every closed position" sub={`${closed.length} so far, newest exit first. Final-leg price move compares the entry with the last exit only. Modelled net includes all recorded exits and costs. The archived swing gate tags describe the signal date, not why the book selected a position.`}>
-    {closed.length === 0 ? <p>None yet.</p> : <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Final exit ₹</th><th scope="col" class="r">Final-leg price move</th><th scope="col">Why it ended</th><th scope="col" class="r">Modelled net %</th><th scope="col" class="r">Modelled net R</th></tr></thead>
-      <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <tr><th scope="row">{x.sym}{reentry && <small>Re-entry</small>}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{o.entry == null ? 'Not recorded' : px(o.entry)}{o.entryDay && <small>{shortDate(o.entryDay)}</small>}</td><td class="r">{o.exit == null ? 'Not recorded' : px(o.exit)}</td><td class={`r ${dir(move)}`}>{move == null ? 'Not recorded' : pct(move, 1)}</td><td>{o.reason ?? 'No reason recorded'}{o.t1Hit === true && <small>Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</td><td class={`r ${dir(o.pct)}`}>{o.pct == null ? 'Not recorded' : pct(o.pct, 1)}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>; })}</tbody></table></div>}
+    {closed.length === 0 ? <p>None yet.</p> : <div data-ct>
+      {/* Mobile fix (6 Dec 2026): at phone widths the closes lead as cards — the same figures, one
+          position per card — and the full table is one tap away. Desktop keeps the table alone. */}
+      <div class="ct-bar" role="group" aria-label="How to read the closed positions">
+        <button type="button" data-ct-show="cards" aria-pressed="true">Cards</button>
+        <button type="button" data-ct-show="table" aria-pressed="false">As a table</button>
+      </div>
+      <ul class="ct-cards" data-ct-panel="cards" role="list">{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <li class="ct-card">
+        <div class="ct-top"><span class="ct-name">{x.sym}{reentry && <small> · Re-entry</small>}</span><span class={`ct-fig ${dir(x.r)}`}>{r(x.r)}</span></div>
+        <dl>
+          <dt>Rule</dt><dd>{name(x.engine)}</dd>
+          <dt>Signal</dt><dd>{shortDate(x.asOf)} · {archivedGate(x.asOf)}</dd>
+          <dt>Out</dt><dd>{shortDate(x.exitDay)}</dd>
+          <dt>Entry ₹</dt><dd>{o.entry == null ? 'Not recorded' : px(o.entry)}{o.entryDay && <> · {shortDate(o.entryDay)}</>}</dd>
+          <dt>Final exit ₹</dt><dd>{o.exit == null ? 'Not recorded' : px(o.exit)}</dd>
+          <dt>Final-leg price move</dt><dd class={dir(move)}>{move == null ? 'Not recorded' : pct(move, 1)}</dd>
+          <dt>Modelled net %</dt><dd class={dir(o.pct)}>{o.pct == null ? 'Not recorded' : pct(o.pct, 1)}</dd>
+        </dl>
+        <p class="ct-note">{o.reason ?? 'No reason recorded'}{o.t1Hit === true && <> · Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</>}</p>
+      </li>; })}</ul>
+      <div class="panel table-box ct-table" data-ct-panel="table" tabindex="0" hidden><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Final exit ₹</th><th scope="col" class="r">Final-leg price move</th><th scope="col">Why it ended</th><th scope="col" class="r">Modelled net %</th><th scope="col" class="r">Modelled net R</th></tr></thead>
+      <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <tr><th scope="row">{x.sym}{reentry && <small>Re-entry</small>}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{o.entry == null ? 'Not recorded' : px(o.entry)}{o.entryDay && <small>{shortDate(o.entryDay)}</small>}</td><td class="r">{o.exit == null ? 'Not recorded' : px(o.exit)}</td><td class={`r ${dir(move)}`}>{move == null ? 'Not recorded' : pct(move, 1)}</td><td>{o.reason ?? 'No reason recorded'}{o.t1Hit === true && <small>Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</td><td class={`r ${dir(o.pct)}`}>{o.pct == null ? 'Not recorded' : pct(o.pct, 1)}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>; })}</tbody></table></div>
+    </div>}
   </Chapter>
 
   <Chapter id="replays" title="Setup replays" sub="Closed positions replayed on the prices the ledger recorded for them — the signal close, the entry, the first target when it was reached, and the exit. The daily path between those waypoints is not in the ledger, and no replay invents it.">

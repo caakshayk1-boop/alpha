@@ -19,18 +19,22 @@ const since = new Map(L.screens.map((s) => [s.id, s.started_on]));
 const MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 'quality-momentum': 'QM', 'conservative-quality': 'CQ' };
 ---
 <Shell title="The models" description="The four screens that run Rulebook's paper book, on one wall: each model's method and scoreboard at the ledger close. Simulated." current="/models/">
+  {/* Mobile fix (6 Dec 2026): on a phone the book's verdict line follows the title directly;
+      the edition line and the standfirst drop below it. Every word stays, moved. */}
+  <div class="mflow">
   <section class="wrap page-head">
-    <p class="models-eyebrow">One ledger / every entry published</p>
-    <h1 class="t-page">The models</h1>
-    <p class="edition-line"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">Every figure on this page is as published at that close. A night adds rows; it never rewrites old ones.</span></p>
-    <p class="t-standfirst">Four screens run the one paper book. One card per model — its method in one line, and its scoreboard at the close. Simulated, not real returns.</p>
+    <p class="models-eyebrow" data-mo="1">One ledger / every entry published</p>
+    <h1 class="t-page" data-mo="2">The models</h1>
+    <p class="edition-line" data-mo="4"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">Every figure on this page is as published at that close. A night adds rows; it never rewrites old ones.</span></p>
+    <p class="t-standfirst" data-mo="5">Four screens run the one paper book. One card per model — its method in one line, and its scoreboard at the close. Simulated, not real returns.</p>
   </section>
 
   {/* The equity curve's one home is the Record; this page carries the book's verdict line and a door,
       never a second drawing of the curve (purpose audit §1.3). */}
-  <section class="wrap" aria-label="The book in one line">
+  <section class="wrap" aria-label="The book in one line" data-mo="3">
     <div class="panel models-verdict"><p>The book: {book ? <><b>{rs(book.equity, 2)}</b> equity · </> : ''}<b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b> against the Nifty 500’s <b>{pct(last?.bench, 2)}</b> · close of {dmy(L.as_of)} → <a href="/record/">The public record</a></p></div>
   </section>
+  </div>
 
   <Chapter id="models-h" title="The four models" sub={`One card per screen in the published scoreboard, at the ledger close of ${dmy(L.as_of)}. Win rate and expectancy use closed entries only.`}>
     <div class="wall">

@@ -10,8 +10,8 @@ const rows = statusRows();
   <section class="wrap page-head"><h1 class="t-page">Data status</h1><p class="t-standfirst">Each dataset behind Rulebook, the market day it describes, and whether that is the day it should be. The comparison with today’s session runs when this page opens.</p></section>
   <div class="wrap prose-col">
     <p>A daily dataset is <b>current</b> when it describes the last trading session whose data is due; data for a session is due at 23:30 IST that day. Weekends and exchange holidays are not sessions, so they never count as behind. The weekly screens use Friday’s close and are normally published on Saturday. The status check allows seven days for the next cycle plus two calendar days for the weekend or a publication delay; after that it shows the age.</p>
-    <div class="panel status-table"><table class="tbl"><thead><tr><th scope="col">Dataset and purpose</th><th scope="col">As of</th><th scope="col">State</th></tr></thead>
-      <tbody>{rows.map((r) => <tr data-status-row data-asof={r.asOf ?? ''} data-cadence={r.cadence}><th scope="row">{r.name}<small>{r.what}</small></th><td>{r.asOf ? dmy(r.asOf) : 'not available'}{r.note && <small>{r.note}</small>}</td><td data-state>Compared when this page loads</td></tr>)}</tbody></table></div>
+    <div class="panel status-table"><div class="table-box"><table class="tbl"><thead><tr><th scope="col">Dataset and purpose</th><th scope="col">As of</th><th scope="col">State</th></tr></thead>
+      <tbody>{rows.map((r) => <tr data-status-row data-asof={r.asOf ?? ''} data-cadence={r.cadence}><th scope="row">{r.name}<small>{r.what}</small></th><td>{r.asOf ? dmy(r.asOf) : 'not available'}{r.note && <small>{r.note}</small>}</td><td data-state>Compared when this page loads</td></tr>)}</tbody></table></div></div>
     <p class="asof" data-status-note>This comparison needs scripts. Without them the dates above are still correct as of the last build.</p>
   </div>
   <script src="../scripts/status.ts"></script>

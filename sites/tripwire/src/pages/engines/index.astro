@@ -50,13 +50,16 @@ const cards = SIGNAL_ENGINES.map((def, i) => ({ def, card: byId.get(def.id)!, st
 const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
 ---
 <Shell title="The engines" description="Tripwire's three rules on one wall: the paper book's running total in R, and each engine's card — its rule in its own words and its published record so far. Paper only." current="/engines/">
+  {/* Mobile fix (6 Dec 2026): on a phone the running-total card follows the title directly and
+      the standfirst drops below it — the book's total is the page's first figure. */}
+  <div class="mflow">
   <section class="wrap page-head">
-    <p class="t-label">{SIGNAL_ENGINES.length} engines / one book</p>
-    <h1 class="t-page">The engines</h1>
-    <p class="t-standfirst">Three fixed rules run at every close and write into one paper book. This is the wall: the book's running total on top, then each rule on its own card — what it is, in its own words, and what its record says so far. A record, not a feed. Paper only.</p>
+    <p class="t-label" data-mo="1">{SIGNAL_ENGINES.length} engines / one book</p>
+    <h1 class="t-page" data-mo="2">The engines</h1>
+    <p class="t-standfirst" data-mo="4">Three fixed rules run at every close and write into one paper book. This is the wall: the book's running total on top, then each rule on its own card — what it is, in its own words, and what its record says so far. A record, not a feed. Paper only.</p>
   </section>
 
-  <section class="wrap x-hero x-rise x-d0" aria-labelledby="curve-h">
+  <section class="wrap x-hero x-rise x-d0" aria-labelledby="curve-h" data-mo="3">
     <figure class="panel x-chart-card">
       <header class="x-chart-head">
         <div>
@@ -82,6 +85,7 @@ const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
       <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Rules ran on the close of {longDate(d.asOf)}</span>}</footer>
     </figure>
   </section>
+  </div>
 
   <section class="wrap x-wall-sec" aria-label="The engine cards">
     <div class="wall">

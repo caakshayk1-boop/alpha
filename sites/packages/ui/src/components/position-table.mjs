@@ -119,6 +119,32 @@ export function initPositionTables(scope = document) {
       });
       if (colsBox.childElementCount) colsBox.hidden = false;
     }
+    /* Cards mode (opt-in, data-pos-cards): at phone widths the table's own rows restyle into
+       labelled cards (position-table.css) — the same DOM, so live quotes, filtering, sorting and
+       the column picker keep working on the cards exactly as on the table. This block only labels
+       each cell with its column heading and builds the Cards / As a table toggle. */
+    if (view.hasAttribute('data-pos-cards')) {
+      const heads = [...table.querySelectorAll('thead th')];
+      const labelOf = (th) => (th?.querySelector('button')?.textContent ?? th?.textContent ?? '').trim().replace(/\s+/g, ' ');
+      for (const x of rows) {
+        [...x.row.cells].forEach((cell, i) => { if (i > 0 && heads[i]) cell.dataset.label = labelOf(heads[i]); });
+      }
+      const bar = document.createElement('div');
+      bar.className = 'pos-cards-bar';
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', 'How to read the positions');
+      const mk = (mode, text, pressed) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', String(pressed));
+        b.addEventListener('click', () => {
+          if (mode === 'table') view.dataset.posAsTable = ''; else delete view.dataset.posAsTable;
+          for (const o of bar.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
+        });
+        return b;
+      };
+      bar.append(mk('cards', 'Cards', true), mk('table', 'As a table', false));
+      view.querySelector('.pos-scroll')?.before(bar);
+    }
     const buttons = [...table.querySelectorAll('button[data-pos-head]')];
     const entries = [...new Set(rows.map(x => x.method).filter(Boolean))].sort(collator.compare);
     for (const value of entries) { const opt = document.createElement('option'); opt.value = value; opt.textContent = value; methods.append(opt); }

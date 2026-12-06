@@ -53,8 +53,8 @@ const current = new Map(engineScorecards(L, lv).map((c) => [c.id, c]));
   </Chapter>
 
   <Chapter id="exits" title="Exits" sub="Each rule sets an exact maximum hold. The ranges below only select the target multiples; they do not extend a rule’s time limit.">
-    <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Style</th><th scope="col">Rules</th><th scope="col">Target band</th><th scope="col" class="r">First target</th><th scope="col" class="r">Second target</th></tr></thead>
-      <tbody>{STYLES.map((s) => <tr><th scope="row">{s.label}</th><td>{ENGINES.filter((e) => !e.retired && styleOf(e.horizon) === s.id).map((e) => `${e.name} (max ${e.horizon} sessions)`).join(', ') || 'none live'}</td><td>{s.sessions}</td><td class="r">{s.t1}R</td><td class="r">{s.t2}R</td></tr>)}</tbody></table></div>
+    <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">Style</th><th scope="col">Rules</th><th scope="col">Target band</th><th scope="col" class="r">First target</th><th scope="col" class="r">Second target</th></tr></thead>
+      <tbody>{STYLES.map((s) => <tr><th scope="row">{s.label}</th><td data-label="Rules">{ENGINES.filter((e) => !e.retired && styleOf(e.horizon) === s.id).map((e) => `${e.name} (max ${e.horizon} sessions)`).join(', ') || 'none live'}</td><td data-label="Target band">{s.sessions}</td><td class="r" data-label="First target">{s.t1}R</td><td class="r" data-label="Second target">{s.t2}R</td></tr>)}</tbody></table></div>
     <p class="asof note">R is the distance from the entry to the written stop. A position takes part profit at the first target and the rest at the second, at the stop, or at the time limit, whichever comes first. The book holds at most {SECTOR_CAP} positions per sector. Daily prices cannot show the order of events inside a session; where a stop and a target fall on the same day, the stop is taken.</p>
   </Chapter>
 </Shell>

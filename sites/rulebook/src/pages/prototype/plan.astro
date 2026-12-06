@@ -86,6 +86,15 @@ const excludedSentence = (labels: string[]) => labels.length === 1
     </form>
     <noscript><p class="card">This prototype needs JavaScript, because the arithmetic happens in your browser — that is the point of it.</p></noscript>
 
+    {/* The sticky answer strip (mobile fix, 6 Dec 2026): mirrors the result section's number and
+        date above the tab bar while the form scrolls. aria-hidden — the section below is the
+        announced original; the script keeps the two in step and hides the strip in its view. */}
+    <div class="proto-strip" id="proto-strip" aria-hidden="true" hidden>
+      <span class="ps-label">Your freedom number</span>
+      <b id="ps-number">—</b>
+      <span class="ps-when" id="ps-when"></span>
+    </div>
+
     <section class="proto-result" aria-live="polite" aria-label="Your result">
       <p class="kicker">Your freedom number</p>
       <p class="figure" id="r-number">—</p>

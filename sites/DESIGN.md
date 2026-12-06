@@ -357,6 +357,52 @@ and add no animation beyond the §5 vocabulary — the donut's selection fade is
 duration, and the slider's readout never animates: a figure reached by dragging is read,
 not watched.
 
+### 8.6 The answer contract — cited answers or none (blueprint §11 + Phase 3, 6 Dec 2026)
+
+Every AI-style answer on the three sites is an object of one contract or it is not shown. The
+contract, its validator, its NL parser and its deterministic builder live in `@askakshay/data`
+(`src/answer.ts`, `src/validate-answer.ts`, `src/parse-question.ts`, `src/build-answer.ts`) —
+pure, tested, and shared, so a surface inherits the gate rather than reinventing it. There is
+no model behind the contract and no network: answers are built deterministically from the
+published data, on the reader's device, and the playbook's audit fields (`modelVersion`,
+`promptVersion`) name that builder and its templates so an answer can be traced to the code
+that produced it. Local-first is the contract's shape, not a setting: no keys, no calls,
+nothing leaves the device, and no storage key is added by an answer surface.
+
+- **The contract (v1).** An answer carries: the standfirst; a claims array — each claim the
+  sentence, the evidence ids it stands on, and the exact published strings its figures rest
+  on; the evidence itself, copied from the §8.3 registry (same ids, same strings); a coverage
+  note; limitations stated on its face; next actions; the **as-of of the data it stands on**;
+  a confidence; and the audit versions. A breaking change is a new contract version, never an
+  edit in place.
+- **The validator is the gate.** Before a surface renders an answer it runs `validateAnswer`
+  against the registry and the data's own date, and renders only on a pass. It rejects, by
+  named issue: an uncited claim (`citation-missing`), a citation the registry does not hold
+  (`citation-unresolved`), evidence whose strings differ from the registry by a byte
+  (`evidence-mismatch`), a figure the cited evidence does not carry — declared or merely
+  printed (`figure-not-in-evidence`), an as-of older than the data's (`asof-stale`) or fresher
+  (`asof-fresher-than-data`), and advice-shaped language (`policy-advice`). The proof cases
+  live in `packages/data/test/answer-validator.test.ts`, each a mutation of one valid answer.
+- **The policy guard.** Recommendation, imperative-to-trade, rating, target and forecast
+  patterns bind all three sites; the paper book's own record (past tense, third person) is a
+  fact and never trips it. Tripwire carries extra patterns — hedged second-person advice that
+  passes on Alpha is refused there — because Tripwire is education/software only (§22 #4).
+- **The parser.** A small deterministic grammar over the question shapes the playbook names —
+  *why did X move*, *compare A and B*, *what changed in …* (with score/RSI aspects) — resolving
+  companies against the published universe (exact symbol > exact name > unique prefix > unique
+  containment; ties are ambiguity, never a guess). Anything else does not parse, and the surface
+  falls back to its ordinary search behaviour, unchanged. Fixtures:
+  `packages/data/test/parse-question.test.ts`.
+- **The refusal is a designed state, not an error.** When the evidence is insufficient the
+  surface renders the refusal shape: what it cannot answer, why, the named gaps, and the date
+  of the data that was searched. A cause is never invented: the screen publishes that a price
+  moved and the close it was measured on, and a why-move answer states the move, cites it, and
+  carries the missing cause as its limitation.
+- **First adoption:** Alpha's Review — "Ask the edition" (`alpha/src/islands/AskEdition.tsx`).
+  It reads the same lite feed the Desk reads, builds over the edition's rows with the Review's
+  own floors and method words, registers its records into the page's one Evidence Drawer
+  (§8.3's runtime path), and validates every outcome — answer or refusal — before rendering.
+
 ## 9. Per-skill usage rules
 
 | Skill | Reach for it when |

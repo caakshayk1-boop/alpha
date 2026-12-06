@@ -21,6 +21,8 @@ import { saveVerified } from '@askakshay/ui/storage';
 import { attachTradeQuotes } from '@askakshay/ui/trade-quotes';
 import { initPalettes } from '@askakshay/ui/components/command-palette.mjs';
 import { initPositionTables } from '@askakshay/ui/components/position-table.mjs';
+import { initCardTables } from '@askakshay/ui/components/card-table.mjs';
+import { initQueueCaps } from '@askakshay/ui/components/queue-cap.mjs';
 import { connectScrollProgress } from '@askakshay/ui/components/scroll-progress.mjs';
 
 initAppShell();
@@ -132,6 +134,8 @@ function initShell() {
   attachTradeQuotes('tripwire');
   initPalettes();
   initPositionTables();
+  initCardTables();
+  initQueueCaps();
   placeNavIndicator();
   placeTabPill();
   if (document.fonts?.ready) void document.fonts.ready.then(() => { placeNavIndicator(); placeTabPill(); });

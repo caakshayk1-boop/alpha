@@ -1,9 +1,9 @@
 ---
 import './position-table.css';
-interface Props { caption: string; methodLabel: string; tableClass?: string; viewKey: string; watchKey?: string }
-const { caption, methodLabel, tableClass, viewKey, watchKey } = Astro.props;
+interface Props { caption: string; methodLabel: string; tableClass?: string; viewKey: string; watchKey?: string; cards?: boolean }
+const { caption, methodLabel, tableClass, viewKey, watchKey, cards = false } = Astro.props;
 ---
-<div class="positions-view" data-position-view data-position-view-key={`askakshay.paper-book.${viewKey}`} data-position-watch={watchKey}>
+<div class="positions-view" data-position-view data-position-view-key={`askakshay.paper-book.${viewKey}`} data-position-watch={watchKey} data-pos-cards={cards || undefined}>
   <div class="panel pos-tools" data-pos-controls hidden>
     <label>Find a position<input data-pos-search type="search" placeholder="Stock, company or sector" autocomplete="off" /></label>
     <label>{methodLabel}<select data-pos-method><option value="">All methods</option></select></label>

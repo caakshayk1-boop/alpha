@@ -29,6 +29,32 @@
 .rv-method { margin: 0 0 18px; }
 .rv-method p { margin: 0 0 8px; }
 .rv-method p:last-child { margin-bottom: 0; }
+/* Ask the edition (blueprint Phase 3): the answer contract's surface. Same panel grammar as the
+   groups it sits among; the answer and the refusal are both designed states of the one box. */
+.ask-body { display: grid; gap: 12px; }
+.ask-body p { margin: 0; }
+.ask-note { color: var(--ink-2); }
+.ask-form { display: flex; gap: 8px; }
+.ask-form input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); color: var(--ink); font: inherit; }
+.ask-form input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.ask-examples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-2); font-size: var(--type-13); }
+.ask-chip { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: var(--type-13); cursor: pointer; }
+.ask-chip:hover { border-color: var(--line-strong); }
+.ask-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ask-answer, .ask-refusal { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; }
+.ask-answer p, .ask-refusal p { margin: 0; }
+.ask-h { margin: 0; font-size: var(--type-16); }
+.ask-h:focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ask-claims { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ask-claims li { display: flex; gap: 8px; align-items: flex-start; }
+.ask-claims li > span:first-child { flex: 1; }
+.ask-ev { display: inline-flex; gap: 4px; flex: none; }
+.ask-limits { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.ask-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .ask-form { flex-wrap: wrap; }
+  .ask-form input { flex-basis: 100%; }
+}
 @media (max-width: 640px) {
   .rv-row { flex-wrap: wrap; }
   .rv-row > a { min-width: 0; }

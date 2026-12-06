@@ -31,20 +31,28 @@ function render() {
   const plan = freedomPlan({ income, spend, current, returnPct, inflationPct, multiple }, levers, now);
 
   const set = (id: string, text: string) => { const el = $(id); if (el) el.textContent = text; };
+  /* The sticky answer strip (mobile fix, 6 Dec 2026): a mirror of the number and the date, pinned
+     above the tab bar while the form scrolls. It repeats the result section's own words — the
+     section itself stays the live, announced original. */
+  const mirror = (id: string, text: string) => { const el = $(id); if (el) el.textContent = text; };
   set('r-number', rs(plan.freedomNumber));
+  mirror('ps-number', rs(plan.freedomNumber));
   set('r-number-note', `${multiple} × one year of spending (${rs(spend)} a month).`);
 
   if (plan.months === null) {
     set('r-when', 'Not reached on these numbers');
+    mirror('ps-when', 'Not reached on these numbers');
     set('r-sub', plan.monthlySaving <= 0
       ? 'Spending takes the whole income, so the pile never grows. The levers below show what changes that.'
       : 'Even a hundred years of this is not enough. The levers below show what changes that.');
   } else if (plan.months === 0) {
     set('r-when', 'Already there');
+    mirror('ps-when', 'Already there');
     set('r-sub', 'What you have saved already covers the freedom number. Work is, on these numbers, already optional.');
   } else {
     const ageNote = age > 0 ? ` You would be about ${Math.round((age + plan.months / 12) * 10) / 10}.` : '';
     set('r-when', `Freedom date: ${monthName(plan.freedomDate!)}`);
+    mirror('ps-when', `Freedom date: ${monthName(plan.freedomDate!)}`);
     set('r-sub', `${yearsText(plan.months)} from now, saving ${rs(plan.monthlySaving)} a month at a real return of ${(realAnnualRate(returnPct, inflationPct) * 100).toFixed(1)}% a year.${ageNote}`);
   }
 
@@ -147,3 +155,15 @@ document.querySelectorAll('input').forEach((el) => {
   el.addEventListener('change', render);
 });
 render();
+
+/* The strip shows only while the result section itself is off screen — while the reader is in
+   the form or the levers below — and steps aside whenever the real result is in view. */
+{
+  const strip = document.getElementById('proto-strip');
+  const result = document.querySelector('.proto-result');
+  if (strip && result && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      for (const e of entries) strip.hidden = e.isIntersecting;
+    }, { rootMargin: '-80px 0px 0px 0px' }).observe(result);
+  } else if (strip) strip.hidden = true;
+}

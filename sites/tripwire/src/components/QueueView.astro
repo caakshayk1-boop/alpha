@@ -34,6 +34,7 @@ const empty: Record<string, string> = {
       {typeof i.r === 'number' && <span class={`q-r ${dir(i.r)}`}>{r(i.r)}</span>}
       <button type="button" class="q-mark" data-review-mark aria-pressed="false">Mark reviewed</button>
     </li>)}</ul>}
+    {g.items.length > 6 && <button type="button" class="q-more" data-q-more aria-expanded="false">Show all {g.items.length}</button>}
     {g.notes.map((n) => <p class="asof q-note">{n}</p>)}
     <footer class="wgt-foot"><span>Source: the nightly ledger</span><span>Close of {longDate(queue.asOf)}</span></footer>
   </section>)}

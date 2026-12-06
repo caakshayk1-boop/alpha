@@ -6,6 +6,7 @@
    The Gate and the Plan are excluded from router navigation: they are stateful browser apps (React roots,
    localStorage books), so links to them are tagged data-astro-reload and always take a full page load. */
 import { initPalettes } from '@askakshay/ui/components/command-palette.mjs';
+import { initCardTables } from '@askakshay/ui/components/card-table.mjs';
 import { connectScrollProgress } from '@askakshay/ui/components/scroll-progress.mjs';
 import { initTabPill } from '@askakshay/ui/components/tab-pill.mjs';
 import { verdictOf, verdictWord } from '@rb/datastatus.ts';
@@ -80,6 +81,7 @@ function refreshPageScripts() {
 function onPageLoad() {
   refreshChrome();
   refreshPageScripts();
+  initCardTables();
   initPalettes(document);
   connectScrollProgress(document.querySelector('[data-scroll-progress]'));
 }

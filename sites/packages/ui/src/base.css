@@ -309,3 +309,85 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
 [data-delayed-price]:not([hidden]) { display: block; margin-block-start: var(--s1); white-space: normal; }
 [data-delayed-price] > span { display: inline-block; }
 [data-delayed-price] small, [data-c="last"] .asof { display: block; font: 400 var(--t-label)/1.4 var(--font-sans); }
+
+/* ── Mobile app-view layer (6 Dec 2026, the home-screen fix round) ─────────────────────────────
+   One mobile nav: under the tab-bar breakpoint the bar IS the navigation (DESIGN.md §7), so on
+   Tripwire and Rulebook the header's text-nav row stands down — every door it carried stays
+   reachable from the tab bar, the command palette, in-page links or the footer. The header drops
+   from two rows (~112px sticky) to one (64px). Alpha is not part of this round and keeps its row.
+   The tab bar also goes opaque on the two sites: page figures no longer ghost through it. */
+@media (max-width: 760px) {
+  html[data-site="tripwire"] .hdr nav, html[data-site="rulebook"] .hdr nav { display: none; }
+  html[data-site="tripwire"] .tabbar-m, html[data-site="rulebook"] .tabbar-m {
+    background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* .mflow: a re-ordering wrapper for the first-screen rule. On desktop it is display:contents, so
+   the layout is exactly the old one; at phone widths it becomes a column and children take the
+   order their data-mo number states (default 10). A .page-head inside it dissolves the same way,
+   so a head's children can be ordered against the sections that follow. Opt-in per page. */
+@media (max-width: 760px) {
+  .mflow { display: flex; flex-direction: column; }
+  .mflow > * { order: 10; }
+  .mflow > [data-mo="1"] { order: 1; } .mflow > [data-mo="2"] { order: 2; } .mflow > [data-mo="3"] { order: 3; }
+  .mflow > [data-mo="4"] { order: 4; } .mflow > [data-mo="5"] { order: 5; } .mflow > [data-mo="6"] { order: 6; }
+  .mflow > [data-mo="7"] { order: 7; } .mflow > [data-mo="8"] { order: 8; } .mflow > [data-mo="9"] { order: 9; }
+  .mflow > .page-head { display: contents; }
+  .mflow > .page-head > * { order: 10; }
+  .mflow > .page-head > [data-mo="1"] { order: 1; } .mflow > .page-head > [data-mo="2"] { order: 2; }
+  .mflow > .page-head > [data-mo="3"] { order: 3; } .mflow > .page-head > [data-mo="4"] { order: 4; }
+  .mflow > .page-head > [data-mo="5"] { order: 5; } .mflow > .page-head > [data-mo="6"] { order: 6; }
+}
+
+/* .xfold: a disclosure that is a disclosure only on the phone. On desktop the summary stands down
+   and the body shows in place (Chromium honours ::details-content; a browser that does not simply
+   leaves a normal working disclosure — nothing is ever hidden outright). On the phone the summary
+   is a full 44px row. For explainers that move behind a tap on mobile but stay put on desktop. */
+.xfold > summary { font-weight: 600; }
+@media (min-width: 761px) {
+  .xfold > summary { display: none; }
+  .xfold::details-content { content-visibility: visible; display: block; height: auto; }
+}
+@media (max-width: 760px) {
+  .xfold > summary { display: flex; align-items: center; min-height: 44px; padding-block: var(--s2); }
+}
+
+/* .ct-*: a card list beside a wide table. The table stays the desktop truth; at phone widths the
+   cards lead and the full table is one tap away ("As a table") — the family's own pattern from the
+   Alpha Board. The toggle exists only at phone widths; a no-JS phone gets the cards, which carry
+   every figure the table carries. */
+.ct-bar { display: none; }
+.ct-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
+.ct-card { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); padding: var(--s4); display: grid; gap: var(--s2); }
+.ct-card .ct-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.ct-card .ct-name { font-weight: 700; font-size: 1rem; }
+.ct-card .ct-fig { font: 700 1.25rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ct-card dl { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 2px var(--s4); margin: 0; font-size: 0.8125rem; }
+.ct-card dt { color: var(--ink-3); }
+.ct-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ct-card .ct-note { font-size: 0.8125rem; color: var(--ink-2); }
+@media (max-width: 760px) {
+  .ct-bar { display: flex; gap: var(--s2); margin-bottom: var(--s3); }
+  .ct-bar button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 var(--s4); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+  .ct-bar button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .ct-table[hidden] { display: none; }
+  .ct-cards[hidden] { display: none; }
+}
+@media (min-width: 761px) {
+  .ct-cards { display: none; }
+  .ct-table[hidden] { display: block; }
+}
+
+/* .tbl-stack: a narrow table whose rows become labelled blocks at phone widths. Cells carry
+   data-label (from the column heading); the heading row steps aside into an accessible clip.
+   Figures and words are the table's own — presentation only. */
+@media (max-width: 760px) {
+  table.tbl-stack { display: block; width: 100%; }
+  .table-box > table.tbl-stack { padding: var(--s3); }
+  .tbl-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tbl-stack tbody, .tbl-stack tfoot { display: grid; gap: var(--s3); }
+  .tbl-stack tr { display: grid; gap: 2px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); padding: var(--s3) var(--s4); }
+  .tbl-stack th, .tbl-stack td { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: 2px 0; border: 0; white-space: normal; text-align: right; font-size: 0.8125rem; }
+  .tbl-stack th { font-weight: 700; text-align: right; }
+  .tbl-stack [data-label]::before { content: attr(data-label); color: var(--ink-3); font-weight: 400; text-align: left; flex: none; }
+}

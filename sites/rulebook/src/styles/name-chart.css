@@ -19,3 +19,15 @@
 .nc-rules th, .nc-rules td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .nc-rules th { color: var(--ink-3); font-weight: 600; }
 .nc-pass { color: var(--up); font-weight: 650; } .nc-fail { color: var(--down); font-weight: 650; } .nc-miss { color: var(--ink-3); }
+
+/* Today's checks on a phone (mobile fix, 6 Dec 2026): each check becomes a small block — the check
+   and its threshold on their own line, then the verdict and the reading side by side. */
+@media (max-width: 760px) {
+  .nc-rules { display: block; }
+  .nc-rules thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nc-rules tbody { display: grid; }
+  .nc-rules tr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--s4); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+  .nc-rules td { border: 0; padding: 0; }
+  .nc-rules td:first-child { grid-column: 1 / -1; }
+  .nc-rules td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+}
