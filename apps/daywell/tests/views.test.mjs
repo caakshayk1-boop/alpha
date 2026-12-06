@@ -1,0 +1,3 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{fresh,emptyDay}from'../src/data.js';import{score,goals}from'../src/views.js';
+test('daily percentage counts reached targets, excludes disabled ones',()=>{const s=fresh();s.profile.targets={sleep:8,move:20,water:0,reset:5};const d={...emptyDay(),sleep:8,move:10,reset:5};assert.deepEqual(score(s,d),{total:3,done:2,percent:67});s.profile.targets={sleep:0,move:0,water:0,reset:0};assert.deepEqual(score(s,d),{total:0,done:0,percent:0})});
+test('legacy profiles get usable targets without rewriting saved data',()=>{const s=fresh();assert.equal(goals(s).move,20);assert.equal(s.profile.targets,undefined)});

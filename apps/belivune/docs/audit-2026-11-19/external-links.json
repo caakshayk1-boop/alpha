@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Taylor Swift",
+    "url": "https://people.com/all-about-taylor-swifts-lucky-number-13-and-its-meaning-in-numerology-11791428",
+    "status": 403,
+    "finalURL": "https://people.com/all-about-taylor-swifts-lucky-number-13-and-its-meaning-in-numerology-11791428"
+  },
+  {
+    "name": "Christian Dior",
+    "url": "https://www.galeriedior.com/en/mini-stories/letoile-porte-bonheur-emblematique-de-la-legende-dior-2",
+    "status": 200,
+    "finalURL": "https://www.galeriedior.com/en/mini-stories/letoile-porte-bonheur-emblematique-de-la-legende-dior-2"
+  },
+  {
+    "name": "Salvador Dalí & Gala",
+    "url": "https://thedali.org/exhibit/contemporary-magic-tarot-deck-art-project/",
+    "status": 200,
+    "finalURL": "https://thedali.org/exhibit/contemporary-magic-tarot-deck-art-project/"
+  },
+  {
+    "name": "Rafael Nadal",
+    "url": "https://www.vogue.com/article/rafael-nadal-rafa-documentary",
+    "status": 200,
+    "finalURL": "https://www.vogue.com/article/rafael-nadal-rafa-documentary"
+  },
+  {
+    "name": "The 14th Dalai Lama",
+    "url": "https://www.dalailama.com/news/2013/the-anwar-sadat-lecture-for-peace-and-a-dialogue-about-sufism-and-buddhism-in-maryland-usa",
+    "status": 200,
+    "finalURL": "https://www.dalailama.com/news/2013/the-anwar-sadat-lecture-for-peace-and-a-dialogue-about-sufism-and-buddhism-in-maryland-usa"
+  },
+  {
+    "name": "Shirley MacLaine",
+    "url": "https://www.cbsnews.com/news/shirley-maclaines-recent-lives/",
+    "status": 200,
+    "finalURL": "https://www.cbsnews.com/news/shirley-maclaines-recent-lives/"
+  }
+]

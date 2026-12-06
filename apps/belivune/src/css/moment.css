@@ -1,0 +1,33 @@
+/* Extends Belivune's existing palette and type; no remote assets. */
+.moment{margin-block:32px;padding:24px;background:var(--surface);border:1px solid var(--line2);border-radius:16px}
+.moment-intro h2{font-size:1.875rem;line-height:1.2;text-wrap:balance}
+.moment-intro p{margin-top:8px;color:var(--muted);text-wrap:pretty}
+.moment-choices{padding:0;border:0;margin:24px 0;display:flex;flex-wrap:wrap;gap:8px}
+.moment-choices legend{font-size:.875rem;line-height:1.25rem;margin-bottom:12px;color:var(--muted)}
+.moment-choices label{position:relative;flex:1;min-width:112px;cursor:pointer}
+.moment-choices input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.moment-choices span{display:block;text-align:center;padding:12px;border:1px solid var(--line2);border-radius:8px;font-size:.875rem;line-height:1.25rem;font-weight:600;transition:background .2s var(--ease)}
+.moment-choices input:checked+span{background:var(--forest);color:var(--forest-ink);border-color:var(--forest)}
+.moment-choices input:focus-visible+span{outline:3px solid var(--violet);outline-offset:3px}
+.moment-choices input:hover:not(:disabled)+span{box-shadow:inset 0 0 0 1px var(--forest)}
+.moment-choices input:disabled+span{cursor:default}
+.moment-practice{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;align-items:center}
+.moment-art{align-self:stretch;background:var(--forest);color:var(--forest-ink);border-radius:12px;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.moment-art svg{width:120px;height:120px;fill:none;stroke:currentColor;stroke-width:1;opacity:.85}
+.moment-art p{font-size:.875rem;line-height:1.25rem}
+.moment-art #momentClock{font-size:1.5rem;line-height:2rem;font-variant-numeric:tabular-nums}
+.moment-copy h3{font-size:1.125rem;line-height:1.75rem;color:var(--muted);font-weight:500}
+.moment-words{font-family:var(--serif);font-size:1.875rem;line-height:1.2;max-width:32ch;margin-block:12px 16px;text-wrap:pretty}
+#momentHint{font-size:.875rem;line-height:1.25rem;color:var(--muted);max-width:65ch}
+.moment-options{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-block:24px 16px;font-size:.875rem;line-height:1.25rem}
+.moment-options label{display:flex;align-items:center;gap:8px}
+.moment-options select{width:auto;min-height:44px;padding:8px;background:var(--surface);border:1px solid var(--line2);border-radius:8px}
+.moment-controls{display:flex;gap:8px;flex-wrap:wrap}
+.moment-controls .btn{min-height:44px}
+.moment-status{font-size:.875rem;line-height:1.25rem;margin-top:12px;color:var(--muted)}
+.moment-note{font-size:.75rem;line-height:1rem;color:var(--muted);margin-top:24px;max-width:75ch}
+.moment.is-playing .moment-art svg{animation:moment-settle 8s cubic-bezier(.22,1,.36,1) infinite alternate}
+@keyframes moment-settle{from{transform:scale(.92)}to{transform:scale(1)}}
+@media(max-width:600px){.moment{padding:16px;margin-block:24px}.moment-practice{grid-template-columns:1fr;gap:16px}.moment-art{display:grid;grid-template-columns:32px 1fr auto;gap:12px;text-align:start;padding:8px 12px}.moment-art svg{width:32px;height:32px}.moment-words{font-size:1.5rem;line-height:2rem;margin-block:8px 12px}.moment-intro h2{font-size:1.5rem;line-height:2rem}.moment-choices{margin-block:16px}.moment-choices label{min-width:40%}.moment-options{margin-block:16px 12px;gap:8px}.moment-note{margin-top:16px}}
+@media(prefers-reduced-motion:reduce){.moment.is-playing .moment-art svg{animation:none}}
+html[data-motion=calm] .moment-art svg,html[data-motion=off] .moment-art svg{animation:none}

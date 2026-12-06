@@ -28,6 +28,18 @@ __pycache__/
 /apps/tripwire/ledger/bars.json
 /apps/tripwire/public/
 /apps/tripwire/node_modules
+/apps/belivune/dist/
+/apps/belivune/node_modules/
+/apps/belivune/ios/App/Pods/
+/apps/belivune/ios/App/build/
+/apps/belivune/ios/App/App/public/
+/apps/belivune/dist-native/
+
+/apps/tempo/dist/
+/apps/tempo/dist-native/
+/apps/tempo/node_modules/
+/apps/tempo/ios/App/App/public/
+/apps/tempo/ios/App/build/
 
 /apps/akk/dist/
 /apps/akk/node_modules/

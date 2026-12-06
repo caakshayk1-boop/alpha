@@ -1,0 +1,134 @@
+[
+  {
+    "name": "home",
+    "mode": "mobile",
+    "url": "https://belivune.askakshay.com/",
+    "at": "2026-11-18T18:43:06.587Z",
+    "scores": {
+      "performance": 92,
+      "accessibility": 95,
+      "best-practices": 100,
+      "seo": 66
+    },
+    "lcpMs": 2177.1968955993652,
+    "cls": 0,
+    "tbtMs": 138,
+    "loadTimeMs": 1402,
+    "jsBytes": 0,
+    "INP": "NOT VERIFIED — field metric, not measured by a navigation Lighthouse run",
+    "warnings": [
+      "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+    ],
+    "jsDecodedBytes": 1904,
+    "cache": "Warm offline shell; navigation measurements, not cold network performance"
+  },
+  {
+    "name": "home",
+    "mode": "desktop",
+    "url": "https://belivune.askakshay.com/",
+    "at": "2026-11-18T18:43:32.278Z",
+    "scores": {
+      "performance": 100,
+      "accessibility": 95,
+      "best-practices": 100,
+      "seo": 66
+    },
+    "lcpMs": 115.69689559936523,
+    "cls": 0,
+    "tbtMs": 0,
+    "loadTimeMs": 265,
+    "jsBytes": 0,
+    "INP": "NOT VERIFIED — field metric, not measured by a navigation Lighthouse run",
+    "warnings": [],
+    "jsDecodedBytes": 1904,
+    "cache": "Warm offline shell; navigation measurements, not cold network performance"
+  },
+  {
+    "name": "today",
+    "mode": "mobile",
+    "url": "https://belivune.askakshay.com/app#today",
+    "at": "2026-11-18T18:43:45.064Z",
+    "scores": {
+      "performance": 96,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 63
+    },
+    "lcpMs": 1331,
+    "cls": 0.01233816948632053,
+    "tbtMs": 215,
+    "loadTimeMs": 289,
+    "jsBytes": 0,
+    "INP": "NOT VERIFIED — field metric, not measured by a navigation Lighthouse run",
+    "warnings": [
+      "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+    ],
+    "jsDecodedBytes": 333058,
+    "cache": "Warm offline shell; navigation measurements, not cold network performance"
+  },
+  {
+    "name": "today",
+    "mode": "desktop",
+    "url": "https://belivune.askakshay.com/app#today",
+    "at": "2026-11-18T18:44:34.408Z",
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 63
+    },
+    "lcpMs": 649.5,
+    "cls": 0.002678751860607653,
+    "tbtMs": 70.5,
+    "loadTimeMs": 1222,
+    "jsBytes": 0,
+    "INP": "NOT VERIFIED — field metric, not measured by a navigation Lighthouse run",
+    "warnings": [],
+    "jsDecodedBytes": 333058,
+    "cache": "Warm offline shell; navigation measurements, not cold network performance"
+  },
+  {
+    "name": "chart",
+    "mode": "mobile",
+    "url": "https://belivune.askakshay.com/app#chart",
+    "at": "2026-11-18T18:45:06.019Z",
+    "scores": {
+      "performance": 81,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 63
+    },
+    "lcpMs": 2537.5013065338135,
+    "cls": 0.015493357845974866,
+    "tbtMs": 591,
+    "loadTimeMs": 638,
+    "jsBytes": 0,
+    "INP": "NOT VERIFIED — field metric, not measured by a navigation Lighthouse run",
+    "warnings": [
+      "The tested device appears to have a slower CPU than  Lighthouse expects. This can negatively affect your performance score. Learn more about [calibrating an appropriate CPU slowdown multiplier](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md#cpu-throttling)."
+    ],
+    "jsDecodedBytes": 333058,
+    "cache": "Warm offline shell; navigation measurements, not cold network performance"
+  },
+  {
+    "name": "chart",
+    "mode": "desktop",
+    "url": "https://belivune.askakshay.com/app#chart",
+    "at": "2026-11-18T18:45:32.952Z",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 63
+    },
+    "lcpMs": 635,
+    "cls": 0.0029013940694043133,
+    "tbtMs": 59,
+    "loadTimeMs": 706,
+    "jsBytes": 0,
+    "INP": "NOT VERIFIED — field metric, not measured by a navigation Lighthouse run",
+    "warnings": [],
+    "jsDecodedBytes": 333058,
+    "cache": "Warm offline shell; navigation measurements, not cold network performance"
+  }
+]

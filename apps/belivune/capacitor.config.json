@@ -1,0 +1,10 @@
+{
+  "appId": "com.askakshay.belivune",
+  "appName": "Belivune",
+  "webDir": "dist-native",
+  "backgroundColor": "#f6f3ec",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile"
+  }
+}

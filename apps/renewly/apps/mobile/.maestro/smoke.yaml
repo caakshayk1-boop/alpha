@@ -1,0 +1,41 @@
+appId: app.renewly.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Make room for what matters."
+- tapOn:
+    id: "start-demo"
+- assertVisible: "Your renewal notebook"
+- tapOn:
+    id: "add-renewal"
+- tapOn:
+    id: "item-title"
+- inputText: "Maestro insurance"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "save-renewal"
+    direction: DOWN
+- tapOn:
+    id: "save-renewal"
+- assertVisible: "Maestro insurance"
+- assertVisible: "Date needed"
+- tapOn: "Back"
+- assertVisible: "Your renewal notebook"
+- tapOn: "Capture a document"
+- tapOn:
+    id: "capture-text"
+- inputText: "Invoice expires 03/04/2027 USD 120.00"
+- hideKeyboard
+- tapOn: "Review text draft"
+- assertVisible: "Check every detail."
+- tapOn: "2027-04-03"
+- scrollUntilVisible:
+    element:
+      id: "confirm-source"
+    direction: DOWN
+- tapOn:
+    id: "confirm-source"
+- tapOn:
+    id: "save-renewal"
+- assertVisible: "Invoice expires 03/04/2027 USD 120.00"

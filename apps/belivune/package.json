@@ -1,0 +1,21 @@
+{
+  "name": "belivune",
+  "version": "13.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "npm run build && sh run-tests.sh",
+    "ios:prepare": "npm run build && node tools/native.mjs && cap sync ios",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/filesystem": "^8.0.0",
+    "@capacitor/share": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

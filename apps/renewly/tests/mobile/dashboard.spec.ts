@@ -1,0 +1,72 @@
+import { test, expect } from '@playwright/test';
+
+test('Today uses saved items for dates, spaces, filters and history after reload', async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await page.getByTestId('start-demo').click();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+  await expect(page.getByText(/LOCAL NOTEBOOK · stored only/)).toBeVisible();
+
+  await page.getByTestId('add-renewal').click();
+  await page.getByTestId('item-title').fill('Test household policy');
+  await page.getByTestId('item-date').fill('2035-01-31');
+  await page.getByRole('button', { name: 'More details', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Category', exact: true }).fill('Home');
+  await page.getByRole('button', { name: 'Annual', exact: true }).click();
+  await page.getByTestId('save-renewal').click();
+  await expect(page.getByRole('heading', { name: 'Test household policy', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Mark renewed', exact: true }).click();
+  await page.goto('/');
+  await expect(page.getByText('1 renewed · 0 closed', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Test household policy, 31 Jan 2036', exact: true })).toBeVisible();
+
+  await page.getByTestId('add-renewal').click();
+  await page.getByTestId('item-title').fill('Test travel document');
+  await page.getByRole('button', { name: 'More details', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Category', exact: true }).fill('Travel');
+  await page.getByTestId('save-renewal').click();
+  await page.goto('/');
+  await expect(page.getByText('Test travel document', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Home, 1 active', exact: true }).click();
+  await expect(page.getByText('Test household policy', { exact: true })).toBeVisible();
+  await expect(page.getByText('Test travel document', { exact: true })).not.toBeVisible();
+  await page.getByRole('button', { name: 'All spaces', exact: true }).click();
+  await page.getByTestId('focus-missing').click();
+  await expect(page.getByText('Test travel document', { exact: true })).toBeVisible();
+  await expect(page.getByText('Test household policy', { exact: true })).not.toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  await page.getByTestId('dashboard-search').fill('household');
+  await expect(page.getByText('Test travel document', { exact: true })).not.toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Test household policy', { exact: true })).toBeVisible();
+  await expect(page.getByText('Test travel document', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('household-members-unavailable')).toHaveText('Household members are unavailable in the local notebook.');
+  await expect(page.getByTestId('household-assignments-unavailable')).toHaveText('Assignments are unavailable until a server-confirmed household permission is available.');
+  await expect(page.getByTestId('manage-household')).not.toBeVisible();
+  await expect(page.getByText(/Photo OCR and push delivery are unavailable/)).toBeVisible();
+  await page.getByRole('heading', { name: 'Today', exact: true }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('today-light.png'), fullPage: true, animations: 'disabled' });
+  await page.getByRole('button', { name: /Test household policy, / }).click();
+  await expect(page.getByRole('heading', { name: 'Test household policy', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Today remains usable with reduced motion, dark mode and narrow screens', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  await page.getByTestId('start-demo').click();
+  await expect(page.getByTestId('add-renewal')).toBeVisible();
+  await page.getByTestId('focus-missing').click();
+  await expect(page.getByRole('button', { name: 'Clear filters', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Ink', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toHaveCSS('color', 'rgb(243, 242, 230)');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Today', exact: true })).toHaveCSS('color', 'rgb(243, 242, 230)');
+  await page.getByRole('heading', { name: 'Today', exact: true }).scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('today-dark-reduced-motion.png'), fullPage: true, animations: 'disabled' });
+});

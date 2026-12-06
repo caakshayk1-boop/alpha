@@ -1,0 +1,8 @@
+{
+  "country": "AE", "defaultCurrency": "AED", "defaultLocale": "en-AE", "timezone": "Asia/Dubai",
+  "starterItems": [
+    { "key": "vehicle-registration", "label": "Vehicle registration", "category": "vehicle", "cycle": "annual", "offsets": [30, 14, 7] },
+    { "key": "residency", "label": "Residency document", "category": "documents", "cycle": "none", "offsets": [90, 30, 7] },
+    { "key": "tenancy", "label": "Tenancy agreement", "category": "home", "cycle": "annual", "offsets": [90, 30, 7] }
+  ]
+}

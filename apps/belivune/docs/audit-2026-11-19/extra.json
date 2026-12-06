@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "All six language controls and Arabic RTL",
+    "Theme, motion, scale, daily-number toggle, installation guidance",
+    "Malformed and foreign imports rejected",
+    "Prompt, entry deletion and undo",
+    "Keyboard tarot draw, clear and undo",
+    "Quota failure rolls back state and gives visible recovery guidance",
+    "Corrupt saved data preserved"
+  ],
+  "errors": []
+}

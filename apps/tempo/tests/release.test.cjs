@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{read}=require('../src/data.js');
+const sample=()=>({profile:{name:'Friend',goal:'Consistency',level:'Beginner',equipment:'None',days:3},ready:{time:10,energy:'Low',mode:'Normal'},history:[],habits:{}});
+test('valid old backup survives validation',()=>{const v=sample();assert.deepEqual(read(JSON.stringify(v)),v);assert.equal(read(null),null)});
+test('malformed and unsafe backups are rejected without mutation',()=>{for(const change of [v=>v.profile=null,v=>v.ready.time=-1,v=>v.history=[{day:'bad'}],v=>v.schedule=[{id:"1');alert(1)//"}],v=>v.habits={x:'bad'},v=>v.targets={sleep:0},v=>v.logs={x:{sleep:'<img>'}},v=>v.freestyle=['unknown-id'],v=>v.adjustment=100]){const v=sample();change(v);assert.throws(()=>read(JSON.stringify(v)))}assert.throws(()=>read('{"__proto__":{}}'));assert.throws(()=>read('garbage'))});

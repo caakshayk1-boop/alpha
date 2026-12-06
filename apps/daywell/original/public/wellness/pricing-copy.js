@@ -1,0 +1,1 @@
+const priceEl=document.getElementById('plus-price');if(priceEl){const c=DaywellLaunchConfig;const m=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:c.currency}).format(n/100);priceEl.textContent=`Proposed ${m(c.plans.annual.cents)}/year or ${m(c.plans.monthly.cents)}/month — not for sale`;}

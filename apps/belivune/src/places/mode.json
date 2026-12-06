@@ -1,0 +1,10 @@
+{
+  "mode": "full",
+  "count": 34246,
+  "countries": 244,
+  "source": "https://download.geonames.org/export/dump/cities15000.zip",
+  "retrievedAt": "2026-11-18T18:45:25.886711+00:00",
+  "datasetDate": "2026-11-18",
+  "license": "GeoNames CC BY 4.0",
+  "minimumPopulation": 15000
+}

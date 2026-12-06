@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {readFile,writeFile,mkdir} from 'node:fs/promises';
+const base=process.env.BELIVUNE_URL||'http://127.0.0.1:8802',dir=process.env.AUDIT_DIR||'/tmp/belivune-audit-after';await mkdir(dir,{recursive:true});
+const browser=await chromium.launch({channel:'chrome'}),axe=await readFile('node_modules/axe-core/axe.min.js','utf8');
+const report={at:new Date().toISOString(),base,layouts:[],accessibility:[],flows:[],errors:[],requests:[]};
+try {
+ for(const width of [360,390,430,768,1440]){
+  const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',acceptDownloads:true});const page=await ctx.newPage();page.on('pageerror',e=>report.errors.push({width,error:e.message}));
+  page.on('request',r=>{if(!r.url().startsWith(base))report.requests.push({url:r.url(),method:r.method()})});
+  await page.goto(base+'/app');await page.locator('#onbSkip').click();await page.evaluate(()=>{BV.commit(s=>s.settings.motion='off');BV.applySettings()});
+  const go=r=>page.evaluate(r=>BV.go(r),r);
+  for(const route of ['today','explore','chart','numbers','tarot','journeys','purpose','journal','me','settings','privacy','included','help','terms','contact','notfound']){
+   await go(route);await page.waitForTimeout(30);const overflow=await page.locator('main').evaluate(e=>e.scrollWidth>e.clientWidth+1);report.layouts.push({width,route,overflow});
+  }
+  // Explicit form submissions on phone and desktop, not just page renders.
+  if(width===390||width===1440){
+   await go('today');await page.locator('[data-act=setFocus]').first().click();await page.locator('[data-act=editStep]').click();await page.locator('#ua').fill('Take one quiet minute');await page.locator('#uaSave').click();await page.waitForTimeout(50);await page.locator('[data-act=check][data-v=tried]').click();await page.locator('[data-act=helped][data-v=yes]').click();await page.locator('[data-act=mood][data-v="4"]').click();
+   assert.equal(await page.evaluate(()=>BV.state.becoming.evidence.length),1);
+   await go('chart');await page.locator('#cBirth').fill('1990-06-15');await page.locator('#cTime').fill('09:30');assert.match(await page.locator('#cTimeRead').innerText(),/9:30 AM/);
+   await page.locator('#cCountry').selectOption('MY');await page.locator('#cCity').fill('Kuala Lumpur');await page.locator('#cPlaces button').first().click();await page.locator('#cRemember').check();await page.locator('#chartForm button[type=submit]').click();await page.locator('#chartOut h2').first().waitFor();assert.match(await page.locator('#chartOut').innerText(),/Cancer 26\.4/);
+   assert.equal(await page.locator('[data-act=printChart]').count(),0,'Free users must not see chart print');assert.equal(await page.locator('.pro-lock').count()>0,true,'locked chart sections show a Pro teaser');await page.evaluate(()=>BV.actions.proPreview());await page.evaluate(()=>BV.refresh());assert.equal(await page.locator('.pro-lock').count(),0);await page.evaluate(()=>{window.print=()=>{window.printRequested=true}});await page.locator('[data-act=printChart]').click();assert.equal(await page.evaluate(()=>window.printRequested),true);
+   assert.equal(await page.evaluate(()=>BV.state.birthProfile.birth),'1990-06-15');await go('numbers');assert.equal(await page.locator('#nBirth').inputValue(),'1990-06-15');await page.locator('#nName').fill('Jane Doe');await page.locator('#numForm button[type=submit]').click();
+   assert.match(await page.locator('main').innerText(),/Life path/);await go('tarot');await page.locator('#deck').click();await page.waitForTimeout(400);const card=await page.evaluate(()=>BV.state.growth.tarot.index);assert.equal(Number(await page.locator('#exCard').inputValue()),card);await page.locator('#exCard').selectOption(String((card+1)%22));assert.equal(await page.evaluate(()=>BV.state.growth.tarot.index),card);
+   await go('purpose');await page.locator('#pv').fill('Patience');await page.locator('#pc').fill('Family');await page.locator('#ps').fill('Listen before replying');await page.locator('#purForm button[type=submit]').click();
+   await go('journal');await page.locator('#jt').fill('Private audit entry <script>window.bad=true</script>');await page.locator('[data-act=saveEntry]').click();assert.equal(await page.evaluate(()=>window.bad),undefined);await page.locator('#js').fill('no-match-zzzz');assert.equal(await page.locator('.entry').count(),0);await page.locator('#js').fill('audit');assert.equal(await page.locator('.entry').count(),1);
+   const textPromise=page.waitForEvent('download');await page.locator('[data-act=exportText]').click();const textDownload=await textPromise;assert.match(await readFile(await textDownload.path(),'utf8'),/Private audit entry/);
+   await go('settings');await page.locator('#pName').fill('Audit');await page.locator('#pAnchor').fill('Keep it simple');await page.locator('[data-act=saveProfile]').click();await page.locator('#langSel').selectOption('ar');assert.equal(await page.locator('html').getAttribute('dir'),'rtl');await page.locator('#langSel').selectOption('en');
+   // Required order: backup -> restore -> delete, with real download/file upload controls.
+   const dp=page.waitForEvent('download');await page.locator('[data-act=export]').click();const download=await dp,backup=JSON.parse(await readFile(await download.path(),'utf8'));
+   await page.locator('#importFile').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});await page.locator('#impGo').click();await page.waitForTimeout(50);assert.equal(await page.evaluate(()=>BV.state.entries.length),1);assert.equal(await page.evaluate(()=>BV.state.birthProfile.birth),'1990-06-15');
+   await go('settings');await page.locator('[data-act=wipe]').click();await page.locator('#wipeIn').fill('DELETE');await page.locator('#wipeGo').click();await page.locator('#onbSkip').click();assert.equal(await page.evaluate(()=>BV.state.entries.length),0);assert.equal(await page.evaluate(()=>BV.state.birthProfile),null);
+   await go('chart');await page.locator('#cBirth').fill('1990-06-15');await page.locator('#cTime').fill('25:99');assert.equal(await page.locator('#cTime').evaluate(e=>e.checkValidity()),false);await page.locator('#cUnknown').check();await page.locator('#chartForm button[type=submit]').click();assert.match(await page.locator('#chartOut').innerText(),/Needs time \+ coordinates/);
+   await go('today');await page.locator('[data-act=breathe]').click();await page.locator('#bgo').click();await page.waitForTimeout(1200);assert.match(await page.locator('#bcount').innerText(),/0:5[89]/);await page.locator('#bgo').click();const count=await page.locator('#bcount').innerText();await page.waitForTimeout(300);assert.equal(await page.locator('#bcount').innerText(),count);await page.locator('dialog [data-close]').click();
+   await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>navigator.serviceWorker.controller);await ctx.setOffline(true);await page.reload();await page.locator('[data-route=today]').waitFor();await go('chart');await page.locator('#cCountry').selectOption('MY');await page.locator('#cCity').fill('Kuala');assert(await page.locator('#cPlaces button').count()>0);await ctx.setOffline(false);
+   report.flows.push({width,status:'PASS',steps:'focus/edit/check/helpfulness/mood; chart/remember/restore/unknown-time; numerology/name; tarot/explorer; purpose; journal/search/XSS/text download; profile/language; backup→restore→delete; bad time; breathing/pause; offline cached city'});
+  }
+  for(const theme of ['light','dark']){await page.evaluate(theme=>{BV.commit(s=>s.settings.theme=theme);BV.applySettings()},theme);for(const route of ['today','chart','settings','help','terms','journal','tarot']){await go(route);await page.evaluate(axe);const violations=await page.evaluate(async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));report.accessibility.push({width,theme,route,violations});}}
+  await page.screenshot({path:dir+`/app-${width}.png`,fullPage:true});
+  for(const path of ['/','/birth-chart','/numerology','/tarot','/breathing','/journal','/help','/terms','/privacy','/contact']){await page.goto(base+path);await page.evaluate(axe);const violations=await page.evaluate(async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));report.accessibility.push({width,theme:'public-light',route:path,violations});report.layouts.push({width,route:path,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1)});}
+  await ctx.close();
+ }
+ assert.equal(report.layouts.filter(x=>x.overflow).length,0,JSON.stringify(report.layouts.filter(x=>x.overflow)));
+ assert.equal(report.accessibility.filter(x=>x.violations.length).length,0,JSON.stringify(report.accessibility.filter(x=>x.violations.length)));
+ assert.deepEqual(report.errors,[]);console.log('PASS launch journeys, all five widths, public pages, dark mode, backup/restore/delete, offline cached city');
+}finally{await writeFile(dir+'/launch.json',JSON.stringify(report,null,2));await browser.close()}

@@ -1,0 +1,5 @@
+GeoNames cities15000 dataset. CC BY 4.0.
+Source: https://download.geonames.org/export/dump/cities15000.zip
+License: https://creativecommons.org/licenses/by/4.0/
+Dataset date: 2026-11-18. Retrieved 2026-11-18 UTC.
+Converted to per-country JSON, sorted by population. Coordinates are approximate city centres; historical time zones are resolved by the browser. Some small administrative centres are included in this dataset.

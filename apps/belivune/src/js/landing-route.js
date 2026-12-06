@@ -1,0 +1,1 @@
+if(['today','explore','journal','me','chart','numbers','tarot','journeys','purpose','settings'].includes(location.hash.slice(1)))location.replace('app.html'+location.hash)

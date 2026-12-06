@@ -1,0 +1,2 @@
+import{Capacitor}from'@capacitor/core';import{Filesystem,Directory,Encoding}from'@capacitor/filesystem';import{Share}from'@capacitor/share';
+if(Capacitor.isNativePlatform()){window.Capacitor=Capacitor;window.DaywellNative=async(path,data)=>{try{const file=await Filesystem.writeFile({path,data,directory:Directory.Cache,encoding:Encoding.UTF8});await Share.share({title:'Daywell export',url:file.uri,dialogTitle:'Save your Daywell file'});}finally{await Filesystem.deleteFile({path,directory:Directory.Cache}).catch(()=>{})}}}

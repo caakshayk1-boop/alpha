@@ -1,0 +1,8 @@
+{
+  "country": "SG", "defaultCurrency": "SGD", "defaultLocale": "en-SG", "timezone": "Asia/Singapore",
+  "starterItems": [
+    { "key": "road-tax", "label": "Road tax", "category": "vehicle", "cycle": "custom", "cycleMonths": 6, "offsets": [30, 7, 1] },
+    { "key": "home-insurance", "label": "Home insurance", "category": "insurance", "cycle": "annual", "offsets": [30, 14, 7] },
+    { "key": "passport", "label": "Passport", "category": "documents", "cycle": "none", "offsets": [180, 90, 30] }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Renewly",
+    "slug": "renewly",
+    "scheme": "renewly",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.renewly.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.renewly.mobile"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon-192.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a document photo to review manually in Renewly.",
+          "cameraPermission": "Take a document photo to review manually in Renewly.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications",
+      "expo-sharing"
+    ],
+    "extra": {
+      "supportsRTL": true
+    },
+    "icon": "./assets/icon-1024.png"
+  }
+}

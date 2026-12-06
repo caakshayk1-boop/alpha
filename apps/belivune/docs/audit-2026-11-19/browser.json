@@ -1,0 +1,3884 @@
+{
+  "at": "2026-11-18T18:40:52.062Z",
+  "viewports": [
+    {
+      "width": 360,
+      "route": "today",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "01Notice how you feel↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "02Try one small step↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "03Leave a few words↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Speak with confidenceShare one idea I would usually keep to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Follow throughKeep one small, realistic promise to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Strengthen connectionMake time for one thoughtful conversation."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Live my valuesMake one choice that reflects what matters to me."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "1 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "2 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "3 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "4 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "5 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "breathe",
+          "label": "◎Breathe1 min"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "✧Draw a card22"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "✎Write a line"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "✦Add your birth date for a daily number"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "useInsp",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "explore",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "chart",
+          "label": "Birth chartCalculated sky, plain-language story"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "NumerologyYour numbers, every step shown7"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "TarotOne card, one small action"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeys",
+          "label": "Seven small shiftsStart anywhere. No finish line."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "purpose",
+          "label": "Purpose compassThree questions, your words"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "PEOPLE · reporting an MTV News interview ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "La Galerie Dior · The star / Dior by Dior ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "The Dalí Museum · 2013 exhibition account ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Vogue · interview about Rafa, 2026 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Office of the Dalai Lama · 8 May 2013 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "CBS News · Shirley MacLaine’s Recent Lives ↗"
+        },
+        {
+          "tag": "INPUT",
+          "id": "faqQ",
+          "label": "Search answers…"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "chart",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cTime",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cUnknown",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cCountry",
+          "label": "…"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cCity",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cZone",
+          "label": "Africa/AbidjanAfrica/AccraAfrica/Addis_AbabaAfrica/AlgiersAfrica/AsmeraAfrica/BamakoAfrica"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLat",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLon",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cOff",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Calculate my chart"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "numbers",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "nBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nRemember",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Show my numbers"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "tarot",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "SELECT",
+          "id": "exCard",
+          "label": "Card explorer"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "journeys",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "purpose",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pv",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pc",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "ps",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Save"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "journal",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What felt lighter today?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What am I learning to trust?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "One thing I want to remember…"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What would I tell a friend in my place?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What helped, even a little?"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "jt",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveEntry",
+          "label": "Keep this"
+        },
+        {
+          "tag": "INPUT",
+          "id": "js",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "me",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "settings",
+          "label": "⚙Settings"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "✦Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "◈Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "settings",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        },
+        {
+          "tag": "SELECT",
+          "id": "langSel",
+          "label": "Language"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "System"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Light"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Dark"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Full"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Calm"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Off"
+        },
+        {
+          "tag": "INPUT",
+          "id": "scale",
+          "label": "Text size"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleNum",
+          "label": "Personal day"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleRem",
+          "label": "Gentle reminder"
+        },
+        {
+          "tag": "INPUT",
+          "id": "pName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "pAnchor",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveProfile",
+          "label": "Save"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "export",
+          "label": " Export backup"
+        },
+        {
+          "tag": "INPUT",
+          "id": "importFile",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "wipe",
+          "label": "Delete everything"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "install",
+          "label": "Add to home screen"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "privacy",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "route": "plans",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Back"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "today",
+          "label": "Today →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "Journal →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": "Explore →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Me →"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "today",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "01Notice how you feel↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "02Try one small step↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "03Leave a few words↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Speak with confidenceShare one idea I would usually keep to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Follow throughKeep one small, realistic promise to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Strengthen connectionMake time for one thoughtful conversation."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Live my valuesMake one choice that reflects what matters to me."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "1 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "2 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "3 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "4 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "5 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "breathe",
+          "label": "◎Breathe1 min"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "✧Draw a card22"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "✎Write a line"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "✦Add your birth date for a daily number"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "useInsp",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "explore",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "chart",
+          "label": "Birth chartCalculated sky, plain-language story"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "NumerologyYour numbers, every step shown7"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "TarotOne card, one small action"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeys",
+          "label": "Seven small shiftsStart anywhere. No finish line."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "purpose",
+          "label": "Purpose compassThree questions, your words"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "PEOPLE · reporting an MTV News interview ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "La Galerie Dior · The star / Dior by Dior ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "The Dalí Museum · 2013 exhibition account ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Vogue · interview about Rafa, 2026 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Office of the Dalai Lama · 8 May 2013 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "CBS News · Shirley MacLaine’s Recent Lives ↗"
+        },
+        {
+          "tag": "INPUT",
+          "id": "faqQ",
+          "label": "Search answers…"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "chart",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cTime",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cUnknown",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cCountry",
+          "label": "—ArgentinaAustraliaAustriaBahrainBangladeshBelgiumBrazilCambodiaCanadaChileChinaColombiaCu"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cCity",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cZone",
+          "label": "Africa/AbidjanAfrica/AccraAfrica/Addis_AbabaAfrica/AlgiersAfrica/AsmeraAfrica/BamakoAfrica"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLat",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLon",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cOff",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Calculate my chart"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "numbers",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "nBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nRemember",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Show my numbers"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "tarot",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "SELECT",
+          "id": "exCard",
+          "label": "Card explorer"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "journeys",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "purpose",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pv",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pc",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "ps",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Save"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "journal",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What felt lighter today?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What am I learning to trust?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "One thing I want to remember…"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What would I tell a friend in my place?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What helped, even a little?"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "jt",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveEntry",
+          "label": "Keep this"
+        },
+        {
+          "tag": "INPUT",
+          "id": "js",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "me",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "settings",
+          "label": "⚙Settings"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "✦Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "◈Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "settings",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        },
+        {
+          "tag": "SELECT",
+          "id": "langSel",
+          "label": "Language"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "System"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Light"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Dark"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Full"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Calm"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Off"
+        },
+        {
+          "tag": "INPUT",
+          "id": "scale",
+          "label": "Text size"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleNum",
+          "label": "Personal day"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleRem",
+          "label": "Gentle reminder"
+        },
+        {
+          "tag": "INPUT",
+          "id": "pName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "pAnchor",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveProfile",
+          "label": "Save"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "export",
+          "label": " Export backup"
+        },
+        {
+          "tag": "INPUT",
+          "id": "importFile",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "wipe",
+          "label": "Delete everything"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "install",
+          "label": "Add to home screen"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "privacy",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "plans",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Back"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "today",
+          "label": "Today →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "Journal →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": "Explore →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Me →"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "today",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "01Notice how you feel↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "02Try one small step↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "03Leave a few words↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Speak with confidenceShare one idea I would usually keep to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Follow throughKeep one small, realistic promise to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Strengthen connectionMake time for one thoughtful conversation."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Live my valuesMake one choice that reflects what matters to me."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "1 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "2 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "3 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "4 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "5 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "breathe",
+          "label": "◎Breathe1 min"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "✧Draw a card22"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "✎Write a line"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "✦Add your birth date for a daily number"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "useInsp",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "explore",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "chart",
+          "label": "Birth chartCalculated sky, plain-language story"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "NumerologyYour numbers, every step shown7"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "TarotOne card, one small action"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeys",
+          "label": "Seven small shiftsStart anywhere. No finish line."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "purpose",
+          "label": "Purpose compassThree questions, your words"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "PEOPLE · reporting an MTV News interview ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "La Galerie Dior · The star / Dior by Dior ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "The Dalí Museum · 2013 exhibition account ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Vogue · interview about Rafa, 2026 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Office of the Dalai Lama · 8 May 2013 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "CBS News · Shirley MacLaine’s Recent Lives ↗"
+        },
+        {
+          "tag": "INPUT",
+          "id": "faqQ",
+          "label": "Search answers…"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "chart",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cTime",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cUnknown",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cCountry",
+          "label": "—ArgentinaAustraliaAustriaBahrainBangladeshBelgiumBrazilCambodiaCanadaChileChinaColombiaCu"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cCity",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cZone",
+          "label": "Africa/AbidjanAfrica/AccraAfrica/Addis_AbabaAfrica/AlgiersAfrica/AsmeraAfrica/BamakoAfrica"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLat",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLon",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cOff",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Calculate my chart"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "numbers",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "nBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nRemember",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Show my numbers"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "tarot",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "SELECT",
+          "id": "exCard",
+          "label": "Card explorer"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "journeys",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "purpose",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pv",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pc",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "ps",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Save"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "journal",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What felt lighter today?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What am I learning to trust?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "One thing I want to remember…"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What would I tell a friend in my place?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What helped, even a little?"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "jt",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveEntry",
+          "label": "Keep this"
+        },
+        {
+          "tag": "INPUT",
+          "id": "js",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "me",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "settings",
+          "label": "⚙Settings"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "✦Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "◈Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "settings",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        },
+        {
+          "tag": "SELECT",
+          "id": "langSel",
+          "label": "Language"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "System"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Light"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Dark"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Full"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Calm"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Off"
+        },
+        {
+          "tag": "INPUT",
+          "id": "scale",
+          "label": "Text size"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleNum",
+          "label": "Personal day"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleRem",
+          "label": "Gentle reminder"
+        },
+        {
+          "tag": "INPUT",
+          "id": "pName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "pAnchor",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveProfile",
+          "label": "Save"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "export",
+          "label": " Export backup"
+        },
+        {
+          "tag": "INPUT",
+          "id": "importFile",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "wipe",
+          "label": "Delete everything"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "install",
+          "label": "Add to home screen"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "privacy",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        }
+      ]
+    },
+    {
+      "width": 430,
+      "route": "plans",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Back"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "today",
+          "label": "Today →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "Journal →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": "Explore →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Me →"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "today",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "01Notice how you feel↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "02Try one small step↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "03Leave a few words↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Speak with confidenceShare one idea I would usually keep to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Follow throughKeep one small, realistic promise to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Strengthen connectionMake time for one thoughtful conversation."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Live my valuesMake one choice that reflects what matters to me."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "1 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "2 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "3 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "4 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "5 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "breathe",
+          "label": "◎Breathe1 min"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "✧Draw a card22"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "✎Write a line"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "✦Add your birth date for a daily number"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "useInsp",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "explore",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "chart",
+          "label": "Birth chartCalculated sky, plain-language story"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "NumerologyYour numbers, every step shown7"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "TarotOne card, one small action"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeys",
+          "label": "Seven small shiftsStart anywhere. No finish line."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "purpose",
+          "label": "Purpose compassThree questions, your words"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "PEOPLE · reporting an MTV News interview ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "La Galerie Dior · The star / Dior by Dior ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "The Dalí Museum · 2013 exhibition account ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Vogue · interview about Rafa, 2026 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Office of the Dalai Lama · 8 May 2013 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "CBS News · Shirley MacLaine’s Recent Lives ↗"
+        },
+        {
+          "tag": "INPUT",
+          "id": "faqQ",
+          "label": "Search answers…"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "chart",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cTime",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cUnknown",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cCountry",
+          "label": "—ArgentinaAustraliaAustriaBahrainBangladeshBelgiumBrazilCambodiaCanadaChileChinaColombiaCu"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cCity",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cZone",
+          "label": "Africa/AbidjanAfrica/AccraAfrica/Addis_AbabaAfrica/AlgiersAfrica/AsmeraAfrica/BamakoAfrica"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLat",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLon",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cOff",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Calculate my chart"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "numbers",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "nBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nRemember",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Show my numbers"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "tarot",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "SELECT",
+          "id": "exCard",
+          "label": "Card explorer"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "journeys",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "purpose",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pv",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pc",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "ps",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Save"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "journal",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What felt lighter today?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What am I learning to trust?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "One thing I want to remember…"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What would I tell a friend in my place?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What helped, even a little?"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "jt",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveEntry",
+          "label": "Keep this"
+        },
+        {
+          "tag": "INPUT",
+          "id": "js",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "me",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "settings",
+          "label": "⚙Settings"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "✦Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "◈Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "settings",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        },
+        {
+          "tag": "SELECT",
+          "id": "langSel",
+          "label": "Language"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "System"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Light"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Dark"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Full"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Calm"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Off"
+        },
+        {
+          "tag": "INPUT",
+          "id": "scale",
+          "label": "Text size"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleNum",
+          "label": "Personal day"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleRem",
+          "label": "Gentle reminder"
+        },
+        {
+          "tag": "INPUT",
+          "id": "pName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "pAnchor",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveProfile",
+          "label": "Save"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "export",
+          "label": " Export backup"
+        },
+        {
+          "tag": "INPUT",
+          "id": "importFile",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "wipe",
+          "label": "Delete everything"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "install",
+          "label": "Add to home screen"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "privacy",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "route": "plans",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Back"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "today",
+          "label": "Today →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "Journal →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": "Explore →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Me →"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "today",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "01Notice how you feel↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "02Try one small step↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "dailyPath",
+          "label": "03Leave a few words↗"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Speak with confidenceShare one idea I would usually keep to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Follow throughKeep one small, realistic promise to myself."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Strengthen connectionMake time for one thoughtful conversation."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "setFocus",
+          "label": "Live my valuesMake one choice that reflects what matters to me."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "1 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "2 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "3 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "4 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "mood",
+          "label": "5 / 5"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "breathe",
+          "label": "◎Breathe1 min"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "✧Draw a card22"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "✎Write a line"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "✦Add your birth date for a daily number"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "useInsp",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "explore",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "chart",
+          "label": "Birth chartCalculated sky, plain-language story"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "numbers",
+          "label": "NumerologyYour numbers, every step shown7"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "tarot",
+          "label": "TarotOne card, one small action"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeys",
+          "label": "Seven small shiftsStart anywhere. No finish line."
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "purpose",
+          "label": "Purpose compassThree questions, your words"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "PEOPLE · reporting an MTV News interview ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "La Galerie Dior · The star / Dior by Dior ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "The Dalí Museum · 2013 exhibition account ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Vogue · interview about Rafa, 2026 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "Office of the Dalai Lama · 8 May 2013 ↗"
+        },
+        {
+          "tag": "A",
+          "id": "",
+          "label": "CBS News · Shirley MacLaine’s Recent Lives ↗"
+        },
+        {
+          "tag": "INPUT",
+          "id": "faqQ",
+          "label": "Search answers…"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "chart",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cTime",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cUnknown",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cCountry",
+          "label": "—ArgentinaAustraliaAustriaBahrainBangladeshBelgiumBrazilCambodiaCanadaChileChinaColombiaCu"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cCity",
+          "label": ""
+        },
+        {
+          "tag": "SELECT",
+          "id": "cZone",
+          "label": "Africa/AbidjanAfrica/AccraAfrica/Addis_AbabaAfrica/AlgiersAfrica/AsmeraAfrica/BamakoAfrica"
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLat",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cLon",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "cOff",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Calculate my chart"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "numbers",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "INPUT",
+          "id": "nBirth",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "nRemember",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Show my numbers"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "tarot",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "SELECT",
+          "id": "exCard",
+          "label": "Card explorer"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "journeys",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journeyUse",
+          "label": "Make it my step"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "purpose",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": " Explore"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pv",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "pc",
+          "label": ""
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "ps",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "label": "Save"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "journal",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What felt lighter today?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What am I learning to trust?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "One thing I want to remember…"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What would I tell a friend in my place?"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "prompt",
+          "label": "What helped, even a little?"
+        },
+        {
+          "tag": "TEXTAREA",
+          "id": "jt",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveEntry",
+          "label": "Keep this"
+        },
+        {
+          "tag": "INPUT",
+          "id": "js",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "me",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "settings",
+          "label": "⚙Settings"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "✦Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "◈Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "settings",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        },
+        {
+          "tag": "SELECT",
+          "id": "langSel",
+          "label": "Language"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "System"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Light"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Dark"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Full"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Calm"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "set",
+          "label": "Off"
+        },
+        {
+          "tag": "INPUT",
+          "id": "scale",
+          "label": "Text size"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleNum",
+          "label": "Personal day"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "toggleRem",
+          "label": "Gentle reminder"
+        },
+        {
+          "tag": "INPUT",
+          "id": "pName",
+          "label": ""
+        },
+        {
+          "tag": "INPUT",
+          "id": "pAnchor",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "saveProfile",
+          "label": "Save"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "export",
+          "label": " Export backup"
+        },
+        {
+          "tag": "INPUT",
+          "id": "importFile",
+          "label": ""
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "wipe",
+          "label": "Delete everything"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "install",
+          "label": "Add to home screen"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "plans",
+          "label": "Everything you need to begin"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "privacy",
+          "label": "Privacy & approach"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "privacy",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": " Back"
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "route": "plans",
+      "overflow": false,
+      "empty": false,
+      "controls": [
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Back"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "today",
+          "label": "Today →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "journal",
+          "label": "Journal →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "explore",
+          "label": "Explore →"
+        },
+        {
+          "tag": "BUTTON",
+          "id": "",
+          "action": "me",
+          "label": "Me →"
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "theme": "light",
+      "route": "today",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "explore",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "chart",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "numbers",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "tarot",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "journeys",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "purpose",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "journal",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "me",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "settings",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "privacy",
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "route": "plans",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "today",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "explore",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "chart",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "numbers",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "tarot",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "journeys",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "purpose",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "journal",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "me",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "settings",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "privacy",
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "route": "plans",
+      "violations": []
+    }
+  ],
+  "headers": [
+    {
+      "path": "/",
+      "status": 200,
+      "url": "https://belivune.askakshay.com/",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-type": "text/html",
+        "transfer-encoding": "chunked",
+        "connection": "keep-alive",
+        "cf-cache-status": "HIT",
+        "cache-control": "no-cache",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=%2B%2FGnFeV6M1DsxtGsOaxUEWYQIrxYDv6IxEZeLHh9N3iq3GLCIJHa2K3hj%2Fkv06pAx3wX3hlIGgyf9aiE5gbDKVoMAtxXgUqSORt6QjCb%2FKt6LmjBkVf86ZSgIsL4CEQAG5aVbwbs%2Bg8XN5fbSV80RqP3RlKl\"}]}",
+        "etag": "W/\"068d7ee9583c6eee8ca3259f185cc807\"",
+        "content-encoding": "br",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b444d42ceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "/app",
+      "status": 200,
+      "url": "https://belivune.askakshay.com/app",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-type": "text/html",
+        "transfer-encoding": "chunked",
+        "connection": "keep-alive",
+        "cf-cache-status": "HIT",
+        "cache-control": "no-cache",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=FkM4%2FZrBxT6YD1T9UEFQXClj51A0a9oHM1qHSzOK8pz8XIc7na0kenlAdCo67LF0b7DezPs5Waz7YhYA4SUCFD5jGfpImeXwQhTFzLnBjEVxAok9Msu01YGFNKV4js6qGXWefiXKuxlhM0x%2FL%2BgePpJ%2FAH85\"}]}",
+        "etag": "W/\"440d2abab980b951d05c876b6ee917dd\"",
+        "content-encoding": "br",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b44ee12ceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "/terms",
+      "status": 404,
+      "url": "https://belivune.askakshay.com/terms",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-length": "0",
+        "connection": "keep-alive",
+        "cache-control": "no-cache",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=PzC9KLayoarhgd8OUU5ry0MiGlWjnkU6wW6uCPi%2FC9iPD1gdr3RVpD0n5yuM2GWdsj1e29pucgllwpDaUiMso3krYpq4EQpA0SGfxNcZrDSVLf3tmExGYeNAhrPvwDbrVSh5SlTQpmqgNqN6Ibgu4KvOmrKW\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b450e3bceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "/help",
+      "status": 404,
+      "url": "https://belivune.askakshay.com/help",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-length": "0",
+        "connection": "keep-alive",
+        "cache-control": "no-cache",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=YH%2B3Ek%2FHGusWcZ6GKkXMvwoCH6L9DwhbO9zTrotFrYzx05wZog0rEVOS85QtOOMs6ahfjux3oLpLu1%2F8h%2BUmoEaZpZBVkSImHZFD0pBHIjRiWYfFGQXPt7iaKq8J06DHfs0g3q5BSMNxarffFCWQsSD5vRXm\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b452e58ceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "/favicon.ico",
+      "status": 404,
+      "url": "https://belivune.askakshay.com/favicon.ico",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-length": "0",
+        "connection": "keep-alive",
+        "cache-control": "no-cache",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Q1Y%2Fn2kUaRKdIRi8YQkUn2BIHZsDZkgmLMyh7f9dly9jB2%2FnJ3J7rGwrM7ofkjLsA%2Bm1b3bjsTMFCc2Y33eIpGVUhRuoaSccdd7PtN8aeZ5Azx9CjE3qsiRTJDw7oKD%2BEOvWW0%2FlVRfDSttneKwBVXnY%2B8YG\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b455ea0ceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "/apple-touch-icon.png",
+      "status": 404,
+      "url": "https://belivune.askakshay.com/apple-touch-icon.png",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-length": "0",
+        "connection": "keep-alive",
+        "cache-control": "no-cache",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=KhBpE5v1qi3SqyEU8NVgZC2di9%2FOzob7hpujjtWQ6oblkvgchGMmq0a2S%2BSpFhqgdeze3LqctJfacgi%2FbPv%2Fl%2FyTK1GoyA%2FEiHs36rlF2yB2JXD2S9dGqiL28ddzSIySfP4wqLKiRHgVEY201USCQIiyH4jA\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b457ec8ceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 404,
+      "url": "https://belivune.askakshay.com/sitemap.xml",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-length": "0",
+        "connection": "keep-alive",
+        "cache-control": "no-cache",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=XI9LEubJUX6YX9vmIWHN4KszvXVUF%2BKwbuSmUtHbwfnqP9A%2Bywh7NWscB9G%2B2nw5zxHhogvuZDMm2LTL5nQzPG1oQ0wLiL89A3mKoXKrLXxlK2pFCfTqZSo3S%2FToziJCFr8IDBL%2FRwKk2dYyZsR5y8REbxrB\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b459efbceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "url": "https://belivune.askakshay.com/robots.txt",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-type": "text/plain; charset=utf-8",
+        "transfer-encoding": "chunked",
+        "connection": "keep-alive",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "cf-cache-status": "MISS",
+        "cache-control": "no-cache",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=PRAC9lTtBmaYKDeIV7kyattjhG26n9Web%2F%2Bqbk1I9LKObuolFefibyKcoc1Z8f8Ql83Jc4NY0ErF%2FR5c%2BLz%2FDRGUyeQXXAdTGQL6g%2FSm5zdv15emt%2Bws%2BKudrRXOvV1YwUpVaECYU76wMe3XpHXVq43NJb1o\"}]}",
+        "content-encoding": "br",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b45cf2cceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "/not-real",
+      "status": 404,
+      "url": "https://belivune.askakshay.com/not-real",
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-length": "0",
+        "connection": "keep-alive",
+        "cache-control": "no-cache",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex, nofollow",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=C%2Fx7X2pbvyPk%2Fnqb7ZHTYnIUljhme1N5naybo4eetLubAODmIMHhHWdiO82ws0ITGlqct0y08QknP%2FXIW3u3iVibpueIcehP9L3yfrxZSJhRgPhTAhrhn96adXpsKIztixhRNmrif6STOPjBK3maqBHiuT13\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b47497aceb6-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    },
+    {
+      "path": "http://",
+      "status": 301,
+      "headers": {
+        "date": "Wed, 18 Nov 2026 18:40:57 GMT",
+        "content-type": "text/html; charset=UTF-8",
+        "transfer-encoding": "chunked",
+        "connection": "keep-alive",
+        "location": "https://belivune.askakshay.com/",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=xOg4HUyvpdy4TziL3AjFZQy7C63rVJH089pQgfNuoeb0X%2FIqtmouOLYUwGxzdFzIdOlvBb2eqTw0zyvAxedU3DyqGkLcVthr2zSyBpsGx8UgkLCg2bqNkZ%2Fp7k1eTEmyfn74SDNKGG0FOIEfURgUPoXlKCKG\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a5c91b479c129ceb-KUL",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      }
+    }
+  ],
+  "links": [
+    {
+      "href": "https://belivune.askakshay.com/",
+      "status": 200
+    }
+  ],
+  "errors": [],
+  "chart": "YOUR CHART · WESTERN TROPICAL\n\nGemini Sun. Pisces Moon. Curiosity and language meets imagination and empathy.\n\n1990-06-15 · 09:30 · Asia/Kuala_Lumpur · Kuala Lumpur, Malaysia\n\nHow these themes connect\n+\nEdit details\nExport\nPrint / PDF\nAri\nTau\nGem\nCan\nLeo\nVir\nLib\nSco\nSag\nCap\nAqu\nPis\nASC\n☉\n☽\n☿\n♀\n♂\n♃\n♄\n♅\n♆\n♇\n\nSUN · IDENTITY\n\nGemini 23.7°\n\nMOON · NEEDS\n\nPisces 9.5°\n\nRISING · FIRST APPROACH\n\nCancer 26.4°\n\nYOUR READING IN 30 SECONDS\n\nNOTICE\n\nSun in Gemini\n\nfinish one conversation or draft before opening another\n\nREFLECT ON\n\nlearning and expansion meets imagination and ideals\n\nChoose one situation where learning and expansion and imagination and ideals need room together.\n\nTRY TODAY\n\nChoose one situation where learning and expansion and imagination and ideals need room together.\nMake it my step\n\n01 · STRENGTHS TO EXPLORE\n\n01 · Sun in Gemini\n23.71° Gemini\n\nThe Sun is the self-expression layer of this reading. Here, curiosity and language offers a vocabulary for what you want to stand for. A useful experiment is to finish one conversation or draft before opening another. Notice the difference between expressing a value and performing an identity you feel obliged to maintain.\n\nTry: finish one conversation or draft before opening another.\n\n02 · Moon in Pisces\n9.54° Pisces\n\nThe Moon is used as a lens on emotional needs and familiar responses. The theme of imagination and empathy invites you to notice what feels supportive in practice. Watch for losing the boundary between an impression and an established fact. Ask for the support you actually need rather than assuming the chart supplies an answer.\n\nTry: write what you observed separately from the story you made of it.\n\n03 · Mercury in Gemini\n4.94° Gemini\n\nThinking and communication are read through curiosity and language. You might experiment with how you ask a question, structure a draft or listen to an unfamiliar view. The balancing issue is scattering attention across too many possibilities. Test the usefulness of an approach by whether it improves understanding.\n\nTry: finish one conversation or draft before opening another.\n\n4 more\n+\n\n02 · PATTERNS TO REFLECT ON\n\n01 · learning and expansion meets imagination and ideals\nJupiter opposition Neptune · orb 2.07°\n\nThis pairing brings learning and expansion into conversation with imagination and ideals. Rather than assigning a fixed trait, ask where both themes appear in the same decision and what each needs.\n\nTry: Choose one situation where learning and expansion and imagination and ideals need room together.\n\n02 · action and boundaries meets change and independence\nMars square Uranus · orb 2.55°\n\nThis pairing brings action and boundaries into conversation with change and independence. Rather than assigning a fixed trait, ask where both themes appear in the same decision and what each needs.\n\nTry: Choose one situation where action and boundaries and change and independence need room together.\n\n03 · values and connection meets depth and influence\nVenus opposition Pluto · orb 2.85°\n\nThis pairing brings values and connection into conversation with depth and influence. Rather than assigning a fixed trait, ask where both themes appear in the same decision and what each needs.\n\nTry: Choose one situation where values and connection and depth and influence need room together.\n\n04 · action and boundaries meets imagination and ideals\nMars square Neptune · orb 3.00°\n\nThis pairing brings action and boundaries into conversation with imagination and ideals. Rather than assigning a fixed trait, ask where both themes appear in the same decision and what each needs.\n\nTry: Choose one situation where action and boundaries and imagination and ideals need room together.\n\nCONNECTIONS TO WORK WITH\n\n01 · Meaning meets influence\nJupiter trine Pluto · orb 0.38°\n\nAmbition and a wish for significance meet the theme of power. This is a useful place to examine how you pursue a larger aim, who shares the benefits and what limits you want to honour.\n\n02 · emotional needs meets change and independence\nMoon sextile Uranus · orb 1.37°\n\nThis pairing brings emotional needs into conversation with change and independence. Rather than assigning a fixed trait, ask where both themes appear in the same decision and what each needs.\n\n03 · imagination and ideals meets depth and influence\nNeptune sextile Pluto · orb 1.68°\n\nThis pairing brings imagination and ideals into conversation with depth and influence. Rather than assigning a fixed trait, ask where both themes appear in the same decision and what each needs.\n\nMAKE ROOM FOR\n\nChoose one situation where learning and expansion and imagination and ideals need room together.\n↗\nChoose one situation where action and boundaries and change and independence need room together.\n↗\nChoose one situation where values and connection and depth and influence need room together.\n↗\nChoose one situation where action and boundaries and imagination and ideals need room together.\n↗\nFinish one conversation or draft before opening another.\n↗\n\nPAUSE BEFORE\n\nDo not use this aspect to label yourself or another person before checking the actual experience.\nDo not use this aspect to label yourself or another person before checking the actual experience.\nDo not use this aspect to label yourself or another person before checking the actual experience.\nDo not use this aspect to label yourself or another person before checking the actual experience.\nDo not make a major health, financial or relationship decision solely from a chart interpretation.\nAll placements & method\n+",
+  "calculation": {
+    "version": "tropical-1.0 / Astronomy Engine 2.1.19",
+    "date": "1990-06-15T01:30:00.000Z",
+    "input": {
+      "birth": "1990-06-15",
+      "time": "09:30",
+      "zone": "Asia/Kuala_Lumpur",
+      "lat": 3.14,
+      "lon": 101.69,
+      "known": true
+    },
+    "known": true,
+    "asc": 116.44984496295422,
+    "planets": [
+      {
+        "body": "Sun",
+        "longitude": 83.71150826109607,
+        "sign": 2,
+        "degree": 23.71150826109607,
+        "retrograde": false,
+        "speed": 0.9551784176610454,
+        "possible": [
+          2
+        ],
+        "house": 12
+      },
+      {
+        "body": "Moon",
+        "longitude": 339.54605628453146,
+        "sign": 11,
+        "degree": 9.54605628453146,
+        "retrograde": false,
+        "speed": 13.209722614712064,
+        "possible": [
+          11
+        ],
+        "house": 9
+      },
+      {
+        "body": "Mercury",
+        "longitude": 64.94439274113984,
+        "sign": 2,
+        "degree": 4.944392741139836,
+        "retrograde": false,
+        "speed": 1.6959594594209193,
+        "possible": [
+          2
+        ],
+        "house": 12
+      },
+      {
+        "body": "Venus",
+        "longitude": 48.2629585129834,
+        "sign": 1,
+        "degree": 18.262958512983403,
+        "retrograde": false,
+        "speed": 1.1756033708352334,
+        "possible": [
+          1
+        ],
+        "house": 11
+      },
+      {
+        "body": "Mars",
+        "longitude": 10.726420496453102,
+        "sign": 0,
+        "degree": 10.726420496453102,
+        "retrograde": false,
+        "speed": 0.719433297449541,
+        "possible": [
+          0
+        ],
+        "house": 10
+      },
+      {
+        "body": "Jupiter",
+        "longitude": 105.7947598617634,
+        "sign": 3,
+        "degree": 15.794759861763396,
+        "retrograde": false,
+        "speed": 0.21639798186106418,
+        "possible": [
+          3
+        ],
+        "house": 1
+      },
+      {
+        "body": "Saturn",
+        "longitude": 294.05742628876044,
+        "sign": 9,
+        "degree": 24.05742628876044,
+        "retrograde": true,
+        "speed": -0.05819001515237687,
+        "possible": [
+          9
+        ],
+        "house": 7
+      },
+      {
+        "body": "Uranus",
+        "longitude": 278.18094672380244,
+        "sign": 9,
+        "degree": 8.180946723802435,
+        "retrograde": true,
+        "speed": -0.0388184227781494,
+        "possible": [
+          9
+        ],
+        "house": 7
+      },
+      {
+        "body": "Neptune",
+        "longitude": 283.727779662251,
+        "sign": 9,
+        "degree": 13.72777966225101,
+        "retrograde": true,
+        "speed": -0.024932752240147238,
+        "possible": [
+          9
+        ],
+        "house": 7
+      },
+      {
+        "body": "Pluto",
+        "longitude": 225.41104601323946,
+        "sign": 7,
+        "degree": 15.411046013239456,
+        "retrograde": true,
+        "speed": -0.020341422569345013,
+        "possible": [
+          7
+        ],
+        "house": 5
+      }
+    ],
+    "aspects": [
+      {
+        "a": "Jupiter",
+        "b": "Pluto",
+        "name": "Trine",
+        "angle": 120,
+        "orb": 0.3837138485239393
+      },
+      {
+        "a": "Moon",
+        "b": "Uranus",
+        "name": "Sextile",
+        "angle": 60,
+        "orb": 1.3651095607290245
+      },
+      {
+        "a": "Neptune",
+        "b": "Pluto",
+        "name": "Sextile",
+        "angle": 60,
+        "orb": 1.683266350988447
+      },
+      {
+        "a": "Jupiter",
+        "b": "Neptune",
+        "name": "Opposition",
+        "angle": 180,
+        "orb": 2.066980199512386
+      },
+      {
+        "a": "Venus",
+        "b": "Jupiter",
+        "name": "Sextile",
+        "angle": 60,
+        "orb": 2.468198651220007
+      },
+      {
+        "a": "Mars",
+        "b": "Uranus",
+        "name": "Square",
+        "angle": 90,
+        "orb": 2.5454737726506664
+      },
+      {
+        "a": "Venus",
+        "b": "Pluto",
+        "name": "Opposition",
+        "angle": 180,
+        "orb": 2.8519124997439462
+      },
+      {
+        "a": "Mars",
+        "b": "Neptune",
+        "name": "Square",
+        "angle": 90,
+        "orb": 3.0013591657979077
+      },
+      {
+        "a": "Venus",
+        "b": "Neptune",
+        "name": "Trine",
+        "angle": 120,
+        "orb": 4.535178850732393
+      },
+      {
+        "a": "Moon",
+        "b": "Mercury",
+        "name": "Square",
+        "angle": 90,
+        "orb": 4.6016635433916235
+      },
+      {
+        "a": "Mars",
+        "b": "Jupiter",
+        "name": "Square",
+        "angle": 90,
+        "orb": 5.068339365310294
+      },
+      {
+        "a": "Uranus",
+        "b": "Neptune",
+        "name": "Conjunction",
+        "angle": 0,
+        "orb": 5.546832938448574
+      },
+      {
+        "a": "Venus",
+        "b": "Saturn",
+        "name": "Trine",
+        "angle": 120,
+        "orb": 5.794467775777036
+      },
+      {
+        "a": "Moon",
+        "b": "Pluto",
+        "name": "Trine",
+        "angle": 120,
+        "orb": 5.864989728707997
+      }
+    ]
+  },
+  "faqEmpty": "EXPLORE\n\nExplore\n\nSymbolic lenses for reflection — never predictions.\n\nBirth chart\n\nCalculated sky, plain-language story\n\nNumerology\n\nYour numbers, every step shown\n\n7\nTarot\n\nOne card, one small action\n\nSeven small shifts\n\nStart anywhere. No finish line.\n\nPurpose compass\n\nThree questions, your words\n\nSOURCED STORIES\n\nMeaning is personal\n\nDocumented accounts with links. No featured person endorses Belivune.\n\nTaylor Swift ·\nMusic\n+\nChristian Dior ·\nFashion\n+\nSalvador Dalí & Gala ·\nArt\n+\nRafael Nadal ·\nSport\n+\nThe 14th Dalai Lama ·\nSpiritual life\n+\nShirley MacLaine ·\nFilm & writing\n+\n\nQUESTIONS, ANSWERED\n\nNo answer matches yet."
+}

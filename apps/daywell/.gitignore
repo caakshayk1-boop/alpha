@@ -1,0 +1,5 @@
+node_modules/
+dist/
+dist-native/
+ios/App/App/public/
+ios/App/build/

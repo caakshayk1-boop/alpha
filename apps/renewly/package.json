@@ -1,0 +1,41 @@
+{
+  "name": "renewly",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:mobile": "npm run start --workspace=@renewly/mobile",
+    "dev:web": "npm run dev --workspace=@renewly/web",
+    "test": "npm run test --workspace=@renewly/domain",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint packages/domain/src apps/mobile/app apps/mobile/src apps/web/app",
+    "build:web": "npm run build --workspace=@renewly/web",
+    "build:mobile-web": "npm run export --workspace=@renewly/mobile",
+    "test:e2e": "playwright test",
+    "build:review": "node deploy/build.mjs",
+    "test:mobile": "npm run test --workspace=@renewly/mobile",
+    "test:worker": "node --test deploy/worker.test.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:mobile && npm run test:worker"
+  },
+  "dependencies": {
+    "react-native-worklets": "0.10.1",
+    "react-native-reanimated": "4.5.1"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.46.0",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.18.0"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "overrides": {
+    "react-native-worklets": "0.10.1",
+    "react-native-reanimated": "4.5.1",
+    "decode-uri-component": "0.5.1"
+  }
+}
