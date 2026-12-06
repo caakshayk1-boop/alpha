@@ -131,7 +131,11 @@ async function alphaSection(browser) {
           assert.equal(calls,3);
           serve=true; revision=3;
           await page.clock.fastForward(120_100);
-          await gold.waitFor({state:'detached'});
+          try { await gold.waitFor({state:'detached'}); } catch (e) {
+            const d = await page.evaluate(() => { const t=document.querySelector('[data-market-ticker]'); const g=t.querySelector('a.market-ticker-source'); return JSON.stringify({vis:document.visibilityState, now:Date.now(), status:(t.querySelector('[data-ticker-status]')||{}).textContent, nifty:(t.querySelector('[data-ticker-row=nifty] .market-ticker-figure')||{}).textContent, goldRow:(t.querySelector('[data-ticker-row=gold]')||{}).outerHTML, seed:!!t.getAttribute('data-seed'), active:document.activeElement&&document.activeElement.outerHTML.slice(0,160)}); });
+            console.log('DIAG calls='+calls+' revision='+revision+' serve='+serve+' errors='+JSON.stringify(errors)+' '+d);
+            throw e;
+          }
           assert.equal(await open.evaluate(el=>el===document.activeElement),true,'focus returns to the disclosure only when the link was removed');
           assert.equal(calls,4);
         }
