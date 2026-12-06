@@ -39,6 +39,17 @@ const slimFixture = (niftyPrice) => ({
 const slimLabels = ['Nifty 50','Nifty Bank','India VIX','USD/INR','Gold','Brent'];
 const FEED = 'https://alpha.askakshay.com/api/ticker';
 
+/* page.clock.fastForward can return without the page's clock having moved (seen on CI,
+   6 Dec 2026: the tape's two-minute timer then never fires and the test waits out its 8 s
+   timeout). Check the clock itself and jump again until it has advanced. */
+const jump = async (page, ms) => {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const before = await page.evaluate(() => Date.now());
+    await page.clock.fastForward(ms);
+    if ((await page.evaluate(() => Date.now())) - before >= ms) return;
+  }
+  throw new Error('page clock did not advance by ' + ms + ' ms after 5 jumps');
+};
 async function alphaSection(browser) {
     for (const site of ['alpha']) {
       const root=join(outputPath,site,'dist');
@@ -120,17 +131,17 @@ async function alphaSection(browser) {
           await gold.focus();
           assert.equal(await goldLink.evaluate(el=>el===document.activeElement),true);
           revision=2;
-          await page.clock.fastForward(120_100);
+          await jump(page,120_100);
           await ticker.getByRole('list',{name:'Indices and volatility',exact:true})
             .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor();
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'successful refresh kept original source link and focus');
           serve=false;
-          await page.clock.fastForward(120_100);
+          await jump(page,120_100);
           await ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor();
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'unavailable refresh kept original source link and focus');
           assert.equal(calls,3);
           serve=true; revision=3;
-          await page.clock.fastForward(120_100);
+          await jump(page,120_100);
           await gold.waitFor({state:'detached'});
           assert.equal(await open.evaluate(el=>el===document.activeElement),true,'focus returns to the disclosure only when the link was removed');
           assert.equal(calls,4);
