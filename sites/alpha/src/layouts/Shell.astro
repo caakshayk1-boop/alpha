@@ -4,6 +4,7 @@ import '@askakshay/ui/base.css';
 import '../styles/tokens.css';
 import '@askakshay/ui/components/search.css';
 import '../styles/alpha.css';
+import '../styles/hub.css';
 /* The font faces are declared ONLY in styles/fonts.css, with font-display: optional (DESIGN.md §2).
    The @fontsource CSS imports this Shell used to carry are gone: redeclaring the same faces beside
    them left duplicate @font-face rules with identical descriptors, and the browser kept the swap
@@ -13,11 +14,11 @@ import '../styles/alpha.css';
    site renders; anything else falls back to the system stack, as it did before behind swap. */
 import '../styles/fonts.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
-import FamilyBar from '@askakshay/ui/components/FamilyBar.astro';
+import grotesk700Url from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
+import AppRail from '../components/AppRail.astro';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
@@ -44,10 +45,16 @@ const ticker = await tickerSnapshot();
    Method rides the footer's permanent links on every page and the command palette. Pages keep their URLs; a page's `current` names
    its door's landing, so both navs light the door the reader is inside. /research/ is the Explore
    hub; the Desk is the Workspace home (follows live on its Follow tab; /watchlist/ forwards there). */
+/* HUB REDESIGN (7 Dec 2026, AK approved the four-door preview): the header carries FOUR doors —
+   Today, Explore, Workspace, Method. Review, Status and Privacy now live inside Method, so a
+   reader on any of them sees Method lit; their URLs are unchanged and nothing is removed. Pro is a
+   small "not open" tag beside the search, not a door. */
 const NAV = [
-  { href: '/', label: 'Today' }, { href: '/research/', label: 'Explore' }, { href: '/desk/', label: 'Workspace' },
-  { href: '/review/', label: 'Review' }, { href: '/about/', label: 'Method' }, { href: '/pro/', label: 'Pro' },
+  { href: '/', label: 'Today' }, { href: '/research/', label: 'Explore' },
+  { href: '/desk/', label: 'Workspace' }, { href: '/about/', label: 'Method' },
 ];
+const DOOR_OF: Record<string, string> = { '/review/': '/about/', '/status/': '/about/', '/privacy/': '/about/' };
+const door = current ? (DOOR_OF[current] ?? current) : current;
 const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} · Alpha`;
 ---
 <!doctype html>
@@ -57,33 +64,36 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={new URL(Astro.url.pathname, Astro.site)} siteName="Alpha" {noindex}
       image={{ path: '/og/alpha.png', alt: 'Alpha, research on Indian stocks', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#05070D" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/favicon-32.png" type="image/png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     {/* The first-paint face, preloaded so the optional face in styles/fonts.css is usually the real
         one: Inter 400 carries body and display alike since the C2 migration (6 Dec 2026); the
         editorial serif is never preloaded — it serves long-form pages only. DESIGN.md §2. */}
     <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={inter400Url} />
+    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={grotesk700Url} />
     <ClientRouter />
     <slot name="head" />
   </head>
   <body class={bodyClass || undefined}>
     <a class="skip" href="#main">Skip to content</a>
     <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
-    <SiteHeader name="Alpha" home="/" nav={NAV} current={current}>
-      <FamilyBar slot="ribbon" site="alpha" asOf={summary.as_of} state={summary.as_of ? `Data as of the ${longDate(summary.as_of)} close` : 'Data date not published'} />
-      <Fragment slot="tools">
-        {/* The masthead search trigger is static server-rendered HTML (header-stack pass, 5 Dec 2026):
-            its box is final at first paint, so no island hydration can resize the masthead. The Search
-            island (staticTrigger) renders only the dialog and binds this button when it hydrates. */}
-        <button type="button" class="search-open" data-alpha-search-open aria-haspopup="dialog" aria-controls="alpha-search-header-dialog" aria-keyshortcuts="/">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-          <span class="search-open-label">Search companies…</span>
-          <kbd aria-hidden="true">⌘K</kbd>
-        </button>
-        <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
-      </Fragment>
-    </SiteHeader>
+    <div class="app">
+    <AppRail door={door} path={Astro.url.pathname} />
+    <div class="stage">
+    <div class="cmd">
+      <a class="cmd-brand" href="/"><i aria-hidden="true"></i>Alpha</a>
+      {/* The masthead search trigger is static server-rendered HTML (header-stack pass, 5 Dec 2026):
+          its box is final at first paint, so no island hydration can resize the bar. The Search
+          island (staticTrigger) renders only the dialog and binds this button when it hydrates. */}
+      <button type="button" class="search-open" data-alpha-search-open aria-haspopup="dialog" aria-controls="alpha-search-header-dialog" aria-keyshortcuts="/">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        <span class="search-open-label">Search companies…</span>
+        <kbd aria-hidden="true">⌘K</kbd>
+      </button>
+      <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
+      <span class="cmd-fresh"><i aria-hidden="true"></i>{summary.as_of ? `Nightly · close ${longDate(summary.as_of)}` : 'Data date not published'}</span>
+    </div>
     <MarketTicker snapshot={ticker} transition:persist="alpha-ticker" />
     {strip && <CoreStrip />}
     <main id="main"><slot /></main>
@@ -92,10 +102,11 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <script src="../scripts/generation-live.ts"></script>
     <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/', label: 'Today' }, { href: '/research/', label: 'Explore' }, { href: '/desk/', label: 'Workspace' }, { href: '/review/', label: 'Review' }, { href: '/about/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/privacy/', label: 'Privacy' }]}
       status={{ asOf: summary.as_of, label: 'Screen data', note: summary.as_of ? `close of ${longDate(summary.as_of)}` : 'date not published', href: '/status/', gen: { probe: '/api/feed-date?name=screen', path: 'date', noun: 'screen edition' } }} />
-    <TabBar name="Alpha" current={current} tabs={[
+    </div>
+    </div>
+    <TabBar name="Alpha" current={door} tabs={[
       { href: '/', label: 'Today', icon: 'today' }, { href: '/research/', label: 'Explore', icon: 'studies' },
-      { href: '/desk/', label: 'Workspace', icon: 'desk' }, { href: '/review/', label: 'Review', icon: 'record' },
-      { href: '/pro/', label: 'Pro', icon: 'pro' },
+      { href: '/desk/', label: 'Workspace', icon: 'desk' }, { href: '/about/', label: 'Method', icon: 'book' },
     ]} />
     <CompareTray client:idle />
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>

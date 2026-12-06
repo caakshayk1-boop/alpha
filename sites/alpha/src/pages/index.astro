@@ -6,13 +6,8 @@ import '../styles/home-visual.css';
 import '../styles/hero.css';
 import MoverPrice from '../components/MoverPrice.astro';
 import CoreStrip from '../components/CoreStrip.astro';
+import HubHero from '../components/HubHero.astro';
 import MarketField from '../islands/MarketField.tsx';
-import HeroRing from '@askakshay/ui/components/HeroRing.astro';
-import HeroCircle from '@askakshay/ui/components/HeroCircle.astro';
-import HeroTile from '@askakshay/ui/components/HeroTile.astro';
-import HeroLegend from '@askakshay/ui/components/HeroLegend.astro';
-import FreshStrip from '@askakshay/ui/components/FreshStrip.astro';
-import { normaliseTicker, quoteText, changeText } from '@askakshay/ui/components/market-ticker.mjs';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import DotGauge from '@askakshay/ui/components/DotGauge.astro';
@@ -117,98 +112,9 @@ const bubblesWeek = bubbleSet('medWeek');
 const legendOf = (set: { med: number }[]) => set.length ? { lo: Math.min(...set.map((x) => x.med)), hi: Math.max(...set.map((x) => x.med)) } : null;
 const legendDay = legendOf(bubblesDay);
 const legendWeek = legendOf(bubblesWeek);
-
-/* The hero synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the cover's body is now a composed
-   mini-dashboard of the whole site — the breadth ring, the 52-week circles, four glance tiles,
-   the sector shapes and the tape's Nifty line. Every figure is this edition's own published
-   figure, read through the same desk.ts readings the sections below use, and every shape is a
-   door to the surface it summarises. The sector shapes take the sector selector's own colour
-   rule (strength relative to the day window's range) at tile size; the day legend below them
-   is the selector's own legend range. The Nifty line restates the tape's last published
-   snapshot — the same payload the tape in the chrome paints — and is absent when the build
-   could not read it, exactly as the tape's waiting frame is. */
-const sectorShapes = (() => {
-  const rows = wall.cards.filter((c) => c.medDay !== null);
-  const cap = Math.max(0.2, ...rows.map((c) => Math.abs(c.medDay as number)));
-  return wall.cards.map((c) => {
-    const med = c.medDay;
-    const strength = med === null ? 0 : Math.round(14 + Math.min(1, Math.abs(med) / cap) * 66);
-    const col = med === null ? 'var(--flat)' : med > 0 ? 'var(--up)' : med < 0 ? 'var(--down)' : 'var(--flat)';
-    return { name: c.name, med, n: c.n, fill: med === null ? 'transparent' : `color-mix(in srgb, ${col} ${strength}%, transparent)` };
-  });
-})();
-const starCount = (mv.starUp ? 1 : 0) + (mv.starDown ? 1 : 0);
-const tapeSnap = await tickerSnapshot();
-const niftyQ = tapeSnap != null ? normaliseTicker(tapeSnap as never).quotes.get('nifty') : undefined;
 ---
 <Shell bodyClass="sky-body" strip={false} title="Alpha" description="The Market Desk: the whole NSE market as one console — this edition's vital signs, the movers, every sector on one wall, and how complete the edition's inputs are. Educational research, not advice." current="/">
-  <section class="desk-head cover">
-    <div class="desk-wrap">
-    <p class="desk-kicker">The Market Desk</p>
-    <h1 class="desk-h1">The whole market, on one desk.</h1>
-    {/* The synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the cover's body — the whole site in
-        one glance, every shape a door. The edition line that used to stand here is demoted
-        below The edition at a glance (ledger D1); the cover's as-of pill below dates the
-        whole synopsis.
-        The flagship composition (w57, the pattern AK approved on Tripwire's home): the desk
-        head IS the family's cover panel — inset, spined, lit by its accent — and inside it
-        the synopsis stands as instruments: the breadth ring at the left, and beside it one
-        side column carrying the 52-week circles over the glance tiles, the sector shapes
-        full-width beneath, the freshest line and the edition pill closing the cover. A
-        52-week count the edition does not publish renders the kit's designed absent state,
-        so the pair reads counted / not yet published, never broken. */}
-    <div class="synopsis">
-      <div class="syn-main">
-        <HeroRing fraction={b.above200 !== null ? b.above200 / 100 : null} href="/board/" settle sheen tone="accent"
-          label={b.above200 !== null ? `Breadth: ${num(b.above200, 1)}% above the 200-day average${b.counted !== null ? ` of ${num(b.counted)} counted companies` : ''} — the Board carries the full breadth table` : 'Breadth: The screen did not publish a 200-day breadth share in this edition.'}>
-          {b.above200 !== null
-            ? <><b>{num(b.above200, 1)}%</b><span>above the 200-day average{b.counted !== null ? <><br />of {num(b.counted)} counted companies</> : ''}</span></>
-            : <span>The screen did not publish a 200-day breadth share in this edition.</span>}
-        </HeroRing>
-        <div class="syn-side">
-          <div class="syn-circles">
-            <HeroCircle size={96} figure={b.atHigh52 !== null ? num(b.atHigh52) : '—'} label={b.atHigh52 !== null ? 'at a 52-week high' : '52-week highs not published in this edition'} href="/board/" state={b.atHigh52 === null ? 'absent' : undefined} />
-            <HeroCircle size={96} figure={b.atLow52 !== null ? num(b.atLow52) : '—'} label={b.atLow52 !== null ? 'at a 52-week low' : '52-week lows not published in this edition'} href="/board/" state={b.atLow52 === null ? 'absent' : undefined} />
-          </div>
-          <div class="syn-tiles">
-            <HeroTile figure={num(v.screened)} label="companies screened" href="/screen/" />
-            <HeroTile figure={num(mv.gainersCount)} label="scores rose at this close" href="#movers" tone="up" />
-            <HeroTile figure={num(mv.fallersCount)} label="scores fell at this close" href="#movers" tone="down" />
-            <HeroTile figure={num(starCount)} label="exceptional movers" href="#movers" tone="accent" />
-          </div>
-        </div>
-      </div>
-      {sectorShapes.some((x) => x.med !== null) && (
-        <div>
-          <div class="syn-sectors" role="list" aria-label="The eleven sectors by their median move on the day">
-            {sectorShapes.map((x) => (
-              <a class="syn-sector" role="listitem" href="#wall-h" style={`background:${x.fill}`} title={x.name}
-                aria-label={x.med !== null ? `${x.name}: median move ${pct(x.med, 1)} on the day, ${num(x.n)} companies. Go to the sector wall.` : `${x.name}: no published median move on the day. Go to the sector wall.`}>
-                <span aria-hidden="true">{x.name.charAt(0)}</span>
-              </a>
-            ))}
-            <a class="syn-sector map" role="listitem" href="/map/" aria-label="Open the heat map: every company as a tile">MAP</a>
-          </div>
-          {legendDay && (
-            <p class="syn-legend"><span class="syn-legend-k">Sector colour, on the day:</span>
-              <HeroLegend label="What the sector tiles' colour means" items={[
-                { tone: 'down', mark: 'bar', label: 'weakest median', figure: pct(legendDay.lo, 1) },
-                { tone: 'flat', mark: 'bar', label: 'no move', figure: '0.0%' },
-                { tone: 'up', mark: 'bar', label: 'strongest median', figure: pct(legendDay.hi, 1) },
-              ]} />
-            </p>
-          )}
-        </div>
-      )}
-      {niftyQ?.value != null && (
-        <FreshStrip at={niftyQ.asOf} source="The market tape's last published snapshot — the same figures the tape in the chrome paints" badge={false}>
-          Nifty 50 <b>{quoteText(niftyQ)}</b>{niftyQ.change != null ? <> · {changeText(niftyQ.change)} on the day</> : ''}
-        </FreshStrip>
-      )}
-    </div>
-    <p class="desk-fresh" data-gen data-gen-date={asOf ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /><span data-gen-note hidden></span></p>
-    </div>
-  </section>
+  <HubHero />
 
   <CoreStrip />
 

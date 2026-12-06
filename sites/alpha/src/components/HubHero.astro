@@ -1,0 +1,235 @@
+---
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
+import { screen, day } from '../lib/load.ts';
+import { num, pct, longDate, companyHref } from '../lib/format.ts';
+import { vitals, movers, sectorWall, breadthState } from '../lib/desk.ts';
+import { squarifyCells } from '../lib/hero-treemap.ts';
+/* The hub hero (7 Dec 2026, the approved dark preview ported): the home's persistent synopsis as
+   a six-widget dashboard — breadth ring, sector circles, price movers, the day in one bar, the
+   score spread, the score changes. Every figure is the published screen's own, read through the
+   same modules the rest of the home reads (desk.ts, the field feed); a figure the edition does not
+   publish shows a designed absence, never a filler. Each widget closes with its source and date.
+   The 1-week sector toggle is live only when the edition publishes 1-week medians; today it does
+   not, so the button is disabled and says why. */
+const s = await screen();
+const v = vitals(s);
+const b = breadthState(s);
+const mv = movers(s);
+const wall = sectorWall(s);
+const d = await day();
+const asOf = v.asOf;
+const asOfShort = asOf ? longDate(asOf) : null;
+
+/* breadth: the share is the screen's; above/below are that share applied to the counted base. */
+const above = b.above200;
+const counted = b.counted;
+const nAbove = above !== null && counted !== null ? Math.round((above / 100) * counted) : null;
+const R = 54, CIRC = 2 * Math.PI * R;
+const arc = above !== null ? (above / 100) * CIRC : 0;
+
+/* sector circles: size = company count, colour = median move in the window, strength relative to
+   the window's own range so a quiet day still reads. */
+const windowOf = (key: 'medDay' | 'medWeek') => {
+  const rows = wall.cards.filter((c) => c[key] !== null);
+  const cap = Math.max(0.2, ...rows.map((c) => Math.abs(c[key] as number)));
+  return { rows, cap };
+};
+const SHORT: Record<string, string> = { 'Consumer Defensive': 'Staples', 'Consumer Cyclical': 'Discret.', 'Communication Services': 'Comms', 'Financial Services': 'Finance', 'Basic Materials': 'Materials', 'Real Estate': 'Realty', Technology: 'Tech', Industrials: 'Industr.', Healthcare: 'Health', Utilities: 'Utility' };
+const tint = (med: number, cap: number) => {
+  const t = Math.min(1, Math.abs(med) / cap);
+  const hue = med > 0 ? 'var(--pass)' : med < 0 ? 'var(--block)' : 'var(--ink-3)';
+  return `color-mix(in srgb, ${hue} ${Math.round(20 + t * 70)}%, #2a3350)`;
+};
+const dayW = windowOf('medDay');
+const weekW = windowOf('medWeek');
+const hasWeek = weekW.rows.length > 0;
+const circles = [...wall.cards].sort((a, c) => c.n - a.n).map((c) => {
+  const size = Math.round(34 + Math.sqrt(c.n) * 5.2);
+  return {
+    name: c.name, short: SHORT[c.name] ?? c.name, n: c.n, size,
+    day: c.medDay, week: c.medWeek,
+    dayFill: c.medDay === null ? 'transparent' : tint(c.medDay, dayW.cap),
+    weekFill: c.medWeek === null ? 'transparent' : tint(c.medWeek, weekW.cap),
+  };
+});
+
+/* price movers and the day split: the field feed's own 1-day moves (dated to the close, stale
+   rows already null). */
+const moves = d.field.rows.map((r) => ({ sym: r[0], ch: r[3] })).filter((x): x is { sym: string; ch: number } => x.ch !== null);
+const risers = [...moves].sort((a, c) => c.ch - a.ch).slice(0, 5);
+const fallers = [...moves].sort((a, c) => a.ch - c.ch).slice(0, 5);
+const up = moves.filter((x) => x.ch > 0).length;
+const down = moves.filter((x) => x.ch < 0).length;
+const flat = moves.length - up - down;
+const dayTotal = up + down + flat;
+const sgn = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), 1)}%`;
+
+/* the heat map: the top 90 companies by market cap that carry a dated 1-day move, grouped by
+   sector (a sector block sized by its members' cap), each cell coloured by its own move. Two
+   layouts are laid out — a wide one for desktop and a squarer one for a phone — and CSS shows one. */
+const sectorNames = d.field.sectors;
+const topCap = d.field.rows
+  .filter((r): r is [string, number, number, number] => r[3] !== null && r[2] > 0 && r[1] >= 0)
+  .sort((a, c) => c[2] - a[2]).slice(0, 90);
+const heat = (ch: number) => {
+  const t = Math.min(1, Math.abs(ch) / 3);
+  const hue = ch > 0 ? 'var(--pass)' : ch < 0 ? 'var(--block)' : 'var(--ink-3)';
+  return `color-mix(in srgb, ${hue} ${Math.round(18 + t * 72)}%, #2a3350)`;
+};
+const layoutHeat = (W: number, H: number) => {
+  const by = new Map<number, typeof topCap>();
+  for (const r of topCap) by.set(r[1], [...(by.get(r[1]) ?? []), r]);
+  const groups = [...by.entries()].map(([si, arr]) => ({ item: { si, arr }, v: arr.reduce((a, b) => a + b[2], 0) })).sort((a, c) => c.v - a.v);
+  const cells: { sym: string; sector: string; ch: number; mc: number; x: number; y: number; w: number; h: number; big: boolean }[] = [];
+  const tags: { name: string; x: number; y: number; w: number }[] = [];
+  for (const g of squarifyCells(groups, { x: 0, y: 0, w: W, h: H })) {
+    const { x, y, w, h } = g.r;
+    const head = Math.min(H * 0.04, h * 0.25);
+    const name = sectorNames[g.item.si] ?? '';
+    tags.push({ name: SHORT[name] ?? name, x: (x / W) * 100, y: (y / H) * 100, w: (w / W) * 100 });
+    for (const c of squarifyCells(g.item.arr.map((r) => ({ item: r, v: r[2] })), { x, y: y + head, w, h: h - head })) {
+      cells.push({ sym: c.item[0], sector: name, ch: c.item[3], mc: c.item[2], x: (c.r.x / W) * 100, y: (c.r.y / H) * 100, w: (c.r.w / W) * 100, h: (c.r.h / H) * 100, big: c.r.w / W > 0.045 && c.r.h / H > 0.07 * (W / H / 1.8) });
+    }
+  }
+  return { cells, tags };
+};
+const heatWide = layoutHeat(160, 160 / 1.9);
+const heatTall = layoutHeat(160, 160 / 1.05);
+
+/* score spread: published composites in ten bands of ten. */
+const comps = s.rows.map((r) => r.comp).filter((x): x is number => typeof x === 'number' && Number.isFinite(x));
+const bins = Array.from({ length: 10 }, (_, i) => comps.filter((x) => Math.min(9, Math.max(0, Math.floor(x / 10))) === i).length);
+const binMax = Math.max(1, ...bins);
+const medianPos = v.median !== null ? Math.min(100, Math.max(0, v.median)) : null;
+---
+<section class="desk-head hh" aria-labelledby="hh-h">
+  <div class="hh-head">
+    <div>
+      <p class="hh-eyebrow">Alpha · the market desk</p>
+      <h1 id="hh-h" class="hh-h1">{num(v.screened)} companies. <em>One desk.</em></h1>
+    </div>
+    <p class="desk-fresh hh-fresh" data-gen data-gen-date={asOf ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /><span data-gen-note hidden></span></p>
+  </div>
+  <div class="hh-kpis">
+    <a class="hh-kpi" data-tone="accent" href="/board/"><span class="hh-eyebrow">Breadth · above 200-day</span><b>{above !== null ? `${num(above, 1)}%` : '—'}</b><span>{nAbove !== null && counted !== null ? `${num(nAbove)} of ${num(counted)} counted` : 'not published in this edition'}</span></a>
+    <a class="hh-kpi" data-tone="violet" href="/screen/"><span class="hh-eyebrow">Companies screened</span><b>{num(v.screened)}</b><span>{num(comps.length)} carry a score{v.median !== null ? ` · median ${num(v.median, 1)}` : ''}</span></a>
+    <a class="hh-kpi" data-tone="up" href="#movers"><span class="hh-eyebrow">Rose today</span><b class="hh-up">{num(up)}</b><span>of {num(dayTotal)} with a dated move</span></a>
+    <a class="hh-kpi" data-tone="down" href="#movers"><span class="hh-eyebrow">Fell today</span><b class="hh-dn">{num(down)}</b><span>{num(flat)} flat</span></a>
+    <a class="hh-kpi" data-tone="amber" href="#movers"><span class="hh-eyebrow">Scores · rose / fell</span><b><span class="hh-up">{num(mv.gainersCount)}</span> <span class="hh-slash">/</span> <span class="hh-dn">{num(mv.fallersCount)}</span></b><span>since the previous screen</span></a>
+  </div>
+  <div class="hh-grid">
+    <article class="hh-w hh-map" aria-labelledby="hh-map-h">
+      <div class="hh-row"><h2 id="hh-map-h" class="hh-eyebrow">Heat map · size = market cap · colour = 1-day move</h2><a class="hh-more" href="/map/">Full map ↗</a></div>
+      <div class="hh-tmwrap">
+        <div class="hh-tm hh-tm-wide" role="group" aria-label="Heat map of the {num(topCap.length)} largest companies, sized by market cap and coloured by the day's move">
+          {heatWide.cells.map((c) => (
+            <a class="hh-cell" href={companyHref(c.sym)} style={`left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${heat(c.ch)}`}
+              data-sym={c.sym} data-sector={c.sector} data-ch={c.ch} data-mc={c.mc} aria-label={`${c.sym}, ${sgn(c.ch)} on the day`}>{c.big ? <><b>{c.sym}</b><small>{sgn(c.ch)}</small></> : null}</a>
+          ))}
+          {heatWide.tags.map((g) => <span class="hh-tag" style={`left:${g.x}%;top:${g.y}%;max-width:${g.w}%`}>{g.name}</span>)}
+        </div>
+        <div class="hh-tm hh-tm-tall" role="group" aria-label="Heat map of the {num(topCap.length)} largest companies, sized by market cap and coloured by the day's move">
+          {heatTall.cells.map((c) => (
+            <a class="hh-cell" href={companyHref(c.sym)} style={`left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${heat(c.ch)}`}
+              data-sym={c.sym} data-sector={c.sector} data-ch={c.ch} data-mc={c.mc} aria-label={`${c.sym}, ${sgn(c.ch)} on the day`}>{c.big ? <><b>{c.sym}</b><small>{sgn(c.ch)}</small></> : null}</a>
+          ))}
+          {heatTall.tags.map((g) => <span class="hh-tag" style={`left:${g.x}%;top:${g.y}%;max-width:${g.w}%`}>{g.name}</span>)}
+        </div>
+      </div>
+      <p class="hh-legend hh-scale"><span>−3%</span><i class="hh-grad"></i><span>+3%</span></p>
+      <p class="hh-read" aria-live="polite" data-tmread>Hover or tap a block.</p>
+      <p class="hh-foot">Top {num(topCap.length)} by market cap · Alpha screen{asOfShort ? ` · ${asOfShort}` : ''} · delayed prices</p>
+    </article>
+    <article class="hh-w hh-side" aria-label="Breadth and the day">
+      <h2 id="hh-ring-h" class="hh-eyebrow">Breadth</h2>
+      {above !== null ? (
+        <a class="hh-ringlink" href="/board/" aria-label={`Breadth: ${num(above, 1)}% above the 200-day average${counted !== null ? ` of ${num(counted)} counted companies` : ''}. Open the Board.`}>
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="hh-ring-bg" cx="60" cy="60" r={R} /><circle class="hh-ring-fg" cx="60" cy="60" r={R} stroke-dasharray={`${arc} ${CIRC - arc}`} /></svg>
+          <span class="hh-ring-n"><b>{num(above, 1)}%</b><span>above the 200-day average</span></span>
+        </a>
+      ) : <p class="hh-absent">The screen did not publish a 200-day breadth share in this edition.</p>}
+      {nAbove !== null && counted !== null && (
+        <p class="hh-legend"><span><i class="hh-k-acc"></i>{num(nAbove)} above</span><span><i class="hh-k-mute"></i>{num(counted - nAbove)} below</span></p>
+      )}
+      <h2 id="hh-day-h" class="hh-eyebrow hh-sub">The day, in one bar</h2>
+      {dayTotal > 0 ? (
+        <>
+          <div class="hh-split" role="img" aria-label={`${num(up)} up, ${num(down)} down, ${num(flat)} flat`}>
+            <i class="hh-s-up" style={`flex:${up}`}></i><i class="hh-s-dn" style={`flex:${down}`}></i><i class="hh-s-fl" style={`flex:${flat}`}></i>
+          </div>
+          <p class="hh-kv"><span class="hh-up">▲ <b>{num(up)}</b> up</span><span class="hh-dn">▼ <b>{num(down)}</b> down</span><span>■ <b>{num(flat)}</b> flat</span></p>
+        </>
+      ) : <p class="hh-absent">No dated 1-day moves in this edition.</p>}
+      <p class="hh-foot">{counted !== null ? `Of ${num(counted)} with 200-day history · ` : ''}{num(dayTotal)} dated moves · Alpha screen{asOfShort ? ` · ${asOfShort}` : ''}</p>
+    </article>
+    <article class="hh-w hh-sec" aria-labelledby="hh-sec-h" data-hh-sectors>
+      <div class="hh-row">
+        <h2 id="hh-sec-h" class="hh-eyebrow">Sectors · median move</h2>
+        <div class="hh-seg" role="group" aria-label="Period">
+          <button type="button" data-win="day" aria-pressed="true">1D</button>
+          <button type="button" data-win="week" aria-pressed="false" disabled={!hasWeek} title={hasWeek ? undefined : 'The 1-week sector move is not published in this edition'}>1W</button>
+        </div>
+      </div>
+      <div class="hh-bubs">
+        {circles.map((c) => (
+          <a class="hh-bub" href="#wall-h" style={`width:${c.size}px;height:${c.size}px;background:${c.dayFill}`}
+            data-name={c.name} data-n={c.n} data-day={c.day ?? ''} data-week={c.week ?? ''} data-dayfill={c.dayFill} data-weekfill={c.weekFill}
+            aria-label={c.day !== null ? `${c.name}: median move ${pct(c.day, 1)} on the day, ${num(c.n)} companies. Go to the sector wall.` : `${c.name}: no published median move on the day, ${num(c.n)} companies. Go to the sector wall.`}>{c.short}</a>
+        ))}
+      </div>
+      <p class="hh-read" aria-live="polite" data-read>Tap a circle. Size = companies. Colour = median move.</p>
+      <p class="hh-legend"><span><i class="hh-k-dn"></i>weaker</span><span><i class="hh-k-flat"></i>flat</span><span><i class="hh-k-up"></i>stronger</span></p>
+      <p class="hh-foot">{hasWeek ? '' : '1-week move not published in this edition · '}Price move{asOfShort ? ` on ${asOfShort}` : ''} · {num(circles.length)} sectors · Alpha screen</p>
+    </article>
+    <article class="hh-w hh-mov" aria-labelledby="hh-mov-h">
+      <h2 id="hh-mov-h" class="hh-eyebrow">Movers · price, 1 day</h2>
+      <div class="hh-mv">
+        <div><h3>Risers</h3><ul>{risers.map((m) => <li><a href={companyHref(m.sym)}>{m.sym}</a><span class="hh-up">{sgn(m.ch)}</span></li>)}</ul></div>
+        <div><h3>Fallers</h3><ul>{fallers.map((m) => <li><a href={companyHref(m.sym)}>{m.sym}</a><span class="hh-dn">{sgn(m.ch)}</span></li>)}</ul></div>
+      </div>
+      <p class="hh-foot">Largest moves{asOfShort ? ` of ${asOfShort}` : ''} · delayed prices</p>
+    </article>
+    <article class="hh-w hh-spread" aria-labelledby="hh-spread-h">
+      <h2 id="hh-spread-h" class="hh-eyebrow">Score spread · 0–100</h2>
+      <div class="hh-bars" role="img" aria-label={`Distribution of ${num(comps.length)} scores${v.median !== null ? `, median ${num(v.median, 1)}` : ''}`}>
+        {bins.map((n, i) => <i style={`height:${Math.max(2, (100 * n) / binMax)}%`} title={`${i * 10}–${i * 10 + 9}: ${n}`}></i>)}
+        {medianPos !== null && <span class="hh-med" style={`left:${medianPos}%`}></span>}
+      </div>
+      <p class="hh-axis"><span>0</span>{v.median !== null && <span class="hh-amber">median {num(v.median, 1)}</span>}<span>100</span></p>
+      <p class="hh-foot">{num(comps.length)} scored · a ranking of published strength, not a forecast</p>
+    </article>
+  </div>
+</section>
+
+<script>
+  /* Readout and the 1D/1W switch for the sector circles. Without script the circles are plain
+     links to the sector wall in the day colours. */
+  const tmRead = document.querySelector<HTMLElement>('[data-tmread]');
+  if (tmRead) {
+    const fmt = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}%`;
+    document.querySelectorAll<HTMLElement>('.hh-cell').forEach((el) => {
+      const say = () => { tmRead.textContent = `${el.dataset.sym} · ${el.dataset.sector} · ${fmt(Number(el.dataset.ch))} today · market cap ₹${Math.round(Number(el.dataset.mc)).toLocaleString('en-IN')} crore`; };
+      el.addEventListener('mouseenter', say); el.addEventListener('focus', say);
+    });
+  }
+  const root = document.querySelector<HTMLElement>('[data-hh-sectors]');
+  if (root) {
+    const read = root.querySelector<HTMLElement>('[data-read]');
+    const bubs = [...root.querySelectorAll<HTMLElement>('.hh-bub')];
+    let win: 'day' | 'week' = 'day';
+    const sign = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(1)}%`;
+    const show = (el: HTMLElement) => {
+      bubs.forEach((x) => x.classList.toggle('on', x === el));
+      const raw = el.dataset[win];
+      if (read) read.textContent = `${el.dataset.name} · ${el.dataset.n} companies · ${raw === '' || raw === undefined ? `no published ${win === 'day' ? '1-day' : '1-week'} median` : `${sign(Number(raw))} median ${win === 'day' ? '1-day' : '1-week'} move`}`;
+    };
+    bubs.forEach((el) => { el.addEventListener('mouseenter', () => show(el)); el.addEventListener('focus', () => show(el)); });
+    root.querySelectorAll<HTMLButtonElement>('[data-win]').forEach((btn) => btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      win = btn.dataset.win === 'week' ? 'week' : 'day';
+      root.querySelectorAll<HTMLButtonElement>('[data-win]').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+      bubs.forEach((el) => { el.style.background = (win === 'day' ? el.dataset.dayfill : el.dataset.weekfill) ?? ''; });
+      if (read) read.textContent = 'Tap a circle. Size = companies. Colour = median move.';
+    }));
+  }
+</script>

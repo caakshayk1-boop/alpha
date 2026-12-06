@@ -76,7 +76,7 @@ async function route(page, site, dist) {
         let box = await widget.boundingBox();
         assert.ok(box.width >= 44 && box.height >= 44 && width - box.x - box.width >= 11);
         assert.ok(850 - box.y - box.height >= 11);
-        const header = await page.locator('.hdr').boundingBox();
+        const header = await page.locator('.hdr, .cmd').first().boundingBox(); // Alpha's command bar plays the header's part since the hub redesign
         assert.ok(box.y >= header.y + header.height + 12, 'corner never overlaps header tools');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
         assert.ok(await widget.locator('[data-scroll-progress-meter]').getAttribute('stroke-dasharray'));
