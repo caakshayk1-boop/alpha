@@ -24,7 +24,7 @@ test('heat rows carry the 200-day position and the score parts on the same dated
   assert.equal(rows[0][10], 10);            // (110/100 − 1) × 100
   assert.equal(rows[0][11], 100);
   assert.equal(rows[0][12], 82.5);
-  assert.deepEqual(rows[0].slice(13), [90, 70, 80, 60]);
+  assert.deepEqual(rows[0].slice(13, 17), [90, 70, 80, 60]); // the score parts; index 17 is the month move
   assert.equal(rows[1][10], null);          // stale: nothing snapshot-dated is borrowed
   assert.equal(rows[1][12], null);
   assert.equal(rows[2][10], null);          // older close: same

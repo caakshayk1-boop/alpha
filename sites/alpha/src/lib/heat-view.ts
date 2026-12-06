@@ -1,7 +1,7 @@
 import { DEFAULT_FILTERS, HEAT_BANDS, type Filters, type HeatView, type Source } from './heat-map.ts';
 
 export type MapPreferences = {filters:Filters;source:Source;view:HeatView};
-export const DEFAULT_MAP_VIEW:MapPreferences = {filters:DEFAULT_FILTERS,source:'auto',view:'compact'};
+export const DEFAULT_MAP_VIEW:MapPreferences = {filters:DEFAULT_FILTERS,source:'auto',view:'tiles'};
 export const SAVED_MAP_VIEW_KEY = 'alpha.heatmap.view.v1';
 const choices = <T extends string>(value:unknown, options:readonly T[], fallback:T):T =>
   options.includes(value as T) ? value as T : fallback;

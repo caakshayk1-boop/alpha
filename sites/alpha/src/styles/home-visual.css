@@ -1,0 +1,79 @@
+/* The Market Desk, visual-first (owner's live review, 6 Dec 2026): the home's readings drawn, not
+   just written — vital-sign bars and tracks, the edition at a glance as figure cards, the movers'
+   old-to-new score tracks, breadth's movement line and 52-week ticks, and the sector selector's
+   bubbles above the market field. Every mark here encodes a published figure; colour always rides
+   with a sign, a glyph or a word, never alone. New classes only — the sky/home-widgets rules stand. */
+
+/* ── Vitals: the share bar and the 0–100 track ─────────────────────────────── */
+.vital-bar { display: block; height: 5px; border-radius: 3px; background: var(--surface-3); margin-top: var(--s3); overflow: hidden; }
+.vital-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.vital-bar.vb-up i { background: var(--up); }
+.vital-track { position: relative; display: block; height: 5px; border-radius: 3px; background: var(--surface-3); margin: var(--s3) 0 14px; }
+.vital-track .vt-dot { position: absolute; top: 50%; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); transform: translate(-50%, -50%); }
+.vital-track em { position: absolute; top: 9px; font: 500 var(--t-label) var(--font-mono); font-style: normal; color: var(--night-3); }
+.vital-track .vt-lo { left: 0; } .vital-track .vt-hi { right: 0; }
+.vital-ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 5px; color: var(--accent); }
+
+/* ── The edition at a glance: figure-first digest cards ───────────────────── */
+.digest-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: var(--s3); margin-top: var(--s5); }
+.digest-card { padding: var(--s4); display: grid; gap: var(--s2); align-content: start; margin: 0; }
+.digest-big { font: 700 1.7rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin: 0; overflow-wrap: anywhere; }
+.digest-big .up { color: var(--up); } .digest-big .down { color: var(--down); }
+.digest-big-sub { font-size: 1.15rem; }
+.digest-line { color: var(--night-2); font-size: var(--t-small); line-height: 1.55; margin: 0; }
+.digest-line .up { color: var(--up); } .digest-line .down { color: var(--down); }
+.digest-link { color: var(--accent); font-size: var(--t-small); text-decoration: none; margin-top: auto; }
+.digest-link:hover { text-decoration: underline; }
+
+/* ── Movers: what the panel is, and the old-to-new score track ────────────── */
+.mover-what { color: var(--night-2); font-size: var(--t-small); line-height: 1.55; margin: 0 0 var(--s3); }
+.mover-what b { color: var(--night-ink); }
+.desk-movers .mover-panel li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.mover-word { font: 600 var(--t-label) var(--font-sans); letter-spacing: 0.04em; text-transform: uppercase; margin-left: 6px; vertical-align: 2px; }
+.mover-star { color: var(--warn); margin-right: 4px; }
+.mover-track { position: relative; grid-column: 1 / -1; display: block; height: 14px; margin-top: 5px; }
+.mover-track::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--surface-3); }
+.mover-track .mt-seg { position: absolute; top: 6px; height: 2px; border-radius: 1px; }
+.mover-track .mt-seg.up { background: var(--up); } .mover-track .mt-seg.down { background: var(--down); }
+.mover-track .mt-prev { position: absolute; top: 7px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--night-2); background: transparent; transform: translate(-50%, -50%); box-sizing: border-box; }
+.mover-track .mt-now { position: absolute; top: 7px; width: 9px; height: 9px; border-radius: 50%; transform: translate(-50%, -50%); }
+.mover-track .mt-now.up { background: var(--up); } .mover-track .mt-now.down { background: var(--down); }
+.mover-score-line { grid-column: 1 / -1; color: var(--night-2); font-size: var(--t-label); font-variant-numeric: tabular-nums; }
+.desk-movers .mover-px { grid-column: 1 / -1; }
+
+/* ── Breadth: the movement line's endpoints and the 52-week ticks ─────────── */
+.breadth-move-arrow { color: var(--night-3); font-size: 1rem; }
+.ticks52 { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; }
+.ticks52 i { width: 4px; height: 14px; border-radius: 2px; background: var(--up); }
+
+/* ── The sector selector: bubbles over the market field ──────────────────── */
+.sector-picker { margin-top: var(--s6); }
+.sp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.sp-h { font: 700 var(--t-heading) var(--font-display); margin: 0; }
+.sp-toggle { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-m); overflow: hidden; }
+.sp-win { min-height: 44px; padding: 0 var(--s4); background: transparent; border: 0; color: var(--night-2); font: 600 var(--t-small) var(--font-sans); cursor: pointer; }
+.sp-win[aria-pressed="true"] { background: var(--night-ink); color: var(--night); }
+.sp-reset { min-height: 44px; padding: 0 var(--s3); background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r-m); color: var(--night-ink); font: 600 var(--t-small) var(--font-sans); cursor: pointer; }
+.sp-sub { color: var(--night-2); margin: var(--s2) 0 0; max-width: 66ch; font-size: var(--t-small); line-height: 1.55; }
+.sp-sub b { color: var(--night-ink); }
+.sp-set { margin-top: var(--s4); }
+.sp-set[hidden] { display: none; }
+.sp-bubbles { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s3); align-items: flex-start; }
+.sp-unit { display: grid; justify-items: center; gap: 5px; width: 104px; }
+.sp-bubble { border-radius: 50%; border: 2px solid transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--night-ink); font-size: 0.8rem; padding: 0; min-width: 44px; min-height: 44px; transition: border-color 160ms ease, transform 160ms ease; }
+.sp-bubble:hover { transform: scale(1.05); }
+.sp-bubble[aria-pressed="true"] { border-color: var(--night-ink); }
+.sp-bubble:focus-visible, .sp-win:focus-visible, .sp-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sp-cap { display: grid; justify-items: center; gap: 1px; text-align: center; }
+.sp-cap b { font-size: var(--t-label); color: var(--night-ink); line-height: 1.25; }
+.sp-cap span { font-size: var(--t-label); font-variant-numeric: tabular-nums; color: var(--night-2); }
+.sp-cap span.up { color: var(--up); } .sp-cap span.down { color: var(--down); }
+.sp-legend { display: flex; align-items: center; gap: var(--s3); color: var(--night-2); font-size: var(--t-small); margin: var(--s4) 0 0; max-width: 72ch; line-height: 1.5; }
+.sp-leg-bar { flex: none; width: 130px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--down), var(--flat), var(--up)); opacity: 0.75; }
+@media (prefers-reduced-motion: reduce) { .sp-bubble { transition: none; } .sp-bubble:hover { transform: none; } }
+
+/* ── The sector wall: the median's place on the scale ────────────────────── */
+.sector-track { position: relative; height: 4px; border-radius: 2px; background: var(--surface-3); margin: var(--s3) 0 13px; }
+.sector-track .st-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); transform: translate(-50%, -50%); }
+.sector-track em { position: absolute; top: 7px; font: 500 var(--t-label) var(--font-mono); font-style: normal; color: var(--night-3); }
+.sector-track .st-lo { left: 0; } .sector-track .st-hi { right: 0; }

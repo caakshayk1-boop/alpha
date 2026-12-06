@@ -31,6 +31,10 @@ export function connectScrollProgress(button, view = window, doc = document) {
       value.textContent = percent + '%';
       description.textContent = percent + '% of the page scrolled';
       meter.setAttribute('stroke-dasharray', percent + ' 100');
+      // The visible text of this button is the percentage; its accessible name must contain that
+      // text or axe's label-content-name-mismatch fires on every page once the control appears
+      // (w35 audit). The name therefore carries the same percentage, updated in the same frame.
+      button.setAttribute?.('aria-label', 'Back to top · ' + percent + '% scrolled');
     }
     if (button.hidden === visible) {
       if (!visible && doc.activeElement === button) focusStart(doc);

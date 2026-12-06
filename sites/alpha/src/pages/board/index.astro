@@ -19,7 +19,10 @@ const cards = boardCards(s, 20);
 const asOf = v.asOf;
 const line = (c: (typeof cards)[number]) => c.lead
   ? `No. ${c.rank} of ${num(c.scored)} · ${c.lead.label} ${num(c.lead.value, 1)}`
-  : `No. ${c.rank} of ${num(c.scored)} · parts not published`;
+  : `No. ${c.rank} of ${num(c.scored)} scored`;
+const moveWord = (m: number) => (m > 0 ? 'up' : m < 0 ? 'down' : 'flat');
+const moveCls = (m: number) => (m > 0 ? 'up' : m < 0 ? 'down' : 'flat');
+const sgn = (m: number) => `${m > 0 ? '+' : m < 0 ? '−' : ''}${Math.abs(m).toFixed(1)}%`;
 ---
 <Shell bodyClass="sky-body" title="The Board" description="The whole screen on one wall: the Nifty 50's session from the delayed-quote layer, and the twenty highest published scores of this edition, one compact card each." current="/board/">
   <section class="board-head">
@@ -53,7 +56,26 @@ const line = (c: (typeof cards)[number]) => c.lead
             </header>
             <h3>{c.name ?? c.sym}</h3>
             <p class="bc-line">{line(c)}</p>
-            <footer><span class="bc-score">{num(c.comp, 1)}</span><span class="bc-score-k">Score of 100</span></footer>
+            {c.parts.length ? (
+              <ul class="bc-parts" role="list" aria-label={`Score parts for ${c.name ?? c.sym}`}>
+                {c.parts.map((p) => (
+                  <li><span class="bc-part-k">{p.label}</span><span class="bc-part-track" aria-hidden="true"><i style={`width:${Math.min(100, Math.max(0, p.value))}%`}></i></span><span class="bc-part-v">{num(p.value, 1)}</span></li>
+                ))}
+              </ul>
+            ) : (
+              <p class="bc-parts-none">Composite only — this edition published no part scores for this company; the composite below is the whole of it.</p>
+            )}
+            {(c.price !== null || c.move !== null) && (
+              <p class="bc-market">
+                {c.price !== null && <span class="bc-price">₹{num(c.price, 2)} <span class="bc-basis">{c.priceBasis}</span></span>}
+                {c.move !== null && <span class={`bc-move ${moveCls(c.move)}`}>{sgn(c.move)} · {moveWord(c.move)} on the day</span>}
+              </p>
+            )}
+            <footer>
+              <span class="bc-score">{num(c.comp, 1)}</span><span class="bc-score-k">Score of 100</span>
+              <span class="bc-track" aria-hidden="true"><i style={`width:${Math.min(100, Math.max(0, c.comp))}%`}></i></span>
+              <span class="bc-asof">Alpha screen{asOf ? <> · close of {longDate(asOf)}</> : ''}</span>
+            </footer>
           </a>
         ))}
       </div>

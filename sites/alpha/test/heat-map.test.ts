@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heatRows,heatMoves,filterHeat,DEFAULT_FILTERS,heatTone,scopeHeatRows,usableMapQuote,type HeatRow } from '../src/lib/heat-map.ts';
+import { heatRows,heatMoves,filterHeat,DEFAULT_FILTERS,heatTone,monthMoves,scopeHeatRows,usableMapQuote,type HeatRow } from '../src/lib/heat-map.ts';
 import type { LiveState } from '../src/islands/live.ts';
 
 const close='2026-12-01', now=Date.parse('2026-12-02T07:00:00Z'), sec=now/1000;
@@ -95,4 +95,14 @@ test('a source time and positive delayed price can be eligible without a referen
   assert.equal(usableMapQuote(b,close,noPrior,now)?.px,102);
   assert.equal(heatMoves(rows,close,noPrior,now,'live').rows.length,0);
   assert.equal(usableMapQuote(b,close,{...noPrior,phase:'closed'},now),null);
+});
+
+test('the one-month move rides the same dated gate as the day and week moves', () => {
+  const rows2 = heatRows([
+    { sym: 'TCS', name: 'Tata Consultancy', sector: 'Technology', tier: 'large', mcap_cr: 900000, last_date: close, r1d: 1, r1w: 2, r1m: -7.5 },
+    { sym: 'OLD', name: 'Older Dated', sector: 'Technology', tier: 'small', mcap_cr: 500, last_date: '2026-11-30', r1d: 3, r1w: 4, r1m: 42 },
+  ], close);
+  assert.equal(rows2[0][17], -7.5);
+  assert.equal(rows2[1][17], null); // an older-dated row borrows no month figure
+  assert.deepEqual(monthMoves(rows2).map(m => [m.row[0], m.move]), [['TCS', -7.5]]);
 });

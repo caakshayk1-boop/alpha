@@ -50,19 +50,7 @@
    symbol + move, the move is hidden first (the full figure stays in the aria-label/title). */
 @container (max-width: 78px) { .hm-compact .hm-tile.ht [data-heat-move] { display:none; } }
 
-/* ── the treemap (Larger tiles) ──────────────────────────────────────────────
-   Sector blocks carry the sector's share of the page's published market value; tiles inside
-   are absolutely placed by the squarified layout in lib/treemap.ts (percentages, so the map
-   is exact at any width). Text never truncates: each tile prints only what its size fits. */
-.hm-groups-tree { align-items:start; }
-@media (max-width: 899px) { .hm-groups-tree { grid-template-columns:1fr; } }
-.hm-tree { position:relative; }
-.hm-tile.hm-ttile { position:absolute; box-sizing:border-box; margin:0; min-height:0; padding:5px 6px; gap:1px; border:1px solid color-mix(in srgb, var(--paper) 55%, transparent); font-size:var(--t-small); }
-.hm-ttile b { font-size:var(--t-small); white-space:nowrap; overflow:hidden; text-overflow:clip; }
-.hm-ttile .hm-tname { font-size:var(--t-label); font-weight:500; opacity:.82; white-space:nowrap; overflow:hidden; text-overflow:clip; }
-.hm-ttile [data-heat-move] { font-weight:650; font-variant-numeric:tabular-nums; }
-.hm-ttile time { font-size:var(--t-label); opacity:.75; }
- .hm-extra { margin-block-start:var(--s2); border-top:1px solid var(--line); }
+.hm-extra { margin-block-start:var(--s2); border-top:1px solid var(--line); }
 .hm-extra summary { cursor:pointer; min-height:44px; align-content:center; font-size:var(--t-small); font-weight:650; }
 .hm-extra[open] .hm-fields { margin-block-end:var(--s2); }
 .hm-primary { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -132,3 +120,53 @@
   .hm { padding-block-end:calc(84px + env(safe-area-inset-bottom)); }
   .hm-controls, .hm-sector { scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* ── the full treemap (islands/HeatTreemap.tsx) ───────────────────────────────
+   One continuous canvas: sector frames and company tiles are absolutely placed in
+   percentages of the canvas by lib/heat-treemap.ts, so the map is exact at any width.
+   Tile colours arrive inline from lib/heat-scale.ts (background + a luminance-chosen
+   text colour); this sheet owns geometry, type and states only. Text never truncates
+   mid-word: the component prints only the label tier each tile's size fits. */
+.tm { display:grid; gap:var(--s2); }
+.tm-canvas { position:relative; inline-size:100%; overflow:hidden; background:var(--paper);
+  border:1px solid var(--line-strong); border-radius:var(--r-m); }
+.tm-frame { position:absolute; box-sizing:border-box; background:var(--paper);
+  border:1px solid color-mix(in srgb, var(--ink) 26%, transparent); }
+.tm-frame-head { margin:0; display:flex; align-items:center; justify-content:space-between; gap:var(--s2);
+  padding-inline:7px; overflow:hidden; white-space:nowrap; background:var(--surface-2);
+  border-block-end:1px solid var(--line); font-size:var(--t-label); letter-spacing:.055em;
+  text-transform:uppercase; color:var(--ink-2); }
+.tm-frame-name { font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; }
+.tm-frame-move { font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:0; text-transform:none; }
+.tm-tile { position:absolute; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center;
+  gap:0; padding:3px 5px; overflow:hidden; border-radius:1px; line-height:1.18; text-decoration:none; }
+.tm-tile b { font-weight:650; white-space:nowrap; overflow:hidden; }
+.tm-tname { font-size:10.5px; font-weight:500; opacity:.86; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tm-tmove { font-size:11.5px; font-weight:650; font-variant-numeric:tabular-nums; }
+.tm-tinit { font-size:9px; }
+.tm-tile:focus-visible { outline:2px solid var(--ink); outline-offset:-2px; z-index:3; }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .tm-tile { transition:filter 120ms ease; }
+  .tm-tile:hover { filter:brightness(1.08) saturate(1.05); z-index:2; }
+}
+/* The detail card: fixed, beside the tile, never over it; pointer-events none so a second
+   tap always reaches the tile beneath. It carries no controls (see the component). */
+.tm-card { position:fixed; z-index:60; box-sizing:border-box; display:grid; gap:2px; pointer-events:none;
+  padding:10px 12px; background:var(--paper); color:var(--ink);
+  border:1px solid var(--line-strong); border-radius:var(--r-m);
+  box-shadow:0 14px 34px rgb(10 12 40 / .24); }
+.tm-card-name { margin:0; font-size:var(--t-body); font-weight:700; line-height:1.25; }
+.tm-card-sub { margin:0; font-size:var(--t-label); color:var(--ink-2); }
+.tm-card-move { margin:3px 0 0; display:flex; align-items:baseline; gap:var(--s2); font-size:var(--t-small); }
+.tm-card-fig { font-size:1.06rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.tm-card-facts { margin:5px 0 0; display:grid; grid-template-columns:1fr 1fr; gap:3px var(--s3); }
+.tm-card-facts dt { font-size:var(--t-label); color:var(--ink-3); }
+.tm-card-facts dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+.tm-card-foot { margin:3px 0 0; font-size:var(--t-label); color:var(--ink-2); }
+.tm-legend { display:grid; gap:2px; }
+.tm-legend-bar { block-size:10px; border-radius:3px; border:1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+.tm-legend-scale { display:flex; justify-content:space-between; font-size:var(--t-label);
+  color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.tm-legend-note { margin:0; }
+.hm-window-label { font-size:var(--t-small); font-weight:600; }
+.hm-basis-control.hm-window-control { max-inline-size:36rem; display:grid; gap:var(--s2); }

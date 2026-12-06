@@ -293,6 +293,27 @@
    sentence that says which close built the page and how any newer figure is labelled. */
 .edition-band { margin-top: var(--s5); border: 1px solid var(--line); border-left: 3px solid var(--accent);
   background: var(--paper-2); border-radius: var(--r-m); padding: var(--s3) var(--s4); display: grid; gap: var(--s2); max-width: 760px; }
+/* ── the Catalogue's slim bar (AK's live review, 6 Dec 2026): the head carries the title, the
+   count and the edition — the standfirst, the full edition note, the funnel and the sector
+   contents stand one tap down in the bar's own disclosure, so the table is the first screen. ── */
+.obs-head--slim { padding: var(--s3) var(--gutter) var(--s2); }
+.cat-bar { display: flex; gap: var(--s2) var(--s6); align-items: end; justify-content: space-between; flex-wrap: wrap; }
+.cat-bar-id .t-page { margin: 0; }
+.cat-bar-edition { margin-top: 0; flex: 1 1 330px; max-width: 560px; }
+.cat-bar-line { margin: 0; color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; }
+.cat-bar-line strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.cat-more { margin-top: var(--s2); border-top: 1px solid var(--night-line); }
+.obs-head--slim + .obs-main { padding-top: var(--s2); }
+.cat-more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: var(--s2);
+  min-height: 48px; padding: var(--s2) 2px; font: 600 var(--t-small) var(--font-sans); color: var(--night-2); }
+.cat-more > summary::-webkit-details-marker { display: none; }
+.cat-more > summary::after { content: '+'; margin-left: auto; font: 400 1.15rem var(--font-mono); color: var(--saffron-text); }
+.cat-more[open] > summary::after { content: '−'; }
+.cat-more > summary:hover { color: var(--night-ink); }
+.cat-more > summary:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
+.cat-more-body { display: grid; gap: var(--s5); padding: var(--s2) 0 var(--s4); }
+.cat-more-body .edition-band, .cat-more-body .funnel, .cat-more-body .cat-contents { margin-top: 0; }
+.cat-more-body .t-standfirst { color: var(--night-2); }
 .edition-band .pill { justify-self: start; white-space: normal; }
 .edition-note { margin: 0; color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; max-width: 72ch; }
 .edition-note strong { color: var(--ink); }

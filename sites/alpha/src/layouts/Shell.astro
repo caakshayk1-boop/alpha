@@ -2,6 +2,7 @@
 import '@askakshay/ui/tokens.css';
 import '@askakshay/ui/base.css';
 import '../styles/tokens.css';
+import '@askakshay/ui/components/search.css';
 import '../styles/alpha.css';
 /* The font faces are declared ONLY in styles/fonts.css, with font-display: optional (DESIGN.md §2).
    The @fontsource CSS imports this Shell used to carry are gone: redeclaring the same faces beside
@@ -23,13 +24,18 @@ import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import Search from '../islands/Search.tsx';
 import CompareTray from '../islands/CompareTray.tsx';
-import { day } from '../lib/load.ts';
+import { day, tickerSnapshot } from '../lib/load.ts';
 import { longDate } from '../lib/format.ts';
 import { ClientRouter } from 'astro:transitions';
 
 interface Props { title: string; description: string; current?: string; noindex?: boolean; bodyClass?: string }
 const { title, description, current, noindex = false, bodyClass } = Astro.props;
 const { summary } = await day();
+/* The tape's last published snapshot, fetched once per build: the tape below is server-rendered
+   with it, so the last published close is on screen at first paint (AK's live review, 6 Dec 2026:
+   "Market tape is still blank"). Null when the endpoint cannot be read at build — the tape then
+   renders its waiting frame and the client fills it, as before. */
+const ticker = await tickerSnapshot();
 /* The spine (family purpose audit §4.1): one fixed order, carried identically by the header nav and
    the mobile tab bar — they disagreed before this pass (Brief/Studies swapped in and out below).
    The Heat map stays one tap down, from Markets and the search palette. */
@@ -65,15 +71,15 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
         {/* The masthead search trigger is static server-rendered HTML (header-stack pass, 5 Dec 2026):
             its box is final at first paint, so no island hydration can resize the masthead. The Search
             island (staticTrigger) renders only the dialog and binds this button when it hydrates. */}
-        <button type="button" class="btn" data-alpha-search-open aria-haspopup="dialog" aria-controls="alpha-search-header-dialog" aria-keyshortcuts="/">
+        <button type="button" class="search-open" data-alpha-search-open aria-haspopup="dialog" aria-controls="alpha-search-header-dialog" aria-keyshortcuts="/">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-          <span>Search</span>
+          <span class="search-open-label">Search companies…</span>
           <kbd aria-hidden="true">⌘K</kbd>
         </button>
         <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
       </Fragment>
     </SiteHeader>
-    <MarketTicker transition:persist="alpha-ticker" />
+    <MarketTicker snapshot={ticker} transition:persist="alpha-ticker" />
     <main id="main"><slot /></main>
     <script src="../scripts/live-page.ts"></script>
     <script src="../scripts/generation-live.ts"></script>

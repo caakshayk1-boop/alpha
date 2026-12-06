@@ -7,7 +7,10 @@ const screen = (breadth: unknown): Screen => ({ built_on: null, breadth: breadth
 
 test('breadth state passes the published block through untouched', () => {
   const b = breadthState(screen({ as_of: '2026-12-03', above200: 50.4, advancing: 563, declining: 420, counted: 994 }));
-  assert.deepEqual(b, { asOf: '2026-12-03', above200: 50.4, advancing: 563, declining: 420, counted: 994, unchanged: 11 });
+  assert.deepEqual(b, { asOf: '2026-12-03', above200: 50.4, advancing: 563, declining: 420, counted: 994, unchanged: 11, atHigh52: null });
+  /* The 52-week-high count is the publisher's own figure, passed through — never a recount. */
+  const withHighs = breadthState(screen({ as_of: '2026-12-03', at_52w_high: 6 }));
+  assert.equal(withHighs.atHigh52, 6);
 });
 
 test('breadth state: unpublished figures stay null and unchanged is not derived from partial counts', () => {
@@ -17,7 +20,7 @@ test('breadth state: unpublished figures stay null and unchanged is not derived 
   assert.equal(b.counted, null);
   assert.equal(b.unchanged, null);
   const none = breadthState(screen(undefined));
-  assert.deepEqual(none, { asOf: null, above200: null, advancing: null, declining: null, counted: null, unchanged: null });
+  assert.deepEqual(none, { asOf: null, above200: null, advancing: null, declining: null, counted: null, unchanged: null, atHigh52: null });
 });
 
 test('breadth state: a non-date as_of is not claimed', () => {

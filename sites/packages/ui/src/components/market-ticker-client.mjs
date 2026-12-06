@@ -43,10 +43,29 @@ if (root) {
   const retry = root.querySelector('[data-ws="retry"]');
   if (retry) retry.addEventListener('click', () => { void refresh(); });
   const quoteRows = new Map();
-  // Build the quote rows once. Polling values must not steal focus from a source link.
+  // The rows exist once. When the Shell server-rendered the last published snapshot, the rows are
+  // already in the DOM carrying those values — adopt them (their nodes, their source link) instead
+  // of building placeholder twins. Otherwise build them, as before. Polling values must not steal
+  // focus from a source link.
   for (const [group, rows] of Object.entries(GROUPS)) {
     const list = root.querySelector('[data-ticker-group="' + group + '"]');
     for (const [id, label] of rows) {
+      const rendered = list.querySelector('[data-ticker-row="' + id + '"]');
+      if (rendered) {
+        const meta = rendered.querySelector('.market-ticker-meta');
+        const sourceLink = meta.querySelector('a.market-ticker-source');
+        quoteRows.set(id, {
+          label,
+          figure: rendered.querySelector('.market-ticker-figure'),
+          move: rendered.querySelector('.market-ticker-direction'),
+          meta,
+          stamp: meta.firstChild,
+          sourceLink,
+          separator: sourceLink && sourceLink.previousSibling?.nodeType === 3 ? sourceLink.previousSibling : null,
+          quick: root.querySelector('[data-ticker-quick="' + id + '"]'),
+        });
+        continue;
+      }
       const li = element('li','');
       const figure = element('strong', '—', 'market-ticker-figure');
       const move = delta(null);
@@ -119,6 +138,29 @@ if (root) {
     }
     paintBadge(badgeLine, badgeOf({ at: newestStamp(snapshot) }));
   };
+  // Accept a snapshot: judge it against the panel's own series list and paint it. Gaps are counted
+  // against the series list, not the payload's: a series the feed omits entirely renders
+  // 'Unavailable' in its row, and the state must say so too.
+  const accept = n => {
+    const defs = Object.values(GROUPS).flatMap(rows => rows.map(([id]) => id));
+    const missing = defs.filter(id => n.quotes.get(id)?.value == null);
+    machine.succeed(n, {
+      valueCount: defs.length - missing.length + (n.movers ? 1 : 0),
+      missingCount: missing.length + (n.movers ? 0 : 1),
+      isStale: badgeOf({ at: newestStamp(n) }).kind === 'stale',
+      reason: 'No dated quotes in this snapshot.',
+      missing,
+    });
+    paint(n);
+  };
+  // The server paint, when there is one, is the machine's first last-known-good: the snapshot the
+  // Shell rendered is embedded on the section, normalised here at view time like any fetch. The
+  // refresh below then starts from 'refreshing', never from a blank 'loading'.
+  const seedAttr = root.getAttribute('data-seed');
+  if (seedAttr) {
+    try { last = normaliseTicker(JSON.parse(decodeURIComponent(seedAttr))); } catch { last = null; }
+    if (last) accept(last);
+  }
   async function refresh() {
     if (document.visibilityState !== 'visible' || active) return;
     since = Date.now();
@@ -132,21 +174,13 @@ if (root) {
       const n = normaliseTicker(await r.json());
       if (!n) throw Error('Unrecognised ticker');
       last = n;
-      // Gaps are counted against the panel's own series list, not the payload's: a series the
-      // feed omits entirely renders 'Unavailable' in its row, and the state must say so too.
-      const defs = Object.values(GROUPS).flatMap(rows => rows.map(([id]) => id));
-      const missing = defs.filter(id => n.quotes.get(id)?.value == null);
-      machine.succeed(n, {
-        valueCount: defs.length - missing.length + (n.movers ? 1 : 0),
-        missingCount: missing.length + (n.movers ? 0 : 1),
-        isStale: badgeOf({ at: newestStamp(n) }).kind === 'stale',
-        reason: 'No dated quotes in this snapshot.',
-        missing,
-      });
-      paint(last);
+      accept(last);
     } catch {
       machine.fail('Ticker unavailable');
-      if (document.visibilityState === 'visible') paint(last);
+      // Repaint only over a snapshot that exists. Painting an empty snapshot here used to erase
+      // even the server-rendered close back to placeholders — a failed refresh must never take
+      // values off the screen.
+      if (last && document.visibilityState === 'visible') paint(last);
     } finally {
       clearTimeout(timeout);
       if (active === controller) active = null;

@@ -2,7 +2,7 @@
     computed here, once, from the same rows every other Alpha surface reads. Nothing is estimated and nothing
     is carried from another edition: a figure the screen does not publish stays missing, and the surface that
     would show it renders its designed empty state instead. */
-import { priceDay, type Screen, type ScreenRow } from '@askakshay/data';
+import { median, priceDay, type Screen, type ScreenRow } from '@askakshay/data';
 import { exceptionalMovers, type SkyStarInput } from './sky.ts';
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -39,9 +39,9 @@ export function vitals(s: Screen): Vitals {
    Advancing, declining and counted are the block's own counts; the unchanged count is the one
    subtraction the block implies (counted − advancing − declining) and is only stated when all
    three inputs are published. This is a description of one close — a state, never a signal. */
-export interface Breadth { asOf: string | null; above200: number | null; advancing: number | null; declining: number | null; counted: number | null; unchanged: number | null }
+export interface Breadth { asOf: string | null; above200: number | null; advancing: number | null; declining: number | null; counted: number | null; unchanged: number | null; atHigh52: number | null }
 export function breadthState(s: Screen): Breadth {
-  const b = (s.breadth ?? {}) as { above200?: unknown; advancing?: unknown; declining?: unknown; counted?: unknown };
+  const b = (s.breadth ?? {}) as { above200?: unknown; advancing?: unknown; declining?: unknown; counted?: unknown; at_52w_high?: unknown };
   const advancing = fin(b.advancing) ? b.advancing : null;
   const declining = fin(b.declining) ? b.declining : null;
   const counted = fin(b.counted) ? b.counted : null;
@@ -50,6 +50,11 @@ export function breadthState(s: Screen): Breadth {
     above200: fin(b.above200) ? b.above200 : null,
     advancing, declining, counted,
     unchanged: advancing !== null && declining !== null && counted !== null ? counted - advancing - declining : null,
+    /* The screen's own published count of companies closing at a 52-week high, read from the block —
+       never recounted from the rows (a row-level recount gives a different number: the block's count
+       follows the publisher's breakout rule, not a price-versus-high comparison). The block publishes
+       no matching low count, so none is derived here either. */
+    atHigh52: fin(b.at_52w_high) ? b.at_52w_high : null,
   };
 }
 
@@ -87,13 +92,18 @@ export function funnelStages(s: Screen): Funnel {
    published change. Shooting stars are earned by the Sky's existing rule, reused untouched: among rows
    dated to the published close and not flagged stale, a move at or beyond max(5%, the 99th percentile of
    the day's absolute moves); the single largest up and down qualify. */
-export interface Mover { sym: string; name: string; delta: number; price: number | null; close: string | null; stale: boolean }
+export interface Mover { sym: string; name: string; delta: number; comp: number; prev: number; price: number | null; close: string | null; stale: boolean }
 export interface Star { sym: string; name: string; move: number }
 export interface Movers { gainers: Mover[]; fallers: Mover[]; changedCount: number; starUp: Star | null; starDown: Star | null; starDated: number }
 const nameOf = (r: ScreenRow) => String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
 export function movers(s: Screen): Movers {
   const rows = s.rows.filter(validSym);
-  const changed = rows.filter((r) => fin(ev(r).delta?.comp)).map((r) => ({ sym: r.sym, name: nameOf(r), delta: ev(r).delta!.comp as number, price: fin(r.price) ? r.price : null, close: priceDay(r.last_date), stale: (r as { stale?: unknown }).stale === true }));
+  /* comp is the published score; prev is the previous edition's score by the one subtraction the
+     published delta implies (comp − delta) — the same derivation the Review's change inbox prints,
+     so the two surfaces can never disagree about where a score came from. changedCount keeps its
+     original basis (every published delta, scored or not) so the board's footer figure never moves. */
+  const changedCount = rows.filter((r) => fin(ev(r).delta?.comp)).length;
+  const changed = rows.filter((r) => fin(ev(r).delta?.comp) && fin(r.comp)).map((r) => { const delta = ev(r).delta!.comp as number; const comp = r.comp as number; return { sym: r.sym, name: nameOf(r), delta, comp, prev: Math.round((comp - delta) * 10) / 10, price: fin(r.price) ? r.price : null, close: priceDay(r.last_date), stale: (r as { stale?: unknown }).stale === true }; });
   const gainers = [...changed].filter((m) => m.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
   const fallers = [...changed].filter((m) => m.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 5);
   const asOf = priceDay(s.breadth?.as_of);
@@ -106,7 +116,7 @@ export function movers(s: Screen): Movers {
   }));
   const ex = exceptionalMovers(inputs, asOf);
   const star = (x: SkyStarInput | null): Star | null => (x && fin(x.r1d) ? { sym: x.sym, name: x.name, move: x.r1d } : null);
-  return { gainers, fallers, changedCount: changed.length, starUp: star(ex.up), starDown: star(ex.down), starDated: ex.dated };
+  return { gainers, fallers, changedCount, starUp: star(ex.up), starDown: star(ex.down), starDated: ex.dated };
 }
 
 /* ── the sector wall ──────────────────────────────────────────────────────────
@@ -119,7 +129,7 @@ export function movers(s: Screen): Movers {
    the Catalogue's list, and the wall's footer says how many companies that leaves out. */
 export type SectorChip = 'Strong' | 'Mixed' | 'Weak';
 export const sectorChip = (median: number): SectorChip => (median >= 50 ? 'Strong' : median >= 45 ? 'Mixed' : 'Weak');
-export interface SectorCard { name: string; n: number; scored: number; median: number; held: number; top: { sym: string; name: string; comp: number }; chip: SectorChip }
+export interface SectorCard { name: string; n: number; scored: number; median: number; held: number; top: { sym: string; name: string; comp: number }; chip: SectorChip; medDay: number | null; medWeek: number | null; nDay: number; nWeek: number }
 /** The wall's reconciliation, computed from the same rows as the vitals so the two can never disagree
  *  (review A1–A3): `unscoredCompanies` is EVERY screened company without a published score — the same
  *  figure as screened − scored in the vitals — not just the companies in card-less groups. `offWall`
@@ -133,17 +143,28 @@ export function sectorWall(s: Screen): SectorWall {
   for (const r of rows) {
     const g = groups.get(sectorOf(r)); if (g) g.push(r); else groups.set(sectorOf(r), [r]);
   }
+  /* The move medians ride on this same grouping — one pass, one sector list, so the home's sector
+     selector can never disagree with the wall about what a sector is or who is in it. Eligibility is
+     the field's own rule (the row is priced at the edition close and not flagged stale — the same
+     test summarise() and field() apply to a day move), and each window's median is the true median
+     of the published per-company returns for that window. A sector with no eligible row in a window
+     gets null for that window, never a zero. */
+  const at = priceDay(s.breadth?.as_of);
+  const fresh = (r: ScreenRow) => at !== null && priceDay(r.last_date) === at && (r as { stale?: unknown }).stale !== true;
   const cards: SectorCard[] = []; const offWall = { n: 0, held: 0 };
   for (const [name, grows] of groups) {
     const comps = grows.map((r) => r.comp).filter(fin).sort((a, b) => a - b);
     if (!comps.length) { offWall.n += grows.length; offWall.held += grows.filter((r) => ev(r).vet?.s === 'held').length; continue; }
-    const median = comps.length % 2 === 1 ? comps[(comps.length - 1) / 2] : (comps[comps.length / 2 - 1] + comps[comps.length / 2]) / 2;
+    const medScore = comps.length % 2 === 1 ? comps[(comps.length - 1) / 2] : (comps[comps.length / 2 - 1] + comps[comps.length / 2]) / 2;
     const topRow = grows.reduce((best, r) => (fin(r.comp) && (!best || r.comp > (best.comp as number)) ? r : best), null as ScreenRow | null)!;
+    const dayMoves = grows.filter((r) => fresh(r) && fin(r.r1d)).map((r) => r.r1d as number);
+    const weekMoves = grows.filter((r) => fresh(r) && fin(r.r1w)).map((r) => r.r1w as number);
     cards.push({
-      name, n: grows.length, scored: comps.length, median,
+      name, n: grows.length, scored: comps.length, median: medScore,
       held: grows.filter((r) => ev(r).vet?.s === 'held').length,
       top: { sym: topRow.sym, name: nameOf(topRow), comp: topRow.comp as number },
-      chip: sectorChip(median),
+      chip: sectorChip(medScore),
+      medDay: median(dayMoves), medWeek: median(weekMoves), nDay: dayMoves.length, nWeek: weekMoves.length,
     });
   }
   cards.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));

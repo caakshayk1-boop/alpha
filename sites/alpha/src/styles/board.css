@@ -30,9 +30,49 @@
 .bh-readout dd.up { color: var(--up); } .bh-readout dd.down { color: var(--down); } .bh-readout dd.flat { color: var(--ink-2); }
 /* The session chart itself is the family's one chart (packages/ui SeriesChart + series-chart.css). */
 .bh-note { color: var(--ink-3); font-size: var(--t-small); margin: var(--s-3) 0 0; max-width: 78ch; line-height: 1.55; }
-/* The state line stands where the pill, readout and chart will land: it reserves their height, so the wall below never moves when the prints arrive. */
-.bh-state { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; margin: 0; padding: var(--s-5) 0; min-height: 35.5rem; }
-@media (max-width: 760px) { .bh-state { min-height: 50rem; } }
+/* The island's root reserves the loaded card's height in every state (the reservation the old
+   .bh-state line carried), so the wall below never moves when the prints arrive or fail to. */
+.bh { min-height: 35.5rem; }
+@media (max-width: 760px) { .bh { min-height: 50rem; } }
+.bh-status { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.bh-load-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── the boundary's faces: skeleton, panel, range bar ────────────────────
+   The skeleton is the card's own geometry (status line, five readout tiles, the chart block) in
+   the surface tone — shown only in the loading state by the shared widget-state.css. A panel is
+   the designed face of a state that has something to say: a state word first, then what the
+   state is, then what is available. Neither ever apologises in a bare line. */
+.bh-skel { padding: var(--s-1) 0 var(--s-5); }
+.bh-skel-pill { display: block; width: min(420px, 80%); height: 30px; border-radius: 999px; background: var(--surface-2); margin-bottom: var(--s-4); }
+.bh-skel-readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
+.bh-skel-tile { border-top: 2px solid var(--line); padding-top: var(--s-2); display: grid; gap: 6px; }
+.bh-skel-tile i { display: block; width: 55%; height: 10px; background: var(--surface-2); }
+.bh-skel-tile b { display: block; width: 80%; height: 22px; background: var(--surface-2); }
+.bh-skel-chart { display: block; height: 300px; border-radius: var(--r-s); background: var(--surface-2); }
+.bh-panel { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface-2); padding: var(--s-5); margin: 0 0 var(--s-4); }
+.bh-panel p { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; margin: 0 0 var(--s-3); max-width: 72ch; }
+.bh-panel p:last-child { margin-bottom: 0; }
+.bh-panel-h { font: 700 var(--t-body) var(--font-display) !important; color: var(--ink) !important; letter-spacing: -0.01em; }
+.bh-panel .btn { margin-top: var(--s-2); }
+/* The partial state's range bar: the previous close and the last level as two markers on one
+   track, the move itself as the filled span between them — the only two figures the layer has
+   published, and nothing plotted beyond them. */
+.bh-range { margin: var(--s-4) 0 var(--s-5); }
+.bh-range-track { position: relative; height: 8px; border-radius: 4px; background: var(--line); margin: 0 10px; }
+.bh-range-fill { position: absolute; top: 0; height: 100%; border-radius: 4px; }
+.bh-range-fill.up { background: var(--up); } .bh-range-fill.down { background: var(--down); }
+.bh-range-mark { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--surface); border: 3px solid var(--ink-3); }
+.bh-range-mark.last { border-color: var(--ink); }
+.bh-range-mark.last.up { border-color: var(--up); } .bh-range-mark.last.down { border-color: var(--down); }
+.bh-range-labels { position: relative; height: 1.5em; margin: var(--s-2) 10px 0; font: 600 var(--t-label) var(--font-mono); color: var(--ink-2); }
+.bh-range-lab { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.bh-range-lab.prev { color: var(--ink-3); }
+/* On a phone the two labels are each wider than the gap between the markers — they stand at the
+   track's two ends instead (the markers keep their true positions; only the labels move). */
+@media (max-width: 560px) {
+  .bh-range-labels { display: flex; justify-content: space-between; gap: var(--s-2); height: auto; }
+  .bh-range-lab { position: static; transform: none; }
+}
 
 /* ── the card wall ───────────────────────────────────────────────────── */
 .board-wall { padding-top: var(--s-7); }
@@ -47,9 +87,28 @@
 .bc-sym { margin-left: auto; flex: none; font: 600 var(--t-label) var(--font-mono); color: var(--ink-2); }
 .board-card h3 { font: 650 1.06rem/1.25 var(--font-display); margin: 0; letter-spacing: -0.01em; }
 .bc-line { color: var(--ink-2); font-size: var(--t-small); line-height: 1.45; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-card footer { display: flex; align-items: baseline; gap: var(--s-2); border-top: 1px solid var(--line); padding-top: var(--s-2); margin-top: var(--s-1); }
+/* The card's evidence layer: the four published parts as labelled bars (the strip draws exactly
+   what the edition published — a company with no published parts gets the composite-only note,
+   not an empty strip), then the market row (the published price under its own basis name, and
+   the edition-dated day move, signed and worded, tone as colour only on top of the word). */
+.bc-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.bc-parts li { display: grid; grid-template-columns: 52px 1fr 30px; align-items: center; gap: var(--s-2); }
+.bc-part-k { font: 600 var(--t-micro) var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.bc-part-track { display: block; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.bc-part-track i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.bc-part-v { font: 600 var(--t-label) var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
+.bc-parts-none { color: var(--ink-3); font-size: var(--t-label); line-height: 1.5; margin: 0; }
+.bc-market { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); flex-wrap: wrap; margin: 0; }
+.bc-price { font: 700 1.02rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.bc-basis { display: block; font: 500 var(--t-micro) var(--font-sans); color: var(--ink-3); margin-top: 2px; }
+.bc-move { font: 600 var(--t-small) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bc-move.up { color: var(--up); } .bc-move.down { color: var(--down); } .bc-move.flat { color: var(--ink-2); }
+.board-card footer { display: flex; align-items: baseline; gap: var(--s-2); flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: var(--s-2); margin-top: var(--s-1); }
 .bc-score { font: 700 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .bc-score-k { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.bc-track { flex: 1 1 100%; display: block; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.bc-track i { display: block; height: 100%; border-radius: 3px; background: var(--ink); }
+.bc-asof { flex: 1 1 100%; font: 500 var(--t-micro) var(--font-mono); letter-spacing: 0.04em; color: var(--ink-3); }
 .board-empty { color: var(--ink-2); font-size: var(--t-small); line-height: 1.55; border: 1px solid var(--line); border-radius: var(--r-m); padding: var(--s-5); }
 
 .board-foot { padding-top: var(--s-6); padding-bottom: var(--s-8); }

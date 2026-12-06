@@ -27,12 +27,18 @@ const origin='https://alpha.test', dist=path.join(__dirname,'..','dist');
     assert.match(await row.innerText(),/−3.9%/);
     const noQuote=p.getByRole('row').filter({has:p.getByRole('link',{name:/INFY/})});
     /* A4: an unquoted row keeps its published edition move while the overlay is active — the overlay
-       must not blank it to a dash (this assertion used to expect the dash; that was the bug). */
-    assert.equal(await noQuote.locator('td').nth(3).textContent(),'+1.0%');
+       must not blank it to a dash (this assertion used to expect the dash; that was the bug). The cell
+       text carries the move's word as well as its figure since the Catalogue enrichment (AK's live
+       review, 6 Dec 2026: day move as a designed cell, tone + word). */
+    assert.equal(await noQuote.locator('td').nth(3).textContent(),'+1.0% up');
+    /* On a phone the filters stand collapsed behind their toggle (the Catalogue's slim head, 6 Dec
+       2026) — open them before reaching for a control inside, as a reader would. */
+    const filtersToggle=p.getByRole('button',{name:/^Filters/});
+    if(await filtersToggle.isVisible())await filtersToggle.click();
     await p.getByRole('checkbox',{name:/Published screen prices/}).check();
     assert.equal(await price.textContent(),'2,625.10');
     assert.match(await row.innerText(),/Published screen price · 1 Dec 2026/);
-    assert.equal(await noQuote.locator('td').nth(3).textContent(),'+1.0%');
+    assert.equal(await noQuote.locator('td').nth(3).textContent(),'+1.0% up');
    }else{
     assert.equal(await price.getAttribute('data-price-basis'),'published');
     assert.equal(await price.textContent(),'2,625.10');

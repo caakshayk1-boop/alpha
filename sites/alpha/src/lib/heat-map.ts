@@ -3,7 +3,7 @@ import { priceDay, type ScreenRow } from '@askakshay/data';
 import type { LiveState } from '../islands/live.ts';
 
 export type HeatRow = [sym: string, name: string, sector: string, size: string, cap: number, closeMove: number | null, weekMove?: number | null, closePrice?: number | null, fromHigh?: number | null, rsi?: number | null,
-  sma200Dist?: number | null, sma200?: number | null, score?: number | null, q?: number | null, g?: number | null, tech?: number | null, v?: number | null];
+  sma200Dist?: number | null, sma200?: number | null, score?: number | null, q?: number | null, g?: number | null, tech?: number | null, v?: number | null, monthMove?: number | null];
 export type MarketScope = 'all'|'top50'|'mid';
 export const HEAT_SCOPES = [['all','All companies'],['top50','Top 50 by market value'],['mid','Mid-sized']] as const;
 export type Movement = { row: HeatRow; move: number; t: number | null };
@@ -40,7 +40,7 @@ export function heatRows(input: readonly ScreenRow[], asOf: string | null): Heat
       price != null && sma200 != null ? Math.round(((price / sma200 - 1) * 100 + Number.EPSILON) * 100) / 100 : null, sma200,
       dated && finite(r.comp) ? r.comp : null, dated && finite(r.q) ? r.q : null,
       dated && finite(r.g) ? r.g : null, dated && finite(r.tech) ? r.tech : null,
-      dated && finite(r.v) ? r.v : null]);
+      dated && finite(r.v) ? r.v : null, dated && finite(r.r1m) ? r.r1m : null]);
   }
   return out;
 }
@@ -119,6 +119,15 @@ export const basisTone = (basis: ColourBasis, v: number): HeatBand => {
  *  plain RSI number for RSI (it is not a percentage and is never dressed as one). */
 export const basisFigure = (basis: ColourBasis, v: number): string =>
   basis === 'rsi' ? String(Math.round(v)) : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(basis === 'high' ? 1 : 2)}%`;
+/** The one-month movements: the close snapshot's published r1m, on the same dated gate as the
+ *  day and week moves (a stale or older-dated row carries null and never appears). No quote
+ *  time — the figure belongs to the published close, like the week's. */
+export function monthMoves(rows: readonly HeatRow[]): Movement[] {
+  const out: Movement[] = [];
+  for (const row of rows) { const v = row[17]; if (finite(v)) out.push({ row, move: v, t: null }); }
+  return out;
+}
+
 /** The movements for a non-change basis: the close snapshot's own figure, no quote time. */
 export function basisMoves(rows: readonly HeatRow[], basis: ColourBasis): Movement[] {
   if (basis === 'change') return [];

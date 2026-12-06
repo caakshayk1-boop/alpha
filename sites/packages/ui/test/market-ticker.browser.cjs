@@ -19,12 +19,7 @@ const fixture = {
       const record=site === 'alpha' ? '/markets/' : '/record/';
       for (const path of ['/',record]) {
         const html = readFileSync(join(root,path,'index.html'),'utf8');
-        const panels=(html.match(/<section[^>]*data-market-ticker(?:[\s=>])/g)||[]).length;
-        if (site==='alpha' && path==='/') {
-          // Alpha's home is the Market Desk: it carries the desk tape (data-desk-ticker), not the family panel.
-          assert.equal(panels,0,'alpha home has no family market panel');
-          assert.equal((html.match(/<section[^>]*data-desk-ticker(?:[\s=>])/g)||[]).length,1,'alpha home carries the desk tape');
-        } else assert.equal(panels,1,site + path);
+        assert.equal((html.match(/<section[^>]*data-market-ticker(?:[\s=>])/g)||[]).length,1,site + path);
         assert.ok(!html.includes('ticker-area'), 'old Alpha ticker is not rendered');
       }
       for (const width of [320,390,1280]) {
@@ -48,7 +43,7 @@ const fixture = {
           const p=join(root,u.pathname,u.pathname.endsWith('/') ? 'index.html':'');
           return existsSync(p) && statSync(p).isFile() ? route.fulfill({path:p}) : route.fulfill({status:404});
         });
-        await page.goto(origin+(width === 390 || site === 'alpha' ? record : '/'));
+        await page.goto(origin+(width === 390 ? record : '/'));
         const ticker=page.locator('[data-market-ticker]');
         const open=ticker.locator('summary');
         assert.ok((await open.boundingBox()).height>=44);
@@ -63,16 +58,17 @@ const fixture = {
           assert.match(await ticker.locator('[data-ticker-coverage]').textContent(),/970 of 981/);
           const aed = ticker.getByRole('list',{name:'Currencies',exact:true}).locator('li').filter({hasText:'AED/INR'});
           assert.match(await aed.innerText(),/AED\/INR/);
-          assert.match(await aed.innerText(),/21\.00/);
-          // The decluttered panel (4 Dec 2026): no per-item source/time lines, no source links, one shared source line.
-          assert.equal(await ticker.locator('.market-ticker-meta').count(),0);
-          assert.equal(await ticker.getByRole('link',{name:/price source/}).count(),0);
-          assert.match(await ticker.locator('.market-ticker-panel').innerText(),/Quote sources: indices and commodities are delayed quotes from Yahoo Finance via Alpha/);
-          // A quote the snapshot does not carry hides its row: Gold and Silver are null in the fixture, Brent is priced.
-          const commoditiesText = await ticker.locator('[data-ticker-group="commodities"]').innerText();
-          assert.match(commoditiesText,/Brent oil/);
-          assert.match(commoditiesText,/26\.00/);
-          assert.ok(!commoditiesText.includes('Gold') && !commoditiesText.includes('Silver') && !commoditiesText.includes('Unavailable'),'unpriced rows are hidden, not labelled');
+          assert.match(await aed.locator('.market-ticker-meta').innerText(),/Reference rate · Fixture source · 1 Dec 2025/);
+          assert.match(await ticker.locator('[data-ticker-group="commodities"]').innerText(),/Silver\s+—\s+Unavailable.*Brent oil/s);
+          assert.match(await ticker.locator('[data-ticker-group="commodities"]').innerText(),/Stale quote/);
+          assert.equal(await ticker.getByRole('link',{name:/Silver price source/}).getAttribute('href'),'https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices');
+        } else if (await ticker.getAttribute('data-seed')) {
+          // The tape's contract since AK's live review (6 Dec 2026): a failed refresh never
+          // blanks the tape. A build that reached the endpoint server-rendered the last
+          // published snapshot (data-seed); with the endpoint down the values stay on screen
+          // and the status states the refresh failure over them.
+          await ticker.getByText('Refresh unavailable. Showing the last dated snapshot received.',{exact:true}).waitFor();
+          assert.ok((await ticker.locator('[data-ticker-movers] strong').count()) > 0);
         } else {
           await ticker.getByText('Market data is unavailable. No prices are shown.',{exact:true}).waitFor();
           assert.equal(await ticker.locator('[data-ticker-movers] strong').count(),0);
@@ -80,22 +76,24 @@ const fixture = {
         }
         assert.equal(calls,1,'one shared fetch for each page');
         if (width === 320) {
-          // No links live in the decluttered panel, so refresh must simply never move focus or lose values.
-          await open.focus();
-          assert.equal(await open.evaluate(el=>el===document.activeElement),true);
+          const gold = ticker.getByRole('link',{name:/Gold price source/});
+          const goldLink = await gold.elementHandle();
+          await gold.focus();
+          assert.equal(await goldLink.evaluate(el=>el===document.activeElement),true);
           revision=2;
           await page.clock.fastForward(120_100);
           await ticker.getByRole('list',{name:'Indices and volatility',exact:true})
             .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor();
-          assert.equal(await open.evaluate(el=>el===document.activeElement),true,'successful refresh left focus where it was');
+          assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'successful refresh kept original source link and focus');
           serve=false;
           await page.clock.fastForward(120_100);
           await ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor();
-          assert.equal(await open.evaluate(el=>el===document.activeElement),true,'failed refresh left focus where it was');
+          assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'unavailable refresh kept original source link and focus');
           assert.equal(calls,3);
           serve=true; revision=3;
           await page.clock.fastForward(120_100);
-          await ticker.getByRole('status').filter({hasText:'Delayed quotes and dated reference rates.'}).waitFor();
+          await gold.waitFor({state:'detached'});
+          assert.equal(await open.evaluate(el=>el===document.activeElement),true,'focus returns to the disclosure only when the link was removed');
           assert.equal(calls,4);
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),site+' no overflow @'+width);

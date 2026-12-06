@@ -89,21 +89,25 @@ export default function Search({ variant = 'header', count, shortcut = true, sta
   return (
     <>
       {!staticTrigger && (
-      <button ref={btn} type="button" className={variant === 'cover' ? 'cover-search' : 'btn'} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-controls={`${prefix}-dialog`} aria-keyshortcuts={variant === 'header' ? '/' : undefined}>
+      <button ref={btn} type="button" className={variant === 'cover' ? 'cover-search' : 'search-open'} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-controls={`${prefix}-dialog`} aria-keyshortcuts={variant === 'header' ? '/' : undefined}>
         <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-        <span>{variant === 'cover' ? `Search ${count ? count.toLocaleString('en-IN') + ' ' : ''}companies by name or symbol` : 'Search'}</span>
+        <span className={variant === 'cover' ? undefined : 'search-open-label'}>{variant === 'cover' ? `Search ${count ? count.toLocaleString('en-IN') + ' ' : ''}companies by name or symbol` : 'Search companies…'}</span>
         {variant === 'cover' ? <kbd aria-hidden="true">/</kbd> : <kbd aria-hidden="true">⌘K</kbd>}
       </button>
       )}
       <dialog id={`${prefix}-dialog`} ref={dlg} className="search-dlg" aria-label="Search companies" onClose={() => setOpen(false)} onClick={(e) => { if (e.target === dlg.current) setOpen(false); }}>
         <div className="search-box">
-          <label className="sr" htmlFor={`${prefix}-input`}>Company name or symbol</label>
-          <input id={`${prefix}-input`} ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Company name or symbol" autoComplete="off" role="combobox" aria-expanded="true" aria-controls={`${prefix}-list`} aria-activedescendant={i < verbHits.length ? `${prefix}-verb-${i}` : hits[i - verbHits.length] ? optionId(hits[i - verbHits.length][0]) : undefined}
-            onKeyDown={(e) => { if (total && e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, total - 1)); } else if (total && e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); } else if (e.key === 'Enter' && total) { e.preventDefault(); activate(i); } }} />
-          {verbHits.length > 0 && <div className="search-pages"><p className="search-group">Do</p>{verbHits.map((v, k) => v.href
+          <div className="search-input">
+            <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+            <label className="sr" htmlFor={`${prefix}-input`}>Search companies</label>
+            <input id={`${prefix}-input`} ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search companies…" autoComplete="off" role="combobox" aria-expanded="true" aria-controls={`${prefix}-list`} aria-activedescendant={i < verbHits.length ? `${prefix}-verb-${i}` : hits[i - verbHits.length] ? optionId(hits[i - verbHits.length][0]) : undefined}
+              onKeyDown={(e) => { if (total && e.key === 'ArrowDown') { e.preventDefault(); setI((x) => Math.min(x + 1, total - 1)); } else if (total && e.key === 'ArrowUp') { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); } else if (e.key === 'Enter' && total) { e.preventDefault(); activate(i); } }} />
+          </div>
+          {verbHits.length > 0 && <div className="search-pages"><p className="search-group">Actions</p>{verbHits.map((v, k) => v.href
             ? <a key={v.label} id={`${prefix}-verb-${k}`} href={v.href} aria-selected={k === i} onMouseEnter={() => setI(k)}>{v.label}<small>{v.hint}</small></a>
             : <button key={v.label} id={`${prefix}-verb-${k}`} type="button" className="search-verb" aria-selected={k === i} onMouseEnter={() => setI(k)} onClick={() => runVerb(v)}>{v.label}<small>{v.hint}</small></button>)}</div>}
-          {pageHits.length > 0 && <div className="search-pages"><p className="search-group">Go to</p>{pageHits.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}</div>}
+          {pageHits.length > 0 && <div className="search-pages"><p className="search-group">Pages</p>{pageHits.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}</div>}
+          {rows && <p className="search-list-label">Companies</p>}
           <ul id={`${prefix}-list`} role="listbox" className="search-list" aria-label="Companies">
             {err && <li className="search-msg">The company list could not be loaded. Check the connection and open search again.</li>}
             {!err && !rows && <li className="search-msg">Loading companies.</li>}

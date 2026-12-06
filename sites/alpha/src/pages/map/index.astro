@@ -19,7 +19,7 @@ const mapDated=rows.filter(r=>r[5]!=null).length;
 <Shell title="Heat map" current="/map/" description="The screened universe as a heat map: every company a tile, coloured by its move at the published close, the current session's delayed quotes, or the last five completed sessions." >
   <section class="wrap page-head">
     <h1 class="t-page">Heat map</h1>
-    <p class="t-standfirst">See where the market moved. Choose the last published close, the current session’s delayed quotes, or the last five completed sessions, then open a tile to check its price, source and company details. Delayed quotes are labelled delayed, with their time — never live.</p>
+    <p class="t-standfirst">See where the market moved. The treemap sizes every company by its published market value, grouped by sector, and colours it by its move over one day, one week or one month. Hover or tap a tile to check its price, score and source, then open it for the full company details. Delayed quotes are labelled delayed, with their time — never live.</p>
     {asOf && cov && <p class="asof">Edition of {longDate(asOf)}: {num(cov.total)} companies screened — {num(cov.current)} priced at this close{cov.older ? <>, {num(cov.older)} at the previous close{ cov.behindDay ? <> ({longDate(cov.behindDay)})</> : ''}</> : ''}. The map tiles the {num(rows.length)} companies that carry a usable sector, market value and symbol ({num(cov.total-rows.length)} do not); {num(mapDated)} of them are dated to this close.</p>}
   </section>
   <HeatMap rows={rows} screened={s.rows.length} asOf={asOf} client:load />

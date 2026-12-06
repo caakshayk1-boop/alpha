@@ -1,11 +1,14 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { COLOUR_BASES, HEAT_BANDS, HEAT_SCOPES, type ColourBasis, type Filters, type HeatBand, type HeatView, type Source } from '../lib/heat-map.ts';
+import { MAP_WINDOWS, type MapWindow } from '../lib/heat-scale.ts';
 
 interface Props {
   filters: Filters;
   source: Source;
   basis: ColourBasis;
   selectBasis: (b:ColourBasis)=>void;
+  mapWindow: MapWindow;
+  selectWindow: (w:MapWindow)=>void;
   sectors: string[];
   view: HeatView;
   counts: Partial<Record<HeatBand,number>>;
@@ -27,7 +30,7 @@ const presets = [
   {label:'Large-cap leaders', values:{direction:'up',floor:'0',order:'up',size:'large'}},
   {label:'Large-cap laggards', values:{direction:'down',floor:'0',order:'down',size:'large'}},
 ];
-export default function HeatControls({filters,source,basis,selectBasis,sectors,view,counts,scopes,change,selectSource,selectView,reset,hasSaved,savedStatus,onSave,onRestore,onClear,applyPreset}:Props) {
+export default function HeatControls({filters,source,basis,selectBasis,mapWindow,selectWindow,sectors,view,counts,scopes,change,selectSource,selectView,reset,hasSaved,savedStatus,onSave,onRestore,onClear,applyPreset}:Props) {
   const locked = basis !== 'change';   // the move filters describe the day change; they pause while colour shows another published figure
   const basisLabel = COLOUR_BASES.find((b) => b.key === basis)?.prose ?? '';
   const search=useRef<HTMLInputElement>(null);
@@ -44,12 +47,20 @@ export default function HeatControls({filters,source,basis,selectBasis,sectors,v
       {HEAT_SCOPES.map(([key,label])=><button key={key} type="button" className="btn" aria-pressed={filters.scope===key}
         aria-description={scopes[key]+' screen companies'} onClick={()=>change('scope',key)}>{label}<small aria-hidden="true">{scopes[key]}</small></button>)}
     </div>
-    <div className="hm-basis-control"><label><span id="hm-source-label">Price basis</span><select aria-labelledby="hm-source-label" className="input" value={source} onChange={e=>selectSource(e.target.value as Source)}>
+    {view==='tiles'
+      ? <div className="hm-basis-control hm-window-control">
+          <span id="hm-window-label" className="hm-window-label">Map window</span>
+          <div className="hm-actions" role="group" aria-labelledby="hm-window-label">
+            {MAP_WINDOWS.map(w=><button key={w.key} type="button" className="btn" aria-pressed={mapWindow===w.key} onClick={()=>selectWindow(w.key)}>{w.label}</button>)}
+          </div>
+          <p className="asof hm-scope-note">The treemap colours by the window’s move: the day window uses delayed quotes when the session offers them, else the last published close; the week and month windows read the published closes only.</p>
+        </div>
+      : <div className="hm-basis-control"><label><span id="hm-source-label">Price basis</span><select aria-labelledby="hm-source-label" className="input" value={source} onChange={e=>selectSource(e.target.value as Source)}>
         <option value="auto">Auto: delayed when available</option><option value="live">Current session only</option><option value="close">Last published close</option><option value="week">Last 5 completed sessions</option>
       </select></label>
       <label><span id="hm-colour-label">Colour by</span><select aria-labelledby="hm-colour-label" className="input" value={basis} onChange={e=>selectBasis(e.target.value as ColourBasis)}>
         {COLOUR_BASES.map((b)=><option key={b.key} value={b.key}>{b.label}</option>)}
-      </select></label></div>
+      </select></label></div>}
     <p className="asof hm-scope-note">These are screen groups, not Nifty index constituents.{locked && <> The colour now shows the {basisLabel} at the last published close; the price basis above applies to the day-change colouring.</>}</p>
     {locked && <p className="asof hm-basis-note">Move bands, quick views, direction and minimum move filter the day change, so they are paused while the colour shows the {basisLabel}.</p>}
     <div className="hm-actions hm-presets" aria-label="Quick views" role="group">
@@ -69,7 +80,7 @@ export default function HeatControls({filters,source,basis,selectBasis,sectors,v
       <label>Company name or ticker<input ref={search} aria-keyshortcuts="/" aria-describedby="hm-search-shortcut" maxLength={60} type="search" className="input" value={filters.q} placeholder="Search companies" onChange={e=>change('q',e.target.value)}/></label>
       <div className="hm-actions">
         <button type="button" className="btn" aria-pressed={view==='compact'} onClick={()=>selectView('compact')}>Compact all</button>
-        <button type="button" className="btn" aria-pressed={view==='tiles'} onClick={()=>selectView('tiles')}>Larger tiles</button>
+        <button type="button" className="btn" aria-pressed={view==='tiles'} onClick={()=>selectView('tiles')}>Treemap</button>
         <button type="button" className="btn" aria-pressed={view==='list'} onClick={()=>selectView('list')}>List</button>
         <button type="button" className="btn" onClick={reset}>Reset</button>
       </div>

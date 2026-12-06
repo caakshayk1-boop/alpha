@@ -16,11 +16,18 @@ type Row = [string, string, string | null, string | null, number | null, number 
 const COLS = [
   { k: 'comp', i: 9, label: 'Score', fmt: (v: number) => v.toFixed(1), empty: 'Not scored' },
   { k: 'r1d', i: 5, label: 'Day', fmt: (v: number) => sgn(v), empty: 'Not at this close' },
+  { k: 'rsi', i: 21, label: 'RSI', fmt: (v: number) => v.toFixed(1), empty: 'Not published' },
   { k: 'r1m', i: 6, label: '1 month', fmt: (v: number) => sgn(v), empty: 'Not published' },
   { k: 'pe', i: 7, label: 'P/E', fmt: (v: number) => v.toFixed(1), empty: 'Not published' },
   { k: 'roce', i: 8, label: 'ROCE, median', fmt: (v: number) => `${v.toFixed(1)}%`, empty: 'Not published' },
   { k: 'mcap', i: 10, label: 'Market value ₹ cr', fmt: (v: number) => v.toLocaleString('en-IN', { maximumFractionDigits: 0 }), empty: 'Not published' },
 ] as const;
+/* The family's RSI band words — the same five thresholds lib/changes.ts (rsiBand) and the company
+   pages print, so a band named here is the band named everywhere. The RSI itself is the feed's
+   published per-row figure (screen-lite index 21, appended for the Change Inbox); the Screen page
+   reads it now, it derives nothing. */
+const rsiBandWord = (v: number) => (v >= 70 ? 'burning hot' : v >= 55 ? 'warm' : v >= 45 ? 'near neutral' : v >= 30 ? 'cool' : 'cold');
+const moveWordOf = (v: number) => (v > 0 ? 'up' : v < 0 ? 'down' : 'flat');
 const sgn = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
 const cls = (v: number | null) => (v == null ? '' : v > 0 ? 'up' : v < 0 ? 'down' : '');
 const slug = (s: string) => s.toUpperCase().replace(/&/g, '_');
@@ -33,6 +40,11 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
   const [view,setView]=useState<ScreenView>(()=>screenView(null));
   const {sector,size,sort,q,publishedOnly}=view;
   const [page,setPage]=useState(0),[saveNote,setSaveNote]=useState('');
+  /* On a phone the filter panel stands collapsed behind its own toggle (CSS below 760px only —
+     on a wide screen the panel is simply open, whatever this says), so the table, not the
+     controls, is the page's first screen. */
+  const [filtersOpen,setFiltersOpen]=useState(false);
+  const activeFilters=(sector?1:0)+(size?1:0)+(q.trim()?1:0)+(publishedOnly?1:0);
   /* The compare tray, addable from any row (blueprint §7 W-09): one shared subscription for the whole
      table — the tray's symbols, mirrored here so each row's switch can say whether its company is in,
      and refuse a fifth name the same way the dossier's switch does. */
@@ -96,7 +108,8 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   return (
     <div className="screener">
-      <aside className="panel filters" aria-label="Filters">
+      <aside className="panel filters" aria-label="Filters" data-open={filtersOpen}>
+        <button type="button" className="filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}><span>Filters{activeFilters ? ` · ${activeFilters} on` : ''}</span><span aria-hidden="true">{filtersOpen ? '−' : '+'}</span></button>
         <div className="fgroup"><label htmlFor="f-q" className="t-heading">Find</label><input id="f-q" className="input" value={q} onChange={(e) => { updateView({q:e.target.value}); }} placeholder="Name or symbol" /></div>
         <div className="fgroup"><h2 className="t-heading">Sector</h2><div className="chips">{['', ...sectors].map((s) => <button key={s || 'all'} type="button" className="chip" aria-pressed={sector === s} onClick={() => updateView({sector:s})}>{s || 'All sectors'}</button>)}</div></div>
         <div className="fgroup"><h2 className="t-heading">Size</h2><div className="chips">{SIZES.map(([v, l]) => <button key={l} type="button" className="chip" aria-pressed={size === v} onClick={() => updateView({size:v})}>{l}</button>)}</div><p className="asof">Sizes are the screen’s own market-value tiers; a company without one appears only under All sizes.</p></div>
@@ -109,12 +122,16 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
           {data && <p className="asof">{coverage?.editionDay ? <>Published screen · {longDate(coverage.editionDay)} · {num(coverage.atEdition)} of {num(coverage.total)} companies are priced at this close{coverage.behind ? <>; {num(coverage.behind)} carry the previous close{coverage.behindDay ? <>, dated {longDate(coverage.behindDay)}</> : ''}</> : ''}{coverage.undated ? <>; {num(coverage.undated)} carry no price date</> : ''}. The Day column shows the move at this close; a company priced at the previous close shows a move only when this session’s delayed quote supplies one.</> : 'The published screen did not supply a date; day moves are withheld.'}
             {quotes.size > 0 ? <>{' '}This session overlays {num(quotes.size)} newer {live?.phase === 'closed' ? 'delayed last trades' : 'delayed quotes'} on the published prices.</> : ''}</p>}
         </header>
-        <div className="table-box" tabIndex={0}><table className="tbl">
+        <div className="table-box" tabIndex={0} data-loading={!data || undefined}><table className="tbl">
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => updateView({sort:c.k})}>{c.label}</button></th>)}</tr></thead>
-          <tbody>{!data ? <tr><td colSpan={9} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
+          <tbody>{!data ? <tr><td colSpan={3 + COLS.length} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
             <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a>{(() => { const inTray=traySyms.includes(r[0]); const trayFull=!inTray && traySyms.length>=COMPARE_MAX; return <button type="button" className="cmp-add" aria-pressed={inTray} disabled={trayFull} aria-label={inTray ? `Remove ${r[1]} from compare` : trayFull ? `The compare tray holds ${COMPARE_MAX}; remove one first` : `Add ${r[1]} to compare`} onClick={() => toggleCompare({sym:r[0],name:r[1]})}>{inTray ? 'In tray' : trayFull ? 'Tray full' : '+ Compare'}</button>; })()}</th>
-            <td className="sec">{r[2] ?? 'Unclassified'}</td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} editionDay={data.as_of} flagged={r[12]===true} afterHours={live?.phase==='closed'} /></td>
-            {COLS.map((c) => { const v = r[c.i] as number | null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? <span className="empty-cell">{c.empty}</span> : c.fmt(v)}</td>; })}</tr>)}
+            <td className="sec"><span className="sec-chip">{r[2] ?? 'Unclassified'}</span></td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} editionDay={data.as_of} flagged={r[12]===true} afterHours={live?.phase==='closed'} /></td>
+            {COLS.map((c) => { const raw = (r as unknown as unknown[])[c.i]; const v = typeof raw === 'number' && Number.isFinite(raw) ? raw : null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? <span className="empty-cell">{c.empty}</span>
+              : c.k === 'comp' ? <span className="score-cell"><span className="score-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, v))}%` }}></i></span><b>{c.fmt(v)}</b></span>
+              : c.k === 'r1d' ? <>{c.fmt(v)} <span className="move-word">{moveWordOf(v)}</span></>
+              : c.k === 'rsi' ? <>{c.fmt(v)} <span className="rsi-band">{rsiBandWord(v)}</span></>
+              : c.fmt(v)}</td>; })}</tr>)}
           </tbody>
         </table></div>
         {data && !rows.length && <div className="pad"><p>No company matches these filters.</p><button type="button" className="btn" onClick={() => { updateView({sector:'',size:'',q:''}); }}>Clear filters</button></div>}

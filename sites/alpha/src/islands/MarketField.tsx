@@ -26,6 +26,7 @@ export default function MarketField() {
   const [err, setErr] = useState(false);
   const [hover, setHover] = useState<{ d: Dot; left: number; top: number } | null>(null);
   const [secHover, setSecHover] = useState<number | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
   const [watch, setWatch] = useState<string[]>([]);
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -43,7 +44,11 @@ export default function MarketField() {
       .catch(() => { if (live) setErr(true); });
     const onStorage = (e: StorageEvent) => { if (e.key === 'alpha-watchlist' || e.key === null) setWatch(readWatch()); };
     window.addEventListener('storage', onStorage);
-    return () => { live = false; window.removeEventListener('storage', onStorage); };
+    /* The home's sector selector (server-rendered above this island) names the sector to light;
+       the field dims every other row, exactly as a row hover does, until the selection clears. */
+    const onFocus = (e: Event) => setFocus(((e as CustomEvent<{ name?: string | null }>).detail?.name ?? null) as string | null);
+    window.addEventListener('alpha:sector-focus', onFocus);
+    return () => { live = false; window.removeEventListener('storage', onStorage); window.removeEventListener('alpha:sector-focus', onFocus); };
   }, []);
 
   const stats = useMemo(() => {
@@ -55,6 +60,7 @@ export default function MarketField() {
   }, [feed]);
 
   const followed = useMemo(() => new Set(watch.map((s) => s.toUpperCase())), [watch]);
+  const focusIdx = useMemo(() => (focus && feed ? feed.sectors.findIndex((s) => s.trim() === focus.trim()) : -1), [focus, feed]);
 
   // layout: a beeswarm per sector row, recomputed on resize
   useEffect(() => {
@@ -128,7 +134,7 @@ export default function MarketField() {
         const e = ease(p); const x = d.x0 + (d.x - d.x0) * e;
         const mag = Math.min(1, Math.abs(d.ch) / 4);
         const col = Math.abs(d.ch) < 0.1 ? C.flat : d.ch > 0 ? C.up : C.down;
-        const dim = secHover != null && secHover !== d.sec;
+        const dim = (secHover != null && secHover !== d.sec) || (focusIdx >= 0 && focusIdx !== d.sec);
         ctx.globalAlpha = (dim ? 0.12 : 0.6 + 0.4 * mag) * (animate ? Math.min(1, 0.25 + e) : 1);
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
         if (followed.has(d.sym)) { ctx.globalAlpha = dim ? 0.3 : 1; ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, d.y, d.r + 2.5, 0, Math.PI * 2); ctx.stroke(); ctx.lineWidth = 1; }
@@ -148,7 +154,7 @@ export default function MarketField() {
     const ro = new ResizeObserver(() => { L = build(); cancelAnimationFrame(raf.current); raf.current = requestAnimationFrame((n) => { t0.current = n - 5000; draw(n); }); });
     ro.observe(el);
     return () => { ro.disconnect(); io?.disconnect(); cancelAnimationFrame(raf.current); };
-  }, [feed, stats, followed, secHover, hover]);
+  }, [feed, stats, followed, secHover, hover, focusIdx]);
 
   const pick = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
@@ -167,7 +173,7 @@ export default function MarketField() {
     <figure className="mf" role="figure" aria-label={`${stats.placed} companies at the close${feed.as_of ? ` of ${longDate(feed.as_of)}` : ''}: ${stats.up} rose and ${stats.down} fell. Sectors from the strongest median move to the weakest: ${stats.order.map((s) => `${s.name} ${s.med == null ? '' : fmtCh(s.med)}`).join(', ')}.`}>
       <div className="mf-plot" ref={box}>
         <ol className="mf-rows" aria-hidden="true">
-          {stats.order.map((s) => <li key={s.i} onPointerEnter={() => setSecHover(s.i)} onPointerLeave={() => setSecHover(null)} data-on={secHover === s.i ? '' : undefined}>
+          {stats.order.map((s) => <li key={s.i} onPointerEnter={() => setSecHover(s.i)} onPointerLeave={() => setSecHover(null)} data-on={secHover === s.i || focusIdx === s.i ? '' : undefined}>
             <span className="mf-sec">{s.name}</span><span className={`mf-med ${s.med == null ? '' : s.med > 0 ? 'up' : s.med < 0 ? 'down' : ''}`}>{s.med == null ? '—' : fmtCh(s.med)}</span></li>)}
         </ol>
         <canvas ref={cv} className="mf-cv" role="presentation"

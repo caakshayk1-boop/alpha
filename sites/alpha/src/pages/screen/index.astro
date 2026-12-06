@@ -8,11 +8,15 @@ import { num, longDate } from '../../lib/format.ts';
 import { screenCoverage } from '@askakshay/data';
 import { funnelStages } from '../../lib/desk.ts';
 const { summary: s } = await day();
-/* The Catalogue as the magazine's index: a contents strip of sectors with their counts, each opening the
-   table already filtered to that sector. The full list of every company is the table below. Coverage —
-   how many companies are priced at this close, how many carry the previous close — is the shared
-   counter in @askakshay/data (screenCoverage), the same computation the family status surfaces read,
-   so the Catalogue's sentence can never drift from theirs (review A7). */
+/* The Catalogue's head is a slim bar (AK's live review, 6 Dec 2026): title, the screened count and
+   the edition date are what the first screen carries; everything the old head stacked above the
+   table — the standfirst, the full edition note, the funnel, the sector contents — stands one tap
+   down in the bar's own disclosure, on the page still, nothing removed. The table is the page's
+   first screen now, not its third. The contents strip still opens the table already filtered to
+   that sector. Coverage — how many companies are priced at this close, how many carry the
+   previous close — is the shared counter in @askakshay/data (screenCoverage), the same computation
+   the family status surfaces read, so the Catalogue's sentence can never drift from theirs
+   (review A7). */
 const full = await screen();
 /* The canonical counter's field names (asOf/current/older) are adapted here to the Screener island's
    prop vocabulary (editionDay/atEdition/behind) — the two had drifted apart, which left the island's
@@ -29,39 +33,53 @@ for (const r of full.rows) {
 const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 ---
 <Shell bodyClass="sky-body" title="The Catalogue" description="The market as a table: filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/screen/">
-  <div class="obs-head"><div class="wrap">
-    <p class="obs-kicker">The Catalogue</p>
-    <h1 class="t-page">The market, as a table</h1>
-    <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating. The same universe opens on <a href="/">the Market Desk</a>; this is its catalogue, for when a table serves better than a console.</p>
-    {/* The edition, stated where the figures are (Wave 4B): which close built this table, and on what
-        basis its prices stand — the same delayed-quote basis the Heat map states. The next edition is
-        built overnight from the next completed close; until it lands, this one is the latest. */}
-    {coverage.editionDay ? (
-      <div class="edition-band" data-gen data-gen-date={coverage.editionDay} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition">
-        <FreshnessPill asOf={coverage.editionDay} source="Alpha screen" basis={`Nightly edition · close of ${longDate(coverage.editionDay)}`} /><span data-gen-note hidden></span>
-        <p class="edition-note"><strong>Edition of {longDate(coverage.editionDay)}</strong> — built from the close of {longDate(coverage.editionDay)}. Prices in the table are that close’s published screen prices. Where this session’s delayed quote is newer, it takes the price cell and is labelled Delayed, with its time — never live. The next edition is built overnight from the next completed close.</p>
+  <div class="obs-head obs-head--slim"><div class="wrap">
+    <div class="cat-bar">
+      <div class="cat-bar-id">
+        <p class="obs-kicker">The Catalogue</p>
+        <h1 class="t-page">The market, as a table</h1>
       </div>
-    ) : (
-      <div class="edition-band">
-        <FreshnessPill asOf={null} source="Alpha screen" basis="Nightly edition" />
-        <p class="edition-note">The published screen did not supply a date for this build, so no close is claimed for this edition and day moves are withheld in the table.</p>
+      {/* The edition, stated where the figures are (Wave 4B): which close built this table, and on what
+          basis its prices stand — the same delayed-quote basis the Heat map states. The bar carries the
+          short form; the full note stands in the disclosure below. */}
+      {coverage.editionDay ? (
+        <div class="edition-band cat-bar-edition" data-gen data-gen-date={coverage.editionDay} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition">
+          <FreshnessPill asOf={coverage.editionDay} source="Alpha screen" basis={`Nightly edition · close of ${longDate(coverage.editionDay)}`} /><span data-gen-note hidden></span>
+          <p class="cat-bar-line"><strong>{num(s.count)} companies</strong> · Edition of {longDate(coverage.editionDay)} — built from that close. Newer delayed quotes take the price cell, labelled Delayed — never live.</p>
+        </div>
+      ) : (
+        <div class="edition-band cat-bar-edition">
+          <FreshnessPill asOf={null} source="Alpha screen" basis="Nightly edition" />
+          <p class="cat-bar-line"><strong>{num(s.count)} companies</strong> · The screen published no date for this edition, so no close is claimed and day moves are withheld in the table.</p>
+        </div>
+      )}
+    </div>
+    <details class="cat-more">
+      <summary>How this table works — score, price basis, the funnel, contents by sector</summary>
+      <div class="cat-more-body">
+        <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating. The same universe opens on <a href="/">the Market Desk</a>; this is its catalogue, for when a table serves better than a console.</p>
+        {coverage.editionDay ? (
+          <div class="edition-band"><p class="edition-note"><strong>Edition of {longDate(coverage.editionDay)}</strong> — built from the close of {longDate(coverage.editionDay)}. Prices in the table are that close’s published screen prices. Where this session’s delayed quote is newer, it takes the price cell and is labelled Delayed, with its time — never live. The next edition is built overnight from the next completed close; until it lands, this one is the latest.</p></div>
+        ) : (
+          <div class="edition-band"><p class="edition-note">The published screen did not supply a date for this build, so no close is claimed for this edition and day moves are withheld in the table.</p></div>
+        )}
+        <section class="funnel" aria-label="How the stock list narrows">
+          <h2 class="t-heading">How the list narrows</h2>
+          <ol role="list">
+            {funnel.tracked !== null && <li><span>{funnel.universe ? `Tracked universe — ${funnel.universe}` : 'Tracked universe'}</span><strong>{num(funnel.tracked)}</strong><i aria-hidden="true" style={`width:${Math.max(8, (funnel.tracked / funnelMax) * 100)}%`}></i></li>}
+            {funnel.stages.map((st) => <li><span>{st.label}</span><strong>{num(st.n)}</strong><i aria-hidden="true" style={`width:${Math.max(8, (st.n / funnelMax) * 100)}%`}></i></li>)}
+            <li><span>Matching your filters — the count above the table</span><strong>↓</strong><i aria-hidden="true" style="width:8%"></i></li>
+          </ol>
+          <p class="asof">Each step keeps only the companies that passed the ones above it. The score and the vet are defined under <a href="/about/#screen">Scores</a> in Method and sources.</p>
+        </section>
+        <nav class="cat-contents" aria-label="Catalogue contents">
+          <span class="mag-contents-h">Contents — by sector</span>
+          <ul role="list">{contents.map(([name, n]) => <li><a href={`/screen/?sector=${encodeURIComponent(name)}`}>{name}<span class="cat-contents-n">{num(n)}</span></a></li>)}
+            <li><a href="/screen/">Every company, unfiltered</a></li>
+          </ul>
+        </nav>
       </div>
-    )}
-    <section class="funnel" aria-label="How the stock list narrows">
-      <h2 class="t-heading">How the list narrows</h2>
-      <ol role="list">
-        {funnel.tracked !== null && <li><span>{funnel.universe ? `Tracked universe — ${funnel.universe}` : 'Tracked universe'}</span><strong>{num(funnel.tracked)}</strong><i aria-hidden="true" style={`width:${Math.max(8, (funnel.tracked / funnelMax) * 100)}%`}></i></li>}
-        {funnel.stages.map((st) => <li><span>{st.label}</span><strong>{num(st.n)}</strong><i aria-hidden="true" style={`width:${Math.max(8, (st.n / funnelMax) * 100)}%`}></i></li>)}
-        <li><span>Matching your filters — the count above the table</span><strong>↓</strong><i aria-hidden="true" style="width:8%"></i></li>
-      </ol>
-      <p class="asof">Each step keeps only the companies that passed the ones above it. The score and the vet are defined under <a href="/about/#screen">Scores</a> in Method and sources.</p>
-    </section>
-    <nav class="cat-contents" aria-label="Catalogue contents">
-      <span class="mag-contents-h">Contents — by sector</span>
-      <ul role="list">{contents.map(([name, n]) => <li><a href={`/screen/?sector=${encodeURIComponent(name)}`}>{name}<span class="cat-contents-n">{num(n)}</span></a></li>)}
-        <li><a href="/screen/">Every company, unfiltered</a></li>
-      </ul>
-    </nav>
+    </details>
   </div></div>
   <div class="wrap obs-main"><Screener coverage={coverage} client:load /></div>
 </Shell>

@@ -4,23 +4,27 @@
  *  no item exists here that the site does not already link somewhere. Alpha keeps its richer company search island and
  *  gains the same ⌘K habit there. */
 import './command-palette.css';
+import './search.css';
 /** A destination, or a verb (widget revival item 22): an item with `action` performs one of the page's own
  *  existing actions instead of navigating — `click` presses a control that already exists on this page,
  *  `event` dispatches the family's palette-action event for the widget that owns the action. A verb may
  *  carry `requires`: a selector that must match something in the document, or the verb is not offered —
  *  no dead menu items. A click verb's target is its own requirement when none is stated. */
 export interface PaletteItem { title: string; hint?: string; href?: string; group: string; action?: { click?: string; event?: string }; requires?: string }
-interface Props { id: string; label: string; items: PaletteItem[]; slash?: boolean }
-const { id, label, items, slash = false } = Astro.props;
+interface Props { id: string; label: string; items: PaletteItem[]; slash?: boolean; placeholder?: string }
+const { id, label, items, slash = false, placeholder = `${label}…` } = Astro.props;
 ---
-<button type="button" class="palette-open" data-palette-open={id} aria-haspopup="dialog" aria-controls={`${id}-dialog`}>
+<button type="button" class="search-open" data-palette-open={id} aria-haspopup="dialog" aria-controls={`${id}-dialog`}>
   <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-  <span>Search</span><kbd aria-hidden="true">⌘K</kbd>
+  <span class="search-open-label">{placeholder}</span><kbd aria-hidden="true">⌘K</kbd>
 </button>
 <dialog class="palette" id={`${id}-dialog`} data-palette data-items={JSON.stringify(items)} data-slash={slash ? 'true' : undefined} aria-label={label}>
   <div class="palette-box">
-    <label class="sr" for={`${id}-input`}>{label}</label>
-    <input id={`${id}-input`} data-palette-input type="text" placeholder={label} autocomplete="off" role="combobox" aria-expanded="true" aria-controls={`${id}-list`} />
+    <div class="palette-input">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+      <label class="sr" for={`${id}-input`}>{label}</label>
+      <input id={`${id}-input`} data-palette-input type="text" placeholder={placeholder} autocomplete="off" role="combobox" aria-expanded="true" aria-controls={`${id}-list`} />
+    </div>
     <div id={`${id}-list`} data-palette-list role="listbox" class="palette-list"></div>
     <p class="palette-foot">↑↓ to move · Enter opens · Escape closes</p>
   </div>

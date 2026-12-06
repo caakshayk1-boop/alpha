@@ -4,16 +4,8 @@ import { readFeed, summarise, field, universe, movers, type Screen } from '@aska
 let screenP: Promise<Screen> | null = null;
 export const screen = () => (screenP ??= readFeed<Screen>('screen').then(s => ({
   ...s,
-  rows: s.rows.map(r => {
-    // Two upstream feed errors corrected at read time, until the feed itself is fixed:
-    // MAZDOCK's name is misspelled "Mazagoan" in the feed; LOTUSDEV's industry is Realty and every
-    // other Realty name in the feed is grouped under Real Estate, but its sector says Industrials.
-    if (r.sym === 'MAZDOCK' && r.name?.startsWith('Mazagoan Dock Shipbuilders'))
-      return {...r, name: r.name.replace('Mazagoan Dock', 'Mazagon Dock')};
-    if (r.sym === 'LOTUSDEV' && r.ind === 'Realty' && r.sector === 'Industrials')
-      return {...r, sector: 'Real Estate'};
-    return r;
-  })
+  rows: s.rows.map(r => r.sym === 'MAZDOCK' && r.name?.startsWith('Mazagoan Dock Shipbuilders')
+    ? {...r, name: r.name.replace('Mazagoan Dock', 'Mazagon Dock')} : r)
 })));
 export const day = async () => { const s = await screen(); return { summary: summarise(s), field: field(s), universe: universe(s), movers: movers(s) }; };
 
@@ -32,6 +24,14 @@ export async function tripwireNight() {
   return { asOf: last.asOf, rules: engines.length, fired: engines.filter(e => e.picked > 0).length,
     observations: engines.reduce((a, e) => a + e.picked, 0) };
 }
+/** The market tape's last published snapshot, read once per build from Alpha's own public endpoint
+ *  (the same payload the tape's client polls). The Shell server-renders it into the tape so the last
+ *  published close is on screen at first paint; the client's two-minute refresh only ever enhances
+ *  it. A build that cannot reach the endpoint gets null and the tape renders its waiting frame,
+ *  exactly as before — the snapshot is a paint, never a gate. */
+let tickerP: Promise<unknown> | null = null;
+export const tickerSnapshot = () => (tickerP ??= json<unknown>('https://alpha.askakshay.com/api/market-ticker', 15000));
+
 /** Keep Rulebook's headline tied to its own publication date, not a separate build's ledger mark. */
 export async function rulebookBook() {
   const hub = await json<{ schema?: string; asOf?: string; headline?: string }>('https://lockedfree.askakshay.com/data/hub.json');

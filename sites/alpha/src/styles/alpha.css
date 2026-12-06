@@ -85,34 +85,41 @@
 .empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3) var(--s6); }
 .empty p { color: var(--ink-2); max-width: 64ch; }
 
-/* The header search trigger stays on one line: it is a client:idle island whose button used to wrap
-   to two lines in the narrow mobile tools box, growing the header when it hydrated at ~1.6s
-   (measured CLS, unification wave). The ⌘K hint is a keyboard artefact — it leaves the touch header;
-   the shared sheet reserves the tools box height from first paint (base.css .hdr .tools). */
-.hdr .tools .btn { white-space: nowrap; }
-@media (max-width: 720px) { .hdr .tools .btn kbd { display: none; } }
-.search-dlg { width: min(640px, calc(100vw - 24px)); margin-top: 12vh; padding: 0; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); color: var(--ink); box-shadow: 0 24px 64px rgba(15, 23, 41, 0.18); }
-.search-dlg::backdrop { background: rgba(15, 23, 41, 0.36); backdrop-filter: blur(4px); }
+/* The header search trigger is the family search field (ui search.css): a quiet pill that reads
+   "Search companies…", one line at every width, collapsing to an icon disc on small screens. It is
+   static server-rendered HTML, so its box is final at first paint — the property the old .btn
+   trigger needed its own nowrap/kbd rules to protect (measured CLS, unification wave); the shared
+   sheet reserves the tools box height from first paint (base.css .hdr .tools). */
+.search-dlg { width: min(640px, calc(100vw - 24px)); margin-top: 10vh; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-l); background: var(--surface); color: var(--ink); box-shadow: var(--elev-2); }
+.search-dlg::backdrop { background: rgba(3, 5, 9, 0.62); backdrop-filter: blur(4px); }
+@media (max-width: 760px) {
+  .search-dlg { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .search-list { max-height: none; }
+}
 /* The search dialog is keyboard-summoned (⌘K and /): it opens instantly, with no entrance
    animation — the family rule for keyboard surfaces (DESIGN.md §5), the same fix the shared
    ⌘K palette carries. The dlg keyframes below now serve only the pre-commit card, a state
    change the reader asked for. */
 @keyframes dlg { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
-.search-box input { width: 100%; min-height: 60px; padding: 0 20px; border: 0; border-bottom: 1px solid var(--line); font: 500 1.125rem var(--font-sans); color: var(--ink); background: transparent; outline: none; }
+.search-input { display: flex; align-items: center; gap: var(--s3); padding: 0 20px; border-bottom: 1px solid var(--line); }
+.search-input svg { width: 20px; height: 20px; flex: none; color: var(--ink-3); }
+.search-input input { flex: 1 1 auto; min-width: 0; min-height: 60px; padding: 0; border: 0; font: 500 1.125rem var(--font-sans); color: var(--ink); background: transparent; outline: none; }
+.search-input input::placeholder { color: var(--ink-3); }
 .search-list { list-style: none; margin: 0; padding: var(--s2); max-height: 50vh; overflow-y: auto; }
-.search-list li[role="option"] { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: var(--s3); align-items: baseline; padding: 12px; border-radius: var(--r-s); cursor: pointer; }
-.search-list li[aria-selected="true"] { background: var(--surface-2); }
+.search-list-label { margin: 0; padding: var(--s2) var(--s3) 0; font: 600 var(--t-micro) var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
+.search-list li[role="option"] { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; min-height: 48px; padding: 12px; border-radius: var(--r-s); cursor: pointer; }
+.search-list li[aria-selected="true"] { background: color-mix(in srgb, var(--hue) 15%, var(--surface-2)); }
 .search-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .search-list li small { color: var(--ink-3); font-size: var(--t-label); }
 .search-msg { padding: 16px 12px; color: var(--ink-2); }
 .search-foot { padding: 10px 20px; border-top: 1px solid var(--line); }
 .search-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px 4px; }
 .search-pages .search-group { width: 100%; margin: 0 0 2px; font: 600 var(--t-micro) var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
-.search-pages a { padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-chip); color: var(--ink-2); text-decoration: none; font-size: var(--t-small); font-weight: 600; transition: border-color var(--d-fast), color var(--d-fast), background-color var(--d-fast); }
+.search-pages a { display: inline-flex; align-items: center; min-height: 44px; padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-chip); color: var(--ink-2); text-decoration: none; font-size: var(--t-small); font-weight: 600; transition: border-color var(--d-fast), color var(--d-fast), background-color var(--d-fast); }
 .search-pages a:hover { border-color: var(--hue); color: var(--ink); background: color-mix(in srgb, var(--hue) 10%, transparent); }
 .search-pages a small, .search-pages button small { color: var(--ink-3); font-weight: 400; margin-left: 6px; }
 .search-pages a[aria-selected="true"], .search-pages button[aria-selected="true"] { border-color: var(--hue); color: var(--ink); background: color-mix(in srgb, var(--hue) 12%, transparent); }
-.search-pages button.search-verb { padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-chip); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--t-small); font-weight: 600; cursor: pointer; transition: border-color var(--d-fast), color var(--d-fast), background-color var(--d-fast); }
+.search-pages button.search-verb { display: inline-flex; align-items: center; min-height: 44px; padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--r-chip); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--t-small); font-weight: 600; cursor: pointer; transition: border-color var(--d-fast), color var(--d-fast), background-color var(--d-fast); }
 .search-pages button.search-verb:hover { border-color: var(--hue); color: var(--ink); background: color-mix(in srgb, var(--hue) 10%, transparent); }
 .btn kbd { font: 600 var(--t-micro) var(--font-mono); color: var(--ink-3); border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; }
 /* The Compare Tray: rises from the foot of the screen when a company is picked, on every page. */
@@ -158,6 +165,51 @@
 .filters { flex: 1 1 260px; max-width: 100%; display: flex; flex-direction: column; }
 .fgroup { display: flex; flex-direction: column; gap: var(--s2); padding: 20px; border-bottom: 1px solid var(--line); }
 .filters > .btn { margin: 20px; }
+/* The Catalogue, enriched (AK's live review, 6 Dec 2026): the shared .panel clips overflow, which
+   silently killed the table's sticky header inside its scroll box — scoped to the screener, the
+   results panel lets the box own the scrolling and the header sticks as the shared CSS always
+   intended. The score reads as a track with its number, the day move and the RSI carry their word
+   beside the tone, the sector sits in a quiet chip, and every row target meets the 44px floor. */
+.screener .results { overflow: visible; }
+/* The sticky header's region: the shared .tbl th has always carried position:sticky, but a sticky
+   header can only pin inside a scroll region — and the family's table box, heightless, never
+   scrolled vertically, so the header rode away with the page (measured before this change: the
+   thead sat 520px above the viewport after a 3,200px scroll). Scoped to the screener, the box
+   becomes the bounded region the ledger pattern intends — capped under the viewport, scrolling
+   both ways inside itself — and the header pins to the region's top as its rows move. */
+.screener .table-box { max-height: min(1200px, calc(100dvh - 112px)); overflow-y: auto; }
+/* The load-in reservation: the header's loaded height and the region's capped height are held
+   from the first paint (measured on the built page: header 186px on a phone, 124px mid-width,
+   105px wide; the region is its cap), so the island's data arriving moves nothing — the shift
+   the unreserved page showed (0.0526, the pager pushed at the fold) is designed out, not hidden. */
+.screener .results > header { min-height: 105px; }
+@media (max-width: 1279px) { .screener .results > header { min-height: 124px; } }
+@media (max-width: 760px) { .screener .results > header { min-height: 186px; } }
+.screener .table-box[data-loading] { height: min(1200px, calc(100dvh - 112px)); }
+.screener .co { min-height: 44px; justify-content: center; }
+.screener .cmp-add { min-height: 44px; }
+.score-cell { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.score-track { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; flex: none; }
+.score-track i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.score-cell b { font-weight: 700; }
+.move-word, .rsi-band { font: 600 var(--t-micro) var(--font-sans); letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.72; }
+.sec-chip { display: inline-block; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2);
+  font: 600 var(--t-micro) var(--font-sans); letter-spacing: 0.03em; color: var(--ink-2); white-space: nowrap; }
+/* The filters' phone face: collapsed behind a toggle so the table is the first screen; on a wide
+   screen the toggle never renders and the panel stands open whatever its state says. */
+.filters-toggle { display: none; }
+@media (max-width: 760px) {
+  .screener { gap: var(--s3); }
+  .screener .results > header { padding-top: 14px; }
+  .screener .results > header .asof { margin-bottom: 6px; line-height: 1.45; }
+}
+@media (max-width: 760px) {
+  .filters-toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; min-height: 52px;
+    padding: 4px 20px; background: none; border: 0; border-bottom: 1px solid var(--line); font: 600 var(--t-body) var(--font-sans); color: var(--ink); cursor: pointer; }
+  .screener .filters[data-open="false"] > :not(.filters-toggle) { display: none; }
+  .filters-toggle { min-height: 48px; }
+  .screener { gap: var(--s2); }
+}
 .input, .field { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-s); font: inherit; color: var(--ink); background: var(--surface); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--ink-2); font: 500 var(--t-small) var(--font-sans); cursor: pointer; }
