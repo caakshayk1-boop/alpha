@@ -96,7 +96,7 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
         await pg.locator(`.toc a[href="${anchor}"]`).click();
         await pg.waitForURL((u) => u.hash === anchor);
         await pg.waitForFunction((id) => document.querySelector(id).getBoundingClientRect().top
-          >= document.querySelector('.hdr').getBoundingClientRect().bottom + 8, anchor);
+          >= document.querySelector('.cmd').getBoundingClientRect().bottom + 8, anchor);
       }
     }
     assert.deepEqual(await pg.locator('[data-engine-card]').evaluateAll((els) => els.map((el) => el.dataset.engineCard).sort()), ['ALL', 'MOM', 'QLT', 'ST']);

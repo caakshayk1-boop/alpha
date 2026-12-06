@@ -960,7 +960,7 @@ adoptions that grey them out in the name of clean are defects, not restraint.
 
 ## 14. Alpha hub shell (7–8 Dec 2026; AK approved the terminal-shell preview)
 
-**Scope: Alpha only.** Tripwire and LockedFree keep §12 until they are redesigned. Where this section and §12/§7 disagree about Alpha, this section wins; nothing in §1–§13 is deleted.
+**Scope: Alpha, then the family (§15).** Tripwire and LockedFree were redesigned into this shell on 8 Dec 2026. Where this section and §12/§7 disagree about Alpha, this section wins; nothing in §1–§13 is deleted.
 
 - **Ground and accent.** Alpha is dark: `--paper #05070D`, `--paper-2 #0B0F1A`, `--ink #EEF1F8`, `--rule #1D2438`, accent `--accent #6C93FF` (the old amber Alpha palette in §12 is retired). Tokens live under `html[data-site="alpha"]` in `alpha/src/styles/tokens.css`; hub rules in `alpha/src/styles/hub.css`.
 - **Shell.** Desktop: a 212px left rail (`AppRail.astro`) with four doors — Today, Explore, Workspace, Method — and the active door's tabs beneath it; a top command bar (`.cmd`: search, freshness pill); the market tape; the pinned live strip. Phone (≤820px): the rail stands down and the bottom tab bar carries the same four doors. Pro is a "not open" tag, not a door. Review, Status and Privacy sit inside Method; a page's door comes from its `current` prop, else its path (`BY_PATH` in `Shell.astro`). Every URL is unchanged.
@@ -971,3 +971,13 @@ adoptions that grey them out in the name of clean are defects, not restraint.
 - **Catalogue.** Sticky mono header, one-line rows (Compare beside the name), hairline row rules.
 - **Motion.** View transitions: out 140ms, in 280ms, crossfade; reduced-motion removes them.
 - **Cache.** Any CSS/JS release bumps `VERSION` in `alpha/public/sw.js`.
+
+## 15. Family hub (8 Dec 2026; AK: "same shell, all dark")
+
+Tripwire and Rulebook (LockedFree) now use Alpha's shell and dark palette.
+
+- **One kit, three sites.** `packages/ui/src/components/hub-shell.css` holds the dark tokens (selector `html[data-hub][data-site]`, specificity 0,2,1, so it beats each site's own `:root[data-site]` tokens) and the shell rules: `.app` grid, `.rail`, `.cmd` command bar, hero strip offset, phone rules, view transitions. `HubRail.astro` renders the rail from a `doors` prop. A site opts in with `data-hub` on `<html>`, plus its own small `styles/hub.css`.
+- **Doors.** Tripwire: Today, Rules, Book, You (tabs: Tonight/Edition/Engines; the three rules; Open positions/Record; Guardrails/Desk). Rulebook: Ledger, Entries, Screens, Record, Practice (Overview/Gate/Plan). Method, Status, Privacy, Terms ride the rail foot. Every page keeps its URL.
+- **Owner decision, recorded.** Rulebook's light paper identity (§12) is dropped; it is dark now. Tripwire's light/terminal theme toggle is removed because the site is dark by default. No published figure changed.
+- **Rulebook stands alone.** Its rail carries no links to the other askakshay sites.
+- **Cache.** `tripwire/public/sw.js` and `rulebook/public/sw.js` VERSION bumped for this release.
