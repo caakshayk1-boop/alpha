@@ -5,6 +5,8 @@ import '../styles/tokens.css';
 import '../styles/rulebook.css';
 import '../styles/console.css';
 import '../styles/transitions.css';
+import '@askakshay/ui/components/hub-shell.css';
+import '../styles/hub.css';
 /* The font faces are declared ONLY in styles/fonts.css, with font-display: optional (DESIGN.md §2).
    The @fontsource CSS imports this Shell used to carry are gone: redeclaring the same faces beside
    them left duplicate @font-face rules with identical descriptors, and the browser kept the swap
@@ -18,7 +20,7 @@ import ribbonBoot from '../scripts/ribbon-boot.js?url&no-inline';
 import { ClientRouter } from 'astro:transitions';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
-import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
+import HubRail from '@askakshay/ui/components/HubRail.astro';
 import LedgerTicker from '../components/LedgerTicker.astro';
 import CoreStrip from '../components/CoreStrip.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
@@ -34,18 +36,35 @@ import { CONTACT } from '@rb/site.ts';
 interface Props { title: string; description: string; current?: string; image?: string; noindex?: boolean; strip?: boolean }
 const { title, description, current, image = '/og/default.png', noindex = false, strip = true } = Astro.props;
 const L = ledger();
-const NAV = [{ href: '/calls/', label: 'Entries' }, { href: '/screens/', label: 'Screens' }, { href: '/record/', label: 'Record' }, { href: '/practice/', label: 'Practice' }];
+const I = {
+  ledger: '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+  entries: '<path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2z"/><path d="M5 18a2 2 0 012-2h12"/>',
+  screens: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  record: '<path d="M4 5h16M4 12h16M4 19h10"/>',
+  practice: '<rect x="3" y="4" width="18" height="14" rx="1"/><path d="M8 21h8"/>',
+};
+const DOORS = [
+  { href: '/', label: 'Ledger', icon: I.ledger },
+  { href: '/calls/', label: 'Entries', icon: I.entries },
+  { href: '/screens/', label: 'Screens', icon: I.screens },
+  { href: '/record/', label: 'Record', icon: I.record },
+  { href: '/practice/', label: 'Practice', icon: I.practice, tabs: [{ href: '/practice/', label: 'Overview' }, { href: '/gate/', label: 'The Gate' }, { href: '/plan/', label: 'The Plan' }] },
+];
+const DOOR_OF: Record<string, string> = { '/terminal/': '/', '/gate/': '/practice/', '/plan/': '/practice/' };
+const BY_PATH: [string, string][] = [['/gate/', '/practice/'], ['/plan/', '/practice/'], ['/practice/', '/practice/'], ['/calls/', '/calls/'], ['/screens/', '/screens/'], ['/record/', '/record/'], ['/editions/', '/'], ['/terminal/', '/']];
+const here = Astro.url.pathname;
+const door = current ? (DOOR_OF[current] ?? current) : BY_PATH.find(([p]) => here.startsWith(p))?.[1] ?? (here === '/' ? '/' : undefined);
 const full = title === 'Rulebook' ? 'Rulebook: rules first, on paper' : `${title} · Rulebook`;
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
-<html lang="en-IN" data-site="rulebook">
+<html lang="en-IN" data-site="rulebook" data-hub>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead title={full} {description} canonical={url} siteName="Rulebook" {noindex} showNoindexSocial
       image={{ path: image, alt: title === 'Rulebook' ? 'Rulebook, simulated results in a public record' : title + ', a paper-only Rulebook card', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#FBF6EC" />
+    <meta name="theme-color" content="#05070D" />
     {/* The home-screen app metas (mobile fix, 6 Dec 2026): without these, iOS opens the installed
         icon in a Safari tab with browser chrome instead of the standalone app view. The status bar
         keeps the default style because Rulebook's ground is its paper. */}
@@ -68,10 +87,13 @@ const url = new URL(Astro.url.pathname, Astro.site);
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <OfflineStrip state={`the ledger close of ${dmy(L.as_of)}`} />
-    <SiteHeader name="Rulebook" home="/" nav={NAV} current={current}
-      context="Rulebook was formerly called Locked Free. The web address is unchanged."
-      state={`Ledger close ${dmy(L.as_of)}`}>
-      <Fragment slot="tools"><CommandPalette id="rulebook-palette" label="Search Rulebook" items={[
+    <div class="app">
+    <HubRail name="Rulebook" home="/" door={door} path={Astro.url.pathname} doors={DOORS} foot={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method' }, { href: '/status/', label: 'Status' }, { href: '/terms/', label: 'Terms' }]}
+      note="Paper only. Simulated results, not real returns. Every figure carries its date." />
+    <div class="stage">
+    <div class="cmd">
+      <a class="cmd-brand" href="/"><i aria-hidden="true"></i>Rulebook</a>
+      <CommandPalette id="rulebook-palette" label="Search Rulebook" items={[
         { title: 'Ledger', hint: 'The paper account at its close', href: '/', group: 'Sections' },
         { title: 'Entries', hint: 'The open paper book', href: '/calls/', group: 'Sections' },
         { title: 'Screens', hint: 'The four weekly screens', href: '/screens/', group: 'Sections' },
@@ -86,8 +108,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
         { title: 'Data status', hint: 'What is fresh, what is not', href: '/status/', group: 'About' },
         { title: 'About', hint: '', href: '/about/', group: 'About' },
         { title: 'Terms', hint: '', href: '/terms/', group: 'About' },
-      ]} /></Fragment>
-    </SiteHeader>
+      ]} />
+      <span class="cmd-fresh"><i aria-hidden="true"></i>{`Ledger close ${dmy(L.as_of)}`}</span>
+    </div>
     <LedgerTicker />
     {strip && <CoreStrip />}
     <main id="main"><slot /></main>
@@ -95,7 +118,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
       note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
       links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]}
       status={{ asOf: L.as_of, label: 'Ledger', note: `close of ${dmy(L.as_of)}`, href: '/status/', gen: { probe: 'https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json', keys: 'as_of', noun: 'ledger edition' } }} />
-    <TabBar name="Rulebook" current={current} tabs={[
+    </div>
+    </div>
+    <TabBar name="Rulebook" current={door} tabs={[
       { href: '/', label: 'Ledger', icon: 'today' }, { href: '/screens/', label: 'Screens', icon: 'screen' },
       { href: '/calls/', label: 'Entries', icon: 'book' }, { href: '/record/', label: 'Record', icon: 'record' },
       { href: '/practice/', label: 'Practice', icon: 'practice' },
