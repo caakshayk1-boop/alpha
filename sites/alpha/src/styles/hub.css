@@ -183,3 +183,34 @@ html[data-site="alpha"] .stat-chip { border-radius: 0; background: var(--paper-2
 html[data-site="alpha"] .dossier-layers { gap: 1px; }
 html[data-site="alpha"] .dossier-layer { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 0; margin-top: -1px; }
 html[data-site="alpha"] .dossier-layer > summary { font-family: var(--font-mono); letter-spacing: .06em; }
+
+/* ───────── Batch 3 — data pages in the hub style (8 Dec 2026). CSS only: markup, URLs, figures untouched. ───────── */
+/* One page-head pattern: tighter, a hairline under it, display headline sized like the company page. */
+html[data-site="alpha"] .page-head,
+html[data-site="alpha"] .board-head,
+html[data-site="alpha"] .obs-head--slim { padding-block: var(--s6) var(--s4); border-bottom: 1px solid var(--rule); }
+html[data-site="alpha"] .page-head .t-page,
+html[data-site="alpha"] .board-h1,
+html[data-site="alpha"] .cat-bar .t-page { font-size: clamp(28px, 3.6vw, 44px); letter-spacing: -.025em; line-height: 1.1; }
+html[data-site="alpha"] .board-eyebrow,
+html[data-site="alpha"] .obs-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+/* Panels and cards on data pages: hairline, square-ish, no glass. */
+html[data-site="alpha"] .panel,
+html[data-site="alpha"] .glass,
+html[data-site="alpha"] .board-card,
+html[data-site="alpha"] .board-hero-card,
+html[data-site="alpha"] .board-index-card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: var(--r-l); box-shadow: none; }
+html[data-site="alpha"] .board-card:hover { border-color: var(--accent); }
+/* Catalogue: dense table, sticky header, mono numerals, hairline rows. */
+html[data-site="alpha"] .tbl { font-size: 13px; }
+html[data-site="alpha"] .tbl th, html[data-site="alpha"] .tbl td { padding-block: 8px; border-bottom: 1px solid var(--rule); }
+html[data-site="alpha"] .tbl thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+html[data-site="alpha"] .tbl td.r, html[data-site="alpha"] .tbl .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+html[data-site="alpha"] .tbl tbody tr:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+html[data-site="alpha"] .sec-chip, html[data-site="alpha"] .chip { border-radius: var(--r-control); }
+/* Filter rail headings: mono caps like the rest of the shell. */
+html[data-site="alpha"] .filters .t-heading { font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2, var(--ink)); }
+/* Catalogue rows: the Compare button sits beside the name instead of under it, so a row is one line high. */
+html[data-site="alpha"] .tbl tbody th[scope="row"] { display: table-cell; white-space: nowrap; }
+html[data-site="alpha"] .tbl .cmp-add { margin: 0 0 0 10px; padding: 2px 8px; min-height: 0; font-size: 11px; vertical-align: middle; }
+html[data-site="alpha"] .tbl .co { display: inline-flex; flex-direction: column; vertical-align: middle; }
