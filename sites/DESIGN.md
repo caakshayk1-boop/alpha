@@ -957,3 +957,17 @@ is spent in a fixed order of purpose:
 Within those rules, surfaces are expected to be as colourful as their data is: breadth heat,
 sector tones, engine colours and state washes are the family's working palette, and §13
 adoptions that grey them out in the name of clean are defects, not restraint.
+
+## 14. Alpha hub shell (7–8 Dec 2026; AK approved the terminal-shell preview)
+
+**Scope: Alpha only.** Tripwire and LockedFree keep §12 until they are redesigned. Where this section and §12/§7 disagree about Alpha, this section wins; nothing in §1–§13 is deleted.
+
+- **Ground and accent.** Alpha is dark: `--paper #05070D`, `--paper-2 #0B0F1A`, `--ink #EEF1F8`, `--rule #1D2438`, accent `--accent #6C93FF` (the old amber Alpha palette in §12 is retired). Tokens live under `html[data-site="alpha"]` in `alpha/src/styles/tokens.css`; hub rules in `alpha/src/styles/hub.css`.
+- **Shell.** Desktop: a 212px left rail (`AppRail.astro`) with four doors — Today, Explore, Workspace, Method — and the active door's tabs beneath it; a top command bar (`.cmd`: search, freshness pill); the market tape; the pinned live strip. Phone (≤820px): the rail stands down and the bottom tab bar carries the same four doors. Pro is a "not open" tag, not a door. Review, Status and Privacy sit inside Method; a page's door comes from its `current` prop, else its path (`BY_PATH` in `Shell.astro`). Every URL is unchanged.
+- **Home hero (`HubHero.astro`).** KPI blocks, a squarified heat map (`lib/hero-treemap.ts`), ring, sector circles (1D live; 1W stays disabled until a 1-week sector move is published), movers, score spread. Every widget ends with its source and date. No figure is invented: an unpublished value is shown as absent.
+- **Shape.** Radii 4 (controls) / 6 (panels) / 8 (cards). Hairline borders, no glass, no shadows on data pages. Numbers in the mono face with tabular figures; eyebrows in mono caps.
+- **Page head.** One pattern on every page: mono accent eyebrow, display headline `clamp(28px, 3.6vw, 44px)`, hairline underneath.
+- **Company page.** The four decide cards form one hairline band (4 columns, 2 below 1000px) with a coloured top bar each.
+- **Catalogue.** Sticky mono header, one-line rows (Compare beside the name), hairline row rules.
+- **Motion.** View transitions: out 140ms, in 280ms, crossfade; reduced-motion removes them.
+- **Cache.** Any CSS/JS release bumps `VERSION` in `alpha/public/sw.js`.
