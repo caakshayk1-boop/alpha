@@ -39,6 +39,7 @@ const slimFixture = (niftyPrice) => ({
 const slimLabels = ['Nifty 50','Nifty Bank','India VIX','USD/INR','Gold','Brent'];
 const FEED = 'https://alpha.askakshay.com/api/ticker';
 
+const dumpOnFail = async (page, label, fn, ctx) => { try { return await fn(); } catch (e) { try { console.log('TL['+label+'] calls='+ctx.calls()+' rev='+ctx.rev()+' serve='+ctx.serve()+' '+JSON.stringify(await page.evaluate(() => ({tl: window.__tl, now: Date.now(), vis: document.visibilityState, status: (document.querySelector('[data-ticker-status]')||{}).textContent, nifty: (document.querySelector('[data-ticker-row=nifty] .market-ticker-figure')||{}).textContent})))); } catch (e2) { console.log('TL dump failed '+e2.message); } throw e; } };
 async function alphaSection(browser) {
     for (const site of ['alpha']) {
       const root=join(outputPath,site,'dist');
@@ -129,12 +130,12 @@ async function alphaSection(browser) {
           assert.equal(await goldLink.evaluate(el=>el===document.activeElement),true);
           revision=2;
           await page.clock.fastForward(120_100);
-          await ticker.getByRole('list',{name:'Indices and volatility',exact:true})
-            .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor();
+          await dumpOnFail(page,'nifty17',()=>ticker.getByRole('list',{name:'Indices and volatility',exact:true})
+            .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor(),{calls:()=>calls,rev:()=>revision,serve:()=>serve});
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'successful refresh kept original source link and focus');
           serve=false;
           await page.clock.fastForward(120_100);
-          await ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor();
+          await dumpOnFail(page,'status503',()=>ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor(),{calls:()=>calls,rev:()=>revision,serve:()=>serve});
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'unavailable refresh kept original source link and focus');
           assert.equal(calls,3);
           serve=true; revision=3;
