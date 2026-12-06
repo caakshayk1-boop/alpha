@@ -54,6 +54,14 @@ async function alphaSection(browser) {
         const origin='https://'+site+'.test';
         let calls=0, serve = width !== 1280, revision=0;
         if (width===320) await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
+        if (width===320) await page.addInitScript(() => {
+          window.__tl = [];
+          const si = window.setInterval; window.setInterval = function (fn, d, ...r) { window.__tl.push('si+ d='+d+' t='+Date.now()); return si.call(this, function (...x) { window.__tl.push('si! d='+d+' t='+Date.now()+' vis='+document.visibilityState); return fn.apply(this, x); }, d, ...r); };
+          const ci = window.clearInterval; window.clearInterval = function (id) { window.__tl.push('ci t='+Date.now()); return ci.call(this, id); };
+          const f = window.fetch; window.fetch = function (...x) { window.__tl.push('fetch> t='+Date.now()); return f.apply(this, x).then(r => { window.__tl.push('fetch ok '+r.status); return r; }, e => { window.__tl.push('fetch ERR '+e.name); throw e; }); };
+          document.addEventListener('visibilitychange', () => window.__tl.push('vischange '+document.visibilityState+' t='+Date.now()));
+          window.addEventListener('pageshow', () => window.__tl.push('pageshow t='+Date.now()));
+        });
         const errors=[];
         page.on('pageerror', e=>errors.push(e.message));
         await page.route('**/*',route=>{
@@ -133,6 +141,7 @@ async function alphaSection(browser) {
           await page.clock.fastForward(120_100);
           try { await gold.waitFor({state:'detached'}); } catch (e) {
             const d = await page.evaluate(() => { const t=document.querySelector('[data-market-ticker]'); const g=t.querySelector('a.market-ticker-source'); return JSON.stringify({vis:document.visibilityState, now:Date.now(), status:(t.querySelector('[data-ticker-status]')||{}).textContent, nifty:(t.querySelector('[data-ticker-row=nifty] .market-ticker-figure')||{}).textContent, goldRow:(t.querySelector('[data-ticker-row=gold]')||{}).outerHTML, seed:!!t.getAttribute('data-seed'), active:document.activeElement&&document.activeElement.outerHTML.slice(0,160)}); });
+            console.log('TL '+JSON.stringify(await page.evaluate(()=>window.__tl)));
             console.log('DIAG calls='+calls+' revision='+revision+' serve='+serve+' errors='+JSON.stringify(errors)+' '+d);
             throw e;
           }
