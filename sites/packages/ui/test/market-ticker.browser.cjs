@@ -39,7 +39,17 @@ const slimFixture = (niftyPrice) => ({
 const slimLabels = ['Nifty 50','Nifty Bank','India VIX','USD/INR','Gold','Brent'];
 const FEED = 'https://alpha.askakshay.com/api/ticker';
 
-const dumpOnFail = async (page, label, fn, ctx) => { try { return await fn(); } catch (e) { try { console.log('TL['+label+'] calls='+ctx.calls()+' rev='+ctx.rev()+' serve='+ctx.serve()+' '+JSON.stringify(await page.evaluate(() => ({tl: window.__tl, now: Date.now(), vis: document.visibilityState, status: (document.querySelector('[data-ticker-status]')||{}).textContent, nifty: (document.querySelector('[data-ticker-row=nifty] .market-ticker-figure')||{}).textContent})))); } catch (e2) { console.log('TL dump failed '+e2.message); } throw e; } };
+/* page.clock.fastForward can return without the page's clock having moved (observed on CI,
+   6 Dec 2026: the tape's two-minute timer then never fires and the test waits out its 8 s
+   timeout). Check the clock itself and jump again until it has advanced. */
+const jump = async (page, ms) => {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const before = await page.evaluate(() => Date.now());
+    await page.clock.fastForward(ms);
+    if ((await page.evaluate(() => Date.now())) - before >= ms) return;
+  }
+  throw new Error('page clock did not advance by ' + ms + ' ms after 5 jumps');
+};
 async function alphaSection(browser) {
     for (const site of ['alpha']) {
       const root=join(outputPath,site,'dist');
@@ -55,14 +65,6 @@ async function alphaSection(browser) {
         const origin='https://'+site+'.test';
         let calls=0, serve = width !== 1280, revision=0;
         if (width===320) await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
-        if (width===320) await page.addInitScript(() => {
-          window.__tl = [];
-          const si = window.setInterval; window.setInterval = function (fn, d, ...r) { window.__tl.push('si+ d='+d+' t='+Date.now()); return si.call(this, function (...x) { window.__tl.push('si! d='+d+' t='+Date.now()+' vis='+document.visibilityState); return fn.apply(this, x); }, d, ...r); };
-          const ci = window.clearInterval; window.clearInterval = function (id) { window.__tl.push('ci t='+Date.now()); return ci.call(this, id); };
-          const f = window.fetch; window.fetch = function (...x) { window.__tl.push('fetch> t='+Date.now()); return f.apply(this, x).then(r => { window.__tl.push('fetch ok '+r.status); return r; }, e => { window.__tl.push('fetch ERR '+e.name); throw e; }); };
-          document.addEventListener('visibilitychange', () => window.__tl.push('vischange '+document.visibilityState+' t='+Date.now()));
-          window.addEventListener('pageshow', () => window.__tl.push('pageshow t='+Date.now()));
-        });
         const errors=[];
         page.on('pageerror', e=>errors.push(e.message));
         await page.route('**/*',route=>{
@@ -129,26 +131,18 @@ async function alphaSection(browser) {
           await gold.focus();
           assert.equal(await goldLink.evaluate(el=>el===document.activeElement),true);
           revision=2;
-          await page.clock.fastForward(120_100);
-          await dumpOnFail(page,'nifty17',()=>ticker.getByRole('list',{name:'Indices and volatility',exact:true})
-            .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor(),{calls:()=>calls,rev:()=>revision,serve:()=>serve});
+          await jump(page,120_100);
+          await ticker.getByRole('list',{name:'Indices and volatility',exact:true})
+            .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor();
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'successful refresh kept original source link and focus');
           serve=false;
-          await page.clock.fastForward(120_100);
-          await dumpOnFail(page,'status503',()=>ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor(),{calls:()=>calls,rev:()=>revision,serve:()=>serve});
+          await jump(page,120_100);
+          await ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor();
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'unavailable refresh kept original source link and focus');
           assert.equal(calls,3);
           serve=true; revision=3;
-          const tBefore = await page.evaluate(() => Date.now());
-          await page.clock.fastForward(120_100);
-          const tAfter = await page.evaluate(() => Date.now());
-          console.log('FF3 before='+tBefore+' after='+tAfter+' delta='+(tAfter-tBefore)+' calls='+calls);
-          try { await gold.waitFor({state:'detached'}); } catch (e) {
-            const d = await page.evaluate(() => { const t=document.querySelector('[data-market-ticker]'); const g=t.querySelector('a.market-ticker-source'); return JSON.stringify({vis:document.visibilityState, now:Date.now(), status:(t.querySelector('[data-ticker-status]')||{}).textContent, nifty:(t.querySelector('[data-ticker-row=nifty] .market-ticker-figure')||{}).textContent, goldRow:(t.querySelector('[data-ticker-row=gold]')||{}).outerHTML, seed:!!t.getAttribute('data-seed'), active:document.activeElement&&document.activeElement.outerHTML.slice(0,160)}); });
-            console.log('TL '+JSON.stringify(await page.evaluate(()=>window.__tl)));
-            console.log('DIAG calls='+calls+' revision='+revision+' serve='+serve+' errors='+JSON.stringify(errors)+' '+d);
-            throw e;
-          }
+          await jump(page,120_100);
+          await gold.waitFor({state:'detached'});
           assert.equal(await open.evaluate(el=>el===document.activeElement),true,'focus returns to the disclosure only when the link was removed');
           assert.equal(calls,4);
         }
