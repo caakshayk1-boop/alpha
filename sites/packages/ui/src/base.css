@@ -355,7 +355,10 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
 /* .ct-*: a card list beside a wide table. The table stays the desktop truth; at phone widths the
    cards lead and the full table is one tap away ("As a table") — the family's own pattern from the
    Alpha Board. The toggle exists only at phone widths; a no-JS phone gets the cards, which carry
-   every figure the table carries. */
+   every figure the table carries. The wrapper keeps min-width: 0: it is the grid/flex item, not
+   the scrolling .table-box inside it, so without this the table's own width would size the column
+   and push the page sideways at widths just above the phone cut (Tripwire's edition at 768px). */
+[data-ct] { min-width: 0; }
 .ct-bar { display: none; }
 .ct-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
 .ct-card { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); padding: var(--s4); display: grid; gap: var(--s2); }

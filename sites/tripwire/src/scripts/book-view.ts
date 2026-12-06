@@ -12,10 +12,14 @@ function init() {
   const panels = [...document.querySelectorAll<HTMLElement>('[data-book-panel]')];
   const buttons = [...document.querySelectorAll<HTMLElement>('[data-book-view]')];
   if (!panels.length) return;
-  const show = (view: string, focusHash = false) => {
+  const show = (view: string, focusHash = false, persist = false) => {
     for (const p of panels) p.hidden = p.dataset.bookPanel !== view;
     for (const b of buttons) if (b.hasAttribute('data-book-view-toggle')) b.setAttribute('aria-pressed', String(b.dataset.bookView === view));
-    saveVerified(KEY, view); /* a verified save; private mode: the switch still works for this visit */
+    /* Only a reading the reader actually chose is saved. The opening reading — a stored choice, a
+       #pos- address, or the phone default below — is applied, never written: writing it would
+       manufacture a "stored choice" no one made, and that choice would then win on every later
+       visit at any width (a first phone visit quietly locked the table away on desktop widths). */
+    if (persist) saveVerified(KEY, view); /* a verified save; private mode: the switch still works for this visit */
     if (focusHash && view === 'layers' && location.hash.startsWith('#pos-')) {
       const el = document.getElementById(location.hash.slice(1));
       if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView({ block: 'start' }); }
@@ -24,7 +28,7 @@ function init() {
   for (const b of buttons) {
     if (boundButtons.has(b)) continue;
     boundButtons.add(b);
-    b.addEventListener('click', () => show(b.dataset.bookView ?? 'table', true));
+    b.addEventListener('click', () => show(b.dataset.bookView ?? 'table', true, true));
   }
   let initial = 'table';
   let stored: string | null = null;
