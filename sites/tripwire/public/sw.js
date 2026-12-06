@@ -1,5 +1,5 @@
 // Tripwire app shell.
-const VERSION = 'tripwire-shell-2026-12-04-1';
+const VERSION = 'tripwire-shell-2026-12-06-1';
 const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 // The app-shell worker (freshness pass, 4 Dec 2026). The book's figures must never be served stale, so the
 // network wins wherever it answers: documents and data files are network-first and the cache is only ever an
@@ -11,7 +11,10 @@ const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const DATA = `${VERSION}-data`;
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(STATIC).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  // Each core file is cached on its own: cache.addAll rejects if any single request fails, which would
+  // cancel the whole update and strand every installed app on the old worker. A file that fails here is
+  // fetched on first use by the fetch handler below instead. (Same fix as apps/tripwire, 18 Nov 2026.)
+  event.waitUntil(caches.open(STATIC).then((cache) => Promise.allSettled(CORE.map((url) => cache.add(url)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {

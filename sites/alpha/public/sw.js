@@ -1,5 +1,5 @@
 // Alpha app shell.
-const VERSION = 'alpha-shell-2026-12-04-1';
+const VERSION = 'alpha-shell-2026-12-06-1';
 const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 // The app-shell worker (renewed 3 Dec 2026; it replaces the old kill-switch worker at this same URL, which is how
 // browsers pick it up). The last published state opens offline — and says so: the page's offline strip appears and
@@ -9,7 +9,10 @@ const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const DATA = `${VERSION}-data`;
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(STATIC).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  // Each core file is cached on its own: cache.addAll rejects if any single request fails, which would
+  // cancel the whole update and strand every installed app on the old worker. A file that fails here is
+  // fetched on first use by the fetch handler below instead. (Same fix as apps/tripwire, 18 Nov 2026.)
+  event.waitUntil(caches.open(STATIC).then((cache) => Promise.allSettled(CORE.map((url) => cache.add(url)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
