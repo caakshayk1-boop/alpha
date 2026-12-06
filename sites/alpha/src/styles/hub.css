@@ -214,3 +214,10 @@ html[data-site="alpha"] .filters .t-heading { font-family: var(--font-mono); fon
 html[data-site="alpha"] .tbl tbody th[scope="row"] { display: table-cell; white-space: nowrap; }
 html[data-site="alpha"] .tbl .cmp-add { margin: 0 0 0 10px; padding: 2px 8px; min-height: 0; font-size: 11px; vertical-align: middle; }
 html[data-site="alpha"] .tbl .co { display: inline-flex; flex-direction: column; vertical-align: middle; }
+
+/* ───────── Batch 4 — the quiet pages (8 Dec 2026). CSS only. ───────── */
+/* Offline, 404 and other .obs-head pages: the standfirst reads as body copy, not a headline. */
+html[data-site="alpha"] .obs-head .t-standfirst { font-size: 15px; line-height: 1.6; max-width: 62ch; color: var(--ink-2, var(--ink)); }
+html[data-site="alpha"] .obs-head { padding-block: var(--s6) var(--s4); border-bottom: 1px solid var(--rule); }
+html[data-site="alpha"] .lost-title { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 3.6vw, 44px); letter-spacing: -.025em; line-height: 1.1; }
+html[data-site="alpha"] .lost-note { font-size: 15px; line-height: 1.6; max-width: 62ch; }
