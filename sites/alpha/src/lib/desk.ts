@@ -96,7 +96,7 @@ export function funnelStages(s: Screen): Funnel {
    the day's absolute moves); the single largest up and down qualify. */
 export interface Mover { sym: string; name: string; delta: number; comp: number; prev: number; price: number | null; close: string | null; stale: boolean }
 export interface Star { sym: string; name: string; move: number }
-export interface Movers { gainers: Mover[]; fallers: Mover[]; changedCount: number; starUp: Star | null; starDown: Star | null; starDated: number }
+export interface Movers { gainers: Mover[]; fallers: Mover[]; changedCount: number; gainersCount: number; fallersCount: number; starUp: Star | null; starDown: Star | null; starDated: number }
 const nameOf = (r: ScreenRow) => String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '');
 export function movers(s: Screen): Movers {
   const rows = s.rows.filter(validSym);
@@ -108,6 +108,11 @@ export function movers(s: Screen): Movers {
   const changed = rows.filter((r) => fin(ev(r).delta?.comp) && fin(r.comp)).map((r) => { const delta = ev(r).delta!.comp as number; const comp = r.comp as number; return { sym: r.sym, name: nameOf(r), delta, comp, prev: Math.round((comp - delta) * 10) / 10, price: fin(r.price) ? r.price : null, close: priceDay(r.last_date), stale: (r as { stale?: unknown }).stale === true }; });
   const gainers = [...changed].filter((m) => m.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
   const fallers = [...changed].filter((m) => m.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 5);
+  /* The whole-edition counts behind the board's top five: every published delta's sign, counted
+     over the same changed set the board slices — the hero's glance tiles restate these, so a
+     tile can never disagree with the board it summarises. */
+  const gainersCount = changed.filter((m) => m.delta > 0).length;
+  const fallersCount = changed.filter((m) => m.delta < 0).length;
   const asOf = priceDay(s.breadth?.as_of);
   const inputs: SkyStarInput[] = rows.map((r) => ({
     sym: r.sym, name: nameOf(r), sector: sectorOf(r), comp: fin(r.comp) ? r.comp : null,
@@ -118,7 +123,7 @@ export function movers(s: Screen): Movers {
   }));
   const ex = exceptionalMovers(inputs, asOf);
   const star = (x: SkyStarInput | null): Star | null => (x && fin(x.r1d) ? { sym: x.sym, name: x.name, move: x.r1d } : null);
-  return { gainers, fallers, changedCount, starUp: star(ex.up), starDown: star(ex.down), starDated: ex.dated };
+  return { gainers, fallers, changedCount, gainersCount, fallersCount, starUp: star(ex.up), starDown: star(ex.down), starDated: ex.dated };
 }
 
 /* ── the sector wall ──────────────────────────────────────────────────────────

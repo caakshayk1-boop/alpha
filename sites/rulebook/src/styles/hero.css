@@ -1,0 +1,22 @@
+/* The hero synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the Ledger's head is a composed
+   mini-dashboard — the composition ring (the AllocDonut promoted: the book value at its centre,
+   the in-shares arc against cash, the tie-out figures in its legend), the four screen circles
+   with their latest runs' listed counts, and the open / record / attention tiles. Layout only:
+   every figure arrives through the kit's hero shapes from the same modules the sections below
+   read; the hero's foot keeps the book value's tie-out line and its freshness pill, word for
+   word as the card it replaces carried them. */
+
+.rb-hero { display: grid; gap: var(--s5); }
+.rb-hero-main { display: flex; flex-wrap: wrap; gap: var(--s6) var(--s8); align-items: flex-start; }
+.rb-ring-block { display: grid; gap: var(--s4); justify-items: start; max-width: 34rem; }
+.rb-hero .hr-centre b { font: 700 var(--t-figure)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  /* The centre figure scales with the ring itself (kit container units), so a long figure —
+     the book value is fifteen characters — fits the disc at every width instead of
+     spilling past its edge; the token size stands where container units are unknown. */
+  font-size: 9.5cqw; }
+.rb-hero .hr-centre span { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
+.rb-hero-side { display: grid; gap: var(--s5); flex: 1 1 320px; min-width: min(320px, 100%); }
+.rb-circles { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); }
+.rb-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+@media (max-width: 760px) { .rb-tiles { grid-template-columns: minmax(0, 1fr); } }
+.rb-hero .tiles-foot { padding-top: 0; }

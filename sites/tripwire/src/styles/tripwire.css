@@ -17,9 +17,19 @@
 .tbl th small, .tbl td small { display: block; font-weight: 400; font-size: var(--t-label); color: var(--ink-3); }
 .tbl th a { color: var(--ink); text-decoration-color: var(--hue); text-underline-offset: 3px; }
 .toc { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font-size: var(--t-small); } .toc a { color: var(--ink-2); }
-/* The Record's index rides under the sticky header (64px, or 112px once the header wraps at ≤1000px). */
-.toc-sticky { position: sticky; top: 64px; z-index: 30; padding-block: var(--s2); margin-bottom: var(--s4); background: color-mix(in srgb, var(--paper) 88%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
-@media (max-width: 1000px) { .toc-sticky { top: 112px; } }
+/* The Record's index rides under the sticky header (64px, or 112px once the header wraps at ≤1000px).
+   AOTP-Clean Wave 2: the persistent hero strip (44px) pins between the header and the page, so
+   the index rides under header + strip — each offset below is the old one + 44. */
+.toc-sticky { position: sticky; top: 108px; z-index: 30; padding-block: var(--s2); margin-bottom: var(--s4); background: color-mix(in srgb, var(--paper) 88%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); }
+@media (max-width: 1000px) { .toc-sticky { top: 156px; } }
+
+/* The persistent hero strip's pin offset (§13.7): directly under the sticky header — 64px at
+   desktop (65px header less its border), 48px on a phone (the 49px header), 112px in the
+   wrapped-header band between. Pinned stack at 390px: 48 + 44 = 92px, inside the 96px budget
+   (§13.5) — the strip IS the status line now, merged, never stacked on top of it. */
+.hero-strip { --strip-top: 64px; }
+@media (min-width: 761px) and (max-width: 1000px) { .hero-strip { --strip-top: 112px; } }
+@media (max-width: 760px) { .hero-strip { --strip-top: 48px; } }
 /* The observations collapse: the count is the headline, the list is one tap down. */
 .obs { padding: 0; overflow: hidden; }
 .obs-sum { display: flex; align-items: center; min-height: 48px; padding: var(--s3) var(--s6); }
@@ -179,18 +189,18 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 
   /* The Record's contents and the Edition's section nav: one scrolling chip row of 44px links
      under the header, instead of a wrapped block eating the first screen. */
-  .toc-sticky { top: 64px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .toc-sticky { top: 92px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .toc-sticky::-webkit-scrollbar { display: none; }
   .toc-sticky a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; padding-inline: 2px; }
 
-  /* Today: the gate's verdict (the status line) rises above the standfirst; the barometer's
-     evidence follows it. The words are unchanged — only their order on a phone. */
+  /* Today: the hero synopsis (with the gate's verdict in its ring) rises first; the barometer's
+     evidence follows it. The words are unchanged — only their order on a phone. (Wave 2: the
+     status line's place is the hero's now, and the standfirst stands below the book section.) */
   .home-head { display: flex; flex-direction: column; }
   .home-head > * { order: 10; }
   .home-head > .t-label { order: 1; }
   .home-head > .t-page { order: 2; }
-  .home-head > .statusline { order: 3; }
-  .home-head > .t-standfirst { order: 4; }
+  .home-head > .tw-hero { order: 3; }
   .home-head > .baro-card { order: 5; }
 
   /* The edition index: dated rows, one per line, the state word at the right. */

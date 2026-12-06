@@ -1,0 +1,56 @@
+{
+ "schema": "askakshay-hub/1",
+ "built_at": "2026-12-06T09:20:59.744Z",
+ "commit": null,
+ "sections": [
+  {
+   "name": "universe",
+   "url": "/universe.json",
+   "version": "59da00de36424baa"
+  },
+  {
+   "name": "screen",
+   "url": "/data/screen.json",
+   "version": null,
+   "built_on": "2026-12-05"
+  },
+  {
+   "name": "company",
+   "url": "/c/{SYM}.json",
+   "version": null,
+   "built_on": "2026-12-05",
+   "count": 990
+  },
+  {
+   "name": "signals",
+   "url": "/signals.json",
+   "version": "57795d4ec43d89f4"
+  },
+  {
+   "name": "engines",
+   "url": "/engines.json",
+   "version": "450cf2abe12e9ea0"
+  },
+  {
+   "name": "rotation",
+   "url": "/rotation.json",
+   "version": "c9713ef0b9bd9a55"
+  },
+  {
+   "name": "brief",
+   "url": "/signal_brief.json",
+   "version": "1bf58e0e8208486f"
+  },
+  {
+   "name": "market",
+   "url": "/v1/market/{tick,pulse,macro,chart}",
+   "version": null,
+   "note": "live quotes, index and macro pulse, full daily history; delayed, unofficial"
+  },
+  {
+   "name": "build",
+   "url": "/build.json",
+   "version": null
+  }
+ ]
+}

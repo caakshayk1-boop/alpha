@@ -1,0 +1,36 @@
+/* The hero synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the home cover's body is a composed
+   mini-dashboard — breadth ring, 52-week circles, glance tiles, sector shapes, the tape's Nifty
+   line — built from the kit's hero shapes. Layout only: every figure arrives through the kit
+   components' own styling, and the band lives inside the cover block (the paper broadsheet the
+   C-migration made of the old night cover), so the kit tokens are already the right ones. */
+
+.synopsis { margin-top: var(--s6); display: grid; gap: var(--s6); }
+.syn-main { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s8); align-items: center; }
+.syn-circles { display: flex; gap: var(--s5); }
+.synopsis .hr-centre b { font: 700 var(--t-figure)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  /* The centre figure scales with the ring itself (kit container units), so a long figure —
+     the book value is fifteen characters — fits the disc at every width instead of
+     spilling past its edge; the token size stands where container units are unknown. */
+  font-size: 9.5cqw; }
+.synopsis .hr-centre span { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
+.syn-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+.syn-sectors { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.syn-sector {
+  width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: var(--r-s); color: var(--ink); text-decoration: none;
+  font: 700 var(--t-small)/1 var(--font-display);
+}
+.syn-sector:active { transform: scale(0.97); }
+.syn-sector.map { background: transparent; color: var(--accent); font: 600 var(--t-label)/1 var(--font-mono); letter-spacing: 0.08em; }
+.syn-legend { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.syn-legend .syn-legend-k { font-size: var(--t-label); color: var(--ink-3); }
+
+@media (max-width: 760px) {
+  .syn-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .syn-main { gap: var(--s4) var(--s5); }
+}
+
+/* The demoted edition line (ledger D1): the cover's prose at its new rank, in the page's own
+   gutter (its old home, the cover, supplied the padding). */
+.demoted-edition { padding: var(--s8) var(--gutter) 0; }
+.demoted-edition .desk-edition { margin-top: 0; }

@@ -671,3 +671,259 @@ take the caution stop and words. Tripwire keeps Plex Mono for tickers, prices an
 All three sites set display and UI in Inter; Source Serif 4 is the editorial voice (§2).
 A palette change is a token-file change plus this section, in the same commit, or it did not
 happen.
+
+## 13. The Clean Standard — AOTP-clean (6 Dec 2026)
+
+AK's directive, 6 Dec 2026: all three sites and their app versions are to be made "AOTP kind of
+clean" (theaotp.com — Art of the Possible), at finance density. The teardown
+(`theaotp-teardown-2026-12-06.md`) is the source; its does-not-transfer list binds: no photo
+hero, no ≈150px spacing, no invisible focus states, no filter-as-navigation, no split chrome.
+Clean is a discipline, not a uniform — grounds, inks and liveries stay per §12. The kit landed
+in Wave 1 (this section's components and motion modules); screens adopt it in Waves 2–4 and the
+motion switches on in Wave 5. The preservation standard binds every wave: no published figure
+changes, no substantive word is deleted — demotion and restructure are the tools, and each wave
+proves it with the full visible-text + figure-string diff.
+
+### 13.1 Eyebrow wayfinding
+
+Headlines never shout because mono eyebrows do the labelling. The kit component is
+`SectionHead.astro` (cover + section forms):
+
+- **Every section head is two lines: eyebrow, then title.** The eyebrow is mono, uppercase,
+  letter-spaced, `--ink-3`, at the `--t-label` stop; the title is the role size for its level
+  (§2). A section head without an eyebrow is a defect.
+- **Eyebrow format.** `SURFACE · SUBJECT` on covers (inside the §3.1 cover order: kicker →
+  title → standfirst/meta → as-of pill last); on section heads, the subject alone, plus the
+  section's own as-of where the section is dated separately from the page (`QUEUE · CLOSE OF
+  4 DEC`). The numbered form (`01 ·`, `02 ·`…) is reserved for ordered flows — onboarding,
+  method sequences, the Desk's two halves — per AOTP's numbered-contents pattern; unordered
+  sections are never numbered. (Tripwire's Desk eyebrows are the family exemplar.)
+- **One eyebrow per head, one head per section.** Sub-groups inside a section take the §4 panel
+  head (the label voice), not a second eyebrow. Eyebrows never carry data that exists nowhere
+  else — a figure lives in the section; the eyebrow only names it.
+- Rulebook exception, by identity: its eyebrows rule in `--rb-rule` (the gold is a ruling
+  colour, §12) — the one place gold may label (the component's `tone="gold"`). Tripwire's
+  eyebrows on the night band take `--hue-n` (`tone="night"`).
+
+### 13.2 Hairline over box
+
+A card earns its place only when it is one of: **(a)** a self-contained figure or figure group
+with its source + as-of foot (§4); **(b)** a foldable evidence unit (SmartCard, §4); **(c)** an
+interactive surface the reader operates (a form, the planner, a chart); **(d)** a hero shape
+(§13.7). Everything else that is boxed becomes **ruled rows** — the kit's `RuledRows.astro`:
+
+- Lists of like items — movers, queue items, record rows, sector rows, edition rows, screen
+  results, closes — render as rows separated by `--rule` hairlines inside one unboxed group
+  under the section head. No per-row border, no per-row ground, no per-row radius.
+- A group of ruled rows may sit on the recessed ground (`--surface-2`) as *one* surface; it may
+  not be sliced into individual cards.
+- Rows keep the 44px floor (§7) where they are tappable; a row's whole width is its hit area
+  (the component's `hit` form).
+
+### 13.3 Surface and shadow discipline
+
+- `--elev-1: none` stands on all three sites (C11, verified in each site's token file); **no
+  shadow on any resting surface, anywhere, including the hero.** The only sanctioned shadows
+  are `--elev-2` overlays (drawer, palette, sheets) and the tab bar's `--shadow-bar` lift
+  (§8.7). A "hologram" or glow effect is a *light* treatment (gradient), never a drop shadow
+  (§13.6.6).
+- Grounds step by tone, not by boxes: page ground → recessed ground → ink band. A surface that
+  needs separating from its neighbour first tries a hairline, then a tone step, and only then —
+  if it is one of §13.2 (a)–(d) — a bordered panel.
+- Radius discipline is unchanged (§3): panels at the family stops, pills 999px, rows square.
+
+### 13.4 One job per screen, at finance density
+
+- **The first screen is the screen's decision.** The first viewport (390×844 and the first
+  1440px fold) contains: the chrome, the eyebrow + title, the hero synopsis where the screen
+  has one (§13.7), and the decision itself — the figure, state or list the reader came for —
+  begun, with its first items visible. (The w46 first-screen rule, generalised to all widths.)
+- **Demotion order is fixed.** After the decision, a screen's contents stand in this order and
+  no other: **(1)** the decision → **(2)** its evidence (SmartCard folds, the drawer, "as a
+  table") → **(3)** the method (a disclosure or a Method link) → **(4)** history and archive →
+  **(5)** prose. Anything in a later rank that sits above an earlier rank moves. Prose is never
+  deleted — it is demoted to its rank.
+- **One primary action per screen.** Parallel tasks keep their doors (AOTP's single-CTA rule
+  does not transfer), but a screen visually *leads* with one action; the rest are rows, not
+  buttons.
+
+### 13.5 Chrome budgets
+
+Sticky chrome is spent like money. Budgets are total sticky height at 390px (the tab bar is
+56px + safe area everywhere), and bind desktop proportionally (one header row + tape, nothing
+stacked):
+
+| Site | Sticky top ≤ | Notes |
+|---|---|---|
+| Alpha | **120px** (ribbon + header + tape) | The tape is part of the budget, never additional to it |
+| Tripwire | **96px** (status strip + header) | The strip never regains a second line on phones |
+| Rulebook | **96px** after ribbon dismissal; **tape is not sticky** | The tape scrolls away with the page |
+
+No in-page sticky element may stack under the site chrome; the one sanctioned form is a chip
+row *replacing* the header's place while reading (the w46 Record pattern), counted against the
+same budget, plus the Rulebook planner's answer strip.
+
+**The persistent hero strip (§13.7) is chrome and is counted here, never additional.** The
+strip is 44px by construction (one line; the §7 floor and its whole budget claim in one
+number). The accounting each wave must satisfy: Alpha — ribbon + header + tape + strip ≤
+120px, so the strip's adoption requires the stack to give somewhere (the ribbon standing down
+past the cover is the expected trade; Wave 3 proves the arithmetic on the built page);
+Tripwire — the status strip *is* the persistent strip's kin (it already carries the live
+state), so Tripwire adopts the pattern by merging the two into one 44px line inside its 96px,
+never by stacking both; Rulebook — header + strip ≤ 96px after ribbon dismissal, and the tape
+stays non-sticky exactly as tabled. A page whose sticky total exceeds its budget does not
+ship; the budget wins over the pattern.
+
+### 13.6 The motion system
+
+Motion stays inside §5's three meanings and caps (<300ms; 340ms only for a rare deliberate
+moment; transform/opacity only; `prefers-reduced-motion` stills everything). The kit module is
+`packages/ui/src/motion.mjs` (+ `components/motion.css`); this clause spends the budget the way
+AOTP spends it — a small, named inventory, identical on all three sites:
+
+1. **Load-in.** The page turn (§5, meaning 3) is the family's load-in and stays. On a home
+   screen, the hero synopsis (§13.7) *settles* once on first paint: its ring strokes draw to
+   their published proportions and its hero figures count (meaning 1, hero figures only,
+   ≤300ms, ease-out). Nothing else on any page animates on load. There is no AOTP-style delayed
+   headline: the title is present at first paint, always.
+2. **The once-only reveal.** Below-fold *sections* (never rows, never record tables, never work
+   queues — §5's ban stands) may arrive with one reveal: **8px rise + fade, `--d-enter` (300ms),
+   `--ease-out`, once per section per page-view**, triggered when 15% of the section is visible
+   (the kit's `REVEAL_SPEC`, a constant — a second reveal shape is a defect). The reveal is an
+   enhancement layered on visible content, governed by three non-negotiables: content is
+   **never** hidden in CSS waiting for it (no `opacity: 0` resting state anywhere — the
+   animation is applied by script, via WAAPI, only when the observer is live and motion is
+   allowed, so no-JS, no-IO and reduced-motion readers get the fully visible static page); it
+   never delays content (a section is readable the moment it is scrolled to, animating or not);
+   and it is **off** on any screen whose job is a record or a queue. Surfaces opt in with the
+   `data-reveal` attribute; the once-only set is an in-memory WeakSet — no storage key exists
+   for it. Eligible: home screens' below-fold sections, Method/About-class documents, the
+   Explore hub. Ineligible: Record (both sites), Book, Calls, Screens results, Review lists,
+   all tables.
+3. **The header gaining ground.** A header carrying `data-header-gain` begins the page in the
+   cover's own ground with no border, and **gains** its separated state — recessed ground step +
+   hairline — as the cover scrolls away, the gain *gradual* across the cover's height
+   (scroll-linked opacity of the ground/border layer only, driven by `--hdr-gain` from the
+   shared scroll driver; the header's box never changes, so CLS stays 0). The layer arms only
+   once the driver writes the property — no JS, no change. This is AOTP's one scroll-linked
+   effect, and it is the family's one too: no parallax on content, anywhere. The persistent
+   hero strip's condense (§13.7) is the same effect in a second place — `--strip-gain` from
+   the same driver, the same opacity-only layer, the same unchanging box — not a new motion.
+4. **Anchor glides.** In-page anchor travel (Method chips, Record chips, Edition chips, "back
+   to top") glides at ≤300ms under motion-allowed — a document opts in with `data-glides` on
+   `<html>` — and is an instant jump under reduced motion. Glide never applies to route changes.
+5. **What stays instant** (the w52 settlement, kept): tab switches, segmented controls, chart
+   layer toggles, filters, the ⌘K palette, tape state changes, SmartCard chevrons beyond §5's
+   micro/panel durations. State changes on data controls are read, not watched.
+6. **Light, not motion (the hologram rule).** A hero's light treatment is a *paint* effect:
+   layered gradients (a conic sheen on a ring's edge, a radial wash in the site's tint)
+   rendered in CSS/SVG. It does not loop, pulse or drift on a timer. Its only permitted
+   movement is scroll-linked — the sheen's angle (`--sheen-angle`, written by the same scroll
+   driver, half a turn across the hero's own height) — and under reduced motion it is a static
+   gradient. No canvas, no WebGL, no extra JS beyond the shared scroll listener.
+
+### 13.7 The hero shape kit
+
+Each home's hero is a synopsis of its whole site (AK's directive, 6 Dec 2026): a composed
+mini-dashboard of circles and shapes filled with the site's own real information. The kit
+primitives live in `packages/ui/src/components/` (`HeroRing`, `HeroCircle`, `HeroTile`,
+`FreshStrip`, `HeroStrip`, `HeroLegend`; geometry in `hero-shapes.mjs`) and take **data in
+through props only** — no site data is baked into the kit:
+
+- **The hero is persistent (AK's refinement, 6 Dec 2026).** The hero exists in two forms of
+  one pattern. The **full synopsis** (the home's composed mini-dashboard, below) and the
+  **condensed strip** (`HeroStrip`): the same core state compressed into one 44px line that
+  stays pinned at the top as the home scrolls and across the site's pages, with page content
+  transitioning in beneath it. The strip is *the same pattern on all three sites* — same
+  layout (lead → figure+label doors → freshness), same pinning, same condense (the driver's
+  `--strip-gain` fading in its ground + hairline as it pins, §13.6's scroll-link discipline;
+  the box never changes height) — each instance filled with its own site's live core values:
+  Alpha's breadth + session state, Tripwire's gate + book state, Rulebook's composition +
+  freedom state (Wave 2 names each site's exact set). The strip's height is counted against
+  §13.5, per the accounting written there. On the phone the strip stays one line and condenses
+  further (Wave 2, from the 390px proof shots): the lead steps aside, the first item keeps its
+  label, later items keep their figures and drop their labels to the accessibility tree only
+  (clipped, never display:none — the doors keep their full names), and any remaining overflow
+  fades at the edge. A figure is never clipped mid-number.
+- **Hero shapes are operable widgets, not pictures.** Every shape is a door (below), its
+  states answer like any control's (§5/§7), and **where a shape encodes data — in colour, in
+  proportion, in position — its legend stands adjacent**: the kit's one legend treatment
+  (`HeroLegend`: swatch in the encoding's own tone — disc for a category, bar for a scale —
+  label, and the item's figure where it carries one). A multi-tone or multi-category shape
+  without its legend is a defect; a legend decoding nothing on the surface is decoration and
+  is not built.
+
+- **Every value is a real published value** from that site's own current edition/book. Each
+  shape's figure carries the surface's own as-of (the cover's as-of pill dates the whole
+  synopsis; a shape whose figure is dated differently names its own date in its foot — the
+  tile's `foot`).
+- **Every shape is a door.** Each ring, circle and tile taps through to the surface it
+  summarises (≥44px target; the whole shape is the target). A shape that summarises nothing
+  and leads nowhere is decoration and is not built.
+- **Geometry is reserved:** the synopsis band has fixed geometry at both widths; rings are
+  inline SVG; a missing fraction draws the track alone and the surface names the absence in
+  the centre — the kit never invents a proportion.
+- **Identity is the site's own.** No family ribbon branding, no askakshay.com link or mark, in
+  any hero.
+
+**As built (Wave 2, 6 Dec 2026) — each site's strip set, named.** Each site renders its strip
+from a `CoreStrip` component in its own components folder (the kit's `HeroStrip` inside), and
+the Shell renders it on every page; the home renders its own after the hero (the Shell's
+`strip` prop stands down there) so the pinned line follows the synopsis it condenses.
+
+- **Alpha** — lead "The desk": share of the screened universe above its 200-day average
+  (→ /board/), companies screened (→ /screen/), at a 52-week high (→ /board/), Nifty (→
+  /markets/); the screen's FreshnessBadge. Pin offset 76px: the pinned stack is header 76 +
+  strip 44 = **120px, the §13.5 budget exactly** — the family ribbon and the tape stand down
+  to in-flow past the cover, as tabled. The hero: the breadth ring (the screen's own breadth
+  block — the share of the 990 counted above their 200-day average), the 52-week high/low
+  circles, the glance tiles, the eleven sector shapes in the gainers' bubble geometry with
+  their legend, and the Nifty FreshStrip; the standfirst stands below the glance (ledger D1).
+- **Tripwire** — lead "Paper only — rules, not tips": **the status line and the strip are one
+  line** (§13.5's merge, kept): gate on/off with its tone (→ home), the closed book's net R
+  and closes (→ /record/), open positions (→ /book/), due at the next session (→ home); the
+  ledger's FreshnessBadge. Pin offset 48px on a phone (header 49) — pinned stack 92px, inside
+  the 96px budget; 64px at desktop. The hero: the gate ring (arc = closed share of decided
+  trades; centre = the scoreboard's net R and closes; the gate's state line beneath it keeps
+  the status line's own hooks, so gate-live.ts restates it unchanged), the three engine
+  circles with tonight's queue counts, the queue / book / guardrails tiles (the guardrails
+  tile's figure is the visitor's own state word, evaluated on-device from the board's own
+  facts and rules — no new storage key), and the next-session FreshStrip. The queue stands
+  directly after the hero; the standfirst stands below the book (D2, D4, D5).
+- **Rulebook** — lead "The ledger": the book value (→ home), cash after charges — only when
+  the account ties (→ the reconciliation), entries open (→ /calls/), recorded sessions (→
+  /record/); the ledger's FreshnessBadge. **This site's header compacts to a 51px row** (52
+  with its border; nav targets stay past the 44px floor) so header + strip = 95px pinned,
+  inside the 96px budget; the tape is in-flow, not sticky, as tabled. The hero: the
+  composition ring (the tied bridge's in-shares arc; the book value at its centre; the
+  tie-out figures in its legend — a filed or unavailable bridge draws no arc and the centre
+  names the state, the account tile's own words), the four screen circles with their latest
+  runs' listed counts, the open / record / attention tiles (the record tile's foot carries
+  the account's since-start deltas), and the last-session FreshStrip; the head's two
+  call-to-action buttons retire (R1), Needs attention stands before the screens chapter
+  (D19), and the standfirst stands below the open book (D3).
+
+### 13.8 Colour with purpose
+
+Clean does not mean sterile (AK, 6 Dec 2026). The restraint in this section is about chrome —
+boxes, shadows, stacked bars — never about draining colour that carries information. Colour
+is spent in a fixed order of purpose:
+
+1. **Meaning first.** Data colour (a figure's direction, a chart's series, a ring's tone),
+   state colour (pass/caution/block, live/stale, the tape's session states) and legend colour
+   are information, and are used wherever the information is — a hero that encodes a state in
+   a tone is *more* compliant, not less. The §1 rule stands with it: colour is never the only
+   carrier — a word, a sign or a figure travels with it.
+2. **Identity second.** Each site's livery (§12) may speak in its hero and its accents — the
+   site's own tint in the sheen (§13.6.6), Rulebook's ruling gold, Tripwire's night band —
+   where it identifies the site or the surface, without competing with the data colour on the
+   same shape.
+3. **Never decoration alone.** A colour that encodes nothing and identifies nothing is not
+   spent: no tinted wash behind a number that means the same untinted, no second accent to
+   "warm up" a panel, no gradient whose only job is atmosphere. The test is the legend
+   question — if a colour cannot be explained in the surface's legend or its identity, it
+   comes off.
+
+Within those rules, surfaces are expected to be as colourful as their data is: breadth heat,
+sector tones, engine colours and state washes are the family's working palette, and §13
+adoptions that grey them out in the name of clean are defects, not restraint.

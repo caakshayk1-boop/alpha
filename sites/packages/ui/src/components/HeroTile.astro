@@ -1,0 +1,22 @@
+---
+/** HeroTile — the tile of the hero shape kit (DESIGN.md §13.2 (d), AOTP-Clean Wave 1): a
+ *  figure, its label, and — where the tile's figure is dated differently from the cover's
+ *  as-of — its own date in the foot (the §13 hero rule: a shape whose figure is dated
+ *  differently names its own date). Data in through props only. With `href` the whole tile is
+ *  the door. A tile is a sanctioned panel (§13.2 (d)): one hairline, the family radius, no
+ *  shadow at rest (§13.3). */
+import './hero-shapes.css';
+interface Props {
+  figure: string;
+  label: string;
+  foot?: string;
+  href?: string;
+}
+const { figure, label, foot, href } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+<Tag class="hero-tile" href={href}>
+  <span class="ht-figure">{figure}</span>
+  <span class="ht-label">{label}</span>
+  {foot && <span class="ht-foot">{foot}</span>}
+</Tag>

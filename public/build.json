@@ -1,0 +1,13 @@
+{
+ "commit": null,
+ "built_at": "2026-12-06T09:20:59.744Z",
+ "run": null,
+ "screen_built_on": "2026-12-05",
+ "companies": 990,
+ "data": {
+  "universe": "59da00de36424baa",
+  "signals": "57795d4ec43d89f4",
+  "engines": "450cf2abe12e9ea0",
+  "rotation": "c9713ef0b9bd9a55"
+ }
+}

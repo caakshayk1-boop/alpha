@@ -1,0 +1,162 @@
+/* The hero shape kit (DESIGN.md §13.2 (d), §13.6): ring, small circle, tile, freshest strip.
+   Geometry is reserved — every shape's box is fixed by its props before any figure lands, so
+   a hero never moves the page (§6). Surfaces are flat: no shadow on any shape at rest (§13.3);
+   the only light is the ring's sheen, a paint effect (§13.6.6). Whole shapes are doors: a
+   linked shape is one target, and its hover/press answers follow §5/§7 like any other. */
+
+/* ── tone names (Wave 2) ──
+   A shape's tone is a NAME, carried in data-tone and mapped here to the family's tokens —
+   never a style attribute and never a <style> block: the sites' CSPs ban both, and all kit
+   CSS ships in the sites' bundles. A site may map its own names in its own CSS (Rulebook
+   maps "rule" to its ruling gold). An unmapped name leaves the shape's own default tone. */
+[data-tone="up"] { --tone-v: var(--up); }
+[data-tone="down"] { --tone-v: var(--down); }
+[data-tone="flat"] { --tone-v: var(--flat); }
+[data-tone="accent"] { --tone-v: var(--accent); }
+[data-tone="hue"] { --tone-v: var(--hue); }
+[data-tone="ink"] { --tone-v: var(--ink); }
+[data-tone="line"] { --tone-v: var(--line-strong); }
+[data-tone="surface"] { --tone-v: var(--surface-2); }
+
+/* ── the ring ── */
+.hero-ring {
+  --hr-size: 176px; --hr-stroke: 10px; --hr-tone: var(--tone-v, var(--hue));
+  position: relative; display: block; width: var(--hr-size); height: var(--hr-size);
+  max-width: 100%; border-radius: 50%; color: inherit; text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  /* The centre figure is sized in container units (cqw) by the adopting surface, so it
+     scales with the ring; the ring's own size is fixed by --hr-size, never by its content. */
+  container-type: inline-size;
+}
+.hr-svg { display: block; width: 100%; height: 100%; }
+.hr-track { stroke: var(--line); }
+.hr-arc { stroke: var(--hr-tone); stroke-linecap: round; }
+/* The settle (§13.6.1): the stroke draws from empty to the published proportion, once, on
+   first paint — 300ms on the ease-out token, hero shapes only. The resting state is the
+   final proportion: with animations off (reduced motion, or a browser without them) the
+   finished ring simply stands. */
+@media (prefers-reduced-motion: no-preference) {
+  .hr-arc[data-settle] { animation: hr-draw var(--d-enter) var(--ease-out) both; }
+}
+/* The draw always starts from empty: dasharray "0 C", where C is the ring's circumference —
+   a kit constant (2π × RING_R 54 = 339.292, hero-shapes.mjs), so it is written here outright
+   rather than passed per instance. If RING_R ever changes, this number changes with it. */
+@keyframes hr-draw { from { stroke-dasharray: 0 339.292; } }
+/* The sheen (§13.6.6): a conic wash in the ring's tone, masked to the ring's rim. Its angle
+   is --sheen-angle, written by the shared scroll driver (motion.mjs) from the page's scroll
+   position; it never loops, pulses or drifts, and under reduced motion it is the static
+   gradient it starts as. */
+.hr-sheen {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from var(--sheen-angle, 0deg),
+    transparent 0deg,
+    color-mix(in srgb, var(--hr-tone) 45%, transparent) 40deg,
+    transparent 90deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--hr-stroke) - 6px), #000 calc(100% - var(--hr-stroke) + 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--hr-stroke) - 6px), #000 calc(100% - var(--hr-stroke) + 2px));
+}
+.hr-centre {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 14%; gap: var(--s1);
+}
+a.hero-ring:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  a.hero-ring:hover .hr-arc { stroke: color-mix(in srgb, var(--hr-tone) 82%, var(--ink)); }
+}
+
+/* ── the small circle ── */
+.hero-circle {
+  --hc-size: 72px; --hc-tone: var(--tone-v, var(--surface-2));
+  display: inline-flex; flex-direction: column; align-items: center; gap: var(--s2);
+  color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.hc-disc {
+  display: flex; align-items: center; justify-content: center;
+  width: var(--hc-size); height: var(--hc-size); border-radius: 50%;
+  background: var(--hc-tone); border: 1px solid var(--line);
+}
+.hc-figure { font: 700 var(--t-heading)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+/* The label wraps under its disc (a disc's width plus a margin), never one long line that
+   runs into the next circle's label — Wave 2's phone shots showed both failure modes. */
+.hc-label { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); text-align: center; max-width: calc(var(--hc-size) + 40px); }
+a.hero-circle:active .hc-disc { transform: scale(0.97); }
+
+/* ── the tile ── */
+.hero-tile {
+  display: flex; flex-direction: column; gap: var(--s1);
+  padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-m);
+  background: var(--surface); color: inherit; text-decoration: none; min-height: 44px;
+}
+.ht-figure { font: 700 var(--t-heading)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ht-label { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
+.ht-foot { font-size: var(--t-micro); line-height: 1.45; color: var(--ink-3); }
+a.hero-tile:active { transform: scale(0.97); }
+
+/* ── the freshest strip ── */
+.fresh-strip { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.fs-line { font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
+.fs-line b, .fs-line strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.fs-foot { flex-basis: 100%; font-size: var(--t-micro); line-height: 1.45; color: var(--ink-3); }
+
+/* ── the persistent strip (§13.7): the hero, condensed ──
+   One line, always: the strip's height is a constant 44px — the §7 hit floor and the whole
+   of its claim on the §13.5 chrome budget in one number — at every width, so it never eats a
+   first screen and its box never changes (CLS 0). It pins with sticky at --strip-top (the
+   chrome offset the surface passes); the condense is the driver's --strip-gain fading in the
+   ground + hairline layer (::before) as it pins. Without the driver the strip still pins and
+   simply keeps its in-flow face. On phones the later items keep their figures and drop their
+   labels — the lead and the first labels carry the reading. */
+.hero-strip {
+  --hs-h: 44px;
+  position: sticky; top: var(--strip-top, 0px); z-index: 30;
+  display: flex; align-items: center; gap: var(--s4);
+  height: var(--hs-h); padding-inline: var(--s4);
+  overflow: hidden; white-space: nowrap;
+}
+.hero-strip::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--rule, var(--line));
+  opacity: var(--strip-gain, 0);
+}
+.hs-lead {
+  font: 600 var(--t-label)/1.45 var(--font-mono); letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-3); flex: none;
+}
+.hs-items { display: flex; align-items: center; gap: var(--s4); list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.hs-item { display: flex; align-items: center; flex: none; }
+.hs-item + .hs-item { border-inline-start: 1px solid var(--rule, var(--line)); padding-inline-start: var(--s4); }
+.hs-link {
+  display: flex; align-items: center; gap: var(--s2); height: var(--hs-h);
+  color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.hs-figure { font: 700 var(--t-compact)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--tone-v, var(--ink)); }
+.hs-label { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
+.hs-fresh { margin-inline-start: auto; flex: none; }
+@media (max-width: 760px) {
+  .hero-strip { gap: var(--s3); padding-inline: var(--s3); }
+  /* The phone condense (Wave 2, from the 390px proof shots): the lead steps aside (the
+     strip's accessible name still carries it), the first item keeps its label and every
+     later label is clipped to the accessibility tree only — the link keeps its full name,
+     the line keeps the figures — and whatever still overflows fades at the edge instead of
+     sawing a figure in half. A figure is never clipped mid-number. */
+  .hs-lead { display: none; }
+  .hs-items { gap: var(--s3); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+  .hs-item + .hs-item { padding-inline-start: var(--s3); }
+  .hs-item:nth-child(n+2) .hs-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* ── the legend (§13.7): one treatment family-wide ──
+   A row of decodings: swatch, label, the item's figure where it carries one. The swatch is
+   the shape's own tone — a disc for a category, a bar for a scale — never a new colour. */
+.hero-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4);
+  list-style: none; margin: 0; padding: 0;
+}
+.hl-item { display: inline-flex; align-items: center; gap: var(--s2); }
+.hl-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone-v, var(--ink-3)); }
+.hl-swatch[data-mark="bar"] { width: 18px; height: 6px; border-radius: 2px; }
+.hl-label { font-size: var(--t-label); line-height: 1.45; color: var(--ink-2); }
+.hl-figure { font: 600 var(--t-label)/1.45 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink); }

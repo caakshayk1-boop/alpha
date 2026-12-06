@@ -1,0 +1,35 @@
+---
+/** HeroLegend — the family's one legend treatment (DESIGN.md §13.7): where a hero shape
+ *  encodes data in colour or proportion, the legend stands adjacent and says what the
+ *  encoding means. One treatment family-wide: a row of items, each a swatch in the data tone
+ *  (a disc for a category, a bar for a scale), the label in the family's label voice, and the
+ *  item's figure where the legend item itself carries one. Data in through props only.
+ *  A multi-tone or multi-category shape without its legend is a defect (§13.7); a legend
+ *  whose swatches match nothing on the surface is decoration and is not built (§13.8). */
+import './hero-shapes.css';
+interface LegendItem {
+  label: string;
+  /** The swatch's tone NAME — the exact tone the shape encodes with, as a name from the
+   *  family vocabulary hero-shapes.css maps (or one the adopting site's own CSS maps). Rides
+   *  as data-tone, never a style attribute — the sites' CSPs ban those (see HeroRing). */
+  tone: string;
+  figure?: string;
+  /** `bar` for a continuous scale, `dot` (default) for a category. */
+  mark?: 'dot' | 'bar';
+}
+interface Props {
+  /** The legend's accessible name — what is being decoded. */
+  label: string;
+  items: LegendItem[];
+}
+const { label, items } = Astro.props;
+---
+<ul class="hero-legend" role="list" aria-label={label}>
+  {items.map((it) => (
+    <li class="hl-item">
+      <span class="hl-swatch" data-mark={it.mark ?? 'dot'} data-tone={it.tone} aria-hidden="true"></span>
+      <span class="hl-label">{it.label}</span>
+      {it.figure && <b class="hl-figure">{it.figure}</b>}
+    </li>
+  ))}
+</ul>

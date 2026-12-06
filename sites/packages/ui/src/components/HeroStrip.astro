@@ -1,0 +1,57 @@
+---
+/** HeroStrip — the persistent hero, condensed (DESIGN.md §13.7, AK's refinement 6 Dec 2026):
+ *  the site's live core state compressed into one slim strip that stays pinned at the top
+ *  across the site's pages and as the home scrolls, with page content transitioning in
+ *  beneath it. It is the SAME pattern on all three sites — same layout, same behaviour, same
+ *  transition — filled with each site's own core values through props; nothing site-specific
+ *  is baked in.
+ *
+ *  Anatomy: an optional lead (the state's name, in the eyebrow voice) then the core figures,
+ *  each a figure + label pair and each a door to the surface it summarises (`href`), closed
+ *  by the freshness slot (the surface's badge, so the strip is dated like everything else).
+ *  The strip is ONE line tall by construction (its height is a constant in hero-shapes.css,
+ *  counted against the §13.5 chrome budget) and pins with `position: sticky` at `top` — the
+ *  chrome offset the adopting surface passes as a style var (--strip-top). The condense is
+ *  the driver's --strip-gain (§13.7): in flow the strip is plain; pinned, its ground layer
+ *  and hairline fade in. The box never changes height, so CLS is 0, and without the driver
+ *  the strip still pins (sticky is CSS) — it simply keeps its in-flow face. */
+import './hero-shapes.css';
+interface StripItem {
+  figure: string;
+  label: string;
+  href?: string;
+  /** The figure's tone NAME (the family vocabulary hero-shapes.css maps, or a name the
+   *  adopting site's own CSS maps) — data/state colour only (§13.8). Rides as data-tone,
+   *  never a style attribute: the sites' CSPs ban those (see HeroRing). */
+  tone?: string;
+}
+interface Props {
+  /** The strip's accessible name — the core state it carries. */
+  label: string;
+  items: StripItem[];
+  /** The state's name, set in the eyebrow voice at the strip's head. */
+  lead?: string;
+}
+const { label, items, lead } = Astro.props;
+---
+<div class="hero-strip" data-hero-strip role="region" aria-label={label}>
+  {lead && <span class="hs-lead">{lead}</span>}
+  <ul class="hs-items" role="list">
+    {items.map((it) => (
+      <li class="hs-item">
+        {it.href ? (
+          <a class="hs-link" href={it.href}>
+            <b class="hs-figure" data-tone={it.tone}>{it.figure}</b>
+            <span class="hs-label">{it.label}</span>
+          </a>
+        ) : (
+          <>
+            <b class="hs-figure" data-tone={it.tone}>{it.figure}</b>
+            <span class="hs-label">{it.label}</span>
+          </>
+        )}
+      </li>
+    ))}
+  </ul>
+  <span class="hs-fresh"><slot /></span>
+</div>

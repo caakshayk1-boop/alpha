@@ -1,0 +1,53 @@
+---
+/** HeroRing — the hero shape (DESIGN.md §13.2 (d), §13.6.1/6, AOTP-Clean Wave 1): one ring
+ *  whose arc is a published proportion, its figure set in the centre (the default slot — the
+ *  surface's own figure and label, real text, always present at first paint). The geometry is
+ *  hero-shapes.mjs's; the data comes in through props only. A missing fraction draws the track
+ *  alone — the surface names the absence in the centre; the ring never invents a proportion.
+ *
+ *  Every shape is a door: with `href` the whole disc is the link (the disc is the target, well
+ *  past the 44px floor). `settle` draws the stroke once on first paint (§13.6.1: ≤300ms,
+ *  ease-out, hero shapes only; the resting state is the final proportion, so no-JS and
+ *  reduced-motion readers see the finished ring). `sheen` lays the §13.6.6 light treatment on
+ *  the ring's edge — a conic sheen in the ring's tone, paint only: its angle is written by the
+ *  shared scroll driver (motion.mjs) as --sheen-angle, it never loops, and under reduced
+ *  motion it is a static gradient. No shadow, ever (§13.3). */
+import { ringGeometry, RING_BOX, RING_R } from '../hero-shapes.mjs';
+import './hero-shapes.css';
+interface Props {
+  /** The published share the arc covers, 0..1; null/undefined draws the track alone. */
+  fraction?: number | null;
+  /** The ring's accessible name — what the proportion is of. */
+  label: string;
+  /** The arc's tone NAME from the family vocabulary hero-shapes.css maps (up, down, flat,
+   *  accent, hue, ink, line, surface) — or a name the adopting site's own CSS maps (Rulebook's
+   *  "rule" is its ruling gold). Tones ride as data-tone, never a style attribute: the sites'
+   *  CSPs ban those, and Wave 2's first repair (generated classes in <style> blocks) failed
+   *  the same checks, which ban style blocks too — all kit CSS ships in the bundle. */
+  tone?: string;
+  /** The disc's edge in px (the geometry is reserved at this size — §6). */
+  size?: number;
+  /** The stroke's weight in px at `size`. */
+  stroke?: number;
+  href?: string;
+  settle?: boolean;
+  sheen?: boolean;
+}
+const { fraction = null, label, tone, size = 176, stroke = 10, href, settle = false, sheen = false } = Astro.props;
+const g = ringGeometry(fraction);
+const strokeUnits = (stroke / size) * RING_BOX;
+const Tag = href ? 'a' : 'div';
+---
+<Tag class="hero-ring" href={href} aria-label={href ? label : undefined}
+  data-tone={tone} data-size={size !== 176 ? size : undefined} data-stroke={stroke !== 10 ? stroke : undefined}>
+  <svg class="hr-svg" viewBox={`0 0 ${RING_BOX} ${RING_BOX}`} aria-hidden="true" focusable="false">
+    <circle class="hr-track" cx="60" cy="60" r={RING_R} fill="none" stroke-width={strokeUnits} />
+    {g && (
+      <circle class="hr-arc" cx="60" cy="60" r={RING_R} fill="none" stroke-width={strokeUnits}
+        stroke-dasharray={g.dasharray} transform={`rotate(-90 60 60)`}
+        data-settle={settle || undefined} />
+    )}
+  </svg>
+  {sheen && <span class="hr-sheen" data-sheen aria-hidden="true"></span>}
+  <span class="hr-centre"><slot /></span>
+</Tag>

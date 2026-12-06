@@ -1,0 +1,27 @@
+---
+/** HeroCircle — the small circle of the hero shape kit (DESIGN.md §13.2 (d), AOTP-Clean
+ *  Wave 1): one published figure set in a circle, its name in the label voice beneath. Data in
+ *  through props only. With `href` the whole shape — circle and label — is the door, one target
+ *  past the 44px floor. A circle summarising a figure that is not published renders the
+ *  surface's own not-published words as the figure (pass them as `figure`); the shape itself
+ *  never fills the gap. */
+import './hero-shapes.css';
+interface Props {
+  figure: string;
+  label: string;
+  href?: string;
+  /** The disc's ground tone NAME (the family vocabulary hero-shapes.css maps, or a name the
+   *  adopting site's own CSS maps). Rides as data-tone, never a style attribute — the sites'
+   *  CSPs ban those (see HeroRing). */
+  tone?: string;
+  /** The circle's edge in px (72, the kit default, needs no CSS; another size rides as
+   *  data-size for the adopting surface's CSS to map). */
+  size?: number;
+}
+const { figure, label, href, tone, size = 72 } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+<Tag class="hero-circle" href={href} data-tone={tone} data-size={size !== 72 ? size : undefined}>
+  <span class="hc-disc"><span class="hc-figure">{figure}</span></span>
+  <span class="hc-label">{label}</span>
+</Tag>

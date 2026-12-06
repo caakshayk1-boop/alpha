@@ -23,12 +23,13 @@ import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import Search from '../islands/Search.tsx';
 import CompareTray from '../islands/CompareTray.tsx';
+import CoreStrip from '../components/CoreStrip.astro';
 import { day, tickerSnapshot } from '../lib/load.ts';
 import { longDate } from '../lib/format.ts';
 import { ClientRouter } from 'astro:transitions';
 
-interface Props { title: string; description: string; current?: string; noindex?: boolean; bodyClass?: string }
-const { title, description, current, noindex = false, bodyClass } = Astro.props;
+interface Props { title: string; description: string; current?: string; noindex?: boolean; bodyClass?: string; strip?: boolean }
+const { title, description, current, noindex = false, bodyClass, strip = true } = Astro.props;
 const { summary } = await day();
 /* The tape's last published snapshot, fetched once per build: the tape below is server-rendered
    with it, so the last published close is on screen at first paint (AK's live review, 6 Dec 2026:
@@ -84,7 +85,9 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
       </Fragment>
     </SiteHeader>
     <MarketTicker snapshot={ticker} transition:persist="alpha-ticker" />
+    {strip && <CoreStrip />}
     <main id="main"><slot /></main>
+    <script src="../scripts/strip-driver.ts"></script>
     <script src="../scripts/live-page.ts"></script>
     <script src="../scripts/generation-live.ts"></script>
     <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/', label: 'Today' }, { href: '/research/', label: 'Explore' }, { href: '/desk/', label: 'Workspace' }, { href: '/review/', label: 'Review' }, { href: '/about/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/privacy/', label: 'Privacy' }]}

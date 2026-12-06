@@ -22,8 +22,11 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /control room/i);
     assert.equal(await pg.locator('[data-wall-card]').count(), 3);
     assert.deepEqual(await pg.locator('[data-wall-card]').evaluateAll((els) => els.map((el) => el.dataset.wallCard).sort()), ['MOM', 'QLT', 'ST']);
-    assert.equal(await pg.locator('.statusline .chip').count(), 1);
-    assert.match(await pg.locator('.statusline').innerText(), /Market gate (on|off)/);
+    // AOTP-Clean Wave 2 (6 Dec 2026): the status line's panel is restructured into the hero's
+    // gate ring (ledger S2/R6) — the chip and the gate sentence stand in the hero's gate line,
+    // under the same data-gate-region hooks gate-live.ts restates.
+    assert.equal(await pg.locator('.hero-gate .chip').count(), 1);
+    assert.match(await pg.locator('.hero-gate').innerText(), /Market gate (on|off)/);
     assert.match(await pg.locator('.ring-num').innerText(), /of|—/);
     assert.equal(await pg.locator('.queue .q-group').count(), 4);
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'Tripwire links to no other askakshay site');

@@ -1,0 +1,32 @@
+---
+import HeroStrip from '@askakshay/ui/components/HeroStrip.astro';
+import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
+import { tw, lastDay, signals } from '../lib/load.ts';
+import { nextSession } from '@tw/calendar.ts';
+import { buildTodayQueue } from '../lib/today-queue.ts';
+import { ENGINES } from '@tw/quant.ts';
+import { longDate, r, dir, n0 } from '../lib/fmt.ts';
+/* The persistent hero, condensed (DESIGN.md §13.7, AOTP-Clean Wave 2): Tripwire's status line and
+   hero strip merged into ONE 44px line, as §13.5 requires — the old ribbon's place and job, now
+   carrying the live core state: the gate's state, the closed book's net R, the open count and
+   tonight's due count, each a door to its surface, closed by the ledger's freshness badge. Every
+   figure is the nightly ledger's, through the same modules the home reads; the state sentence the
+   ribbon used to carry ("Rules ran on the close of …") is the badge's own text here and stands
+   in full in the footer and the offline strip. Pinned stack at 390px: header 49px + strip 44px
+   = 93px, inside the 96px budget. */
+const { L, plan, lv, sb } = tw();
+const d = lastDay();
+const swing = signals();
+const gate = swing?.gate && typeof swing.gate.on === 'boolean' ? swing.gate : null;
+const engineName = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+const queue = d ? buildTodayQueue({ day: d, nextDay: nextSession(d.asOf), log: plan.log, lifecycles: lv.lifecycles.filter((x) => x.owner === 'engine'), outcomes: L.outcomes, picksById: new Map(L.picks.map((p) => [p.id, p])), taken: plan.taken, engineName }) : null;
+const items = [
+  { figure: gate ? (gate.on ? 'On' : 'Off') : 'Not published', label: 'market gate', href: '/', tone: gate ? (gate.on ? 'up' : 'down') : undefined },
+  { figure: r(sb.totalR), label: `${n0(sb.n)} closes · the closed book`, href: '/record/', tone: dir(sb.totalR) },
+  { figure: n0(lv.open), label: 'open positions', href: '/book/' },
+  ...(queue ? [{ figure: n0(queue.counts.due), label: 'due at the next session', href: '/' }] : []),
+];
+---
+<HeroStrip label="Tripwire's core state: the market gate, the closed book, open positions and tonight's queue" lead="Paper only — rules, not tips" items={items}>
+    <FreshnessBadge at={d?.asOf ?? null} source="The nightly ledger" />
+  </HeroStrip>

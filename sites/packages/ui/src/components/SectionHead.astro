@@ -1,0 +1,39 @@
+---
+/** SectionHead — the family's two-line head (DESIGN.md §13.1, AOTP-Clean Wave 1): an eyebrow,
+ *  then the title. The eyebrow does the labelling (mono, uppercase, letter-spaced, --ink-3, the
+ *  --t-label stop) so the title never has to shout. Two forms: `section` (the --t-section stop)
+ *  and `cover` (the --t-page stop; the cover's standfirst and as-of pill stay the surface's own,
+ *  per the cover contract §3.1 — this component is the head, not the whole cover).
+ *
+ *  Eyebrow grammar: the subject alone; `num` prefixes the numbered form (`01 · SUBJECT`)
+ *  reserved for ordered flows — onboarding, method sequences, the Desk's two halves; `dated`
+ *  appends the section's own as-of where it is dated separately from the page
+ *  (`QUEUE · CLOSE OF 4 DEC`). Tones: the default ink; `gold` is Rulebook's one sanctioned gold
+ *  label (--rb-rule, §12); `night` takes --hue-n for heads set on a night band. A head without
+ *  an eyebrow is a defect from §13 forward — the eyebrow prop is required. */
+import './section-head.css';
+interface Props {
+  eyebrow: string;
+  /** The title text; the default slot, when given, wins (it may carry markup). */
+  title?: string;
+  form?: 'section' | 'cover';
+  level?: 2 | 3;
+  num?: number | string;
+  dated?: string;
+  tone?: 'ink' | 'gold' | 'night';
+  id?: string;
+}
+const { eyebrow, title, form = 'section', level = 2, num, dated, tone = 'ink', id } = Astro.props;
+const parts = [
+  num !== undefined && num !== null && num !== '' ? String(num).padStart(2, '0') : null,
+  eyebrow,
+  dated || null,
+].filter(Boolean);
+const eyebrowText = parts.join(' · ');
+const Tag = level === 3 ? 'h3' : 'h2';
+const hasSlot = Astro.slots.has('default');
+---
+<div class="sec-head" data-form={form}>
+  <p class="sec-eyebrow" data-tone={tone}>{eyebrowText}</p>
+  <Tag class={form === 'cover' ? 't-page' : 't-section'} id={id}>{hasSlot ? <slot /> : title}</Tag>
+</div>

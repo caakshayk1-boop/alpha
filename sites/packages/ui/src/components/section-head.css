@@ -1,0 +1,16 @@
+/* SectionHead (DESIGN.md §13.1): the eyebrow + title pair. The eyebrow is the family's label
+   voice at the --t-label stop — mono, uppercase, letter-spaced — in --ink-3; Rulebook's gold
+   tone is its ruling colour, the one place gold may label; the night tone is the dark accent
+   for heads set on a night band. The head's own spacing is the family scale; what follows the
+   head is the section's business. */
+.sec-head { margin-bottom: var(--s4); }
+.sec-head[data-form="cover"] { margin-bottom: var(--sp-24); }
+.sec-eyebrow {
+  font: 600 var(--t-label)/1.45 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: var(--s2);
+}
+.sec-eyebrow[data-tone="gold"] { color: var(--rb-rule); }
+.sec-eyebrow[data-tone="night"] { color: var(--hue-n); }

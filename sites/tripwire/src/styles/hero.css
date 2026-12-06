@@ -1,0 +1,35 @@
+/* The hero synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the Control Room's head is a composed
+   mini-dashboard — the gate ring (the closed book's net R at its centre, the gate's state word
+   and sentence beneath it), the three engine circles with tonight's queue counts, the queue /
+   book / guardrails tiles, and the next-session line. Layout only: figures arrive through the
+   kit's hero shapes; the gate line reuses the status line's own inner anatomy (sl-main / chip /
+   sl-side) so scripts/gate-live.ts restates it exactly as it restated the panel it replaces. */
+
+.tw-hero { margin-top: var(--s6); display: grid; gap: var(--s6); }
+.tw-hero-main { display: flex; flex-wrap: wrap; gap: var(--s6) var(--s8); align-items: flex-start; }
+.tw-ring-block { display: grid; gap: var(--s4); justify-items: start; max-width: 34rem; }
+.tw-hero .hr-centre b { font: 700 var(--t-figure)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  /* The centre figure scales with the ring itself (kit container units), so a long figure —
+     the book value is fifteen characters — fits the disc at every width instead of
+     spilling past its edge; the token size stands where container units are unknown. */
+  font-size: 9.5cqw; }
+.tw-hero .hr-centre span { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
+.tw-hero-side { display: grid; gap: var(--s5); flex: 1 1 320px; min-width: min(320px, 100%); }
+.tw-circles { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); }
+.tw-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+/* The guardrails tile's script hook is a wrapper span; contents display makes the tile itself
+   the grid item, so the row's geometry is the three tiles and nothing else. */
+.tw-tiles > [data-hero-guardrails] { display: contents; }
+@media (max-width: 760px) { .tw-tiles { grid-template-columns: minmax(0, 1fr); } }
+
+/* The gate's state line: the old status line without its panel — the ring carries the state
+   now, and this line keeps the sentence (the same words gate-live.ts restates). */
+.hero-gate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s6); font-feature-settings: "tnum" 1; }
+.hero-gate .sl-main { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.hero-gate p { color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; min-width: 0; margin: 0; }
+.hero-gate p b { color: var(--ink); font-weight: 600; }
+.hero-gate .sl-side { margin-left: auto; color: var(--ink-3); font-size: var(--t-label); }
+@media (max-width: 760px) {
+  .hero-gate .sl-side { margin-left: 0; }
+  .hero-gate .sl-main { flex-direction: column; align-items: flex-start; gap: var(--s2); }
+}

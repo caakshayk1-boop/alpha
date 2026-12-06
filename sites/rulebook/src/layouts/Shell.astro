@@ -20,6 +20,7 @@ import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
 import LedgerTicker from '../components/LedgerTicker.astro';
+import CoreStrip from '../components/CoreStrip.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
@@ -30,8 +31,8 @@ import { dmy } from '@rb/view.ts';
 import { CONTACT } from '@rb/site.ts';
 /* The new Rulebook's shell (2 Dec 2026). Rulebook stands alone: no links to the other askakshay sites (owner, 1 Dec 2026). The strip above
    the header carries the one date every page depends on, the ledger close. Strict CSP: no inline script or style anywhere in the markup. */
-interface Props { title: string; description: string; current?: string; image?: string; noindex?: boolean }
-const { title, description, current, image = '/og/default.png', noindex = false } = Astro.props;
+interface Props { title: string; description: string; current?: string; image?: string; noindex?: boolean; strip?: boolean }
+const { title, description, current, image = '/og/default.png', noindex = false, strip = true } = Astro.props;
 const L = ledger();
 const NAV = [{ href: '/calls/', label: 'Entries' }, { href: '/screens/', label: 'Screens' }, { href: '/record/', label: 'Record' }, { href: '/practice/', label: 'Practice' }];
 const full = title === 'Rulebook' ? 'Rulebook: rules first, on paper' : `${title} · Rulebook`;
@@ -88,6 +89,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       ]} /></Fragment>
     </SiteHeader>
     <LedgerTicker />
+    {strip && <CoreStrip />}
     <main id="main"><slot /></main>
     <Footer name="Rulebook" heading="Educational and paper-only."
       note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
@@ -99,6 +101,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       { href: '/practice/', label: 'Practice', icon: 'practice' },
     ]} />
     <script src="../scripts/entries-live.ts"></script>
+    <script src="../scripts/strip-driver.ts"></script>
     <script src="../scripts/router.ts"></script>
     <script src="../scripts/generation-live.ts"></script>
     <script src="../scripts/ribbon.ts"></script>

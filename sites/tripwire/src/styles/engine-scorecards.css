@@ -13,3 +13,7 @@
    (taller once the header wraps at ≤1000px). */
 #lines, #closed, #voids, #sitout { scroll-margin-top: max(7.5rem, var(--terminal-anchor-offset, 0px)); }
 @media (max-width: 1000px) { #lines, #closed, #voids, #sitout { scroll-margin-top: max(10rem, var(--terminal-anchor-offset, 0px)); } }
+/* The Engines wall's cards are the hero circles' doors (Wave 2): their headings land beneath
+   the same pinned stack — header + the persistent hero strip — at the same offsets. */
+.x-card { scroll-margin-top: max(7.5rem, var(--terminal-anchor-offset, 0px)); }
+@media (max-width: 1000px) { .x-card { scroll-margin-top: max(10rem, var(--terminal-anchor-offset, 0px)); } }

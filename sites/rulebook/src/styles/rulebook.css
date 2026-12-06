@@ -1,6 +1,21 @@
 /* The new Rulebook (2 Dec 2026), on the family system. Its own marks: the indigo hue, ruled ledger lines behind the record, and plain
    symbols where Alpha would link (Rulebook links to no other site). No inline style anywhere: the CSP forbids it, so every bar and
    chart is SVG geometry and every colour lives here. */
+/* ── the persistent hero strip and the compacted header (AOTP-Clean Wave 2, §13.5/§13.7) ──
+   Rulebook's budget is header + strip ≤ 96px after ribbon dismissal, so this site's header
+   row compacts to 51px (52 with its border — nav targets stay past the 44px floor) and the
+   strip pins at 51px: the pinned stack is 95px, inside the budget. In the wrapped-header band
+   (761–1000px) the second row adds its 51px and the offset follows it. The tape above the
+   strip is in-flow and not sticky, exactly as tabled. */
+.hdr .wrap { min-height: 51px; }
+.hdr nav a { min-height: 51px; }
+/* Rulebook's own tone name for the hero kit (hero-shapes.css maps the family vocabulary; a
+   site maps its own names in its own CSS): "rule" is the ruling gold of the composition ring
+   and its legend. */
+[data-tone="rule"] { --tone-v: var(--rb-rule); }
+.hero-strip { --strip-top: 51px; }
+@media (min-width: 761px) and (max-width: 1000px) { .hero-strip { --strip-top: 101px; } }
+
 /* ── the edition line: the date of the figures, stated at the top of a surface, impossible to miss ── */
 .edition-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s4); border: 1px solid var(--line); border-left: 4px solid var(--hue); border-radius: var(--r-m); background: var(--surface); padding: var(--s3) var(--s4); margin-bottom: var(--s6); }
 .edition-line .el-label { font-size: var(--t-label); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--hue); }
@@ -239,6 +254,13 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 @media (max-width: 760px) {
   :root:not([data-ribbon="off"]) .site-ribbon .state { min-height: 40px; }
 }
+/* The same reservation at every width (AOTP-Clean Wave 2's proof run, 6 Dec 2026): the button
+   is 44px inside the wrap's 8px of block padding — a 52px row. The phone-only reservation
+   above left desktop widths unreserved, and there the injection still grew the ribbon 44→52
+   and cost 0.27 CLS on the home. While the note stands the wrap reserves the full row; once
+   dismissed, the reservation stands down with the note (the boot stamp is pre-paint, and a
+   click is the reader's own input — neither counts as shift). */
+:root:not([data-ribbon="off"]) .site-ribbon .wrap { min-height: 52px; }
 
 @media (max-width: 760px) {
   /* Disclosure summaries are full 44px rows on a phone (the Record's "figures as a table", the
@@ -249,15 +271,17 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
   .call-grid { display: flex; flex-direction: column; }
   .call-grid > section[aria-labelledby="rs-h"] { order: -1; }
 
-  /* Method: the contents row rides as a sticky chip row of 44px links under the header. */
-  .method .toc { position: sticky; top: 64px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  /* Method: the contents row rides as a sticky chip row of 44px links under the header — and,
+     since Wave 2, under the pinned hero strip too: 51 (strip offset) + 44 (strip) = 95px. */
+  .method .toc { position: sticky; top: 95px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
     background: var(--paper); padding-block: var(--s1); border-bottom: 1px solid var(--line); }
   .method .toc::-webkit-scrollbar { display: none; }
   .method .toc a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; padding-inline: 2px; }
 
   /* Screens: the contents row is the tab row — sticky, one line, 44px links; the current screen
-     is underlined. Panels the tab script has not chosen are hidden outright. */
-  .page-head .toc { position: sticky; top: 64px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+     is underlined. Panels the tab script has not chosen are hidden outright. Its offset is the
+     pinned stack (header + hero strip), as on Method: 95px. */
+  .page-head .toc { position: sticky; top: 95px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
     background: var(--paper); padding-block: var(--s1); }
   .page-head .toc::-webkit-scrollbar { display: none; }
   .page-head .toc a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; padding-inline: 2px; }

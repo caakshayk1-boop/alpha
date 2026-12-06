@@ -1,0 +1,18 @@
+/* RuledRows (DESIGN.md §13.2): hairlines between rows, nothing around them. A separator is a
+   1px hairline above each row but the first; the group itself has no border, no radius and
+   no shadow, and neither does any row. The hairline token is --rule where a site defines it
+   (Alpha, Tripwire — their --line aliases it), falling back to the kit's --line (Rulebook's
+   hairline, and the bare kit's). The recessed ground, when used, is one surface under the
+   whole group (--surface-2, each site's recessed step) with the family's inset padding —
+   never a ground per row. */
+.ruled-rows { list-style: none; margin: 0; padding: 0; }
+.ruled-rows > li { border-top: 1px solid var(--rule, var(--line)); }
+.ruled-rows > li:first-child { border-top: 0; }
+.ruled-rows[data-ground="recessed"] { background: var(--surface-2); padding-inline: var(--s4); }
+/* Tappable rows (data-hit): the row's link or button is the row's whole width and never
+   shorter than the 44px floor (§7). */
+.ruled-rows[data-hit] > li > a,
+.ruled-rows[data-hit] > li > button {
+  display: flex; align-items: center; width: 100%; min-height: 44px;
+  text-decoration: none; color: inherit;
+}

@@ -1,0 +1,35 @@
+/* The motion kit's CSS half (DESIGN.md §13.6, AOTP-Clean Wave 1): the header-gain layer and
+   the anchor-glide rule. The reveal has no CSS here on purpose — nothing in this file (or any
+   file) hides [data-reveal] content; the reveal's animation is applied by motion.mjs only,
+   only when an observer is live and motion is allowed, so a no-JS, no-observer or
+   reduced-motion reader gets the fully visible static page. Everything in this file is
+   opt-in by attribute and inert until a surface adopts it (Wave 5). */
+
+/* ── The header gaining ground (§13.6.3) ──
+   A header carrying data-header-gain starts the page in the cover's own ground — no wash, no
+   border — and gains its separated state as the cover scrolls away: the ::after layer (a
+   recessed-ground wash with the blur) fades in on --hdr-gain, a 0..1 custom property the
+   shared scroll driver (motion.mjs) writes from the scroll position, and the hairline fades
+   with it. Only opacity and a colour mix move; the header's box never changes, so CLS is 0.
+   Without the driver (no JS) the header keeps the base .hdr treatment — the attribute alone
+   changes nothing until the driver writes the property: the [style*="--hdr-gain"] gate is
+   what arms the layer. */
+.hdr[data-header-gain][style*="--hdr-gain"] {
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom-color: color-mix(in srgb, var(--line) calc(var(--hdr-gain) * 100%), transparent);
+}
+.hdr[data-header-gain][style*="--hdr-gain"]::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: color-mix(in srgb, var(--surface-2) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  opacity: var(--hdr-gain);
+}
+
+/* ── Anchor glides (§13.6.4) ──
+   In-page anchor travel glides where the document opts in with data-glides — and only where
+   motion is allowed. Under reduced motion there is no rule at all: the jump is instant, as
+   §13.6.4 requires. Route changes never glide (scroll-behavior does not apply to them). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-glides] { scroll-behavior: smooth; }
+}

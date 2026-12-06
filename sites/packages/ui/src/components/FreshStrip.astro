@@ -1,0 +1,26 @@
+---
+/** FreshStrip — the freshest strip of the hero shape kit (DESIGN.md §13 hero rules, §4 foot
+ *  discipline, AOTP-Clean Wave 1): one line restating a surface's freshest published figures
+ *  (the default slot — the surface's own words and figures, unchanged), closed by the
+ *  FreshnessBadge that dates it. The badge's props pass straight through to FreshnessBadge, so
+ *  the strip's as-of is judged by the same session calendar as every other badge in the
+ *  family. `foot`, when given, is the strip's source line — the §4 grammar: a summary carries
+ *  its source and its as-of, always. */
+import FreshnessBadge from './FreshnessBadge.astro';
+import './hero-shapes.css';
+interface Props {
+  at?: string | number | null;
+  live?: boolean;
+  expectedBy?: string | number | null;
+  source?: string;
+  sourceUrl?: string;
+  policy?: string;
+  foot?: string;
+}
+const { at = null, live = false, expectedBy = null, source, sourceUrl, policy, foot } = Astro.props;
+---
+<div class="fresh-strip">
+  <p class="fs-line"><slot /></p>
+  <FreshnessBadge at={at} live={live} expectedBy={expectedBy} source={source} sourceUrl={sourceUrl} policy={policy} />
+  {foot && <p class="fs-foot">{foot}</p>}
+</div>

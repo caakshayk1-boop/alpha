@@ -1,0 +1,30 @@
+---
+import HeroStrip from '@askakshay/ui/components/HeroStrip.astro';
+import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
+import { normaliseTicker, quoteText, changeText } from '@askakshay/ui/components/market-ticker.mjs';
+import { screen, tickerSnapshot } from '../lib/load.ts';
+import { num } from '../lib/format.ts';
+import { vitals, breadthState } from '../lib/desk.ts';
+/* The persistent hero, condensed (DESIGN.md §13.7, AOTP-Clean Wave 2): Alpha's live core state —
+   the edition's breadth, its screened count, its 52-week highs and the tape's Nifty — in the one
+   family strip pattern, pinned under the header on every page (the Shell renders it; the home
+   renders its own after the cover). Every figure is the published screen's or the tape snapshot's
+   own, read through the same modules the home and the tape read; a figure the edition does not
+   publish drops its item rather than being filled in. The strip's 44px is inside the §13.5
+   budget: the ribbon and the tape are in-flow and stand down as the page scrolls, so the pinned
+   stack is the header (77px) with the strip under it — 120px in all. */
+const s = await screen();
+const v = vitals(s);
+const b = breadthState(s);
+const snap = await tickerSnapshot();
+const nifty = snap != null ? normaliseTicker(snap as never).quotes.get('nifty') : undefined;
+const items = [
+  ...(b.above200 !== null ? [{ figure: `${num(b.above200, 1)}%`, label: 'above the 200-day average', href: '/board/' }] : []),
+  { figure: num(v.screened), label: 'companies screened', href: '/screen/' },
+  ...(b.atHigh52 !== null ? [{ figure: num(b.atHigh52), label: 'at a 52-week high', href: '/board/' }] : []),
+  ...(nifty?.value != null ? [{ figure: quoteText(nifty), label: `Nifty 50${nifty.change != null ? ` · ${changeText(nifty.change)}` : ''}`, href: '/markets/' }] : []),
+];
+---
+<HeroStrip label="Alpha's core state: this edition's breadth, screened count, 52-week highs and the Nifty" lead="The desk" items={items}>
+    <FreshnessBadge at={v.asOf} source="Alpha screen" />
+  </HeroStrip>

@@ -3,8 +3,16 @@ import Shell from '../layouts/Shell.astro';
 import '../styles/sky.css';
 import '../styles/home-widgets.css';
 import '../styles/home-visual.css';
+import '../styles/hero.css';
 import MoverPrice from '../components/MoverPrice.astro';
+import CoreStrip from '../components/CoreStrip.astro';
 import MarketField from '../islands/MarketField.tsx';
+import HeroRing from '@askakshay/ui/components/HeroRing.astro';
+import HeroCircle from '@askakshay/ui/components/HeroCircle.astro';
+import HeroTile from '@askakshay/ui/components/HeroTile.astro';
+import HeroLegend from '@askakshay/ui/components/HeroLegend.astro';
+import FreshStrip from '@askakshay/ui/components/FreshStrip.astro';
+import { normaliseTicker, quoteText, changeText } from '@askakshay/ui/components/market-ticker.mjs';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import DotGauge from '@askakshay/ui/components/DotGauge.astro';
@@ -12,7 +20,7 @@ import RangeBar from '@askakshay/ui/components/RangeBar.astro';
 import Sparkline from '@askakshay/ui/components/Sparkline.astro';
 import EvidenceDrawer, { type EvidenceRecord } from '@askakshay/ui/components/EvidenceDrawer.astro';
 import { priceDay } from '@askakshay/data';
-import { screen, day, feed } from '../lib/load.ts';
+import { screen, day, feed, tickerSnapshot } from '../lib/load.ts';
 import { num, pct, longDate, companyHref } from '../lib/format.ts';
 import { vitals, movers, sectorWall, editionCompleteness, breadthState } from '../lib/desk.ts';
 import { scoreWeights } from '../lib/screen-trust.ts';
@@ -109,26 +117,91 @@ const bubblesWeek = bubbleSet('medWeek');
 const legendOf = (set: { med: number }[]) => set.length ? { lo: Math.min(...set.map((x) => x.med)), hi: Math.max(...set.map((x) => x.med)) } : null;
 const legendDay = legendOf(bubblesDay);
 const legendWeek = legendOf(bubblesWeek);
+
+/* The hero synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the cover's body is now a composed
+   mini-dashboard of the whole site — the breadth ring, the 52-week circles, four glance tiles,
+   the sector shapes and the tape's Nifty line. Every figure is this edition's own published
+   figure, read through the same desk.ts readings the sections below use, and every shape is a
+   door to the surface it summarises. The sector shapes take the sector selector's own colour
+   rule (strength relative to the day window's range) at tile size; the day legend below them
+   is the selector's own legend range. The Nifty line restates the tape's last published
+   snapshot — the same payload the tape in the chrome paints — and is absent when the build
+   could not read it, exactly as the tape's waiting frame is. */
+const sectorShapes = (() => {
+  const rows = wall.cards.filter((c) => c.medDay !== null);
+  const cap = Math.max(0.2, ...rows.map((c) => Math.abs(c.medDay as number)));
+  return wall.cards.map((c) => {
+    const med = c.medDay;
+    const strength = med === null ? 0 : Math.round(14 + Math.min(1, Math.abs(med) / cap) * 66);
+    const col = med === null ? 'var(--flat)' : med > 0 ? 'var(--up)' : med < 0 ? 'var(--down)' : 'var(--flat)';
+    return { name: c.name, med, n: c.n, fill: med === null ? 'transparent' : `color-mix(in srgb, ${col} ${strength}%, transparent)` };
+  });
+})();
+const starCount = (mv.starUp ? 1 : 0) + (mv.starDown ? 1 : 0);
+const tapeSnap = await tickerSnapshot();
+const niftyQ = tapeSnap != null ? normaliseTicker(tapeSnap as never).quotes.get('nifty') : undefined;
 ---
-<Shell bodyClass="sky-body" title="Alpha" description="The Market Desk: the whole NSE market as one console — this edition's vital signs, the movers, every sector on one wall, and how complete the edition's inputs are. Educational research, not advice." current="/">
+<Shell bodyClass="sky-body" strip={false} title="Alpha" description="The Market Desk: the whole NSE market as one console — this edition's vital signs, the movers, every sector on one wall, and how complete the edition's inputs are. Educational research, not advice." current="/">
   <section class="desk-head">
     <div class="desk-wrap">
     <p class="desk-kicker">The Market Desk</p>
     <h1 class="desk-h1">The whole market, on one desk.</h1>
-    <p class="desk-edition">{asOf
-      ? <>The screen at the close of {longDate(asOf)} — {num(v.screened)} companies, one edition, read four ways. Every figure below is the published screen's own; nothing here is a recommendation.</>
-      : <>The published screen’s date could not be verified for this build, so no close is claimed. The figures below are the screened universe as published.</>}{' '}
-      Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
+    {/* The synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the cover's body — the whole site in
+        one glance, every shape a door. The edition line that used to stand here is demoted
+        below The edition at a glance (ledger D1); the cover's as-of pill below dates the
+        whole synopsis. */}
+    <div class="synopsis">
+      <div class="syn-main">
+        <HeroRing fraction={b.above200 !== null ? b.above200 / 100 : null} href="/board/" settle sheen tone="accent"
+          label={b.above200 !== null ? `Breadth: ${num(b.above200, 1)}% above the 200-day average${b.counted !== null ? ` of ${num(b.counted)} counted companies` : ''} — the Board carries the full breadth table` : 'Breadth: The screen did not publish a 200-day breadth share in this edition.'}>
+          {b.above200 !== null
+            ? <><b>{num(b.above200, 1)}%</b><span>above the 200-day average{b.counted !== null ? <><br />of {num(b.counted)} counted companies</> : ''}</span></>
+            : <span>The screen did not publish a 200-day breadth share in this edition.</span>}
+        </HeroRing>
+        <div class="syn-circles">
+          <HeroCircle figure={b.atHigh52 !== null ? num(b.atHigh52) : '—'} label={b.atHigh52 !== null ? 'at a 52-week high' : '52-week highs not published in this edition'} href="/board/" />
+          <HeroCircle figure={b.atLow52 !== null ? num(b.atLow52) : '—'} label={b.atLow52 !== null ? 'at a 52-week low' : '52-week lows not published in this edition'} href="/board/" />
+        </div>
+      </div>
+      <div class="syn-tiles">
+        <HeroTile figure={num(v.screened)} label="companies screened" href="/screen/" />
+        <HeroTile figure={num(mv.gainersCount)} label="scores rose at this close" href="#movers" />
+        <HeroTile figure={num(mv.fallersCount)} label="scores fell at this close" href="#movers" />
+        <HeroTile figure={num(starCount)} label="exceptional movers" href="#movers" />
+      </div>
+      {sectorShapes.some((x) => x.med !== null) && (
+        <div>
+          <div class="syn-sectors" role="list" aria-label="The eleven sectors by their median move on the day">
+            {sectorShapes.map((x) => (
+              <a class="syn-sector" role="listitem" href="#wall-h" style={`background:${x.fill}`} title={x.name}
+                aria-label={x.med !== null ? `${x.name}: median move ${pct(x.med, 1)} on the day, ${num(x.n)} companies. Go to the sector wall.` : `${x.name}: no published median move on the day. Go to the sector wall.`}>
+                <span aria-hidden="true">{x.name.charAt(0)}</span>
+              </a>
+            ))}
+            <a class="syn-sector map" role="listitem" href="/map/" aria-label="Open the heat map: every company as a tile">MAP</a>
+          </div>
+          {legendDay && (
+            <p class="syn-legend"><span class="syn-legend-k">Sector colour, on the day:</span>
+              <HeroLegend label="What the sector tiles' colour means" items={[
+                { tone: 'down', mark: 'bar', label: 'weakest median', figure: pct(legendDay.lo, 1) },
+                { tone: 'flat', mark: 'bar', label: 'no move', figure: '0.0%' },
+                { tone: 'up', mark: 'bar', label: 'strongest median', figure: pct(legendDay.hi, 1) },
+              ]} />
+            </p>
+          )}
+        </div>
+      )}
+      {niftyQ?.value != null && (
+        <FreshStrip at={niftyQ.asOf} source="The market tape's last published snapshot — the same figures the tape in the chrome paints">
+          Nifty 50 <b>{quoteText(niftyQ)}</b>{niftyQ.change != null ? <> · {changeText(niftyQ.change)} on the day</> : ''}
+        </FreshStrip>
+      )}
+    </div>
     <p class="desk-fresh" data-gen data-gen-date={asOf ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /><span data-gen-note hidden></span></p>
     </div>
   </section>
 
-  <section class="desk-vitals" aria-label="This edition's vital signs">
-    <div class="vital glass"><span class="vital-k">Companies screened</span><span class="vital-v">{num(v.screened)}</span><span class="vital-s">{num(v.scored)} carry a published score</span>{v.screened > 0 && <span class="vital-bar" aria-hidden="true"><i style={`width:${(v.scored / v.screened) * 100}%`}></i></span>}</div>
-    <div class="vital glass"><span class="vital-k">Median score</span><span class="vital-v">{v.median !== null ? num(v.median, 1) : 'Not published'}</span><span class="vital-s">{v.median !== null ? 'The middle company of the edition' : 'No company in this edition carries a published score'}</span>{v.median !== null && <span class="vital-track" aria-hidden="true"><i class="vt-dot" style={`left:${v.median}%`}></i><em class="vt-lo">0</em><em class="vt-hi">100</em></span>}</div>
-    <div class="vital glass"><span class="vital-k"><svg class="vital-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Held by the vet</span><span class="vital-v">{num(v.held)}</span><span class="vital-s">Failed or un-runnable checks</span></div>
-    <div class="vital glass"><span class="vital-k">Above the 200-day average</span><span class="vital-v">{v.above200 !== null ? `${num(v.above200, 1)}%` : 'Not published'}</span><span class="vital-s">{v.counted !== null ? `Of ${num(v.counted)} counted companies` : 'Breadth not published in this edition'}</span>{v.above200 !== null && <span class="vital-bar vb-up" aria-hidden="true"><i style={`width:${v.above200}%`}></i></span>}</div>
-  </section>
+  <CoreStrip />
 
   <section class="desk-explain" aria-labelledby="explain-h">
     <h2 id="explain-h" class="desk-h2">The edition at a glance</h2>
@@ -168,6 +241,24 @@ const legendWeek = legendOf(bubblesWeek);
       </article>
     </div>
     <p class="desk-source">Every card is assembled from the figures on this page and links to the surface it describes. Nothing here looks forward. Source: the published Alpha screen{asOf ? <>, close of {longDate(asOf)}</> : ''}.</p>
+  </section>
+
+  {/* The cover's edition line, demoted (ledger D1, AOTP-Clean Wave 2): the synopsis is the
+      cover's body now, so the prose stands at its rank — below the glance, every word kept. */}
+  <div class="desk-wrap demoted-edition">
+    <p class="desk-edition">{asOf
+      ? <>The screen at the close of {longDate(asOf)} — {num(v.screened)} companies, one edition, read four ways. Every figure below is the published screen's own; nothing here is a recommendation.</>
+      : <>The published screen’s date could not be verified for this build, so no close is claimed. The figures below are the screened universe as published.</>}{' '}
+      Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
+  </div>
+
+  {/* The vitals, demoted with the same move: the synopsis ring and tiles carry their first-screen
+      job now (breadth, screened), and the four cards stand here with every figure unchanged. */}
+  <section class="desk-vitals" aria-label="This edition's vital signs">
+    <div class="vital glass"><span class="vital-k">Companies screened</span><span class="vital-v">{num(v.screened)}</span><span class="vital-s">{num(v.scored)} carry a published score</span>{v.screened > 0 && <span class="vital-bar" aria-hidden="true"><i style={`width:${(v.scored / v.screened) * 100}%`}></i></span>}</div>
+    <div class="vital glass"><span class="vital-k">Median score</span><span class="vital-v">{v.median !== null ? num(v.median, 1) : 'Not published'}</span><span class="vital-s">{v.median !== null ? 'The middle company of the edition' : 'No company in this edition carries a published score'}</span>{v.median !== null && <span class="vital-track" aria-hidden="true"><i class="vt-dot" style={`left:${v.median}%`}></i><em class="vt-lo">0</em><em class="vt-hi">100</em></span>}</div>
+    <div class="vital glass"><span class="vital-k"><svg class="vital-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Held by the vet</span><span class="vital-v">{num(v.held)}</span><span class="vital-s">Failed or un-runnable checks</span></div>
+    <div class="vital glass"><span class="vital-k">Above the 200-day average</span><span class="vital-v">{v.above200 !== null ? `${num(v.above200, 1)}%` : 'Not published'}</span><span class="vital-s">{v.counted !== null ? `Of ${num(v.counted)} counted companies` : 'Breadth not published in this edition'}</span>{v.above200 !== null && <span class="vital-bar vb-up" aria-hidden="true"><i style={`width:${v.above200}%`}></i></span>}</div>
   </section>
 
   <section class="desk-movers" id="movers" aria-label="The movers board">

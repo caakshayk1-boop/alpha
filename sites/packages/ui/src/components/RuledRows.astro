@@ -1,0 +1,22 @@
+---
+/** RuledRows — the ruled-row group (DESIGN.md §13.2, AOTP-Clean Wave 1): a list of like items
+ *  rendered as rows separated by --rule hairlines inside one unboxed group, in place of
+ *  per-item card chrome. The group may sit on the recessed ground (--surface-2) as ONE surface;
+ *  it is never sliced into individual cards, and a row carries no border of its own beyond the
+ *  separator above it, no ground and no radius. Children are the rows (`<li>`); their figures,
+ *  words and order are the surface's, unchanged.
+ *
+ *  With `hit`, a row's single link or button spans the row's whole width at the 44px floor
+ *  (§7) — the whole width is the hit area. Without it, rows are read, not tapped. */
+import './ruled-rows.css';
+interface Props {
+  /** The group's accessible name — what the list is a list of. */
+  label: string;
+  ground?: 'recessed';
+  hit?: boolean;
+}
+const { label, ground, hit = false } = Astro.props;
+---
+<ul class="ruled-rows" role="list" aria-label={label} data-ground={ground} data-hit={hit || undefined}>
+  <slot />
+</ul>

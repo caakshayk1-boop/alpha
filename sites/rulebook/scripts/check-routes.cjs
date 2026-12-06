@@ -15,10 +15,12 @@ await c.route('https://lockedfree.test/**',async route=>{
  return route.fulfill({path:file});
 });
 const pg=await c.newPage();pg.setDefaultTimeout(6500);const errors=[];pg.on('pageerror',e=>errors.push(e.message));
-// The cover sets the promise, and its two actions lead to the book and the record.
+// The cover sets the promise, and its doors lead to the book and the record.
+// AOTP-Clean Wave 2 (6 Dec 2026): the head's two action buttons retired (restraint ledger R1) —
+// their doors are the hero synopsis's tiles now: the open book, the record, the attention queue.
 await pg.goto('https://lockedfree.test/');
 assert.match((await pg.locator('h1').innerText()).replace(/\s+/g,' '),/Rules first\. On paper\. In public\./);
-assert.deepEqual(await pg.locator('.statement-actions a').evaluateAll((as)=>as.map((a)=>a.getAttribute('href'))),['/calls/','/record/']);
+assert.deepEqual(await pg.locator('.rb-tiles .hero-tile').evaluateAll((as)=>as.map((a)=>a.getAttribute('href'))),['/calls/','/record/','#attention']);
 // No link to another askakshay site anywhere on the home page (owner, 1 Dec 2026).
 assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.askakshay"]').count(),0);
 
