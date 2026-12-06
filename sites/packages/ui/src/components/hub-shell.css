@@ -81,3 +81,10 @@ html[data-hub] .hero-strip { --strip-top: 48px; }
 @media (prefers-reduced-motion: reduce) {
   html[data-hub]::view-transition-group(*), html[data-hub]::view-transition-old(*), html[data-hub]::view-transition-new(*) { animation: none !important; }
 }
+
+/* Print: the rail and command bar are screen furniture; the page prints as one flow, on white. */
+@media print {
+  html[data-hub] .rail, html[data-hub] .cmd { display: none !important; }
+  html[data-hub] .app, html[data-hub] .stage { display: block; min-height: 0; }
+  html[data-hub] body { background: #fff; }
+}
