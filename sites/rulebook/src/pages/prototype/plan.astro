@@ -1,9 +1,39 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import ForecastSlider from '@askakshay/ui/components/ForecastSlider.astro';
+import AllocDonut from '@askakshay/ui/components/AllocDonut.astro';
 import '../../styles/prototype.css';
+import { freedomPlan } from '../../lib/freedom.ts';
+import { planPath } from '../../lib/path-points.ts';
+import { rs } from '../../lib/fmt.ts';
 /* The prototype's calculator: one form, one result, three levers, the method in plain words.
    All computation is client-side (scripts/prototype-plan.ts over lib/freedom.ts); the example
-   figures are placeholders to be replaced, labelled as such. */
+   figures are placeholders to be replaced, labelled as such.
+   The two Construct patterns (DESIGN.md §8.5) are painted here from the same default figures
+   the form opens with, so the first paint is the example's own truth; the page script
+   repaints both on every keystroke from the visitor's figures, through the same modules. */
+const defaults = { income: 150000, spend: 80000, current: 1000000, returnPct: 12, inflationPct: 6, multiple: 25 };
+const builtAt = new Date();
+const dPlan = freedomPlan(defaults, { saveMore: 5000, earnMore: 10000, spendLess: 5000 }, builtAt);
+const dHorizon = dPlan.months ?? 600;
+const monthName = (d: Date) => d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+const sliderPoints = planPath(defaults, builtAt, dHorizon).map((p) => ({
+  label: p.month === 0 ? `Today — ${monthName(p.date)}` : monthName(p.date),
+  value: p.value,
+  valueText: rs(p.value),
+  note: p.month === 0
+    ? 'The pile as it stands today.'
+    : dPlan.months != null && p.month === dPlan.months
+      ? 'The month the pile reaches your freedom number.'
+      : '',
+}));
+const donutSegments = [
+  { id: 'spend', label: 'Monthly spending', amount: defaults.spend, amountText: rs(defaults.spend) },
+  { id: 'save', label: 'Saved towards the freedom number', amount: defaults.income - defaults.spend, amountText: rs(defaults.income - defaults.spend) },
+];
+const excludedSentence = (labels: string[]) => labels.length === 1
+  ? `${labels[0]} takes no part of the ring on these numbers.`
+  : `${labels.join(' and ')} take no part of the ring on these numbers.`;
 ---
 <Shell title="Your freedom number — a prototype" description="Work out your freedom number and the date your work becomes optional, in your browser only. A prototype testing an idea, not a product." noindex>
   <section class="wrap page-head">
@@ -64,6 +94,17 @@ import '../../styles/prototype.css';
       <p class="sub" id="r-sub"></p>
       <p class="sub" id="r-target-row" hidden><span id="r-target"></span></p>
     </section>
+
+    <h2 class="t-section">Walk the path</h2>
+    <p class="proto-privacy">Drag the marker along the same month-by-month path the result above is worked out from. Nothing new is calculated — each stop is the pile in that month, on these numbers, and the month your freedom number is reached is marked under the line.</p>
+    <div data-path-explorer>
+      <ForecastSlider label="Your savings path, month by month" points={sliderPoints} target={dPlan.freedomNumber} crossingLabel="Freedom number reached" emptyText="The path on these numbers has no walk to show." />
+      <p class="proto-path-state" data-path-state hidden></p>
+    </div>
+
+    <h2 class="t-section">Where the month&rsquo;s money goes</h2>
+    <p class="proto-privacy">Your income month, split the way this plan splits it: what is spent, and what is saved towards the freedom number. Choose a part of the ring — or a line beside it — to read its share.</p>
+    <AllocDonut label="Your income month, split" segments={donutSegments} totalText={rs(defaults.income)} centreLabel="each month" readoutDefault="Choose a part of the ring — or a line beside it — to read its share." excludedText={excludedSentence} emptyText="There is no month to split on these numbers yet — an income and a spending figure are what the split is made from." />
 
     <h2 class="t-section">The three levers</h2>
     <p class="proto-privacy">Each lever is applied on its own. Set an amount and see what it does to your date.</p>

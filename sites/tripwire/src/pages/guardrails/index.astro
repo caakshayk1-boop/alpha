@@ -1,6 +1,7 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
+import StackSummary from '@askakshay/ui/components/StackSummary.astro';
 import { bookFacts, engineName } from '../../lib/guardrail-facts.ts';
 import { longDate, px, r, dir, n0 } from '../../lib/fmt.ts';
 import '../../styles/guardrails.css';
@@ -28,6 +29,14 @@ const oldestEntry = entryDays[0] ?? null;
   <section class="wrap panel pad gr-status" data-gr-status data-state="loading" aria-live="polite">
     <b data-gr-verdict>Your limits live on this device</b>
     <p data-gr-verdict-line>Set them once and this board checks them against the book at every close. <a href="/guardrails/start/">Set your limits</a> · <a href="/guardrails/review/">This month&rsquo;s review</a></p>
+  </section>
+
+  <section class="wrap gr-stack" aria-label="Your guardrails at a glance">
+    <StackSummary label="Your guardrails at a glance" total="Your limits live on this device — when the board reads them, this stack keeps their count: limits set, breaches open, cool-offs running." layers={[
+      { id: 'set', label: 'Limits set', value: '—', word: 'kept on this device' },
+      { id: 'breaches', label: 'Open breaches', value: '—', word: 'kept on this device' },
+      { id: 'cooling', label: 'Cool-offs running', value: '—', word: 'kept on this device' },
+    ]} />
   </section>
 
   <div class="wrap gr-grid">

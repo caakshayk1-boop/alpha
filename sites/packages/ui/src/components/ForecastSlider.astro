@@ -1,0 +1,53 @@
+---
+/** ForecastSlider — the explorable forecast (Construct pattern, DESIGN.md §8.5): a slider walks
+ *  a path the surface has already computed, and the readout at each stop is that path's own
+ *  point — its label, its figure in the surface's own formatting, its note. The slider computes
+ *  nothing: the points arrive as props (and, when the surface's inputs change, are replaced
+ *  through forecast-slider-client.mjs's setForecastPoints), the first point is today and is
+ *  named so by the surface's own label, and a crossing the surface names (crossingLabel, at
+ *  crossingIndex) is marked under the track. A path of fewer than two points is not a walk —
+ *  the component renders the surface's empty sentence instead of a control with nowhere to go.
+ *  The input carries the readout as its aria-valuetext, so the walk is fully readable without
+ *  the track; the readout itself is plain text beside it. */
+import { cleanPoints, crossingIndex } from '../forecast-path.mjs';
+import './forecast-slider.css';
+interface Point { label: string; value: number; valueText: string; note?: string }
+interface Props {
+  /** The accessible name of the slider — what the walk is over ("Your savings path, month by month"). */
+  label: string;
+  points: Point[];
+  /** The figure the crossing is judged against (the surface's target), or null for no mark. */
+  target?: number | null;
+  /** The words for the crossing mark, e.g. "Freedom number reached". Needs target + a crossing. */
+  crossingLabel?: string;
+  /** The designed sentence for a path too short to walk. */
+  emptyText: string;
+}
+const { label, points, target = null, crossingLabel, emptyText } = Astro.props;
+const pts = cleanPoints(points);
+const cross = target != null && crossingLabel ? crossingIndex(pts, target) : -1;
+const first = pts[0];
+const last = pts[pts.length - 1];
+---
+{pts.length >= 2 && first && last ? (
+  <div class="fc-slider" data-forecast-slider>
+    <div class="fc-readout">
+      <p class="fc-value" data-fc-value>{first.valueText}</p>
+      <p class="fc-when" data-fc-when>{first.label}</p>
+      <p class="fc-note" data-fc-note>{first.note ?? ''}</p>
+    </div>
+    <input class="fc-input" type="range" data-fc-input min="0" max={pts.length - 1} step="1" value="0"
+      aria-label={label} aria-valuetext={`${first.label}: ${first.valueText}`} />
+    <div class="fc-ends" aria-hidden="true">
+      <span class="fc-end" data-fc-first>{first.label}</span>
+      {cross > 0 && <span class="fc-cross" data-fc-cross style={`left:${Math.min(88, Math.max(12, (cross / (pts.length - 1)) * 100))}%`}>{crossingLabel} · {pts[cross].label}</span>}
+      {/* When the crossing is the walk's own end, the crossing mark already names that
+          month — the end label stands down rather than printing it twice in the same line. */}
+      <span class="fc-end fc-end-last" data-fc-last>{cross === pts.length - 1 ? '' : last.label}</span>
+    </div>
+    <script type="application/json" data-fc-points set:html={JSON.stringify(pts)} />
+    <script type="application/json" data-fc-crossing set:html={JSON.stringify({ target, crossingLabel: crossingLabel ?? null })} />
+  </div>
+) : (
+  <p class="fc-empty" data-forecast-slider>{emptyText}</p>
+)}

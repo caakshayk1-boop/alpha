@@ -1,5 +1,14 @@
 # Old addresses kept working after the 1 Dec 2026 rebuild.
 /method /about/ 301
+# The doors' own names resolve to their landings (IA regroup, 6 Dec 2026): Explore is the
+# /research/ hub, Today is the home page, Workspace is the Desk. (/review/, /pro/ and /about/
+# are pages of their own; /method/ above already names the Method door's landing.)
+/explore /research/ 301
+/explore/ /research/ 301
+/today / 301
+/today/ / 301
+/workspace /desk/ 301
+/workspace/ /desk/ 301
 /method/ /about/ 301
 /magic /screen/ 301
 /magic/ /screen/ 301

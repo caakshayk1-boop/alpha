@@ -54,7 +54,7 @@ const spokeRings = [25, 50, 75, 100].map((ring) => [0, 1, 2, 3].map((i) => spoke
 const spokeLabel = `Score spokes: ${parts.map(([k, val]) => `${k} ${f(val) ? num(val, 1) : 'not published'} of 100, weight ${Math.round((spokeWeight(k) ?? 0) * 100)}%`).join('; ')}.`;
 const dossierHref = companyHref(r.sym);
 ---
-<Shell bodyClass="sky-body" title={`${name} (${r.sym}) — chart`} description={`${name} on NSE: the full chart — candles and line, daily to monthly, 1-hour and 4-hour — with the score, its sector's rotation reading, and the screen's evidence.`} current="/screen/">
+<Shell bodyClass="sky-body" title={`${name} (${r.sym}) — chart`} description={`${name} on NSE: the full chart — candles and line, daily to monthly, 1-hour and 4-hour — with the score, its sector's rotation reading, and the screen's evidence.`} current="/research/">
   <div class="cchart-wrap">
     <section class="cchart-head">
       <p class="cchart-crumbs"><a href={dossierHref}>← {name} dossier</a></p>

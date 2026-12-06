@@ -3,7 +3,11 @@
    (≤200ms per step, transform/opacity only, staggered by the --d custom property each card carries)
    and a hover lift; under prefers-reduced-motion both are removed entirely. */
 
-.board-head, .board-hero, .board-wall, .board-foot { max-width: var(--max); margin: 0 auto; width: 100%; box-sizing: border-box; padding-left: var(--gutter); padding-right: var(--gutter); }
+.board-head, .board-hero, .board-index, .board-wall, .board-foot { max-width: var(--max); margin: 0 auto; width: 100%; box-sizing: border-box; padding-left: var(--gutter); padding-right: var(--gutter); }
+/* The daily-closes card (DESIGN.md §8.5, DeltaBars): the hero card's own grammar, one step
+   down the wall — the session above, the sessions behind it below. */
+.board-index { padding-top: var(--s-5); }
+.board-index-card { padding: var(--s-5); }
 .board-head { padding-top: var(--s-6); }
 .board-eyebrow { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 var(--s-2); }
 .board-h1 { font: 700 var(--t-page)/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }

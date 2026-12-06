@@ -1,0 +1,65 @@
+---
+/** AllocDonut — the allocation ring (Construct pattern, DESIGN.md §8.5): a whole split into its
+ *  parts, drawn as stroke segments on one circle, each part selectable by tap, click or
+ *  keyboard, and read in a line of text — the ring is never the only way to get the figures:
+ *  every part also stands in the list beside it with its amount and its share, in words.
+ *  Amounts and their formatting are the surface's; shares and geometry are alloc-donut.mjs's,
+ *  shared with the client so a repaint cannot disagree with the server paint. A part with no
+ *  positive amount takes no arc — the surface names it in the note (excludedText) instead of
+ *  drawing nothing and calling it a part. A whole with no positive total is the empty state. */
+import { donutArcs, shareText } from '../alloc-donut.mjs';
+import './alloc-donut.css';
+interface Segment { id: string; label: string; amount: number; amountText: string }
+interface Props {
+  /** The accessible name of the ring — what whole is being split ("Your income month, split"). */
+  label: string;
+  segments: Segment[];
+  /** The whole, in the surface's formatting — the ring's centre figure. */
+  totalText: string;
+  /** What the centre figure is ("each month"). */
+  centreLabel: string;
+  /** The readout before anything is chosen. */
+  readoutDefault: string;
+  /** The note naming the parts that take no arc, from their labels. */
+  excludedText?: (labels: string[]) => string;
+  /** The designed sentence when there is no whole to split. */
+  emptyText: string;
+}
+const { label, segments, totalText, centreLabel, readoutDefault, excludedText, emptyText } = Astro.props;
+const R = 15.9155;
+const { total, circumference: C, arcs, excluded } = donutArcs(segments, R);
+const byId = new Map(segments.map((s) => [s.id, s]));
+const note = excluded.length && excludedText ? excludedText(excluded.map((s) => s.label)) : '';
+---
+{total > 0 ? (
+  <div class="alloc-donut" data-alloc-donut>
+    <div class="ad-figure">
+      <svg class="ad-svg" viewBox="0 0 42 42" role="group" aria-label={label} focusable="false">
+        <circle class="ad-track" cx="21" cy="21" r={R} />
+        {arcs.map((a, i) => (
+          <circle class="ad-seg" data-donut-seg={a.id} cx="21" cy="21" r={R} fill="none"
+            stroke={a.tone} stroke-dasharray={`${a.len.toFixed(3)} ${(C - a.len).toFixed(3)}`}
+            stroke-dashoffset={(-a.offset).toFixed(3)} tabindex={i === 0 ? 0 : -1} role="button"
+            aria-label={`${a.label}: ${a.amountText}, ${shareText(a.share)} of the whole`} />
+        ))}
+      </svg>
+      <p class="ad-centre"><b data-donut-total>{totalText}</b><span data-donut-centre>{centreLabel}</span></p>
+    </div>
+    <div class="ad-side">
+      <ul class="ad-list" role="list">
+        {arcs.map((a) => (
+          <li><button type="button" class="ad-pick" data-donut-pick={a.id} aria-pressed="false">
+            <i aria-hidden="true" style={`background:${a.tone}`}></i>
+            <span class="ad-pick-name">{a.label}</span>
+            <span class="ad-pick-fig">{byId.get(a.id)?.amountText} · {shareText(a.share)}</span>
+          </button></li>
+        ))}
+      </ul>
+      <p class="ad-readout" data-donut-readout aria-live="polite">{readoutDefault}</p>
+      <p class="ad-note" data-donut-note>{note}</p>
+    </div>
+    <script type="application/json" data-donut-segments set:html={JSON.stringify(segments)} />
+  </div>
+) : (
+  <p class="ad-empty" data-alloc-donut>{emptyText}</p>
+)}

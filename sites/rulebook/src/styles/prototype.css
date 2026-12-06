@@ -39,6 +39,13 @@
 .proto-lever .moves span.none { color: var(--ink-3); font-weight: 400; }
 @media (max-width: 720px) { .proto-lever { grid-template-columns: 1fr; } }
 
+/* The Construct patterns (DESIGN.md §8.5): the path explorer and the month's split stand
+   between the result and the levers, each in the prototype's own measure. Their insides are
+   the kit's CSS; only the spacing and the state sentence are the page's. */
+[data-path-explorer] { margin: var(--s4) 0; }
+.proto-path-state { color: var(--ink-2); line-height: 1.55; margin: 0; }
+.alloc-donut { margin: var(--s4) 0; }
+
 .proto-method { max-width: 68ch; }
 .proto-method p { color: var(--ink-2); }
 .proto-method b { color: var(--ink); }

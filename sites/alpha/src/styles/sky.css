@@ -8,13 +8,13 @@
 /* ── the observatory type system ──────────────────────────────────────────────
    Three voices, each with one job. Space Grotesk speaks for the sky and the instruments (display type,
    headings, the dossier). Inter works: interface text and data. JetBrains Mono labels: tickers, dates,
-   states. Fraunces — the editorial serif, variable, optical sizes 9–144 — is the Journal's voice alone:
-   covers, headlines and every long read, where it is set at reading sizes with the optical size left on
-   auto so the face sharpens as it grows. Its rupee sign ships in the latin-ext subset (verified against
-   the font files), so a price set in Fraunces keeps its ₹; figures that must align never ride in prose —
-   they stay tabular in the grotesk/mono, and a figure inside serif text takes lining tabular numbers. */
+   states. Source Serif 4 — the playbook's editorial serif (C2, 6 Dec 2026) — is the Journal's voice alone:
+   covers, headlines and every long read, where it is set at reading sizes. Its rupee sign ships in the
+   latin-ext subset (verified against the font files), so a price set in the serif keeps its ₹; figures
+   that must align never ride in prose — they stay tabular in the sans/mono, and a figure inside serif
+   text takes lining tabular numbers. */
 .sky-body {
-  --font-serif: "Newsreader", "Source Serif 4", Georgia, serif;
+  --font-serif: var(--font-editorial);
   --t-ed-cover: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
   --t-ed-title: clamp(1.85rem, 1.45rem + 1.5vw, 2.6rem);
   --t-ed-body: 1.125rem;

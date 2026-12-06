@@ -1,0 +1,23 @@
+/* DeltaBars (DESIGN.md §8.5): the switch is the family's segmented control at the 44px floor;
+   the plot has a fixed height so a range change never moves the page (§6). Bars rise from a
+   shared baseline; a bar's tone is its direction against the window's first point, and the
+   delta figure beside the chart carries the same direction as a signed word — never colour
+   alone. Switching is instant (a keyboard-summoned choice earns no entrance, §5). */
+
+.delta-bars { display: grid; gap: var(--s-3, 12px); }
+.db-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-s, 8px); overflow: hidden; justify-self: start; }
+.db-btn { min-height: 44px; min-width: 44px; padding: 8px 16px; background: var(--surface); color: var(--ink-2); border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.db-btn + .db-btn { border-left: 1px solid var(--line); }
+.db-btn[aria-pressed="true"] { background: var(--surface-3); color: var(--ink); }
+.db-btn:focus-visible { outline: 3px solid var(--hue); outline-offset: -3px; }
+.db-panel { display: grid; gap: var(--s-2, 8px); }
+.db-panel[hidden] { display: none; }
+.db-delta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0; color: var(--ink-2); line-height: 1.5; }
+.db-delta b { font: 700 1.45rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.db-delta b.up { color: var(--up); } .db-delta b.down { color: var(--down); } .db-delta b.flat { color: var(--ink-2); }
+.db-chart { display: flex; align-items: flex-end; gap: 3px; height: 120px; border-bottom: 2px solid var(--line-strong); padding: 0 2px; }
+.db-bar { flex: 1 1 0; min-width: 4px; border-radius: 2px 2px 0 0; background: var(--ink-3); }
+.db-bar.up { background: var(--up); } .db-bar.down { background: var(--down); } .db-bar.flat { background: var(--ink-3); }
+.db-ends { display: flex; justify-content: space-between; color: var(--ink-3); font-size: var(--t-small, 0.875rem); }
+.db-unavailable { color: var(--ink-2); line-height: 1.55; margin: 0; max-width: 68ch; }
+.db-foot { color: var(--ink-3); font-size: var(--t-small, 0.875rem); line-height: 1.5; margin: 0; }

@@ -268,7 +268,15 @@ const legendWeek = legendOf(bubblesWeek);
           <>
             <p class="breadth-ad-fig"><span class="up">{num(b.atHigh52)}</span> at a 52-week high</p>
             <p class="ticks52" aria-hidden="true">{Array.from({ length: Math.min(b.atHigh52, 30) }).map(() => <i></i>)}</p>
-            <p class="breadth-note">The screen’s own published count of companies closing at a 52-week high at this close — one tick per company. The screen publishes no matching count of 52-week lows, so none is shown rather than a recount.</p>
+            {b.atLow52 !== null ? (
+              <>
+                <p class="breadth-ad-fig"><span class="down">{num(b.atLow52)}</span> at a 52-week low</p>
+                <p class="ticks52 low" aria-hidden="true">{Array.from({ length: Math.min(b.atLow52, 30) }).map(() => <i></i>)}</p>
+                <p class="breadth-note">The screen’s own published counts of companies closing at a 52-week high and at a 52-week low at this close — one tick per company, each counted by the publisher’s rule and its mirror, never recounted here.</p>
+              </>
+            ) : (
+              <p class="breadth-note">The screen’s own published count of companies closing at a 52-week high at this close — one tick per company. This edition publishes no matching count of 52-week lows, so none is shown rather than a recount.</p>
+            )}
           </>
         ) : <p class="desk-empty">The screen did not publish a 52-week-high count in this edition.</p>}
       </div>

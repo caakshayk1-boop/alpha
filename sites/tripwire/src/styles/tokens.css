@@ -11,22 +11,31 @@
  * (--paper, --surface, --ink, --up, …) so every shared component and every site surface consumes the same values;
  * the pack's own names (--accent, --pass, --caution, --block, --rule) are defined alongside and the family names
  * point at them. Every text pair below was verified ≥ 4.5:1 on its ground before it was written down:
- *   ink 17.5 · ink-2 9.0 · ink-3 5.7 · accent 6.0 · white on accent 6.0 · pass 6.6 · block 7.5 · caution 6.8
- *   (on --paper; on --paper-2 the weakest pair, ink-3, is 5.1). --rule-strong is 3.1:1 — UI borders only, never text.
+ *   ink 17.5 · ink-2 9.0 · ink-3 5.7 · accent 5.09 · white on accent 5.09 · pass 6.6 · block 7.5 · caution 5.43
+ *   (on --paper, recomputed 6 Dec 2026 for the suite accent; on --paper-2 accent text is 4.52 and the
+ *   weakest pair, ink-3, is 5.1). --rule-strong is 3.1:1 — UI borders only, never text.
  *
  * PALETTE (5 Dec 2026, DESIGN.md §12): Tripwire no longer wears the family indigo. By the owner's
  * direction (Kite/Console × Groww — a trading desk that reads like a statement) Tripwire's own
  * palette is: exchange charcoal ink, Kite blue as the one action colour, Groww green demoted to a
  * data tint (the --saffron role), and a deep desk-navy band (--night #0A1626, no longer the ink).
  *
+ * DESIGN LANGUAGE MIGRATED 6 Dec 2026 (AK's ruling on the C1–C12 register — the playbook wins):
+ * the action colour is now the suite accent #315EFB (the playbook's single accent), its night stop
+ * is the playbook dark accent #7B9CFF, state is the playbook info stop #175CD3, caution is the
+ * playbook's #B54708, display type is Inter (Source Serif 4 is editorial only), and resting
+ * elevation is gone (C11). What stays Tripwire's own: the charcoal ink, the white/cool-grey paper,
+ * the desk-navy band, the Groww-green data tint and the chart livery's non-accent stops.
+ *
  * Loss/profit semantics on paper: a gain is --pass green, a loss is --block red, a warning is --caution amber —
  * the dark system's bright green/red would not hold 4.5:1 on white, so the pack's deeper print values carry the
  * same meanings. On the one deep band (the desk-navy masthead: covers, the family bar, the Desk lead) the -n stops
  * are the bright counterparts, verified on --night: night-ink 18.2 · night-2 10.7 · night-3 7.0 · up-n 9.1 ·
- * down-n 7.2 · hue-n 8.1.
+ * down-n 7.2 · hue-n 6.96 (the playbook dark accent, recomputed 6 Dec 2026).
  *
- * TYPE — Newsreader (variable, optical sizing) for display, Inter for text and UI, IBM Plex Mono for tickers,
- * prices and timestamps only. Numbers are tabular everywhere (the family base sets that role by role). */
+ * TYPE — Inter for display, text and UI (C2); Source Serif 4 is the editorial voice, long-form only;
+ * IBM Plex Mono for tickers, prices and timestamps only. Numbers are tabular everywhere (the family
+ * base sets that role by role). */
 
 :root[data-site="tripwire"] {
   color-scheme: light;
@@ -39,11 +48,11 @@
   --paper-2: #EEF2F5;      /* alternate section ground — the desk's cool grey */
   --rule: #D8E0E8;         /* hairlines (decorative only) */
   --rule-strong: #8496AB;  /* input borders, ≥3:1 UI contrast */
-  --accent: #1F5FC4;       /* Kite blue, deepened to hold AA as link text: links, primary actions, the selected state */
+  --accent: #315EFB;       /* the suite accent (playbook §5): links, primary actions, the selected state (5.09:1 on white) */
   --accent-ink: #FFFFFF;
-  --accent-soft: #E2EBFA;
+  --accent-soft: #EEF2FF;  /* the playbook's accent wash */
   --pass: #0B6B43;    --pass-bg: #E6F4ED;
-  --caution: #8A4B00; --caution-bg: #FDF1E2;
+  --caution: #B54708; --caution-bg: #FDF1E2;   /* the playbook's caution stop (C6) */
   --block: #A3221B;   --block-bg: #FBE9E8;
 
   /* the family token names, pointed at the pack's values so shared components follow */
@@ -53,22 +62,22 @@
   --line: var(--rule);
   --line-strong: var(--rule-strong);
   --hue: var(--accent);            /* the one action colour: information and selection, never direction */
-  --hue-n: #7FB0F0;                /* the accent's night stop, for the desk-navy band */
+  --hue-n: #7B9CFF;                /* the playbook's dark accent, for the desk-navy band (6.96:1 on --night) */
   --on-accent: var(--accent-ink);
   --up: var(--pass);               /* direction is data only, always with a sign, an arrow or a word */
   --down: var(--block);
   --warn: var(--caution);
   --flat: var(--ink-3);
-  /* Tripwire's chart livery (§12): Kite blue carries the price line, a deep amber the fast
+  /* Tripwire's chart livery (§12): the suite accent carries the price line, a deep amber the fast
      average, violet the RSI; candles stay the print direction stops, as on all three sites. */
-  --chart-line: #1F5FC4;
+  --chart-line: var(--accent);
   --chart-up: var(--pass);  --chart-down: var(--block);
   --chart-bench: #8496AB;
   --chart-ma: #A86A00;      --chart-ma-2: #54687E;
   --chart-rsi: #7C4DBE;
   --chart-vol: #BCD2F2;
   --chart-accent: var(--accent); --chart-compare: var(--chart-bench); --chart-grid: var(--line);
-  --state: var(--accent);
+  --state: #175CD3;   /* the playbook's info stop (C6): state is information, not the accent */
   --saffron: #00B386;              /* Groww green as a data tint only (meters, due chips), never text or the primary action */
   --saffron-ink: #1A1205;
   --saffron-text: var(--caution);  /* warning words take the caution stop, which holds 4.5:1 on paper */
@@ -82,9 +91,9 @@
   --up-n: #3ECF8E; --down-n: #FF7A7A; --saffron-n: #00B386; --state-n: var(--hue-n);
 
   /* the family's editorial tokens follow the accent on this site: the mark, the cover spine and the focus
-     ring are Kite blue here, so pink-red appears nowhere except where a loss is printed */
+     ring are the suite accent here, so pink-red appears nowhere except where a loss is printed */
   --editorial-ember: var(--accent);
-  --editorial-ember-hot: #3D78D8;
+  --editorial-ember-hot: var(--accent);   /* the playbook has one accent — no separate hot stop */
   --editorial-ink: var(--accent-ink);
   --editorial-red-print: var(--block);
   --editorial-focus: var(--accent);
@@ -92,12 +101,12 @@
   --editorial-edge: var(--rule);
   --editorial-halo: 0 0 0 transparent;
 
-  /* type: serif display, Inter text, Plex Mono for tickers, prices and timestamps */
-  --font-display: "Newsreader Variable", "Newsreader", "Source Serif 4", Georgia, serif;
+  /* type: Inter display and text, Plex Mono for tickers, prices and timestamps (C2) */
+  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", "Inter", ui-monospace, Menlo, monospace;
 
-  /* elevation on paper: a hairline and a soft indigo-tinted drop — no glass, no blur */
-  --elev-1: 0 1px 2px rgb(20 26 34 / 0.05), 0 10px 30px -12px rgb(20 26 34 / 0.14);
+  /* elevation on paper: none at rest (C11) — the hairline carries the card; --elev-2 is overlays only */
+  --elev-1: none;
   --elev-2: 0 2px 4px rgb(20 26 34 / 0.06), 0 24px 48px -16px rgb(20 26 34 / 0.18);
 }

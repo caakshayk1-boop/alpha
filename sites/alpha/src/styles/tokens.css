@@ -2,9 +2,14 @@
    The shared family tokens (packages/ui) stay untouched for the other two sites; every Alpha surface
    consumes these values through the family's variable names, mapped at the bottom of this file.
    Direction (§5.2): financial broadsheet meets precision instrument — white paper, ink text, hairline
-   rules instead of boxes, serif display, tabular numbers, one indigo accent. Light only: the spec
+   rules instead of boxes, tabular numbers, one accent. Light only: the spec
    defines no dark variant, and the old dark theme is retired rather than half-kept.
-   All text pairs verified ≥ 4.5:1 on --paper (the spec's own annotations carry the ratios). */
+   Design language migrated 6 Dec 2026 (AK's ruling on the C1–C12 register — the playbook wins):
+   the accent is the suite accent #315EFB, display type is Inter (Source Serif 4 is the editorial
+   voice, long-form only), the type roles read the playbook's fixed scale, radii are 8/12/16 and
+   the wrap is the playbook grid (1440px, gutters 24/20/16). Grounds, ink and the semantic
+   pass/block stops are unchanged — they are this site's paper and data, not its brand.
+   All text pairs verified ≥ 4.5:1 on --paper (the annotations carry the ratios). */
 
 html[data-site="alpha"] {
   color-scheme: light;
@@ -17,18 +22,18 @@ html[data-site="alpha"] {
   --paper-2: #F6F7FB;      /* alternate section */
   --rule: #DCDFEA;         /* hairlines (decorative only) */
   --rule-strong: #8A90AA;  /* input borders, ≥3:1 UI contrast */
-  --accent: #2B3FBF;       /* indigo: links, primary buttons (≈7.4:1) */
+  --accent: #315EFB;       /* the suite accent (playbook §5): links, primary buttons (5.09:1 on white) */
   --accent-ink: #FFFFFF;
-  --accent-soft: #E9ECFB;
+  --accent-soft: #EEF2FF;  /* the playbook's accent wash */
   --pass: #0B6B43;    --pass-bg: #E6F4ED;
-  --caution: #8A4B00; --caution-bg: #FDF1E2;
+  --caution: #B54708; --caution-bg: #FDF1E2;   /* the playbook's caution stop (C6) */
   --block: #A3221B;   --block-bg: #FBE9E8;
 
-  /* ── Alpha's chart livery (DESIGN.md §12, 5 Dec 2026): the flagship's indigo carries the price
+  /* ── Alpha's chart livery (DESIGN.md §12, 5 Dec 2026): the suite accent carries the price
      line; the averages are the saffron fast line and the steel-indigo slow line the price chart
      already drew (#5265AD, tokenised here); the RSI takes a violet so it never reads as price.
      Candles stay the print direction stops — direction means the same on all three sites. */
-  --chart-line: #2B3FBF;
+  --chart-line: var(--accent);
   --chart-up: var(--pass);  --chart-down: var(--block);
   --chart-bench: #8A90AA;
   --chart-ma: #D97706;      --chart-ma-2: #5265AD;
@@ -36,8 +41,8 @@ html[data-site="alpha"] {
   --chart-accent: var(--accent); --chart-compare: var(--chart-bench); --chart-grid: var(--line);
   --chart-vol: #C9D2F2;
 
-  /* ── §5.3 type ── */
-  --font-display: "Newsreader", "Source Serif 4", Georgia, serif;
+  /* ── §5.3 type ── (C2: display is Inter now; the serif survives only as --font-editorial) */
+  --font-display: "Inter", "IBM Plex Sans", system-ui, sans-serif;
   --font-ui: "Inter", "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
   --fs-xs: 0.8125rem;                          /* 13 */
@@ -51,9 +56,9 @@ html[data-site="alpha"] {
   /* ── §5.3 spacing (8pt scale), radius, elevation, grid ── */
   --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px; --s-5: 24px;
   --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px;
-  --r-control: 6px;  --r-panel: 10px;
+  --r-control: 8px;  --r-panel: 12px;   /* the playbook radii (C10) */
   --shadow-pop: 0 8px 24px rgba(14, 19, 48, .10);  /* popovers only */
-  --max: 1280px; --gutter: clamp(16px, 3vw, 24px); --cols: 12;
+  --max: var(--grid-max); --gutter: var(--grid-gutter-desktop); --cols: 12;   /* the playbook grid (C4) */
   --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
 
   /* ── the family's variable names, mapped onto the spec ── */
@@ -67,7 +72,7 @@ html[data-site="alpha"] {
   --up: var(--pass);
   --down: var(--block);
   --warn: var(--caution);
-  --state: var(--accent);
+  --state: #175CD3;   /* the playbook's info stop (C6): state is information, not the accent */
   --flat: var(--ink-3);
   /* Saffron survives only as a data tint (meters, due chips), never the action colour:
      the light-ground amber and its AA text pair. */
@@ -79,27 +84,28 @@ html[data-site="alpha"] {
      a cover is now a white broadsheet block with a hairline rule, not a dark inset. */
   --night: var(--paper); --night-ink: var(--ink); --night-2: var(--ink-2); --night-3: var(--ink-3);
   --night-line: var(--rule);
-  --up-n: var(--pass); --down-n: var(--block); --saffron-n: #D97706; --state-n: var(--accent);
-  /* The editorial identity collapses into the one accent (§5.2: one indigo accent). */
-  --editorial-ember: var(--accent); --editorial-ember-hot: #4A5CD0; --editorial-ink: var(--accent-ink);
+  --up-n: var(--pass); --down-n: var(--block); --saffron-n: #D97706; --state-n: var(--state);
+  /* The editorial identity collapses into the one accent (§5.2, now the suite accent). */
+  --editorial-ember: var(--accent); --editorial-ember-hot: var(--accent); --editorial-ink: var(--accent-ink);
   --editorial-red-print: var(--block); --editorial-focus: var(--accent); --editorial-night: var(--paper);
   --editorial-edge: var(--rule); --editorial-halo: none;
-  /* Type roles on the spec scale. */
-  --t-cover: var(--fs-h1); --t-page: var(--fs-h2); --t-section: var(--fs-h3); --t-figure: var(--fs-h2);
-  --t-standfirst: var(--fs-lg); --t-heading: 1.125rem; --t-body: var(--fs-md);
-  --t-small: var(--fs-sm); --t-label: var(--fs-xs); --t-micro: 0.6875rem;
-  /* Shape on the spec radii. */
-  --r-s: var(--r-control); --r-m: var(--r-panel); --r-l: var(--r-panel); --r-chip: 999px;
-  /* Elevation: a hairline and one soft pop shadow — no card shadows (§5.1). */
-  --elev-1: 0 1px 2px rgba(14, 19, 48, .05);
+  /* Type roles on the playbook's fixed scale (C3). The --fs-* spec scale above is retired:
+     no component reads it (verified 6 Dec 2026); the roles are the only type contract. */
+  --t-cover: var(--text-display); --t-page: var(--text-hero); --t-section: var(--text-section); --t-figure: var(--text-hero);
+  --t-standfirst: var(--text-card-title); --t-heading: var(--text-card-title); --t-body: var(--text-body);
+  --t-small: var(--text-compact); --t-label: var(--text-meta); --t-micro: var(--text-meta);
+  /* Shape on the playbook radii (C10): control 8, card 12, modal 16. */
+  --r-s: var(--r-control); --r-m: var(--r-panel); --r-l: var(--radius-modal); --r-chip: 999px;
+  /* Elevation: none at rest (C11) — a hairline carries the card; the pop shadow is overlays only. */
+  --elev-1: none;
   --elev-2: var(--shadow-pop);
 }
 
 /* §5.4 grid: the family's .wrap already plays .container; the span utilities join it here. */
 html[data-site="alpha"] .grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); }
 html[data-site="alpha"] .section { padding-block: var(--s-9); border-top: 1px solid var(--rule); }
-@media (max-width: 1023px) { html[data-site="alpha"] { --cols: 8; } html[data-site="alpha"] [class*="span-"] { grid-column: 1 / -1; } }
-@media (max-width: 639px) { html[data-site="alpha"] { --cols: 4; } }
+@media (max-width: 1023px) { html[data-site="alpha"] { --cols: 8; --gutter: var(--grid-gutter-tablet); } html[data-site="alpha"] [class*="span-"] { grid-column: 1 / -1; } }
+@media (max-width: 639px) { html[data-site="alpha"] { --cols: 4; --gutter: var(--grid-gutter-mobile); } }
 
 /* The spec's focus ring, uniformly: a paper gap and an accent ring (§5.3 --focus). Component-level
    outline rules from the dark system are superseded so focus looks the same on every surface. */

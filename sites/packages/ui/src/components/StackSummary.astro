@@ -1,0 +1,37 @@
+---
+/** StackSummary — the stacked summary (Construct pattern, DESIGN.md §8.5): a small set of
+ *  counts that belong together, drawn as a stack of layers with one total line as its base —
+ *  the "Wallet widget" shape from AK's Construct Design reference, rebuilt in the family's
+ *  own code. It is presentational: the surface renders the layers with the values it can
+ *  honestly print at build time, and its own script repaints the value and word slots
+ *  (data-stack-value / data-stack-word / data-stack-total) when the figures live on the
+ *  reader's device. A layer's word stands beside its value always — a stack never speaks
+ *  in colour alone. The layers fan by a few pixels each, like cards in a wallet; the total
+ *  line is set apart as the base of the stack, in the surface's ink. The fan is positional
+ *  CSS (nth-child), never an inline style — a surface whose CSP forbids style attributes
+ *  (Tripwire's) must be able to carry the stack as it stands. */
+import './stack-summary.css';
+interface Layer { id: string; label: string; value: string; word?: string }
+interface Props {
+  /** The accessible name of the stack ("Your guardrails at a glance"). */
+  label: string;
+  layers: Layer[];
+  /** The stack's total line — the one sentence the layers add up to. */
+  total: string;
+}
+const { label, layers, total } = Astro.props;
+---
+<div class="stack-summary" data-stack-summary role="group" aria-label={label}>
+  <ul class="stack-layers" role="list">
+    {layers.map((l) => (
+      <li class="stack-layer" data-stack-layer={l.id}>
+        <span class="stack-layer-label">{l.label}</span>
+        <span class="stack-layer-fig">
+          <b class="stack-layer-value" data-stack-value>{l.value}</b>
+          {l.word != null && <span class="stack-layer-word" data-stack-word>{l.word}</span>}
+        </span>
+      </li>
+    ))}
+  </ul>
+  <p class="stack-total" data-stack-total>{total}</p>
+</div>

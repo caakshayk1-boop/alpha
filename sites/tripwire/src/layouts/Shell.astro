@@ -1,6 +1,4 @@
 ---
-import '@fontsource-variable/newsreader/standard.css';
-import '@fontsource-variable/newsreader/standard-italic.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -18,7 +16,6 @@ import '../styles/motion.css';
    @fontsource swap faces above (styles/fonts.css; DESIGN.md §2). */
 import '../styles/fonts.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
-import newsreaderUrl from '@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2?url';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import SiteHeader from '@askakshay/ui/components/SiteHeader.astro';
@@ -50,10 +47,10 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <SiteHead title={full} {description} canonical={url} siteName="Tripwire" {noindex}
       image={{ path: '/og.png', alt: 'Tripwire, a paper-only record of rules at the close', width: 1200, height: 630 }} />
     <meta name="theme-color" content="#0A1626" />
-    {/* The two first-paint faces, preloaded so the optional faces in styles/fonts.css are usually the
-        real ones: body text (Inter 400) and the display serif (Newsreader). DESIGN.md §2. */}
+    {/* The first-paint face, preloaded so the optional face in styles/fonts.css is usually the real
+        one: Inter 400 carries body and display alike since the C2 migration (6 Dec 2026); the
+        editorial serif is never preloaded — it serves long-form pages only. DESIGN.md §2. */}
     <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={inter400Url} />
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href={newsreaderUrl} />
     <ClientRouter />
     <script is:inline src={terminalTheme}></script>
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />

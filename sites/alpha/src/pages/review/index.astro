@@ -15,8 +15,8 @@ import { companyHref, longDate } from '../../lib/format.ts';
  * server-rendered from the edition the build already publishes — every change computed by
  * lib/changes.ts from the feed's own previous-edition deltas, against the comparison baseline the
  * feed itself declares. The personal half (ReviewDesk) enhances in the browser from the Desk's own
- * data. Screen exits are NOT here: the published feed carries no record of who left, and the method
- * note below says so rather than inventing a list. */
+ * data. Screen exits stand on the feed's own departure record (changes.left) when the edition
+ * publishes one; editions that predate the record list none, and the method note says which. */
 const s = await screen();
 const ch = editionChanges(s);
 const asOf = ch.asOf;
@@ -69,19 +69,35 @@ for (const it of ch.entrants) {
     caveat: '“New to the screen” means the company carries no previous-edition comparison in the published feed. It does not by itself say the company is newly listed.',
   });
 }
+/* Departures carry an evidence record of their own — the record is this page's data, not the
+   company's page, so it stands even though a departed name has no dossier in this edition. The
+   row links to a dossier only when one exists in this build (a name still on the screen is not
+   a departure, so in practice none does); otherwise the row is plain and the section says why. */
+const dossierSyms = new Set(s.rows.map((r) => r.sym));
+for (const it of ch.departures) {
+  records.push({
+    id: `chg-left-${it.sym}`,
+    claim: `Left the screen — ${it.name}`,
+    value: 'departed',
+    comparison: `In ${since}; not in the edition of ${asOf ? longDate(asOf) : 'today'}.`,
+    source: 'Alpha screen', ...(editionDate ? { date: editionDate } : {}),
+    caveat: '“Left the screen” means the screen’s own published universe no longer includes the company. It does not by itself say the company delisted or stopped trading.',
+  });
+}
 
 const clauses: string[] = [];
 if (ch.scoreMaterial) clauses.push(`${num(ch.scoreMaterial)} score${ch.scoreMaterial === 1 ? '' : 's'} moved by 5 points or more`);
 if (ch.bigMoveCount) clauses.push(`${num(ch.bigMoveCount)} companies moved 5% or more on the day`);
 if (ch.rsiChangeCount) clauses.push(`${num(ch.rsiChangeCount)} changed RSI state`);
 if (typeof ch.newCount === 'number' && ch.newCount) clauses.push(`${num(ch.newCount)} joined the screen`);
+if (typeof ch.leftCount === 'number' && ch.leftCount) clauses.push(`${num(ch.leftCount)} left the screen`);
 const dominant = clauses.length
   ? `Between ${since} and the close of ${asOf ? longDate(asOf) : 'the latest session'}: ${clauses.join('; ')}. Your names are checked first, then the whole screen.`
   : `Nothing crossed the stated floors between ${since} and the close of ${asOf ? longDate(asOf) : 'the latest session'}: no score moved by 5 points or more, no company moved 5% or more on the day, and no RSI state changed.`;
 ---
 <Shell title="The Review — what changed, and what asks for a look · Ask Akshay Alpha"
-  description="What changed since the previous edition of the screen and since your last visit: score changes, big day moves, RSI state changes and new names — each with its evidence — and the queue of followed companies that ask to be looked at."
-  current="/desk/" canonical="/review/" bodyClass="sky-body">
+  description="What changed since the previous edition of the screen and since your last visit: score changes, big day moves, RSI state changes, new names and departures — each with its evidence — and the queue of followed companies that ask to be looked at."
+  current="/review/" canonical="/review/" bodyClass="sky-body">
   <div class="wrap obs-page">
     <header class="obs-head">
       <p class="obs-kicker">The Review</p>
@@ -188,11 +204,39 @@ const dominant = clauses.length
       )}
     </section>
 
+    <section class="panel rv-panel" aria-label="Left the screen">
+      <header><h2 class="t-heading">Left the screen</h2><span class="asof">Since {since}</span></header>
+      {ch.departures.length ? (
+        <>
+          <ul class="rows" role="list">
+            {ch.departures.map((it) => (
+              <li class="frow rv-row">
+                {dossierSyms.has(it.sym) ? (
+                  <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
+                ) : (
+                  <span class="rv-plain"><b>{it.sym}</b><small>{it.name}</small></span>
+                )}
+                <span class="rv-chg">
+                  <span>Left the screen</span>
+                  <button type="button" class="evidence-open" data-evidence-open={`chg-left-${it.sym}`} aria-expanded="false" aria-label={`Evidence for ${it.sym} leaving the screen`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p class="pad asof">{num(ch.leftCount ?? ch.departures.length)} companies left the screen since {since}, from the feed’s own departure record.{ch.leftCount !== null && ch.leftCount > GROUP_CAP ? <> The {GROUP_CAP} highest-ranked in the previous screen stand above.</> : ''} A departed name has no dossier in this edition — dossiers are published for the companies the screen currently covers — so its row is plain; the ? opens the record of its leaving.</p>
+        </>
+      ) : typeof ch.leftCount === 'number' ? (
+        <p class="pad">No company left the screen between these editions.</p>
+      ) : (
+        <p class="pad">The feed does not publish a departure record for this comparison, so no exits are listed. Departures are never inferred from this edition’s rows — a missing name is only named when the feed itself records the leaving.</p>
+      )}
+    </section>
+
     <section class="panel pad rv-method" aria-label="How changes are counted">
       <h2 class="t-heading">How changes are counted</h2>
       <p><b>Two baselines, both stated.</b> Edition changes compare the screen of {asOf ? longDate(asOf) : 'the latest session'} with {since} — the comparison the feed itself declares. Personal changes compare the figures this browser stored at your last visit to this page; the first visit only sets that baseline, and says so.</p>
       <p><b>Thresholds.</b> A score change counts at 5 points or more, the noise floor the Desk’s own review uses. A price move counts at 5% or more on the day. An RSI change counts when the state changes — burning hot, warm, near neutral, cool, cold — not on any move inside a state.</p>
-      <p><b>Exits are not listed.</b> The published feed names the companies in the current screen and counts the new ones; it carries no record of companies that left, so this page does not claim any. When the feed publishes departures, they will appear here.</p>
+      <p><b>Exits come from the feed’s departure record.</b> The producer derives the names that left from the two editions it holds and publishes them in the feed; this page lists exactly those, and only when the record is present. A name is never inferred to have left from its absence in this edition’s rows alone — editions published before the record existed list no exits.</p>
       <p><b>Your data stays yours.</b> The personal sections read the Desk’s data in this browser and store one baseline of published figures (price, score, RSI, data date) for the names you follow. Nothing is sent anywhere.</p>
     </section>
 

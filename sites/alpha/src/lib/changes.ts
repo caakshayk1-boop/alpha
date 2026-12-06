@@ -17,8 +17,11 @@
  *           count of comparison-less rows equals it exactly — the derivation cross-checks itself
  *           against the feed's own number, and otherwise only the count is stated.
  *
- *  What the feed does NOT publish: which companies LEFT the screen. They are not in this edition's
- *  rows and the comparison edition is not published, so no exit is ever listed or counted here.
+ *   left    the feed's published departure record (changes.left): the names that were in the
+ *           comparison screen and are absent from this edition, derived by the producer from the
+ *           two editions it holds — never inferred here, because this edition's rows cannot say
+ *           who is missing from them. Editions published before the record existed carry no
+ *           `left`; it stays undeclared (leftCount null) and no exit is listed or counted.
  *  A figure the screen does not publish stays missing; a kind with no items renders its empty state. */
 import { priceDay, type Screen, type ScreenRow } from '@askakshay/data';
 import { editionDayMove } from './screener-price.ts';
@@ -48,6 +51,7 @@ export interface ScoreChange { sym: string; name: string; from: number; to: numb
 export interface BigMove { sym: string; name: string; move: number; price: number | null; close: string | null }
 export interface RsiChange { sym: string; name: string; from: number; to: number; delta: number; fromBand: RsiBand; toBand: RsiBand }
 export interface Entrant { sym: string; name: string; score: number | null; price: number | null }
+export interface Departure { sym: string; name: string }
 
 export interface EditionChanges {
   asOf: string | null;
@@ -68,15 +72,36 @@ export interface EditionChanges {
   rsiChangeCount: number;
   /** The new companies, named — only when the self-check in the header holds; otherwise empty and only newCount may be stated. */
   entrants: Entrant[];
+  /** Companies the feed counts as having left the screen (changes.left length); null when the feed publishes no departure record for this comparison. */
+  leftCount: number | null;
+  /** The departed companies, named from the feed's own record, in the feed's order (previous rank, best first), capped at GROUP_CAP. */
+  departures: Departure[];
 }
 
 export function editionChanges(s: Screen): EditionChanges {
   const rows = s.rows.filter(validSym);
   const asOf = priceDay(s.breadth?.as_of);
-  const head = s as unknown as { changes?: { compared_with?: unknown; moved?: unknown; new?: unknown } };
+  const head = s as unknown as { changes?: { compared_with?: unknown; moved?: unknown; new?: unknown; left?: unknown } };
   const comparedWith = priceDay(head.changes?.compared_with);
   const inBoth = fin(head.changes?.moved) ? (head.changes!.moved as number) : null;
   const newCount = fin(head.changes?.new) ? (head.changes!.new as number) : null;
+
+  /* The departure record: the feed's own list, validated entry by entry — a malformed entry is
+     dropped, never repaired, and a non-list `left` means the record was not published. A listed
+     name that is somehow present in this edition's rows is not a departure and is dropped too:
+     the record and the rows must agree before a name is printed as gone. */
+  const present = new Set(rows.map((r) => r.sym));
+  const rawLeft = Array.isArray(head.changes?.left) ? (head.changes!.left as unknown[]) : null;
+  const leftAll: Departure[] = [];
+  if (rawLeft) {
+    for (const e of rawLeft) {
+      if (!e || typeof e !== 'object') continue;
+      const { sym, name } = e as { sym?: unknown; name?: unknown };
+      if (typeof sym !== 'string' || !/^[A-Za-z0-9&-]{1,20}$/.test(sym) || present.has(sym)) continue;
+      leftAll.push({ sym, name: typeof name === 'string' && name ? nameOf({ sym, name } as ScreenRow) : sym });
+    }
+  }
+  const leftCount = rawLeft ? leftAll.length : null;
 
   const scoreAll: ScoreChange[] = [];
   const rsiAll: RsiChange[] = [];
@@ -116,6 +141,8 @@ export function editionChanges(s: Screen): EditionChanges {
     rsiChanges: rsiAll.slice(0, GROUP_CAP),
     rsiChangeCount: rsiAll.length,
     entrants: newCount !== null && entrantCandidates.length === newCount ? entrantCandidates.sort((a, b) => (a.sym < b.sym ? -1 : 1)) : [],
+    leftCount,
+    departures: leftAll.slice(0, GROUP_CAP),
   };
 }
 

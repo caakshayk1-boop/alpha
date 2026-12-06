@@ -1,7 +1,7 @@
 /* The Ledger, printed (Rulebook, Wave 3, 4 Dec 2026). The site's surface layer over its token sheet
-   (styles/tokens.css): white paper, hairline rules instead of boxes and blur, one indigo accent, Newsreader
+   (styles/tokens.css): ivory paper, hairline rules instead of boxes and blur, the suite accent, Inter
    display over Inter. This file replaces the dark Ledger Console layer wholesale — no glass, no glow, no
-   translucency: a panel is paper with a ruled edge, a selected tab is an indigo fill with an underline so
+   translucency: a panel is paper with a ruled edge, a selected tab is an accent fill with an underline so
    selection survives colour-blindness and screenshots (Appendix B §5, adapted to the light tokens).
    Nothing here changes a figure, a rule or a route: it restyles the components every page already uses
    (.panel, .acct, .verdict, the app cards) and the home's own pieces (tiles, the screens wall, the health

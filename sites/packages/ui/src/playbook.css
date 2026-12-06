@@ -5,11 +5,13 @@
    --pb-* names. It is imported FIRST by tokens.css, ahead of the family tokens and every site's
    re-base.
 
-   Nothing on any live page consumes the --sp-*, --text-*, --radius-*, --grid-* or --pb-* names yet:
-   pages adopt them in later Phase 1 steps, one surface at a time, behind the rendered-diff gate.
-   Where an existing family token already expresses a playbook value exactly, the family token is
-   aliased to this layer (see tokens.css: --s4 is var(--sp-16), --r-m is var(--radius-card),
-   --ease-out is var(--ease-enter)) — one source per value, no computed value changes.
+   ADOPTED as the family's design language on 6 Dec 2026 (AK's ruling on the C1–C12 register:
+   the playbook wins). The family tokens now read this layer for the accent (via the site re-bases),
+   the type scale (--t-* roles alias the --text-* stops), the radii, the grid and the motion curves;
+   the --pb-* names remain the canonical palette record the re-bases draw from. Where an existing
+   family token already expresses a playbook value exactly, the family token is aliased to this
+   layer (see tokens.css: --s4 is var(--sp-16), --r-m is var(--radius-card), --ease-out is
+   var(--ease-enter)) — one source per value.
 
    Type values are the playbook's pixel scale expressed in rem (the family's convention, so the
    scale still honours a reader's root font-size): 12px = 0.75rem, 14 = 0.875, 16 = 1, 20 = 1.25,

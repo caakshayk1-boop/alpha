@@ -80,8 +80,31 @@ test('an undeclared comparison stays undeclared, and exits are never derived', (
   assert.equal(out.comparedWith, null);
   assert.equal(out.newCount, null);
   assert.deepEqual(out.entrants, []);
+  /* No departure record in the feed: undeclared, and a name absent from the rows is
+     never inferred to have left — the rows cannot say who is missing from them. */
+  assert.equal(out.leftCount, null);
+  assert.deepEqual(out.departures, []);
   assert.equal(out.asOf, DAY);
   assert.equal(out.screened, 1);
+});
+
+test('departures are the feed’s own record: validated, feed order kept, capped', () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ sym: `GONE${i}`, name: `Gone ${i} Limited` }));
+  const out = editionChanges(screen([row('STAYS')], {
+    compared_with: '2026-11-28', moved: 1, new: 0,
+    left: [...many, { sym: 'STAYS', name: 'Stays Limited' }, { sym: 'bad sym!', name: 'Broken' }, { name: 'No Symbol' }, 'junk'],
+  }));
+  /* The still-present name, the malformed entries and the junk are dropped, never repaired. */
+  assert.equal(out.leftCount, 12);
+  assert.equal(out.departures.length, 10);
+  assert.deepEqual(out.departures.map((d) => d.sym), many.slice(0, 10).map((d) => d.sym));
+  /* The published name is printed the family's way — the trailing Limited is stripped. */
+  assert.equal(out.departures[0].name, 'Gone 0');
+  const none = editionChanges(screen([row('STAYS')], { compared_with: '2026-11-28', moved: 1, new: 0, left: [] }));
+  assert.equal(none.leftCount, 0);
+  assert.deepEqual(none.departures, []);
+  const notAList = editionChanges(screen([row('STAYS')], { compared_with: '2026-11-28', moved: 1, new: 0, left: 3 }));
+  assert.equal(notAList.leftCount, null);
 });
 
 test('liteChanges reads the lite feed columns with the same floors', () => {

@@ -12,6 +12,14 @@ borrowed whole, a source + date footer per widget, motion under 300ms with three
 principles — (1) only decision-relevant information at the surface, everything else one tap down;
 (2) app-like feel; (3) smooth flow of information and presentation.
 
+**Design-language migration (6 Dec 2026).** AK ruled on the playbook conflict register
+(`DESIGN-playbook-addendum.md`, C1–C12): the Product Design + AI Playbook's design language wins.
+The suite now runs the playbook's single accent, its type system (Inter UI + Source Serif 4
+editorial), its fixed type scale, its grid, its radii and its semantic caution/info stops; C8 was
+settled separately (340ms only for rare deliberate moments, the 300ms cap otherwise). Sections
+§1–§3, §5 and §12 below carry the migrated rules; the addendum carries the conflict-by-conflict
+record, including the one conflict stopped for AK's ruling (C5, the canvas tone).
+
 ## 1. Token architecture
 
 Two layers, one contract (see the conflict note in §10):
@@ -34,35 +42,43 @@ Tripwire's settled palette (Wave 3, verified pair by pair at ≥ 4.5:1 for text)
 | `--ink-3` | `#5B6180` | captions, labels, as-of lines |
 | `--rule` / `--line` | `#DCDFEA` | hairlines |
 | `--rule-strong` / `--line-strong` | `#8A90AA` | control borders |
-| `--accent` | `#2B3FBF` | the one interactive colour |
+| `--accent` | `#315EFB` | the one interactive colour — the suite accent (playbook §5) |
 | `--pass` / `--up` | `#0B6B43` | gains, passes |
-| `--caution` | `#8A4B00` | warnings |
+| `--caution` | `#B54708` | warnings (the playbook's caution stop) |
 | `--block` / `--down` | `#A3221B` | losses, blocks |
 
 Rules: colour is never the only carrier of meaning (a word or a sign travels with it); red/green
 figures keep their sign and their label; no new colour enters a site file — a needed colour is a
 family-file change, reviewed once for all three sites. **Amendment (5 Dec 2026):** the table above
-was the shared Wave 3 palette; the owner has since directed three distinct site palettes (§12).
-The table now describes Alpha's palette, which kept the anchor values; Tripwire's and Rulebook's
-palettes live in §12 and in their own token files. The rule stands in its new form: a site's
-colours live only in its token file and only as §12 defines them — still no per-page invention.
+was the shared Wave 3 palette; the owner then directed three distinct site palettes (§12). The
+table describes Alpha's palette; Tripwire's and Rulebook's palettes live in §12 and in their own
+token files. **Amendment (6 Dec 2026, the design-language migration):** the accent is now ONE
+suite accent (§12 as amended) — the sites differ by ground, ink and livery, never by accent. The
+rule stands: a site's colours live only in its token file and only as §12 defines them — still no
+per-page invention.
 
 ## 2. Type
 
-- Stacks: display `"Newsreader Variable", "Newsreader", Georgia, serif` (optical sizing on);
-  sans `"Inter", system-ui, sans-serif`; mono `"IBM Plex Mono", "SF Mono", Menlo, monospace`.
-- Scale (family tokens): `--t-micro` 0.6875rem · `--t-label` 0.75rem · `--t-small` 0.8125rem ·
-  `--t-body` 0.9375rem · `--t-standfirst` 1.1875rem · `--t-figure` 1.75rem · `--t-hero` 3rem,
-  with the role classes `.t-page`, `.t-section`, `.t-heading`, `.t-standfirst`, `.t-body`,
-  `.t-label`, `.t-micro` carrying the settled sizes, weights and tracking. Use the roles, not raw
-  sizes.
+- Stacks (the playbook's pairing, C2 — 6 Dec 2026): display and UI are one stack,
+  `"Inter", system-ui, sans-serif`; the editorial serif is `"Source Serif 4 Variable",
+  "Source Serif 4", Georgia, serif` (`--font-editorial`), long-form only — never tables, figures
+  or UI; mono `"IBM Plex Mono", "SF Mono", Menlo, monospace` for stamps and tickers. Newsreader
+  is retired from the stack (its package is no longer a dependency of any site).
+- Scale (the playbook's fixed scale, C3): the role tokens read the `--text-*` stops — 12 metadata
+  · 14 compact · 16 body · 20 card title · 28 section · 40 hero · 56 display. `--t-cover` =
+  display · `--t-page` and `--t-figure` = hero · `--t-section` = section · `--t-standfirst` and
+  `--t-heading` = card title · `--t-label` and `--t-micro` = metadata. No fluid clamps: a role is
+  the same size on every screen. Leadings are the playbook's: 1.25 headings, 1.45 UI text, 1.6
+  reading prose. Use the role classes (`.t-page`, `.t-section`, `.t-heading`, `.t-standfirst`,
+  `.t-body`, `.t-label`, `.t-micro`), not raw sizes.
 - Figures are tabular (`font-variant-numeric: tabular-nums`) wherever a column of numbers must
   align; a figure that changes width when its value changes is a defect.
-- **Font loading contract (new, this pass):** text never reflows after first paint. The three
-  families are declared `font-display: optional` on Tripwire (see `tripwire/src/styles/fonts.css`)
-  and the two first-paint faces (Inter 400, Newsreader latin) are preloaded. A slow first visit
-  reads in the fallback serif/sans for that view; a cached or fast visit gets the real faces before
-  paint. A swap that moves text is a defect, whichever font causes it (fix_layout_shift).
+- **Font loading contract:** text never reflows after first paint. Every face is declared
+  `font-display: optional` in each site's `styles/fonts.css` and the one first-paint face
+  (Inter 400 latin) is preloaded. The editorial serif is never preloaded — it serves long-form
+  pages only. A slow first visit reads in the fallback sans for that view; a cached or fast visit
+  gets the real faces before paint. A swap that moves text is a defect, whichever font causes it
+  (fix_layout_shift).
 
 ## 3. Spacing and shape
 
@@ -70,16 +86,17 @@ colours live only in its token file and only as §12 defines them — still no p
   `--s5` 24px · `--s6` 32px · `--s7` 48px · `--s8` 64px. Off-scale spacing literals in a site's
   CSS are a defect (this pass removed the Desk candidate cards' cluster; type sizes and media-query
   breakpoints are not spacing and keep their own values).
-- Radii: `--r-s` 8px · `--r-m` 12px · `--r-l` 16px · pills 999px. Cards are panels, not bubbles:
-  one hairline border, `--elev-1` at rest.
-- **Rulebook's ledger radii (declared personality token, 5 Dec 2026).** Rulebook's re-base sets
-  `--r-s` 6px · `--r-m` 10px · `--r-l` 10px — squarer than the family scale above. That is a
-  chosen token, *the ledger's corners*, not drift: the club's square-er geometry, named here so it
-  stops reading as an accident. The values are Rulebook-only and change only as a family-file
-  decision. Rulebook likewise carries one site token of its own, `--rb-rule` (`#8A4B00`, the
-  family's `--caution` value re-pointed, not a new colour): its ruling colour for article numbers,
-  rule lines and seals. On Rulebook, gold never carries a warning — warnings there take words.
-- Measure: reading columns cap at `--measure` (44rem); the wrap caps at 1440px with `--s5` gutters.
+- Radii: `--r-s` 8px · `--r-m` 12px · `--r-l` 16px · pills 999px — the playbook stops, now at
+  every site layer (C10). Cards are panels, not bubbles: one hairline border, no elevation at
+  rest (`--elev-1` is `none` on all three sites since C11; `--elev-2` is overlays only).
+- **Rulebook's ledger radii — retired (6 Dec 2026).** Rulebook's squarer 6/10/10 corners were a
+  declared personality token from 5 Dec 2026; the C10 ruling adopts the playbook stops there too,
+  so the ledger's personality now lives in its ground, ink and ruling colour, not its corners.
+  Rulebook keeps one site token of its own, `--rb-rule` (`#8A4B00`): its ruling colour for article
+  numbers, rule lines and seals. On Rulebook, gold never carries a warning — warnings take the
+  playbook caution stop and words.
+- Measure: reading columns cap at `--measure` (44rem); the wrap caps at 1440px (`--max` =
+  `--grid-max`, C4) with fixed gutters — 24px desktop, 20px tablet, 16px mobile.
 
 ### 3.1 The cover contract (header-stack pass, 5 Dec 2026)
 
@@ -87,7 +104,7 @@ Every page's hero below the chrome is the same object — the *cover* — so the
 one flow (ribbon → masthead → ticker → cover → tab bar) instead of five per-page improvisations:
 
 - Geometry: night ground, `--s12` (48px) above, `--s6` (24px) below, content wrapped at `--max`
-  (1280px) and centred — the Desk home (`.desk-head`/`.desk-wrap`), the company dossier
+  (1440px since C4, 6 Dec 2026) and centred — the Desk home (`.desk-head`/`.desk-wrap`), the company dossier
   (`.dossier-head`/`.dossier-wrap`) and the magazine cover (`.mag-cover`) all carry exactly this;
   a cover without the inner wrap is a defect.
 - Order inside the cover: kicker/crumbs → title → standfirst/meta → the as-of pill **last**, set
@@ -136,6 +153,9 @@ Hard rules:
 - Every duration comes from the tokens (`--d-fast` 120ms · `--d-micro` 160ms · `--d-panel` 180ms ·
   `--d-enter` 300ms · `--d-page` 200ms) and stays under 300ms; entrances ease out
   (`--ease-out`), never ease-in; only `transform` and `opacity` animate (animation_performance).
+  The playbook's exit and move curves are named tokens too (`--ease-exit`, `--ease-move`, C9):
+  an exit or a move inside the three meanings above may take them; they add curves, not meanings,
+  and the 300ms cap still binds (C8 as settled: 340ms only for rare deliberate moments).
 - **No motion on losses, corrections, record tables, or the review queue.** The record is read,
   not watched.
 - **Keyboard-summoned surfaces never animate.** The ⌘K palette opens instantly (emil_design_eng:
@@ -286,6 +306,57 @@ keyed to the trip's own date) live under two registered keys in INVENTORY.md
 verified-save helper. The board's status strip speaks the StateBoundary vocabulary
 (§8.2); each card's state always carries a word beside its colour.
 
+### 8.5 The Construct patterns — four borrowed shapes, rebuilt (6 Dec 2026)
+
+AK adopted Tobia Donadon's Construct Design library as a pattern reference (reference only —
+no account, no library code; the shortlist and surface mapping live in
+`~/workspace/your_files/construct-design-reference-2026-12-06.md`). Four patterns are built
+into the kit, each landing on its mapped home. The standing rule of the reference board
+applies: the pattern is borrowed whole — its interaction and shape — and rebuilt in the
+family's own code, tokens and words; a pattern never arrives as a foreign visual accent.
+
+- **ForecastSlider** (`components/ForecastSlider.astro` + `forecast-path.mjs` +
+  `forecast-slider-client.mjs`) — the "Forecast glass" shape: a slider walks a path the
+  surface has already computed, and the readout at each stop is that path's own point (label,
+  the surface's formatting of the figure, its note). The slider computes nothing and
+  interpolates nothing; the first point is today and the surface names it so; a crossing the
+  surface names is marked under the track at the crossing's own position, and a path that
+  never crosses carries no mark. Fewer than two points is not a walk — the component renders
+  the surface's empty sentence instead of a control with nowhere to go. The input's
+  `aria-valuetext` carries each point, so the walk is readable without the track. First
+  adoption: the Rulebook prototype's Freedom Planner, walking `freedom.ts`'s own path.
+- **AllocDonut** (`components/AllocDonut.astro` + `alloc-donut.mjs` +
+  `alloc-donut-client.mjs`) — the "Donut chart" / "Knead" pots shape: a whole split into its
+  parts as stroke segments on one circle, each part selectable by tap, click or keyboard
+  (arrows travel the ring, the list beside it is the same control's second face), and read in
+  a sentence — the ring is never the only way to get the figures; every part also stands in
+  the list with its amount and share in words. Shares and geometry come from the one module
+  both the component and its client draw from. A part with no positive amount takes no arc;
+  the surface names it in the note instead. First adoption: the Freedom Planner's month,
+  split the way the plan itself splits it.
+- **DeltaBars** (`components/DeltaBars.astro` + `delta-bars.mjs` +
+  `delta-bars-client.mjs`) — the "Bar chart" shape: one published series under a range
+  switch; each window is rendered at build time (bars + the period delta, the last point
+  against the window's first, signed and worded), and the switch only chooses which rendered
+  window stands — nothing is fetched or recomputed in the browser. A window the series
+  cannot fill states itself unavailable in words on the widget; a shorter series is never
+  stretched or padded to look like the range it does not hold. Bars are scaled between the
+  window's own low and high and the foot says so; the printed figures are the measurement,
+  and every point stands as text in the chart's accessible name. First adoption: Alpha's
+  Board, over the barometer's published Nifty closes.
+- **StackSummary** (`components/StackSummary.astro`) — the "Wallet widget" shape: a small
+  set of counts that belong together, drawn as a fan of layers with one total line as the
+  stack's base. Presentational: the surface renders the values it can honestly print, and
+  its own script repaints the value/word/total slots when the figures live on the reader's
+  device. A word stands beside every value — the stack never speaks in colour alone. First
+  adoption: Tripwire's Guardrail Board header (limits set · open breaches · cool-offs
+  running, over the visitor's own guardrail state — the personal layer of §8.4, no new keys).
+
+All four reserve their geometry (§6), keep the 44px floor (§7), carry designed states (§8),
+and add no animation beyond the §5 vocabulary — the donut's selection fade is the micro
+duration, and the slider's readout never animates: a figure reached by dragging is read,
+not watched.
+
 ## 9. Per-skill usage rules
 
 | Skill | Reach for it when |
@@ -349,28 +420,35 @@ per page or per surface.
   with the marks above, at UI scale — a single 24-unit grid, `fill: none`, stroke `currentColor`
   at 1.75 with round caps and joins, drawn once in `TabBar.astro`'s `PATHS` and nowhere else.
   Every tab carries a glyph from that set; a text-only tab or a glyph drawn in another stroke
-  system is a defect. Alpha's six (Today, Markets, Board, Companies, Research, Desk) all draw
-  from it, as do Tripwire's and Rulebook's.
+  system is a defect. Alpha's five (Today, Explore, Workspace, Review, Pro — the working doors of
+  the 6 Dec 2026 IA regroup; Method rides the header nav and the footer) all draw from it, as do
+  Tripwire's and Rulebook's. The `pro` glyph (a cut gem) joined the set for Alpha's Pro door.
 
-## 12. Site palettes (5 Dec 2026)
+## 12. Site palettes (5 Dec 2026; accent system replaced 6 Dec 2026)
 
 The owner directed three colour-coded palettes — one per site, tellable apart with the logos
-covered — over the family's shared scales, type roles and token names. A palette lives only in
-its site's token file; this section is its definition of record. Print discipline survives on all
-three: gains are `--pass` `#0B6B43`, losses `--block` `#A3221B`, always with a sign and a word;
-colour is never the only carrier. Every text pair below is verified ≥ 4.5:1 on its ground;
-control borders ≥ 3:1. The chart tokens (`--chart-line/-up/-down/-bench/-ma/-ma-2/-rsi/-vol`)
-are born in the family file and re-pointed per site; candles are the direction stops on all
-three sites — direction means the same thing everywhere; only the livery changes.
+covered — over the family's shared scales, type roles and token names. **On 6 Dec 2026 the
+owner's ruling on the playbook register (C1) replaced the accent half of that direction: the
+family now has ONE accent — the playbook's `#315EFB`, soft wash `#EEF2FF`, dark stop `#7B9CFF` —
+and the sites are told apart by their grounds, inks and liveries instead.** State is the
+playbook's info stop `#175CD3` and caution its `#B54708` on all three (C6); the gain/loss stops
+are data and were never brand, so they stand untouched. A palette lives only in its site's token
+file; this section is its definition of record. Print discipline survives on all three: gains are
+`--pass` `#0B6B43`, losses `--block` `#A3221B`, always with a sign and a word; colour is never
+the only carrier. Every text pair below is verified ≥ 4.5:1 on its ground; control borders ≥ 3:1.
+The chart tokens (`--chart-line/-up/-down/-bench/-ma/-ma-2/-rsi/-vol`) are born in the family
+file and re-pointed per site; the price line follows the suite accent on all three; candles are
+the direction stops on all three — direction means the same thing everywhere; only the livery
+changes.
 
-**Alpha — the Indigo Broadsheet** (the flagship; the Wave 3 anchor, kept and fine-tuned):
+**Alpha — the Broadsheet** (the flagship; white paper, indigo-black ink):
 
 | Token | Value | Role |
 |---|---|---|
 | `--paper` / `--paper-2` | `#FFFFFF` / `#F6F7FB` | broadsheet white, recessed tint |
 | `--ink` / `--ink-2` / `--ink-3` | `#0E1330` / `#3D4466` / `#5B6180` | indigo-black scale |
-| `--accent` | `#2B3FBF` | the indigo: links, actions, selection, focus |
-| chart line / bench / ma / ma-2 / rsi / vol | `#2B3FBF` / `#8A90AA` / `#D97706` / `#5265AD` / `#6D4AC8` / `#C9D2F2` | indigo price line, saffron + steel averages, violet RSI |
+| `--accent` | `#315EFB` | the suite accent: links, actions, selection, focus |
+| chart line / bench / ma / ma-2 / rsi / vol | `#315EFB` (via `--accent`) / `#8A90AA` / `#D97706` / `#5265AD` / `#6D4AC8` / `#C9D2F2` | accent price line, saffron + steel averages, violet RSI |
 | `theme-color` | `#FFFFFF` | the paper itself |
 
 **Tripwire — the Desk Statement** (Kite/Console × Groww: a trading desk that reads like a statement):
@@ -379,25 +457,27 @@ three sites — direction means the same thing everywhere; only the livery chang
 |---|---|---|
 | `--paper` / `--paper-2` | `#FFFFFF` / `#EEF2F5` | white, cool desk grey |
 | `--ink` / `--ink-2` / `--ink-3` | `#141A22` / `#3E4A59` / `#54687E` | exchange charcoal scale |
-| `--accent` | `#1F5FC4` | Kite blue, deepened to hold AA as link text |
+| `--accent` | `#315EFB` | the suite accent |
 | `--saffron` (data tint only) | `#00B386` | Groww green: meters and due chips, never text or action |
-| `--night` band | `#0A1626` (ink `#FFFFFF`, 2 `#B9C8DC`, 3 `#8FA3BC`) | desk navy masthead; `--hue-n` `#7FB0F0` |
-| chart line / bench / ma / ma-2 / rsi / vol | `#1F5FC4` / `#8496AB` / `#A86A00` / `#54687E` / `#7C4DBE` / `#BCD2F2` | blue price line, amber average, violet RSI |
+| `--night` band | `#0A1626` (ink `#FFFFFF`, 2 `#B9C8DC`, 3 `#8FA3BC`) | desk navy masthead; `--hue-n` `#7B9CFF` (the playbook dark accent) |
+| chart line / bench / ma / ma-2 / rsi / vol | `#315EFB` (via `--accent`) / `#8496AB` / `#A86A00` / `#54687E` / `#7C4DBE` / `#BCD2F2` | accent price line, amber average, violet RSI |
 | `theme-color` / manifest | `#0A1626` | the desk-navy band |
 
 **Rulebook — the Ivory Ledger** (CRED × 1% Club: a members' ledger; gold rules):
 
 | Token | Value | Role |
 |---|---|---|
-| `--paper` / `--paper-2` / `--surface-3` | `#FBF6EC` / `#F4ECDA` / `#EFE3C8` | ivory grounds |
+| `--paper` / `--paper-2` / `--surface-3` | `#FBF6EC` / `#FAF3E1` / `#EFE3C8` | ivory grounds (paper-2 lightened one step 6 Dec 2026 so accent text on the endpaper holds AA: 4.60:1) |
 | `--ink` / `--ink-2` / `--ink-3` | `#2B2118` / `#57493A` / `#6E5F45` | warm ledger ink scale |
 | `--line` / `--line-strong` | `#E3D5B8` / `#8A744A` | warm hairlines, control borders |
-| `--hue` (accent) = `--rb-rule` | `#8A4B00` | the club gold: links, actions, seals, article numbers |
-| `--state` | `#0F5E52` | ledger teal, the information colour in place of blue |
-| chart line / bench / ma / ma-2 / rsi / vol | `#8A4B00` / `#A08C5F` / `#B45309` / `#6E5F45` / `#0F5E52` / `#E3D0A0` | gold price line, bronze average, teal RSI |
+| `--hue` (accent) | `#315EFB` | the suite accent: links, actions, selection |
+| `--rb-rule` | `#8A4B00` | the club gold, ruling colour only: seals, article numbers, rule lines |
+| `--state` | `#175CD3` | the playbook info stop (the ledger teal survives only as the chart RSI stop) |
+| chart line / bench / ma / ma-2 / rsi / vol | `#315EFB` (via `--hue`) / `#A08C5F` / `#B45309` / `#6E5F45` / `#0F5E52` / `#E3D0A0` | accent price line, bronze average, teal RSI |
 | `theme-color` / manifest | `#FBF6EC` | the ivory itself |
 
-Rulebook keeps its ledger radii (§3) and gold never carries a warning there — warnings take
-words. Tripwire keeps Plex Mono for tickers, prices and timestamps. Alpha keeps Newsreader/Inter.
+Rulebook's radii are the family stops now (§3) and gold never carries a warning there — warnings
+take the caution stop and words. Tripwire keeps Plex Mono for tickers, prices and timestamps.
+All three sites set display and UI in Inter; Source Serif 4 is the editorial voice (§2).
 A palette change is a token-file change plus this section, in the same commit, or it did not
 happen.

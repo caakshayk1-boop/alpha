@@ -45,6 +45,7 @@
 .breadth-move-arrow { color: var(--night-3); font-size: 1rem; }
 .ticks52 { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; }
 .ticks52 i { width: 4px; height: 14px; border-radius: 2px; background: var(--up); }
+.ticks52.low i { background: var(--down); }
 
 /* ── The sector selector: bubbles over the market field ──────────────────── */
 .sector-picker { margin-top: var(--s6); }

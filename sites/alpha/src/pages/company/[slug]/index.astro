@@ -120,7 +120,7 @@ for (const fg of figures) if (fg.v !== NP && fg.src.date) evidenceRecords.push({
   ...(fg.cmp ? { comparison: fg.cmp } : {}), ...(fg.method ? { method: fg.method } : {}),
   source: fg.src.source, date: fg.src.date });
 ---
-<Shell bodyClass="sky-body" title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} current="/screen/">
+<Shell bodyClass="sky-body" title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} current="/research/">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name, tickerSymbol: r.sym, ...(r.sector ? { industry: r.sector } : {}), isPartOf: { '@type': 'WebSite', name: 'Alpha', url: 'https://alpha.askakshay.com/' } })} />
   <section class="dossier-head">
     <div class="dossier-wrap">

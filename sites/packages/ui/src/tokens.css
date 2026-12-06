@@ -1,7 +1,9 @@
 @import "./playbook.css";
 /* The askakshay family tokens — renewed 3 Dec 2026: one dark, premium system for the three sites (the master document, Part 3).
-   The only place colours, type, space, radii and motion are defined. A site sets its own accent with data-site on <html>:
-   Alpha amber, Tripwire teal, Rulebook purple; every other token is shared, so a figure means the same thing on every site.
+   The only place colours, type, space, radii and motion are defined. Since the design-language migration
+   (6 Dec 2026, AK's ruling: the playbook's language wins the C1–C12 register) the family has ONE accent —
+   the playbook's #315EFB, with its dark stop #7B9CFF — shared by all three sites with data-site on <html>;
+   the sites differ by ground and livery, never by accent, so a figure means the same thing on every site.
    Ground rules carried from the spec: numbers are always tabular; JetBrains Mono is for labels, tickers and dates only and is
    never asked to render ₹ (it has no ₹ glyph — the stack falls through to Inter, which does); semantic colours always travel
    with a sign, an arrow or a word. Contrast: every text token meets 4.5:1 on paper and on surface. The spec's semantic hexes
@@ -32,31 +34,43 @@
   --chart-line: var(--ink); --chart-up: var(--up); --chart-down: var(--down);
   --chart-bench: var(--ink-3); --chart-ma: var(--saffron-text); --chart-ma-2: var(--ink-2);
   --chart-rsi: var(--state); --chart-vol: var(--surface-3);
-  /* site accents: one per site, bright and deep stops plus a tint for washes */
-  --hue-alpha: #F4B942; --hue-tripwire: #2DD4BF; --hue-rulebook: #8C95F0;
-  --hue-alpha-n: var(--hue-alpha); --hue-tripwire-n: var(--hue-tripwire); --hue-rulebook-n: var(--hue-rulebook);
-  /* type: Space Grotesk displays, Inter works, JetBrains Mono labels. ₹ always resolves to Inter or Space Grotesk. */
-  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  /* the suite accent (C1, resolved 6 Dec 2026): ONE accent for the family — the playbook's #315EFB,
+     with the playbook dark stop #7B9CFF for dark grounds. The per-site hue names stay as the wiring
+     (sites and components read them) but all three now carry the same value. */
+  --hue-alpha: #315EFB; --hue-tripwire: #315EFB; --hue-rulebook: #315EFB;
+  --hue-alpha-n: #7B9CFF; --hue-tripwire-n: #7B9CFF; --hue-rulebook-n: #7B9CFF;
+  /* type (C2, resolved 6 Dec 2026): the playbook's pairing — Inter carries the UI, display included;
+     Source Serif 4 is the editorial voice, long-form only, never tables or figures. ₹ resolves to Inter. */
+  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-editorial: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --font-mono: "JetBrains Mono", "Inter", ui-monospace, Menlo, monospace;
-  --t-cover: clamp(2.5rem, 1.2rem + 5.2vw, 5.5rem);
-  --t-page: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
-  --t-section: clamp(1.625rem, 1.3rem + 1.1vw, 2.125rem);
-  --t-figure: clamp(2.75rem, 2rem + 2.6vw, 4.5rem);
-  --t-standfirst: 1.1875rem; --t-heading: 1.125rem; --t-body: var(--text-body); --t-small: var(--text-compact); --t-label: 0.8125rem;
-  --t-micro: 0.6875rem;
+  /* the role scale reads the playbook's fixed stops (C3, resolved 6 Dec 2026): cover = display 56,
+     page and figure = hero 40, section = 28, standfirst and heading = card title 20, labels and
+     micro = meta 12. No fluid clamps: a role is the same size on every screen. */
+  --t-cover: var(--text-display);
+  --t-page: var(--text-hero);
+  --t-section: var(--text-section);
+  --t-figure: var(--text-hero);
+  --t-standfirst: var(--text-card-title); --t-heading: var(--text-card-title); --t-body: var(--text-body); --t-small: var(--text-compact); --t-label: var(--text-meta);
+  --t-micro: var(--text-meta);
   /* space and shape: 16px cards, 12px widgets, 999px chips. The spacing and radius stops that the
      playbook layer (playbook.css) already defines are aliased to it — same values, one source. */
   --s1: var(--sp-4); --s2: var(--sp-8); --s3: var(--sp-12); --s4: var(--sp-16); --s6: var(--sp-24); --s8: var(--sp-32); --s12: var(--sp-48); --s16: var(--sp-64);
   --r-s: var(--radius-control); --r-m: var(--radius-card); --r-l: var(--radius-modal); --r-chip: 999px;
-  --max: 1280px; --gutter: clamp(16px, 3vw, 32px);
+  /* the wrap and gutters are the playbook grid (C4, resolved 6 Dec 2026): max 1440px, fixed gutters
+     24 desktop / 20 tablet / 16 mobile — the media blocks below set the tablet and mobile stops. */
+  --max: var(--grid-max); --gutter: var(--grid-gutter-desktop);
   /* elevation: a hairline, a top gloss line, and a soft drop — depth without glass */
   --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px -12px rgba(0, 0, 0, 0.6);
   --elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -16px rgba(0, 0, 0, 0.65);
   /* motion: micro 120–200ms, entrances 250–350ms, page changes ~200ms, nothing over 400ms */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1); --ease-out: var(--ease-enter);
   --d-fast: 120ms; --d-micro: 160ms; --d-panel: 180ms; --d-enter: 300ms; --d-page: 200ms; --d-glow: 1000ms;
-  --hue: var(--hue-alpha); --hue-n: var(--hue-alpha);
+  --hue: var(--hue-alpha); --hue-n: var(--hue-alpha-n);
 }
-:root[data-site="tripwire"] { --hue: var(--hue-tripwire); --hue-n: var(--hue-tripwire); }
-:root[data-site="rulebook"] { --hue: var(--hue-rulebook); --hue-n: var(--hue-rulebook); }
+:root[data-site="tripwire"] { --hue: var(--hue-tripwire); --hue-n: var(--hue-tripwire-n); }
+:root[data-site="rulebook"] { --hue: var(--hue-rulebook); --hue-n: var(--hue-rulebook-n); }
+/* the playbook grid's tablet and mobile gutters (C4) */
+@media (max-width: 1023px) { :root { --gutter: var(--grid-gutter-tablet); } }
+@media (max-width: 639px) { :root { --gutter: var(--grid-gutter-mobile); } }

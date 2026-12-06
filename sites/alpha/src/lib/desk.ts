@@ -39,9 +39,9 @@ export function vitals(s: Screen): Vitals {
    Advancing, declining and counted are the block's own counts; the unchanged count is the one
    subtraction the block implies (counted − advancing − declining) and is only stated when all
    three inputs are published. This is a description of one close — a state, never a signal. */
-export interface Breadth { asOf: string | null; above200: number | null; advancing: number | null; declining: number | null; counted: number | null; unchanged: number | null; atHigh52: number | null }
+export interface Breadth { asOf: string | null; above200: number | null; advancing: number | null; declining: number | null; counted: number | null; unchanged: number | null; atHigh52: number | null; atLow52: number | null }
 export function breadthState(s: Screen): Breadth {
-  const b = (s.breadth ?? {}) as { above200?: unknown; advancing?: unknown; declining?: unknown; counted?: unknown; at_52w_high?: unknown };
+  const b = (s.breadth ?? {}) as { above200?: unknown; advancing?: unknown; declining?: unknown; counted?: unknown; at_52w_high?: unknown; at_52w_low?: unknown };
   const advancing = fin(b.advancing) ? b.advancing : null;
   const declining = fin(b.declining) ? b.declining : null;
   const counted = fin(b.counted) ? b.counted : null;
@@ -50,11 +50,13 @@ export function breadthState(s: Screen): Breadth {
     above200: fin(b.above200) ? b.above200 : null,
     advancing, declining, counted,
     unchanged: advancing !== null && declining !== null && counted !== null ? counted - advancing - declining : null,
-    /* The screen's own published count of companies closing at a 52-week high, read from the block —
-       never recounted from the rows (a row-level recount gives a different number: the block's count
-       follows the publisher's breakout rule, not a price-versus-high comparison). The block publishes
-       no matching low count, so none is derived here either. */
+    /* The screen's own published counts of companies closing at a 52-week high and at a 52-week
+       low, read from the block — never recounted from the rows (a row-level recount gives a
+       different number: the block's counts follow the publisher's breakout rule and its mirror,
+       not a price-versus-high comparison). Editions published before the low count existed carry
+       no at_52w_low; it stays null there and the tile says so rather than deriving one. */
     atHigh52: fin(b.at_52w_high) ? b.at_52w_high : null,
+    atLow52: fin(b.at_52w_low) ? b.at_52w_low : null,
   };
 }
 

@@ -19,7 +19,7 @@ const rotModel = buildRotation(await repoFile<RotationFeed>('rotation.json'), bu
 const rotCurrent = rotModel.frames[0];
 const rotVerdict = rotCurrent ? verdictText(rotModel, 0) : null;
 ---
-<Shell title="Markets" description="Indian indices, sector indices, world markets, commodities and the rupee — delayed quotes, with dated breadth from the last published close." current="/markets/">
+<Shell title="Markets" description="Indian indices, sector indices, world markets, commodities and the rupee — delayed quotes, with dated breadth from the last published close." current="/">
   <section class="wrap page-head">
     <h1 class="t-page">Markets</h1>
     <p class="t-standfirst">India’s indices and sectors, the world’s markets, commodities and the rupee, from delayed and unofficial price feeds. Below, the companies with a dated move at the last published close.</p>

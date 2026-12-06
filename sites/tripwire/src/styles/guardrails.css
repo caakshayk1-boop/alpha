@@ -8,6 +8,11 @@
 .gr-status b { font: 600 1.15rem/1.3 var(--font-sans); }
 .gr-status p { color: var(--ink-2); line-height: 1.55; }
 
+/* The header stack (DESIGN.md §8.5, StackSummary): the board's own counts, between the
+   verdict strip and the cards it summarises. Its insides are the kit's CSS; only the
+   spacing in this page's rhythm is here. */
+.gr-stack { margin-bottom: var(--s4); }
+
 .gr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
 @media (max-width: 760px) { .gr-grid { grid-template-columns: minmax(0, 1fr); } }
 

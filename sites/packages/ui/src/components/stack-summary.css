@@ -1,0 +1,24 @@
+/* StackSummary (DESIGN.md §8.5): the layers fan like cards in a wallet — each layer inset a
+   few pixels further than the one above and carrying a stronger top edge, so the stack reads
+   as one object, not a list of rows. The total line is the stack's base: set apart by the
+   surface's ink rule, in the reading voice. Every layer reserves its line before any script
+   runs, so a repaint never moves the page (§6). */
+
+.stack-summary { display: grid; gap: var(--s-3, 12px); }
+.stack-layers { list-style: none; margin: 0; padding: 0; display: grid; }
+.stack-layer { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3, 12px);
+  padding: 10px 14px; min-height: 44px;
+  border: 1px solid var(--line); border-top: 2px solid var(--line-strong); border-radius: var(--r-s, 8px);
+  background: var(--surface); }
+/* The fan, by position alone (no inline styles — a surface's CSP may forbid them): each
+   layer steps 10px further in, and the fifth and beyond hold the deepest step. */
+.stack-layer:nth-child(2) { margin-left: 10px; }
+.stack-layer:nth-child(3) { margin-left: 20px; }
+.stack-layer:nth-child(4) { margin-left: 30px; }
+.stack-layer:nth-child(n+5) { margin-left: 40px; }
+.stack-layer + .stack-layer { margin-top: 6px; }
+.stack-layer-label { color: var(--ink-2); font-weight: 600; }
+.stack-layer-fig { display: inline-flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stack-layer-value { font: 700 1.15rem/1.2 var(--font-display); letter-spacing: -0.01em; }
+.stack-layer-word { color: var(--ink-3); font-size: var(--t-small, 0.875rem); }
+.stack-total { margin: 0; border-top: 2px solid var(--ink); padding-top: var(--s-2, 8px); color: var(--ink-2); line-height: 1.55; }

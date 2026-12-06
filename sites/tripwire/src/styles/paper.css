@@ -1,7 +1,7 @@
 /* ── Tripwire on paper (Wave 3, 4 Dec 2026): the surface layer of the pack's light design. This file replaces the
    dark Control Room layer (console.css, retired): no glass, no blur, no ambient dark ground. Surfaces are the
-   tokens' paper and paper-2, separated by hairline rules and one soft elevation; headlines are Newsreader serif;
-   the indigo accent marks selection and links; green/red/amber appear only as data (a gain, a loss, a warning),
+   tokens' paper and paper-2, separated by hairline rules; headlines are Inter (the suite accent marks
+   selection and links; green/red/amber appear only as data (a gain, a loss, a warning),
    always with a sign, an arrow or a word. All values come from src/styles/tokens.css — nothing here hard-codes
    the palette. Motion stays interaction feedback only (≤180ms); a record figure does not move. */
 

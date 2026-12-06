@@ -1,0 +1,33 @@
+/* AllocDonut (DESIGN.md §8.5): the ring at a fixed geometry (never resizes after paint, §6),
+   the list beside it at the 44px floor. Selection is a word and a figure in the readout, an
+   aria-pressed on the list button, and full opacity on the chosen arc — never colour alone:
+   the unchosen arcs dim, the chosen one also carries the readout's sentence. The segments
+   are focusable in the ring itself; focus draws the family's ring around the whole figure
+   plus full opacity on the focused arc (an SVG stroke cannot take an outline honestly). */
+
+.alloc-donut { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: var(--s-4, 20px); align-items: center; }
+@media (max-width: 640px) { .alloc-donut { grid-template-columns: minmax(0, 1fr); } }
+.ad-figure { position: relative; width: min(240px, 100%); aspect-ratio: 1; margin: 0 auto; }
+.ad-svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ad-track { fill: none; stroke: var(--line); stroke-width: 4.5; }
+.ad-seg { stroke-width: 4.5; cursor: pointer; transition: opacity var(--d-micro, 160ms) var(--ease-out, ease-out); }
+.alloc-donut[data-has-selection="true"] .ad-seg { opacity: 0.45; }
+.alloc-donut[data-has-selection="true"] .ad-seg[data-selected="true"],
+.alloc-donut .ad-seg:focus-visible { opacity: 1; }
+.ad-svg:has(.ad-seg:focus-visible) { outline: 3px solid var(--hue); outline-offset: 4px; border-radius: 50%; }
+.ad-centre { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; margin: 0; pointer-events: none; }
+.ad-centre b { font: 700 1.35rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.ad-centre span { color: var(--ink-3); font-size: var(--t-small, 0.875rem); }
+.ad-side { display: grid; gap: var(--s-3, 12px); align-content: center; min-width: 0; }
+.ad-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2, 8px); }
+.ad-pick { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-s, 8px); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; text-align: left; }
+.ad-pick i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.ad-pick-name { font-weight: 600; }
+.ad-pick-fig { margin-left: auto; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ad-pick[aria-pressed="true"] { border-color: var(--hue); background: var(--surface-2); }
+.ad-pick:focus-visible { outline: 3px solid var(--hue); outline-offset: 1px; }
+.ad-readout { margin: 0; color: var(--ink-2); line-height: 1.55; min-height: 1.55em; }
+.ad-note { margin: 0; color: var(--ink-3); font-size: var(--t-small, 0.875rem); line-height: 1.5; }
+.ad-note:empty { display: none; }
+.ad-empty { color: var(--ink-2); line-height: 1.55; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .ad-seg { transition: none; } }

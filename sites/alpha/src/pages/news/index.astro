@@ -6,7 +6,7 @@ import type { RawItem } from '../../lib/news-desk.ts';
 const payload=await feed<RawItem[]>('news');
 const items=Array.isArray(payload)?payload.slice(0,80):[];
 ---
-<Shell title="News" description="Dated market stories with source links and clear prompts for checking company, policy and economic developments." current="/research/">
+<Shell title="News" description="Dated market stories with source links and clear prompts for checking company, policy and economic developments." current="/">
   <section class="wrap page-head"><h1 class="t-page">Market news</h1><p class="t-standfirst">See what was published recently, then follow the source. When the feeds fall behind, we show the gap instead of presenting old stories as new.</p></section>
   <div class="wrap"><NewsDesk initial={items} buildAt={Date.now()} client:load /></div>
 </Shell>

@@ -1,0 +1,77 @@
+---
+/** DeltaBars — the range-switched bar view (Construct pattern, DESIGN.md §8.5): one published
+ *  series under a Week/Month-style switch; each window shows its points as bars and its period
+ *  delta — the last point against the window's first — as a signed, worded figure. Every window
+ *  is rendered at build time from delta-bars.mjs; the switch only chooses which rendered
+ *  window stands, so nothing is fetched and nothing is recomputed in the browser. A window
+ *  the series cannot fill (fewer points than the window needs, or fewer than two at all)
+ *  states itself unavailable in words, on the widget — a shorter series is never stretched,
+ *  padded or redrawn to look like the range it does not hold. The chart carries every point
+ *  as text in its aria-label; the figures beside the delta are printed exactly. Bars are
+ *  scaled between the window's own low and high (barHeights) and the foot says so — the
+ *  printed figures, not the bar lengths, are the measurement. */
+import { barWindow, barHeights } from '../delta-bars.mjs';
+import './delta-bars.css';
+interface Point { date: string; value: number }
+interface Win { id: string; label: string; sessions: number }
+interface Props {
+  /** The accessible name of the widget — what the series is ("Nifty 50 daily closes"). */
+  label: string;
+  series: Point[];
+  windows: Win[];
+  formatValue: (v: number) => string;
+  formatDate: (iso: string) => string;
+  /** The widget's foot: source + as-of, per §4 — every widget carries one. */
+  foot: string;
+  /** The designed sentence when the series holds fewer than two usable points at all. */
+  unavailableText: string;
+  /** The designed sentence for one window the series is too short to fill. */
+  windowUnavailableText: (held: number, sessions: number) => string;
+}
+const { label, series, windows, formatValue, formatDate, foot, unavailableText, windowUnavailableText } = Astro.props;
+const held = new Set(series.filter((p) => p && typeof p.date === 'string' && typeof p.value === 'number' && Number.isFinite(p.value) && p.value > 0).map((p) => p.date)).size;
+const views = windows.map((w) => {
+  const win = barWindow(series, w.sessions);
+  return { w, win, heights: win ? barHeights(win.points) : [] };
+});
+const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}%`;
+const dirOf = (v: number) => (v > 0 ? 'up' : v < 0 ? 'down' : 'flat');
+const dirWord = (v: number) => (v > 0 ? 'Up' : v < 0 ? 'Down' : 'Flat');
+const pointList = (pts: Point[]) => pts.map((p) => `${formatValue(p.value)} on ${formatDate(p.date)}`).join('; ');
+---
+{held >= 2 ? (
+  <div class="delta-bars" data-delta-bars>
+    <div class="db-switch" role="group" aria-label={`${label} — range`}>
+      {views.map(({ w }, i) => (
+        <button type="button" class="db-btn" data-db-btn={w.id} aria-pressed={i === 0 ? 'true' : 'false'}>{w.label}</button>
+      ))}
+    </div>
+    {views.map(({ w, win, heights }, i) => (
+      <div class="db-panel" data-db-panel={w.id} hidden={i !== 0}>
+        {win ? (
+          <>
+            <p class="db-delta">
+              <b class={dirOf(win.deltaPct)}>{pct(win.deltaPct)}</b>
+              <span>{dirWord(win.deltaPct)} across the {w.label.toLowerCase()} — {formatValue(win.first.value)} on {formatDate(win.first.date)} to {formatValue(win.last.value)} on {formatDate(win.last.date)}.</span>
+            </p>
+            <div class="db-chart" role="img" aria-label={`${label}, ${w.label.toLowerCase()} view: ${pointList(win.points)}`}>
+              {win.points.map((p, j) => (
+                <span class={`db-bar ${dirOf(p.value - win.first.value)}`} style={`height:${heights[j].toFixed(1)}%`} title={`${formatDate(p.date)} · ${formatValue(p.value)}`}></span>
+              ))}
+            </div>
+            <div class="db-ends" aria-hidden="true"><span>{formatDate(win.first.date)}</span><span>{formatDate(win.last.date)}</span></div>
+          </>
+        ) : (
+          <p class="db-unavailable">{windowUnavailableText(held, w.sessions)}</p>
+        )}
+      </div>
+    ))}
+    <p class="db-foot">{foot}</p>
+  </div>
+) : (
+  <div class="delta-bars" data-delta-bars>
+    <p class="db-unavailable">{unavailableText}</p>
+    <p class="db-foot">{foot}</p>
+  </div>
+)}
+<script src="./delta-bars-client.mjs"></script>

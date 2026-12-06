@@ -21,7 +21,7 @@ const tone = (s?: string) => ({healthy:'ok', warning:'warn', unhealthy:'bad', un
 const when = (iso?: string) => { if (!iso) return 'Date not reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
 const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'date not reported' : shortDate(d.toISOString().slice(0, 10)); };
 ---
-<Shell bodyClass="sky-body" title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the desk's instruments, one line each." current="/status/">
+<Shell bodyClass="sky-body" title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the desk's instruments, one line each." current="/about/">
   <div class="obs-head"><div class="wrap">
     <p class="obs-kicker">The Instruments</p>
     <h1 class="t-page">What Alpha runs on</h1>

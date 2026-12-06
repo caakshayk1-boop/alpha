@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseSettings, parseBreaches, breachFor, evaluateGuardrails, boardVerdict,
+  parseSettings, parseBreaches, breachFor, evaluateGuardrails, boardVerdict, stackCounts,
   emptySettings, type BookFacts, type GuardrailSettings,
 } from '../src/lib/guardrails.ts';
 
@@ -111,6 +111,19 @@ test('breaches: an acknowledgement answers only for its own trip date', () => {
   assert.equal(breachFor(map, 'daystop', '2026-12-04')?.acknowledgedAt, '2026-12-05T10:00:00.000Z');
   assert.equal(breachFor(map, 'daystop', '2026-12-07'), null); // a new trip starts unacknowledged
   assert.equal(breachFor(map, 'risk', '2026-12-04'), null);
+});
+
+test('stackCounts: set counts the judged limits; a trip is open until its own record acknowledges it', () => {
+  const now = Date.parse('2026-12-06T00:00:00.000Z');
+  // Day stop 100 against a −3,000 day and week stop 100 against a −9,500 week: both tripped.
+  const res = evaluateGuardrails(settings({ dayStop: { mode: 'inr', value: 100 }, weekStop: { mode: 'inr', value: 100 } }), facts());
+  const dayTrip = res.find((x) => x.rule === 'daystop')!;
+  assert.deepEqual(stackCounts(res, {}, '2026-12-04', now), { set: 2, total: 4, openBreaches: 2, acknowledged: 0, cooling: 0 });
+  const acked = parseBreaches(JSON.stringify({ daystop: { trippedOn: dayTrip.trippedOn, acknowledgedAt: '2026-12-05T10:00:00.000Z', cooloffUntil: '2026-12-07T10:00:00.000Z' } }));
+  assert.deepEqual(stackCounts(res, acked, '2026-12-04', now), { set: 2, total: 4, openBreaches: 1, acknowledged: 1, cooling: 1 });
+  const lapsed = parseBreaches(JSON.stringify({ daystop: { trippedOn: dayTrip.trippedOn, acknowledgedAt: '2026-12-05T10:00:00.000Z', cooloffUntil: '2026-12-05T22:00:00.000Z' } }));
+  assert.equal(stackCounts(res, lapsed, '2026-12-04', now).cooling, 0, 'a cool-off that has ended is not running');
+  assert.deepEqual(stackCounts(evaluateGuardrails(emptySettings(), facts()), {}, '2026-12-04', now), { set: 0, total: 4, openBreaches: 0, acknowledged: 0, cooling: 0 });
 });
 
 test('boardVerdict: tripped outranks near, near outranks within, all-unset is unset', () => {

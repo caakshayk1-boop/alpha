@@ -4,7 +4,10 @@
  * stored — the numbers live in this page's memory only, and the page says so.
  */
 import { freedomPlan, realAnnualRate, monthlyRate, requiredMonthly, dateAfterMonths } from '../lib/freedom.ts';
+import { planPath } from '../lib/path-points.ts';
 import { rs } from '../lib/fmt.ts';
+import { bindForecastSlider, setForecastPoints } from '@askakshay/ui/components/forecast-slider-client.mjs';
+import { bindAllocDonut, setDonutSegments } from '@askakshay/ui/components/alloc-donut-client.mjs';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
 const num = (id: string): number => {
@@ -70,6 +73,73 @@ function render() {
   paintLever('lever-save', plan.levers.saveMore);
   paintLever('lever-earn', plan.levers.earnMore);
   paintLever('lever-spend', plan.levers.spendLess);
+
+  /* The path explorer (DESIGN.md §8.5): the slider walks THIS plan's path — every point is
+     planPath's readout of freedom.ts's own futureValue, so a figure the slider shows is the
+     plan's figure. The walk runs to the freedom month when there is one; when there is not,
+     it runs 600 months and its last stop says how far short the pile still stands. A plan
+     already at its number has no walk: the state sentence stands where the slider was. */
+  const explorer = document.querySelector<HTMLElement>('[data-path-explorer]');
+  const sliderRoot = explorer?.querySelector<HTMLElement>('[data-forecast-slider]');
+  const pathState = explorer?.querySelector<HTMLElement>('[data-path-state]');
+  if (explorer && sliderRoot && pathState) {
+    if (plan.months === 0) {
+      sliderRoot.hidden = true;
+      pathState.hidden = false;
+      pathState.textContent = 'Already there on these numbers — the path starts at your freedom number, so there is no walk to explore.';
+    } else {
+      sliderRoot.hidden = false;
+      pathState.hidden = true;
+      const horizon = plan.months ?? 600;
+      const points = planPath({ income, spend, current, returnPct, inflationPct, multiple }, now, horizon).map((p) => ({
+        label: p.month === 0 ? `Today — ${monthName(p.date)}` : monthName(p.date),
+        value: p.value,
+        valueText: rs(p.value),
+        note: p.month === 0
+          ? 'The pile as it stands today.'
+          : plan.months != null && p.month === plan.months
+            ? 'The month the pile reaches your freedom number.'
+            : plan.months == null && p.month === horizon
+              ? `The end of this walk — still ${rs(plan.freedomNumber - p.value)} short of the freedom number.`
+              : age > 0
+                ? `You would be about ${Math.round((age + p.month / 12) * 10) / 10}.`
+                : '',
+      }));
+      bindForecastSlider(sliderRoot);
+      setForecastPoints(sliderRoot, points, { target: plan.freedomNumber, crossingLabel: 'Freedom number reached' });
+    }
+  }
+
+  /* The month's split (DESIGN.md §8.5): the donut draws the plan's own two destinations for
+     the month — what is spent, and the surplus saved towards the freedom number. Display
+     only: the amounts are the form's own figures, and a side with nothing in it takes no
+     arc and is named in the note instead. When there is no surplus, the ring's whole is
+     what is spent, and its centre says so. */
+  const donutRoot = document.querySelector<HTMLElement>('[data-alloc-donut]');
+  if (donutRoot && donutRoot.querySelector('[data-donut-segments]')) {
+    bindAllocDonut(donutRoot);
+    const saving = plan.monthlySaving;
+    const segments = [
+      { id: 'spend', label: 'Monthly spending', amount: spend, amountText: rs(spend) },
+      { id: 'save', label: 'Saved towards the freedom number', amount: saving, amountText: rs(saving) },
+    ];
+    const excluded = segments.filter((s) => !(s.amount > 0)).map((s) => s.label);
+    const excludedText = excluded.length === 1
+      ? (excluded[0].startsWith('Saved')
+        ? `${excluded[0]} takes no part of the ring on these numbers — spending takes the whole income, so there is no surplus to split.`
+        : `${excluded[0]} takes no part of the ring on these numbers — nothing is spent, so the whole month is saved.`)
+      : excluded.length > 1
+        ? `${excluded.join(' and ')} take no part of the ring on these numbers.`
+        : '';
+    setDonutSegments(donutRoot, segments, {
+      totalText: rs(saving > 0 ? income : spend),
+      centreLabel: saving > 0 ? 'each month' : 'spent each month',
+      readoutDefault: spend + Math.max(0, saving) <= 0
+        ? 'There is no month to split on these numbers yet — an income and a spending figure are what the split is made from.'
+        : 'Choose a part of the ring — or a line beside it — to read its share.',
+      excludedText,
+    });
+  }
 }
 
 document.querySelectorAll('input').forEach((el) => {

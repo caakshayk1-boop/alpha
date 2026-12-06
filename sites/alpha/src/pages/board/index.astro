@@ -3,8 +3,9 @@ import Shell from '../../layouts/Shell.astro';
 import '../../styles/sky.css';
 import '../../styles/board.css';
 import BoardHero from '../../islands/BoardHero.tsx';
+import DeltaBars from '@askakshay/ui/components/DeltaBars.astro';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
-import { screen } from '../../lib/load.ts';
+import { screen, feed } from '../../lib/load.ts';
 import { vitals } from '../../lib/desk.ts';
 import { boardCards } from '../../lib/board.ts';
 import { num, longDate, companyHref } from '../../lib/format.ts';
@@ -20,11 +21,27 @@ const asOf = v.asOf;
 const line = (c: (typeof cards)[number]) => c.lead
   ? `No. ${c.rank} of ${num(c.scored)} · ${c.lead.label} ${num(c.lead.value, 1)}`
   : `No. ${c.rank} of ${num(c.scored)} scored`;
+/* The index's published daily closes (Construct pattern, DESIGN.md §8.5): the barometer feed
+   records the Nifty close of every session it measures — the same published series the home
+   page's barometer reads. History first, then today's own record laid over it (a corrected
+   print supersedes); a day the feed does not record is not a day on this chart. */
+type BaroHist = { today?: { nifty?: number; nifty_date?: string }; history?: { date?: string; nifty?: number }[] };
+const baro = await feed<BaroHist>('barometer');
+const indexSeries = (() => {
+  const byDay = new Map<string, number>();
+  for (const h of baro?.history ?? []) {
+    if (typeof h?.date === 'string' && typeof h?.nifty === 'number' && Number.isFinite(h.nifty) && h.nifty > 0) byDay.set(h.date, h.nifty);
+  }
+  const t = baro?.today;
+  if (t && typeof t.nifty_date === 'string' && typeof t.nifty === 'number' && Number.isFinite(t.nifty) && t.nifty > 0) byDay.set(t.nifty_date, t.nifty);
+  return [...byDay.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, value]) => ({ date, value }));
+})();
+const indexAsOf = indexSeries.at(-1)?.date ?? null;
 const moveWord = (m: number) => (m > 0 ? 'up' : m < 0 ? 'down' : 'flat');
 const moveCls = (m: number) => (m > 0 ? 'up' : m < 0 ? 'down' : 'flat');
 const sgn = (m: number) => `${m > 0 ? '+' : m < 0 ? '−' : ''}${Math.abs(m).toFixed(1)}%`;
 ---
-<Shell bodyClass="sky-body" title="The Board" description="The whole screen on one wall: the Nifty 50's session from the delayed-quote layer, and the twenty highest published scores of this edition, one compact card each." current="/board/">
+<Shell bodyClass="sky-body" title="The Board" description="The whole screen on one wall: the Nifty 50's session from the delayed-quote layer, and the twenty highest published scores of this edition, one compact card each." current="/research/">
   <section class="board-head">
     <p class="board-eyebrow">{num(v.screened)} companies / one screen</p>
     <h1 class="board-h1">The Board</h1>
@@ -39,6 +56,25 @@ const sgn = (m: number) => `${m > 0 ? '+' : m < 0 ? '−' : ''}${Math.abs(m).toF
         <span class="bh-sub">NSE index · delayed prints</span>
       </div>
       <BoardHero client:load />
+    </div>
+  </section>
+
+  <section class="board-index" aria-labelledby="board-index-h">
+    <div class="board-index-card glass board-rise" style="--d:60ms">
+      <div class="bh-head">
+        <h2 class="bh-name" id="board-index-h">Nifty 50 — the last sessions</h2>
+        <span class="bh-sub">Daily closes · the published barometer</span>
+      </div>
+      <DeltaBars
+        label="Nifty 50 daily closes"
+        series={indexSeries}
+        windows={[{ id: 'week', label: 'Week', sessions: 5 }, { id: 'month', label: 'Month', sessions: 21 }]}
+        formatValue={(v: number) => num(v, 2)}
+        formatDate={(d: string) => longDate(d)}
+        foot={`Source: the barometer feed — the Nifty close it records for each session${indexAsOf ? `, to ${longDate(indexAsOf)}` : ''}. Bars are scaled between each window's own low and high closes; the printed figures are the measurement.`}
+        unavailableText="The barometer's recorded closes could not be read for this build, so the daily view is not drawn. The session card above stands on the delayed-quote layer, as it did."
+        windowUnavailableText={(held: number, sessions: number) => `The barometer's published series holds ${held} sessions — a ${sessions}-session view cannot be drawn from it honestly, so this range is not shown. Nothing is stretched or padded to fill it.`}
+      />
     </div>
   </section>
 

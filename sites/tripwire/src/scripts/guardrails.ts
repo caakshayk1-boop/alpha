@@ -5,7 +5,7 @@
  * this device under their own key and claimed only on a verified save. Nothing leaves the
  * device; no figure is computed here that the page did not print. */
 import {
-  SETTINGS_KEY, BREACH_KEY, parseSettings, parseBreaches, evaluateGuardrails, boardVerdict,
+  SETTINGS_KEY, BREACH_KEY, parseSettings, parseBreaches, evaluateGuardrails, boardVerdict, stackCounts,
   hasAnySetting, breachFor, type BookFacts, type BreachMap, type RuleId, type RuleResult,
 } from '../lib/guardrails.ts';
 import { saveVerified, STORAGE_UNAVAILABLE_MESSAGE } from '@askakshay/ui/storage';
@@ -81,6 +81,33 @@ function init() {
 
   const saveBreaches = (): boolean => saveVerified(BREACH_KEY, JSON.stringify(breaches));
 
+  /* The header stack (DESIGN.md §8.5): the board's counts over the same evaluation and the
+     same breach records the cards use — repainted whenever an acknowledgement or a cool-off
+     moves them, so the stack and the cards cannot disagree. Counts only: no book figure is
+     restated here, and nothing leaves the device. */
+  const stack = document.querySelector<HTMLElement>('[data-stack-summary]');
+  const paintStack = () => {
+    if (!stack) return;
+    const c = stackCounts(results, breaches, facts.asOf);
+    const layer = (id: string) => stack.querySelector<HTMLElement>(`[data-stack-layer="${id}"]`);
+    const setFig = (id: string, value: string, word: string) => {
+      const el = layer(id); if (!el) return;
+      const v = el.querySelector<HTMLElement>('[data-stack-value]');
+      const w = el.querySelector<HTMLElement>('[data-stack-word]');
+      if (v) v.textContent = value;
+      if (w) w.textContent = word;
+    };
+    setFig('set', String(c.set), `of ${c.total}`);
+    setFig('breaches', String(c.openBreaches), c.openBreaches > 0 ? 'not yet acknowledged' : c.acknowledged > 0 ? 'every trip acknowledged' : 'none tripped');
+    setFig('cooling', String(c.cooling), c.cooling > 0 ? 'a pause you set for yourself' : 'none running');
+    const total = stack.querySelector<HTMLElement>('[data-stack-total]');
+    if (total) {
+      total.textContent = verdict === 'unset'
+        ? 'No limits are set on this device yet — set them and this stack keeps the count at every close.'
+        : `At the close of ${longDate(facts.asOf)}: ${c.set} of ${c.total} limits set · ${c.openBreaches} open ${c.openBreaches === 1 ? 'breach' : 'breaches'} · ${c.cooling} cool-off${c.cooling === 1 ? '' : 's'} running.`;
+    }
+  };
+
   for (const card of document.querySelectorAll<HTMLElement>('[data-gr-card]')) {
     const rule = card.dataset.grCard as RuleId;
     const res = byRule.get(rule);
@@ -145,6 +172,7 @@ function init() {
       }
       if (ackBtn) { ackBtn.disabled = !!rec?.acknowledgedAt; ackBtn.textContent = rec?.acknowledgedAt ? 'Acknowledged' : 'Acknowledge'; }
       if (coolBtn) { coolBtn.disabled = cooling; coolBtn.textContent = cooling ? 'Cool-off running' : 'Start a 24-hour cool-off'; }
+      paintStack();
     };
     ackBtn?.addEventListener('click', () => {
       const prev = breachFor(breaches, rule, tripKey);
@@ -160,6 +188,7 @@ function init() {
     });
     paintAck();
   }
+  paintStack();
 }
 init();
 document.addEventListener('astro:page-load', init);

@@ -20,13 +20,13 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
 .wrap { width: 100%; max-width: calc(var(--max) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
 .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--ink-3); }
 
-/* ── type roles ── */
-.t-page { font: 700 var(--t-page)/1.04 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
-.t-section { font: 700 var(--t-section)/1.1 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
-.t-standfirst { font-size: var(--t-standfirst); line-height: 1.55; color: var(--ink-2); max-width: 62ch; text-wrap: pretty; }
-.t-heading { font: 600 var(--t-heading)/1.35 var(--font-sans); }
+/* ── type roles ── (leadings are the playbook's: 1.25 headings, 1.45 UI text — C2/C3, 6 Dec 2026) */
+.t-page { font: 700 var(--t-page)/1.25 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.t-section { font: 700 var(--t-section)/1.25 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.t-standfirst { font-size: var(--t-standfirst); line-height: 1.45; color: var(--ink-2); max-width: 62ch; text-wrap: pretty; }
+.t-heading { font: 600 var(--t-heading)/1.25 var(--font-sans); }
 .t-small { font-size: var(--t-small); line-height: 1.45; }
-.t-label, .asof { font-size: var(--t-label); line-height: 1.4; color: var(--ink-3); }
+.t-label, .asof { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
 .t-figure { font: 700 var(--t-figure)/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 
 /* ── the family bar ── */

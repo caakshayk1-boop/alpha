@@ -16,7 +16,7 @@ const rows=heatRows(s.rows,asOf);
 const cov=screenCoverage(s);
 const mapDated=rows.filter(r=>r[5]!=null).length;
 ---
-<Shell title="Heat map" current="/map/" description="The screened universe as a heat map: every company a tile, coloured by its move at the published close, the current session's delayed quotes, or the last five completed sessions." >
+<Shell title="Heat map" current="/research/" description="The screened universe as a heat map: every company a tile, coloured by its move at the published close, the current session's delayed quotes, or the last five completed sessions." >
   <section class="wrap page-head">
     <h1 class="t-page">Heat map</h1>
     <p class="t-standfirst">See where the market moved. The treemap sizes every company by its published market value, grouped by sector, and colours it by its move over one day, one week or one month. Hover or tap a tile to check its price, score and source, then open it for the full company details. Delayed quotes are labelled delayed, with their time — never live.</p>

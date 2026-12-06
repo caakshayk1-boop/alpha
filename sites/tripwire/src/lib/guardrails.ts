@@ -203,6 +203,25 @@ export function evaluateGuardrails(s: GuardrailSettings, f: BookFacts): RuleResu
   return out;
 }
 
+/** The board header's stacked counts (DESIGN.md §8.5, the StackSummary's figures): how many
+ *  limits stand set, how many trips stand open — tripped and not yet acknowledged — and how
+ *  many cool-offs are still running. Judged from the same evaluation and the same breach
+ *  records the cards use, keyed the same way (a trip's record answers under the trip's own
+ *  date, or this close when the date is not on file), so the stack can never disagree with
+ *  the cards beneath it. Counts only: the stack restates no book figure. */
+export interface StackCounts { set: number; total: number; openBreaches: number; acknowledged: number; cooling: number }
+
+export function stackCounts(results: RuleResult[], breaches: BreachMap, asOf: string, now: number = Date.now()): StackCounts {
+  let openBreaches = 0, acknowledged = 0, cooling = 0;
+  for (const r of results) {
+    if (r.state !== 'tripped') continue;
+    const rec = breachFor(breaches, r.rule, r.trippedOn ?? asOf);
+    if (rec?.acknowledgedAt) acknowledged++; else openBreaches++;
+    if (rec?.cooloffUntil && new Date(rec.cooloffUntil).getTime() > now) cooling++;
+  }
+  return { set: results.filter((x) => x.state !== 'unset').length, total: results.length, openBreaches, acknowledged, cooling };
+}
+
 /** The board's one-line verdict, from the four judgements. */
 export function boardVerdict(results: RuleResult[]): 'unset' | 'within' | 'near' | 'tripped' {
   if (results.every((x) => x.state === 'unset')) return 'unset';

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 /** Search every company by name or symbol. The list (/universe.json, about 70 KB) loads only when search first opens. "/" opens it;
  *  arrows move; Enter opens the company; Escape closes. A real dialog: focus moves in, is held, and returns to the button.
@@ -78,12 +78,21 @@ export default function Search({ variant = 'header', count, shortcut = true, sta
     if (n < verbHits.length) runVerb(verbHits[n]);
     else if (hits[n - verbHits.length]) go(hits[n - verbHits.length]);
   };
-  const PAGES = [
-    { label: 'Today', href: '/' }, { label: 'Markets', href: '/markets/' }, { label: 'Screen', href: '/screen/' },
-    { label: 'Brief', href: '/brief/' }, { label: 'Research', href: '/research/' }, { label: 'Compare', href: '/compare/' },
-    { label: 'Desk', href: '/desk/' },
+  /* The Pages group is the door map (playbook §8, adopted 6 Dec 2026): the six doors in order, each
+     door's landing first, then its pages. A query matches a page's own name or its door's name. */
+  const PAGES: { door: string; label: string; href: string }[] = [
+    { door: 'Today', label: 'Today', href: '/' }, { door: 'Today', label: 'Markets', href: '/markets/' },
+    { door: 'Today', label: 'Brief', href: '/brief/' }, { door: 'Today', label: 'News', href: '/news/' },
+    { door: 'Explore', label: 'Explore', href: '/research/' }, { door: 'Explore', label: 'Screen', href: '/screen/' },
+    { door: 'Explore', label: 'Board', href: '/board/' }, { door: 'Explore', label: 'Heat map', href: '/map/' },
+    { door: 'Workspace', label: 'Desk', href: '/desk/' }, { door: 'Workspace', label: 'Compare', href: '/compare/' },
+    { door: 'Workspace', label: 'Tools', href: '/tools/' },
+    { door: 'Review', label: 'Review', href: '/review/' },
+    { door: 'Method', label: 'Method and sources', href: '/about/' }, { door: 'Method', label: 'Data status', href: '/status/' },
+    { door: 'Pro', label: 'Alpha Pro', href: '/pro/' },
   ];
-  const pageHits = useMemo(() => { const t = q.trim().toLowerCase(); return t ? PAGES.filter((p) => p.label.toLowerCase().includes(t)) : PAGES; }, [q]);
+  const DOORS = ['Today', 'Explore', 'Workspace', 'Review', 'Method', 'Pro'];
+  const pageHits = useMemo(() => { const t = q.trim().toLowerCase(); return t ? PAGES.filter((p) => p.label.toLowerCase().includes(t) || p.door.toLowerCase().includes(t)) : PAGES; }, [q]);
   useEffect(() => setI(0), [q]);
   const go = (r: Row) => { window.location.href = `/company/${slug(r[0])}/`; };
   return (
@@ -106,7 +115,7 @@ export default function Search({ variant = 'header', count, shortcut = true, sta
           {verbHits.length > 0 && <div className="search-pages"><p className="search-group">Actions</p>{verbHits.map((v, k) => v.href
             ? <a key={v.label} id={`${prefix}-verb-${k}`} href={v.href} aria-selected={k === i} onMouseEnter={() => setI(k)}>{v.label}<small>{v.hint}</small></a>
             : <button key={v.label} id={`${prefix}-verb-${k}`} type="button" className="search-verb" aria-selected={k === i} onMouseEnter={() => setI(k)} onClick={() => runVerb(v)}>{v.label}<small>{v.hint}</small></button>)}</div>}
-          {pageHits.length > 0 && <div className="search-pages"><p className="search-group">Pages</p>{pageHits.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}</div>}
+          {pageHits.length > 0 && <div className="search-pages">{DOORS.map((d) => { const ps = pageHits.filter((p) => p.door === d); return ps.length ? <Fragment key={d}><p className="search-group">{d}</p>{ps.map((p) => <a key={p.href} href={p.href}>{p.label}</a>)}</Fragment> : null; })}</div>}
           {rows && <p className="search-list-label">Companies</p>}
           <ul id={`${prefix}-list`} role="listbox" className="search-list" aria-label="Companies">
             {err && <li className="search-msg">The company list could not be loaded. Check the connection and open search again.</li>}

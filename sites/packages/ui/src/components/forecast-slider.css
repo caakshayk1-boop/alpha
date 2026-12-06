@@ -1,0 +1,20 @@
+/* ForecastSlider (DESIGN.md §8.5): the readout stands above the track in the surface's own
+   type; the track is the family's line, the thumb the surface's hue at the 44px touch floor
+   (the input's own box is the target, the thumb drawn inside it). The crossing mark sits
+   under the track at the crossing's own position — a label, not a decoration. Focus is the
+   family's ring, never the browser's default alone. No animation on the readout: a figure
+   reached by dragging is read, not watched (§5). */
+
+.fc-slider { display: grid; gap: var(--s-2, 8px); }
+.fc-slider[hidden] { display: none; }
+.fc-readout { display: grid; gap: 2px; min-height: 5.2rem; align-content: start; }
+.fc-value { font: 700 var(--t-figure, 2.5rem)/1.05 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 0; }
+.fc-when { font: 600 var(--t-heading, 1.125rem)/1.35 var(--font-sans); margin: 0; }
+.fc-note { color: var(--ink-2); margin: 0; min-height: 1.5em; }
+.fc-input { width: 100%; min-height: 44px; margin: 0; accent-color: var(--hue); cursor: pointer; background: transparent; }
+.fc-input:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px; border-radius: var(--r-s, 8px); }
+.fc-ends { position: relative; display: flex; justify-content: space-between; gap: 12px; color: var(--ink-3); font-size: var(--t-small, 0.875rem); min-height: 1.5em; }
+.fc-end-last { text-align: right; }
+.fc-cross { position: absolute; top: 0; transform: translateX(-50%); color: var(--hue); font-weight: 600; white-space: nowrap; }
+@media (max-width: 560px) { .fc-cross { display: none; } }
+.fc-empty { color: var(--ink-2); line-height: 1.55; margin: 0; }

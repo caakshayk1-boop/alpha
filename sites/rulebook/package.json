@@ -5,13 +5,13 @@
   "scripts": {
     "dev": "astro dev --port 4322",
     "build": "astro build && node scripts/postbuild.mjs",
-    "check": "node --experimental-strip-types --test scripts/record-trust.test.ts scripts/near-miss.test.ts scripts/freedom.test.ts && node scripts/check.mjs && node ../scripts/route-matrix.mjs rulebook && node ../scripts/a11y-audit.cjs rulebook"
+    "check": "node --experimental-strip-types --test scripts/record-trust.test.ts scripts/near-miss.test.ts scripts/freedom.test.ts scripts/path-points.test.ts && node scripts/check.mjs && node ../scripts/route-matrix.mjs rulebook && node ../scripts/a11y-audit.cjs rulebook"
   },
   "dependencies": {
     "@askakshay/ui": "*",
     "@astrojs/react": "7.1.9",
     "@base-ui/react": "1.9.0",
-    "@fontsource-variable/newsreader": "^5.3.0",
+    "@fontsource-variable/source-serif-4": "^5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@fontsource/inter": "^5.3.0",
     "@formkit/auto-animate": "0.10.2",
