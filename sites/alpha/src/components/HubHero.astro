@@ -1,7 +1,7 @@
 ---
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import { screen, day } from '../lib/load.ts';
-import { num, pct, longDate } from '../lib/format.ts';
+import { num, pct, longDate, companyHref } from '../lib/format.ts';
 import { vitals, movers, sectorWall, breadthState } from '../lib/desk.ts';
 import { squarifyCells } from '../lib/hero-treemap.ts';
 /* The hub hero (7 Dec 2026, the approved dark preview ported): the home's persistent synopsis as
@@ -123,14 +123,14 @@ const medianPos = v.median !== null ? Math.min(100, Math.max(0, v.median)) : nul
       <div class="hh-tmwrap">
         <div class="hh-tm hh-tm-wide" role="group" aria-label="Heat map of the {num(topCap.length)} largest companies, sized by market cap and coloured by the day's move">
           {heatWide.cells.map((c) => (
-            <a class="hh-cell" href={`/company/${c.sym}/`} style={`left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${heat(c.ch)}`}
+            <a class="hh-cell" href={companyHref(c.sym)} style={`left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${heat(c.ch)}`}
               data-sym={c.sym} data-sector={c.sector} data-ch={c.ch} data-mc={c.mc} aria-label={`${c.sym}, ${sgn(c.ch)} on the day`}>{c.big ? <><b>{c.sym}</b><small>{sgn(c.ch)}</small></> : null}</a>
           ))}
           {heatWide.tags.map((g) => <span class="hh-tag" style={`left:${g.x}%;top:${g.y}%;max-width:${g.w}%`}>{g.name}</span>)}
         </div>
         <div class="hh-tm hh-tm-tall" role="group" aria-label="Heat map of the {num(topCap.length)} largest companies, sized by market cap and coloured by the day's move">
           {heatTall.cells.map((c) => (
-            <a class="hh-cell" href={`/company/${c.sym}/`} style={`left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${heat(c.ch)}`}
+            <a class="hh-cell" href={companyHref(c.sym)} style={`left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%;background:${heat(c.ch)}`}
               data-sym={c.sym} data-sector={c.sector} data-ch={c.ch} data-mc={c.mc} aria-label={`${c.sym}, ${sgn(c.ch)} on the day`}>{c.big ? <><b>{c.sym}</b><small>{sgn(c.ch)}</small></> : null}</a>
           ))}
           {heatTall.tags.map((g) => <span class="hh-tag" style={`left:${g.x}%;top:${g.y}%;max-width:${g.w}%`}>{g.name}</span>)}
@@ -184,8 +184,8 @@ const medianPos = v.median !== null ? Math.min(100, Math.max(0, v.median)) : nul
     <article class="hh-w hh-mov" aria-labelledby="hh-mov-h">
       <h2 id="hh-mov-h" class="hh-eyebrow">Movers · price, 1 day</h2>
       <div class="hh-mv">
-        <div><h3>Risers</h3><ul>{risers.map((m) => <li><a href={`/company/${m.sym}/`}>{m.sym}</a><span class="hh-up">{sgn(m.ch)}</span></li>)}</ul></div>
-        <div><h3>Fallers</h3><ul>{fallers.map((m) => <li><a href={`/company/${m.sym}/`}>{m.sym}</a><span class="hh-dn">{sgn(m.ch)}</span></li>)}</ul></div>
+        <div><h3>Risers</h3><ul>{risers.map((m) => <li><a href={companyHref(m.sym)}>{m.sym}</a><span class="hh-up">{sgn(m.ch)}</span></li>)}</ul></div>
+        <div><h3>Fallers</h3><ul>{fallers.map((m) => <li><a href={companyHref(m.sym)}>{m.sym}</a><span class="hh-dn">{sgn(m.ch)}</span></li>)}</ul></div>
       </div>
       <p class="hh-foot">Largest moves{asOfShort ? ` of ${asOfShort}` : ''} · delayed prices</p>
     </article>
