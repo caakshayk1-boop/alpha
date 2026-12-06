@@ -12,22 +12,22 @@
    All text pairs verified ≥ 4.5:1 on --paper (the annotations carry the ratios). */
 
 html[data-site="alpha"] {
-  color-scheme: light;
+  color-scheme: dark;
 
   /* ── §5.3 colour ── */
-  --ink: #0E1330;          /* deep indigo-black, primary text (≈16:1) */
-  --ink-2: #3D4466;        /* secondary text (≈9:1) */
-  --ink-3: #5B6180;        /* captions, meta (≈5.9:1) */
-  --paper: #FFFFFF;
-  --paper-2: #F6F7FB;      /* alternate section */
-  --rule: #DCDFEA;         /* hairlines (decorative only) */
-  --rule-strong: #8A90AA;  /* input borders, ≥3:1 UI contrast */
-  --accent: #315EFB;       /* the suite accent (playbook §5): links, primary buttons (5.09:1 on white) */
-  --accent-ink: #FFFFFF;
-  --accent-soft: #EEF2FF;  /* the playbook's accent wash */
-  --pass: #0B6B43;    --pass-bg: #E6F4ED;
-  --caution: #B54708; --caution-bg: #FDF1E2;   /* the playbook's caution stop (C6) */
-  --block: #A3221B;   --block-bg: #FBE9E8;
+  --ink: #EEF1F8;          /* primary text on the dark ground (≈16:1) */
+  --ink-2: #C4CBDB;        /* secondary text (≈11:1) */
+  --ink-3: #9AA3B8;        /* captions, meta (≈8:1) */
+  --paper: #05070D;
+  --paper-2: #0B0F1A;      /* panels, alternate section */
+  --rule: #1D2438;         /* hairlines (decorative only) */
+  --rule-strong: #5E6A88;  /* input borders, ≥3:1 UI contrast */
+  --accent: #6C93FF;       /* the suite accent's dark stop: links, primary buttons (7:1 on the ground) */
+  --accent-ink: #05070D;
+  --accent-soft: #101A33;  /* the accent wash on dark */
+  --pass: #2ED47A;    --pass-bg: #0E2A1D;
+  --caution: #FFB547; --caution-bg: #2A1E08;   /* the caution stop on dark */
+  --block: #FF5D6C;   --block-bg: #2D1015;
 
   /* ── Alpha's chart livery (DESIGN.md §12, 5 Dec 2026): the suite accent carries the price
      line; the averages are the saffron fast line and the steel-indigo slow line the price chart
@@ -35,16 +35,16 @@ html[data-site="alpha"] {
      Candles stay the print direction stops — direction means the same on all three sites. */
   --chart-line: var(--accent);
   --chart-up: var(--pass);  --chart-down: var(--block);
-  --chart-bench: #8A90AA;
-  --chart-ma: #D97706;      --chart-ma-2: #5265AD;
-  --chart-rsi: #6D4AC8;
+  --chart-bench: #7C86A0;
+  --chart-ma: #FFB547;      --chart-ma-2: #8FA3E8;
+  --chart-rsi: #A98BFF;
   --chart-accent: var(--accent); --chart-compare: var(--chart-bench); --chart-grid: var(--line);
-  --chart-vol: #C9D2F2;
+  --chart-vol: #1E2A4A;
 
   /* ── §5.3 type ── (C2: display is Inter now; the serif survives only as --font-editorial) */
-  --font-display: "Inter", "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
   --font-ui: "Inter", "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
   --fs-xs: 0.8125rem;                          /* 13 */
   --fs-sm: 0.9375rem;                          /* 15 */
   --fs-md: 1rem;                               /* 16 body */
@@ -57,7 +57,7 @@ html[data-site="alpha"] {
   --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px; --s-5: 24px;
   --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px;
   --r-control: 8px;  --r-panel: 12px;   /* the playbook radii (C10) */
-  --shadow-pop: 0 8px 24px rgba(14, 19, 48, .10);  /* popovers only */
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, .55);  /* popovers only */
   --max: var(--grid-max); --gutter: var(--grid-gutter-desktop); --cols: 12;   /* the playbook grid (C4) */
   --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--accent);
 
@@ -72,11 +72,11 @@ html[data-site="alpha"] {
   --up: var(--pass);
   --down: var(--block);
   --warn: var(--caution);
-  --state: #175CD3;   /* the playbook's info stop (C6): state is information, not the accent */
+  --state: #7CB2FF;   /* the info stop on dark: state is information, not the accent */
   --flat: var(--ink-3);
   /* Saffron survives only as a data tint (meters, due chips), never the action colour:
      the light-ground amber and its AA text pair. */
-  --saffron: #D97706; --saffron-ink: #1A1205; --saffron-text: var(--caution);
+  --saffron: #FFB547; --saffron-ink: #1A1205; --saffron-text: var(--caution);
   --hue: var(--accent); --hue-n: var(--accent);
   --hue-alpha: var(--accent); --hue-alpha-n: var(--accent);
   --on-accent: var(--accent-ink);
@@ -84,7 +84,7 @@ html[data-site="alpha"] {
      a cover is now a white broadsheet block with a hairline rule, not a dark inset. */
   --night: var(--paper); --night-ink: var(--ink); --night-2: var(--ink-2); --night-3: var(--ink-3);
   --night-line: var(--rule);
-  --up-n: var(--pass); --down-n: var(--block); --saffron-n: #D97706; --state-n: var(--state);
+  --up-n: var(--pass); --down-n: var(--block); --saffron-n: #FFB547; --state-n: var(--state);
   /* The editorial identity collapses into the one accent (§5.2, now the suite accent). */
   --editorial-ember: var(--accent); --editorial-ember-hot: var(--accent); --editorial-ink: var(--accent-ink);
   --editorial-red-print: var(--block); --editorial-focus: var(--accent); --editorial-night: var(--paper);
