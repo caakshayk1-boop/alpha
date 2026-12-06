@@ -82,6 +82,25 @@ a.hero-ring:active { transform: scale(0.97); }
 .hc-label { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); text-align: center; max-width: calc(var(--hc-size) + 40px); }
 a.hero-circle:active .hc-disc { transform: scale(0.97); }
 
+/* ── the small circle's orbit (opt-in, w55): a thin ring around the disc whose arc is a
+   published share, in the shape's tone — the hero ring's discipline at instrument scale.
+   The disc steps back (clear ground, no border of its own) so the orbit is the circle's
+   edge; the mark names the shape in miniature above its figure. Without the opt-in the
+   circle renders exactly as it always has. Paint only, like every shape here: no elevation
+   at rest, and the arc's resting state is the published share itself. */
+.hero-circle[data-orbit] .hc-disc { position: relative; flex-direction: column; gap: 1px; background: transparent; border-color: transparent; }
+.hc-orbit-svg { position: absolute; left: 50%; top: 50%; width: calc(var(--hc-size) + 14px); height: calc(var(--hc-size) + 14px); transform: translate(-50%, -50%); pointer-events: none; }
+.hc-track { stroke: color-mix(in srgb, currentColor 15%, transparent); }
+.hc-arc { stroke: var(--tone-v, var(--hue)); }
+.hc-mark { font: 600 var(--t-micro)/1.2 var(--font-mono); letter-spacing: 0.14em; color: var(--tone-v, var(--ink-3)); }
+
+/* ── the small circle's absent state (opt-in, w57): a figure the edition does not publish.
+   The disc gives up its ground and its solid edge for a dashed one — the family's
+   not-yet-published mark — and the figure steps into the quiet voice, so the shape reads
+   as a deliberate placeholder in the composition, never as a broken instrument. */
+.hero-circle[data-state="absent"] .hc-disc { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--ink-3) 55%, transparent); }
+.hero-circle[data-state="absent"] .hc-figure { color: var(--ink-3); font-weight: 600; }
+
 /* ── the tile ── */
 .hero-tile {
   display: flex; flex-direction: column; gap: var(--s1);
@@ -89,6 +108,8 @@ a.hero-circle:active .hc-disc { transform: scale(0.97); }
   background: var(--surface); color: inherit; text-decoration: none; min-height: 44px;
 }
 .ht-figure { font: 700 var(--t-heading)/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+/* A toned tile's figure carries its tone (w57, opt-in via HeroTile's tone prop). */
+.hero-tile[data-tone] .ht-figure { color: var(--tone-v, var(--ink)); }
 .ht-label { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
 .ht-foot { font-size: var(--t-micro); line-height: 1.45; color: var(--ink-3); }
 a.hero-tile:active { transform: scale(0.97); }

@@ -11,9 +11,46 @@
    first paint and the content is visibility-gated until the first snapshot (item 0p; DESIGN.md §6) —
    it used to render hidden and push the page down 38px when the feed landed. */
 import { tapeState } from '@askakshay/ui/tape-state';
+import { rankSegment, segmentNodes, segmentDay } from '@askakshay/ui/tape-movers';
+import { tw } from '../lib/load.ts';
+import { r as fmtR } from '../lib/fmt.ts';
 const initialLabel = tapeState({}).label;
+/* The strip's movers segment (tape-movers.mjs): after Brent, the paper book's own top and
+   bottom five open positions, ranked in R — the book's unit, and the only per-position
+   measure the ledger publishes (it keeps today's mark, never yesterday's, so a per-position
+   day move does not exist to show). The segment is build-time data: it rides the section as
+   a seed of ready-to-paint nodes, composed by the family's one segment composition and
+   stamped with the book's own mark date (the newest markDay among the open positions).
+   The client paints it after the feed's quotes on every paint, so the line's order —
+   quotes, then the book — never depends on which landed first. A book with no marked open
+   position carries no segment; a strip that cannot read the ledger carries none either. */
+let segSeed: string | undefined;
+try {
+  const { L, lv } = tw();
+  const pickOf = new Map(L.picks.map((p) => [p.id, p]));
+  const rows: { name: string; value: number }[] = [];
+  let asOf = '';
+  for (const x of lv.lifecycles) {
+    if (x.owner !== 'engine' || x.state !== 'open') continue;
+    const o = L.outcomes[x.pickId];
+    const p = pickOf.get(x.pickId);
+    if (!p || typeof o?.r !== 'number' || !Number.isFinite(o.r)) continue;
+    rows.push({ name: p.sym, value: o.r });
+    if (typeof o.markDay === 'string' && o.markDay > asOf) asOf = o.markDay;
+  }
+  if (rows.length && asOf) {
+    const { top, bottom } = rankSegment(rows);
+    const nodes = segmentNodes({
+      top, bottom,
+      topLabel: `Paper book · top in R · ${segmentDay(asOf)}`,
+      bottomLabel: `Paper book · bottom in R · ${segmentDay(asOf)}`,
+      format: (v) => fmtR(v),
+    });
+    if (nodes.length) segSeed = JSON.stringify(nodes);
+  }
+} catch { segSeed = undefined; }
 ---
-<section class="ticker-strip" transition:persist data-ticker-strip aria-label="Market ticker">
+<section class="ticker-strip" transition:persist data-ticker-strip data-ticker-seg={segSeed} aria-label="Market ticker">
   <div class="wrap ticker-strip-in">
     <span class="ticker-strip-label" data-ticker-label>{initialLabel}</span>
     <ul class="ticker-strip-items" role="list" data-ticker-items></ul>

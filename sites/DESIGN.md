@@ -250,6 +250,25 @@ runtime); a new surface inherits it, it does not reinvent it:
   close out of it). The tape's drift (§5, meaning 2) runs in every state when the line
   overflows — the state word carries whether the market is open; the motion only carries the
   values — and stills under reduced motion on all three sites alike.
+- **The tape's composition** (AK's directive, 6 Dec 2026): every tape in the family carries
+  the same lean core — Nifty 50, Nifty Bank, India VIX, USD/INR, Gold, Silver, Brent — and
+  nothing else. Alpha's tape shed its five cross rates (MYR/INR, USD/IDR, AED/INR, INR/IDR,
+  MYR/IDR — daily ECB references that retold the USD/INR story) to reach the seven the other
+  two tapes already carried; the worker still publishes them, the tape no longer takes them
+  up. After Brent, the line continues with **the movers segment** (`packages/ui/src/
+  tape-movers.mjs` — one ranking and composition, parameterised per site): a label item in
+  the eyebrow voice naming the segment's scope, its measure and its data's own date, then
+  the top five, then the second label and the bottom five, the two sides never sharing a
+  name. Alpha's segment is the screen edition's largest rises and falls (the worker's
+  movers, at the published close); Tripwire's is the paper book's top and bottom five open
+  positions **in R** — the book's unit, and the only per-position measure the ledger
+  publishes (it keeps today's mark, never yesterday's, so no per-position day move exists
+  to show); Rulebook's is the portfolio's top and bottom five open holdings **since entry**
+  (gross_pct at the ledger mark — the measure its own home ranks entries by). The segments'
+  sources are daily publications; the tapes re-read their served data on their existing
+  refresh cycles, so a segment changes when its publication does, and its label always
+  carries its data's true date — a daily figure is never stamped hourly, however often the
+  tape re-reads it.
 
 ### 8.2 The badge and the boundary (blueprint Phase 1, 5 Dec 2026)
 
@@ -883,13 +902,24 @@ the Shell renders it on every page; the home renders its own after the hero (the
   line** (§13.5's merge, kept): gate on/off with its tone (→ home), the closed book's net R
   and closes (→ /record/), open positions (→ /book/), due at the next session (→ home); the
   ledger's FreshnessBadge. Pin offset 48px on a phone (header 49) — pinned stack 92px, inside
-  the 96px budget; 64px at desktop. The hero: the gate ring (arc = closed share of decided
-  trades; centre = the scoreboard's net R and closes; the gate's state line beneath it keeps
-  the status line's own hooks, so gate-live.ts restates it unchanged), the three engine
-  circles with tonight's queue counts, the queue / book / guardrails tiles (the guardrails
-  tile's figure is the visitor's own state word, evaluated on-device from the board's own
-  facts and rules — no new storage key), and the next-session FreshStrip. The queue stands
-  directly after the hero; the standfirst stands below the book (D2, D4, D5).
+  the 96px budget; 64px at desktop. The hero (flagship cover, w55, 6 Dec 2026): the head is
+  a **cover** on the night band (base.css `.cover` — desk navy, the accent spine, the glow),
+  one statement for its headline, and the synopsis as designed objects on the navy — the
+  book ring (arc = closed share of decided trades; centre = the scoreboard's net R and
+  closes; **its tone is the book's own direction** — the sign of the net R in the established
+  gain/loss colours, read in their night stops; a ring about a result never wears a state's
+  colour), the three engine circles as instruments (each carries its share of tonight's
+  queue as an **orbit arc** — the kit circle's opt-in `fraction` — in the engine's livery,
+  its code as its mark, its count as its figure), the queue / book / guardrails tiles as
+  glass (the guardrails tile's figure is the visitor's own state word, evaluated on-device
+  from the board's own facts and rules — no new storage key), a legend decoding both
+  encodings, and the next-session FreshStrip. The gate's state word rides the strip; the
+  gate's sentence and its Barometer — explanation and evidence — stand at their rank
+  **below the book**, the status line's hooks verbatim, so gate-live.ts restates them
+  unchanged. The tape above the cover is the same night band (the masthead), its
+  server-painted state label visible from first paint — only its quote items wait for the
+  feed. The queue stands directly after the cover and strip; the standfirst stands below
+  the book (D2, D4, D5).
 - **Rulebook** — lead "The ledger": the book value (→ home), cash after charges — only when
   the account ties (→ the reconciliation), entries open (→ /calls/), recorded sessions (→
   /record/); the ledger's FreshnessBadge. **This site's header compacts to a 51px row** (52

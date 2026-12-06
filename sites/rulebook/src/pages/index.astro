@@ -92,7 +92,13 @@ const deltaFoot = last?.ret != null && last?.bench != null && pts[0]
   ? `Account ${pct(last.ret, 2)} since ${dmy(pts[0].date)} · Nifty 500 ${pct(last.bench, 2)}, same days` : null;
 ---
 <Shell title="Rulebook" description="A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, and two tools to practice your own rules." current="/" strip={false}>
-  <section class="console-head wrap">
+  {/* The flagship composition (w57, the pattern AK approved on Tripwire's home): the Ledger's
+      head IS the family's cover — the kit panel in this site's own skin: the ivory ground its
+      --night already names, the pale-gold edge, the ruling gold for the spine where the
+      family's ember would otherwise paint the info blue. The statement stands inside the
+      panel, over the same instrument bones (ring + legend, circles over tiles, the freshest
+      line, the tie-out foot). Nothing moved house; the head gained its panel. */}
+  <section class="console-head wrap cover">
     <div class="statement-head">
       <div class="statement-brand">
         <p class="t-label">The public paper record{started ? ` · ${pts.length} recorded sessions` : ''}</p>
@@ -117,7 +123,7 @@ const deltaFoot = last?.ret != null && last?.bench != null && pts[0]
         <div class="rb-hero-side">
           <div class="rb-circles">
             {screenCircles.map(({ s, run, listed }) => (
-              <HeroCircle figure={listed != null ? String(listed.length) : '—'}
+              <HeroCircle size={96} figure={listed != null ? String(listed.length) : '—'}
                 label={run ? `${s.name} · listed in the run of ${dmy(run.run_date)}` : `${s.name} · no run yet`}
                 href={`/screens/#${s.id}`} />
             ))}
@@ -130,7 +136,7 @@ const deltaFoot = last?.ret != null && last?.bench != null && pts[0]
         </div>
       </div>
       {last && (
-        <FreshStrip at={bridge?.date ?? L.as_of} source="Ledger">
+        <FreshStrip at={bridge?.date ?? L.as_of} source="Ledger" badge={false}>
           Last recorded session <b>{dmy(last.date)}</b> · {pts.length} recorded sessions
         </FreshStrip>
       )}

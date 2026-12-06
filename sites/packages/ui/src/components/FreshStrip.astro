@@ -5,7 +5,11 @@
  *  FreshnessBadge that dates it. The badge's props pass straight through to FreshnessBadge, so
  *  the strip's as-of is judged by the same session calendar as every other badge in the
  *  family. `foot`, when given, is the strip's source line — the §4 grammar: a summary carries
- *  its source and its as-of, always. */
+ *  its source and its as-of, always. `badge={false}` (w57) suppresses the badge where the
+ *  surface already states its freshness once — on the three home covers, whose persistent
+ *  strip directly below carries the same badge: a state is stated once, never twice in one
+ *  glance. The line's words are untouched; the cover's own dating furniture (Alpha's edition
+ *  pill, Rulebook's ledger-close pill) stands in the badge's place there. */
 import FreshnessBadge from './FreshnessBadge.astro';
 import './hero-shapes.css';
 interface Props {
@@ -16,11 +20,12 @@ interface Props {
   sourceUrl?: string;
   policy?: string;
   foot?: string;
+  badge?: boolean;
 }
-const { at = null, live = false, expectedBy = null, source, sourceUrl, policy, foot } = Astro.props;
+const { at = null, live = false, expectedBy = null, source, sourceUrl, policy, foot, badge = true } = Astro.props;
 ---
 <div class="fresh-strip">
   <p class="fs-line"><slot /></p>
-  <FreshnessBadge at={at} live={live} expectedBy={expectedBy} source={source} sourceUrl={sourceUrl} policy={policy} />
+  {badge && <FreshnessBadge at={at} live={live} expectedBy={expectedBy} source={source} sourceUrl={sourceUrl} policy={policy} />}
   {foot && <p class="fs-foot">{foot}</p>}
 </div>

@@ -6,6 +6,35 @@
    read; the hero's foot keeps the book value's tie-out line and its freshness pill, word for
    word as the card it replaces carried them. */
 
+/* ── the flagship composition (w57): the head as the family's cover, in the Ledger's skin ──
+   The kit's .cover supplies the panel geometry — inset, radius, the spine at the left edge,
+   the light at the top corner, content lifted over both. Its colours are this site's: the
+   ground is the ivory --night already names, the edge the pale gold, and where the family's
+   spine and glow would take --editorial-ember (here the info blue), the ruling gold
+   --rb-rule stands instead, with the halo shadow the tokens already refuse. The panel takes
+   the head's padding as its own air; the statement and the synopsis keep their order and
+   their words inside it. */
+/* The panel keeps the Ledger's column: .wrap's width stands and the cover's inline margins
+   give way to the wrap's own centring — a fixed inline margin on a width:100% wrap would
+   push the panel past the viewport's edge (the 320px overflow the ticker suite caught).
+   The width pairs the wrap's cap with the cover's own inset, so the panel sits inside the
+   page like the family's other covers at every width and centres past the cap.
+   Padding bottom is --s6: the family scale has no --s7 stop, and a var() that resolves
+   nowhere voids the whole shorthand (the same latent gap sits in the flagship's own
+   .tw-cover-in — left as approved there, not inherited here). */
+.console-head.cover { padding: var(--s8) var(--gutter) var(--s6); margin-inline: auto; width: min(calc(var(--max) + 2 * var(--gutter)), calc(100% - 2 * clamp(8px, 1.6vw, 24px))); }
+.console-head.cover::before { background: var(--rb-rule); box-shadow: none; }
+.console-head.cover::after { background: radial-gradient(560px 300px at 85% -10%, color-mix(in srgb, var(--rb-rule) 13%, transparent), transparent 70%); }
+@media (max-width: 760px) { .console-head.cover { padding: var(--s6) var(--gutter) var(--s4); } }
+
+/* The composition ring at the flagship's measure (240px; Alpha's breadth ring is 232, the
+   flagship's book ring 264 — this site's centre figure is the family's longest, and the
+   container-unit centre sizing needs the disc to hold it). */
+.rb-ring-block .hero-ring { --hr-size: 240px; }
+@media (max-width: 760px) { .rb-ring-block .hero-ring { --hr-size: 200px; } }
+/* The screen circles at instrument size (96px, the flagship's dial measure). */
+.rb-circles .hero-circle[data-size="96"] { --hc-size: 96px; }
+
 .rb-hero { display: grid; gap: var(--s5); }
 .rb-hero-main { display: flex; flex-wrap: wrap; gap: var(--s6) var(--s8); align-items: flex-start; }
 .rb-ring-block { display: grid; gap: var(--s4); justify-items: start; max-width: 34rem; }

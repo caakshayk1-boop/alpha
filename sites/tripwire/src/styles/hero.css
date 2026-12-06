@@ -1,30 +1,123 @@
-/* The hero synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the Control Room's head is a composed
-   mini-dashboard — the gate ring (the closed book's net R at its centre, the gate's state word
-   and sentence beneath it), the three engine circles with tonight's queue counts, the queue /
-   book / guardrails tiles, and the next-session line. Layout only: figures arrive through the
-   kit's hero shapes; the gate line reuses the status line's own inner anatomy (sl-main / chip /
-   sl-side) so scripts/gate-live.ts restates it exactly as it restated the panel it replaces. */
+/* The flagship cover (w55, 6 Dec 2026; DESIGN.md §13.7 as amended): the Control Room's head is
+   a cover — the family's night band (base.css .cover: desk navy, the accent spine, the one
+   glow) composed as the site's synopsis. One statement for a headline; below it the designed
+   objects: the book ring (arc = the closed share of decided trades, tone = the book's own
+   direction — a gain wears the gain colour, never the gate's state), the three engine
+   instruments (orbit arc = the engine's share of tonight's queue, in the engine's livery,
+   its code as its mark), the queue / book / guardrails tiles as glass on the navy, a legend
+   decoding both encodings, and the next-session line. The gate's sentence and its Barometer
+   stand at their rank below the book (the .hero-gate block at the foot of this file is that
+   surface, unchanged). Light on the cover is paint only (§13.6.6): the base glow, a second
+   wash in the site's tint, and the ring's scroll-linked sheen — nothing loops. */
 
-.tw-hero { margin-top: var(--s6); display: grid; gap: var(--s6); }
-.tw-hero-main { display: flex; flex-wrap: wrap; gap: var(--s6) var(--s8); align-items: flex-start; }
-.tw-ring-block { display: grid; gap: var(--s4); justify-items: start; max-width: 34rem; }
-.tw-hero .hr-centre b { font: 700 var(--t-figure)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
-  /* The centre figure scales with the ring itself (kit container units), so a long figure —
-     the book value is fifteen characters — fits the disc at every width instead of
-     spilling past its edge; the token size stands where container units are unknown. */
-  font-size: 9.5cqw; }
-.tw-hero .hr-centre span { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
+/* ── the engine liveries: this site's own tone names, mapped here as the kit allows ── */
+[data-tone="eng-st"] { --tone-v: #F2A93B; }
+[data-tone="eng-mom"] { --tone-v: #6BCFEA; }
+[data-tone="eng-qlt"] { --tone-v: #B79CED; }
+
+/* ── the cover's frame: a deeper pool of the site's tint than the family base paints ── */
+.cover.tw-cover {
+  background-color: var(--night);
+  background-image:
+    radial-gradient(680px 300px at 88% -40px, color-mix(in srgb, var(--hue-n) 16%, transparent), transparent 70%),
+    radial-gradient(760px 380px at 6% 112%, color-mix(in srgb, var(--hue-n) 9%, transparent), transparent 65%);
+}
+.tw-cover-in { padding-block: var(--s8) var(--s7); display: grid; gap: var(--s6); }
+@media (max-width: 760px) { .tw-cover-in { padding-block: var(--s5) var(--s4); gap: var(--s4); } }
+
+/* The eyebrow labels in the dark accent (§13.1: Tripwire's eyebrows on the night band take
+   --hue-n); the headline is the one strong statement, set tight, its one italic word the
+   record's completeness. */
+/* Finer type (AK, 6 Dec 18:03 — Tripwire only; the ports keep the family scale): the cover's
+   display type steps down a real step — the statement from the 40px hero stop to 32px, its
+   phone size 27px → 23px — and the instruments follow (ring centre 11cqw → 9.5cqw, the dial
+   and tile figures 20px → 17px). The hierarchy and the composition are untouched; the page
+   simply speaks more quietly. The home's section heads and its queue figure step down with
+   the cover (below), so the whole home reads at the finer scale. */
+.cover .t-label.tw-eyebrow { color: var(--hue-n); }
+.tw-statement { color: var(--night-ink); font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; font-size: 2rem; line-height: 1.12; }
+@media (max-width: 760px) { .tw-statement { font-size: 23px; line-height: 1.14; } }
+.tw-statement em { font-style: italic; }
+
+/* ── the synopsis grid ── */
+.tw-hero { display: grid; gap: var(--s6); }
+.tw-hero-main { display: flex; flex-wrap: wrap; gap: var(--s6) var(--s8); align-items: center; }
+.tw-ring-block { display: grid; gap: var(--s4); justify-items: start; }
 .tw-hero-side { display: grid; gap: var(--s5); flex: 1 1 320px; min-width: min(320px, 100%); }
 .tw-circles { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s6); }
 .tw-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
 /* The guardrails tile's script hook is a wrapper span; contents display makes the tile itself
    the grid item, so the row's geometry is the three tiles and nothing else. */
 .tw-tiles > [data-hero-guardrails] { display: contents; }
-@media (max-width: 760px) { .tw-tiles { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .tw-hero { gap: var(--s4); }
+  .tw-hero-side { gap: var(--s4); }
+  .tw-hero-main { flex-direction: column; align-items: center; gap: var(--s4); }
+  .tw-ring-block { justify-items: center; }
+  /* The three instruments stand in one row on the phone — the synopsis is one glance, and a
+     wrapped third disc pushes the tiles and the strip off the first screen. */
+  .tw-circles { flex-wrap: nowrap; justify-content: space-between; gap: var(--s3); width: 100%; }
+  .tw-cover .hc-label { max-width: calc(var(--hc-size) + 26px); }
+  .tw-cover .tw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tw-cover .ht-figure { font-size: var(--t-compact); }
+}
 
-/* The gate's state line: the old status line without its panel — the ring carries the state
-   now, and this line keeps the sentence (the same words gate-live.ts restates). */
-.hero-gate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s6); font-feature-settings: "tnum" 1; }
+/* ── the book ring on the navy: the family's shape, its tones read in their night stops ── */
+.tw-cover .hero-ring { --hr-size: 232px; }
+@media (max-width: 760px) { .tw-cover .hero-ring { --hr-size: 168px; } }
+.tw-cover .hr-track { stroke: color-mix(in srgb, var(--night-ink) 20%, transparent); }
+.tw-cover [data-tone="up"] { --tone-v: var(--up-n); }
+.tw-cover [data-tone="down"] { --tone-v: var(--down-n); }
+.tw-cover [data-tone="flat"] { --tone-v: var(--night-2); }
+.tw-hero .hr-centre b { font: 700 var(--t-figure)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  /* The centre figure scales with the ring itself (kit container units), so a long figure —
+     the book value is fifteen characters — fits the disc at every width instead of
+     spilling past its edge; the token size stands where container units are unknown. */
+  font-size: 9.5cqw; }
+.tw-hero .hr-centre span { font-size: var(--t-label); line-height: 1.45; color: var(--ink-3); }
+.tw-cover .hr-centre span { color: var(--night-2); }
+
+/* ── the engine instruments on the navy: glass discs, the orbit the edge, the livery the arc ── */
+.tw-cover .hero-circle { --hc-size: 84px; }
+@media (max-width: 760px) { .tw-cover .hero-circle { --hc-size: 68px; } }
+.tw-cover .hero-circle[data-orbit] .hc-disc { background: color-mix(in srgb, var(--night-ink) 6%, transparent); border-color: var(--night-line); }
+.tw-cover .hc-track { stroke: color-mix(in srgb, var(--night-ink) 18%, transparent); }
+.tw-cover .hc-figure { color: var(--night-ink); font-size: 1.0625rem; }
+.tw-cover .hc-label { color: var(--night-2); }
+
+/* ── the tiles as glass on the navy ── */
+.tw-cover .hero-tile { background: color-mix(in srgb, var(--night-ink) 5%, transparent); border-color: var(--night-line); }
+.tw-cover .ht-figure { color: var(--night-ink); }
+/* The finer step for tile figures is a desktop/tablet step; the phone already reads them at
+   the compact stop (the ≤760px rule above), which is finer still. */
+@media (min-width: 761px) { .tw-cover .ht-figure { font-size: 1.0625rem; } }
+.tw-cover .ht-label, .tw-cover .ht-foot { color: var(--night-3); }
+@media (hover: hover) and (pointer: fine) {
+  .tw-cover a.hero-tile:hover, .tw-cover a.hero-circle:hover .hc-disc { border-color: color-mix(in srgb, var(--night-ink) 34%, transparent); }
+}
+
+/* ── the legend and the freshest line on the navy ── */
+.tw-cover .hl-label { color: var(--night-2); }
+.tw-cover .hl-figure { color: var(--night-ink); }
+.tw-cover .fs-line { color: var(--night-2); }
+.tw-cover .fs-line b, .tw-cover .fs-line strong { color: var(--night-ink); }
+.tw-cover .freshness-badge { background: color-mix(in srgb, var(--night-ink) 8%, transparent); border-color: var(--night-line); color: var(--night-2); }
+.tw-cover .freshness-badge[data-badge="stale"] { color: #F2A93B; border-color: color-mix(in srgb, #F2A93B 45%, transparent); }
+.tw-cover .freshness-badge[data-badge="stale"] i { background: #F2A93B; }
+
+/* ── the home's headlines at the finer scale (AK, 6 Dec 18:03) ──
+   This sheet loads on the home only, so these steps touch nothing else: the section heads
+   (Tonight's queue, The engines, The book now, The market gate, Your guardrails) step from
+   the 28px section stop to 24px, and the queue panel's hero figure from the 40px figure
+   stop to 32px — the same proportion as the cover's statement. Data figures in the book
+   strip and the panels keep their sizes; only headlines step. */
+.cr-head .t-section { font-size: 1.5rem; }
+.queue-hero .wgt-hero { font-size: 2rem; }
+
+/* The gate's state line, at its rank below the book: the old status line without its panel —
+   the strip carries the state now, and this line keeps the sentence (the same words
+   gate-live.ts restates), with the Barometer directly beneath it as its evidence. */
+.hero-gate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s6); font-feature-settings: "tnum" 1; margin-bottom: var(--s5); }
 .hero-gate .sl-main { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 .hero-gate p { color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; min-width: 0; margin: 0; }
 .hero-gate p b { color: var(--ink); font-weight: 600; }

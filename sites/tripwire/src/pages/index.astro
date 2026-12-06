@@ -9,6 +9,7 @@ import Shell from '../layouts/Shell.astro';
 import HeroRing from '@askakshay/ui/components/HeroRing.astro';
 import HeroCircle from '@askakshay/ui/components/HeroCircle.astro';
 import HeroTile from '@askakshay/ui/components/HeroTile.astro';
+import HeroLegend from '@askakshay/ui/components/HeroLegend.astro';
 import FreshStrip from '@askakshay/ui/components/FreshStrip.astro';
 import '../styles/hero.css';
 import { tw, lastDay, signals } from '../lib/load.ts';
@@ -33,7 +34,15 @@ import { longDate, px, r, dir, n0, timestampIst } from '../lib/fmt.ts';
    engine circles carry tonight's queue counts, and the tiles summarise the queue, the book and
    the visitor's guardrails. The queue — the screen's decision — now follows the hero directly;
    the engines and the book stand below it (ledger D4/D5), and the standfirst stands below the
-   book (D2). Every word and figure is the ledger's own, moved, not changed. */
+   book (D2). Every word and figure is the ledger's own, moved, not changed.
+   Flagship cover (w55, 6 Dec 2026): the head is a cover — the family's night band (§12/§13.7),
+   one statement for a headline, the synopsis as designed objects on the navy: the book ring
+   (its tone the book's own direction, its arc the closed share), the engine instruments
+   (orbit arcs of queue share, engine liveries, code marks), the tiles as glass, a legend
+   decoding the encodings, and the next-session line. The persistent strip follows the cover
+   directly. The gate's sentence and its Barometer — explanation and evidence — stand at
+   their rank below the book, the status line's hooks untouched, so gate-live.ts restates
+   them exactly as before. The queue, the engines and the book keep their order and words. */
 const { L, plan, lv, sb, so } = tw(); const d = lastDay();
 const swing = signals();
 const gate = swing?.gate && typeof swing.gate.on === 'boolean' ? swing.gate : null;
@@ -66,35 +75,42 @@ const gateRingFrac = decided.length > 0 ? closedN / decided.length : null;
 const queueByEngine = new Map<string, number>();
 for (const g of queue?.groups ?? []) for (const it of g.items) queueByEngine.set(it.engine, (queueByEngine.get(it.engine) ?? 0) + 1);
 const engineCircles = SIGNAL_ENGINES.map((e) => ({ id: e.id, name: e.name, n: queueByEngine.get(e.id) ?? 0 }));
+/* The flagship cover (w55): the ring's tone is the book's own direction — the sign of the
+   closed book's net R, the family's established gain/loss colour — never the gate's state;
+   the gate is a state, and it is stated in the strip and in its own section below, not
+   painted over the book's result. Each engine circle carries its share of tonight's queue
+   as its orbit arc (its count over every queued item, the queue's own items counted the
+   same way), in the engine's livery tone (hero.css maps the names), with its code as its
+   mark. The legend decodes both encodings where they stand. */
+const queueTotal = [...queueByEngine.values()].reduce((a, b) => a + b, 0);
+const ENG_TONE: Record<string, string> = { ST: 'eng-st', MOM: 'eng-mom', QLT: 'eng-qlt' };
+const ringTone = dir(sb.totalR);
+const legendItems = [
+  { mark: 'bar' as const, tone: ringTone, label: 'The book ring — closed share of decided trades', figure: `${n0(closedN)} of ${n0(decided.length)} closed` },
+  ...engineCircles.map((e) => ({ mark: 'dot' as const, tone: ENG_TONE[e.id] ?? 'flat', label: `${e.name} — share of tonight's queue`, figure: queueTotal > 0 ? `${Math.round((e.n / queueTotal) * 100)}% of the queue` : undefined })),
+];
 const depth = bookDepth();
 const deployedInr = depth.concentration.totalDeployedInr;
 const grFacts = bookFacts();
 const dueGroup = queue?.groups.find((g) => g.id === 'due');
 ---
 <Shell title="Tripwire" description="Tripwire's control room: the three engines on one wall, tonight's queue with its reasons, and the paper book — every figure from the nightly ledger, paper only." current="/" strip={false}>
-  <section class="wrap page-head home-head">
-    <p class="t-label">{d ? `The control room · close of ${longDate(d.asOf)}` : 'The control room'}</p>
-    <h1 class="t-page">The control room</h1>
+  <section class="cover tw-cover">
+    <div class="wrap tw-cover-in">
+    <p class="t-label tw-eyebrow">{d ? `The control room · close of ${longDate(d.asOf)}` : 'The control room'}</p>
+    <h1 class="t-page tw-statement">Three rules. Every close. <em>Nothing</em> off the record.</h1>
     <div class="tw-hero">
       <div class="tw-hero-main">
         <div class="tw-ring-block">
-          <HeroRing fraction={gateRingFrac} href="/record/" settle sheen tone={gate && !gate.on ? 'down' : undefined}
+          <HeroRing fraction={gateRingFrac} href="/record/" settle sheen tone={ringTone}
             label={`${r(sb.totalR)} ${n0(sb.n)} closes · the closed book, net. ${n0(closedN)} of ${n0(decided.length)} decided trades are closed — the Record carries every close`}>
             <b class={dir(sb.totalR)}>{r(sb.totalR)}</b> <span>{n0(sb.n)} closes · the closed book, net</span>
           </HeroRing>
-          <div class="hero-gate" data-gate-region="statusline" data-gate-date={gate?.date ?? ''}>
-            <div class="sl-main">
-              {gate ? <span class="chip" data-state={gate.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {gate.on ? 'on' : 'off'}</span>
-                    : <span class="chip"><i aria-hidden="true"></i>Gate not published</span>}
-              <p>{gate ? <><b>Market gate {gate.on ? 'on' : 'off'}</b> · {gate.passed} of {gate.checks?.length ?? 0} checks passed, at the close of {longDate(gate.date)}. The Swing feed's gate is context for the engines, never their switch.{swing?.data_through ? <> Its data runs through {longDate(swing.data_through)}.</> : ''}</> : <>The Swing feed has not published a gate state.{swing?.data_through ? <> Its data runs through {longDate(swing.data_through)}.</> : ''}</>}</p>
-            </div>
-            <span class="sl-side">{d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}</span>
-          </div>
         </div>
         <div class="tw-hero-side">
           <div class="tw-circles">
             {engineCircles.map((e) => (
-              <HeroCircle figure={queue ? n0(e.n) : '—'} label={queue ? `${e.name} · in tonight's queue` : e.name} href={`/engines/#x-${e.id}`} />
+              <HeroCircle figure={queue ? n0(e.n) : '—'} label={queue ? `${e.name} · in tonight's queue` : e.name} href={`/engines/#x-${e.id}`} tone={ENG_TONE[e.id]} mark={e.id} fraction={queue && queueTotal > 0 ? e.n / queueTotal : null} />
             ))}
           </div>
           <div class="tw-tiles">
@@ -104,13 +120,16 @@ const dueGroup = queue?.groups.find((g) => g.id === 'due');
           </div>
         </div>
       </div>
+      <HeroLegend label="How to read the synopsis" items={legendItems} />
+      {/* The FreshStrip's badge is off (w57): the persistent strip directly below the cover
+          carries the same badge — the state is stated once, never twice in one glance. */}
       {queue && d && (
-        <FreshStrip at={d.asOf} source="The nightly ledger">
+        <FreshStrip at={d.asOf} source="The nightly ledger" badge={false}>
           Next session <b>{longDate(queue.nextDay)}</b> · {n0(c!.due)} fall due{dueGroup && dueGroup.items.length > 0 ? <>: {dueGroup.items.slice(0, 3).map((i) => i.sym).join(' · ')}{dueGroup.items.length > 3 ? ` · and ${n0(dueGroup.items.length - 3)} more` : ''}</> : ''}
         </FreshStrip>
       )}
     </div>
-    <Barometer />
+    </div>
   </section>
 
   <CoreStrip />
@@ -177,6 +196,24 @@ const dueGroup = queue?.groups.find((g) => g.id === 'due');
         </div>}
       </>}
     <p class="asof note">The Book keeps every position — in one table, or one at a time with its written levels and its whole story; the Record keeps every result.</p>
+  </section>
+
+  {/* The gate, at its rank (w55): the status line's sentence and the Barometer — the explanation
+      and its evidence — stand together below the book, no longer ahead of the synopsis. The
+      status line's hooks are the Wave A ones verbatim, so gate-live.ts restates this surface
+      exactly as it restated it in the head; the gate's state word itself rides the persistent
+      strip under the cover, where the strip has always carried it. */}
+  <section class="wrap cr" aria-labelledby="gate-h">
+    <div class="cr-head"><h2 class="t-section" id="gate-h">The market gate</h2></div>
+    <div class="hero-gate" data-gate-region="statusline" data-gate-date={gate?.date ?? ''}>
+      <div class="sl-main">
+        {gate ? <span class="chip" data-state={gate.on ? 'gate-on' : 'gate-off'}><i aria-hidden="true"></i>Gate {gate.on ? 'on' : 'off'}</span>
+              : <span class="chip"><i aria-hidden="true"></i>Gate not published</span>}
+        <p>{gate ? <><b>Market gate {gate.on ? 'on' : 'off'}</b> · {gate.passed} of {gate.checks?.length ?? 0} checks passed, at the close of {longDate(gate.date)}. The Swing feed's gate is context for the engines, never their switch.{swing?.data_through ? <> Its data runs through {longDate(swing.data_through)}.</> : ''}</> : <>The Swing feed has not published a gate state.{swing?.data_through ? <> Its data runs through {longDate(swing.data_through)}.</> : ''}</>}</p>
+      </div>
+      <span class="sl-side">{d ? `Rules ran on the close of ${longDate(d.asOf)}` : 'No night recorded yet'}</span>
+    </div>
+    <Barometer />
   </section>
 
   {/* The head's standfirst, demoted (ledger D2): prose at its rank, below the book it introduces. */}

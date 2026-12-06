@@ -78,13 +78,26 @@ async function alphaSection(browser) {
         else { await open.focus(); await page.keyboard.press('Enter'); }
         await ticker.locator('details[open]').waitFor();
         if (serve) {
-          await ticker.getByText('GAIN6',{exact:true}).waitFor();
+          // Scoped to the panel list: since the movers segment joined the strip
+          // (6 Dec 2026), the top mover's symbol also stands in the summary line.
+          await ticker.locator('[data-ticker-movers="up"]').getByText('GAIN6',{exact:true}).waitFor();
           assert.deepEqual(await ticker.locator('[data-ticker-movers="up"] strong').allTextContents(),['GAIN6','GAIN5','GAIN4','GAIN3','GAIN2']);
           assert.deepEqual(await ticker.locator('[data-ticker-movers="down"] strong').allTextContents(),['LOSS6','LOSS5','LOSS4','LOSS3','LOSS2']);
           assert.match(await ticker.locator('[data-ticker-coverage]').textContent(),/970 of 981/);
-          const aed = ticker.getByRole('list',{name:'Currencies',exact:true}).locator('li').filter({hasText:'AED/INR'});
-          assert.match(await aed.innerText(),/AED\/INR/);
-          assert.match(await aed.locator('.market-ticker-meta').innerText(),/Reference rate · Fixture source · 1 Dec 2025/);
+          // The tape's lean core (AK, 6 Dec 2026): the Currencies group is the one key FX
+          // line, USD/INR — the five cross rates the payload still carries are not taken up.
+          const fx = ticker.getByRole('list',{name:'Currencies',exact:true});
+          assert.equal(await fx.locator('li').count(),1,'one FX row on the slim tape');
+          const usd = fx.locator('li').filter({hasText:'USD/INR'});
+          assert.match(await usd.locator('.market-ticker-meta').innerText(),/Reference rate · Fixture source · 1 Dec 2025/);
+          assert.ok(!(await ticker.innerText()).includes('AED/INR'),'the dropped cross rates are nowhere on the tape');
+          // The strip's movers segment rides the summary line after Brent: the edition's
+          // largest rises and falls under their own dated labels (the movers' asOf).
+          const preview = ticker.locator('[data-ticker-preview]');
+          assert.match(await preview.innerText(),/LARGEST RISES · MON 1 DEC CLOSE/);
+          assert.match(await preview.innerText(),/LARGEST FALLS · MON 1 DEC CLOSE/);
+          assert.deepEqual(await preview.locator('[data-ticker-seg="item"] .market-ticker-direction').allTextContents(),
+            ['+6.00%','+5.00%','+4.00%','+3.00%','+2.00%','−6.00%','−5.00%','−4.00%','−3.00%','−2.00%']);
           assert.match(await ticker.locator('[data-ticker-group="commodities"]').innerText(),/Silver\s+—\s+Unavailable.*Brent oil/s);
           assert.match(await ticker.locator('[data-ticker-group="commodities"]').innerText(),/Stale quote/);
           assert.equal(await ticker.getByRole('link',{name:/Silver price source/}).getAttribute('href'),'https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices');

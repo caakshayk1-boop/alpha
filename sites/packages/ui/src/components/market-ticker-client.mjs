@@ -1,6 +1,7 @@
-import { GROUPS, normaliseTicker, quoteText, quoteMeta, changeText, direction, tickerDate, quickDate } from './market-ticker.mjs';
+import { GROUPS, normaliseTicker, quoteText, quoteMeta, changeText, direction, tickerDate } from './market-ticker.mjs';
 import { badgeOf } from '../freshness-badge.mjs';
 import { tapeState } from '../tape-state.mjs';
+import { segmentNodes, segmentDay } from '../tape-movers.mjs';
 import { paintBadge } from './freshness-badge-client.mjs';
 import { createWidgetMachine, applyWidgetState } from '../widget-state.mjs';
 
@@ -130,7 +131,10 @@ if (root) {
       }
       if (row.quick) {
         setText(row.quick.querySelector('[data-ticker-quick-value]'),quoteText(q));
-        setText(row.quick.querySelector('[data-ticker-quick-date]'),quickDate(q));
+        const quickMove = row.quick.querySelector('[data-ticker-quick-move]');
+        quickMove.hidden = q?.change == null;
+        quickMove.dataset.sign = direction(q?.change);
+        setText(quickMove, changeText(q?.change));
         if (row.quick.title !== description) row.quick.title = description;
       }
     }
@@ -147,6 +151,35 @@ if (root) {
         return li;
       }));
       if (!rows.length) list.append(element('li',m ? 'None at this close.' : 'Unavailable.'));
+    }
+    // The strip's movers segment, after Brent: rebuilt from this snapshot's movers by the
+    // same composition the server paint used (tape-movers.mjs), so the two paints cannot
+    // disagree. The old segment's originals are removed first (their drift clones are
+    // syncDrift's business, below); a snapshot without movers leaves no segment at all.
+    for (const n of track.querySelectorAll(':scope > [data-ticker-seg]:not([data-ticker-dup])')) n.remove();
+    if (m) {
+      const day = segmentDay(m.asOf);
+      const nodes = segmentNodes({
+        top: m.up.map(r => ({ name: r.symbol, value: r.change })),
+        bottom: m.down.map(r => ({ name: r.symbol, value: r.change })),
+        topLabel: day ? 'Largest rises · ' + day + ' close' : '',
+        bottomLabel: day ? 'Largest falls · ' + day + ' close' : '',
+        format: changeText,
+      });
+      for (const node of nodes) {
+        if (node.kind === 'label') {
+          const s = element('span', node.text, 'market-ticker-seg-label');
+          s.dataset.tickerSeg = 'label';
+          track.append(s);
+        } else {
+          const s = element('span', '', 'market-ticker-quick');
+          s.dataset.tickerSeg = 'item';
+          const move = element('span', node.text, 'market-ticker-direction');
+          move.dataset.sign = node.sign;
+          s.append(element('span', node.name), document.createTextNode(' '), move);
+          track.append(s);
+        }
+      }
     }
     paintBadge(badgeLine, badgeOf({ at: newestStamp(snapshot) }));
     paintState();
@@ -179,7 +212,7 @@ if (root) {
     loopW = 0;
     if (!last || reducedMotion()) return;
     if (track.scrollWidth <= track.clientWidth + 1) return;
-    const originals = [...track.querySelectorAll(':scope > [data-ticker-quick]:not([data-ticker-dup])')];
+    const originals = [...track.querySelectorAll(':scope > :is([data-ticker-quick], [data-ticker-seg]):not([data-ticker-dup])')];
     if (!originals.length) return;
     for (const item of originals) {
       const clone = item.cloneNode(true);

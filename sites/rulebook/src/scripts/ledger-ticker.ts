@@ -94,6 +94,11 @@ async function load() {
       frag.append(node);
     }
     if (frag.childElementCount) {
+      /* The movers segment is the server's paint, not this feed's: its nodes (marked
+         data-tape-seg, drift clones aside) are carried across the repaint and re-appended
+         after the quotes, so the line's order — quotes, then the portfolio — survives
+         every refresh and the segment's ledger figures are never this client's to remake. */
+      for (const n of t.querySelectorAll(':scope > [data-tape-seg]:not([data-tape-dup])')) frag.append(n);
       t.replaceChildren(frag);
       tape?.setAttribute('data-tape-ready', '');
     }

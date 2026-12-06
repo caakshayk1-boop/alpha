@@ -127,28 +127,50 @@
    box instead: same size, invisible, until the binding makes it real — the header never resizes. */
 .hdr .tools .terminal-toggle[hidden] { display: inline-flex; visibility: hidden; }
 
-/* ── the ticker strip: one line of delayed quotes under the header, on paper with a hairline under it.
-   The label is fixed; the items swipe sideways on a phone. Direction is data colour only (up/down/flat);
-   the indigo accent never appears here, because it means information, not movement. ── */
+/* ── the ticker strip: one line of delayed quotes under the header, on the desk-navy band —
+   the masthead the palette names (tokens.css: covers, the family bar and the Desk lead sit on
+   desk navy), so the tape reads as the console's feed line on every page, and on the home it
+   runs straight into the night cover beneath it. Direction is data colour only (the -n stops,
+   verified on --night); the accent never appears here, because it means information, not
+   movement. ── */
 /* The band's height is reserved from first paint (item 0p; DESIGN.md §6): the strip used to render
-   hidden and unhide when the first snapshot landed, pushing every page down 38px. Now the band
-   always occupies its 38px + hairline, invisible until the first snapshot paints — the ground and
-   the hairline arrive with the quotes, the space never moves. A failed feed leaves an invisible
-   reserved band, never a jump; the footer already reports the feed's state. */
-.ticker-strip { border-bottom: 1px solid transparent; }
-.ticker-strip[data-ticker-ready] { background: var(--surface); border-bottom-color: var(--line); }
-.ticker-strip-in { display: flex; align-items: center; gap: var(--s3); min-height: 38px; visibility: hidden; }
-.ticker-strip[data-ticker-ready] .ticker-strip-in { visibility: visible; }
-.ticker-strip-label { flex: none; font-size: var(--t-micro); font-weight: 600; letter-spacing: 0.085em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
-.ticker-strip-items { display: flex; align-items: center; gap: var(--s4); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-block: 6px; }
+   hidden and unhide when the first snapshot landed, pushing every page down 38px. The band
+   always occupies its 38px + hairline, and the space never moves.
+   w55 root fix: the LABEL is server-painted truth — the tape state judged from the session
+   clock, re-judged by the client at view time — so it stands from first paint; only the
+   quote items wait for the first snapshot. The old rule hid the whole band until the feed
+   landed, so a slow or blocked feed (an offline PWA, a cold load) left the site's living
+   element an empty slot on the first screen — the state word is the tape's floor, and it
+   is never hidden. A failed feed leaves the labelled band standing; the footer already
+   reports the feed's state. */
+.ticker-strip { background: var(--night); border-bottom: 1px solid var(--night-line); }
+.ticker-strip-in { display: flex; align-items: center; gap: var(--s3); min-height: 38px; }
+.ticker-strip[data-ticker-ready] .ticker-strip-items { visibility: visible; }
+.ticker-strip-label { flex: none; font-size: var(--t-micro); font-weight: 600; letter-spacing: 0.085em; text-transform: uppercase; color: var(--night-3); white-space: nowrap; }
+/* The track's left edge fades (w57): the drift carries items out under the state label's
+   edge, and an item must dissolve as it leaves — never render half-cut against the label
+   ("TY 50" for NIFTY 50, in AK's review). The fade is the track's own mask, so it holds at
+   every scroll position and in every tape state. */
+.ticker-strip-items { display: flex; align-items: center; gap: var(--s4); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-block: 6px; visibility: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px); mask-image: linear-gradient(to right, transparent 0, #000 28px); }
 .ticker-strip-items::-webkit-scrollbar { display: none; }
 .ticker-strip-item { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: var(--t-label); font-feature-settings: "tnum" 1; }
-.ticker-strip-name { color: var(--ink-3); font-weight: 600; font-size: var(--t-micro); letter-spacing: 0.06em; text-transform: uppercase; }
-.ticker-strip-value { color: var(--ink); font-weight: 600; }
+.ticker-strip-name { color: var(--night-3); font-weight: 600; font-size: var(--t-micro); letter-spacing: 0.06em; text-transform: uppercase; }
+.ticker-strip-value { color: var(--night-ink); font-weight: 600; }
 .ticker-strip-move { font-weight: 600; }
-.ticker-strip-move[data-sign="up"] { color: var(--up); }
-.ticker-strip-move[data-sign="down"] { color: var(--down); }
-.ticker-strip-move[data-sign="flat"] { color: var(--flat); }
+.ticker-strip-move[data-sign="up"] { color: var(--up-n); }
+.ticker-strip-move[data-sign="down"] { color: var(--down-n); }
+.ticker-strip-move[data-sign="flat"] { color: var(--night-2); }
+/* The movers segment (tape-movers.mjs; w54, folded into the flagship tree w57): the label is
+   the strip's own eyebrow voice naming the book, its measure and its mark date; the items
+   mirror the quote items' shape. On the navy band the segment reads in the same night stops
+   as the quotes it follows (w55's masthead mapping), never the paper stops. */
+.ticker-strip-seg-label { color: var(--night-3); font-weight: 600; font-size: var(--t-micro); letter-spacing: 0.085em; text-transform: uppercase; }
+.ticker-strip-seg-sym { color: var(--night-2); font-weight: 600; }
+.ticker-strip-seg-val { font-weight: 600; }
+.ticker-strip-seg-val[data-sign="up"] { color: var(--up-n); }
+.ticker-strip-seg-val[data-sign="down"] { color: var(--down-n); }
+.ticker-strip-seg-val[data-sign="flat"] { color: var(--night-2); }
 @media print { .ticker-strip { display: none; } }
 
 /* ── section rhythm on the home page ── */

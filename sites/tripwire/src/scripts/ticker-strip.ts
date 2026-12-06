@@ -75,6 +75,42 @@ if (strip && list) {
   strip.addEventListener('wheel', () => { holdUntil = Date.now() + 1500; }, { passive: true });
   window.addEventListener('resize', syncLoop, { passive: true });
 
+  /* The movers segment's nodes, seeded on the section by the server (TickerStrip.astro)
+     from the paper book's published record. Painted after the quotes on every paint and
+     rebuilt each time, so the segment is part of the same line the drift duplicates; with
+     no seed — or a feed that never lands — the strip stays exactly the quotes' line. */
+  const segNodes: Array<{ kind: string; text?: string; name?: string; sign?: string }> = (() => {
+    try {
+      const parsed: unknown = JSON.parse(strip.dataset.tickerSeg ?? 'null');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch { return []; }
+  })();
+  const paintSegment = () => {
+    for (const n of list.querySelectorAll(':scope > [data-ticker-seg]:not([data-ticker-dup])')) n.remove();
+    for (const node of segNodes) {
+      if (node.kind === 'label' && typeof node.text === 'string') {
+        const li = document.createElement('li');
+        li.className = 'ticker-strip-item ticker-strip-seg-label';
+        li.dataset.tickerSeg = 'label';
+        li.textContent = node.text;
+        list.append(li);
+      } else if (node.kind === 'item' && typeof node.name === 'string' && typeof node.text === 'string') {
+        const li = document.createElement('li');
+        li.className = 'ticker-strip-item';
+        li.dataset.tickerSeg = 'item';
+        const name = document.createElement('span');
+        name.className = 'ticker-strip-seg-sym';
+        name.textContent = node.name;
+        const val = document.createElement('span');
+        val.className = 'ticker-strip-seg-val';
+        val.textContent = node.text;
+        if (typeof node.sign === 'string') val.dataset.sign = node.sign;
+        li.append(name, val);
+        list.append(li);
+      }
+    }
+  };
+
   const paint = (items: TickerItem[]) => {
     if (!items.length) return;
     const seen = new Set<string>();
@@ -103,6 +139,7 @@ if (strip && list) {
       if (row.move.dataset.sign !== item.sign) row.move.dataset.sign = item.sign;
     }
     for (const [key, row] of rows) if (!seen.has(key)) { row.li.remove(); rows.delete(key); }
+    paintSegment();
     strip.dataset.tickerReady = '';
     syncLoop();
   };

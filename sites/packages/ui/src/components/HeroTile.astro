@@ -4,18 +4,21 @@
  *  as-of — its own date in the foot (the §13 hero rule: a shape whose figure is dated
  *  differently names its own date). Data in through props only. With `href` the whole tile is
  *  the door. A tile is a sanctioned panel (§13.2 (d)): one hairline, the family radius, no
- *  shadow at rest (§13.3). */
+ *  shadow at rest (§13.3). With `tone` (w57, opt-in) the figure takes the tone's colour —
+ *  data colour where it earns its place; without it the figure keeps the surface's ink. */
 import './hero-shapes.css';
 interface Props {
   figure: string;
   label: string;
   foot?: string;
   href?: string;
+  /** The figure's tone NAME (the family vocabulary hero-shapes.css maps). */
+  tone?: string;
 }
-const { figure, label, foot, href } = Astro.props;
+const { figure, label, foot, href, tone } = Astro.props;
 const Tag = href ? 'a' : 'div';
 ---
-<Tag class="hero-tile" href={href}>
+<Tag class="hero-tile" href={href} data-tone={tone}>
   <span class="ht-figure">{figure}</span>
   <span class="ht-label">{label}</span>
   {foot && <span class="ht-foot">{foot}</span>}

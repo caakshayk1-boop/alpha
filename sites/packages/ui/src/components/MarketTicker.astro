@@ -2,9 +2,10 @@
 import './market-ticker.css';
 import './widget-state.css';
 import FreshnessBadge from './FreshnessBadge.astro';
-import { GROUPS, normaliseTicker, quoteText, quoteMeta, changeText, direction, tickerDate, quickDate } from './market-ticker.mjs';
+import { GROUPS, normaliseTicker, quoteText, quoteMeta, changeText, direction, tickerDate } from './market-ticker.mjs';
 import { badgeOf } from '../freshness-badge.mjs';
 import { tapeState } from '../tape-state.mjs';
+import { segmentNodes, segmentDay } from '../tape-movers.mjs';
 import { classifySuccess } from '../widget-state.mjs';
 
 /** The market tape. When the Shell hands it the last published snapshot (fetched at build time from
@@ -46,6 +47,18 @@ const statusText = !snap
     ? 'No dated quotes in this snapshot. Values are withheld, not estimated.'
     : tape.sentence;
 const m = snap?.movers ?? null;
+/* The strip's movers segment (tape-movers.mjs): after Brent, the edition's largest rises
+ * and falls, each side under its own dated label. The values are the payload's movers —
+ * the same rows the panel below lists with their coverage — composed here by the family's
+ * one segment composition, and painted by the client from the same nodes' recipe. */
+const segDay = m ? segmentDay(m.asOf) : '';
+const seg = m ? segmentNodes({
+  top: m.up.map(r => ({ name: r.symbol, value: r.change })),
+  bottom: m.down.map(r => ({ name: r.symbol, value: r.change })),
+  topLabel: segDay ? 'Largest rises · ' + segDay + ' close' : '',
+  bottomLabel: segDay ? 'Largest falls · ' + segDay + ' close' : '',
+  format: changeText,
+}) : [];
 const coverageText = m
   ? 'Alpha screen · published close ' + tickerDate(m.asOf) + ' · ' + m.coverage.toLocaleString('en-IN') + ' of ' + m.total.toLocaleString('en-IN') + ' screened stocks with matching dated moves.'
   : 'Published-close movers unavailable.';
@@ -59,8 +72,11 @@ const quoteOf = (id: string) => snap?.quotes.get(id);
       <span class="market-ticker-state" data-ticker-state>{tape.label}</span>
       <span class="market-ticker-preview" data-ticker-preview tabindex="0" aria-label="Market quotes">
         {allRows.map(([id, label]) => { const q = quoteOf(id); return <span class="market-ticker-quick" data-ticker-quick={id} title={snap ? quoteMeta(q) : undefined}>
-          <span>{label}</span> <span class="market-ticker-quick-data"><strong data-ticker-quick-value>{quoteText(q)}</strong><small data-ticker-quick-date>{quickDate(q)}</small></span>
+          <span>{label}</span> <strong data-ticker-quick-value>{quoteText(q)}</strong> <span class="market-ticker-direction" data-ticker-quick-move data-sign={direction(q?.change)} hidden={q?.change == null}>{changeText(q?.change)}</span>
         </span>; })}
+        {seg.map(node => node.kind === 'label'
+          ? <span class="market-ticker-seg-label" data-ticker-seg="label">{node.text}</span>
+          : <span class="market-ticker-quick" data-ticker-seg="item"><span>{node.name}</span> <span class="market-ticker-direction" data-sign={node.sign}>{node.text}</span></span>)}
       </span>
       <span class="market-ticker-open">
         <span data-ticker-closed-label>All quotes</span><span data-ticker-open-label>Hide quotes</span>

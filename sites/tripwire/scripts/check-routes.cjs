@@ -19,12 +19,19 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     for (const w of [320, 390, 768, 1280]) { await pg.setViewportSize({ width: w, height: 800 }); for (const p of pages) { await pg.goto(base + p); assert.equal(await pg.locator('main h1').count(), 1, p); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > w + 1) wide.push([w, p, sw]); } }
     // the control room (4 Dec 2026, replacing the retired cover checks): the status line states the gate, the wall holds the
     // three engines with their chips, the queue hero carries the ring, and the book strip keeps the closed book's historical net
-    await pg.goto(base + '/'); assert.match(await pg.locator('h1').innerText(), /control room/i);
+    await pg.goto(base + '/');
+    // Flagship cover (w55, 6 Dec 2026): the h1 is the cover's statement; the page's name
+    // stands in the cover's eyebrow, where the family's labelling system puts names.
+    assert.match(await pg.locator('h1').innerText(), /off the record/i);
+    assert.match(await pg.locator('.tw-eyebrow').innerText(), /control room/i);
     assert.equal(await pg.locator('[data-wall-card]').count(), 3);
     assert.deepEqual(await pg.locator('[data-wall-card]').evaluateAll((els) => els.map((el) => el.dataset.wallCard).sort()), ['MOM', 'QLT', 'ST']);
     // AOTP-Clean Wave 2 (6 Dec 2026): the status line's panel is restructured into the hero's
     // gate ring (ledger S2/R6) — the chip and the gate sentence stand in the hero's gate line,
     // under the same data-gate-region hooks gate-live.ts restates.
+    // Flagship cover (w55, 6 Dec 2026): the gate line stands at its rank below the book, with
+    // the Barometer as its evidence — the same hooks, the same sentence, a new place on the
+    // page; the gate's state word rides the persistent strip under the cover.
     assert.equal(await pg.locator('.hero-gate .chip').count(), 1);
     assert.match(await pg.locator('.hero-gate').innerText(), /Market gate (on|off)/);
     assert.match(await pg.locator('.ring-num').innerText(), /of|—/);

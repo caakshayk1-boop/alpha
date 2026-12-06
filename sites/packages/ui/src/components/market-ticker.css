@@ -6,13 +6,23 @@
 .market-ticker-state { flex: none; font-weight: 600; font-size: var(--t-label); color: var(--ink-2); white-space: nowrap; }
 /* The preview is the tape's track: one line of every series, hand-scrollable, and drifted by the
    client when it overflows (DESIGN.md §5, meaning 2). The scrollbar is the track's own business,
-   never the page's. */
-.market-ticker-preview { flex: 1; min-width: 0; display: flex; gap: var(--s4); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+   never the page's. The track's edges fade (w57): the fixed furniture stands on both sides of
+   it — the state label to the left, the All quotes toggle to the right — and a drifting item
+   must dissolve at the track's edge, never render half-cut against that furniture. */
+.market-ticker-preview { flex: 1; min-width: 0; display: flex; gap: var(--s4); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); }
 .market-ticker-preview::-webkit-scrollbar { display: none; }
+/* One item, one line — the family's tape anatomy (label + value + move), the same line
+   Tripwire's strip and Rulebook's tape read. The item carries no date of its own: the
+   band's date is stated once, by the state label beside the track and by the segment
+   labels inside it (the family's rule: labels carry the date). Each quote's own dated
+   source stays one layer down, in the panel rows and in the item's title. */
 .market-ticker-quick { display: flex; flex: none; gap: var(--s2); align-items: baseline; white-space: nowrap; color: var(--ink-2); font-size: var(--t-label); }
-.market-ticker-quick-data { display: grid; line-height: 1.15; }
-.market-ticker-quick-data small { color: var(--ink-3); font-size: .688rem; }
 .market-ticker-quick strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* The movers segment's label: the family's eyebrow voice (mono, uppercase, letter-spaced,
+   --ink-3) at the strip's own size — it names the segment's measure and its data's date. */
+.market-ticker-seg-label { flex: none; align-self: center; white-space: nowrap; font: 600 var(--t-label)/1.45 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .market-ticker-open { min-width: max-content; display: inline-flex; align-items: center; gap: var(--s1); padding-block: var(--s1); color: var(--ink-2); font-weight: 600; font-size: var(--t-label); }
 .market-ticker-open svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .market-ticker-disclosure:not([open]) [data-ticker-open-label], .market-ticker-disclosure[open] [data-ticker-closed-label] { display: none; }
@@ -24,7 +34,7 @@
   border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--surface-2); color: var(--ink);
   font: 600 var(--t-label)/1.5 var(--font-sans); cursor: pointer; }
 .market-ticker-retry:focus-visible { outline-offset: 2px; }
-.market-ticker-groups { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr); gap: var(--s4); margin-block: var(--s3) var(--s4); }
+.market-ticker-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin-block: var(--s3) var(--s4); }
 .market-ticker-group-label { font-weight: 600; font-size: var(--t-small); padding-block-end: var(--s1); }
 .market-ticker-panel li { padding-block: var(--s1); color: var(--ink-2); font-size: var(--t-small); font-variant-numeric: tabular-nums; border-block-start: 1px solid var(--line); }
 .market-ticker-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
@@ -37,6 +47,17 @@
 .market-ticker-direction[data-sign="down"] { color: var(--down); }
 @media (max-width: 700px) {
   .market-ticker-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* On a phone the one-line summary starves the track (w57): title + state + toggle leave it a
+   sliver, and the first quote renders sliced against the state label — the collision AK's
+   review caught. The summary wraps instead: title, state and toggle share the first line
+   (the toggle pushed to the edge), and the track takes the full width on its own line, where
+   the drift reads as a tape. The tape is in-flow on Alpha, so the taller band costs scroll,
+   never the sticky budget; the layout is server-rendered, so nothing shifts when data lands. */
+@media (max-width: 760px) {
+  .market-ticker-summary { flex-wrap: wrap; row-gap: 0; padding-block: var(--s1); }
+  .market-ticker-open { order: 3; margin-left: auto; }
+  .market-ticker-preview { order: 4; flex: 1 1 100%; padding-block: 3px; }
 }
 @media (max-width: 460px) {
   .market-ticker-summary { gap: var(--s2); }

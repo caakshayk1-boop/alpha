@@ -142,14 +142,21 @@ const tapeSnap = await tickerSnapshot();
 const niftyQ = tapeSnap != null ? normaliseTicker(tapeSnap as never).quotes.get('nifty') : undefined;
 ---
 <Shell bodyClass="sky-body" strip={false} title="Alpha" description="The Market Desk: the whole NSE market as one console — this edition's vital signs, the movers, every sector on one wall, and how complete the edition's inputs are. Educational research, not advice." current="/">
-  <section class="desk-head">
+  <section class="desk-head cover">
     <div class="desk-wrap">
     <p class="desk-kicker">The Market Desk</p>
     <h1 class="desk-h1">The whole market, on one desk.</h1>
     {/* The synopsis (DESIGN.md §13.7, AOTP-Clean Wave 2): the cover's body — the whole site in
         one glance, every shape a door. The edition line that used to stand here is demoted
         below The edition at a glance (ledger D1); the cover's as-of pill below dates the
-        whole synopsis. */}
+        whole synopsis.
+        The flagship composition (w57, the pattern AK approved on Tripwire's home): the desk
+        head IS the family's cover panel — inset, spined, lit by its accent — and inside it
+        the synopsis stands as instruments: the breadth ring at the left, and beside it one
+        side column carrying the 52-week circles over the glance tiles, the sector shapes
+        full-width beneath, the freshest line and the edition pill closing the cover. A
+        52-week count the edition does not publish renders the kit's designed absent state,
+        so the pair reads counted / not yet published, never broken. */}
     <div class="synopsis">
       <div class="syn-main">
         <HeroRing fraction={b.above200 !== null ? b.above200 / 100 : null} href="/board/" settle sheen tone="accent"
@@ -158,16 +165,18 @@ const niftyQ = tapeSnap != null ? normaliseTicker(tapeSnap as never).quotes.get(
             ? <><b>{num(b.above200, 1)}%</b><span>above the 200-day average{b.counted !== null ? <><br />of {num(b.counted)} counted companies</> : ''}</span></>
             : <span>The screen did not publish a 200-day breadth share in this edition.</span>}
         </HeroRing>
-        <div class="syn-circles">
-          <HeroCircle figure={b.atHigh52 !== null ? num(b.atHigh52) : '—'} label={b.atHigh52 !== null ? 'at a 52-week high' : '52-week highs not published in this edition'} href="/board/" />
-          <HeroCircle figure={b.atLow52 !== null ? num(b.atLow52) : '—'} label={b.atLow52 !== null ? 'at a 52-week low' : '52-week lows not published in this edition'} href="/board/" />
+        <div class="syn-side">
+          <div class="syn-circles">
+            <HeroCircle size={96} figure={b.atHigh52 !== null ? num(b.atHigh52) : '—'} label={b.atHigh52 !== null ? 'at a 52-week high' : '52-week highs not published in this edition'} href="/board/" state={b.atHigh52 === null ? 'absent' : undefined} />
+            <HeroCircle size={96} figure={b.atLow52 !== null ? num(b.atLow52) : '—'} label={b.atLow52 !== null ? 'at a 52-week low' : '52-week lows not published in this edition'} href="/board/" state={b.atLow52 === null ? 'absent' : undefined} />
+          </div>
+          <div class="syn-tiles">
+            <HeroTile figure={num(v.screened)} label="companies screened" href="/screen/" />
+            <HeroTile figure={num(mv.gainersCount)} label="scores rose at this close" href="#movers" tone="up" />
+            <HeroTile figure={num(mv.fallersCount)} label="scores fell at this close" href="#movers" tone="down" />
+            <HeroTile figure={num(starCount)} label="exceptional movers" href="#movers" tone="accent" />
+          </div>
         </div>
-      </div>
-      <div class="syn-tiles">
-        <HeroTile figure={num(v.screened)} label="companies screened" href="/screen/" />
-        <HeroTile figure={num(mv.gainersCount)} label="scores rose at this close" href="#movers" />
-        <HeroTile figure={num(mv.fallersCount)} label="scores fell at this close" href="#movers" />
-        <HeroTile figure={num(starCount)} label="exceptional movers" href="#movers" />
       </div>
       {sectorShapes.some((x) => x.med !== null) && (
         <div>
@@ -192,7 +201,7 @@ const niftyQ = tapeSnap != null ? normaliseTicker(tapeSnap as never).quotes.get(
         </div>
       )}
       {niftyQ?.value != null && (
-        <FreshStrip at={niftyQ.asOf} source="The market tape's last published snapshot — the same figures the tape in the chrome paints">
+        <FreshStrip at={niftyQ.asOf} source="The market tape's last published snapshot — the same figures the tape in the chrome paints" badge={false}>
           Nifty 50 <b>{quoteText(niftyQ)}</b>{niftyQ.change != null ? <> · {changeText(niftyQ.change)} on the day</> : ''}
         </FreshStrip>
       )}

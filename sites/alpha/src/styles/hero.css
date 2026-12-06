@@ -4,9 +4,36 @@
    components' own styling, and the band lives inside the cover block (the paper broadsheet the
    C-migration made of the old night cover), so the kit tokens are already the right ones. */
 
+/* ── the flagship composition (w57): the desk head as the family's cover ──
+   The section carries the kit's .cover — the inset panel, the accent spine, the accent glow —
+   in Alpha's paper skin (its --night IS paper; the C-migration retired the dark theme rather
+   than half-keeping it). The broadsheet's own full-bleed padding gives way to the panel's:
+   the wrap inside carries the air, at the flagship's measure. */
+.desk-head.cover { padding: 0; }
+/* The wrap carries the panel's air on every side: the broadsheet's own padding (which the
+   .cover override above removes) was what used to hold the gutter, and without the inline
+   padding here the kicker and headline sit on the panel's spine. Padding stops are --s6
+   and --s4: the family scale has no --s5 or --s7 stop, and a var() that resolves nowhere
+   voids the whole declaration — the flagship's own .tw-cover-in carries that latent gap
+   (left as approved there, not inherited here). */
+.desk-head .desk-wrap { padding-block: var(--s8) var(--s6); padding-inline: var(--gutter); }
+@media (max-width: 760px) { .desk-head .desk-wrap { padding-block: var(--s6) var(--s4); } }
+
+/* The ribbon's second navigation steps aside wherever the header's own chrome is complete
+   (w57 — the duplicated top chrome AK's review caught): at tablet and phone widths the
+   ribbon repeated the header's nav link for link, with its own search beside the header's.
+   The header carries both from there down; the ribbon's wide-screen standfirst keeps its
+   place on desktop, where the two read as masthead and contents line, not as a repeat. */
+@media (max-width: 1100px) { .desk-ribbon { display: none; } }
+
 .synopsis { margin-top: var(--s6); display: grid; gap: var(--s6); }
-.syn-main { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s8); align-items: center; }
+.syn-main { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s8); align-items: flex-start; }
+/* The side column (the flagship's instrument stack): the 52-week circles over the glance
+   tiles, beside the ring — one composed dashboard, not a ring with a row beneath it. */
+.syn-side { display: grid; gap: var(--s5); flex: 1 1 340px; min-width: min(340px, 100%); align-content: start; }
 .syn-circles { display: flex; gap: var(--s5); }
+/* The 52-week circles at instrument size (96px, the flagship's dial measure). */
+.syn-circles .hero-circle[data-size="96"] { --hc-size: 96px; }
 .synopsis .hr-centre b { font: 700 var(--t-figure)/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
   /* The centre figure scales with the ring itself (kit container units), so a long figure —
      the book value is fifteen characters — fits the disc at every width instead of
@@ -27,7 +54,8 @@
 
 @media (max-width: 760px) {
   .syn-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .syn-main { gap: var(--s4) var(--s5); }
+  .syn-main { gap: var(--s4) var(--s5); justify-content: center; }
+  .syn-circles { justify-content: center; }
 }
 
 /* The demoted edition line (ledger D1): the cover's prose at its new rank, in the page's own

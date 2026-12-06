@@ -18,6 +18,10 @@
    "Unavailable". No ledger figure lives here, and delayed data is never called live. */
 import { tapeItems, stampMsOf, type TapePayload } from '../lib/tape';
 import { tapeState } from '@askakshay/ui/tape-state';
+import { rankSegment, segmentNodes, segmentDay } from '@askakshay/ui/tape-movers';
+import { ledger, markFn } from '@rb/data.ts';
+import { tradeRows } from '@rb/view.ts';
+import { pct } from '../lib/fmt.ts';
 
 let payload: TapePayload = null;
 try {
@@ -26,13 +30,37 @@ try {
 } catch { payload = null; }
 const items = tapeItems(payload);
 const tag = tapeState({ stamp: stampMsOf(payload) }).label;
+/* The tape's movers segment (tape-movers.mjs): after Brent, the portfolio's own top and
+   bottom five open holdings, ranked by gross_pct — the move since entry at the ledger's
+   published mark, the measure the Ledger home itself ranks its entries by — under labels
+   naming the measure and the ledger edition's own date. The segment is server-rendered
+   from the same ledger the site publishes and is adopted, never rebuilt, by the client:
+   ledger-ticker.ts carries these nodes across its quote repaints. A ledger that cannot
+   be read, or an edition with no measured open holding, leaves the tape quotes-only. */
+let seg: ReturnType<typeof segmentNodes> = [];
+try {
+  const L = ledger();
+  const day = segmentDay(L.as_of ?? '');
+  const open = tradeRows(L, markFn()).filter((t) => t.status === 'open' && t.gross_pct != null);
+  if (open.length && day) {
+    const { top, bottom } = rankSegment(open.map((t) => ({ name: t.symbol, value: t.gross_pct as number })));
+    seg = segmentNodes({
+      top, bottom,
+      topLabel: `Portfolio · top since entry · ${day}`,
+      bottomLabel: `Portfolio · bottom since entry · ${day}`,
+      format: (v) => pct(v, 1),
+    });
+  }
+} catch { seg = []; }
 ---
 <section class="tape" transition:persist="rulebook-tape" data-tape data-tape-ready={items.length ? '' : undefined} aria-label="Market tape">
   <div class="wrap tape-in">
     <span class="tape-tag" data-tape-tag>{tag}</span>
     <div class="tape-track" data-tape-track tabindex="0" aria-label="Market quotes">{items.map(item => (
       <span class="tape-item"><span class="tape-name">{item.label}</span><span class="tape-val">{item.value}</span>{item.change && <span class={`tape-chg ${item.change.cls}`}>{item.change.text}</span>}</span>
-    ))}</div>
+    ))}{seg.map(node => node.kind === 'label'
+      ? <span class="tape-item tape-seg-label" data-tape-seg="label">{node.text}</span>
+      : <span class="tape-item" data-tape-seg="item"><span class="tape-seg-sym">{node.name}</span><span class={`tape-chg ${node.sign}`}>{node.text}</span></span>)}</div>
   </div>
 </section>
 <script src="../scripts/ledger-ticker.ts"></script>

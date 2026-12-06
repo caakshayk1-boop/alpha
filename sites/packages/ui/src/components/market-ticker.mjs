@@ -1,6 +1,13 @@
+/* The tape's lean core (AK's directive, 6 Dec 2026 — the tape carried too much): the three
+ *  indices, the one FX line the market pulse needs, and the commodity line ending at Brent —
+ *  the same seven Tripwire's strip and Rulebook's tape already carry. The five cross rates
+ *  (MYR/INR, USD/IDR, AED/INR, INR/IDR, MYR/IDR) left the tape: they are daily ECB reference
+ *  rates, not intraday prints, and they retold the USD/INR story five more times. The worker
+ *  still publishes them in the payload; the tape no longer takes them up. After Brent the
+ *  line continues with the movers segment (tape-movers.mjs). */
 export const GROUPS = Object.freeze({
   indices: Object.freeze([['nifty', 'Nifty 50'], ['banknifty', 'Nifty Bank'], ['vix', 'India VIX']]),
-  fx: Object.freeze([['usdinr', 'USD/INR'], ['myrinr', 'MYR/INR'], ['usdidr', 'USD/IDR'], ['aedinr', 'AED/INR'], ['inridr', 'INR/IDR'], ['myridr', 'MYR/IDR']]),
+  fx: Object.freeze([['usdinr', 'USD/INR']]),
   commodities: Object.freeze([['gold', 'Gold'], ['silver', 'Silver'], ['brent', 'Brent oil']]),
 });
 const SOURCE_URLS = new Set([
