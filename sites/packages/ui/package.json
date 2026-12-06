@@ -12,6 +12,7 @@
     "./storage": "./src/storage.mjs",
     "./freshness": "./src/freshness.mjs",
     "./freshness-badge": "./src/freshness-badge.mjs",
+    "./tape-state": "./src/tape-state.mjs",
     "./widget-state": "./src/widget-state.mjs",
     "./evidence": "./src/evidence.mjs",
     "./generation": "./src/generation.mjs",

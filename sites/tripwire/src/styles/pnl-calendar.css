@@ -33,5 +33,7 @@
   .cal-day summary { min-height: 3.4rem; padding: var(--s1); }
   .cal-r { font-size: var(--t-small); }
   .cal-day summary small { display: none; }
-  .cal-dow span { padding: var(--s1); font-size: 10px; }
+  /* The weekday header keeps the label stop at every width (§8.7): the family's text floor is
+     12px, and a 10px shrink read as a sizing inconsistency, not a fit. */
+  .cal-dow span { padding: var(--s1); }
 }

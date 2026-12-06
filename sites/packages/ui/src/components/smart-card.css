@@ -27,7 +27,8 @@
   padding-top: var(--s3); border-top: 1px solid var(--line);
   font: 500 var(--t-micro)/1.5 var(--font-mono); letter-spacing: 0.05em; color: var(--ink-3); }
 .smart-card-foot .smart-card-door { margin-left: auto; color: var(--ink); text-decoration-color: var(--hue);
-  text-underline-offset: 3px; font-family: var(--font-sans); font-size: var(--t-label); letter-spacing: 0; }
+  text-underline-offset: 3px; font-family: var(--font-sans); font-size: var(--t-label); letter-spacing: 0;
+  display: inline-flex; align-items: center; min-height: 44px; }
 .smart-card-static .smart-card-foot { margin-top: 0; border-top: 1px solid var(--line); padding: var(--s3) var(--s6); }
 @media (max-width: 640px) {
   .smart-card > summary, .smart-card > .smart-card-head { padding-inline: var(--s4); flex-wrap: wrap; }

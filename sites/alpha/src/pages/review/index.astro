@@ -10,6 +10,8 @@ import { screen } from '../../lib/load.ts';
 import { editionChanges, GROUP_CAP } from '../../lib/changes.ts';
 import { scoreWeights } from '../../lib/screen-trust.ts';
 import { screenPriceBasisWord } from '../../lib/screener-price.ts';
+import { batchSummaryText, contradictionText } from '@askakshay/data';
+import { reviewBatch, reviewContradictions } from '../../lib/review-batch.ts';
 import { companyHref, longDate } from '../../lib/format.ts';
 
 /* The Review (blueprint §8): the change inbox and the research queue. The screen-wide half is
@@ -95,6 +97,17 @@ if (typeof ch.leftCount === 'number' && ch.leftCount) clauses.push(`${num(ch.lef
 const dominant = clauses.length
   ? `Between ${since} and the close of ${asOf ? longDate(asOf) : 'the latest session'}: ${clauses.join('; ')}. Your names are checked first, then the whole screen.`
   : `Nothing crossed the stated floors between ${since} and the close of ${asOf ? longDate(asOf) : 'the latest session'}: no score moved by 5 points or more, no company moved 5% or more on the day, and no RSI state changed.`;
+
+/* Phase 4 depth (§8.6 addendum): the batch at the head of the screen-wide inbox, and the
+ * contradiction check between the edition's two published views — the changes feed these
+ * sections print and the lite feed the personal layer reads. Agreement (the normal case)
+ * renders nothing extra; a disagreement is flagged on the affected row below, both values and
+ * both sources, and is never resolved by picking a winner. */
+const batch = reviewBatch(ch, scoreMethod, SCORE_CAVEAT);
+const batchJson = JSON.stringify(batch).replace(/</g, '\\u003c');
+const contradictions = reviewContradictions(ch, s);
+const contraFor = (sym: string, metric: string) => contradictions.filter((c) => c.entity === sym && c.metric === metric);
+const KIND_WORD: Record<string, string> = { score: 'Score change', move: 'Big day move', rsi: 'RSI state change', entrant: 'New to the screen', exit: 'Left the screen' };
 ---
 <Shell title="The Review — what changed, and what asks for a look · Ask Akshay Alpha"
   description="What changed since the previous edition of the screen and since your last visit: score changes, big day moves, RSI state changes, new names and departures — each with its evidence — and the queue of followed companies that ask to be looked at."
@@ -114,6 +127,48 @@ const dominant = clauses.length
 
     <AskEdition client:load asOf={asOf} comparedWith={ch.comparedWith} scoreMethod={scoreMethod} scoreCaveat={SCORE_CAVEAT} />
 
+    <section class="panel rv-panel rv-batch" aria-label="This edition's changes, batched">
+      <header><h2 class="t-heading">The batch</h2><span class="asof">{asOf ? `Edition of ${longDate(asOf)}` : ''} · largest first</span></header>
+      <p class="pad rv-batch-summary">{batchSummaryText(batch)}</p>
+      {batch.items.length ? (
+        <ul class="rows" role="list">
+          {batch.items.map((it) => (
+            <li class="frow rv-row">
+              <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
+              <span class="rv-chg">
+                <span><b>{KIND_WORD[it.kind]}:</b> {it.detail}</span>
+                <button type="button" class="evidence-open" data-evidence-open={it.evidenceId} aria-expanded="false" aria-label={`Evidence for the ${it.kind} change in ${it.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {contradictions.length ? (
+        <ul class="rv-contra-list" role="list">
+          {contradictions.map((c) => <li class="rv-contra" role="note">{contradictionText(c)}</li>)}
+        </ul>
+      ) : null}
+      {batch.total ? (
+        <p class="pad"><button type="button" class="btn" id="rv-memo-download" data-edition-label={editionDate ?? 'the latest edition'} data-since-label={since}>Download the memo (Markdown)</button> <span class="asof">Built in this browser from the batch above — nothing is sent anywhere.</span></p>
+      ) : null}
+    </section>
+    <script type="application/json" id="rv-batch-json" set:html={batchJson}></script>
+    <script>
+      import { memoFromBatch } from '@askakshay/data';
+      const btn = document.getElementById('rv-memo-download');
+      btn?.addEventListener('click', () => {
+        const el = document.getElementById('rv-batch-json');
+        if (!el?.textContent) return;
+        const batch = JSON.parse(el.textContent);
+        const memo = memoFromBatch(batch, { editionLabel: btn.dataset.editionLabel ?? 'this edition', sinceLabel: btn.dataset.sinceLabel ?? 'the previous screen' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([memo], { type: 'text/markdown' }));
+        a.download = `change-memo-${batch.asOf ?? 'edition'}.md`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+    </script>
+
     <section class="panel rv-panel" aria-label="Score changes across the screen">
       <header><h2 class="t-heading">Score changes</h2><span class="asof">5 points or more · since {since}</span></header>
       {ch.scoreMaterial ? (
@@ -124,6 +179,7 @@ const dominant = clauses.length
                 <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
                 <span class="rv-chg">
                   <span>Score <b>{num1(it.to)}</b>, <span class={it.delta > 0 ? 'up' : 'down'}>{it.delta > 0 ? 'up' : 'down'} {num1(Math.abs(it.delta))}</span> (was {num1(it.from)})</span>
+                  {contraFor(it.sym, 'score').map((c) => <span class="rv-contra" role="note">{contradictionText(c)}</span>)}
                   <button type="button" class="evidence-open" data-evidence-open={`chg-score-${it.sym}`} aria-expanded="false" aria-label={`Evidence for the score change in ${it.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
                 </span>
               </li>
@@ -146,6 +202,7 @@ const dominant = clauses.length
                 <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
                 <span class="rv-chg">
                   <span class={it.move > 0 ? 'up' : 'down'}><b>{pct1(it.move)}</b></span>
+                  {contraFor(it.sym, 'day move').map((c) => <span class="rv-contra" role="note">{contradictionText(c)}</span>)}
                   {it.price !== null && <span>₹{num1(it.price)}</span>}
                   <button type="button" class="evidence-open" data-evidence-open={`chg-move-${it.sym}`} aria-expanded="false" aria-label={`Evidence for the day move in ${it.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
                 </span>
@@ -169,6 +226,7 @@ const dominant = clauses.length
                 <a href={companyHref(it.sym)}><b>{it.sym}</b><small>{it.name}</small></a>
                 <span class="rv-chg">
                   <span>RSI state <b>{it.fromBand} → {it.toBand}</b> ({num1(it.from)} → {num1(it.to)})</span>
+                  {contraFor(it.sym, 'RSI').map((c) => <span class="rv-contra" role="note">{contradictionText(c)}</span>)}
                   <button type="button" class="evidence-open" data-evidence-open={`chg-rsi-${it.sym}`} aria-expanded="false" aria-label={`Evidence for the RSI state change in ${it.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
                 </span>
               </li>
@@ -241,6 +299,7 @@ const dominant = clauses.length
       <p><b>Thresholds.</b> A score change counts at 5 points or more, the noise floor the Desk’s own review uses. A price move counts at 5% or more on the day. An RSI change counts when the state changes — burning hot, warm, near neutral, cool, cold — not on any move inside a state.</p>
       <p><b>Exits come from the feed’s departure record.</b> The producer derives the names that left from the two editions it holds and publishes them in the feed; this page lists exactly those, and only when the record is present. A name is never inferred to have left from its absence in this edition’s rows alone — editions published before the record existed list no exits.</p>
       <p><b>Your data stays yours.</b> The personal sections read the Desk’s data in this browser and store one baseline of published figures (price, score, RSI, data date) for the names you follow. Nothing is sent anywhere.</p>
+      <p><b>The batch and the cross-check.</b> The batch at the head of the screen-wide inbox ranks this edition’s changes by the size of the change and prints the largest; everything below the cap is counted per kind, never dropped silently, and the memo download is built from that batch in this browser. The same edition is published twice — in the changes feed these sections print and in the lite feed your names and the ask box read — and the two are cross-checked figure for figure. Where they disagree for the same company in the same edition, the row carries a contradiction flag stating both values and both sources; neither view is preferred, and no figure is merged or averaged.</p>
       <p><b>Ask the edition.</b> The ask box answers three shapes of question — what changed in a company, why a company moved, and a comparison of two companies — from the same published figures, in this browser. Every answer is checked against the evidence behind its claims before it is shown; a question the edition cannot answer is refused with the reason, never guessed. The screen publishes that a price moved and the close it was measured on, not a cause, and the answer says so.</p>
     </section>
 

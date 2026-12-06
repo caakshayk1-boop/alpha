@@ -72,7 +72,7 @@ export default function BookChart({ sym, levels, markers }: {
     return {
       bars, closes, chartLevels, chartMarkers,
       labels: bars.map((b) => dayLabel(b.t)),
-      overlays: [{ label: '20-bar average', values: smaAt(closes, 20) }],
+      overlays: [{ id: 'ma20', label: '20-bar average', values: smaAt(closes, 20) }],
       rsi: rsiAt(closes),
     };
   }, [raw, period, count, levels, markers]);
@@ -91,6 +91,8 @@ export default function BookChart({ sym, levels, markers }: {
         : <SeriesChart labels={model.labels} values={model.closes} seriesLabel="Close"
             candles={model.bars.map((b) => ({ o: b.o, h: b.h, l: b.l, c: b.c }))}
             overlays={model.overlays} rsi={model.rsi} levels={model.chartLevels} markers={model.chartMarkers}
+            defaultLayers={['levels', 'markers']} levelsLabel="Book levels" markersLabel="Fills and exits"
+            layersKey="tripwire-chart-layers-v1"
             rsiAbsence={`RSI needs 15 ${period} closes in the window; this window has ${model.closes.length}. Widen the window.`}
             formatValue={fmt} floorZero changePct ariaLabel={`${sym} ${period} chart with the paper book's levels`} />}
       <figcaption className="bc-cap">Daily bars · Yahoo Finance via the Tripwire Worker, delayed and unofficial — six months, which is what the source serves. Weekly and monthly candles combine those daily bars: first open, highest high, lowest low, last close. The book’s bar source serves no intraday bars, so this chart offers no intraday interval. The lines and markers are the paper book’s own levels and fills, listed below with their dates.</figcaption>

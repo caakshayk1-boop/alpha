@@ -4,6 +4,7 @@ import './widget-state.css';
 import FreshnessBadge from './FreshnessBadge.astro';
 import { GROUPS, normaliseTicker, quoteText, quoteMeta, changeText, direction, tickerDate, quickDate } from './market-ticker.mjs';
 import { badgeOf } from '../freshness-badge.mjs';
+import { tapeState } from '../tape-state.mjs';
 import { classifySuccess } from '../widget-state.mjs';
 
 /** The market tape. When the Shell hands it the last published snapshot (fetched at build time from
@@ -18,7 +19,6 @@ import { classifySuccess } from '../widget-state.mjs';
 interface Props { snapshot?: unknown }
 const { snapshot = null } = Astro.props;
 const snap = snapshot != null ? normaliseTicker(snapshot as never) : null;
-const preview = [['nifty', 'Nifty 50'], ['banknifty', 'Nifty Bank'], ['vix', 'India VIX']] as const;
 const groupLabels: Record<string, string> = { indices: 'Indices and volatility', fx: 'Currencies', commodities: 'Commodities' };
 const newest = (() => {
   let n: string | null = null;
@@ -27,6 +27,7 @@ const newest = (() => {
   return n;
 })();
 const defs = Object.values(GROUPS).flatMap(rows => rows.map(([id]) => id));
+const allRows = Object.values(GROUPS).flatMap(rows => rows);
 const missing = snap ? defs.filter(id => snap.quotes.get(id)?.value == null) : [];
 const state = snap
   ? classifySuccess({
@@ -35,11 +36,15 @@ const state = snap
       isStale: badgeOf({ at: newest }).kind === 'stale',
     })
   : 'idle';
+/* The tape's state, judged once here at build time from the snapshot's own newest stamp and
+ * re-judged by the client at view time (tape-state.mjs — the family's one tape state): a closed
+ * market's tape says Closed with its session date, never Delayed. */
+const tape = tapeState({ stamp: newest });
 const statusText = !snap
   ? 'Waiting for market data.'
   : state === 'success-empty'
     ? 'No dated quotes in this snapshot. Values are withheld, not estimated.'
-    : 'Delayed quotes and dated reference rates. Each value shows its own source and time below.';
+    : tape.sentence;
 const m = snap?.movers ?? null;
 const coverageText = m
   ? 'Alpha screen · published close ' + tickerDate(m.asOf) + ' · ' + m.coverage.toLocaleString('en-IN') + ' of ' + m.total.toLocaleString('en-IN') + ' screened stocks with matching dated moves.'
@@ -51,8 +56,9 @@ const quoteOf = (id: string) => snap?.quotes.get(id);
   <details class="market-ticker-disclosure">
     <summary class="market-ticker-summary wrap">
       <span class="market-ticker-title">Market tape</span>
-      <span class="market-ticker-preview">
-        {preview.map(([id, label]) => { const q = quoteOf(id); return <span class="market-ticker-quick" data-ticker-quick={id} title={snap ? quoteMeta(q) : undefined}>
+      <span class="market-ticker-state" data-ticker-state>{tape.label}</span>
+      <span class="market-ticker-preview" data-ticker-preview tabindex="0" aria-label="Market quotes">
+        {allRows.map(([id, label]) => { const q = quoteOf(id); return <span class="market-ticker-quick" data-ticker-quick={id} title={snap ? quoteMeta(q) : undefined}>
           <span>{label}</span> <span class="market-ticker-quick-data"><strong data-ticker-quick-value>{quoteText(q)}</strong><small data-ticker-quick-date>{quickDate(q)}</small></span>
         </span>; })}
       </span>
@@ -63,7 +69,7 @@ const quoteOf = (id: string) => snap?.quotes.get(id);
     </summary>
     <div class="market-ticker-panel wrap">
       <p class="market-ticker-note" data-ticker-status role="status">{statusText}</p>
-      <p class="market-ticker-badge-line" data-ticker-badge><FreshnessBadge at={newest} source="Delayed quotes and dated reference rates — each value in this panel carries its own source and time" policy="Refreshed every two minutes while the page is open; judged on the NSE session calendar (Asia/Kolkata) at view time." /></p>
+      <p class="market-ticker-badge-line" data-ticker-badge><FreshnessBadge at={newest} source="Index, currency and commodity values — each value in this panel carries its own source and time" policy="Refreshed every two minutes while the page is open; judged on the NSE session calendar (Asia/Kolkata) at view time." /></p>
       <button type="button" class="market-ticker-retry" data-ws="retry">Retry</button>
       <div class="market-ticker-groups">
         {Object.entries(GROUPS).map(([group, rows]) => (

@@ -14,7 +14,9 @@ import { rsiAt as sharedRsiAt, smaAt } from '@askakshay/ui/chart-series';
  * is the Worker's one intraday feed (one month of Yahoo's 60-minute bars); the 4-hour interval is
  * four consecutive same-day 60-minute bars combined the same way, and the caption says so. No
  * other interval is offered: the source serves nothing finer, and candles are never built from
- * closes. The 52-week high and low are the screen's published fields, drawn as labelled levels. */
+ * closes. The 52-week high and low are the screen's published fields; like the averages and
+ * the RSI they are chart layers (§8.7), drawn only when the reader chooses them in Options —
+ * this page used to arrive with all of them on, and the clean default is the chart's now. */
 
 type IntervalId = 'daily' | 'weekly' | 'monthly' | 'h4' | 'h1';
 const INTERVALS: readonly (readonly [IntervalId, string])[] = [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['h4', '4 hours'], ['h1', '1 hour']];
@@ -52,9 +54,6 @@ export default function ChartStudio({ sym, snapshotDay, price, priceAsOf, high52
   const [interval, setInterval] = useState<IntervalId>('daily');
   const [count, setCount] = useState<number>(WIN.daily.def);
   const [mode, setMode] = useState<ChartMode>('line');
-  const [average, setAverage] = useState(true);
-  const [ma200, setMa200] = useState(true);
-  const [showRsi, setShowRsi] = useState(true);
   const [daily, setDaily] = useState<ChartFeed | null>(null);
   const [dailyErr, setDailyErr] = useState(false);
   const [intra, setIntra] = useState<ChartFeed | null>(null);
@@ -101,11 +100,11 @@ export default function ChartStudio({ sym, snapshotDay, price, priceAsOf, high52
       const bars = (interval === 'h1' ? intraSeries.hour : intraSeries.fourHour).slice(-count);
       if (bars.length < 2) return null;
       const closes = bars.map((b) => b.c);
-      const overlays: ChartOverlay[] = average ? [{ label: '20-bar average', values: smaAt(closes, 20) }] : [];
+      const overlays: ChartOverlay[] = [{ id: 'ma20', label: '20-bar average', values: smaAt(closes, 20) }];
       return {
         labels: bars.map((b) => intradayLabel(b.t)), values: closes,
         candles: bars.map((b) => ({ o: b.o, h: b.h, l: b.l, c: b.c })), overlays,
-        rsi: showRsi ? sharedRsiAt(closes) : null, levels,
+        rsi: sharedRsiAt(closes), levels,
         lastText: `${fmt(closes[closes.length - 1])} · ${intradayLabel(bars[bars.length - 1].t)}`,
         changes: closes.length > 1 ? (closes[closes.length - 1] / closes[0] - 1) * 100 : null,
         rsiAbsence: `RSI needs 15 hourly closes in the window; this window has ${closes.length}. Widen the window.`,
@@ -117,29 +116,26 @@ export default function ChartStudio({ sym, snapshotDay, price, priceAsOf, high52
     const bars = all.slice(-count);
     if (!bars.length) return null;
     const closes = bars.map((b) => b.close);
-    const ma = average ? averageAt(all, 20).slice(-count) : [];
-    let dailyMa: (number | null)[] = [];
-    if (ma200) {
-      const days = chartBars(feed, snapshotDay, 'daily');
-      const avg = averageAt(days, 200);
-      const map = new Map(days.map((d, i) => [d.t, avg[i]]));
-      dailyMa = bars.map((b) => map.get(b.t) ?? null);
-    }
+    const ma = averageAt(all, 20).slice(-count);
+    const days = chartBars(feed, snapshotDay, 'daily');
+    const avg = averageAt(days, 200);
+    const map = new Map(days.map((d, i) => [d.t, avg[i]]));
+    const dailyMa = bars.map((b) => map.get(b.t) ?? null);
     const overlays: ChartOverlay[] = [
-      ...(average ? [{ label: '20-period average', values: ma }] : []),
-      ...(ma200 ? [{ label: '200-day average', values: dailyMa }] : []),
+      { id: 'ma20', label: '20-period average', values: ma },
+      { id: 'ma200', label: '200-day average', values: dailyMa },
     ];
     const last = bars[bars.length - 1];
     return {
       labels: bars.map((b) => (period === 'monthly' ? monthLabel(b.key) : day(b.t))), values: closes,
       candles: bars.map((b) => (b.candle ? { o: b.candle.open, h: b.candle.high, l: b.candle.low, c: b.close } : null)), overlays,
-      rsi: showRsi ? rsiAt(all).slice(-count) : null, levels,
+      rsi: rsiAt(all).slice(-count), levels,
       lastText: `${fmt(last.close)} · ${day(last.t)}`,
       changes: bars.length > 1 ? (last.close / bars[0].close - 1) * 100 : null,
       rsiAbsence: `RSI needs 15 ${period} closes in the window; this window has ${closes.length}. Widen the window.`,
       aria: `${sym} ${period} chart, ${bars.length} bars through ${day(last.t)}`,
     };
-  }, [interval, count, feed, snapshotDay, intraSeries, average, ma200, showRsi, high52, low52, sym]);
+  }, [interval, count, feed, snapshotDay, intraSeries, high52, low52, sym]);
 
   const tone = model && model.values.length > 1 ? (model.values[model.values.length - 1] > model.values[0] ? 'up' : model.values[model.values.length - 1] < model.values[0] ? 'down' : 'flat') : 'plain';
   const loading = intradayWanted ? intraState === 'loading' || (!intra && intraState !== 'error') : !daily && !dailyErr;
@@ -169,15 +165,13 @@ export default function ChartStudio({ sym, snapshotDay, price, priceAsOf, high52
         : <>
           <SeriesChart labels={model.labels} values={model.values} seriesLabel="Close" candles={model.candles} mode={mode} onModeChange={chooseMode}
             overlays={model.overlays} rsi={model.rsi} rsiAbsence={model.rsiAbsence} levels={model.levels}
+            levelsLabel="52-week high & low" layersKey="alpha-chart-layers-v1"
             formatValue={fmt} tone={tone} floorZero changePct ariaLabel={model.aria} />
           <div className="ap-foot">
-            <label><input type="checkbox" checked={average} onChange={(e) => setAverage(e.target.checked)} /> 20-period average</label>
-            {!intradayWanted && <label><input type="checkbox" checked={ma200} onChange={(e) => setMa200(e.target.checked)} /> 200-day MA</label>}
-            <label><input type="checkbox" checked={showRsi} onChange={(e) => setShowRsi(e.target.checked)} /> RSI (14)</label>
             {model.changes != null && <span className="asof">Window change: {pct(model.changes)}</span>}
           </div>
         </>}
-      <figcaption className="asof">{CAPTIONS[interval]} The 52-week high and low lines are the screen’s published fields. The averages and the RSI are computed from the bars drawn here, with the family’s one chart mathematics.</figcaption>
+      <figcaption className="asof">{CAPTIONS[interval]} The 52-week high and low are the screen’s published fields, drawn from the chart’s Options. The averages and the RSI are computed from the bars drawn here, with the family’s one chart mathematics.</figcaption>
     </figure>
   );
 }

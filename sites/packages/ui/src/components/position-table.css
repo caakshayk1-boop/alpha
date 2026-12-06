@@ -81,6 +81,8 @@
   [data-pos-cards]:not([data-pos-as-table]) .pos-table :is(thead, tbody) tr > th:first-child { position: static; box-shadow: none; background: none; }
   [data-pos-cards]:not([data-pos-as-table]) .pos-table th, [data-pos-cards]:not([data-pos-as-table]) .pos-table td { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: 2px 0; border: 0; white-space: normal; text-align: right; font-size: 0.8125rem; }
   [data-pos-cards]:not([data-pos-as-table]) .pos-table tbody th { font-size: 1rem; padding-bottom: var(--s2); }
+  /* The card's own links (the name, its chart) are targets: each carries a 44px row (§8.7). */
+  [data-pos-cards]:not([data-pos-as-table]) .pos-table tbody th a { display: inline-flex; align-items: center; min-height: 44px; }
   [data-pos-cards]:not([data-pos-as-table]) .pos-table tbody tr > th:first-child { display: block; text-align: left; }
   [data-pos-cards]:not([data-pos-as-table]) .pos-table [data-label]::before { content: attr(data-label); color: var(--ink-3); font-weight: 400; text-align: left; flex: none; }
 }

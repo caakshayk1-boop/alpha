@@ -2,7 +2,7 @@
 import Shell from '../../layouts/Shell.astro';
 import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
 import StackSummary from '@askakshay/ui/components/StackSummary.astro';
-import { bookFacts, engineName } from '../../lib/guardrail-facts.ts';
+import { bookFacts, bookDepth, engineName } from '../../lib/guardrail-facts.ts';
 import { longDate, px, r, dir, n0 } from '../../lib/fmt.ts';
 import '../../styles/guardrails.css';
 /* The Guardrail Board (blueprint Phase 2, §9 T-02): the visitor's own limits, checked against the
@@ -17,6 +17,10 @@ const dayCloses = f.lastDay.closes.length;
 const weekCloses = f.week.reduce((a, d) => a + d.closes.length, 0);
 const entryDays = f.openPositions.map((p) => p.entryDay).filter((d): d is string => !!d).sort();
 const oldestEntry = entryDays[0] ?? null;
+const depth = bookDepth();
+const weightsLine = Object.entries(depth.weights).map(([id, w]) => `${engineName(id)} ${Math.round(w * 100)}%`).join(', ').replace(/, ([^,]*)$/, ' and $1');
+const cx = depth.concentration;
+const dq = depth.queue;
 ---
 <Shell title="Your guardrails" description="Your own limits — risk in one position, positions open, a day and week loss stop — checked against Tripwire's published paper book. Kept on your device; education only, not advice." current="/guardrails/">
   {/* Mobile fix (6 Dec 2026): on a phone the state card — your limits' verdict, with Set your
@@ -117,6 +121,52 @@ const oldestEntry = entryDays[0] ?? null;
       </div>
     </section>
   </div>
+
+  <section class="wrap panel pad gr-depth" aria-labelledby="gr-xray-h">
+    <header><h3 id="gr-xray-h" class="t-heading">Concentration X-Ray — the paper book itself</h3></header>
+    {cx.empty
+      ? <p class="gr-fact">The book holds no open positions at this close, so there is no concentration to measure: no capital is deployed, in any engine or in any sector.</p>
+      : <>
+        <p class="gr-fact">At the close of {longDate(depth.asOf)} the book held <b>{n0(cx.totalPositions)} open {cx.totalPositions === 1 ? 'position' : 'positions'}</b>{cx.totalDeployedInr != null
+          ? <>, with <b>₹{px(cx.totalDeployedInr)}</b> of paper capital deployed across them — the shares still open in each position, at its filed entry.</>
+          : <>. The deployed capital of {cx.missing.join(', ')} is not on file, so the book&rsquo;s total deployed capital is <b>not measurable from the published book</b>, and no share of that total is printed here.</>}</p>
+        <div class="table-box" tabindex="0"><table class="tbl">
+          <thead><tr><th scope="col">Rule</th><th scope="col" class="r">Positions</th><th scope="col" class="r">Share of positions</th><th scope="col" class="r">Capital deployed</th><th scope="col" class="r">Share of deployed capital</th></tr></thead>
+          <tbody>{cx.byEngine.map((e) => <tr><th scope="row">{engineName(e.engine)}</th><td class="r">{n0(e.count)}</td><td class="r">{e.countSharePct == null ? 'Not measurable' : `${e.countSharePct}%`}</td><td class="r">{e.deployedInr == null ? 'Not measurable from the published book' : `₹${px(e.deployedInr)}`}</td><td class="r">{e.deployedSharePct == null ? 'Not measurable' : `${e.deployedSharePct}%`}</td></tr>)}</tbody>
+        </table></div>
+        <p class="gr-fact">{cx.largest == null
+          ? <>No open position&rsquo;s deployed capital is on file, so the largest single position cannot be measured from the published book.</>
+          : cx.largestSharePct == null
+            ? <>The largest measured single position is <b>{cx.largest.sym}</b> ({engineName(cx.largest.engine)}), with <b>₹{px(cx.largest.deployedInr)}</b> deployed. Its share of all deployed capital is not measurable from the published book while the total above is withheld.</>
+            : <>The largest single position is <b>{cx.largest.sym}</b> ({engineName(cx.largest.engine)}), with <b>₹{px(cx.largest.deployedInr)}</b> deployed — <b>{cx.largestSharePct}%</b> of all the capital the book has deployed.</>}</p>
+        {cx.bySector == null
+          ? <p class="gr-fact">The split by sector is not measurable from the published book: the ledger publishes no sector for {cx.sectorMissing.join(', ')}.</p>
+          : <div class="table-box" tabindex="0"><table class="tbl">
+              <thead><tr><th scope="col">Sector</th><th scope="col" class="r">Positions</th><th scope="col" class="r">Capital deployed</th><th scope="col" class="r">Share of deployed capital</th></tr></thead>
+              <tbody>{cx.bySector.map((s) => <tr><th scope="row">{s.sector}</th><td class="r">{n0(s.count)}</td><td class="r">{s.deployedInr == null ? 'Not measurable from the published book' : `₹${px(s.deployedInr)}`}</td><td class="r">{s.deployedSharePct == null ? 'Not measurable' : `${s.deployedSharePct}%`}</td></tr>)}</tbody>
+            </table></div>}
+      </>}
+    <p class="asof note">Source: the nightly ledger — the book&rsquo;s open positions at the close of {longDate(depth.asOf)}, the same file the Book and the Record are built from.</p>
+  </section>
+
+  <section class="wrap panel pad gr-depth" aria-labelledby="gr-queue-h">
+    <header><h3 id="gr-queue-h" class="t-heading">Capital Deployment Queue — the policy&rsquo;s own arithmetic</h3></header>
+    <p class="gr-fact">The book&rsquo;s policy, as the auto-book runs it: a full ticket is <b>₹{n0(depth.ticketInr)}</b>, and each rule takes its target weight of a ticket — <b>{weightsLine}</b>. Applied to the capital the book currently has deployed, those weights give each rule&rsquo;s target, and the queue below is simply the rules that stand below their targets, furthest below first. It is the paper book&rsquo;s arithmetic about itself, stated as the record of a policy — it concerns no other money.</p>
+    {!dq.determinate
+      ? <p class="gr-fact"><b>The queue cannot be ordered from the published book at this close.</b> {dq.reason}</p>
+      : <>
+        <div class="table-box" tabindex="0"><table class="tbl">
+          <thead><tr><th scope="col">Rule</th><th scope="col" class="r">Deployed</th><th scope="col" class="r">Share deployed</th><th scope="col" class="r">Target weight</th><th scope="col" class="r">Target on the current total</th><th scope="col" class="r">Gap to target</th><th scope="col" class="r">Gap in ticket units</th></tr></thead>
+          <tbody>{dq.lines.map((l) => <tr><th scope="row">{engineName(l.engine)}</th><td class="r">₹{px(l.deployedInr)}</td><td class="r">{l.deployedSharePct}%</td><td class="r">{l.targetWeightPct}%</td><td class="r">₹{px(l.targetInr)}</td><td class="r">{l.gapInr > 0 ? <>₹{px(l.gapInr)} below</> : l.gapInr < 0 ? <>₹{px(-l.gapInr)} above</> : 'On target'}</td><td class="r">{l.gapInr > 0 ? `${l.ticketUnits} × ₹${px(l.allocationPerTicketInr)}` : '—'}</td></tr>)}</tbody>
+        </table></div>
+        {dq.queue.length === 0
+          ? <p class="gr-fact">No rule stands below its target weight at this close, so the policy&rsquo;s queue is empty: the next ticket&rsquo;s order does not arise until a rule falls below its target.</p>
+          : <ol class="gr-queue-list">{dq.queue.map((l, i) => <li>{i === 0
+              ? <>The policy&rsquo;s next ticket would go to <b>{engineName(l.engine)}</b>, because it stands furthest below its target weight — <b>₹{px(l.gapInr)}</b> below a target of ₹{px(l.targetInr)} on the capital currently deployed, a gap of {l.ticketUnits} of its ₹{px(l.allocationPerTicketInr)} per-ticket allocations.</>
+              : <>Then <b>{engineName(l.engine)}</b> — ₹{px(l.gapInr)} below its target of ₹{px(l.targetInr)}, a gap of {l.ticketUnits} of its ₹{px(l.allocationPerTicketInr)} per-ticket allocations.</>}{l.tied && <> Its gap is tied with another rule&rsquo;s; the order between tied rules is by rule name, and the tie is printed rather than hidden.</>}</li>)}</ol>}
+      </>}
+    <p class="asof note">Source: the book&rsquo;s policy — ticket and target weights from the auto-book, applied to the nightly ledger at the close of {longDate(depth.asOf)}.</p>
+  </section>
 
   <section class="wrap grid-2">
     <div class="panel pad gr-door">

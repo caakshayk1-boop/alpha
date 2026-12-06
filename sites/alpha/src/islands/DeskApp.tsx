@@ -21,10 +21,15 @@ const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 1
 
 export default function DeskApp() {
   const [desk, setDesk] = useState<DeskState | null>(null); const [tab, setTab] = useState<(typeof TABS)[number][0]>('follow');
-  const [blocked] = useState<boolean>(() => { try { return !storageWorks(); } catch { return false; } });
+  /* The storage probe must not run during the first render: on the server it answers
+     "blocked" (there is no localStorage to probe), in a working browser it answers "fine",
+     and that disagreement is a hydration mismatch (React #418) on every /desk/ load. Like
+     the desk state itself, it starts at the server-safe value and is set in the effect. */
+  const [blocked, setBlocked] = useState<boolean>(false);
   const [lite, setLite] = useState<Lite | null>(null); const [msg, setMsg] = useState<string | null>(null);
   const reload = () => setDesk(readDesk());
   useEffect(() => {
+    try { setBlocked(!storageWorks()); } catch { setBlocked(false); }
     reload(); const fromHash = () => { const h = location.hash.slice(1); if (TABS.some(([k]) => k === h)) setTab(h as never); }; fromHash();
     const on = () => reload(); window.addEventListener('storage', on); window.addEventListener(STORE_EVENT, on); window.addEventListener(CARDS_EVENT, on); window.addEventListener('hashchange', fromHash);
     /* The ⌘K verb (widget revival item 22): "Back up this Desk" lands the reader on the Backup tab, where

@@ -1,5 +1,6 @@
 import { GROUPS, normaliseTicker, quoteText, quoteMeta, changeText, direction, tickerDate, quickDate } from './market-ticker.mjs';
 import { badgeOf } from '../freshness-badge.mjs';
+import { tapeState } from '../tape-state.mjs';
 import { paintBadge } from './freshness-badge-client.mjs';
 import { createWidgetMachine, applyWidgetState } from '../widget-state.mjs';
 
@@ -30,6 +31,13 @@ if (root) {
   // The StateBoundary (widget-state.mjs) owns this widget's state; the sentences stay the tape's
   // own. The last-known-good snapshot is the machine's value: a failed refresh re-states the error
   // over it, it never takes the tape down.
+  const stateChip = root.querySelector('[data-ticker-state]');
+  let machineStatus = 'idle';
+  // The tape's state sentence is the shared judgement (tape-state.mjs): the market's state from
+  // the session calendar against the last snapshot's own newest stamp, at view time — a closed
+  // market reads Closed with its session date, and Delayed is spoken only for a stale feed
+  // in-session. `last` is assigned below before any state can transition.
+  const tapeNow = () => tapeState({ stamp: newestStamp(last) });
   const statusFor = s => {
     if (s.status === 'loading' || s.status === 'idle') return 'Waiting for market data.';
     if (s.status === 'refreshing') return 'Refreshing the market tape.';
@@ -37,9 +45,13 @@ if (root) {
       ? 'Refresh unavailable. Showing the last dated snapshot received.'
       : 'Market data is unavailable. No prices are shown.';
     if (s.status === 'success-empty') return 'No dated quotes in this snapshot. Values are withheld, not estimated.';
-    return 'Delayed quotes and dated reference rates. Each value shows its own source and time below.';
+    return tapeNow().sentence;
   };
-  const machine = createWidgetMachine({ onState: s => { applyWidgetState(root, s); setText(status, statusFor(s)); } });
+  const paintState = () => {
+    setText(stateChip, tapeNow().label);
+    if (['success-data', 'partial', 'stale'].includes(machineStatus)) setText(status, tapeNow().sentence);
+  };
+  const machine = createWidgetMachine({ onState: s => { machineStatus = s.status; applyWidgetState(root, s); setText(status, statusFor(s)); setText(stateChip, tapeNow().label); } });
   const retry = root.querySelector('[data-ws="retry"]');
   if (retry) retry.addEventListener('click', () => { void refresh(); });
   const quoteRows = new Map();
@@ -137,7 +149,63 @@ if (root) {
       if (!rows.length) list.append(element('li',m ? 'None at this close.' : 'Unavailable.'));
     }
     paintBadge(badgeLine, badgeOf({ at: newestStamp(snapshot) }));
+    paintState();
+    syncDrift();
   };
+  /* ── the drift ──
+     The summary line is a tape again (AK, 6 Dec 2026: "scroll has gone"): when the painted line
+     is wider than its track it drifts — Tripwire's read-along drift, the family's one ticker
+     motion (DESIGN.md §5, meaning 2): the line is duplicated once and the scroll wraps by
+     exactly one copy's width; hover, touch, focus and wheel pause it; reduced motion stills it
+     (the track stays hand-scrollable). It runs in every market state — the state word on the
+     summary carries whether the market is open; the motion only carries the values. The
+     position lives in an accumulator, never in scrollLeft, for the reason Tripwire's client
+     records: engines that quantise scrollLeft would stall a sub-pixel drift at zero. */
+  const track = root.querySelector('[data-ticker-preview]');
+  let raf = 0, loopW = 0, held = false, holdUntil = 0, pos = 0, assigned = 0;
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const drift = () => {
+    raf = requestAnimationFrame(drift);
+    if (!loopW || held || Date.now() < holdUntil || document.visibilityState !== 'visible') return;
+    if (Math.abs(track.scrollLeft - assigned) > 1.5) pos = track.scrollLeft;
+    pos += 0.35;
+    if (pos >= loopW) pos -= loopW;
+    track.scrollLeft = pos;
+    assigned = pos;
+  };
+  function syncDrift() {
+    if (!track) return;
+    for (const dup of track.querySelectorAll('[data-ticker-dup]')) dup.remove();
+    loopW = 0;
+    if (!last || reducedMotion()) return;
+    if (track.scrollWidth <= track.clientWidth + 1) return;
+    const originals = [...track.querySelectorAll(':scope > [data-ticker-quick]:not([data-ticker-dup])')];
+    if (!originals.length) return;
+    for (const item of originals) {
+      const clone = item.cloneNode(true);
+      clone.setAttribute('aria-hidden', 'true');
+      clone.removeAttribute('title');
+      clone.dataset.tickerDup = '';
+      track.append(clone);
+    }
+    const firstDup = track.querySelector('[data-ticker-dup]');
+    if (firstDup) loopW = firstDup.offsetLeft - originals[0].offsetLeft;
+    if (loopW > 0 && track.scrollLeft >= loopW) track.scrollLeft -= loopW;
+    pos = track.scrollLeft;
+    assigned = pos;
+  }
+  if (track) {
+    const summaryEl = root.querySelector('summary');
+    summaryEl.addEventListener('pointerenter', () => { held = true; });
+    summaryEl.addEventListener('pointerleave', () => { held = false; });
+    summaryEl.addEventListener('focusin', () => { held = true; });
+    summaryEl.addEventListener('focusout', () => { held = false; });
+    summaryEl.addEventListener('pointerdown', () => { held = true; });
+    window.addEventListener('pointerup', () => { held = false; holdUntil = Date.now() + 1500; });
+    track.addEventListener('wheel', () => { holdUntil = Date.now() + 1500; }, { passive: true });
+    window.addEventListener('resize', syncDrift, { passive: true });
+    raf = requestAnimationFrame(drift);
+  }
   // Accept a snapshot: judge it against the panel's own series list and paint it. Gaps are counted
   // against the series list, not the payload's: a series the feed omits entirely renders
   // 'Unavailable' in its row, and the state must say so too.
@@ -186,6 +254,9 @@ if (root) {
       if (active === controller) active = null;
     }
   }
+  // The state is a clock judgement as much as a data one: it can turn while the page sits open
+  // (09:15, 15:30, 15:40 IST) with no new data. Re-judge it every minute without fetching.
+  const stateTick = setInterval(() => { if (document.visibilityState === 'visible') paintState(); }, 60_000);
   const start = () => {
     clearInterval(timer);
     if (document.visibilityState !== 'visible') return;
@@ -193,7 +264,7 @@ if (root) {
     timer = setInterval(refresh, PERIOD);
   };
   document.addEventListener('visibilitychange', start);
-  window.addEventListener('pagehide', () => { clearInterval(timer); active?.abort(); });
+  window.addEventListener('pagehide', () => { clearInterval(timer); clearInterval(stateTick); cancelAnimationFrame(raf); active?.abort(); });
   window.addEventListener('pageshow', start);
   start();
 }

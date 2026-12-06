@@ -3,6 +3,9 @@
    pill's state colours mapped onto the session positions (freshness-badge.mjs): live is the live
    green, last-trade the current-state colour, previous-close neutral (one session behind is a
    fact, not a warning), stale the warning colour, unavailable muted — no claim, no colour. ── */
+/* Where the badge is a button it is a target, so on a phone it meets the 44px floor (§8.7);
+   as a static pill it keeps the compact 28px. */
+@media (max-width: 760px) { button.freshness-badge { min-height: 44px; padding-inline: 14px 12px; } }
 .freshness-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 10px 3px 8px;
   border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--surface-2); color: var(--ink-2);
   font: 600 var(--t-label)/1.5 var(--font-sans); white-space: nowrap; }

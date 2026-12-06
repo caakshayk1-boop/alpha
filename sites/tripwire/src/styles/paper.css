@@ -21,7 +21,7 @@
 .panel > header { border-bottom-color: var(--line); }
 .panel > footer { border-top-color: var(--line); }
 .tbl th { background: var(--surface-2); }
-.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
+.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; align-items: start; }
 .acct > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--elev-1); }
 .rule-nums { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
 .rule-nums > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-s); }
@@ -69,6 +69,11 @@
 .eng-rate { color: var(--ink-3); font-size: var(--t-label); line-height: 1.5; border-top: 1px solid var(--line); padding-top: var(--s3); }
 .eng-rate b { color: var(--ink-2); font-weight: 600; }
 .eng-link { font-weight: 600; font-size: var(--t-small); color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 4px; }
+/* On a phone the engine cards' links take the family's padding trick (§8.7): a 44px hit area,
+   the card's layout exactly where it was. */
+@media (max-width: 760px) { .eng-link { display: inline-block; padding-block: 12px; margin-block: -12px; } }
+/* The book rows' Passport/Chart links take the same trick: a full-height hit area inside the row. */
+@media (max-width: 760px) { .pp-link { display: inline-block; padding-block: 14px; margin-block: -14px; } }
 
 /* ── the live ring: tonight's queue, settled against due. Static by design — a record figure does not move. ── */
 .queue-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s6); }
@@ -96,10 +101,13 @@
 .book-now { display: grid; gap: var(--s2); padding: var(--s4) var(--s6); margin-bottom: var(--s4); }
 .book-now p { margin: 0; }
 /* The Book's two readings: a segmented switch between the table and one-at-a-time layers. */
-.book-view { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); }
-.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; }
-.book-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.book-view { display: inline-flex; gap: 2px; padding: 4px; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); }
+.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; transition: background-color var(--d-fast), color var(--d-fast), transform var(--d-fast); }
+.book-view button:active { transform: scale(0.97); }
+.book-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .term-actions button { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* The layer card's actions are targets on a phone (§8.7): the underline link-button takes the floor. */
+@media (max-width: 760px) { .term-actions button { min-height: 44px; } }
 .book-strip { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s8); padding: var(--s4) var(--s6); align-items: baseline; }
 .book-strip > div { display: grid; gap: 1px; }
 .book-strip .asof { text-transform: none; letter-spacing: 0; }
@@ -269,4 +277,7 @@
 .sizer-form label { display: grid; gap: var(--s2); font: 600 var(--t-label)/1.4 var(--font-sans); color: var(--ink-2); }
 .sizer-form input, .sizer-form select { font: 500 var(--t-small)/1.4 var(--font-mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-s); padding: 9px 11px; min-height: 44px; width: 100%; }
 .sizer-form input:focus-visible, .sizer-form select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* The sizer's fields are fields: 16px on a phone (§7 input floor) — the mono voice stays, the
+   size steps up so the form reads as a form and iOS does not zoom it. */
+@media (max-width: 760px) { .sizer-form input, .sizer-form select { font-size: 16px; } }
 .sizer-out dd { font-family: var(--font-mono); font-weight: 600; }

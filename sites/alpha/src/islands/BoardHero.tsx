@@ -150,8 +150,10 @@ export default function BoardHero() {
                 labels={hero.points.map((p) => istTime(p.t))}
                 values={closes}
                 seriesLabel="Print"
-                overlays={[{ label: '20-print average', values: smaAt(closes, 20) }]}
+                overlays={[{ id: 'ma20', label: '20-print average', values: smaAt(closes, 20) }]}
                 rsi={rsiAt(closes)}
+                defaultLayers={['prevclose']}
+                layersKey="alpha-chart-layers-v1"
                 rsiAbsence={`RSI (14) needs 15 prints; this session has ${closes.length} so far.`}
                 prevClose={prev}
                 times={hero.points.map((p) => p.t)}
@@ -160,7 +162,7 @@ export default function BoardHero() {
                 extra={(i) => <><span className="sc-read-k">Change</span> <b>{pct((closes[i] / prev - 1) * 100)}</b></>}
                 ariaLabel={`Nifty 50 delayed prints for the session of ${istDay(pt)}: last ${num(px)}, ${pct(change)} against the previous close`}
               />
-              <p className="bh-note">Five-minute closes from the delayed-quote layer; the dashed line is the previous close. Session high and low are of the prints plotted here, not the exchange’s official session high and low. The average and the RSI are computed from these prints.</p>
+              <p className="bh-note">Five-minute closes from the delayed-quote layer; the dashed line is the previous close. Session high and low are of the prints plotted here, not the exchange’s official session high and low. The average and the RSI are computed from these prints and drawn from the chart’s Options.</p>
             </>
           ) : (
             <div className="bh-panel bh-partial">

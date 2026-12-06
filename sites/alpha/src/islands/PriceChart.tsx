@@ -43,21 +43,25 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
   // orbit fix, 4 Dec 2026); the pivots in the strip keep the raw feed, whose verified-OHLC rule is its own.
   const feed=useMemo(()=>withScreenClose(data,facts?.price,facts?.asOf ?? null),[data,facts?.price,facts?.asOf]);
   const all=useMemo(()=>chartBars(feed,snapshotDay,period),[feed,snapshotDay,period]);
-  const bars=all.slice(-count), ma=average?averageAt(all,20).slice(-count):[];
+  const bars=all.slice(-count), ma=averageAt(all,20).slice(-count);
   const d200=useMemo(()=>{
-    if(!ma200)return new Map<number,number|null>();
     const days=chartBars(feed,snapshotDay,'daily'), avg=averageAt(days,200);
     return new Map(days.map((d,i)=>[d.t,avg[i]]));
-  },[feed,snapshotDay,ma200]);
-  const dailyMa=ma200?bars.map(b=>d200.get(b.t)??null):[];
-  const rsi=showRsi?rsiAt(all).slice(-count):[];
+  },[feed,snapshotDay]);
+  const dailyMa=bars.map(b=>d200.get(b.t)??null);
+  const rsi=rsiAt(all).slice(-count);
   const last=bars.at(-1);
   const changes=last&&bars.length>1?(last.close/bars[0].close-1)*100:null;
   const units=period==='daily'?'sessions':period==='weekly'?'weeks':'months';
+  /* The averages and the RSI are always computed and handed to the chart; whether they are
+     drawn is the chart's Options choice (§8.7). The view's kept average/ma200/showRsi choices
+     from before the Options control existed seed the first defaults, so a reader who had an
+     average on keeps it the first time they meet the control. */
   const overlays:ChartOverlay[]=[
-    ...(average?[{label:'20-period average',values:ma}]:[]),
-    ...(ma200?[{label:'200-day average',values:dailyMa}]:[]),
+    {id:'ma20',label:'20-period average',values:ma},
+    {id:'ma200',label:'200-day average',values:dailyMa},
   ];
+  const defaultLayers=[...(average?['ma20']:[]),...(ma200?['ma200']:[]),...(showRsi?['rsi']:[])];
   return <>
     {facts && <CompanyPriceStrip sym={sym} facts={facts} snapshotDay={snapshotDay} chart={data} loadError={error} />}
     <figure className="panel alpha-price" aria-label={`Price history for ${sym}`}>
@@ -81,18 +85,18 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
         mode={view.kind}
         onModeChange={m=>updateView({kind:m})}
         overlays={overlays}
-        rsi={showRsi?rsi:null}
+        rsi={rsi}
+        defaultLayers={defaultLayers}
+        layersKey="alpha-chart-layers-v1"
         rsiAbsence="Not enough dated bars for RSI (14)."
         formatValue={fmt}
         floorZero
         changePct
         ariaLabel={`${sym} ${period} ${view.kind}, ${bars.length} ${units} through ${day(last.t)}`}
       />
-      <div className="ap-foot"><label><input type="checkbox" checked={average} onChange={e=>updateView({average:e.target.checked})}/> 20-period average</label>
-        <label><input type="checkbox" checked={ma200} onChange={e=>updateView({ma200:e.target.checked})}/> 200-day MA</label>
-        <label><input type="checkbox" checked={showRsi} onChange={e=>updateView({showRsi:e.target.checked})}/> RSI (14)</label>{changes!=null&&<span className="asof">Window change: {pct(changes)}</span>}</div>
-      {ma200&&!dailyMa.some(v=>v!=null)&&<p className="asof">At least 200 completed daily closes are needed for the 200-day average.</p>}
-      {average&&!ma.some(v=>v!=null)&&<p className="asof">At least 20 dated {units} are needed for the average.</p>}
+      <div className="ap-foot">{changes!=null&&<span className="asof">Window change: {pct(changes)}</span>}</div>
+      {!dailyMa.some(v=>v!=null)&&<p className="asof">At least 200 completed daily closes are needed for the 200-day average.</p>}
+      {!ma.some(v=>v!=null)&&<p className="asof">At least 20 dated {units} are needed for the average.</p>}
     </>}
     <figcaption className="asof">Yahoo Finance historical bars, not an official NSE closing feed. Weekly and monthly bars use completed daily prices through the last date shown; the latest period may still be in progress. Where Yahoo’s newest bar is still unfilled, the last close is the published screen’s, on the screen’s date. The averages and the RSI are computed from the closes drawn here.</figcaption>
   </figure></>;

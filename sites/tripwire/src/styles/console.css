@@ -63,7 +63,7 @@ body {
 .panel > header { border-bottom-color: color-mix(in srgb, white 7%, var(--line)); }
 .panel > footer { border-top-color: color-mix(in srgb, white 7%, var(--line)); }
 .tbl th { background: color-mix(in srgb, var(--surface-2) 78%, transparent); }
-.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
+.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; align-items: start; }
 .acct > div { background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0) 46%), var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-brd); border-radius: var(--r-m); box-shadow: var(--glass-elev); }
 .rule-nums { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
 .rule-nums > div { background: var(--glass-2); border: 1px solid var(--glass-brd); border-radius: var(--r-s); }
@@ -110,6 +110,7 @@ body {
 .eng-rate { color: var(--ink-3); font-size: var(--t-label); line-height: 1.5; border-top: 1px solid color-mix(in srgb, white 6%, var(--line)); padding-top: var(--s3); }
 .eng-rate b { color: var(--ink-2); font-weight: 600; }
 .eng-link { font-weight: 600; font-size: var(--t-small); color: var(--ink); text-decoration-color: var(--hue); text-underline-offset: 4px; }
+@media (max-width: 760px) { .eng-link { display: inline-block; padding-block: 12px; margin-block: -12px; } }
 
 /* ── the live ring: tonight's queue, settled against due. Static by design — a record figure does not move. ── */
 .queue-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s6); }
@@ -137,9 +138,10 @@ body {
 .book-now { display: grid; gap: var(--s2); padding: var(--s4) var(--s6); margin-bottom: var(--s4); }
 .book-now p { margin: 0; }
 /* The Book's two readings: a segmented switch between the table and one-at-a-time layers. */
-.book-view { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
-.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; }
-.book-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.book-view { display: inline-flex; gap: 2px; padding: 4px; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.book-view button { border: 0; background: transparent; color: var(--ink-2); font: 600 var(--t-small)/1 var(--font-sans); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; transition: background-color var(--d-fast), color var(--d-fast), transform var(--d-fast); }
+.book-view button:active { transform: scale(0.97); }
+.book-view button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .term-actions button { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .book-strip { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s8); padding: var(--s4) var(--s6); align-items: baseline; }
 .book-strip > div { display: grid; gap: 1px; }

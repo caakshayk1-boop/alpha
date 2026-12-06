@@ -98,7 +98,7 @@ export const breachFor = (map: BreachMap, rule: RuleId, trippedOn: string | null
 
 /* ── The book facts the board judges against (built by lib/guardrail-facts.ts from the ledger) ── */
 
-export interface OpenPositionFact { sym: string; engine: string; entryDay: string | null; riskInr: number | null }
+export interface OpenPositionFact { sym: string; engine: string; entryDay: string | null; riskInr: number | null; deployedInr?: number | null; sector?: string | null }
 export interface CloseFact { sym: string; engine: string; r: number; inr: number | null }
 export interface DayFact { day: string; inr: number | null; r: number; closes: CloseFact[] }
 

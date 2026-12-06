@@ -5,10 +5,11 @@
    alone. Switching is instant (a keyboard-summoned choice earns no entrance, §5). */
 
 .delta-bars { display: grid; gap: var(--s-3, 12px); }
-.db-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-s, 8px); overflow: hidden; justify-self: start; }
-.db-btn { min-height: 44px; min-width: 44px; padding: 8px 16px; background: var(--surface); color: var(--ink-2); border: 0; font: inherit; font-weight: 600; cursor: pointer; }
-.db-btn + .db-btn { border-left: 1px solid var(--line); }
-.db-btn[aria-pressed="true"] { background: var(--surface-3); color: var(--ink); }
+/* The switch wears the family's segmented treatment (DESIGN.md §8.7): pill track, ink thumb. */
+.db-switch { display: inline-flex; gap: 2px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; justify-self: start; }
+.db-btn { min-height: 44px; min-width: 44px; padding: 8px 16px; border-radius: 999px; background: transparent; color: var(--ink-2); border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.db-btn:active { transform: scale(0.97); }
+.db-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .db-btn:focus-visible { outline: 3px solid var(--hue); outline-offset: -3px; }
 .db-panel { display: grid; gap: var(--s-2, 8px); }
 .db-panel[hidden] { display: none; }

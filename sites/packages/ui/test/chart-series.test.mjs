@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { smaAt, rsiAt, valueDomain, lineSegments, areaSegments, validCandle, istDayKey, rollupBars, aggregateHours } from '../src/chart-series.ts';
+import { smaAt, rsiAt, valueDomain, lineSegments, areaSegments, validCandle, istDayKey, rollupBars, aggregateHours, parseLayerPrefs, layerOn } from '../src/chart-series.ts';
 
 /* The family's one chart mathematics (5 Dec 2026): the values are pinned here once, and every
    surface (Alpha company + Board, Tripwire day chart, Rulebook curve) reads them from this module,
@@ -100,6 +100,24 @@ test('aggregateHours: buckets of N consecutive bars inside one IST day, never ac
   assert.deepEqual(aggregateHours(bars, 1), bars, 'a bucket of one is the bar itself');
 });
 
+test('parseLayerPrefs: only version-1 boolean choices for known ids survive', () => {
+  const raw = JSON.stringify({ version: 1, layers: { rsi: true, levels: false, bogus: true, compare: 'yes' } });
+  assert.deepEqual(parseLayerPrefs(raw, ['rsi', 'levels', 'compare']), { rsi: true, levels: false });
+  assert.deepEqual(parseLayerPrefs(null, ['rsi']), {});
+  assert.deepEqual(parseLayerPrefs('not json', ['rsi']), {});
+  assert.deepEqual(parseLayerPrefs(JSON.stringify({ version: 2, layers: { rsi: true } }), ['rsi']), {}, 'a future version reads as no choices kept');
+  assert.deepEqual(parseLayerPrefs(JSON.stringify({ version: 1, layers: [true] }), ['rsi']), {}, 'an array is not a layers record');
+});
+
+test('layerOn: a kept choice wins; otherwise the surface defaults decide; all-off is clean', () => {
+  assert.equal(layerOn(null, [], 'rsi'), false, 'indicators default off');
+  assert.equal(layerOn(null, ['levels', 'markers'], 'levels'), true, 'a surface subject defaults on');
+  assert.equal(layerOn({ levels: false }, ['levels'], 'levels'), false, 'the reader can take the subject out');
+  assert.equal(layerOn({ rsi: true }, [], 'rsi'), true, 'the reader can put an indicator in');
+  const allOff = { rsi: false, compare: false, levels: false, markers: false, prevclose: false, 'ma:X': false };
+  for (const id of Object.keys(allOff)) assert.equal(layerOn(allOff, ['levels', 'markers', 'compare', 'prevclose'], id), false, 'every layer off returns the clean default');
+});
+
 test('the shared component carries the family contract', () => {
   const tsx = readFileSync(new URL('../src/components/SeriesChart.tsx', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../src/components/series-chart.css', import.meta.url), 'utf8');
@@ -107,6 +125,10 @@ test('the shared component carries the family contract', () => {
   assert.match(tsx, /onPointerMove/, 'the crosshair scrubs by pointer');
   assert.match(tsx, /ArrowLeft/, 'the crosshair answers the keyboard');
   assert.match(tsx, /aria-live="polite"/, 'the readout is announced');
+  assert.match(tsx, /sc-opts-btn/, 'the chart carries its one Options control (§8.7)');
+  assert.match(tsx, /aria-expanded={optsOpen}/, 'the Options control states its panel');
+  assert.match(tsx, /type="checkbox"/, 'each layer is a native switch: keyboard and touch alike');
+  assert.match(css, /\.sc-opt \{[^}]*min-height: 44px/, 'each Options switch is a full touch target');
   assert.match(css, /touch-action: pan-y/, 'vertical page scroll survives a touch over the chart');
   assert.doesNotMatch(css, /transition\s*:|animation\s*:|@keyframes/, 'scrubbing is not motion: nothing in the chart animates');
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}/, 'chart colours come from the family tokens only');

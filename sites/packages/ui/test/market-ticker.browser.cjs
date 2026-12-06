@@ -1,4 +1,16 @@
-/* Real Chromium test against each Astro export, with the market endpoint intercepted. */
+/* Real Chromium test against each Astro export, with the market endpoint intercepted.
+   Re-scoped (Blueprint Phase 4E, 6 Dec 2026): the family no longer ships one ticker shape.
+   Alpha keeps the full MarketTicker board (packages/ui MarketTicker.astro: movers, grouped
+   quotes, per-quote source links, refresh/focus contract) and its section below is the
+   original suite unchanged. Tripwire was redesigned to its own slim TickerStrip
+   (tripwire/src/components/TickerStrip.astro, 4 Dec 2026) and Rulebook to its LedgerTicker
+   tape (rulebook/src/components/LedgerTicker.astro): both read Alpha's delayed-quote feed
+   (https://alpha.askakshay.com/api/ticker, {quotes:{KEY:{price,prevClose}},fetched_at}),
+   compute the change themselves, omit a symbol the feed does not carry (never a
+   placeholder), and never blank on a failed refresh. Their sections assert exactly that
+   contract — the same regression intent (the tape on every site renders real, dated,
+   honestly-labelled quotes and degrades without inventing values), at the shape each
+   site actually ships. */
 const assert = require('node:assert/strict');
 const { existsSync, readFileSync, statSync } = require('node:fs');
 const { join, resolve } = require('node:path');
@@ -11,10 +23,24 @@ const fixture = {
     asOf: i === 11 ? '2020-12-01' : '2025-12-01', basis: i > 2 && i < 9 ? 'Reference rate' : 'Delayed quote', source:'Fixture source', sourceUrl:i===9||i===10 ? 'https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices' : null, unit:i>8 ? 'USD per unit' : '', decimals:2})),
   movers:{asOf:'2025-12-01',coverage:970,total:981,up:[1,2,3,4,5,6].map(i=>({symbol:'GAIN'+i,change:i})),down:[1,2,3,4,5,6].map(i=>({symbol:'LOSS'+i,change:-i}))},
 };
-(async () => {
-  const browser=await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {});
-  try {
-    for (const site of ['alpha','tripwire','rulebook']) {
+/* The slim strips' feed shape. SILVER is deliberately absent: both strips must omit it,
+   never placeholder it. fetched_at 04:00Z is 09:30 IST, the stamp both strips print. */
+const slimFixture = (niftyPrice) => ({
+  quotes:{
+    NIFTY:{price:niftyPrice,prevClose:25000},
+    BANKNIFTY:{price:64000,prevClose:65000},
+    INDIAVIX:{price:15,prevClose:15},
+    USDINR:{price:93,prevClose:92},
+    GOLD:{price:3800,prevClose:3700},
+    BRENT:{price:90,prevClose:95},
+  },
+  fetched_at:'2026-12-03T04:00:00Z',
+});
+const slimLabels = ['Nifty 50','Nifty Bank','India VIX','USD/INR','Gold','Brent'];
+const FEED = 'https://alpha.askakshay.com/api/ticker';
+
+async function alphaSection(browser) {
+    for (const site of ['alpha']) {
       const root=join(outputPath,site,'dist');
       const record=site === 'alpha' ? '/markets/' : '/record/';
       for (const path of ['/',record]) {
@@ -104,5 +130,169 @@ const fixture = {
       }
       console.log('market ticker:',site,'320/390/1280, fixture/unavailable, touch and keyboard passed');
     }
+}
+
+async function tripwireSection(browser) {
+  const site='tripwire', root=join(outputPath,site,'dist'), origin='https://tripwire.test';
+  for (const path of ['/','/record/']) {
+    const html=readFileSync(join(root,path,'index.html'),'utf8');
+    assert.equal((html.match(/<section[^>]*data-ticker-strip(?:[\s=>])/g)||[]).length,1,site+path+' one slim strip');
+    assert.ok(!html.includes('data-market-ticker'),'tripwire no longer renders the full board');
+  }
+  const servePage = async (width, feed) => {
+    const page=await browser.newPage({viewport:{width,height:800},locale:'en-IN',reducedMotion:'reduce',hasTouch:width===390,serviceWorkers:'block'});
+    page.setDefaultTimeout(8000);
+    const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+    let calls=0;
+    await page.route('**/*',route=>{
+      const u=new URL(route.request().url());
+      if (u.href===FEED) { calls++; return feed ? route.fulfill({json:feed()}) : route.fulfill({status:503,body:'{}'}); }
+      if (u.origin!==origin) return route.fulfill({status:404});
+      if (u.pathname.startsWith('/api/')) return route.fulfill({status:503,body:'{}'});
+      const p=join(root,u.pathname,u.pathname.endsWith('/')?'index.html':'');
+      return existsSync(p)&&statSync(p).isFile()?route.fulfill({path:p}):route.fulfill({status:404});
+    });
+    return {page,errors,feedCalls:()=>calls};
+  };
+  for (const width of [320,390,1280]) {
+    let nifty=26000;
+    const {page,errors,feedCalls}=await servePage(width,()=>slimFixture(nifty));
+    // Pin the view clock to the fixture's own instant (Thu 3 Dec, 09:30 IST, in-session):
+    // the tape's state word is judged against the session calendar at view time
+    // (tape-state.mjs), so an unpinned run would read Closed on a weekend.
+    await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
+    await page.goto(origin+(width===390?'/record/':'/'));
+    const strip=page.locator('[data-ticker-strip]');
+    await strip.locator('[data-ticker-items] li').first().waitFor();
+    // The strip paints exactly the feed's symbols, in the family's order, with the price
+    // formatted and the change computed from price vs prevClose — never trusted, never live.
+    assert.deepEqual(await strip.locator('.ticker-strip-name').allTextContents(),slimLabels);
+    const niftyRow=strip.locator('li').filter({hasText:'Nifty 50'}).first();
+    assert.match(await niftyRow.locator('.ticker-strip-value').innerText(),/^26,000\.00$/);
+    assert.match(await niftyRow.locator('.ticker-strip-move').innerText(),/^\+4\.00%$/);
+    assert.equal(await niftyRow.locator('.ticker-strip-move').getAttribute('data-sign'),'up');
+    const bankRow=strip.locator('li').filter({hasText:'Nifty Bank'}).first();
+    assert.match(await bankRow.locator('.ticker-strip-move').innerText(),/^−1\.54%$/);
+    assert.ok(!(await strip.innerText()).includes('Silver'),'a symbol the feed omits is absent, not placeholdered');
+    assert.ok(!(await strip.innerText()).includes('Unavailable'));
+    assert.equal(await strip.getAttribute('data-ticker-ready'),'','strip is marked ready only once a real snapshot paints');
+    assert.equal((await strip.locator('[data-ticker-label]').textContent()).trim(),'Open · 09:30 IST','label carries the tape-state word for a fresh in-session feed, with the feed\u2019s own observed time');
+    assert.ok(feedCalls()>=1,'strip fetched the delayed-quote feed');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),site+' no overflow @'+width);
+    assert.deepEqual(errors,[]);
+    await page.close();
+    void nifty;
+  }
+  // Refresh: the minute timer repaints a changed price in place.
+  {
+    let nifty=26000;
+    const page=await browser.newPage({viewport:{width:390,height:800},locale:'en-IN',reducedMotion:'reduce',serviceWorkers:'block'});
+    page.setDefaultTimeout(8000);
+    const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+    await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
+    await page.route('**/*',route=>{
+      const u=new URL(route.request().url());
+      if (u.href===FEED) return route.fulfill({json:slimFixture(nifty)});
+      if (u.origin!==origin) return route.fulfill({status:404});
+      if (u.pathname.startsWith('/api/')) return route.fulfill({status:503,body:'{}'});
+      const p=join(root,u.pathname,u.pathname.endsWith('/')?'index.html':'');
+      return existsSync(p)&&statSync(p).isFile()?route.fulfill({path:p}):route.fulfill({status:404});
+    });
+    await page.goto(origin+'/');
+    const strip=page.locator('[data-ticker-strip]');
+    await strip.locator('li').filter({hasText:'Nifty 50'}).first().locator('.ticker-strip-value').filter({hasText:/^26,000\.00$/}).waitFor();
+    nifty=26250;
+    await page.clock.fastForward(60_100);
+    await strip.locator('li').filter({hasText:'Nifty 50'}).first().locator('.ticker-strip-value').filter({hasText:/^26,250\.00$/}).waitFor();
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+  // Failure: with the feed down the strip paints nothing and claims nothing — no invented
+  // values, no ready flag, and the server paint's own tape-state label stands untouched.
+  {
+    const {page,errors}=await servePage(390,null);
+    await page.goto(origin+'/');
+    await page.waitForTimeout(600);
+    const strip=page.locator('[data-ticker-strip]');
+    assert.equal(await strip.locator('[data-ticker-items] li').count(),0);
+    assert.equal(await strip.getAttribute('data-ticker-ready'),null);
+    const serverLabel=readFileSync(join(root,'index.html'),'utf8').match(/data-ticker-label>([^<]+)</)[1].trim();
+    assert.equal((await strip.locator('[data-ticker-label]').textContent()).trim(),serverLabel,'feed-down keeps the server paint’s label');
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+  console.log('market ticker: tripwire slim strip 320/390/1280, fixture paint, computed change, omission, refresh and feed-down passed');
+}
+
+async function rulebookSection(browser) {
+  const site='rulebook', root=join(outputPath,site,'dist'), origin='https://rulebook.test';
+  for (const path of ['/','/record/']) {
+    const html=readFileSync(join(root,path,'index.html'),'utf8');
+    assert.equal((html.match(/<section[^>]*data-tape(?:[\s=>])/g)||[]).length,1,site+path+' one tape');
+    assert.ok(!html.includes('data-market-ticker'),'rulebook no longer renders the full board');
+    if (html.includes('data-tape-ready')) {
+      // A build that reached the endpoint server-renders the last published snapshot:
+      // all seven instruments, in order, under a stamp read from the snapshot itself.
+      const names=[...html.matchAll(/<span class="tape-name">([^<]+)<\/span>/g)].map(m=>m[1]);
+      assert.deepEqual(names,['Nifty 50','Nifty Bank','India VIX','USD/INR','Gold','Silver','Brent'],site+path+' server paint order');
+      assert.match(html,/<span class="tape-tag" data-tape-tag>(?:Closed · \w{3} \d{1,2} \w{3} close|Pre-open · opens 09:15 IST|Open · \d{2}:\d{2} IST|Closing auction · \d{2}:\d{2} IST|Delayed · (?:\d{2}:\d{2} IST|\w{3} \d{1,2} \w{3} close))<\/span>/,site+path+' server stamp is a tape-state label judged from the snapshot');
+    } else {
+      assert.ok(!html.includes('tape-item'),site+path+' an unreached build renders the frame alone, never invented values');
+    }
+  }
+  const servePage = async (width, feed) => {
+    const page=await browser.newPage({viewport:{width,height:800},locale:'en-IN',reducedMotion:'reduce',hasTouch:width===390,serviceWorkers:'block'});
+    page.setDefaultTimeout(8000);
+    const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+    await page.route('**/*',route=>{
+      const u=new URL(route.request().url());
+      if (u.href===FEED) return feed ? route.fulfill({json:feed}) : route.fulfill({status:503,body:'{}'});
+      if (u.origin!==origin) return route.fulfill({status:404});
+      if (u.pathname.startsWith('/api/')) return route.fulfill({status:503,body:'{}'});
+      const p=join(root,u.pathname,u.pathname.endsWith('/')?'index.html':'');
+      return existsSync(p)&&statSync(p).isFile()?route.fulfill({path:p}):route.fulfill({status:404});
+    });
+    return {page,errors};
+  };
+  for (const width of [320,390,1280]) {
+    const {page,errors}=await servePage(width,slimFixture(26000));
+    // Same clock pin as the Tripwire section: the fixture's instant, in-session.
+    await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
+    await page.goto(origin+(width===390?'/record/':'/'));
+    const tape=page.locator('[data-tape]');
+    // The client refresh repaints from the same feed and the same formatting module the
+    // server paint uses, so the two paints cannot disagree.
+    await page.waitForFunction(()=>document.querySelector('[data-tape-tag]')?.textContent==='Open · 09:30 IST');
+    assert.deepEqual(await tape.locator('.tape-name').allTextContents(),slimLabels);
+    const niftyRow=tape.locator('.tape-item').filter({hasText:'Nifty 50'}).first();
+    assert.match(await niftyRow.locator('.tape-val').innerText(),/^26,000\.00$/);
+    assert.match(await niftyRow.locator('.tape-chg').innerText(),/^\+4\.00%$/);
+    assert.ok(!(await tape.innerText()).includes('Silver'),'a symbol the feed omits is absent after refresh too');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),site+' no overflow @'+width);
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+  // Failure: with the feed down, the server paint stands exactly as built — the refresh
+  // never blanks the tape and never replaces a real value with a placeholder.
+  {
+    const {page,errors}=await servePage(390,null);
+    await page.goto(origin+'/');
+    const tape=page.locator('[data-tape]');
+    const before=await tape.locator('[data-tape-track]').innerText();
+    await page.waitForTimeout(600);
+    assert.equal(await tape.locator('[data-tape-track]').innerText(),before,'failed refresh kept the server paint');
+    assert.ok(before.length>0,'server paint was on screen to keep');
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+  console.log('market ticker: rulebook tape 320/390/1280, server paint, fixture refresh and feed-down-keeps-paint passed');
+}
+
+(async () => {
+  const browser=await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {});
+  try {
+    await alphaSection(browser);
+    await tripwireSection(browser);
+    await rulebookSection(browser);
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

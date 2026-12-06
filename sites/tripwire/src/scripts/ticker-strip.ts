@@ -8,7 +8,8 @@
  *  is touching it: hover, touch, focus and wheel all pause it, and prefers-reduced-motion stills it
  *  entirely. The figures are the feed's delayed quotes, drifting or not — the motion never touches a
  *  value, and the duplicated copy is aria-hidden so the line is read once. */
-import { normaliseTickerFeed, tickerPrice, tickerChange, tickerSnapshotLabel, type TickerItem } from '../lib/ticker-strip.ts';
+import { normaliseTickerFeed, tickerPrice, tickerChange, tickerSnapshotLabel, tickerFeedStamp, type TickerItem } from '../lib/ticker-strip.ts';
+import { tapeState } from '@askakshay/ui/tape-state';
 
 const FEED = 'https://alpha.askakshay.com/api/ticker';
 const PERIOD = 60_000;
@@ -106,6 +107,18 @@ if (strip && list) {
     syncLoop();
   };
 
+  /* The label is the shared tape state judged on the last feed stamp at view time. It is
+     re-judged on every refresh — success or failure — and once a minute between them, because
+     the state can turn on the clock alone (09:15, 15:30, 15:40 IST) while the data stands. */
+  let lastStamp: number | null = null;
+  const paintLabel = (raw?: unknown) => {
+    if (!label) return;
+    const seen = raw !== undefined ? tickerSnapshotLabel(raw) : null;
+    const text = seen ?? tapeState({ stamp: lastStamp }).label;
+    if (label.textContent !== text) label.textContent = text;
+  };
+  paintLabel();
+
   async function refresh() {
     if (document.visibilityState !== 'visible' || active) return;
     since = Date.now();
@@ -117,10 +130,10 @@ if (strip && list) {
       if (!r.ok) throw new Error('ticker unavailable');
       const raw: unknown = await r.json();
       paint(normaliseTickerFeed(raw));
-      const seen = tickerSnapshotLabel(raw);
-      if (seen && label && label.textContent !== seen) label.textContent = seen;
+      lastStamp = tickerFeedStamp(raw) ?? lastStamp;
+      paintLabel(raw);
     } catch { /* the last good paint stands; the strip never apologises */ }
-    finally { clearTimeout(timeout); if (active === controller) active = null; }
+    finally { clearTimeout(timeout); if (active === controller) active = null; paintLabel(); }
   }
 
   const start = () => {

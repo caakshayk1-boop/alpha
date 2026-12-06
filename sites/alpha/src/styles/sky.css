@@ -441,3 +441,14 @@ a.stat-chip:hover { border-color: color-mix(in srgb, var(--up) 55%, transparent)
 .sector-card, .desk-links a { transition: transform var(--d-fast) var(--ease), border-color var(--d-fast) var(--ease); }
 .sector-open { display: inline-block; padding-block: 11px; margin-block: -11px; }
 .wall-grid, .desk-links { align-items: start; }
+
+/* ── the app-flow pass (6 Dec 2026, DESIGN.md §8.7): on a phone the covers give back their
+   title-page air (48px of top padding becomes 24), the dossier's chips become full targets, and
+   the mover rows' links take the sector-open padding trick — a 44px hit area with the layout
+   exactly where it was. Desktop is untouched. ── */
+@media (max-width: 760px) {
+  .desk-head, .dossier-head, .mag-cover { padding-top: var(--s6); padding-bottom: var(--s4); }
+  .obs-head { padding-top: var(--s5); }
+  .stat-chip { min-height: 44px; align-items: center; }
+  .mover-id { padding-block: 14px; margin-block: -14px; }
+}

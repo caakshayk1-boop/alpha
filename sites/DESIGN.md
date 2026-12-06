@@ -188,8 +188,11 @@ Hard rules:
 
 - Every interactive target is at least 44×44px (build command; mobile_native / apple_design).
   This pass brought the queue's mark/reset buttons and the Book view switch up to the floor.
-- Under 760px the tab bar is the primary navigation (56px + safe-area inset); the header nav
-  stays one line and scrolls horizontally rather than wrapping.
+- Under 760px the tab bar is the primary navigation (56px + safe-area inset) and the header's
+  text-nav row stands down on all three sites — every door it carried stays reachable from the
+  bar, the command palette, in-page links or the footer (Alpha's Method door rides the footer's
+  permanent links and the palette). Above 760px the header nav stays one line and scrolls
+  horizontally rather than wrapping.
 - Presses answer on the press itself; nothing waits for a hover that touch cannot make.
 
 ## 8. States
@@ -232,6 +235,21 @@ runtime); a new surface inherits it, it does not reinvent it:
   (`25 Nov · Stale`) or an unpadded hour (`9:05 IST`) is a defect; the grammar lives in
   `packages/ui/src/components/market-ticker.mjs` (`quoteMeta` / `quickDate` / `tickerDate`) and
   nowhere else.
+- **The tape's state** (AK's instruction, 6 Dec 2026): every tape in the family — Alpha's market
+  tape, Tripwire's strip, Rulebook's ledger tape — carries ONE state, judged by
+  `packages/ui/src/tape-state.mjs` from the session calendar against the tape's own newest data
+  stamp, at view time (and re-judged every minute, because the state can turn on the clock
+  alone). The words are: **Closed** (weekend, holiday, before the pre-open, after the last
+  window — the label carries the close's session date, e.g. `Closed · Fri 4 Dec close`),
+  **Pre-open** (09:00–09:15 IST, with the open time), **Open** (the continuous session, with
+  the stamp's time), **Closing auction** (15:30–15:40 IST, from 7 Dec 2026). **Delayed is not a
+  phase**: it is the state word only when the market is open and the feed itself is genuinely
+  stale — its newest stamp belongs to an earlier session, or it has been silent over 30 minutes
+  mid-session. A shut market is never called delayed, however old its close is; a vendor's
+  `live` basis is rewritten by the same judgement (a delayed quote in-session, the published
+  close out of it). The tape's drift (§5, meaning 2) runs in every state when the line
+  overflows — the state word carries whether the market is open; the motion only carries the
+  values — and stills under reduced motion on all three sites alike.
 
 ### 8.2 The badge and the boundary (blueprint Phase 1, 5 Dec 2026)
 
@@ -300,7 +318,17 @@ or recommends anything. The model is `sites/tripwire/src/lib/guardrails.ts` (pur
 facts, deterministic evaluation in the playbook §12 shape, near = within a tenth of the
 line); facts are built by `lib/guardrail-facts.ts` from the ledger through the book's own
 modules, and a figure that cannot be measured from what is on file stays unmeasurable on
-the card rather than estimated. Settings and breach records (acknowledge / 24-hour cool-off,
+the card rather than estimated. **Phase 4 depth (6 Dec 2026):** the board also carries two
+sections about the paper book alone — the *Concentration X-Ray* (open positions and deployed
+capital by engine and, where the ledger publishes it, by sector; the largest single position's
+share of deployed capital) and the *Capital Deployment Queue* (each engine's deployed capital
+against its target weight from the auto-book's ticket policy, ordered furthest below target
+first, gaps in that engine's per-ticket units). Both are computed by `lib/concentration.ts`
+from the same facts layer and the auto-book's own constants; deployed capital is shares still
+open × the filed entry, a total is published only when every position is measured, and an
+empty or incompletely measured book renders the designed *not measurable* state with its
+reason — the queue's wording is the policy's arithmetic about the book itself, in the third
+person, never an instruction to the visitor. Settings and breach records (acknowledge / 24-hour cool-off,
 keyed to the trip's own date) live under two registered keys in INVENTORY.md
 (`tripwire:guardrails:v1`, `tripwire:guardrails:breaches:v1`), saved only through the
 verified-save helper. The board's status strip speaks the StateBoundary vocabulary
@@ -357,6 +385,15 @@ and add no animation beyond the §5 vocabulary — the donut's selection fade is
 duration, and the slider's readout never animates: a figure reached by dragging is read,
 not watched.
 
+- **Scenario endpoints** (the Freedom Planner prototype's comparison, Phase 4) — two runs of
+  the *same* calculation under two assumption sets, compared without a second calculator:
+  both piles read at one shared horizon (the later freedom month, or the surface's stated
+  cap when a side never arrives), the endpoints standing side by side in the result block's
+  own dress, and the difference stated in words under them — sooner or later by how many
+  months, higher or lower by how much, and the monthly figure each side runs on. The second
+  set's own path reuses the ForecastSlider whole. A set with no numbers yet stands down to
+  one sentence saying what would fill it; the pattern never prints a half-comparison.
+
 ### 8.6 The answer contract — cited answers or none (blueprint §11 + Phase 3, 6 Dec 2026)
 
 Every AI-style answer on the three sites is an object of one contract or it is not shown. The
@@ -402,6 +439,113 @@ nothing leaves the device, and no storage key is added by an answer surface.
   It reads the same lite feed the Desk reads, builds over the edition's rows with the Review's
   own floors and method words, registers its records into the page's one Evidence Drawer
   (§8.3's runtime path), and validates every outcome — answer or refusal — before rendering.
+- **Contradiction handling (Phase 4 addendum, 6 Dec 2026).** One edition is published in more
+  than one view — on the Review, the changes feed and the lite feed — and the views must agree
+  figure for figure. `detectContradictions` (`src/contradictions.ts`) compares published
+  figures by (entity, metric, as-of): where the two views print different values for the same
+  identity, the surface flags the affected row with both values and both sources and prefers
+  neither — a contradiction is a fact about the published data, never resolved by picking a
+  winner, merging, or averaging. A pair whose as-of dates differ is a different edition, not a
+  contradiction, and is not flagged; an undated figure is never stood against a dated one.
+  Flags are additive: they sit beside the row or answer they belong to, and an answer that
+  fails validation still never renders — the flag is not a route around the gate.
+- **Alert batching and the memo (Phase 4 addendum, 6 Dec 2026).** One edition's changes are
+  batched by `batchChanges` (`src/batch-changes.ts`): a count per kind (score, move, RSI,
+  entrant, exit — every kind stated, zero included), the items ranked by the magnitude of the
+  change itself, a printed cap, and the remainder counted per kind — counted, never dropped
+  silently; where the feed publishes counts beyond the items it lists, those counts are the
+  totals and the unlisted join the remainder. Every item carries its §8.3 evidence record id.
+  The memo export (`memoFromBatch`) is a Markdown string built from the batch alone — edition
+  date, the batch summary, each printed item with its figures and its evidence lines (source,
+  data date, method and caveat as the record carries them) — generated in the browser and
+  downloaded there: no network, and no storage key is added or renamed by it.
+
+### 8.7 Charts — clean by default, everything optional (6 Dec 2026)
+
+AK's ruling, verbatim in sense: a chart should be clean, with options — it must not arrive
+with everything loaded and no way to take things out. The family's one chart (`SeriesChart`,
+`packages/ui`) carries the standard, so every surface that draws it inherits the rule; a
+surface that bypasses the component does not get to bypass the standard.
+
+- **The clean default.** The resting chart is the price (line or candles), the axes with
+  their labels, the last-value pill and its dotted line, the one dotted midline, and the
+  crosshair readout. Nothing else is drawn: no moving averages, no RSI panel, no comparison
+  line, no reference levels, no event markers, no previous-close line.
+- **One Options control.** Every additional element the caller hands the chart is a *layer*
+  behind the chart's single **Options** button, each layer switchable on its own: every
+  moving average by its own name, the RSI (14) panel, the comparison line, the reference
+  levels as a group, the event markers as a group, the previous-close line. The switches are
+  native checkboxes in 44px labels — touch and keyboard alike, no hover anywhere. A chart
+  given no optional elements (a bare curve) shows no Options button. The Line/Candles switch
+  is a style choice, not a layer, and stays visible beside Options as it always has.
+- **Defaults.** Indicators — averages and RSI — default **off on every surface, no
+  exceptions**. A layer defaults on only when it is the surface's published subject: a book
+  or ledger chart's own levels and fills (Tripwire's book chart, Rulebook's name chart), a
+  curve's benchmark (Rulebook's Models curve), a session chart's previous close (Alpha's
+  Board hero). The caller names those in `defaultLayers`; everything unnamed is off.
+- **The choice is kept.** Layer choices persist per site in the personal layer under one
+  key per site (`alpha-chart-layers-v1`, `tripwire-chart-layers-v1`,
+  `rulebook-chart-layers-v1` — see INVENTORY.md), read and written through the shared
+  storage helper like every other kept choice. A kept choice beats the surface default in
+  both directions: a reader who removes a book chart's levels keeps them removed, and a
+  reader who adds an average keeps it. No existing key is renamed or reused for this.
+- **Off means off.** A hidden layer is not drawn, is not in the readout or the legend, and
+  does not stretch the domain — the axis belongs to what is drawn. Turning every layer off
+  returns the chart to the clean default exactly; there is no residue state.
+- **Data never moves.** Layers are presentation only: the series, the indicator mathematics
+  (`chart-series.ts`) and every published figure are computed exactly as before, whether
+  drawn or not. A layer the data cannot support keeps its designed absence (the RSI panel's
+  sentence) when switched on. The chart's text equivalent — its accessible name and the
+  readout — stands in every layer state.
+
+### 8.7 The modern layer — aesthetics + app-flow pass (6 Dec 2026)
+
+The owner's verdict on the playbook migration was that the result still read dated and web-like:
+flat square cards on Alpha, five different tab treatments, prose-first phone screens, a tab bar
+figures ghosted through. This pass is the family's answer — elevation through the shared kit and
+tokens first, site CSS only where a surface is genuinely site-specific; no figure, word, door or
+storage key changed, and desktop keeps its structure (the same page, better dressed).
+
+- **One segmented treatment.** Every switch in the family — the kit's `.segc` (new controls take
+  the class), the Book's two readings, Rulebook's `.seg`, the Gate's tab bar and plan steps,
+  DeltaBars' Week/Month, the series chart's Line/Candles, Alpha's sector window and price-chart
+  switch — is the same control: a pill track on the second surface (4px padding, 2px gap, one
+  hairline), 44px thumbs, the active thumb filled with the site's ink and set in its paper colour
+  at weight 700, a 0.97 press. Selection never rests on colour alone: the fill inverts the thumb,
+  and the label gains weight. Rulebook's indigo-fill tab state retired into this treatment; its
+  paper ground and ink carry it, so the deliberately-different site keeps its difference in its
+  surfaces, not in a divergent control.
+- **The accent at work.** Two derived tokens put the suite hue to work beyond links: `--hue-soft`
+  (a 12% wash — the tab bar's active pill, hover grounds) and `--hue-line` (a 45% tinted
+  hairline), both `color-mix` derivations of `--hue`, so each site's re-base carries them. Text
+  selection wears a 26% wash of the same hue. Where an accent use had no job — the 3px blue top
+  edge on Tripwire's Desk cover — it was removed; the accent keeps deliberate jobs only (the
+  kicker's dot, the restore button).
+- **Card geometry, unified.** Cards are the family's panel material at the large radius stop;
+  Alpha's `.glass` cards, which had kept square corners through every migration, now take the
+  same stop. Resting elevation stays none (§3); the one shadow chrome is allowed is the tab
+  bar's upward lift (`--shadow-bar`), because the bar floats over scrolling figures.
+- **The tab bar is opaque on all three sites** (the app-view round had made Tripwire and
+  Rulebook solid; Alpha's figures still ghosted through its blur), on the site's own surface
+  with the lift above; the active door's label gains weight and its glyph a heavier stroke.
+- **App flow, completed for Alpha.** The header-nav stand-down (§7) extends to Alpha; its covers
+  give back their title-page air on a phone (48px top padding becomes 24); every field carries
+  the 16px floor outright (the heat map's fields and the price chart's range select inherited
+  14px from their label contexts); the Catalogue's sort buttons and compare switch meet the 44px
+  floor on a phone; the dossier's stat chips become full targets; card and row links that sat
+  under the floor (the digest's doors, the movers' names, the engine cards' links, the position
+  cards' name/chart links, the layer cards' actions) take the family's padding trick or a real
+  44px row — hit area grows, layout does not move. Tripwire's sizer fields take the same 16px
+  floor, its account strip stops stretching its cards into voids (`align-items: start`), and its
+  P&L calendar's weekday header keeps the 12px label stop at every width. Rulebook's ribbon
+  dismiss takes the floor (44px).
+- **Designed states, completed.** Buttons gain a disabled treatment (geometry kept, press
+  dropped, pointer refused) in the kit; the empty state gains a quiet ground so a nothing-state
+  reads as a surface, not a gap.
+- **Contrast.** Every changed pair is a site's own ink-on-paper or paper-on-ink pair (≥14:1 by
+  construction on the light re-bases), or a wash behind unchanged text; the segmented change
+  raises Rulebook's tab contrast from the hue pair's 5.09:1 to its ink pair. No data colour
+  moved.
 
 ## 9. Per-skill usage rules
 

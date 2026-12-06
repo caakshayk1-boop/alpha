@@ -1,0 +1,12 @@
+--- a/.github/workflows/lockedfree.yml
++++ b/.github/workflows/lockedfree.yml
+@@ -47,6 +47,9 @@
+       # 2 Dec 2026: lockedfree.askakshay.com serves the new Rulebook (sites/rulebook, Astro on the family system). Its logic, ledger and
+       # feed stay here in apps/lockedfree and are imported unchanged; the Worker (worker.js, members.js) is the same one.
+       - run: python3 -m unittest discover -s tools -p test_ledger_nse_fallback.py
++      - name: Browsers (for the a11y audit inside the Rulebook check)
++        timeout-minutes: 15
++        run: npx playwright install --with-deps chromium
+       - name: Build the new Rulebook
+         working-directory: sites
+         run: |

@@ -35,9 +35,18 @@ const origin='https://alpha.test';
       assert.deepEqual(await edition.locator('[data-edition-symbol]').evaluateAll(els=>els.map(e=>e.dataset.editionSymbol)),expected.watch.map(c=>c.sym));
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflows at '+width);
       assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://alpha.askakshay.com/brief/');
-      assert.equal(await page.getByRole('heading',{name:'The Barometer'}).count(),1);
-      assert.equal(await page.getByRole('heading',{name:'The regime'}).count(),1);
-      assert.equal(await page.getByRole('heading',{name:'Breadth at the close'}).count(),1);
+      // Re-scoped (Phase 4E, 6 Dec 2026): the legacy Brief sections this asserted — the
+      // Barometer, the regime, breadth at the close — were deliberately moved off /brief/
+      // to their one home on /markets/ (purpose audit §4.1; brief/index.astro says so in
+      // its header and prints the pointer line asserted below). The guard is unchanged in
+      // intent: /brief/ must not silently lose content around the Daily Edition. It now
+      // expects the Brief's own surviving sections exactly once each, plus the signpost
+      // that replaced the moved market-state sections.
+      assert.equal(await page.getByRole('heading',{name:'Sector leaders'}).count(),1);
+      assert.equal(await page.getByRole('heading',{name:'Breakouts'}).count(),1);
+      const pointer = page.locator('p.asof').filter({hasText:'Market state'});
+      assert.match(await pointer.innerText(),/Barometer, the regime and breadth at the close/);
+      assert.equal(await pointer.getByRole('link',{name:'Markets'}).getAttribute('href'),'/markets/');
       await edition.getByText('Data and selection rules',{exact:true}).click();
       await edition.getByText(/Excluded once in this order/).waitFor();
       assert.equal(await edition.getByRole('link',{name:'Published screen data'}).getAttribute('href'),'/data/screen.json');

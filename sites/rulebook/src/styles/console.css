@@ -139,18 +139,18 @@ a.entry-card:focus-visible { outline: 3px solid var(--hue); outline-offset: 2px;
 .st-pill { border: 1px solid var(--line); background: var(--paper-2); }
 .st-pill.open { background: var(--accent-soft); border-color: color-mix(in srgb, var(--hue) 45%, var(--line)); color: var(--hue); }
 
-/* ── tabs, one component everywhere (Appendix B §5, on paper): unselected keeps a visible border and
-   ink-2 text at full size; selected is the indigo fill with white text AND a persistent underline, so
-   selection never rests on colour alone. Applies to the Gate/Plan segment and the Gate's own tab bar. ── */
+/* ── tabs, one component everywhere: the family's segmented treatment (DESIGN.md §8.7) on paper —
+   pill track, the selected thumb filled with the ink and set in the paper colour at a heavier
+   weight, so selection never rests on colour alone. (The indigo fill + underline this block used
+   to carry was the family's last divergent tab state; it retired with the aesthetics pass.)
+   Applies to the Gate/Plan segment and the Gate's own tab bar. ── */
 .seg, .app .tabbar { background: var(--paper-2); border: 1px solid var(--line); }
 .seg a, .app .tabbar button { color: var(--ink-2); }
 .seg a[aria-current], .app .tabbar button[aria-selected="true"] {
-  background: var(--hue); color: var(--on-accent); box-shadow: none;
-  text-decoration: underline; text-underline-offset: 3px;
+  background: var(--ink); color: var(--paper); box-shadow: none; font-weight: 700;
 }
 .app .plan-steps button.on {
-  background: var(--hue); color: var(--on-accent); border-color: var(--hue);
-  text-decoration: underline; text-underline-offset: 3px;
+  background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700;
 }
 
 /* ── the Gate and the Plan: paper cards, paper controls ── */

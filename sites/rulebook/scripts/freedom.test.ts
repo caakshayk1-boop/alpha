@@ -4,6 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { realAnnualRate, monthlyRate, freedomNumber, futureValue, monthsToTarget, requiredMonthly, dateAfterMonths, freedomPlan } from '../src/lib/freedom.ts';
+import { compareScenarios, readScenarioB, withScenarioB } from '../src/lib/scenario.ts';
+import { planPath } from '../src/lib/path-points.ts';
 
 const near = (a: number, b: number, tol = 0.01) => Math.abs(a - b) <= tol;
 
@@ -102,6 +104,81 @@ test('each lever alone brings the date closer, and cutting spend moves the targe
   const plan30 = freedomPlan({ ...inputs, multiple: 30 }, { saveMore: 0, earnMore: 0, spendLess: 0 }, new Date(2026, 11, 6));
   assert.equal(plan30.freedomNumber, 28800000);
   assert.ok(plan30.months! > plan.months!);
+});
+
+test('the scenario comparison is freedomPlan twice, unchanged — A is the plan itself', () => {
+  // The fixture comparison: with no levers pulled, each side of the comparison must be
+  // byte-for-byte the plan freedomPlan already returns for those inputs, so Scenario A on
+  // the plan page can never drift from the result the page has always shown.
+  const a = { income: 150000, spend: 80000, current: 1000000, returnPct: 12, inflationPct: 6, multiple: 25 };
+  const b = { income: 150000, spend: 70000, current: 1000000, returnPct: 10, inflationPct: 6, multiple: 25 };
+  const from = new Date(2026, 11, 6);
+  const cmp = compareScenarios(a, b, from);
+  assert.deepEqual(cmp.a, freedomPlan(a, { saveMore: 0, earnMore: 0, spendLess: 0 }, from));
+  assert.deepEqual(cmp.b, freedomPlan(b, { saveMore: 0, earnMore: 0, spendLess: 0 }, from));
+  assert.equal(cmp.a.freedomNumber, 24000000);
+  assert.equal(cmp.a.months, 193);
+});
+
+test('the comparison reads both piles at the later freedom month, with futureValue itself', () => {
+  const a = { income: 150000, spend: 80000, current: 1000000, returnPct: 12, inflationPct: 6, multiple: 25 };
+  const b = { income: 150000, spend: 70000, current: 1000000, returnPct: 12, inflationPct: 6, multiple: 25 };
+  const from = new Date(2026, 11, 6);
+  const cmp = compareScenarios(a, b, from);
+  assert.equal(cmp.horizonMonths, Math.max(cmp.a.months!, cmp.b.months!));
+  // Each corpus is the last point of that plan's own slider path at the shared horizon.
+  assert.equal(cmp.aCorpus, planPath(a, from, cmp.horizonMonths).at(-1)!.value);
+  assert.equal(cmp.bCorpus, planPath(b, from, cmp.horizonMonths).at(-1)!.value);
+  assert.equal(cmp.corpusDiff, cmp.bCorpus - cmp.aCorpus);
+  assert.equal(cmp.monthsDiff, cmp.b.months! - cmp.a.months!);
+  assert.equal(cmp.monthlyDiff, cmp.b.monthlySaving - cmp.a.monthlySaving);
+  // B spends less: it saves more each month AND its freedom number is smaller, so it
+  // arrives sooner — the comparison must say sooner, not just different.
+  assert.ok(cmp.monthsDiff! < 0);
+  assert.ok(cmp.monthlyDiff > 0);
+});
+
+test('a side that never arrives sets the 600-month horizon and a null month difference', () => {
+  const a = { income: 150000, spend: 80000, current: 1000000, returnPct: 12, inflationPct: 6, multiple: 25 };
+  const stuck = { income: 50000, spend: 50000, current: 0, returnPct: 6, inflationPct: 6, multiple: 25 };
+  const from = new Date(2026, 11, 6);
+  const cmp = compareScenarios(a, stuck, from);
+  assert.equal(cmp.b.months, null);
+  assert.equal(cmp.horizonMonths, 600);
+  assert.equal(cmp.monthsDiff, null);
+  assert.equal(cmp.bCorpus, 0, 'nothing saved and nothing growing stays nothing, even at 600 months');
+  assert.ok(cmp.aCorpus > cmp.a.freedomNumber, 'A keeps growing past its own freedom month to the shared horizon');
+});
+
+test('scenario B storage: an object saved before B existed loads as no B — the migration default', () => {
+  const before = JSON.stringify({ counts: { save: 2, nudge: 1, notforme: 0 }, mine: 'save' });
+  assert.equal(readScenarioB(before), null, 'no scenarioB field, no Scenario B');
+  assert.equal(readScenarioB(null), null);
+  assert.equal(readScenarioB('{}'), null);
+});
+
+test('scenario B storage: B joins the one stored object without touching the tally, and leaves the same way', () => {
+  const before = JSON.stringify({ counts: { save: 2, nudge: 1, notforme: 0 }, mine: 'save' });
+  const b = { income: 150000, spend: 70000, current: 1000000, returnPct: 10, inflationPct: 6, multiple: 30 };
+  const mergedRaw = withScenarioB(before, b);
+  const merged = JSON.parse(mergedRaw) as Record<string, unknown>;
+  assert.deepEqual(merged.counts, { save: 2, nudge: 1, notforme: 0 }, 'the tally survives gaining a Scenario B');
+  assert.equal(merged.mine, 'save');
+  assert.deepEqual(readScenarioB(mergedRaw), b, 'the B that was written is the B that is read back');
+  const removed = JSON.parse(withScenarioB(mergedRaw, null)) as Record<string, unknown>;
+  assert.equal('scenarioB' in removed, false);
+  assert.deepEqual(removed.counts, { save: 2, nudge: 1, notforme: 0 }, 'the tally survives losing the Scenario B too');
+  assert.equal(removed.mine, 'save');
+});
+
+test('scenario B storage: corrupt and half-shaped values read as no B, never as a changed plan', () => {
+  assert.equal(readScenarioB('not json'), null);
+  assert.equal(readScenarioB('[1,2]'), null);
+  assert.equal(readScenarioB(JSON.stringify({ scenarioB: { income: 1 } })), null, 'a half-shaped B is no B');
+  assert.equal(readScenarioB(JSON.stringify({ scenarioB: { income: 1, spend: 2, current: 3, returnPct: 4, inflationPct: 5, multiple: 0 } })), null, 'a zero multiple would silently become 25 in freedom.ts — refused here');
+  assert.equal(readScenarioB(JSON.stringify({ scenarioB: { income: -1, spend: 2, current: 3, returnPct: 4, inflationPct: 5, multiple: 25 } })), null, 'a negative figure is not a stored plan');
+  const b = { income: 1, spend: 2, current: 3, returnPct: 4, inflationPct: 5, multiple: 25 };
+  assert.deepEqual(readScenarioB(withScenarioB('not json', b)), b, 'a corrupt store starts again, it does not stay broken');
 });
 
 test('a plan that never arrives says so, levers included', () => {

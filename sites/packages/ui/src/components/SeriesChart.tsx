@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { areaSegments, lineSegments, valueDomain, type SeriesValue } from '../chart-series.ts';
+import { areaSegments, layerOn, lineSegments, parseLayerPrefs, valueDomain, type SeriesValue } from '../chart-series.ts';
+import { readStored, saveVerified } from '../storage.mjs';
 import './series-chart.css';
 
 /** The family's one chart (5 Dec 2026; charts v2 design pass, same day — AK: sharper, cleaner,
@@ -34,9 +35,20 @@ import './series-chart.css';
  *    family token the chart has always used, so a site palette can dress the chart by setting
  *    the --chart-* variables alone.
  *  A series the data does not support is passed as all-null and renders its designed absence —
- *  a sentence in the space the panel would have taken, never a fabricated line. */
+ *  a sentence in the space the panel would have taken, never a fabricated line.
+ *
+ *  Layers (6 Dec 2026, DESIGN.md §8.7 — AK: charts clean, with options): the resting chart is
+ *  the price, the axes and the last-value pill, nothing else. Every additional element the
+ *  caller passes — each average, the RSI panel, the comparison, the levels, the markers, the
+ *  previous-close line — is a layer behind the chart's one Options control, each switchable on
+ *  its own, the choices kept per site under layersKey. Indicators default off on every surface;
+ *  a caller names in defaultLayers only the elements that are its surface's published subject.
+ *  A hidden layer leaves the domain too: the axis is the drawn series' own, never stretched by
+ *  an element that is not drawn. Turning every layer off returns the chart to the clean
+ *  default, exactly. */
 
-export interface ChartOverlay { label: string; values: SeriesValue[] }
+export interface ChartOverlay { label: string; values: SeriesValue[]; /** Stable layer id for the
+   *  Options control and the kept choice; defaults to one derived from the label. */ id?: string }
 /** One bar's published open/high/low/close (chart-series' OhlcBar satisfies this shape). */
 export interface CandleShape { o: number; h: number; l: number; c: number }
 export type ChartMode = 'line' | 'candles';
@@ -84,6 +96,18 @@ export interface SeriesChartProps {
   /** Extra readout items at the pointed bar (a session's change against its previous close,
    *  a curve point's drawdown) — values from the same published series, formatted by the caller. */
   extra?: (i: number) => React.ReactNode;
+  /** Layers (DESIGN.md §8.7): the ids of the optional elements drawn before the reader has
+   *  kept a choice of their own. Indicators are never in this list; only a surface's published
+   *  subject is (a book chart's 'levels' and 'markers', a curve's 'compare'). Layer ids: each
+   *  overlay's id (or `ma:<label>`), 'rsi', 'compare', 'levels', 'markers', 'prevclose'. */
+  defaultLayers?: readonly string[];
+  /** The per-site localStorage key the reader's layer choices are kept under (the inventory's
+   *  chart-layers keys). Omit it and the choices last for the page only. */
+  layersKey?: string;
+  /** The Options label for the reference levels as a group (default 'Reference levels'). */
+  levelsLabel?: string;
+  /** The Options label for the event markers as a group (default 'Events'). */
+  markersLabel?: string;
   /** Main line colour: 'plain' (the ink line) or a direction against the series' own start. */
   tone?: 'plain' | 'up' | 'down' | 'flat';
   /** Prices never draw below zero; return/index series leave this off. */
@@ -104,6 +128,37 @@ export default function SeriesChart(props: SeriesChartProps) {
   const [innerMode, setInnerMode] = useState<ChartMode>(props.defaultMode ?? 'line');
   const [plot, setPlot] = useState({ w: DW, h: DH });
   const [rsiPlot, setRsiPlot] = useState({ w: DW, h: DRH });
+  /* Layers (§8.7): the optional elements this chart was given, each with its Options label.
+   *  prefs is the reader's kept choice (null until storage has been read, and on surfaces
+   *  without a layersKey); layerOn falls back to the surface's defaults until a choice exists. */
+  const layerOptions = [
+    ...overlays.map((o) => ({ id: o.id ?? `ma:${o.label}`, label: o.label })),
+    ...(compare ? [{ id: 'compare', label: compare.label }] : []),
+    ...(levels.length ? [{ id: 'levels', label: props.levelsLabel ?? 'Reference levels' }] : []),
+    ...(markers.length ? [{ id: 'markers', label: props.markersLabel ?? 'Events' }] : []),
+    ...(prevClose != null ? [{ id: 'prevclose', label: 'Previous close' }] : []),
+    ...(rsi ? [{ id: 'rsi', label: 'RSI (14)' }] : []),
+  ];
+  const [prefs, setPrefs] = useState<Record<string, boolean> | null>(null);
+  const [optsOpen, setOptsOpen] = useState(false);
+  useEffect(() => {
+    if (!props.layersKey) return;
+    try { setPrefs(parseLayerPrefs(readStored(props.layersKey, window.localStorage), layerOptions.map((o) => o.id))); } catch { /* restricted origin: the defaults stand */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the layer ids are fixed by the caller's props for the life of the chart
+  }, [props.layersKey]);
+  const layerVisible = (id: string) => layerOn(prefs, props.defaultLayers ?? [], id);
+  const toggleLayer = (id: string, v: boolean) => {
+    const next: Record<string, boolean> = {};
+    for (const o of layerOptions) next[o.id] = o.id === id ? v : layerVisible(o.id);
+    setPrefs(next);
+    if (props.layersKey) { try { saveVerified(props.layersKey, JSON.stringify({ version: 1, layers: next }), window.localStorage); } catch { /* preference is optional; the chart stays interactive */ } }
+  };
+  const visOverlays = overlays.filter((o) => layerVisible(o.id ?? `ma:${o.label}`));
+  const visCompare = compare && layerVisible('compare') ? compare : null;
+  const visLevels = layerVisible('levels') ? levels : [];
+  const visMarkers = layerVisible('markers') ? markers : [];
+  const visPrev = prevClose != null && layerVisible('prevclose') ? prevClose : null;
+  const visRsi = rsi && layerVisible('rsi') ? rsi : null;
   const svgRef = useRef<SVGSVGElement>(null);
   const rsiSvgRef = useRef<SVGSVGElement>(null);
   const gid = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -132,13 +187,13 @@ export default function SeriesChart(props: SeriesChartProps) {
     const a = watch(svgRef.current, setPlot);
     const b = watch(rsiSvgRef.current, setRsiPlot);
     return () => { a?.disconnect(); b?.disconnect(); };
-  }, [rsi != null]);
+  }, [visRsi != null]);
 
   const W = plot.w, PH = plot.h;
   const geo = useMemo(() => {
     const highs = candles ? candles.map((c) => c?.h ?? null) : [];
     const lows = candles ? candles.map((c) => c?.l ?? null) : [];
-    const dom = valueDomain([values, compare?.values ?? [], ...overlays.map((o) => o.values), highs, lows], [prevClose, ...levels.map((l) => l.value)]);
+    const dom = valueDomain([values, visCompare?.values ?? [], ...visOverlays.map((o) => o.values), highs, lows], [visPrev, ...visLevels.map((l) => l.value)]);
     const lo = props.floorZero ? Math.max(0, dom.lo) : dom.lo, hi = dom.hi;
     const t0 = times && times.length ? times[0] : 0, t1 = times && times.length ? Math.max(times[times.length - 1], t0 + 1) : 1;
     const x = (i: number) => (times && times.length ? 6 + ((times[i] - t0) / (t1 - t0)) * (W - 12) : n < 2 ? W / 2 : 6 + (i / (n - 1)) * (W - 12));
@@ -147,7 +202,7 @@ export default function SeriesChart(props: SeriesChartProps) {
     let slot = n > 1 ? (W - 12) / (n - 1) : W - 12;
     if (times && times.length && n > 1) { let g = Infinity; for (let i = 1; i < n; i++) { const d = x(i) - x(i - 1); if (d > 0 && d < g) g = d; } if (Number.isFinite(g)) slot = g; }
     return { lo, hi, x, y, ry, bodyW: Math.max(1.5, Math.min(22, slot * 0.62)) };
-  }, [values, compare, overlays, prevClose, times, n, props.floorZero, candles, levels, W, PH, rsiPlot.h]);
+  }, [values, visCompare, visOverlays, visPrev, times, n, props.floorZero, candles, visLevels, W, PH, rsiPlot.h]);
 
   if (lastIdx < 0) return null;
   const { lo, hi, x, y, ry, bodyW } = geo;
@@ -178,9 +233,9 @@ export default function SeriesChart(props: SeriesChartProps) {
   const vAt = fin(values[at]) ? values[at] : null;
   const lastVal = fin(values[lastIdx]) ? values[lastIdx] : null;
   const cAt = mode === 'candles' && candles ? candles[at] ?? null : null;
-  const rsiAt = rsi && at >= 0 && fin(rsi[at]) ? rsi[at] : null;
-  const rsiDrawn = !!rsi && rsi.some(fin);
-  const marksAt = markers.filter((m) => m.index === at);
+  const rsiAt = visRsi && at >= 0 && fin(visRsi[at]) ? visRsi[at] : null;
+  const rsiDrawn = !!visRsi && visRsi.some(fin);
+  const marksAt = visMarkers.filter((m) => m.index === at);
   /* The pointed bar's change against the previous drawn bar: signed, in the series' own units
    *  (the caller's formatValue, its own sign stripped so the chip carries exactly one), with its
    *  word; a percentage joins it only where the caller marks the series a price (changePct). */
@@ -196,11 +251,11 @@ export default function SeriesChart(props: SeriesChartProps) {
     const pct = props.changePct && prev !== 0 ? ` (${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs((d / prev) * 100).toFixed(2)}%)` : '';
     return { dir, text: `${d > 0 ? '+' : d < 0 ? '−' : ''}${abs}${pct}`, word: dir };
   })();
-  const hasSub = !!compare || overlays.length > 0 || !!rsi || !!props.extra;
+  const hasSub = !!visCompare || visOverlays.length > 0 || !!visRsi || !!props.extra;
   /* Level chips sit on the price axis, de-collided: sorted by value, each pushed at least 7% of
    *  the panel below the one above it, so two close levels stay two readable labels. */
   const chips = (() => {
-    const sorted = levels.filter((l) => Number.isFinite(l.value)).map((l) => ({ ...l, top: (1 - (l.value - lo) / (hi - lo || 1)) * 100 })).sort((a, b) => a.top - b.top);
+    const sorted = visLevels.filter((l) => Number.isFinite(l.value)).map((l) => ({ ...l, top: (1 - (l.value - lo) / (hi - lo || 1)) * 100 })).sort((a, b) => a.top - b.top);
     let prev = -Infinity;
     for (const c of sorted) { c.top = Math.max(c.top, prev + 7); prev = c.top; }
     /* The last-value pill sits exactly at the last value; a chip the de-collision left within
@@ -225,18 +280,27 @@ export default function SeriesChart(props: SeriesChartProps) {
             <span className="sc-read-item"><span className="sc-read-k">Low</span> <b>{formatValue(cAt.l)}</b></span>
           </>}
           {marksAt.map((m, i) => <span className="sc-read-item sc-read-mark" key={i}><b>{m.label}</b></span>)}
-          {hasCandles && <span className="sc-mode" role="group" aria-label="Chart style">
-            <button type="button" aria-pressed={mode === 'line'} onClick={() => setMode('line')}>Line</button>
-            <button type="button" aria-pressed={mode === 'candles'} onClick={() => setMode('candles')}>Candles</button>
+          {(hasCandles || layerOptions.length > 0) && <span className="sc-tools">
+            {layerOptions.length > 0 && <button type="button" className="sc-opts-btn" aria-expanded={optsOpen} aria-controls={`sc-opts-${gid}`} onClick={() => setOptsOpen((o) => !o)}>Options</button>}
+            {hasCandles && <span className="sc-mode" role="group" aria-label="Chart style">
+              <button type="button" aria-pressed={mode === 'line'} onClick={() => setMode('line')}>Line</button>
+              <button type="button" aria-pressed={mode === 'candles'} onClick={() => setMode('candles')}>Candles</button>
+            </span>}
           </span>}
         </div>
         {hasSub && <div className="sc-read-sub">
-          {compare && <span className="sc-read-item"><span className="sc-read-k">{compare.label}</span> <b>{fin(compare.values[at]) ? formatValue(compare.values[at]) : '—'}</b></span>}
-          {overlays.map((o) => <span className="sc-read-item" key={o.label}><span className="sc-read-k">{o.label}</span> <b>{fin(o.values[at]) ? formatValue(o.values[at]) : '—'}</b></span>)}
-          {rsi && <span className="sc-read-item"><span className="sc-read-k">RSI (14)</span> <b>{rsiAt != null ? rsiAt.toFixed(1) : '—'}</b></span>}
+          {visCompare && <span className="sc-read-item"><span className="sc-read-k">{visCompare.label}</span> <b>{fin(visCompare.values[at]) ? formatValue(visCompare.values[at]) : '—'}</b></span>}
+          {visOverlays.map((o) => <span className="sc-read-item" key={o.label}><span className="sc-read-k">{o.label}</span> <b>{fin(o.values[at]) ? formatValue(o.values[at]) : '—'}</b></span>)}
+          {visRsi && <span className="sc-read-item"><span className="sc-read-k">RSI (14)</span> <b>{rsiAt != null ? rsiAt.toFixed(1) : '—'}</b></span>}
           {props.extra && <span className="sc-read-item">{props.extra(at)}</span>}
         </div>}
       </div>
+      {optsOpen && layerOptions.length > 0 && <div className="sc-opts" id={`sc-opts-${gid}`} role="group" aria-label="Chart options">
+        {layerOptions.map((o) => <label className="sc-opt" key={o.id}>
+          <input type="checkbox" checked={layerVisible(o.id)} onChange={(e) => toggleLayer(o.id, e.target.checked)} />
+          <span>{o.label}</span>
+        </label>)}
+      </div>}
       <div className="sc-panels" tabIndex={0} role="img" aria-label={props.ariaLabel}
         onPointerDown={onPointer} onPointerMove={onPointer} onPointerLeave={() => setSel(null)} onKeyDown={onKey}>
         <div className="sc-row">
@@ -250,19 +314,19 @@ export default function SeriesChart(props: SeriesChartProps) {
               </defs>
               <line className="sc-grid" x1="0" x2={W} y1={crisp(y(mid))} y2={crisp(y(mid))} vectorEffect="non-scaling-stroke" />
               {mode === 'line' && areaSegments(values, x, y, PH).map((d, i) => <polygon className="sc-area" key={i} points={d} fill={`url(#scfade-${gid})`} />)}
-              {levels.map((l, i) => <line className={`sc-level lv-${l.tone ?? 'plain'}`} key={i} x1="0" x2={W} y1={crisp(y(l.value))} y2={crisp(y(l.value))} vectorEffect="non-scaling-stroke" />)}
-              {prevClose != null && Number.isFinite(prevClose) && <line className="sc-prev" x1="0" x2={W} y1={crisp(y(prevClose))} y2={crisp(y(prevClose))} vectorEffect="non-scaling-stroke" />}
+              {visLevels.map((l, i) => <line className={`sc-level lv-${l.tone ?? 'plain'}`} key={i} x1="0" x2={W} y1={crisp(y(l.value))} y2={crisp(y(l.value))} vectorEffect="non-scaling-stroke" />)}
+              {visPrev != null && Number.isFinite(visPrev) && <line className="sc-prev" x1="0" x2={W} y1={crisp(y(visPrev))} y2={crisp(y(visPrev))} vectorEffect="non-scaling-stroke" />}
               {props.zeroLine && lo < 0 && hi > 0 && <line className="sc-zero" x1="0" x2={W} y1={crisp(y(0))} y2={crisp(y(0))} vectorEffect="non-scaling-stroke" />}
               {lastVal != null && <line className="sc-lastline" x1="0" x2={W} y1={crisp(y(lastVal))} y2={crisp(y(lastVal))} vectorEffect="non-scaling-stroke" />}
-              {compare && lineSegments(compare.values, x, y).map((d, i) => <polyline className="sc-compare" key={i} points={d} vectorEffect="non-scaling-stroke" />)}
+              {visCompare && lineSegments(visCompare.values, x, y).map((d, i) => <polyline className="sc-compare" key={i} points={d} vectorEffect="non-scaling-stroke" />)}
               {mode === 'candles' && candles ? candles.map((cd, i) => cd == null ? null : (
                 <g className={`sc-candle ${cd.c >= cd.o ? 'cd-up' : 'cd-down'}`} key={i}>
                   <line x1={crisp(x(i))} x2={crisp(x(i))} y1={y(cd.h)} y2={y(cd.l)} vectorEffect="non-scaling-stroke" />
                   <rect x={crisp(x(i)) - bodyW / 2} width={bodyW} y={y(Math.max(cd.o, cd.c))} height={Math.max(1.2, Math.abs(y(cd.o) - y(cd.c)))} />
                 </g>
               )) : lineSegments(values, x, y).map((d, i) => <polyline className={`sc-line tone-${tone}`} key={i} points={d} vectorEffect="non-scaling-stroke" />)}
-              {overlays.map((o, oi) => lineSegments(o.values, x, y).map((d, i) => <polyline className={`sc-ma sc-ma-${oi % 3}`} key={`${oi}-${i}`} points={d} vectorEffect="non-scaling-stroke" />))}
-              {markers.map((m, i) => {
+              {visOverlays.map((o, oi) => lineSegments(o.values, x, y).map((d, i) => <polyline className={`sc-ma sc-ma-${oi % 3}`} key={`${oi}-${i}`} points={d} vectorEffect="non-scaling-stroke" />))}
+              {visMarkers.map((m, i) => {
                 const cd = candles?.[m.index] ?? null;
                 const base = m.tone === 'exit' ? (cd ? cd.h : values[m.index]) : (cd ? cd.l : values[m.index]);
                 if (typeof base !== 'number' || !Number.isFinite(base)) return null;
@@ -273,7 +337,7 @@ export default function SeriesChart(props: SeriesChartProps) {
               {sel != null && at >= 0 && vAt != null && <>
                 <line className="sc-guide" x1={crisp(x(at))} x2={crisp(x(at))} y1="0" y2={PH} vectorEffect="non-scaling-stroke" />
                 <circle className={`sc-dot tone-${tone}`} cx={x(at)} cy={y(vAt)} r="4" />
-                {compare && fin(compare.values[at]) && <circle className="sc-dot-compare" cx={x(at)} cy={y(compare.values[at])} r="3" />}
+                {visCompare && fin(visCompare.values[at]) && <circle className="sc-dot-compare" cx={x(at)} cy={y(visCompare.values[at])} r="3" />}
               </>}
               {sel == null && lastVal != null && <circle className={`sc-dot tone-${tone}`} cx={x(lastIdx)} cy={y(lastVal)} r="4" />}
               {/* The level chips and the last-value pill are drawn in the SVG, not HTML: their
@@ -304,12 +368,12 @@ export default function SeriesChart(props: SeriesChartProps) {
             <span>{formatValue(hi)}</span><span>{formatValue(mid)}</span><span>{formatValue(lo)}</span>
           </div>
         </div>
-        {rsi && <div className="sc-row sc-rsi-row">
+        {visRsi && <div className="sc-row sc-rsi-row">
           {rsiDrawn ? <svg className="sc-svg sc-rsi-svg" ref={rsiSvgRef} viewBox={`0 0 ${rsiPlot.w} ${rsiPlot.h}`} preserveAspectRatio="none" aria-hidden="true">
             <rect className="sc-rsi-band" x="0" width={rsiPlot.w} y={ry(70)} height={ry(30) - ry(70)} />
             <line className="sc-grid" x1="0" x2={rsiPlot.w} y1={crisp(ry(70))} y2={crisp(ry(70))} vectorEffect="non-scaling-stroke" />
             <line className="sc-grid" x1="0" x2={rsiPlot.w} y1={crisp(ry(30))} y2={crisp(ry(30))} vectorEffect="non-scaling-stroke" />
-            {lineSegments(rsi, x, ry).map((d, i) => <polyline className="sc-rsi-line" key={i} points={d} vectorEffect="non-scaling-stroke" />)}
+            {lineSegments(visRsi, x, ry).map((d, i) => <polyline className="sc-rsi-line" key={i} points={d} vectorEffect="non-scaling-stroke" />)}
             {sel != null && at >= 0 && <line className="sc-guide" x1={crisp(x(at))} x2={crisp(x(at))} y1="0" y2={rsiPlot.h} vectorEffect="non-scaling-stroke" />}
             {sel != null && at >= 0 && rsiAt != null && <circle className="sc-dot-rsi" cx={x(at)} cy={ry(rsiAt)} r="3.5" />}
           </svg> : <p className="sc-rsi-absence">{props.rsiAbsence ?? 'RSI (14) is not available for this series.'}</p>}
@@ -319,10 +383,10 @@ export default function SeriesChart(props: SeriesChartProps) {
       <div className="sc-foot">
         <span>{labels[0] ?? ''}</span>
         <span className="sc-legend" aria-hidden="true">
-          {compare && <span className="sc-chip"><i className="sc-sw sw-compare"></i>{compare.label}</span>}
-          {overlays.map((o, oi) => <span className="sc-chip" key={o.label}><i className={`sc-sw sw-ma-${oi % 3}`}></i>{o.label}</span>)}
-          {markers.some((m) => m.tone === 'entry') && <span className="sc-chip"><i className="sc-sw sw-mk-entry"></i>Entry</span>}
-          {markers.some((m) => m.tone === 'exit') && <span className="sc-chip"><i className="sc-sw sw-mk-exit"></i>Exit</span>}
+          {visCompare && <span className="sc-chip"><i className="sc-sw sw-compare"></i>{visCompare.label}</span>}
+          {visOverlays.map((o, oi) => <span className="sc-chip" key={o.label}><i className={`sc-sw sw-ma-${oi % 3}`}></i>{o.label}</span>)}
+          {visMarkers.some((m) => m.tone === 'entry') && <span className="sc-chip"><i className="sc-sw sw-mk-entry"></i>Entry</span>}
+          {visMarkers.some((m) => m.tone === 'exit') && <span className="sc-chip"><i className="sc-sw sw-mk-exit"></i>Exit</span>}
           {rsiDrawn && <span className="sc-chip"><i className="sc-sw sw-rsi"></i>RSI (14)</span>}
         </span>
         <span>{labels[n - 1] ?? ''}</span>

@@ -32,6 +32,16 @@ test('does not repaint an old or undated source as now', () => {
   assert.match(quoteMeta(saved,NOW),/^Stale quote · Delayed quote · Existing provider · 25 Nov 2026$/);
   assert.equal(quoteMeta(null,NOW),'Unavailable');
 });
+test('a vendor live claim is rewritten by the session: a delayed quote in-session, the published close out of it', () => {
+  const live = {...q, basis:'Live'};
+  // NOW is Thu 3 Dec 2026, 11:30 IST — the session is open.
+  assert.equal(normaliseTicker({schema, quotes:[live]}, NOW).quotes.get('nifty').basis, 'Delayed quote');
+  // Sunday 6 Dec 2026, 10:00 IST — the market is shut; the same number is Friday's close.
+  const sunday = Date.parse('2026-12-06T04:30:00Z');
+  const closed = normaliseTicker({schema, quotes:[{...live, asOf:'2026-12-04T10:00:00Z'}]}, sunday);
+  assert.equal(closed.quotes.get('nifty').basis, 'Published close');
+  assert.match(quoteMeta(closed.quotes.get('nifty'), sunday), /Published close · Existing provider · 4 Dec 2026, 15:30 IST/);
+});
 
 test('manually opens only recognised HTTPS source locations for an unavailable number', () => {
   const good = 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=D';

@@ -71,6 +71,25 @@
   .proto-strip .ps-when { margin-left: auto; font-weight: 600; text-align: right; }
 }
 
+/* Scenario B (Phase 4): the comparison stands in the result section's own dress — the two
+   endpoints are the result block twice, side by side, and the difference is a paragraph of
+   words under them. The buttons take the choice buttons' shape without their tally. */
+.proto-b-invite { color: var(--ink-2); max-width: 62ch; }
+.proto-b-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--ink); font: 600 var(--t-body)/1.35 var(--font-sans); cursor: pointer; }
+.proto-b-btn:hover { background: var(--paper-2); }
+.proto-b-btn:focus-visible { outline: 3px solid var(--hue); outline-offset: 1px; }
+.proto-b-note { color: var(--ink-2); max-width: 62ch; }
+.proto-endpoints { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--s4); margin: var(--s4) 0; }
+.proto-endpoints[hidden] { display: none; } /* the grid above would otherwise outrank the hidden attribute in the empty-B state */
+.proto-endpoint { border-top: 2px solid var(--hue); background: var(--paper-2); padding: var(--s4); }
+.proto-endpoint .kicker { font: 600 var(--t-small)/1.3 var(--font-sans); color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; }
+.proto-endpoint .figure { font: 700 var(--t-heading)/1.15 var(--font-display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin: 4px 0; }
+.proto-endpoint .sub { color: var(--ink-2); margin-top: 4px; }
+@media (max-width: 720px) { .proto-endpoints { grid-template-columns: 1fr; } }
+.proto-b-words { max-width: 68ch; line-height: 1.55; }
+.proto-b-subhead { font: 600 var(--t-heading)/1.35 var(--font-sans); margin: var(--s4) 0 var(--s2); }
+.proto-b-actions { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin: var(--s4) 0; }
+
 /* The path explorer's number input takes the 16px floor on a phone (under it, iOS zooms on focus). */
 @media (max-width: 760px) {
   .fc-input { font-size: 16px; }

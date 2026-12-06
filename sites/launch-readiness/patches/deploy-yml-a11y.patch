@@ -1,0 +1,12 @@
+--- a/.github/workflows/deploy.yml
++++ b/.github/workflows/deploy.yml
+@@ -94,6 +94,9 @@
+       - run: npm run build -w alpha
+         working-directory: sites
+       # The same audit CI runs, on the artifact that ships: every page present, every internal link resolves, no broken text.
++      - name: Browsers (for the a11y audit inside the artifact check)
++        timeout-minutes: 15
++        run: npx playwright install --with-deps chromium
+       - name: Audit the artifact
+         run: npm run check -w alpha
+         working-directory: sites

@@ -42,6 +42,14 @@
 .gr-actions .btn { min-height: 44px; }
 .gr-cool { color: var(--caution); font-weight: 600; }
 
+/* Phase 4 depth (§8.4 addendum): the X-Ray and the Queue stand below the cards, in the board's
+   own rhythm; their tables reuse the family table, and the queue's order is a numbered list —
+   the order is the content, so it carries numbers, not bullets. */
+.gr-depth { display: grid; gap: var(--s3); align-content: start; margin-bottom: var(--s4); }
+.gr-depth > header h3 { margin: 0; }
+.gr-queue-list { display: grid; gap: var(--s2); padding-left: 1.4em; margin: 0; color: var(--ink-2); line-height: 1.55; }
+.gr-queue-list b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
 .gr-door { display: grid; gap: var(--s2); }
 .gr-door p { color: var(--ink-2); line-height: 1.55; }
 

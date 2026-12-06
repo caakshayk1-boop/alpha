@@ -4,7 +4,8 @@
    is its filed entry, its written stop and its shares still open (the Book's own ladder); a close's
    rupee value is autobook's realised(), the very function lib/paper-pnl.ts totals for the Record.
    A figure that cannot be measured from what is on file stays null, and the surface says so. */
-import { realised } from '@tw/autobook.ts';
+import { realised, TICKET, TICKET_WEIGHT } from '@tw/autobook.ts';
+import { concentration, deploymentQueue, type Concentration, type DeploymentQueue } from './concentration.ts';
 import { SHADOW_ENGINES } from '@tw/ledger.ts';
 import { targetsFor } from '@tw/exits.ts';
 import { outcomeView } from '@tw/positionstate.ts';
@@ -53,7 +54,10 @@ export function bookFacts(): BookFacts {
     const risk = qty != null && typeof o.entry === 'number' && typeof p.stop === 'number' && o.entry > p.stop
       ? r2(qty * (o.entry - p.stop)) : null;
     if (risk == null) riskMissing.push(x.sym);
-    openPositions.push({ sym: x.sym, engine: x.engine, entryDay: o.entryDay ?? null, riskInr: risk });
+    /* Deployed capital for the Phase 4 depth sections: the same shares still open, at the filed
+       entry — null when either is not on file, so the X-Ray withholds instead of estimating. */
+    const deployed = qty != null && typeof o.entry === 'number' ? r2(qty * o.entry) : null;
+    openPositions.push({ sym: x.sym, engine: x.engine, entryDay: o.entryDay ?? null, riskInr: risk, deployedInr: deployed, sector: p.sector ?? null });
   }
   const measured = openPositions.filter((p) => p.riskInr != null);
   const largestRisk = measured.length
@@ -93,6 +97,18 @@ export function bookFacts(): BookFacts {
     weekInr,
     weekR: r2(week.reduce((a, d) => a + d.r, 0)),
   };
+}
+
+/* ── Phase 4 depth: the book's concentration and its policy's deployment queue ──────────────
+   Both are built from the same open positions bookFacts() measures, and the queue from the
+   auto-book's own policy constants (TICKET, TICKET_WEIGHT), imported from the book's module —
+   the site states the policy, it does not invent one. The maths is lib/concentration.ts. */
+export interface BookDepth { asOf: string; concentration: Concentration; queue: DeploymentQueue; ticketInr: number; weights: Record<string, number> }
+
+export function bookDepth(): BookDepth {
+  const f = bookFacts();
+  const c = concentration(f.openPositions);
+  return { asOf: f.asOf, concentration: c, queue: deploymentQueue(c, { ticketInr: TICKET, weights: TICKET_WEIGHT }), ticketInr: TICKET, weights: { ...TICKET_WEIGHT } };
 }
 
 /* ── The Monthly Review ─────────────────────────────────────────────────────────────────────── */

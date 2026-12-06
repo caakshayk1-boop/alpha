@@ -40,7 +40,7 @@ const excludedSentence = (labels: string[]) => labels.length === 1
     <p class="proto-badge">Prototype — testing an idea, not a product</p>
     <h1 class="t-page">Your freedom number</h1>
     <p class="t-standfirst">Change any figure and the answer moves. The numbers below are examples — replace them with your own.</p>
-    <p class="proto-privacy">Everything runs in your browser. Nothing you type is sent anywhere or stored; close the tab and it is gone.</p>
+    <p class="proto-privacy">Everything runs in your browser, and nothing you type is sent anywhere. The plan itself lives in this page only — close the tab and it is gone. A Scenario B, if you make one further down, is kept on this device only, so it is here when you come back; remove it and it is gone.</p>
   </section>
   <div class="wrap">
     <form class="proto-form" id="proto-form" autocomplete="off">
@@ -133,6 +133,83 @@ const excludedSentence = (labels: string[]) => labels.length === 1
         <div class="proto-field"><label for="p-lever-spend">Spending cut (₹/month)</label><input id="p-lever-spend" type="number" inputmode="numeric" min="0" step="1000" value="5000" /></div>
         <div class="moves"><b data-when></b><span data-gain></span></div>
       </div>
+    </div>
+
+    {/* Scenario B (Phase 4 depth, for the interviews): a second set of the same figures beside
+        the plan (Scenario A), both answered by the same freedom.ts sums — src/lib/scenario.ts
+        runs freedomPlan twice and reads both piles at one shared horizon. B is seeded from A
+        when made, lives in the prototype's one stored object as an optional field, and is
+        painted by the page script; the first paint below is the invitation, because a stored
+        B cannot be known at build time. */}
+    <h2 class="t-section">Two sets of numbers, side by side</h2>
+    <p class="proto-privacy">Your plan above is Scenario A. Scenario B is a second set of the same figures — kinder or harsher — so the assumptions themselves can be tested, not just the saving: what changes if the growth you assume is lower, or spending a little less? Both sets are worked out by the same sums as the plan above, and the difference is stated in words.</p>
+
+    <div data-b-invite>
+      <p class="proto-b-invite">No second set yet. Make one from the numbers above, then change anything on it — the growth you assume is usually the figure worth testing first.</p>
+      <p><button type="button" class="proto-b-btn" id="b-create">Make Scenario B from my numbers</button></p>
+      <p class="proto-b-note" data-b-note hidden></p>
+    </div>
+
+    <div data-b-main hidden>
+      <form class="proto-form" id="b-form" autocomplete="off">
+        <div class="proto-field">
+          <label for="b-income">Monthly income, after tax (₹) — Scenario B</label>
+          <input id="b-income" name="b-income" type="number" inputmode="numeric" min="0" step="1000" value="150000" />
+        </div>
+        <div class="proto-field">
+          <label for="b-spend">Monthly spending (₹) — Scenario B</label>
+          <input id="b-spend" name="b-spend" type="number" inputmode="numeric" min="0" step="1000" value="80000" />
+        </div>
+        <div class="proto-field">
+          <label for="b-current">Saved and invested so far (₹) — Scenario B</label>
+          <input id="b-current" name="b-current" type="number" inputmode="numeric" min="0" step="10000" value="1000000" />
+        </div>
+        <div class="proto-field">
+          <label for="b-return">Growth you assume (% a year) — Scenario B</label>
+          <input id="b-return" name="b-return" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="12" />
+        </div>
+        <div class="proto-field">
+          <label for="b-inflation">Expected inflation (% a year) — Scenario B</label>
+          <input id="b-inflation" name="b-inflation" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="6" />
+        </div>
+        <fieldset class="proto-mult">
+          <legend>Freedom multiple — Scenario B</legend>
+          <div class="opts">
+            <label><input type="radio" name="b-multiple" value="25" checked />25×</label>
+            <label><input type="radio" name="b-multiple" value="30" />30×</label>
+            <label><input type="radio" name="b-multiple" value="33" />33×</label>
+          </div>
+        </fieldset>
+      </form>
+
+      <section class="proto-compare" aria-live="polite" aria-label="Scenario A and Scenario B compared">
+        <div class="proto-endpoints" data-b-endpoints>
+          <div class="proto-endpoint">
+            <p class="kicker">Scenario A — your plan above</p>
+            <p class="figure" data-ep-a-corpus>—</p>
+            <p class="sub" data-ep-a-when></p>
+            <p class="sub" data-ep-a-detail></p>
+          </div>
+          <div class="proto-endpoint">
+            <p class="kicker">Scenario B</p>
+            <p class="figure" data-ep-b-corpus>—</p>
+            <p class="sub" data-ep-b-when></p>
+            <p class="sub" data-ep-b-detail></p>
+          </div>
+        </div>
+        <p class="proto-b-words" data-b-words></p>
+      </section>
+
+      <h3 class="proto-b-subhead" data-b-walk-head>Walk Scenario B&rsquo;s path</h3>
+      <div data-b-explorer>
+        <ForecastSlider label="Scenario B's savings path, month by month" points={sliderPoints} target={dPlan.freedomNumber} crossingLabel="Freedom number reached" emptyText="The path on these numbers has no walk to show." />
+        <p class="proto-path-state" data-b-path-state hidden></p>
+      </div>
+
+      <p class="proto-b-actions">
+        <button type="button" class="proto-b-btn" id="b-remove">Remove Scenario B</button>
+        <span class="proto-b-note" data-b-note hidden></span>
+      </p>
     </div>
 
     <section class="proto-method" aria-labelledby="method-h">

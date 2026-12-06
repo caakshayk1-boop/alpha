@@ -93,6 +93,7 @@ three sites fall back to empty/default state — no page breaks, and no surface 
 | `alpha-compare` | local | Compare tray entries (max 4) | `src/lib/compare-store.ts` | Verified; the tray still works for the page |
 | `alpha-screen-view-v1` | local | Screener view preferences `{version, view}` | `src/lib/screen-view.ts` (Screener island) | Verified (read-back checked since before the helper; now via it). Failure → preferences last for the visit |
 | `alpha-company-chart-v1` | local | Company chart view preferences `{version, view}` | `src/lib/chart-view.ts` (PriceChart, ChartStudio) | Verified via helper. Failure → chart stays interactive, preference not kept |
+| `alpha-chart-layers-v1` | local | Chart layer choices `{version, layers}` — which optional chart elements (averages, RSI, levels…) are drawn (§8.7) | Shared chart (`packages/ui` SeriesChart) on Alpha's chart surfaces | Verified via helper. Failure → the surface defaults stand, choices last for the page. New key added 6 Dec 2026; no existing key renamed or migrated |
 | `alpha.heatmap.view.v1` | local | Heat map's saved view | Heat map island ("Save view") | Verified; failure → "Could not save this view in this browser." |
 | `alpha-sky-feed-v1` | local | Cached sky feed (a data cache, not visitor data) | Sky island | Guarded write by design; failure → the sky still draws from the network |
 | `alpha-sky-cam-v1` | session | Sky camera position + selected symbol | Sky island | Guarded; failure → camera not restored |
@@ -107,6 +108,7 @@ three sites fall back to empty/default state — no page breaks, and no surface 
 | `tripwire:v1` | local | The whole Desk state: follows, journal entries, plans, paper trades, watch rules | `src/lib/desk-follow.ts` (follow toggles), `src/lib/desk-restore.ts` (backup restore); the full state is also written by the Tripwire app (`apps/tripwire`) | Verified on both site paths, with the Desk's own words per failure ("could not be verified", "did not confirm the change"); restore verifies the previous copy before replacing it and rolls back on failure |
 | `tripwire:v1:earlier` | local | The previous Desk state, kept by a restore | `src/lib/desk-restore.ts` | Verified before the active copy is replaced |
 | `tripwire:bookview` | local | Book reading choice (`table` / `layers`) | `src/scripts/book-view.ts` | Verified via helper; failure → the switch still works for this visit |
+| `tripwire-chart-layers-v1` | local | Chart layer choices `{version, layers}` — which optional chart elements are drawn (§8.7) | Shared chart (`packages/ui` SeriesChart) on the book chart | Verified via helper; failure → the surface defaults stand, choices last for the page. New key added 6 Dec 2026; no existing key renamed or migrated |
 | `tripwire:review` | local | Review-queue state `{night, done}` | `src/scripts/review-queue.ts` | Verified via helper; failure → marks last for this visit |
 | `tripwire:record-seen:v1` | local | Last-seen record figures `{total, n}` for the "since your last visit" chip | `src/scripts/record-seen.ts` | Verified via helper; failure → no chip next visit |
 | `askakshay:terminal:v1` | local | Theme choice (`terminal` / `light`) — a family key, shared with the shared theme script | `src/scripts/shell-boot.ts` (verified via helper); `packages/ui` `terminal-theme.js` head script (guarded write — it is served unbundled and cannot import the helper) | Failure → the choice lasts this page |
@@ -120,6 +122,7 @@ three sites fall back to empty/default state — no page breaks, and no surface 
 | `rulebook-plan/1` | local | The visitor's practice plan | `src/islands/app/store.ts` `usePlan` | Verified via helper. The Plan page shows the blocked-storage alert, and the "saved in this browser" pill only when `storageWorks()` (now a real probe) passes |
 | `rulebook-sip/1` | local | Plan deployments list | `src/islands/app/store.ts` `useStored` (Plan page) | Verified via helper, same store path as the plan |
 | `rulebook:watch:v1` | local | Watched call symbols (Calls page stars) | Shared position table (`packages/ui`) | Verified via helper; failure → the watched filter still works for this page view |
+| `rulebook-chart-layers-v1` | local | Chart layer choices `{version, layers}` — which optional chart elements are drawn (§8.7) | Shared chart (`packages/ui` SeriesChart) on the name charts and the Models curve | Verified via helper; failure → the surface defaults stand, choices last for the page. New key added 6 Dec 2026; no existing key renamed or migrated |
 | `askakshay.paper-book.rulebook` | local | Calls table's saved view (same shape as Tripwire's) | Shared position table on the Calls page | Verified via helper; same claim discipline as Tripwire's |
 
 ### Shared (`packages/ui`)

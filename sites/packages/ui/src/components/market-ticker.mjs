@@ -47,6 +47,8 @@ export function quoteMeta(q, now = Date.now()) {
   if (q?.value == null) return 'Unavailable';
   return [quoteIsStale(q, now) ? 'Stale quote' : null, q.basis, q.source, tickerDate(q.asOf)].filter(Boolean).join(' · ');
 }
+import { sessionPhase } from '../tape-state.mjs';
+
 const stock = /^[A-Z0-9&.-]{1,30}$/;
 const canonicalMovers = (rows, sign) => {
   if (!Array.isArray(rows)) return [];
@@ -73,9 +75,13 @@ export function normaliseTicker(raw, now = Date.now()) {
     }
     // Never display an undated/future price or present a vendor's generic 'live' claim as exchange-live.
     if (!finite(q.value) || q.value <= 0 || !timestamp || +timestamp.date > now + 600_000 || !basis || !source) continue;
+    // A vendor's 'live' is rewritten by the session calendar (tape-state.mjs): in-session it is
+    // the family's delayed quote; out of session the same number is the published close, and is
+    // called that — a shut market's close is never labelled a delayed quote.
+    const phase = sessionPhase(now);
     quotes.set(q.id, {
       value: q.value, change: finite(q.change) ? q.change : null, asOf: q.asOf,
-      basis: /^live$/i.test(basis) ? 'Delayed quote' : basis, source, unit: clean(q.unit, 30),
+      basis: /^live$/i.test(basis) ? (phase === 'open' || phase === 'closing-auction' ? 'Delayed quote' : 'Published close') : basis, source, unit: clean(q.unit, 30),
       decimals: Number.isInteger(q.decimals) ? Math.min(6, Math.max(0, q.decimals)) : 2,
     });
   }

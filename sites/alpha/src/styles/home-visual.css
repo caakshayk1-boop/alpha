@@ -22,7 +22,7 @@
 .digest-big-sub { font-size: 1.15rem; }
 .digest-line { color: var(--night-2); font-size: var(--t-small); line-height: 1.55; margin: 0; }
 .digest-line .up { color: var(--up); } .digest-line .down { color: var(--down); }
-.digest-link { color: var(--accent); font-size: var(--t-small); text-decoration: none; margin-top: auto; }
+.digest-link { color: var(--accent); font-size: var(--t-small); text-decoration: none; margin-top: auto; display: inline-flex; align-items: center; min-height: 44px; }
 .digest-link:hover { text-decoration: underline; }
 
 /* ── Movers: what the panel is, and the old-to-new score track ────────────── */
@@ -51,10 +51,13 @@
 .sector-picker { margin-top: var(--s6); }
 .sp-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
 .sp-h { font: 700 var(--t-heading) var(--font-display); margin: 0; }
-.sp-toggle { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-m); overflow: hidden; }
-.sp-win { min-height: 44px; padding: 0 var(--s4); background: transparent; border: 0; color: var(--night-2); font: 600 var(--t-small) var(--font-sans); cursor: pointer; }
-.sp-win[aria-pressed="true"] { background: var(--night-ink); color: var(--night); }
-.sp-reset { min-height: 44px; padding: 0 var(--s3); background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r-m); color: var(--night-ink); font: 600 var(--t-small) var(--font-sans); cursor: pointer; }
+/* The window switch wears the family's segmented treatment (§8.7): pill track on the second
+   surface, the active window filled with the ink; the reset follows as a pill of the same height. */
+.sp-toggle { display: inline-flex; gap: 2px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; }
+.sp-win { min-height: 44px; padding: 0 var(--s4); background: transparent; border: 0; border-radius: 999px; color: var(--night-2); font: 600 var(--t-small) var(--font-sans); cursor: pointer; transition: background-color var(--d-fast), color var(--d-fast), transform var(--d-fast); }
+.sp-win:active { transform: scale(0.97); }
+.sp-win[aria-pressed="true"] { background: var(--night-ink); color: var(--night); font-weight: 700; }
+.sp-reset { min-height: 44px; padding: 0 var(--s3); background: transparent; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--night-ink); font: 600 var(--t-small) var(--font-sans); cursor: pointer; }
 .sp-sub { color: var(--night-2); margin: var(--s2) 0 0; max-width: 66ch; font-size: var(--t-small); line-height: 1.55; }
 .sp-sub b { color: var(--night-ink); }
 .sp-set { margin-top: var(--s4); }

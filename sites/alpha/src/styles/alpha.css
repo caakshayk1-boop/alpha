@@ -211,6 +211,10 @@
   .screener { gap: var(--s2); }
 }
 .input, .field { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-s); font: inherit; color: var(--ink); background: var(--surface); }
+/* The 16px input floor (§7, §8.7): the class inherits its size, and several forms sit inside
+   14px label contexts (the heat map's fields among them), which also re-arms iOS focus zoom.
+   On a phone every Alpha field carries 16px outright. */
+@media (max-width: 760px) { .input, .field { font-size: 16px; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--ink-2); font: 500 var(--t-small) var(--font-sans); cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
@@ -221,6 +225,9 @@
 .cmp-t td .asof { display: block; margin-top: 2px; }
 .results > header { flex-wrap: wrap; }
 .sortbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; min-height: 32px; }
+/* On a phone the sort buttons are targets, not table furniture: they meet the 44px floor, and the
+   compare switch sized to match them follows (§8.7). Desktop keeps the table's own 32px pair. */
+@media (max-width: 760px) { .sortbtn { min-height: 44px; } .cmp-add { min-height: 44px; } }
 .sortbtn[aria-pressed="true"] { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 /* The row's compare switch (W-09: add from any card): a pill under the company link, sized to the
    table's own controls (the sort buttons' 32px), pressed state in the accent, disabled at the cap. */
@@ -228,7 +235,7 @@
 .cmp-add:hover { border-color: var(--accent); color: var(--ink); }
 .cmp-add[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .cmp-add:disabled { color: var(--ink-3); border-color: var(--line); cursor: not-allowed; }
-.co { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); } .co small { color: var(--ink-3); font-weight: 400; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.co { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); } .co small { color: var(--ink-3); font-weight: 400; font-size: var(--t-label); max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
 .tbl td.sec { color: var(--ink-2); }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
 .btn:disabled { opacity: 0.45; cursor: default; }
@@ -415,6 +422,10 @@
 body::before { background: none; }   /* the accent wash at the page top was a gradient blob (§5.1) */
 .cover::after { background: none; }  /* the cover's accent pool retires with it */
 .panel, .glass { background: var(--surface); border: 1px solid var(--line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Alpha's glass cards carried square corners while the family's panels round at the large stop —
+   the single most dated note on the site (§8.7). The glass now takes the same stop; geometry only,
+   no surface moves. */
+.glass { border-radius: var(--r-l); }
 .desk-msg, .colophon { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .tool-out { background: var(--paper-2); }
 .input, .field { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }

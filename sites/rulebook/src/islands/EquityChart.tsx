@@ -24,6 +24,8 @@ export default function EquityChart({ points }: { points: EquityPoint[] }) {
         values={points.map((p) => p.ret)}
         seriesLabel="Paper account"
         compare={{ label: 'Nifty 500', values: points.map((p) => p.bench) }}
+        defaultLayers={['compare']}
+        layersKey="rulebook-chart-layers-v1"
         formatValue={pct2}
         zeroLine
         extra={(i) => <><span className="sc-read-k">Drawdown</span> <b>{points[i].dd.toFixed(2)} pp</b></>}

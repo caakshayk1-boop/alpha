@@ -100,8 +100,18 @@ async function route(page, site, dist) {
           await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
         } else {
           await page.locator('footer a').last().evaluate(el => el.focus({ preventScroll: true }));
-          await page.keyboard.press('Tab');
-          assert.equal(await widget.evaluate(el => el === document.activeElement), true);
+          // Re-scoped (Phase 4E, 6 Dec 2026): the family tab bar now sits after the footer in
+          // DOM order (Alpha's IA regroup put Today/Explore/Workspace/Review/Pro there), so
+          // one Tab from the footer's last link crosses the tab bar before the control. The
+          // guard this assert was written for — the control is reachable by keyboard alone,
+          // in tab order, after the page's own content — is unchanged: walk Tab (bounded)
+          // until the control takes focus, and fail if it is never reached.
+          let reached = false;
+          for (let i = 0; i < 12 && !reached; i++) {
+            await page.keyboard.press('Tab');
+            reached = await widget.evaluate(el => el === document.activeElement);
+          }
+          assert.equal(reached, true, site + ' back-to-top control is keyboard-reachable after the footer');
           await page.keyboard.press('Enter');
         }
         await page.waitForFunction(() => document.scrollingElement.scrollTop <= 1);

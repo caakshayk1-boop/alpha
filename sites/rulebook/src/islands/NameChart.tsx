@@ -9,7 +9,11 @@ import '../styles/name-chart.css';
  * candles are never built from closes). The rule's memory is drawn on it: the ledger's entry and
  * exit dates as markers, and the live call's entry, stop and target as labelled levels — all
  * computed at build time from the published ledger. Intervals are daily, weekly and monthly only:
- * the source serves daily bars, and no intraday interval is invented. */
+ * the source serves daily bars, and no intraday interval is invented.
+ * Layers (§8.7, 6 Dec 2026): this chart used to arrive with everything drawn — the average, the
+ * RSI panel, the levels and the markers — and no way to take any of it out. The levels and
+ * markers are the surface's subject, so they still default on; the average and the RSI now
+ * default off, and every element is the reader's to remove or restore from Options. */
 
 type Period = 'daily' | 'weekly' | 'monthly';
 const PERIODS: readonly (readonly [Period, string])[] = [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
@@ -73,7 +77,7 @@ export default function NameChart({ sym, levels, markers }: {
     return {
       bars, closes, chartLevels, chartMarkers,
       labels: bars.map((b) => dayLabel(b.t)),
-      overlays: [{ label: '20-bar average', values: smaAt(closes, 20) }],
+      overlays: [{ id: 'ma20', label: '20-bar average', values: smaAt(closes, 20) }],
       rsi: rsiAt(closes),
     };
   }, [raw, period, count, levels, markers]);
@@ -92,6 +96,8 @@ export default function NameChart({ sym, levels, markers }: {
         : <SeriesChart labels={model.labels} values={model.closes} seriesLabel="Close"
             candles={model.bars.map((b) => ({ o: b.o, h: b.h, l: b.l, c: b.c }))}
             overlays={model.overlays} rsi={model.rsi} levels={model.chartLevels} markers={model.chartMarkers}
+            defaultLayers={['levels', 'markers']} levelsLabel="Call levels" markersLabel="Ledger calls"
+            layersKey="rulebook-chart-layers-v1"
             rsiAbsence={`RSI needs 15 ${period} closes in the window; this window has ${model.closes.length}. Widen the window.`}
             formatValue={fmt} floorZero changePct ariaLabel={`${sym} ${period} chart with the ledger's calls marked`} />}
       <figcaption className="nc-cap">Daily bars · Yahoo Finance, delayed and unofficial, via the Rulebook Worker — the full history the source serves at a daily interval. Weekly and monthly candles combine those daily bars: first open, highest high, lowest low, last close. The source serves daily bars only, so this chart offers no intraday interval. The markers and lines are the ledger’s own calls and levels, kept below in words.</figcaption>

@@ -5,3 +5,5 @@ export * from './answer.ts';
 export * from './validate-answer.ts';
 export * from './parse-question.ts';
 export * from './build-answer.ts';
+export * from './contradictions.ts';
+export * from './batch-changes.ts';

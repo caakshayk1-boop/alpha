@@ -116,9 +116,13 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .panel > p.pad { padding: var(--s6); }
 
 /* ── the Gate and the Plan (the apps keep their class names; styled here in the family language) ── */
-.seg { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: var(--r-s); justify-self: start; }
-.seg a { padding: 8px 14px; min-height: 44px; display: inline-flex; align-items: center; border-radius: var(--r-s); text-decoration: none; color: var(--ink-2); font-weight: 500; }
-.seg a[aria-current] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(11, 19, 36, .08); }
+/* The segment wears the family's segmented treatment (DESIGN.md §8.7): pill track, ink thumb —
+   Rulebook's paper and ink carry it, so the control reads as the family's without surrendering
+   the site's own ground. */
+.seg { display: inline-flex; gap: 2px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; justify-self: start; }
+.seg a { padding: 8px 14px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 999px; text-decoration: none; color: var(--ink-2); font-weight: 500; transition: background-color var(--d-fast), color var(--d-fast), transform var(--d-fast); }
+.seg a:active { transform: scale(0.97); }
+.seg a[aria-current] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .pr-tiles { padding-bottom: var(--s6); }
 .app { padding-bottom: var(--s12); }
 .app .grid { display: grid; gap: var(--s6); } .app .grid.g2 { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); } .app .grid.g3 { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
@@ -152,9 +156,10 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .app .stat { display: grid; gap: var(--s1); align-content: start; } .app .stat .v { font: 700 2rem/1 var(--font-display); font-variant-numeric: tabular-nums; } .app .stat .n { font-size: var(--t-small); color: var(--ink-2); }
 .app .honest, .app .sim { font-size: var(--t-label); color: var(--saffron-text); font-weight: 600; }
 .app .disclaimer { padding: var(--s4); border-radius: var(--r-s); background: var(--surface-2); color: var(--ink-2); }
-.app .tabbar { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: var(--r-s); justify-self: start; }
-.app .tabbar button { font: inherit; font-weight: 500; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--ink-2); cursor: pointer; }
-.app .tabbar button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(11, 19, 36, .08); }
+.app .tabbar { display: inline-flex; gap: 2px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; justify-self: start; }
+.app .tabbar button { font: inherit; font-weight: 500; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background-color var(--d-fast), color var(--d-fast), transform var(--d-fast); }
+.app .tabbar button:active { transform: scale(0.97); }
+.app .tabbar button[aria-selected="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .app .lock { padding: var(--s6); border-radius: var(--r-m); background: var(--night); color: var(--night-ink); display: grid; gap: var(--s3); } .app .lock .quote { font: 600 1.25rem/1.4 var(--font-sans); }
 .app .chart { width: 100%; min-height: 180px; } .app .chart-empty { padding: var(--s8); text-align: center; color: var(--ink-2); background: var(--surface-2); border-radius: var(--r-s); }
 .app .sw { position: relative; width: 44px; height: 26px; border-radius: 13px; border: 0; background: var(--line-strong); cursor: pointer; flex: none; } .app .sw[data-checked] { background: var(--hue); }
@@ -164,7 +169,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .app .plan-sheet { padding: var(--s6); border: 1px dashed var(--line-strong); border-radius: var(--r-m); white-space: pre-wrap; }
 .app .plan-steps ol { list-style: none; margin: 0 0 var(--s4); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
 .app .plan-steps button { font: inherit; font-size: var(--t-small); font-weight: 500; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
-.app .plan-steps button.on { background: var(--surface-2); color: var(--ink); border-color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; }
+.app .plan-steps button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 700; }
 .app .panic { padding: var(--s6); border-radius: var(--r-m); background: color-mix(in srgb, var(--down) 8%, var(--surface)); border: 1px solid var(--down); }
 .backdrop { position: fixed; inset: 0; background: rgba(11, 19, 36, .45); z-index: 80; }
 .dlg.popup { position: fixed; z-index: 90; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: var(--s6); background: var(--surface); border-radius: var(--r-m); display: grid; gap: var(--s4); box-shadow: 0 20px 60px rgba(11, 19, 36, .25); }
@@ -227,7 +232,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
    note steps aside — the ledger-close state, the site's status strip, always stays. The dismiss
    button itself is plain and full-height while the note stands. */
 :root[data-ribbon="off"] .site-ribbon .wrap > span { display: none; }
-.fb-dismiss { font: inherit; min-height: 40px; padding: 0 14px; border: 1px solid var(--night-line); border-radius: 999px; background: transparent; color: var(--night-ink); cursor: pointer; flex: none; }
+.fb-dismiss { font: inherit; min-height: 44px; padding: 0 14px; border: 1px solid var(--night-line); border-radius: 999px; background: transparent; color: var(--night-ink); cursor: pointer; flex: none; }
 /* While the note stands, the state row reserves the button's height, so the button's arrival
    moves nothing (measured: an unreserved injection cost 0.0224 CLS on every page). Once the note
    is dismissed the reservation stands down with it. */

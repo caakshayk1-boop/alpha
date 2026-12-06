@@ -97,13 +97,29 @@
    rides the readout when the crosshair reaches the bar (.sc-read-mark). */
 .sc-marker.mk-entry { fill: var(--sc-up); } .sc-marker.mk-exit { fill: var(--sc-down); } .sc-marker.mk-info { fill: var(--ink-3); }
 .sc-read-mark { color: var(--ink); }
-/* The Line/Candles toggle: a quiet segmented control at the readout's right edge, sized like the
-   family's other switches (42px targets). */
-.sc-mode { margin-left: auto; display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; }
-.sc-mode button { appearance: none; border: 0; background: var(--paper); color: var(--ink-3); cursor: pointer;
+/* The tools cluster at the readout's right edge: the Options button and the Line/Candles
+   switch travel together. */
+.sc-tools { margin-left: auto; display: inline-flex; align-items: stretch; gap: .5rem; }
+/* The Options button (§8.7): the chart's one door to everything beyond the clean default.
+   Same chrome as the mode switch, a full 44px target, operable by touch and keyboard alike. */
+.sc-opts-btn { appearance: none; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--paper); color: var(--ink-2); cursor: pointer;
   font: 600 var(--t-small) var(--font-sans); padding: .35rem .65rem; min-height: 44px; }
-.sc-mode button + button { border-left: 1px solid var(--line); }
-.sc-mode button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); }
+.sc-opts-btn[aria-expanded="true"] { background: var(--surface-2); color: var(--ink); }
+/* The Options panel: one row of switches, each a native checkbox in a 44px label — no hover
+   needed, every switch reachable and operable from the keyboard, its state read by the label. */
+.sc-opts { display: flex; flex-wrap: wrap; gap: .25rem .5rem; padding: .45rem .6rem;
+  border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface-2); }
+.sc-opt { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .45rem;
+  font-size: var(--t-small); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.sc-opt input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--sc-main); cursor: pointer; }
+.sc-opt:has(input:checked) { color: var(--ink); }
+/* The Line/Candles toggle: the family's segmented treatment (DESIGN.md §8.7) — pill track, ink
+   thumb — travelling in the tools cluster (margin-left lives on .sc-tools, per the layers build). */
+.sc-mode { display: inline-flex; gap: 2px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; }
+.sc-mode button { appearance: none; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer;
+  font: 600 var(--t-small) var(--font-sans); padding: .35rem .8rem; min-height: 44px; }
+.sc-mode button:active { transform: scale(0.97); }
+.sc-mode button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .sc-sw.sw-mk-entry { border: 0; width: 0; height: 0; border-left: .32rem solid transparent; border-right: .32rem solid transparent; border-bottom: .55rem solid var(--sc-up); }
 .sc-sw.sw-mk-exit { border: 0; width: 0; height: 0; border-left: .32rem solid transparent; border-right: .32rem solid transparent; border-top: .55rem solid var(--sc-down); }
 .sc-foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); flex-wrap: wrap;

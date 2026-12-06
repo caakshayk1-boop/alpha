@@ -2,15 +2,20 @@
 /* The slim ticker (4 Dec 2026): one line of delayed market quotes directly under the header, in the Control
    Room's own glass — the owner's ask ("a ticker; everything live; no unnecessary info") answered in place of
    the old tape's expandable board of per-quote sources, dates and unavailable rows. One label covers the
-   whole strip; once a snapshot lands it carries the feed's own observed time ("Delayed · HH:MM IST", from
-   fetched_at — the same label the family's other strips print). The figures are Alpha's delayed feed,
+   whole strip, and it is the family's one tape state (tape-state.mjs, 6 Dec 2026): judged from the
+   session calendar against the feed's own stamp — Closed with its session date when the market is
+   shut, Open with the stamp's time in-session, Delayed only for a genuinely stale feed in-session.
+   The server paints the clock-only state for the build moment; the client re-judges it at view
+   time and on every refresh. The figures are Alpha's delayed feed,
    fetched in the browser, and the strip renders only what the feed carries. Its band is reserved from
    first paint and the content is visibility-gated until the first snapshot (item 0p; DESIGN.md §6) —
    it used to render hidden and push the page down 38px when the feed landed. */
+import { tapeState } from '@askakshay/ui/tape-state';
+const initialLabel = tapeState({}).label;
 ---
-<section class="ticker-strip" transition:persist data-ticker-strip aria-label="Market ticker, delayed quotes">
+<section class="ticker-strip" transition:persist data-ticker-strip aria-label="Market ticker">
   <div class="wrap ticker-strip-in">
-    <span class="ticker-strip-label" data-ticker-label>Delayed quotes</span>
+    <span class="ticker-strip-label" data-ticker-label>{initialLabel}</span>
     <ul class="ticker-strip-items" role="list" data-ticker-items></ul>
   </div>
 </section>

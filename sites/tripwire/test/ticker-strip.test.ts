@@ -58,12 +58,24 @@ test('unknown symbols in the feed are ignored', () => {
   assert.equal(normaliseTickerFeed(extra).length, 7);
 });
 
-test('the label carries the snapshot’s own observed time in IST', () => {
-  assert.equal(tickerSnapshotLabel(FEED), 'Delayed · 09:30 IST'); // 04:00 UTC = 09:30 IST
-  assert.equal(tickerSnapshotLabel({ fetched_at: '2026-12-04T10:05:00.000Z', quotes: {} }), 'Delayed · 15:35 IST');
+test('the label is the tape state judged on the feed’s own stamp', () => {
+  // A coherent feed: its quotes printed when it was fetched (Fri 4 Dec 2026, 09:30 IST).
+  const fresh = { fetched_at: FEED.fetched_at, quotes: Object.fromEntries(Object.entries(FEED.quotes).map(([k, q]) => [k, { ...q, ts: 1796356800 }])) };
+  // Read at the same moment: the session is open and the stamp is current — Open, with its time.
+  assert.equal(tickerSnapshotLabel(fresh, new Date('2026-12-04T04:00:00Z')), 'Open · 09:30 IST');
+  // The same feed read on Sunday: the market is shut and the label says Closed, with the date.
+  assert.equal(tickerSnapshotLabel(fresh, new Date('2026-12-06T04:30:00Z')), 'Closed · Fri 4 Dec close');
+  // The same feed still standing at 11:00 on its own session day, silent since 09:30: Delayed.
+  assert.equal(tickerSnapshotLabel(fresh, new Date('2026-12-04T05:30:00Z')), 'Delayed · 09:30 IST');
+  // The shared FEED fixture itself is incoherent — quotes of Thu 3 Dec fetched Fri 4 Dec — and
+  // judged on its quotes' own stamps, as the tape judges its data: at Fri 09:30 it is a feed
+  // carrying an earlier session into a live one.
+  assert.equal(tickerSnapshotLabel(FEED, new Date('2026-12-04T04:00:00Z')), 'Delayed · Thu 3 Dec close');
+  // A fetched_at-only feed in the closing auction (Mon 7 Dec, 15:35 IST) names the window.
+  assert.equal(tickerSnapshotLabel({ fetched_at: '2026-12-07T10:04:00.000Z', quotes: {} }, new Date('2026-12-07T10:05:00Z')), 'Closing auction · 15:34 IST');
 });
 
-test('a feed without a readable fetched_at gets no invented time', () => {
+test('a feed without a readable stamp gets no invented label', () => {
   for (const raw of [null, 42, {}, { fetched_at: null }, { fetched_at: 1796292000 }, { fetched_at: 'not a date' }, { quotes: {} }]) {
     assert.equal(tickerSnapshotLabel(raw), null);
   }

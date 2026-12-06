@@ -6,10 +6,15 @@
 .ap-label{font:600 var(--t-label) var(--font-mono);color:var(--ink-3);margin-block-end:.35rem;text-transform:uppercase;letter-spacing:.065em}
 .ap-last{display:grid;gap:.2rem}.ap-last strong{font:700 clamp(1.3rem,3vw,2.05rem) var(--font-display);font-variant-numeric:tabular-nums}
 .ap-controls{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
-.ap-switch{display:flex;gap:2px;padding:2px;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r-s);max-width:100%}
-.ap-switch button,.ap-range select{min-height:44px;padding:.35rem .65rem;font:600 var(--t-small) var(--font-sans);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:var(--r-s)}
-.ap-switch button[aria-pressed=true]{border-color:var(--ink-3);background:var(--surface)}
-.ap-range{display:flex;gap:.45rem;align-items:center;font-size:var(--t-small)}.ap-range select{background:var(--surface);border-color:var(--line)}
+/* The switch wears the family's segmented treatment (§8.7): pill track, ink thumb. */
+.ap-switch{display:flex;gap:2px;padding:4px;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;max-width:100%}
+.ap-switch button,.ap-range select{min-height:44px;padding:.35rem .8rem;font:600 var(--t-small) var(--font-sans);color:var(--ink-2);background:transparent;border:1px solid transparent;border-radius:999px}
+.ap-switch button{transition:background-color var(--d-fast),color var(--d-fast),transform var(--d-fast)}
+.ap-switch button:active{transform:scale(.97)}
+.ap-switch button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
+.ap-range{display:flex;gap:.45rem;align-items:center;font-size:var(--t-small)}.ap-range select{background:var(--surface);border-color:var(--line);color:var(--ink)}
+/* The range select is a field: 16px on a phone (§7 input floor), like every Alpha field. */
+@media (max-width:760px){.ap-range select{font-size:16px}}
 .ap-foot{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .ap-foot label{display:flex;align-items:center;gap:.4rem;font-size:var(--t-small);min-height:44px}.ap-foot .asof{align-self:center}
 .ap-message{min-height:9rem;display:grid;align-content:center;justify-items:start;gap:var(--s2)}

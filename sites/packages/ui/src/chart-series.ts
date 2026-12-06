@@ -139,6 +139,34 @@ export function rollupBars(bars: readonly OhlcBar[], period: 'daily' | 'weekly' 
   return out.slice(1);
 }
 
+/* ── Layer preferences: which of a chart's optional elements are drawn (DESIGN.md §8.7 — clean
+ *  by default, everything optional). The resting chart is the price, the axes and the last
+ *  value; every additional element (each average, the RSI panel, a comparison line, the
+ *  reference levels, the event markers, a previous-close line) is a layer the reader switches
+ *  on from the chart's one Options control. The choice is kept per site under one key as
+ *  {version: 1, layers: {id: boolean}}; the two functions below are the whole of the reading of
+ *  that record, so every chart on every site reads a kept choice the same way. */
+export function parseLayerPrefs(raw: string | null, ids: readonly string[]): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  if (!raw) return out;
+  try {
+    const j = JSON.parse(raw) as { version?: unknown; layers?: unknown };
+    if (j?.version !== 1 || !j.layers || typeof j.layers !== 'object' || Array.isArray(j.layers)) return out;
+    const layers = j.layers as Record<string, unknown>;
+    for (const id of ids) if (typeof layers[id] === 'boolean') out[id] = layers[id] as boolean;
+  } catch { /* a corrupt record reads as no choices kept */ }
+  return out;
+}
+
+/** Is a layer drawn? A kept choice wins. Until one exists, the surface's own defaults decide:
+ *  indicators default off everywhere; only the elements that are a surface's published subject
+ *  (a book chart's levels and fills, a curve's benchmark) default on, and the caller names
+ *  those in its defaultLayers. Turning every layer off returns the chart to the clean default. */
+export function layerOn(prefs: Record<string, boolean> | null, defaults: readonly string[], id: string): boolean {
+  if (prefs && typeof prefs[id] === 'boolean') return prefs[id];
+  return defaults.includes(id);
+}
+
 export function aggregateHours(bars: readonly OhlcBar[], per: number): OhlcBar[] {
   if (!Number.isInteger(per) || per < 1) return [...bars];
   const out: OhlcBar[] = [];

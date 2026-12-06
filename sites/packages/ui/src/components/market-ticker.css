@@ -3,8 +3,13 @@
 .market-ticker-summary:focus-visible { outline-offset: -3px; }
 .market-ticker-summary::-webkit-details-marker { display: none; }
 .market-ticker-title { font-weight: 700; letter-spacing: -.015em; flex: none; }
-.market-ticker-preview { flex: 1; min-width: 0; display: flex; gap: var(--s4); }
-.market-ticker-quick { display: flex; gap: var(--s2); align-items: baseline; white-space: nowrap; color: var(--ink-2); font-size: var(--t-label); }
+.market-ticker-state { flex: none; font-weight: 600; font-size: var(--t-label); color: var(--ink-2); white-space: nowrap; }
+/* The preview is the tape's track: one line of every series, hand-scrollable, and drifted by the
+   client when it overflows (DESIGN.md §5, meaning 2). The scrollbar is the track's own business,
+   never the page's. */
+.market-ticker-preview { flex: 1; min-width: 0; display: flex; gap: var(--s4); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.market-ticker-preview::-webkit-scrollbar { display: none; }
+.market-ticker-quick { display: flex; flex: none; gap: var(--s2); align-items: baseline; white-space: nowrap; color: var(--ink-2); font-size: var(--t-label); }
 .market-ticker-quick-data { display: grid; line-height: 1.15; }
 .market-ticker-quick-data small { color: var(--ink-3); font-size: .688rem; }
 .market-ticker-quick strong { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -32,12 +37,10 @@
 .market-ticker-direction[data-sign="down"] { color: var(--down); }
 @media (max-width: 700px) {
   .market-ticker-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .market-ticker-quick[data-ticker-quick="banknifty"] { display: none; }
 }
 @media (max-width: 460px) {
   .market-ticker-summary { gap: var(--s2); }
   .market-ticker-groups { grid-template-columns: minmax(0, 1fr); }
-  .market-ticker-quick[data-ticker-quick="nifty"] { display: none; }
 }
 @media (max-width: 360px) {
   .market-ticker-open [data-ticker-closed-label],

@@ -2,7 +2,10 @@
 .desk-lead {
   display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); align-items: end; gap: var(--s8);
   background: var(--night); color: var(--night-ink); border: 1px solid var(--night-line);
-  border-top: 3px solid var(--hue-n); border-radius: var(--r-l); padding: clamp(20px, 4.2vw, 54px);
+  border-radius: var(--r-l); padding: clamp(20px, 4.2vw, 54px);
+  /* The 3px accent top edge is gone (§8.7): on the dark cover it read as a stray line, and the
+     accent already has two deliberate jobs inside the card — the kicker's dot and the restore
+     button. The cover's own hairline carries the edge now, like every other card in the family. */
 }
 .desk-lead > * { min-width: 0; }
 .desk-kicker {

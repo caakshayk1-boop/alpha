@@ -8,11 +8,16 @@
    renders the frame alone, exactly as before. The band is reserved from first paint and its
    content is visibility-gated until a snapshot exists (data-tape-ready; console.css) — the
    family's one ticker behaviour (unification wave, 5 Dec 2026; DESIGN.md §6). It used to render
-   hidden and push the page down when the feed landed. The strip's one label carries the
-   snapshot's own observed time (fetched_at, IST). There are no per-item sources or timestamps.
+   hidden and push the page down when the feed landed. The strip's one label is the family's one
+   tape state (tape-state.mjs, 6 Dec 2026): judged from the session calendar against the
+   snapshot's own newest stamp — Closed with its session date when the market is shut, Open with
+   the stamp's time in-session, Delayed only for a genuinely stale feed in-session. The server
+   paints it for the build moment; the client re-judges it at view time and on every refresh.
+   There are no per-item sources or timestamps.
    A symbol the feed does not carry is simply absent — never a placeholder, never an
    "Unavailable". No ledger figure lives here, and delayed data is never called live. */
-import { tapeItems, stampOf, type TapePayload } from '../lib/tape';
+import { tapeItems, stampMsOf, type TapePayload } from '../lib/tape';
+import { tapeState } from '@askakshay/ui/tape-state';
 
 let payload: TapePayload = null;
 try {
@@ -20,12 +25,12 @@ try {
   if (r.ok) payload = (await r.json()) as TapePayload;
 } catch { payload = null; }
 const items = tapeItems(payload);
-const stamp = items.length ? stampOf(payload?.fetched_at) : null;
+const tag = tapeState({ stamp: stampMsOf(payload) }).label;
 ---
-<section class="tape" transition:persist="rulebook-tape" data-tape data-tape-ready={items.length ? '' : undefined} aria-label="Market tape — delayed quotes">
+<section class="tape" transition:persist="rulebook-tape" data-tape data-tape-ready={items.length ? '' : undefined} aria-label="Market tape">
   <div class="wrap tape-in">
-    <span class="tape-tag" data-tape-tag>{stamp ? `Delayed · ${stamp} IST` : 'Delayed quotes'}</span>
-    <div class="tape-track" data-tape-track tabindex="0" aria-label="Delayed market quotes">{items.map(item => (
+    <span class="tape-tag" data-tape-tag>{tag}</span>
+    <div class="tape-track" data-tape-track tabindex="0" aria-label="Market quotes">{items.map(item => (
       <span class="tape-item"><span class="tape-name">{item.label}</span><span class="tape-val">{item.value}</span>{item.change && <span class={`tape-chg ${item.change.cls}`}>{item.change.text}</span>}</span>
     ))}</div>
   </div>

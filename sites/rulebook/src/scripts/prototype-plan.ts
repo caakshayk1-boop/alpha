@@ -1,9 +1,14 @@
 /**
  * The Freedom Planner prototype's plan page: reads the form, runs src/lib/freedom.ts, and
- * paints the result and the three levers on every keystroke. Nothing is fetched, sent or
- * stored — the numbers live in this page's memory only, and the page says so.
+ * paints the result and the three levers on every keystroke. Nothing is fetched or sent.
+ * The plan itself (Scenario A) lives in this page's memory only. Scenario B — a second set
+ * of figures the visitor can stand beside A — is the one thing this page keeps: inside the
+ * prototype's single stored object (rulebook-prototype/1) as an optional field, through the
+ * family's verified-save helper, and the page says so where B is made.
  */
-import { freedomPlan, realAnnualRate, monthlyRate, requiredMonthly, dateAfterMonths } from '../lib/freedom.ts';
+import { freedomPlan, realAnnualRate, monthlyRate, requiredMonthly, dateAfterMonths, type FreedomInputs } from '../lib/freedom.ts';
+import { compareScenarios, readScenarioB, withScenarioB } from '../lib/scenario.ts';
+import { saveVerified, readStored } from '@askakshay/ui/storage';
 import { planPath } from '../lib/path-points.ts';
 import { rs } from '../lib/fmt.ts';
 import { bindForecastSlider, setForecastPoints } from '@askakshay/ui/components/forecast-slider-client.mjs';
@@ -148,6 +153,163 @@ function render() {
       excludedText,
     });
   }
+
+  renderB();
+}
+
+/* Scenario B: a second set of figures beside the plan (Scenario A), for the interviews —
+   kinder or harsher assumptions, answered live by the same sums. A is read from the plan's
+   own form, exactly as render() reads it; B has its own form, seeded from A when made.
+   Both plans in the comparison are freedom.ts's own (lib/scenario.ts runs freedomPlan
+   twice, no levers); nothing here calculates anything of its own. B is kept inside the
+   prototype's one stored object as an optional field — an object saved before B existed
+   has no such field and loads exactly as it always did. */
+const PROTO_KEY = 'rulebook-prototype/1';
+const bInvite = document.querySelector<HTMLElement>('[data-b-invite]');
+const bMain = document.querySelector<HTMLElement>('[data-b-main]');
+let bLive = false;
+
+const readAInputs = (): FreedomInputs => ({
+  income: num('p-income'), spend: num('p-spend'), current: num('p-current'),
+  returnPct: num('p-return'), inflationPct: num('p-inflation'),
+  multiple: Number(document.querySelector<HTMLInputElement>('input[name="p-multiple"]:checked')?.value ?? 25),
+});
+const readBInputs = (): FreedomInputs => ({
+  income: num('b-income'), spend: num('b-spend'), current: num('b-current'),
+  returnPct: num('b-return'), inflationPct: num('b-inflation'),
+  multiple: Number(document.querySelector<HTMLInputElement>('input[name="b-multiple"]:checked')?.value ?? 25),
+});
+const setBInputs = (v: FreedomInputs) => {
+  const put = (id: string, n: number) => { const el = $<HTMLInputElement>(id); if (el) el.value = String(n); };
+  put('b-income', v.income); put('b-spend', v.spend); put('b-current', v.current);
+  put('b-return', v.returnPct); put('b-inflation', v.inflationPct);
+  document.querySelectorAll<HTMLInputElement>('input[name="b-multiple"]').forEach((r) => { r.checked = Number(r.value) === v.multiple; });
+};
+
+/** The save state, in the tally's own grammar: a B is only spoken of as kept when the
+ *  read-back proves it; otherwise the note says plainly that it is here for this visit only. */
+const bNote = (kept: boolean) => {
+  document.querySelectorAll<HTMLElement>('[data-b-note]').forEach((el) => {
+    el.hidden = kept;
+    if (!kept) el.textContent = 'This browser would not keep Scenario B, so it is here for this visit only. Nothing was sent anywhere instead.';
+  });
+};
+const persistB = () => bNote(saveVerified(PROTO_KEY, withScenarioB(readStored(PROTO_KEY), bLive ? readBInputs() : null)));
+
+function renderB() {
+  if (!bLive || !bMain) return;
+  const a = readAInputs(), b = readBInputs(), now = new Date();
+  const cmp = compareScenarios(a, b, now);
+  const set = (sel: string, text: string) => { const el = bMain.querySelector<HTMLElement>(sel); if (el) el.textContent = text; };
+  const endpoints = bMain.querySelector<HTMLElement>('[data-b-endpoints]');
+  const explorer = bMain.querySelector<HTMLElement>('[data-b-explorer]');
+  const walkHead = bMain.querySelector<HTMLElement>('[data-b-walk-head]');
+  const words = bMain.querySelector<HTMLElement>('[data-b-words]');
+
+  /* The designed state for a B with no numbers in it yet: the comparison stands down and
+     one sentence says what would fill it — the prototype's outcome-sentence grammar, not
+     an error. */
+  if (b.income === 0 && b.spend === 0 && b.current === 0) {
+    if (endpoints) endpoints.hidden = true;
+    if (explorer) explorer.hidden = true;
+    if (walkHead) walkHead.hidden = true;
+    if (words) words.textContent = 'Scenario B has no numbers yet. Give it an income, a spending figure, or something already saved, and the two sets of numbers stand side by side here.';
+    return;
+  }
+  if (endpoints) endpoints.hidden = false;
+  if (explorer) explorer.hidden = false;
+  if (walkHead) walkHead.hidden = false;
+
+  const horizonName = monthName(dateAfterMonths(now, cmp.horizonMonths));
+  const detail = (plan: typeof cmp.a) => plan.months === null
+    ? `Freedom number ${rs(plan.freedomNumber)} — not reached on these numbers. Saves ${rs(plan.monthlySaving)} a month.`
+    : plan.months === 0
+      ? `Freedom number ${rs(plan.freedomNumber)} — already covered by what is saved. Saves ${rs(plan.monthlySaving)} a month.`
+      : `Freedom number ${rs(plan.freedomNumber)} — reached ${monthName(plan.freedomDate!)}. Saves ${rs(plan.monthlySaving)} a month.`;
+  set('[data-ep-a-corpus]', rs(cmp.aCorpus));
+  set('[data-ep-b-corpus]', rs(cmp.bCorpus));
+  set('[data-ep-a-when]', `The pile at ${horizonName} — ${cmp.horizonMonths} months from now`);
+  set('[data-ep-b-when]', `The pile at ${horizonName} — ${cmp.horizonMonths} months from now`);
+  set('[data-ep-a-detail]', detail(cmp.a));
+  set('[data-ep-b-detail]', detail(cmp.b));
+
+  if (words) {
+    const same = (['income', 'spend', 'current', 'returnPct', 'inflationPct', 'multiple'] as const).every((f) => a[f] === b[f]);
+    if (same) {
+      words.textContent = 'Scenario B is Scenario A as it stands. Change any figure on B and the difference stands here in words.';
+    } else {
+      const monthsPart = cmp.monthsDiff === null
+        ? cmp.a.months === null && cmp.b.months === null
+          ? 'Neither set of numbers reaches its freedom number, so the piles above are the whole story.'
+          : cmp.b.months === null
+            ? `Scenario A reaches its freedom number in ${monthName(cmp.a.freedomDate!)}; Scenario B never reaches its own on these numbers.`
+            : `Scenario B reaches its freedom number in ${monthName(cmp.b.freedomDate!)}; Scenario A never reaches its own on these numbers.`
+        : cmp.monthsDiff === 0
+          ? 'Both sets of numbers reach their freedom numbers in the same month.'
+          : cmp.monthsDiff > 0
+            ? `Scenario B reaches its freedom number ${cmp.monthsDiff} month${cmp.monthsDiff === 1 ? '' : 's'} later than Scenario A.`
+            : `Scenario B reaches its freedom number ${-cmp.monthsDiff} month${cmp.monthsDiff === 1 ? '' : 's'} sooner than Scenario A.`;
+      const corpusPart = cmp.corpusDiff === 0
+        ? `At ${horizonName} the two piles stand level at ${rs(cmp.aCorpus)}.`
+        : `At ${horizonName} the pile stands at ${rs(cmp.bCorpus)} under Scenario B against ${rs(cmp.aCorpus)} under Scenario A — ${rs(Math.abs(cmp.corpusDiff))} ${cmp.corpusDiff > 0 ? 'more under B' : 'less under B'}.`;
+      const monthlyPart = cmp.monthlyDiff === 0
+        ? 'The two sets save the same amount each month.'
+        : `Scenario B saves ${rs(cmp.b.monthlySaving)} a month against Scenario A's ${rs(cmp.a.monthlySaving)} — ${rs(Math.abs(cmp.monthlyDiff))} ${cmp.monthlyDiff > 0 ? 'more' : 'less'} each month.`;
+      words.textContent = `${monthsPart} ${corpusPart} ${monthlyPart}`;
+    }
+  }
+
+  /* B's path explorer: the same ForecastSlider walking B's own planPath, under the same
+     rules as A's — the walk runs to B's freedom month, or 600 months when there is none. */
+  const sliderRoot = explorer?.querySelector<HTMLElement>('[data-forecast-slider]');
+  const pathState = explorer?.querySelector<HTMLElement>('[data-b-path-state]');
+  if (explorer && sliderRoot && pathState) {
+    if (cmp.b.months === 0) {
+      sliderRoot.hidden = true;
+      pathState.hidden = false;
+      pathState.textContent = 'Already there on these numbers — the path starts at Scenario B’s freedom number, so there is no walk to explore.';
+    } else {
+      sliderRoot.hidden = false;
+      pathState.hidden = true;
+      const horizon = cmp.b.months ?? 600;
+      const points = planPath(b, now, horizon).map((p) => ({
+        label: p.month === 0 ? `Today — ${monthName(p.date)}` : monthName(p.date),
+        value: p.value,
+        valueText: rs(p.value),
+        note: p.month === 0
+          ? 'The pile as it stands today.'
+          : cmp.b.months != null && p.month === cmp.b.months
+            ? 'The month the pile reaches Scenario B’s freedom number.'
+            : cmp.b.months == null && p.month === horizon
+              ? `The end of this walk — still ${rs(cmp.b.freedomNumber - p.value)} short of Scenario B’s freedom number.`
+              : '',
+      }));
+      bindForecastSlider(sliderRoot);
+      setForecastPoints(sliderRoot, points, { target: cmp.b.freedomNumber, crossingLabel: 'Freedom number reached' });
+    }
+  }
+}
+
+const showB = () => { if (bInvite) bInvite.hidden = bLive; if (bMain) bMain.hidden = !bLive; };
+$('b-create')?.addEventListener('click', () => {
+  setBInputs(readAInputs());
+  bLive = true;
+  showB();
+  persistB();
+  renderB();
+});
+$('b-remove')?.addEventListener('click', () => {
+  bLive = false;
+  showB();
+  persistB();
+});
+document.getElementById('b-form')?.addEventListener('input', () => { if (bLive) persistB(); });
+
+/* A B kept on this device stands when the page opens; an object saved before B existed
+   has no field for it and the invitation stands instead — the migration is the default. */
+{
+  const kept = readScenarioB(readStored(PROTO_KEY));
+  if (kept) { setBInputs(kept); bLive = true; showB(); }
 }
 
 document.querySelectorAll('input').forEach((el) => {

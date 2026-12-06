@@ -64,10 +64,17 @@ export default function Search({ variant = 'header', count, shortcut = true, sta
     const sym = rows.filter((r) => r[0].toLowerCase().startsWith(t)); const name = rows.filter((r) => !r[0].toLowerCase().startsWith(t) && r[2].toLowerCase().includes(t));
     return [...sym, ...name].slice(0, 8);
   }, [rows, q]);
+  /* Which verbs this page can actually perform (the `requires` filter) is a DOM question,
+     so it cannot be answered during render: on the server there is no document, the
+     Desk verb is excluded, and on /desk/ the client's first render included it — a
+     hydration mismatch (React #418) on every Desk load. Start from the server-safe set
+     (verbs without a requirement) and let the effect admit the rest once the DOM exists. */
+  const [pageVerbs, setPageVerbs] = useState<Verb[]>(() => VERBS.filter((v) => !v.requires));
+  useEffect(() => { setPageVerbs(VERBS.filter((v) => !v.requires || !!document.querySelector(v.requires))); }, []);
   const verbHits = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return VERBS.filter((v) => (!v.requires || (typeof document !== 'undefined' && !!document.querySelector(v.requires))) && (!t || v.label.toLowerCase().includes(t) || v.hint.toLowerCase().includes(t)));
-  }, [q, open]);
+    return pageVerbs.filter((v) => (!t || v.label.toLowerCase().includes(t) || v.hint.toLowerCase().includes(t)));
+  }, [q, open, pageVerbs]);
   /* One keyboard list: the verbs first, then the companies. The index walks both. */
   const total = verbHits.length + hits.length;
   const runVerb = (v: Verb) => {

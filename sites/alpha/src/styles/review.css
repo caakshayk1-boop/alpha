@@ -29,6 +29,12 @@
 .rv-method { margin: 0 0 18px; }
 .rv-method p { margin: 0 0 8px; }
 .rv-method p:last-child { margin-bottom: 0; }
+/* The batch + contradiction flags (blueprint Phase 4, §8.6 addendum): the batch summary sits in
+   the panel's own pad grammar; a contradiction flag is a full-width note under the row it belongs
+   to — stated in words, never colour alone, and never styled as a resolution. */
+.rv-batch-summary { margin: 0; }
+.rv-contra { flex-basis: 100%; border: 1px solid var(--bad); border-radius: var(--r-s); padding: 8px 10px; color: var(--ink); }
+.rv-contra-list { list-style: none; margin: 0; padding: 0 18px 12px; display: grid; gap: 8px; }
 /* Ask the edition (blueprint Phase 3): the answer contract's surface. Same panel grammar as the
    groups it sits among; the answer and the refusal are both designed states of the one box. */
 .ask-body { display: grid; gap: 12px; }

@@ -6,7 +6,7 @@ export const ORDER: [string, string][] = [
   ['NIFTY', 'Nifty 50'], ['BANKNIFTY', 'Nifty Bank'], ['INDIAVIX', 'India VIX'],
   ['USDINR', 'USD/INR'], ['GOLD', 'Gold'], ['SILVER', 'Silver'], ['BRENT', 'Brent'],
 ];
-export type TapeQuote = { price?: unknown; prevClose?: unknown };
+export type TapeQuote = { price?: unknown; prevClose?: unknown; ts?: unknown };
 export type TapePayload = { quotes?: Record<string, TapeQuote>; fetched_at?: unknown } | null;
 export interface TapeItem { label: string; value: string; change: { text: string; cls: 'up' | 'down' | 'flat' } | null }
 
@@ -14,12 +14,24 @@ const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 export const px = (v: number) => v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const pct = (v: number) => { const t = Math.abs(v).toFixed(2); return `${Number(t) === 0 ? '' : v > 0 ? '+' : '−'}${t}%`; };
 
-/* The strip's one stamp: the snapshot's own observed time (the endpoint's fetched_at), in IST —
-   the same convention as the family's other delayed quotes. */
-export const stampOf = (v: unknown): string | null => {
-  const ms = typeof v === 'number' && Number.isFinite(v) ? v * 1000 : typeof v === 'string' ? Date.parse(v) : NaN;
-  if (!Number.isFinite(ms)) return null;
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms);
+/* The payload's newest data stamp, in milliseconds: the newest quote ts (epoch seconds on the
+   wire), else fetched_at (epoch seconds or an ISO string). This is the stamp the tape's state
+   (tape-state.mjs) is judged on — the tape judges its own data, never a second source. Null
+   when the payload carries no readable stamp; a time is never invented. */
+export const stampMsOf = (data: TapePayload): number | null => {
+  const quotes = data?.quotes ?? {};
+  let newest: number | null = null;
+  for (const q of Object.values(quotes)) {
+    const ts = q?.ts;
+    if (typeof ts === 'number' && Number.isFinite(ts) && ts > 0) {
+      const ms = ts * 1000;
+      if (newest == null || ms > newest) newest = ms;
+    }
+  }
+  if (newest != null) return newest;
+  const at = data?.fetched_at;
+  const ms = typeof at === 'number' && Number.isFinite(at) ? at * 1000 : typeof at === 'string' ? Date.parse(at) : NaN;
+  return Number.isFinite(ms) && ms > 0 ? ms : null;
 };
 
 /** The items a payload paints, in order. A symbol the feed does not carry is simply absent —
