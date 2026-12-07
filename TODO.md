@@ -83,6 +83,6 @@ Rule: keep the data layer (feeds, lib/, JSON endpoints); rebuild the page layer.
 - [x] R1. (shipped #252, live 7 Dec) Shared kit (ring, section nav, section panel) + Company page x990: hero with price, score ring, 52-week range, returns strip; sticky section nav; every section open, no folded rows.
       Check: /company/TCS/ and /company/RELIANCE/ show the new hero and all sections at 1440 and 375; `npm run check` green; evidence drawer opens from score/RSI/move.
 - [x] R2. (shipped #253, live 7 Dec; URLs kept, every page on the kit head) Explore: catalogue, board, map, rotation, funds, research become one place with views. Check: every old URL lands on the right view.
-- [ ] R3. Today + Compare: markets, news, brief, flows, calendar into Today. Check: no empty boxes on /markets/; old URLs redirect.
-- [ ] R4. Journal, My Desk, footer pages, redirects. Check: every old URL from the sitemap returns 200 or 301 to a live page.
-- [ ] R5. Tripwire, then LockedFree, every page on the same kit.
+- [x] R3. (shipped #254, live 7 Dec) Today + Compare: markets, news, brief, flows, calendar into Today. Check: no empty boxes on /markets/; old URLs redirect.
+- [x] R4. (shipped #255, live 7 Dec; no URL changed, so no new redirects) Journal, My Desk, footer pages, redirects. Check: every old URL from the sitemap returns 200 or 301 to a live page.
+- [x] R5. Tripwire, then LockedFree, every page on the same kit.
