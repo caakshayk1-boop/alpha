@@ -1,0 +1,42 @@
+/* Today pages (R3): markets, brief, news, flows, calendar on the kit page head.
+   Quiet chrome; colour only where it carries a direction (up/down) or one accent figure. */
+.mk-links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Markets: the quote board keeps its own panels; its chapters sit flush inside the kit page. */
+.mk .chapter { padding: 0; margin: 0; }
+.mk .ch-h { margin: 8px 0 12px; }
+.mk .qtile.wait { min-height: 176px; display: grid; place-items: center; }
+.mk .qtile.wait::after { content: 'Loading delayed quotes'; font: 400 12px/1.4 var(--font-mono); color: var(--ink-3); }
+
+.mk-breadth { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; align-items: start; }
+.mk-rings { display: flex; gap: 20px; }
+.mk-split { display: grid; gap: 12px; align-content: start; }
+.mk-split .lbar { margin: 0; }
+.mk-sectors { display: grid; gap: 8px; min-width: 0; }
+.mk-sectors .kit-cite { margin-left: 8px; }
+.mk-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mk-bars li { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 4.5rem; gap: 12px; align-items: center; font-size: 13px; min-height: 28px; }
+.mk-bars li > span:first-child { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-bars .num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.mk-bar { display: block; height: 6px; width: var(--w); min-width: 2px; border-radius: 3px; background: var(--ink-3); }
+.mk-bar.up { background: var(--up); }
+.mk-bar.down { background: var(--down); }
+
+.mk-baro { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; }
+.mk-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.mk-parts .part-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.mk-parts .kit-meter { margin: 6px 0 4px; }
+.mk-lead { font: 500 18px/1.4 var(--font-display, 'Space Grotesk', sans-serif); margin: 0 0 12px; color: var(--ink); }
+.mk-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; padding: 0; margin: 0 0 12px; }
+.mk-kv .kit-tile { padding: 12px 16px; }
+.mk-more { margin: 12px 0 0; font-size: 13px; }
+
+@media (max-width: 1100px) {
+  .mk-breadth { grid-template-columns: 1fr; gap: 24px; }
+}
+@media (max-width: 560px) {
+  .mk-rings { justify-content: space-around; }
+  .mk-baro { grid-template-columns: 1fr; justify-items: center; }
+  .mk-baro .mk-parts { width: 100%; }
+  .mk-bars li { grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 4rem; gap: 8px; }
+}

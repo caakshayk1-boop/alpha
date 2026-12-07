@@ -1,13 +1,10 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import '../../styles/sky.css';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import Compare from '../../islands/Compare.tsx';
 ---
 <Shell bodyClass="sky-body" title="Compare" description="Two to four Indian companies side by side on the same measures." current="/desk/">
-  <div class="obs-head"><div class="wrap">
-    <p class="obs-kicker">Compare</p>
-    <h1 class="t-page">Side by side</h1>
-    <p class="t-standfirst">Two to four companies on the same measures, from the day’s screen. A measure the sources do not carry is named Not published, never filled in.</p>
-  </div></div>
-  <div class="wrap obs-main"><Compare client:load /></div>
+  <PageHead eyebrow="Workspace · compare" title="Side by side" lede="Two to four companies on the same measures, from the day’s screen. A measure the sources do not carry is named Not published, never filled in." />
+  <div class="kit-page obs-main"><Compare client:load /></div>
 </Shell>
