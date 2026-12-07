@@ -5,10 +5,13 @@ const { existsSync, readdirSync, readFileSync, statSync } = require('node:fs');
 const { join, resolve, relative } = require('node:path');
 const { chromium } = require('playwright');
 
+/* Each site's home (/) became a tabbed app on 7 Dec 2026, with no long scroll and no back-to-top control; the page that was the
+   home stands at /overview/ with the shell and its control, so the checks follow it there and leave the app home out. */
+const HOME = '/overview/';
 const cases = {
-  alpha: ['/', '/markets/', '/screen/', '/map/', '/research/', '/reads/', '/desk/', '/tools/', '/404.html', '@company', '@reads/study', '@reads/spotlight'],
-  tripwire: ['/', '/rules/', '/record/', '/book/', '/desk/', '/edition/', '/status/', '/privacy/', '/404.html', '@edition'],
-  rulebook: ['/', '/calls/', '/screens/', '/record/', '/practice/', '/plan/', '/terminal/', '/editions/', '/gate/', '/404.html', '@call', '@editions/week'],
+  alpha: [HOME, '/markets/', '/screen/', '/map/', '/research/', '/reads/', '/desk/', '/tools/', '/404.html', '@company', '@reads/study', '@reads/spotlight'],
+  tripwire: [HOME, '/rules/', '/record/', '/book/', '/desk/', '/edition/', '/status/', '/privacy/', '/404.html', '@edition'],
+  rulebook: [HOME, '/calls/', '/screens/', '/record/', '/practice/', '/plan/', '/terminal/', '/editions/', '/gate/', '/404.html', '@call', '@editions/week'],
 };
 const requested = process.argv.slice(2);
 const sites = requested.length ? requested : Object.keys(cases);
@@ -20,7 +23,7 @@ const outputPath = process.env.SITES_DIST_ROOT ?? resolve(__dirname, '../../../'
 const percent = '[data-scroll-progress-value]';
 
 function inventory(dist, site) {
-  const pages = allHTML(dist).filter(path => readFileSync(path, 'utf8').includes('data-site="' + site + '"'));
+  const pages = allHTML(dist).filter(path => path !== join(dist, 'index.html') && readFileSync(path, 'utf8').includes('data-site="' + site + '"'));
   assert.ok(pages.length >= 8, site + ' normal and generated HTML pages');
   for (const path of pages) {
     const raw = readFileSync(path, 'utf8');
@@ -55,12 +58,12 @@ async function route(page, site, dist) {
         page.on('pageerror', e => errors.push(e.message));
         const origin = await route(page, site, dist);
         const widget = page.locator('[data-scroll-progress]');
-        for (const path of (width === 320 ? paths : ['/'])) {
+        for (const path of (width === 320 ? paths : [HOME])) {
           assert.equal((await page.goto(origin + path)).status(), 200, site + path);
           assert.equal(await widget.count(), 1, site + path);
           assert.equal(await widget.isVisible(), false, site + path + ' top hidden');
         }
-        await page.goto(origin + '/');
+        await page.goto(origin + HOME);
         await page.evaluate(() => {
           const main = document.querySelector('main');
           const tower = document.createElement('div');
