@@ -1,202 +1,42 @@
 ---
-import Shell from '../layouts/Shell.astro';
-import Chapter from '@askakshay/ui/components/Chapter.astro';
-import CoreStrip from '../components/CoreStrip.astro';
-import HeroRing from '@askakshay/ui/components/HeroRing.astro';
-import HeroCircle from '@askakshay/ui/components/HeroCircle.astro';
-import HeroTile from '@askakshay/ui/components/HeroTile.astro';
-import HeroLegend from '@askakshay/ui/components/HeroLegend.astro';
-import FreshStrip from '@askakshay/ui/components/FreshStrip.astro';
-import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
-import { paperPnl } from '../lib/paper-pnl.ts';
-import { reconcileAccount } from '../lib/record-trust.ts';
-import '../styles/plain-entrances.css';
-import '../styles/ledger.css';
-import '../styles/hero.css';
-import { ledger, markFn, prices } from '@rb/data.ts';
-import { callModels } from '@rb/callpage.ts';
-import { dmy, tradeRows, heroSeries, recordStarted } from '@rb/view.ts';
-import { SCREENS } from '@rb/screens.ts';
-import { MAX_OPEN } from '@rb/book.ts';
-import { rs, rsSigned, pct, dir } from '../lib/fmt.ts';
-import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
-const DAY = 86_400_000;
-const isNewEntry = (t: (typeof open)[number]) => !!t.entry && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY >= 0 && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY <= 7;
-/* The Ledger Console: the home is one calm console for the paper book. Three glass tiles state the account (the exact
-   published figures, reconciled before they are shown), the screens stand as agent cards with a status each, the
-   attention queue sits beside the book-health ring, and the open book is a wall of compact entry cards. Every figure
-   is the ledger's own, read through the same modules the Entries and Record pages use; depth lives on the pages the
-   console links to.
-   AOTP-Clean Wave 2 (6 Dec 2026): the head is the hero synopsis (§13.7) — the composition ring
-   carries the book value at its centre (the account tile restructured into the ring, ledger
-   S1), its legend states the tie-out (shares and cash, the two tiles' own figures), the four
-   screen circles carry their latest runs' listed counts, and the tiles summarise the open
-   book, the record (with the account's since-start deltas in its foot, the chips the account
-   tile carried) and the attention queue. The head's two call-to-action buttons retire (R1 —
-   their doors are the nav, the tiles and the tab bar); Needs attention stands before the
-   screens chapter (D19); the standfirst stands below the open book (D3). Every word and
-   figure is the ledger's own, moved, not changed. */
-const L = ledger(), mark = markFn();
-const rows = tradeRows(L, mark);
-const bridge = reconcileAccount(L, paperPnl().inputs);
-const exact = bridge?.status === 'tied';
-const shown = exact ? bridge?.equity : bridge?.filedEquity;
-const dateLabel = bridge?.date ? dmy(bridge.date) : null;
-const open = rows.filter((t) => t.status === 'open');
-const pts = heroSeries(L, 'all'), last = pts.at(-1), started = recordStarted(L);
-const best = [...open].filter((t) => t.gross_pct != null).sort((a, b) => (b.gross_pct as number) - (a.gross_pct as number));
-/* The attention queue: only facts the ledger itself carries, in the order they fall due. An exit whose one-month limit
-   lands within seven days of the ledger close; an entry sitting within 5% of its stop at that close. Anything else is
-   not attention, it is noise — and an empty queue is stated plainly, as a kept promise. */
-const hrefOf = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, `/call/${c.slug}/`]));
-const dueSoon = open.filter((t) => t.exit_by && L.as_of).map((t) => ({ t, days: Math.round((Date.parse(t.exit_by!) - Date.parse(L.as_of)) / DAY) })).filter((x) => x.days >= 0 && x.days <= 7).sort((a, b) => a.days - b.days);
-const nearStop = open.filter((t) => t.last != null && t.stop != null && t.last > t.stop).map((t) => ({ t, above: ((t.last! - t.stop!) / t.last!) * 100 })).filter((x) => x.above <= 5).sort((a, b) => a.above - b.above);
-const dueLine = (t: (typeof open)[number], days: number) => (days === 0 ? 'Its one-month limit ends at this close' : `Out by ${dmy(t.exit_by)} — the one-month limit ends it in ${days} ${days === 1 ? 'day' : 'days'}`);
-const nearLine = (above: number) => `${above.toFixed(1)}% above its stop at the ledger close`;
-const nearById = new Map(nearStop.map((x) => [x.t.id, x.above]));
-const queue: { id: string; symbol: string; screen: string; line: string }[] = [
-  ...dueSoon.map(({ t, days }) => ({ id: t.id, symbol: t.symbol, screen: t.screen_id, line: nearById.has(t.id) ? `${dueLine(t, days)} · ${nearLine(nearById.get(t.id)!)}` : dueLine(t, days) })),
-  ...nearStop.filter(({ t }) => !dueSoon.some((d) => d.t.id === t.id)).map(({ t, above }) => ({ id: t.id, symbol: t.symbol, screen: t.screen_id, line: nearLine(above) })),
-].slice(0, 5);
-const queueMore = dueSoon.length + nearStop.filter(({ t }) => !dueSoon.some((d) => d.t.id === t.id)).length - queue.length;
-/* Book health: the share of open entries NOT in the attention set (the full set, not the five shown). The ring is a
-   figure, so it is drawn once, statically — no motion. An empty book has no share to draw and says so. */
-const attentionIds = new Set([...dueSoon, ...nearStop].map((x) => x.t.id));
-const health = open.length ? (open.length - attentionIds.size) / open.length : null;
-const healthPct = health != null ? Math.round(health * 100) : null;
-const RING_C = 2 * Math.PI * 54, ringArc = health != null ? RING_C * health : 0;
-/* The screens wall: one line per screen — how many entries are open, and the screen's net result to this close.
-   The net is the sum of the same trade rows the Entries page prints (open entries at the ledger mark, closed
-   entries as booked, both after charges), so this line cannot disagree with the book it summarises. */
-const wall = SCREENS.map((s) => {
-  const sRows = rows.filter((t) => t.screen_id === s.id);
-  const nets = sRows.flatMap((t) => (t.pnl != null ? [t.pnl] : []));
-  return { s, openN: sRows.filter((t) => t.status === 'open').length, net: nets.length ? nets.reduce((a, x) => a + x, 0) : null };
-});
-const latestRun = L.runs.at(-1)?.run_date;
-/* The hero synopsis's own readings (Wave 2): the composition ring's arc is the tied bridge's
-   in-shares share of the book value — the AllocDonut's proportion, from the same bridge the
-   Entries page reconciles; a filed or unavailable bridge draws no arc, the states the account
-   tile carried. The screen circles count each screen's latest run's listed names, the count
-   the Screens page prints for the same run ((listed ?? passed).length). The record tile
-   counts the closed rows of the same trade rows, and its foot carries the account tile's
-   since-start deltas, word for word. */
-const compFrac = exact && bridge && bridge.equity > 0 ? bridge.markedValue / bridge.equity : null;
-const screenCircles = SCREENS.map((s) => {
-  const run = L.runs.filter((x) => x.screen_id === s.id).at(-1);
-  const listed = run ? (run.listed ?? run.passed) : null;
-  return { s, run, listed };
-});
-const closedN = rows.filter((t) => t.status === 'closed').length;
-const deltaFoot = last?.ret != null && last?.bench != null && pts[0]
-  ? `Account ${pct(last.ret, 2)} since ${dmy(pts[0].date)} · Nifty 500 ${pct(last.bench, 2)}, same days` : null;
+/* Rulebook, the app (7 Dec 2026): the home in the new Alpha's shape — four tabs (Ledger, Entries, Screens, Record),
+   a feed that ranks what needs a look, rolling figures and a sheet for each entry, over the nightly ledger baked in
+   at build and re-marked on delayed prices. Its own full-screen frame (no site shell): a phone tab bar, a side rail
+   on wide screens. The full console moved to /overview/ unchanged; every other page stands where it was. */
+import '@askakshay/ui/app-kit/kit.css';
+import '../app/app.css';
+import RbApp from '../app/RbApp.tsx';
+import { appData } from '../app/data.ts';
+import SiteHead from '@askakshay/ui/components/SiteHead.astro';
+import textFace from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
+import displayFace from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url';
+const d = appData();
+const title = 'Rulebook: rules first, on paper';
+const description = 'A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, re-marked on delayed prices. Paper only, not advice.';
 ---
-<Shell title="Rulebook" description="A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, and two tools to practice your own rules." current="/" strip={false}>
-  {/* The flagship composition (w57, the pattern AK approved on Tripwire's home): the Ledger's
-      head IS the family's cover — the kit panel in this site's own skin: the ivory ground its
-      --night already names, the pale-gold edge, the ruling gold for the spine where the
-      family's ember would otherwise paint the info blue. The statement stands inside the
-      panel, over the same instrument bones (ring + legend, circles over tiles, the freshest
-      line, the tie-out foot). Nothing moved house; the head gained its panel. */}
-  <section class="console-head wrap cover">
-    <div class="statement-head">
-      <div class="statement-brand">
-        <p class="t-label">The public paper record{started ? ` · ${pts.length} recorded sessions` : ''}</p>
-        <h1 id="cv-h" class="statement-title"><span class="rise"><span>Rules first.</span></span> <span class="rise"><span>On paper. In public.</span></span></h1>
-      </div>
-    </div>
-
-    <div class="rb-hero" data-home-account={bridge?.status ?? 'unavailable'}>
-      <div class="rb-hero-main">
-        <div class="rb-ring-block">
-          <HeroRing fraction={compFrac} href="/record/" settle sheen tone="rule"
-            label={exact && bridge && shown != null ? `${rs(shown, 2)} Paper equity — the book value. In open shares at that close ${rs(bridge.markedValue, 2)}, cash after charges ${rs(bridge.cash, 2)}` : shown != null ? `${rs(shown, 2)} Filed paper equity, as recorded in the ledger` : 'Paper equity not available in this edition of the ledger'}>
-            <b>{shown != null ? rs(shown, 2) : '—'}</b> <span>{exact ? 'Paper equity — the book value' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</span>
-          </HeroRing>
-          {exact && bridge && (
-            <HeroLegend items={[
-              { tone: 'rule', label: 'Open shares at that close', figure: rs(bridge.markedValue, 2) },
-              { tone: 'line', label: 'Cash after charges', figure: rs(bridge.cash, 2) },
-            ]} />
-          )}
-        </div>
-        <div class="rb-hero-side">
-          <div class="rb-circles">
-            {screenCircles.map(({ s, run, listed }) => (
-              <HeroCircle size={96} figure={listed != null ? String(listed.length) : '—'}
-                label={run ? `${s.name} · listed in the run of ${dmy(run.run_date)}` : `${s.name} · no run yet`}
-                href={`/screens/#${s.id}`} />
-            ))}
-          </div>
-          <div class="rb-tiles">
-            <HeroTile figure={String(open.length)} label="entries open" foot={`${open.length} of ${MAX_OPEN} entries open`} href="/calls/" />
-            <HeroTile figure={String(closedN)} label="closed entries on the record" foot={deltaFoot ?? undefined} href="/record/" />
-            <HeroTile figure={String(attentionIds.size)} label="need attention" href="#attention" />
-          </div>
-        </div>
-      </div>
-      {last && (
-        <FreshStrip at={bridge?.date ?? L.as_of} source="Ledger" badge={false}>
-          Last recorded session <b>{dmy(last.date)}</b> · {pts.length} recorded sessions
-        </FreshStrip>
-      )}
-      <div class="tiles-foot">
-        {exact
-          ? <><span>Ledger close · {dateLabel} · after recorded charges</span>{bridge && <a href="/calls/#account-reconciliation">Check how the account balances</a>}</>
-          : shown != null
-            ? <span>The filed figure is shown. The cash-and-shares total could not be confirmed from marks for this date.</span>
-            : <span>A dated ledger close is not yet available.</span>}
-        <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined} data-gen data-gen-date={bridge?.date ?? undefined} data-gen-url="https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json" data-gen-keys="as_of" data-gen-noun="ledger edition"><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /><span data-gen-note hidden></span></p>
-      </div>
-    </div>
-  </section>
-
-  <CoreStrip />
-
-  <section class="wrap queue" id="attention" aria-labelledby="q-h">
-    <div class="queue-head"><h2 id="q-h" class="t-heading">Needs attention</h2><span class="asof">At the ledger close{dateLabel ? ` of ${dateLabel}` : ''}, from the book’s own rules</span></div>
-    <div class="queue-grid">
-      <div class="panel queue-panel">
-        {queue.length === 0 ? <p class="queue-calm"><b>Nothing needs attention.</b> No exit falls due this week and no entry is near its stop. The book is inside its rules.</p> :
-        <ul class="queue-list" role="list">{queue.map((q) => <li><a href={hrefOf.get(q.id) ?? '/calls/'}><span><b>{q.symbol}</b><small>{SCREENS.find((s) => s.id === q.screen)?.name ?? q.screen}</small></span><span class="queue-line">{q.line}</span></a></li>)}</ul>}
-        {queueMore > 0 && <p class="asof note">{queueMore} more on the <a href="/calls/">Entries page</a>.</p>}
-      </div>
-      <div class="health-card">
-        <span class="health-label">Book health — open entries not needing attention</span>
-        <div class="health-ring-wrap">
-          <svg class="health-ring" viewBox="0 0 132 132" role="img" aria-label={healthPct != null ? `Book health ${healthPct}%: ${open.length - attentionIds.size} of ${open.length} open entries need no attention` : 'Book health: no open entries'}>
-            <circle class="ring-track" cx="66" cy="66" r="54" />
-            {health != null && health > 0 && <circle class={`ring-arc ${attentionIds.size === 0 ? 'calm' : ''}`} cx="66" cy="66" r="54" stroke-dasharray={`${ringArc.toFixed(1)} ${RING_C.toFixed(1)}`} transform="rotate(-90 66 66)" />}
-          </svg>
-          <div class="health-centre"><span class="health-pct">{healthPct != null ? `${healthPct}%` : '—'}</span></div>
-        </div>
-        <p class="health-note">{open.length === 0 ? 'No open entries — the book is in cash. That is a position, and it is recorded as one.' : `${open.length - attentionIds.size} of ${open.length} open entries need no attention.`}</p>
-        <span class="health-cap">Ledger · {dateLabel ?? 'not dated'}</span>
-      </div>
-    </div>
-  </section>
-
-  <Chapter id="wall-h" title="The four screens" sub={`Open entries and net result per screen at the ledger close of ${dmy(L.as_of)}, after charges.${latestRun ? ` Latest lists dated ${dmy(latestRun)}.` : ''}`} action={{ href: '/screens/', label: 'All four, in full' }}>
-    <div class="panel wall-lines">{wall.map(({ s, openN, net }) => <a class="wall-line" href={`/screens/#${s.id}`}>
-      <span class="wall-name">{s.name}</span>
-      <span class="wall-fig">{openN} open · net <b class={net != null ? dir(net) : ''}>{net != null ? rsSigned(net, 2) : '—'}</b></span>
-    </a>)}</div>
-  </Chapter>
-
-  <Chapter id="open-h" title="The open book" sub={`${open.length} paper entries at the ledger close of ${dmy(L.as_of)}, before charges.`} action={{ href: '/calls/', label: 'Every entry' }}>
-    {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
-    <div class="book-grid">{best.map((t) => <a class="entry-card" href={hrefOf.get(t.id) ?? '/calls/'}>
-      <span class="entry-top"><span class="entry-sym">{t.symbol}</span><span class={`entry-pct ${dir(t.gross_pct)}`}>{pct(t.gross_pct, 1)}</span></span>
-      {isNewEntry(t) && <span class="entry-new">New this week</span>}
-      <span class="entry-meta"><span>{SCREENS.find((s) => s.id === t.screen_id)?.name ?? t.screen_id}</span><span>in {t.entry ? dmy(t.entry) : '—'}</span></span>
-    </a>)}</div>}
-    {open.length > 0 && <p class="asof note">Price change since entry at the ledger close, before charges.{open.length > best.length ? ` ${open.length - best.length} of the ${open.length} entries are not marked yet and are not shown.` : ''}</p>}
-  </Chapter>
-
-  {/* The head's standfirst, demoted (ledger D3): prose at its rank, below the book it introduces. */}
-  <section class="wrap chapter">
-    <p class="t-standfirst">Four weekly screens, one ₹1 crore simulated account. Every result stays on the record, including losses. No real money is placed.</p>
-  </section>
-
-  <script src="../scripts/ledger-pill.ts"></script>
-</Shell>
+<!doctype html>
+<html lang="en-IN" data-site="rulebook">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <SiteHead {title} {description} canonical={new URL('/', Astro.site)} siteName="Rulebook"
+      image={{ path: '/og/default.png', alt: 'Rulebook, simulated results in a public record', width: 1200, height: 630 }} />
+    <meta name="theme-color" content="#f3f3ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0c0d" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Rulebook" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" as="font" type="font/woff2" href={textFace} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={displayFace} crossorigin />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <RbApp client:load d={d} />
+    {/* The launch gate's notice (owner, 20 Nov 2026): the last block of every page, after the main content, in the shell's own words. */}
+    <footer class="app-notice"><aside class="notice site-disclosure" role="note" aria-label="Important disclosure"><p>Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works.</p></aside></footer>
+    <script src="../scripts/hash-moves.ts"></script>
+    <script src="../scripts/app-boot.ts"></script>
+  </body>
+</html>

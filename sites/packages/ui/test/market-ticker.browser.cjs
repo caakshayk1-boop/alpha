@@ -1,3 +1,4 @@
+/* 7 Dec 2026: each site's home (/) is a tabbed app; the shell with the ticker that stood there is at /overview/, so these checks read it there. */
 /* Real Chromium test against each Astro export, with the market endpoint intercepted.
    Re-scoped (Blueprint Phase 4E, 6 Dec 2026): the family no longer ships one ticker shape.
    Alpha keeps the full MarketTicker board (packages/ui MarketTicker.astro: movers, grouped
@@ -54,7 +55,7 @@ async function alphaSection(browser) {
     for (const site of ['alpha']) {
       const root=join(outputPath,site,'dist');
       const record=site === 'alpha' ? '/markets/' : '/record/';
-      for (const path of ['/',record]) {
+      for (const path of ['/overview/',record]) {
         const html = readFileSync(join(root,path,'index.html'),'utf8');
         assert.equal((html.match(/<section[^>]*data-market-ticker(?:[\s=>])/g)||[]).length,1,site + path);
         assert.ok(!html.includes('ticker-area'), 'old Alpha ticker is not rendered');
@@ -80,7 +81,7 @@ async function alphaSection(browser) {
           const p=join(root,u.pathname,u.pathname.endsWith('/') ? 'index.html':'');
           return existsSync(p) && statSync(p).isFile() ? route.fulfill({path:p}) : route.fulfill({status:404});
         });
-        await page.goto(origin+(width === 390 ? record : '/'));
+        await page.goto(origin+(width === 390 ? record : '/overview/'));
         const ticker=page.locator('[data-market-ticker]');
         const open=ticker.locator('summary');
         assert.ok((await open.boundingBox()).height>=44);
@@ -158,7 +159,7 @@ async function alphaSection(browser) {
 
 async function tripwireSection(browser) {
   const site='tripwire', root=join(outputPath,site,'dist'), origin='https://tripwire.test';
-  for (const path of ['/','/record/']) {
+  for (const path of ['/overview/','/record/']) {
     const html=readFileSync(join(root,path,'index.html'),'utf8');
     assert.equal((html.match(/<section[^>]*data-ticker-strip(?:[\s=>])/g)||[]).length,1,site+path+' one slim strip');
     assert.ok(!html.includes('data-market-ticker'),'tripwire no longer renders the full board');
@@ -185,7 +186,7 @@ async function tripwireSection(browser) {
     // the tape's state word is judged against the session calendar at view time
     // (tape-state.mjs), so an unpinned run would read Closed on a weekend.
     await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
-    await page.goto(origin+(width===390?'/record/':'/'));
+    await page.goto(origin+(width===390?'/record/':'/overview/'));
     const strip=page.locator('[data-ticker-strip]');
     await strip.locator('[data-ticker-items] li').first().waitFor();
     // The strip paints exactly the feed's symbols, in the family's order, with the price
@@ -222,7 +223,7 @@ async function tripwireSection(browser) {
       const p=join(root,u.pathname,u.pathname.endsWith('/')?'index.html':'');
       return existsSync(p)&&statSync(p).isFile()?route.fulfill({path:p}):route.fulfill({status:404});
     });
-    await page.goto(origin+'/');
+    await page.goto(origin+'/overview/');
     const strip=page.locator('[data-ticker-strip]');
     await strip.locator('li').filter({hasText:'Nifty 50'}).first().locator('.ticker-strip-value').filter({hasText:/^26,000\.00$/}).waitFor();
     nifty=26250;
@@ -235,12 +236,12 @@ async function tripwireSection(browser) {
   // values, no ready flag, and the server paint's own tape-state label stands untouched.
   {
     const {page,errors}=await servePage(390,null);
-    await page.goto(origin+'/');
+    await page.goto(origin+'/overview/');
     await page.waitForTimeout(600);
     const strip=page.locator('[data-ticker-strip]');
     assert.equal(await strip.locator('[data-ticker-items] li').count(),0);
     assert.equal(await strip.getAttribute('data-ticker-ready'),null);
-    const serverLabel=readFileSync(join(root,'index.html'),'utf8').match(/data-ticker-label>([^<]+)</)[1].trim();
+    const serverLabel=readFileSync(join(root,'overview','index.html'),'utf8').match(/data-ticker-label>([^<]+)</)[1].trim();
     assert.equal((await strip.locator('[data-ticker-label]').textContent()).trim(),serverLabel,'feed-down keeps the server paint’s label');
     assert.deepEqual(errors,[]);
     await page.close();
@@ -250,7 +251,7 @@ async function tripwireSection(browser) {
 
 async function rulebookSection(browser) {
   const site='rulebook', root=join(outputPath,site,'dist'), origin='https://rulebook.test';
-  for (const path of ['/','/record/']) {
+  for (const path of ['/overview/','/record/']) {
     const html=readFileSync(join(root,path,'index.html'),'utf8');
     assert.equal((html.match(/<section[^>]*data-tape(?:[\s=>])/g)||[]).length,1,site+path+' one tape');
     assert.ok(!html.includes('data-market-ticker'),'rulebook no longer renders the full board');
@@ -282,7 +283,7 @@ async function rulebookSection(browser) {
     const {page,errors}=await servePage(width,slimFixture(26000));
     // Same clock pin as the Tripwire section: the fixture's instant, in-session.
     await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
-    await page.goto(origin+(width===390?'/record/':'/'));
+    await page.goto(origin+(width===390?'/record/':'/overview/'));
     const tape=page.locator('[data-tape]');
     // The client refresh repaints from the same feed and the same formatting module the
     // server paint uses, so the two paints cannot disagree.
@@ -300,7 +301,7 @@ async function rulebookSection(browser) {
   // never blanks the tape and never replaces a real value with a placeholder.
   {
     const {page,errors}=await servePage(390,null);
-    await page.goto(origin+'/');
+    await page.goto(origin+'/overview/');
     const tape=page.locator('[data-tape]');
     const before=await tape.locator('[data-tape-track]').innerText();
     await page.waitForTimeout(600);

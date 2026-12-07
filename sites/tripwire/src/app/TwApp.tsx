@@ -344,7 +344,7 @@ function Record(p: P) {
     <>
       <section className="card hero" aria-label="The record">
         <div className="hero-head"><span>Every close, net</span><R r={d.book.totalR} /></div>
-        <div className="ss-chart">{t.length > 1 ? <Chart t={t} c={c} base={0} label="Running total in R, by exit day" /> : <p className="muted chart-empty">The curve starts with the second close.</p>}</div>
+        <div className="ss-chart">{t.length > 1 ? <Chart t={t} c={c} base={0} label="Running total in R, by exit day" value={(v) => fmtR(v)} /> : <p className="muted chart-empty">The curve starts with the second close.</p>}</div>
         <div className="ss-grid">
           <Fact k="Closes" v={String(d.book.closes)} /><Fact k="Made money" v={d.closed.length ? `${wins} of ${d.closed.length}` : '—'} /><Fact k="Average close" v={fmtR(d.book.expectancy)} />
         </div>

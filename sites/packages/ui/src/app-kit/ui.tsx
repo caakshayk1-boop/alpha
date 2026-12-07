@@ -68,7 +68,9 @@ export function Spark({ vals, w = 96, h = 32, toneOf }: { vals: number[] | undef
 }
 
 /** A full-width chart you can scrub with a finger or the mouse; the readout shows the price and time under the pointer. */
-export function Chart({ t, c, base, intraday, label }: { t: number[]; c: number[]; base?: number | null; intraday?: boolean; label: string }) {
+/** A price chart by default (₹ readout, % change from the base). `value` formats a curve that is not a price (a return in %, a total in R):
+ *  the readout then shows the value itself, with no change from a base that may be zero. */
+export function Chart({ t, c, base, intraday, label, value }: { t: number[]; c: number[]; base?: number | null; intraday?: boolean; label: string; value?: (v: number) => string }) {
   const W = 640, H = 220;
   const ref = useRef<SVGSVGElement>(null);
   const [i, setI] = useState<number | null>(null);
@@ -85,11 +87,11 @@ export function Chart({ t, c, base, intraday, label }: { t: number[]; c: number[
   return (
     <figure className="chart" data-tone={t0}>
       <div className="chart-read" aria-live="off">
-        <strong>₹{fmt.px(c[k])}</strong>
-        <Chg v={(c[k] / first - 1) * 100} />
+        <strong>{value ? value(c[k]) : `₹${fmt.px(c[k])}`}</strong>
+        {!value && <Chg v={(c[k] / first - 1) * 100} />}
         <span>{i == null ? label : when(t[k])}</span>
       </div>
-      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${label}: from ₹${fmt.px(first)} to ₹${fmt.px(last)}`}
+      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={value ? `${label}: from ${value(first)} to ${value(last)}` : `${label}: from ₹${fmt.px(first)} to ₹${fmt.px(last)}`}
         onPointerMove={at} onPointerDown={at} onPointerLeave={() => setI(null)}>
         <defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".22" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
         {base != null && <line className="chart-base" x1="0" x2={W} y1={y(base)} y2={y(base)} />}
