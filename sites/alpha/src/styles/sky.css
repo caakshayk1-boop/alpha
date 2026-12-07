@@ -167,47 +167,12 @@
 .catalogue li .cat-fig { font-variant-numeric: tabular-nums; font-size: var(--t-label); color: var(--saffron-text); }
 
 /* ── dossier ── */
-.dossier-head { padding: var(--s12) var(--gutter) var(--s6); background: var(--night); border-bottom: 1px solid var(--night-line); }
-.dossier-wrap { max-width: var(--max); margin: 0 auto; }
-.dossier-crumbs { font: 500 var(--t-label) var(--font-mono); letter-spacing: 0.06em; color: var(--night-3); margin: 0 0 var(--s3); }
-.dossier-crumbs a { color: var(--night-2); }
-.dossier-name { font: 700 var(--t-page)/1.02 var(--font-display); letter-spacing: -0.02em; margin: 0; }
-.dossier-meta { color: var(--night-2); margin: 8px 0 0; max-width: 65ch; }
 .dossier-price { display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s4); }
 .dossier-price .t-figure { font: 700 var(--t-figure)/1 var(--font-display); letter-spacing: -0.02em; }
 .dossier-price .t-figure.is-empty { font-size: var(--t-section); color: var(--ink-3); font-weight: 600; }
 .dossier-star { vertical-align: -4px; margin-right: 10px; }
-/* The decision layer: four figures, large and quiet. Everything else is one tap down. */
-.dossier-decide { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s3); padding: var(--s6) var(--gutter) var(--s2); max-width: var(--max); margin: 0 auto; width: 100%; box-sizing: border-box; }
-.decide { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); padding: var(--s4); box-shadow: var(--elev-1); min-height: 128px; }
-.decide h2 { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 8px; }
-/* The Explain rows (Evidence Drawer, Phase 1 part 3): the block's label and its 44px Explain button
-   share one row, so the button never displaces the figure below it; the figure cell's label row is
-   the same shape. */
-.decide-head, .fig-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-.decide .d-big { font: 700 2.1rem/1 var(--font-display); font-variant-numeric: tabular-nums; margin: 0; }
-.decide .d-sub { color: var(--ink-2); font-size: var(--t-small); margin: 8px 0 0; }
 /* Per-figure citations (item 25): the freshness pill's discipline at figure level — source and as-of in
    one quiet mono line under the figure it belongs to. */
-.fig-cite { display: block; margin: 8px 0 0; font: 500 var(--t-micro) var(--font-mono); letter-spacing: 0.04em; color: var(--ink-3); }
-.kv .fig-cite { margin-top: 4px; }
-.decide .d-desk { font: 650 1.05rem/1.3 var(--font-display); min-height: 1.3em; }
-/* The layers: labelled expansions, revealed in place. */
-.dossier-layers { max-width: var(--max); margin: 0 auto; padding: var(--s4) var(--gutter) var(--s12); display: grid; gap: 0; width: 100%; box-sizing: border-box; }
-.dossier-layer { border-top: 1px solid var(--line); }
-.dossier-layer:last-child { border-bottom: 1px solid var(--line); }
-.dossier-layer > summary {
-  cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: var(--s3); flex-wrap: wrap;
-  padding: 16px 2px; min-height: 56px; align-content: center;
-}
-.dossier-layer > summary::-webkit-details-marker { display: none; }
-.dossier-layer > summary::after { content: '+'; margin-left: auto; font: 400 1.3rem var(--font-display); color: var(--ink-3); }
-.dossier-layer[open] > summary::after { content: '−'; }
-.dossier-layer > summary:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
-.dl-title { font: 700 var(--t-heading) var(--font-display); color: var(--ink); }
-.dl-hint { color: var(--ink-3); font-size: var(--t-small); }
-.dl-body { padding: 2px 0 var(--s6); display: grid; gap: var(--s4); }
-.dl-body > * { min-width: 0; }
 .sky-panel-note { color: var(--ink-3); font-size: var(--t-small); }
 
 /* ── journal + instruments framing ── */
@@ -323,7 +288,6 @@
 /* A missing figure, named rather than dashed, where prose-sized text carries it (decide cards,
    statement cells, change panels). Table cells use .empty-cell (alpha.css). */
 .empty-word { color: var(--ink-3); font-weight: 500; }
-.decide .d-big.is-empty { font-size: 1.35rem; line-height: 1.2; }
 /* Quiet sign-offs and the Instruments' colophon (light surfaces). */
 .mag-folio { color: var(--ink-3); font-size: var(--t-small); border-top: 1px solid var(--line); padding-top: var(--s4); margin-top: var(--s6); }
 .mag-folio a { color: var(--ink-2); }
@@ -342,7 +306,6 @@
 .sky-body { --saffron: var(--accent); --saffron-n: var(--accent); --saffron-text: var(--accent); --saffron-ink: #FFFFFF; }
 .sky-teaser, .sky-results, .sky-how-panel, .sky-scrub, .sky-heats { background: var(--surface); }
 .sky-teaser, .sky-results { box-shadow: var(--shadow-pop); }
-.decide { background: var(--surface); border-color: var(--line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .journal-index a:hover { background: var(--paper-2); border-radius: var(--r-s); }
 .inst-detail { background: var(--paper-2); border-radius: var(--r-s); padding: var(--s3) var(--s4); margin: 0 0 var(--s3) 29px; }
 @media (max-width: 560px) { .inst-detail { margin-left: 4px; } }
@@ -415,16 +378,6 @@
 .desk-links a span { color: var(--night-2); font-size: var(--t-small); }
 .desk-links a:hover { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 
-/* ── the dossier's stat chips: the entity console's vital signs, one row under the decision layer ── */
-.dossier-chips { display: flex; flex-wrap: wrap; gap: var(--s2); max-width: var(--max); margin: 0 auto; padding: var(--s4) var(--gutter) 0; width: 100%; box-sizing: border-box; }
-.stat-chip { display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 12px; border-radius: var(--r-chip);
-  border: 1px solid color-mix(in srgb, var(--line-strong) 55%, transparent);
-  background: var(--surface);
-  color: var(--ink-2); font-size: var(--t-small); text-decoration: none; }
-.stat-chip b { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
-.stat-chip .k { font: 600 var(--t-micro) var(--font-mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); }
-a.stat-chip:hover { border-color: color-mix(in srgb, var(--up) 55%, transparent); }
-.stat-chip .up { color: var(--up); } .stat-chip .down { color: var(--down); }
 
 /* ── type art direction for the serif display voice (4 Dec 2026) ──
    Fraunces wants less negative tracking than the grotesk it replaces, optical sizing on, and a touch

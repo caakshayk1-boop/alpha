@@ -77,3 +77,12 @@ Each item has a pass/fail check.
 - [x] 30. AI asks for the market and each signal, beside the company one. OFF until ANTHROPIC_API_KEY is set on the Worker.
 - [x] 31. Motion refinements; audit of 21 routes x phone/desktop x light/dark: clean.
 - [ ] 32. Owner: add ANTHROPIC_API_KEY (Cloudflare Worker secret) and a spend limit on its Anthropic workspace to switch AI on.
+
+## Rebuild from scratch (approved 7 Dec 2026): 27 pages become 6 places
+Rule: keep the data layer (feeds, lib/, JSON endpoints); rebuild the page layer. Each batch shipped and checked live at desktop and 375px.
+- [ ] R1. Shared kit (ring, section nav, section panel) + Company page x990: hero with price, score ring, 52-week range, returns strip; sticky section nav; every section open, no folded rows.
+      Check: /company/TCS/ and /company/RELIANCE/ show the new hero and all sections at 1440 and 375; `npm run check` green; evidence drawer opens from score/RSI/move.
+- [ ] R2. Explore: catalogue, board, map, rotation, funds, research become one place with views. Check: every old URL lands on the right view.
+- [ ] R3. Today + Compare: markets, news, brief, flows, calendar into Today. Check: no empty boxes on /markets/; old URLs redirect.
+- [ ] R4. Journal, My Desk, footer pages, redirects. Check: every old URL from the sitemap returns 200 or 301 to a live page.
+- [ ] R5. Tripwire, then LockedFree, every page on the same kit.

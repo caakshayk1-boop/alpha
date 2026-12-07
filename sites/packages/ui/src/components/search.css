@@ -25,5 +25,7 @@
 .search-open:focus-visible { outline: 2px solid var(--hue); outline-offset: 2px; color: var(--ink-2); }
 @media (max-width: 760px) {
   .search-open { min-width: 44px; width: 44px; padding: 0; justify-content: center; }
-  .search-open .search-open-label, .search-open kbd { display: none; }
+  .search-open kbd { display: none; }
+  /* the label stays in the accessibility tree as the button's name; only its paint is hidden */
+  .search-open .search-open-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

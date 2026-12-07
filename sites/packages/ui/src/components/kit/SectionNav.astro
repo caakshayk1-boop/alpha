@@ -1,0 +1,30 @@
+---
+/** SectionNav: the sticky row of in-page links under a page's hero (Screener.in / Tickertape
+ *  pattern). Plain anchors, so it works without JS; a small observer marks the section in view. */
+import './kit.css';
+interface Props { items: { id: string; label: string }[]; label: string }
+const { items, label } = Astro.props;
+---
+<nav class="kit-snav" aria-label={label} data-kit-snav>
+  {items.map((it, i) => <a href={`#${it.id}`} aria-current={i === 0 ? 'true' : undefined}>{it.label}</a>)}
+</nav>
+<script>
+  for (const nav of document.querySelectorAll<HTMLElement>('[data-kit-snav]')) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+    const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+    const mark = (id: string) => {
+      const a = byId.get(id); if (!a) return;
+      for (const l of links) l.removeAttribute('aria-current');
+      a.setAttribute('aria-current', 'true');
+      const left = a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2;
+      nav.scrollTo({ left, behavior: 'auto' });
+    };
+    const seen = new Map<string, boolean>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) seen.set(e.target.id, e.isIntersecting);
+      const first = links.find((a) => seen.get(a.hash.slice(1)));
+      if (first) mark(first.hash.slice(1));
+    }, { rootMargin: '-140px 0px -55% 0px' });
+    for (const id of byId.keys()) { const el = document.getElementById(id); if (el) io.observe(el); }
+  }
+</script>

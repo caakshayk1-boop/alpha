@@ -1,0 +1,52 @@
+/* The family page kit (rebuild R1, 7 Dec 2026). Dark hub tokens only; hairlines over boxes,
+   colour only where it carries meaning. Used by Alpha first, then Tripwire and LockedFree. */
+
+/* Ring */
+.kit-ring { position: relative; width: var(--ring, 112px); aspect-ratio: 1; flex: none; --c: var(--accent); }
+.kit-ring[data-tone="up"] { --c: var(--pass); } .kit-ring[data-tone="down"] { --c: var(--block); }
+.kit-ring[data-tone="amber"] { --c: var(--caution); } .kit-ring[data-tone="violet"] { --c: #A98BFF; }
+.kit-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.kit-ring-bg { fill: none; stroke: rgb(255 255 255 / .08); stroke-width: 9; }
+.kit-ring-fg { fill: none; stroke: var(--c); stroke-width: 9; stroke-linecap: round; }
+.kit-ring-n { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.kit-ring-n b { font: 600 calc(var(--ring, 112px) * .3)/1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.kit-ring-n span { font: 400 11px/1.3 var(--font-mono); color: var(--ink-3); margin-top: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .kit-ring-fg { animation: kit-ring-in 700ms cubic-bezier(.22, 1, .36, 1) both; }
+  @keyframes kit-ring-in { from { stroke-dasharray: 0 999; } }
+}
+
+/* Section nav: sticky under the command bar and the market strip */
+.kit-snav { position: sticky; top: var(--kit-snav-top, 48px); z-index: 20; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none;
+  padding: 0 var(--kit-pad, 20px); background: rgb(5 7 13 / .94); backdrop-filter: blur(10px); border-block: 1px solid var(--rule); }
+.kit-snav::-webkit-scrollbar { display: none; }
+.kit-snav a { flex: none; padding: 12px 12px; min-height: 44px; box-sizing: border-box; font: 500 13px/1.2 var(--font-sans, Inter, system-ui); color: var(--ink-3);
+  text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+.kit-snav a:hover { color: var(--ink); }
+.kit-snav a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.kit-snav a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Section: an open panel with a hairline head */
+.kit-sec { scroll-margin-top: calc(var(--kit-snav-top, 48px) + 56px); background: var(--paper-2); border: 1px solid var(--rule); min-width: 0; }
+.kit-sec-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding: 16px 20px; border-bottom: 1px solid var(--rule); }
+.kit-sec-head h2 { margin: 0; font: 600 16px/1.2 var(--font-display); letter-spacing: -.01em; color: var(--ink); }
+.kit-sec-head p { margin: 0; font: 400 11.5px/1.4 var(--font-mono); color: var(--ink-3); }
+.kit-sec-head > :last-child:not(h2):not(p) { margin-left: auto; }
+.kit-sec-body { padding: 16px 20px; min-width: 0; }
+@media (max-width: 820px) { .kit-sec-head { padding: 12px 16px; } .kit-sec-body { padding: 16px; } }
+
+/* Tile: a label, a figure, a line under it */
+.kit-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--paper-2); min-width: 0; --c: var(--accent); }
+.kit-tile[data-tone="up"]::before, .kit-tile[data-tone="down"]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--c); }
+.kit-tile[data-tone="up"] { --c: var(--pass); } .kit-tile[data-tone="down"] { --c: var(--block); }
+.kit-tile[data-tone="amber"] { --c: var(--caution); } .kit-tile[data-tone="violet"] { --c: #A98BFF; } .kit-tile[data-tone="mute"] { --c: var(--rule-strong); }
+.kit-k { font: 500 12px/1.3 var(--font-sans, Inter, system-ui); letter-spacing: .01em; color: var(--ink-3); margin: 0; }
+.kit-v { font: 500 22px/1.1 var(--font-mono); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); margin: 0; }
+.kit-v.is-empty { font: 500 14px/1.3 var(--font-sans, Inter, system-ui); color: var(--ink-3); }
+.kit-sub { font: 400 12px/1.45 var(--font-sans, Inter, system-ui); color: var(--ink-2); margin: 0; }
+.kit-cite { font: 400 10.5px/1.4 var(--font-mono); color: var(--ink-3); margin: auto 0 0; padding-top: 4px; }
+.kit-grid { display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+
+/* Meter: a thin bar for a 0–100 figure */
+.kit-meter { height: 4px; background: rgb(255 255 255 / .08); overflow: hidden; }
+.kit-meter i { display: block; height: 100%; background: var(--c, var(--ink-3)); }

@@ -1,0 +1,18 @@
+---
+/** Ring: one published 0–100 figure as an arc, the figure itself in the centre (the slot).
+ *  A missing value draws the track alone; the slot names the absence. Tone is a word the
+ *  kit maps to a colour (accent, up, down, amber, violet). */
+import './kit.css';
+interface Props { value?: number | null; label: string; tone?: string; size?: number }
+const { value = null, label, tone = 'accent', size = 112 } = Astro.props;
+const R = 42, C = 2 * Math.PI * R;
+const known = typeof value === 'number' && Number.isFinite(value);
+const arc = known ? Math.max(0, Math.min(100, value as number)) / 100 * C : 0;
+---
+<div class="kit-ring" data-tone={tone} style={`--ring:${size}px`} role="img" aria-label={label}>
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <circle class="kit-ring-bg" cx="50" cy="50" r={R} />
+    {known && <circle class="kit-ring-fg" cx="50" cy="50" r={R} stroke-dasharray={`${arc.toFixed(2)} ${C.toFixed(2)}`} />}
+  </svg>
+  <div class="kit-ring-n"><slot /></div>
+</div>
