@@ -1,0 +1,92 @@
+// The Alpha app's rules (src/app-hub/rules.ts): every card, trip, news match and story slide is decided here.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseLite, parseNews, makeMatcher, tripState, parseTrips, feedCards, storySlides, breadth, sectors, search, editionOf, fmt, quoteOf } from '../src/app-hub/rules.ts';
+
+const cols = ['sym', 'name', 'sector', 'tier', 'price', 'r1d', 'r1m', 'pe', 'roce', 'comp', 'mcap', 'price_as_of', 'price_flagged_stale', 'q', 'g', 'v', 'tech', 'risk_level', 'vet_status', 'next_earnings'];
+const row = (sym, name, sector, price, r1d, mcap, next = null) => [sym, name, sector, 'large', price, r1d, 1, 20, 15, 60, mcap, '2026-12-04', false, 70, 60, 50, 40, 'LOW', 'cleared', next];
+const lite = { as_of: '2026-12-04', cols, rows: [
+  row('TCS', 'Tata Consultancy Services', 'Technology', 2600, 4.6, 940000, '2026-12-10'),
+  row('INFY', 'Infosys', 'Technology', 1500, -1, 600000),
+  row('HDFCBANK', 'HDFC Bank', 'Financial Services', 1700, 0.5, 1300000),
+  row('SBIN', 'State Bank of India', 'Financial Services', 800, -2.5, 700000),
+  row('TINY', 'Tiny Widgets', 'Industrials', 10, 9, 300),
+  ['BAD'], null,
+] };
+const { stocks } = parseLite(lite);
+
+test('parseLite reads columns by name and skips broken rows', () => {
+  assert.equal(stocks.length, 5);
+  assert.equal(stocks[0].next, '2026-12-10');
+  assert.equal(parseLite({ cols: ['name', 'sym'], rows: [['Infosys', 'INFY']] }).stocks[0].sym, 'INFY');
+  assert.deepEqual(parseLite(null).stocks, []);
+});
+
+test('parseNews keeps only dated https stories, newest first', () => {
+  const n = parseNews([{ title: 'a', link: 'https://x/a', published: '2026-12-07T01:00:00Z' }, { title: 'b', link: 'javascript:alert(1)', published: '2026-12-07T02:00:00Z' }, { title: 'c', link: 'https://x/c', published: '2026-12-07T03:00:00Z' }, { title: 'd', link: 'https://x/d' }]);
+  assert.deepEqual(n.map((x) => x.title), ['c', 'a']);
+});
+
+test('news matcher: tickers and big-company names, never common words alone', () => {
+  const m = makeMatcher(stocks);
+  assert.deepEqual(m({ title: 'Infosys wins a large deal' }), ['INFY']);
+  assert.deepEqual(m({ title: 'HDFCBANK shares rise' }), ['HDFCBANK']);
+  assert.deepEqual(m({ title: 'State Bank of India raises rates' }).includes('SBIN'), true);
+  assert.deepEqual(m({ title: 'India grows faster than expected' }), []);
+  assert.deepEqual(m({ title: 'Tiny Widgets results' }), [], 'below ₹20,000 cr: not matched by name');
+});
+
+test('trips go off by their own rule', () => {
+  assert.equal(tripState({ kind: 'above', level: 100 }, 101, 0).hit, true);
+  assert.equal(tripState({ kind: 'above', level: 100 }, 99, 0).hit, false);
+  assert.equal(tripState({ kind: 'below', level: 100 }, 100, 0).hit, true);
+  assert.equal(tripState({ kind: 'move', level: 3 }, 10, -3.2).hit, true);
+  assert.equal(tripState({ kind: 'move', level: 3 }, 10, null).known, false);
+  assert.equal(tripState({ kind: 'above', level: 100 }, null, null).known, false);
+  assert.equal(parseTrips([{ id: 'a', sym: 'TCS', kind: 'above', level: 5 }, { id: 'b', sym: 'TCS', kind: 'sideways', level: 5 }, { id: 'c', sym: 'TCS', kind: 'below', level: -1 }]).length, 1);
+});
+
+test('live prices win over the screen close', () => {
+  const live = new Map([['INFY', { px: 1520, prev: 1500, pct: 1.33, t: 1 }]]);
+  assert.deepEqual(quoteOf(stocks[1], live.get('INFY')).px, 1520);
+  assert.equal(quoteOf(stocks[1], undefined).px, 1500);
+  const b = breadth(stocks, live);
+  assert.deepEqual([b.up, b.down], [4, 1]);
+});
+
+test('sectors need five companies before they are shown', () => {
+  assert.deepEqual(sectors(stocks, new Map()), []);
+});
+
+test('feed ranks a tripped trip first, then big moves, then results', () => {
+  const now = Date.parse('2026-12-07T12:00:00Z');
+  const cards = feedCards({ watch: ['TCS', 'INFY', 'SBIN'], trips: [{ id: 't', sym: 'INFY', kind: 'below', level: 1600, made: 0 }], stocks: new Map(stocks.map((s) => [s.sym, s])), live: new Map(), news: [], match: () => [], now });
+  assert.deepEqual(cards.map((c) => c.kind), ['trip', 'mover', 'mover', 'results']);
+  assert.equal(cards[1].sym, 'TCS');
+});
+
+test('story: brief first, sectors skipped when too few, your names included', () => {
+  const s = storySlides({ now: Date.parse('2026-12-07T02:00:00Z'), nifty: { px: 25000, pct: 0.5 }, stocks, live: new Map(), watch: ['TCS'], world: [], news: [] });
+  assert.equal(s[0].kind, 'open');
+  assert.equal(s[0].title, 'Morning brief');
+  assert.ok(!s.some((x) => x.kind === 'sectors'));
+  assert.ok(s.some((x) => x.kind === 'yours'));
+});
+
+test('editions follow IST', () => {
+  assert.equal(editionOf(Date.parse('2026-12-07T03:00:00Z')), 'Morning'); // 08:30 IST
+  assert.equal(editionOf(Date.parse('2026-12-07T08:00:00Z')), 'Midday'); // 13:30 IST
+  assert.equal(editionOf(Date.parse('2026-12-07T10:30:00Z')), 'Evening'); // 16:00 IST
+});
+
+test('search: exact symbol, then prefix, then name', () => {
+  assert.equal(search(stocks, 'tcs')[0].sym, 'TCS');
+  assert.equal(search(stocks, 'state')[0].sym, 'SBIN');
+  assert.deepEqual(search(stocks, '  '), []);
+});
+
+test('formats never print NaN', () => {
+  assert.equal(fmt.pct(NaN), '—');
+  assert.equal(fmt.pct(-1.234), '−1.23%');
+  assert.equal(fmt.cr(940000), '₹9.40 lakh cr');
+});

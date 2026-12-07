@@ -6,13 +6,15 @@
     "dev": "astro dev --port 4321",
     "build": "astro build && node scripts/postbuild.mjs",
     "preview": "astro preview",
-    "check": "node --experimental-strip-types --test scripts/rotation.test.mjs scripts/flows.test.mjs && node scripts/check.mjs && node ../scripts/route-matrix.mjs alpha && node ../scripts/a11y-audit.cjs alpha"
+    "check": "node --experimental-strip-types --test scripts/rotation.test.mjs scripts/flows.test.mjs scripts/app-hub.test.mjs && node scripts/check.mjs && node ../scripts/route-matrix.mjs alpha && node ../scripts/a11y-audit.cjs alpha"
   },
   "dependencies": {
     "@askakshay/data": "*",
     "@askakshay/ui": "*",
     "@astrojs/preact": "^6.1.6",
     "@astrojs/react": "7.1.9",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
     "@fontsource-variable/source-serif-4": "^5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@fontsource/inter": "^5.3.0",
