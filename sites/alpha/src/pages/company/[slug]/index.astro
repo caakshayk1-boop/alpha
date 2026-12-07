@@ -10,6 +10,11 @@ import DossierDesk from '../../../islands/DossierDesk.tsx';
 import DossierPrice from '../../../islands/DossierPrice.tsx';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import EvidenceDrawer, { type EvidenceRecord } from '@askakshay/ui/components/EvidenceDrawer.astro';
+import RangeBar from '@askakshay/ui/components/RangeBar.astro';
+import Ring from '@askakshay/ui/components/kit/Ring.astro';
+import Section from '@askakshay/ui/components/kit/Section.astro';
+import SectionNav from '@askakshay/ui/components/kit/SectionNav.astro';
+import '../../../styles/company.css';
 import { screen, detail, swot, tripwireBySym, feed, type Year, type Swot } from '../../../lib/load.ts';
 import { num, pct, dir, longDate, symToSlug, companyHref } from '../../../lib/format.ts';
 import { priceDay, type ScreenRow } from '@askakshay/data';
@@ -119,84 +124,129 @@ for (const fg of figures) if (fg.v !== NP && fg.src.date) evidenceRecords.push({
   claim: `${fg.k} — ${name}`, value: fg.v,
   ...(fg.cmp ? { comparison: fg.cmp } : {}), ...(fg.method ? { method: fg.method } : {}),
   source: fg.src.source, date: fg.src.date });
+/* Rebuild R1 (7 Dec 2026): the page reads top-down like a terminal dossier: identity and price, the
+   score and its parts, then every section open under a sticky section nav. Same figures, same rules. */
+const inputsText = confKnown.length ? (Math.min(...confKnown) === Math.max(...confKnown) ? `${Math.round(Math.min(...confKnown) * 100)}%` : `${Math.round(Math.min(...confKnown) * 100)}–${Math.round(Math.max(...confKnown) * 100)}%`) : null;
+const has52 = f(r.low52) && f(r.high52) && (r.high52 as number) > (r.low52 as number);
+const showStatements = ys.length > 0;
+const showSwot = !!sw && swotGroups.some(([, k]) => sw[k]?.some(reliableText));
+const showJournal = studies.length > 0 || spots.length > 0;
+const navItems = [
+  { id: 'orb-h', label: 'Chart' }, { id: 'fig-h', label: 'Key figures' },
+  ...(showStatements ? [{ id: 'st-h', label: 'Statements' }] : []),
+  { id: 'ev-h', label: 'Evidence' },
+  ...(showSwot ? [{ id: 'sw-h', label: 'Strengths and risks' }] : []),
+  { id: 'fam-h', label: 'Peers' },
+  ...(showJournal ? [{ id: 'jr-h', label: 'Journal' }] : []),
+  { id: 'desk-h', label: 'My notes' },
+];
 ---
-<Shell bodyClass="sky-body" title={`${name} (${r.sym})`} description={`${name} on NSE, as an entity console: the score, RSI state and dated move first; orbit, evidence, statements and journal one tap down.`} current="/research/">
+<Shell bodyClass="sky-body co-body" title={`${name} (${r.sym})`} description={`${name} (${r.sym}) on NSE: price, Alpha score, RSI, key figures, statements, strengths and risks, and sector peers, each dated to its source.`} current="/research/">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name, tickerSymbol: r.sym, ...(r.sector ? { industry: r.sector } : {}), isPartOf: { '@type': 'WebSite', name: 'Alpha', url: 'https://alpha.askakshay.com/' } })} />
-  <section class="dossier-head">
-    <div class="dossier-wrap">
-      <p class="dossier-crumbs"><a href="/">THE DESK</a> / {r.sector ? `${r.sector.toUpperCase()} SECTOR` : 'UNCLASSIFIED'} / {r.sym}</p>
-      <h1 class="dossier-name"><svg class="dossier-star" id="dossier-star" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#8E9DB4"/></svg>{name}</h1>
-      <p class="dossier-meta">{r.sym} on NSE{r.tier ? `, ${r.tier}-sized` : ''}{r.sector ? `, in the ${r.sector} sector` : ''}.{r.next_earnings ? ` Next results due ${longDate(r.next_earnings)}.` : ''}</p>
+  <section class="co-hero" aria-label={`${name} at a glance`}>
+    <div class="co-id">
+      <p class="co-crumbs"><a href="/research/">Explore</a><span aria-hidden="true">/</span>{r.sector ? <a href={`/screen/?sector=${encodeURIComponent(r.sector)}`}>{r.sector}</a> : <span>Unclassified</span>}<span aria-hidden="true">/</span><span>{r.sym}</span></p>
+      <h1 class="co-name"><svg class="dossier-star" id="dossier-star" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 L14.1 9.9 L22.5 12 L14.1 14.1 L12 22.5 L9.9 14.1 L1.5 12 L9.9 9.9 Z" fill="#8E9DB4"/></svg>{name}</h1>
+      <ul class="co-tags" aria-label="About the listing">
+        <li>{r.sym} · NSE</li>
+        {r.tier && <li>{r.tier}-sized</li>}
+        {r.sector && <li>{r.sector}</li>}
+        {r.next_earnings && <li class="is-date">Results {longDate(r.next_earnings)}</li>}
+      </ul>
       <DossierPrice sym={r.sym} price={closeDay && f(r.price) && r.price > 0 ? r.price : null} closeDay={closeDay} basisLabel={basisLabel} atHigh={atHigh} closeMove={closeMove} client:load />
       <p class="dossier-fresh" data-gen data-gen-date={closeDay ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={closeDay} source="Alpha screen" basis={closeDay ? `${basisLabel} · ${longDate(closeDay)}` : basisLabel} /><span data-gen-note hidden></span></p>
-      <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={companyHref(r.sym) + 'chart/'}>Chart</a><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
-    </div>
-  </section>
-  <section class="dossier-decide" aria-label="The decision layer">
-    <div class="decide">
-      <div class="decide-head"><h2>Score</h2>{f(r.comp) && <button type="button" class="evidence-open" data-evidence-open="score" aria-expanded="false" aria-label="Explain the score"><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
-      <p class={`d-big${f(r.comp) ? '' : ' is-empty'}`}>{f(r.comp) ? num(r.comp, 1) : 'Not published'}</p>
-      <p class="d-sub">{f(r.comp) ? <>{dComp !== null ? `${dComp > 0 ? 'Up' : dComp < 0 ? 'Down' : 'Unchanged'} ${num(Math.abs(dComp), 1)} since the previous screen.` : 'The published composite.'} A ranking aid, not a rating.</> : 'Not published by the screen.'}</p>
-      <p class="d-sub">Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
-      {f(r.comp) && <p class="fig-cite">{asOf ? `Source: Alpha screen · edition of ${longDate(asOf)}` : 'Source not published'}</p>}
-    </div>
-    <div class="decide">
-      <div class="decide-head"><h2>RSI state</h2>{f(r.rsi) && <button type="button" class="evidence-open" data-evidence-open="rsi" aria-expanded="false" aria-label="Explain the RSI state"><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
-      <p class={`d-big${f(r.rsi) ? '' : ' is-empty'}`}>{f(r.rsi) ? num(r.rsi, 1) : 'Not published'}</p>
-      <p class="d-sub">{f(r.rsi) ? <>{heatWord ? `${heatWord[0].toUpperCase()}${heatWord.slice(1)}` : ''}, by RSI 14{closeDay ? ` at ${longDate(closeDay)}` : ''}.</> : 'Not published by the screen.'}</p>
-      {f(r.rsi) && <p class="fig-cite">{closeDay ? `Source: Alpha screen · RSI 14 at the close of ${longDate(closeDay)}` : 'Source not published'}</p>}
-    </div>
-    <div class="decide">
-      <div class="decide-head"><h2>The day’s move</h2>{closeMove !== null && <button type="button" class="evidence-open" data-evidence-open="move" aria-expanded="false" aria-label="Explain the day’s move"><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
-      <p class={`d-big${closeMove !== null ? '' : ' is-empty'}`}>{closeMove !== null ? pct(closeMove, 1) : 'Not published'}</p>
-      <p class="d-sub">{closeMove !== null ? `${basisLabel}, ${longDate(closeDay)}.` : 'No move dated to the published close.'}</p>
-      {closeMove !== null && <p class="fig-cite">Source: Alpha screen · {basisLabel} · {longDate(closeDay)}</p>}
-    </div>
-    <div class="decide">
-      <h2>Your Desk</h2>
-      <div class="d-desk"><DossierDesk sym={r.sym} compact client:idle /></div>
-      <p class="d-sub">Kept in this browser. Full notes are one layer down.</p>
-    </div>
-  </section>
-
-  {/* The entity console's vital signs: one chip row under the decision layer — sector, score with the
-      completeness of its inputs (the same range the evidence layer prints), the vet's verdict with its
-      check count, and the RSI state. Every value is one the dossier already publishes; a datum the screen
-      did not publish simply leaves its chip off the row. */}
-  <div class="dossier-chips" role="list" aria-label="At a glance">
-    {r.sector && <a class="stat-chip" role="listitem" href={`/screen/?sector=${encodeURIComponent(r.sector)}`}><span class="k">Sector</span><b>{r.sector}</b></a>}
-    {f(r.comp) && <span class="stat-chip" role="listitem"><span class="k">Score</span><b>{num(r.comp, 1)}</b>{confKnown.length ? <span>inputs {Math.min(...confKnown) === Math.max(...confKnown) ? `${Math.round(Math.min(...confKnown) * 100)}%` : `${Math.round(Math.min(...confKnown) * 100)}–${Math.round(Math.max(...confKnown) * 100)}%`}</span> : <span>inputs not published</span>}</span>}
-    {ev.vet?.s && <span class="stat-chip" role="listitem"><span class="k">Vet</span><b class={ev.vet.s === 'held' ? 'down' : 'up'}>{ev.vet.s}</b>{f(ev.vet.p) && f(ev.vet.n) && <span>{ev.vet.p} of {ev.vet.n} checks</span>}</span>}
-    {f(r.rsi) && <span class="stat-chip" role="listitem"><span class="k">RSI 14</span><b>{num(r.rsi, 1)}</b><span>{heatWord}</span></span>}
-  </div>
-
-  <div class="dossier-layers">
-    <details class="dossier-layer" id="orb-h">
-      <summary><span class="dl-title">The orbit</span><span class="dl-hint">Price history, averages, RSI — and the divergence reading</span></summary>
-      <div class="dl-body">
-        <PriceChart sym={r.sym} snapshotDay={asOf ?? null} facts={{price:r.price, high:r.high52, low:r.low52, ma200:r.sma200, asOf:closeDay, flagged:r.stale===true}} client:visible />
-        <div class="panel chg" role="list" aria-label="Price change">{changes.map(([k, v]) => <div role="listitem"><span class="asof">{k}</span>{f(v) ? <span class={`num ${dir(v)}`}>{pct(v, 1)}</span> : <span class="empty-word">Not published</span>}</div>)}</div>
-        <h3 class="t-heading" style="margin-top: var(--s6)">Divergence</h3>
-        <DossierDivergence sym={r.sym} price={f(r.price) ? r.price : null} day={closeDay} client:visible />
+      <div class="co-range">
+        <p class="kit-k">52-week range</p>
+        <RangeBar value={f(r.price) ? r.price : null} min={has52 ? r.low52 as number : 0} max={has52 ? r.high52 as number : 1} startLabel={has52 ? `₹${num(r.low52, 2)}` : undefined} endLabel={has52 ? `₹${num(r.high52, 2)}` : undefined} label={has52 && f(r.price) ? `Price ₹${num(r.price, 2)} in a 52-week range of ₹${num(r.low52, 2)} to ₹${num(r.high52, 2)}` : '52-week range not published'} emptyText="52-week range not published" />
       </div>
-    </details>
+      <ul class="co-returns" aria-label="Price change">
+        {changes.map(([k, v]) => <li><span class="kit-k">{k}</span>{f(v) ? <b class={dir(v)}>{pct(v, 1)}</b> : <b class="is-empty">Not published</b>}</li>)}
+      </ul>
+      <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={companyHref(r.sym) + 'chart/'}>Open chart</a><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
+    </div>
 
-    <details class="dossier-layer" id="ev-h">
-      <summary><span class="dl-title">The evidence</span><span class="dl-hint">What the screen found, its checks, how complete the score’s inputs are, and its reference levels</span></summary>
-      <div class="dl-body">
-        {ev.vd?.o && !legacyValuationCopy(ev.vd.o) && <div class="panel pad ev-vd"><h3 class="t-heading">What the screen found</h3><p>{ev.vd.o.replace(/\.$/, '')}.</p><p class="asof">A dated observation from the source screen, not a recommendation.</p></div>}
-        {ev.vet?.s && <div class="panel pad ev-vet"><p class="ev-c"><b>Vet {ev.vet.s}</b>{f(ev.vet.p) && f(ev.vet.n) && <span>{ev.vet.p} of {ev.vet.n} checks passed</span>}</p>{ev.vet.w && <p>{ev.vet.w}</p>}
-          {/* The evidence lists, always as a pair (widget revival item 10): the screen's own checks
-              for and against, each row carrying the published figure that decided it (the small
-              line under the check). Neither list ever renders alone — a side the screen left
-              empty says so in words, and a company whose individual checks were not published
-              gets the designed line below instead of a silent gap. */}
+    <div class="co-side">
+      <div class="co-score">
+        <Ring value={f(r.comp) ? r.comp : null} label={f(r.comp) ? `Alpha score ${num(r.comp, 1)} of 100` : 'Alpha score not published'}>
+          {f(r.comp) ? <b>{num(r.comp, 1)}</b> : <b class="is-empty">—</b>}<span>of 100</span>
+        </Ring>
+        <div class="co-score-text">
+          <div class="co-score-head"><h2 class="kit-k">Alpha score</h2>{f(r.comp) && <button type="button" class="evidence-open" data-evidence-open="score" aria-expanded="false" aria-label="Explain the score"><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
+          <p class="kit-sub">{f(r.comp) ? (dComp !== null ? `${dComp > 0 ? 'Up' : dComp < 0 ? 'Down' : 'Unchanged'} ${num(Math.abs(dComp), 1)} since the previous screen.` : 'The published composite.') : 'Not published by the screen.'} A ranking aid, not a rating. <a href="/about/#screen">What it means</a></p>
+          <ul class="co-parts" aria-label="Score parts">
+            {parts.map(([k, v]) => <li><span>{k} <small>{Math.round((spokeWeight(k) ?? 0) * 100)}%</small></span><span class="kit-meter" aria-hidden="true"><i style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></i></span><b>{f(v) ? num(v, 0) : '—'}</b></li>)}
+          </ul>
+          {f(r.comp) && <p class="kit-cite">{asOf ? `Source: Alpha screen · edition of ${longDate(asOf)}` : 'Source not published'}</p>}
+        </div>
+      </div>
+      <div class="kit-grid co-tiles">
+        <div class="kit-tile" data-tone="violet">
+          <div class="co-tile-head"><p class="kit-k">RSI 14</p>{f(r.rsi) && <button type="button" class="evidence-open" data-evidence-open="rsi" aria-expanded="false" aria-label="Explain the RSI state"><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
+          <p class={`kit-v${f(r.rsi) ? '' : ' is-empty'}`}>{f(r.rsi) ? num(r.rsi, 1) : 'Not published'}</p>
+          {f(r.rsi) && <span class="kit-meter co-rsi" aria-hidden="true"><i style={`width:${Math.max(0, Math.min(100, r.rsi))}%`}></i></span>}
+          <p class="kit-sub">{f(r.rsi) ? `${heatWord ? `${heatWord[0].toUpperCase()}${heatWord.slice(1)}` : ''}${closeDay ? `, ${longDate(closeDay)}` : ''}` : 'Not published by the screen'}</p>
+        </div>
+        <div class="kit-tile" data-tone={closeMove === null ? 'mute' : closeMove > 0 ? 'up' : closeMove < 0 ? 'down' : 'mute'}>
+          <div class="co-tile-head"><p class="kit-k">Day move</p>{closeMove !== null && <button type="button" class="evidence-open" data-evidence-open="move" aria-expanded="false" aria-label="Explain the day’s move"><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
+          <p class={`kit-v${closeMove !== null ? ` ${dir(closeMove)}` : ' is-empty'}`}>{closeMove !== null ? pct(closeMove, 1) : 'Not published'}</p>
+          <p class="kit-sub">{closeMove !== null ? `${basisLabel}, ${longDate(closeDay)}` : 'No move dated to the published close'}</p>
+        </div>
+        <div class="kit-tile" data-tone={ev.vet?.s ? (ev.vet.s === 'held' ? 'down' : 'up') : 'mute'}>
+          <p class="kit-k">Vet</p>
+          <p class={`kit-v${ev.vet?.s ? '' : ' is-empty'}`}>{ev.vet?.s ?? 'Not published'}</p>
+          <p class="kit-sub">{ev.vet?.s && f(ev.vet.p) && f(ev.vet.n) ? `${ev.vet.p} of ${ev.vet.n} checks passed` : 'The screen’s own checks'}</p>
+        </div>
+        <div class="kit-tile" data-tone="amber">
+          <p class="kit-k">Score inputs</p>
+          <p class={`kit-v${inputsText ? '' : ' is-empty'}`}>{inputsText ?? 'Not published'}</p>
+          <p class="kit-sub">Share of the score’s inputs the sources supplied</p>
+        </div>
+      </div>
+      <div class="co-desk">
+        <p class="kit-k">Your Desk</p>
+        <div class="d-desk"><DossierDesk sym={r.sym} compact client:idle /></div>
+        <p class="kit-cite">Kept in this browser. <a href="#desk-h">Full notes</a></p>
+      </div>
+    </div>
+  </section>
+
+  <SectionNav label={`${name} sections`} items={navItems} />
+
+  <div class="co-sections">
+    <Section id="orb-h" title="Chart" hint="Price history, averages and RSI, then the divergence reading" wide>
+      <PriceChart sym={r.sym} snapshotDay={asOf ?? null} facts={{price:r.price, high:r.high52, low:r.low52, ma200:r.sma200, asOf:closeDay, flagged:r.stale===true}} client:visible />
+      <h3 class="co-h3">Divergence</h3>
+      <DossierDivergence sym={r.sym} price={f(r.price) ? r.price : null} day={closeDay} client:visible />
+    </Section>
+
+    <Section id="fig-h" title="Key figures" hint="Ratios and statement figures from the screen" wide>
+      <div class="kit-grid co-figs">{figures.map((fg) => <div class="kit-tile" data-tone="mute">
+        <div class="co-tile-head"><p class="kit-k">{fg.k}</p>{fg.v !== NP && fg.src.date && <button type="button" class="evidence-open" data-evidence-open={fg.id} aria-expanded="false" aria-label={`Explain ${fg.k.toLowerCase()}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
+        <p class={`kit-v${fg.v === NP ? ' is-empty' : ''}`}>{fg.v}</p>
+        <p class="kit-sub">{fg.v === NP ? 'The screen did not publish this figure' : fg.d}</p>
+        {fg.v !== NP && <p class="kit-cite">{citeOf(fg.src)}</p>}
+      </div>)}</div>
+      {r.risk_top && !legacyValuationCopy(r.risk_top) && <div class="co-risk"><p><b>Risk flag:</b> {r.risk_top}.</p>{r.risk_lvl && <p class="kit-cite">The screen grades this company’s risk as {String(r.risk_lvl).toLowerCase()}: a count of screen flags, not a safety rating.</p>}</div>}
+    </Section>
+
+    {showStatements && <Section id="st-h" title="Statements" hint={`The last ${ys.length} financial years, ₹ crore unless marked`} wide>
+      <div class="table-box" tabindex="0"><table class="tbl co-tbl">
+        <thead><tr><th scope="col">Year</th>{ys.map((y) => <th scope="col" class="r">{y.fy}{/^\d{4}-\d{2}-\d{2}$/.test(y.end ?? '') && <small class="asof" style="display:block">Ended {longDate(y.end)}</small>}</th>)}</tr></thead>
+        <tbody>{([['Revenue', 'rev_cr', 0], ['Operating profit (EBIT)', 'ebit_cr', 0], ['Net profit', 'pat_cr', 0], ['EPS, ₹', 'eps', 2], ['Operating margin, %', 'ebit_margin', 1], ['Return on equity, %', 'roe', 1], ['Return on capital, %', 'roce', 1], ['Debt to equity', 'de', 2], ['Operating cash flow', 'cfo_cr', 0], ['Free cash flow', 'fcf_cr', 0]] as const).map(([l, k, dp]) => <tr><th scope="row">{l}</th>{ys.map((y) => <td class="r">{f(y[k]) ? num(y[k], dp) : <span class="empty-cell">Not published</span>}</td>)}</tr>)}</tbody>
+      </table></div>
+      <p class="kit-cite">Source: company statements · each year is dated in its column head.</p>
+    </Section>}
+
+    <Section id="ev-h" title="Evidence" hint="What the screen found, its checks, how complete the inputs are, and reference levels" wide>
+      <div class="co-ev">
+        {ev.vd?.o && !legacyValuationCopy(ev.vd.o) && <div class="co-card"><h3 class="co-h3">What the screen found</h3><p>{ev.vd.o.replace(/\.$/, '')}.</p><p class="kit-cite">A dated observation from the source screen, not a recommendation.</p></div>}
+        {ev.vet?.s && <div class="co-card"><h3 class="co-h3">Vet {ev.vet.s}{f(ev.vet.p) && f(ev.vet.n) && <span class="co-h3-sub">{ev.vet.p} of {ev.vet.n} checks passed</span>}</h3>{ev.vet.w && <p>{ev.vet.w}</p>}
           {ev.vet.c ? <div class="ev-fa">
-            <div><h3 class="t-small">For</h3>{vetFor.length > 0 ? <ul>{vetFor.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul> : <p class="ev-none">The screen published no checks in this company’s favour.</p>}</div>
-            <div><h3 class="t-small">Against</h3>{vetAgainst.length > 0 ? <ul>{vetAgainst.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul> : <p class="ev-none">The screen published no checks against this company.</p>}</div>
+            <div><h4 class="kit-k">For</h4>{vetFor.length > 0 ? <ul>{vetFor.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul> : <p class="ev-none">The screen published no checks in this company’s favour.</p>}</div>
+            <div><h4 class="kit-k">Against</h4>{vetAgainst.length > 0 ? <ul>{vetAgainst.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul> : <p class="ev-none">The screen published no checks against this company.</p>}</div>
           </div> : <p class="ev-none">The screen published this company’s vet verdict and its check count, but not the individual checks — so there is no evidence list to show for it.</p>}</div>}
-        <div class="panel pad ev-conf"><h3 class="t-heading">Score confidence — the source ladder</h3><ul class="kvl">{conf.map(([k, v]) => <li><span>{k}</span><span class="num">{f(v) ? `${Math.round(v * 100)}%` : 'not published'}</span></li>)}</ul><p class="asof">The share of each score’s inputs the sources supplied. Below 100%, the score rests on fewer figures than it is built for.{ev.has_stmts === false ? ' The source marks annual statements as unavailable.' : ''}{confKnown.length ? ` Across the four parts, inputs run from ${Math.round(Math.min(...confKnown) * 100)}% to ${Math.round(Math.max(...confKnown) * 100)}% complete.` : ''}</p></div>
-        {f(r.comp) && <div class="panel pad"><h3 class="t-heading">How the score is built</h3>
+        <div class="co-card"><h3 class="co-h3">Score confidence</h3><ul class="kvl">{conf.map(([k, v]) => <li><span>{k}</span><span class="num">{f(v) ? `${Math.round(v * 100)}%` : 'not published'}</span></li>)}</ul><p class="kit-cite">The share of each score’s inputs the sources supplied. Below 100%, the score rests on fewer figures than it is built for.{ev.has_stmts === false ? ' The source marks annual statements as unavailable.' : ''}{confKnown.length ? ` Across the four parts, inputs run from ${Math.round(Math.min(...confKnown) * 100)}% to ${Math.round(Math.max(...confKnown) * 100)}% complete.` : ''}</p></div>
+        {f(r.comp) && <div class="co-card"><h3 class="co-h3">How the score is built</h3>
         {spokePoly ? (
           <div class="spokes">
             <svg class="spokes-svg" viewBox="0 0 440 240" role="img" aria-label={spokeLabel}>
@@ -209,65 +259,46 @@ for (const fg of figures) if (fg.v !== NP && fg.src.date) evidenceRecords.push({
             <p class="spokes-cap">One spoke per part of the score: its length is the part’s published score of 100, and the percentage is the weight that part carries in the composite. The four parts are the whole visual — there is no valuation spoke, because the score is a ranking, not a price judgement.</p>
           </div>
         ) : (
-          <div class="grid-4">{parts.map(([k, v]) => <div><span class="asof">{k}</span><div class="t-heading">{f(v) ? num(v, 1) : <span class="empty-word">Not published</span>}</div><div class="meter-l" aria-hidden="true"><b style={`width:${f(v) ? Math.max(0, Math.min(100, v)) : 0}%`}></b></div></div>)}</div>
+          <p class="kit-sub">Not every part of the score was published, so the shape is not drawn; the parts are listed at the top of the page.</p>
         )}
-        <p class="asof">{weightText ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.` : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.'} <a href="/about/#screen">How scores work</a></p></div>}
-        {lad && <div class="panel pad ev-lad"><h3 class="t-heading">Reference levels</h3><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">R</th><th scope="col">Why there</th></tr></thead><tbody>
+        <p class="kit-cite">{weightText ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.` : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.'} <a href="/about/#screen">How scores work</a></p></div>}
+        {lad && <div class="co-card is-wide"><h3 class="co-h3">Reference levels</h3><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">R</th><th scope="col">Why there</th></tr></thead><tbody>
           <tr><th scope="row">Stop</th><td class="r">₹{num(lad.s, 2)}</td><td class="r">−1.0</td><td>Risk per share ₹{num((lad.e as number) - (lad.s as number), 2)}</td></tr>
           <tr><th scope="row">Entry</th><td class="r">₹{num(lad.e, 2)}</td><td class="r">0</td><td>The reference price</td></tr>
           {(lad.t ?? []).map((t, i) => <tr><th scope="row">Level {i + 1}</th><td class="r">₹{num(t[0], 2)}</td><td class="r">{num(t[1], 1)}</td><td>{basis[t[3]] ?? 'basis not published'}</td></tr>)}
-        </tbody></table></div><p class="asof">R is the distance from the entry in units of the risk to the stop. Levels are where past prices turned, published by the screen; they are not forecasts or targets.</p></div>}
-        {!ev.vd?.o && !ev.vet?.s && !lad && <p class="asof">The screen published no evidence block for this company in this snapshot.</p>}
+        </tbody></table></div><p class="kit-cite">R is the distance from the entry in units of the risk to the stop. Levels are where past prices turned, published by the screen; they are not forecasts or targets.</p></div>}
+        {!ev.vd?.o && !ev.vet?.s && !lad && <p class="kit-sub">The screen published no evidence block for this company in this snapshot.</p>}
       </div>
-    </details>
+    </Section>
 
-    <details class="dossier-layer" id="fig-h">
-      <summary><span class="dl-title">The business in figures</span><span class="dl-hint">Ratios and statement figures from the screen</span></summary>
-      <div class="dl-body">
-        <div class="panel kv">{figures.map((fg) => <div><div class="fig-head"><span class="asof">{fg.k}</span>{fg.v !== NP && fg.src.date && <button type="button" class="evidence-open" data-evidence-open={fg.id} aria-expanded="false" aria-label={`Explain ${fg.k.toLowerCase()}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div><span class={`t-figure kv-v${fg.v === NP ? ' is-empty' : ''}`}>{fg.v}</span><span class="t-small">{fg.v === NP ? 'The screen did not publish this figure' : fg.d}</span>{fg.v !== NP && <span class="fig-cite">{citeOf(fg.src)}</span>}</div>)}</div>
-        {r.risk_top && !legacyValuationCopy(r.risk_top) && <div class="panel pad risk"><p><b>Risk flag:</b> {r.risk_top}.</p>{r.risk_lvl && <p class="asof">The screen grades this company’s risk as {String(r.risk_lvl).toLowerCase()}: a count of screen flags, not a safety rating.</p>}</div>}
-      </div>
-    </details>
+    {showSwot && sw && <Section id="sw-h" title="Strengths and risks" hint="Each line computed from the figures named beside it" wide>
+      <div class="co-swot">{swotGroups.map(([l, k]) => {const items=(sw[k]??[]).filter(reliableText);return items.length ? <section class="co-card" data-k={k} aria-label={l}><h3 class="co-h3">{l}</h3><ul class="co-list" role="list">{items.map((x) => <li>{x.t}{x.k && <small class="asof">{x.k}</small>}</li>)}</ul></section> : null;})}</div>
+    </Section>}
 
-    {ys.length > 0 && <details class="dossier-layer" id="st-h">
-      <summary><span class="dl-title">Statements</span><span class="dl-hint">{`The last ${ys.length} financial years, ₹ crore unless marked`}</span></summary>
-      <div class="dl-body"><div class="panel table-box" tabindex="0"><table class="tbl">
-        <thead><tr><th scope="col">Year</th>{ys.map((y) => <th scope="col" class="r">{y.fy}{/^\d{4}-\d{2}-\d{2}$/.test(y.end ?? '') && <small class="asof" style="display:block">Ended {longDate(y.end)}</small>}</th>)}</tr></thead>
-        <tbody>{([['Revenue', 'rev_cr', 0], ['Operating profit (EBIT)', 'ebit_cr', 0], ['Net profit', 'pat_cr', 0], ['EPS, ₹', 'eps', 2], ['Operating margin, %', 'ebit_margin', 1], ['Return on equity, %', 'roe', 1], ['Return on capital, %', 'roce', 1], ['Debt to equity', 'de', 2], ['Operating cash flow', 'cfo_cr', 0], ['Free cash flow', 'fcf_cr', 0]] as const).map(([l, k, dp]) => <tr><th scope="row">{l}</th>{ys.map((y) => <td class="r">{f(y[k]) ? num(y[k], dp) : <span class="empty-cell">Not published</span>}</td>)}</tr>)}</tbody>
-      </table></div><p class="fig-cite">Source: company statements · each year is dated in its column head.</p></div>
-    </details>}
-
-    {sw && swotGroups.some(([,k])=>sw[k]?.some(reliableText)) && <details class="dossier-layer" id="sw-h">
-      <summary><span class="dl-title">Strengths and risks</span><span class="dl-hint">Each line computed from the figures named beside it</span></summary>
-      <div class="dl-body"><div class="grid-4">{swotGroups.map(([l, k]) => {const items=(sw[k]??[]).filter(reliableText);return items.length ? <section class="panel" aria-label={l}><header><h3 class="t-heading">{l}</h3></header><ul class="rows" role="list">{items.map((x) => <li class="sw"><span>{x.t}{x.k && <small class="asof">{x.k}</small>}</span></li>)}</ul></section> : null;})}</div></div>
-    </details>}
-
-    {(studies.length > 0 || spots.length > 0) && <details class="dossier-layer" id="jr-h">
-      <summary><span class="dl-title">In the Journal</span><span class="dl-hint">Studies and spotlights that take up this company</span></summary>
-      <div class="dl-body"><div class="panel"><ul class="rows" role="list">
-        {spots.map((x) => <li><a href={x.href}><b>Spotlight</b><small>{x.title}</small></a><span class="asof">{x.name}</span></li>)}
-        {studies.map((x) => <li><a href={x.href}><b>Study</b><small>{x.name} · week of {longDate(x.week)}{x.corrected ? ` · corrected ${longDate(x.corrected)}` : ''}</small></a><span class="asof">One-page view</span></li>)}
-      </ul></div></div>
-    </details>}
-
-    <details class="dossier-layer" id="desk-h">
-      <summary><span class="dl-title">Your Desk, in full</span><span class="dl-hint">Notes, decisions, review checkpoints and journal entries for this company</span></summary>
-      <div class="dl-body"><div class="panel pad"><DossierDesk sym={r.sym} client:idle /></div></div>
-    </details>
-
-    <details class="dossier-layer" id="fam-h">
-      <summary><span class="dl-title">Around this company</span><span class="dl-hint">The brightest names in its sector, and the family</span></summary>
-      <div class="dl-body"><div class="tiles">
+    <Section id="fam-h" title={r.sector ? `Peers in ${r.sector}` : 'Peers'} hint="The highest-scored names in the same sector, and the family" wide>
+      {peers.length > 0 ? <div class="table-box" tabindex="0"><table class="tbl co-peers">
+        <thead><tr><th scope="col">Company</th><th scope="col">Score</th><th scope="col" class="r">Day move</th></tr></thead>
+        <tbody>{peers.map((p) => <tr><th scope="row"><a href={companyHref(p.sym)} class="co"><b>{p.sym}</b><small>{String(p.name).replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a></th><td><span class="co-peer-score"><span class="kit-meter" aria-hidden="true"><i style={`width:${Math.max(0, Math.min(100, p.comp))}%`}></i></span><b>{num(p.comp, 1)}</b></span></td><td class={`r num ${dir(p.r1d)}`}>{f(p.r1d) ? pct(p.r1d, 1) : '—'}</td></tr>)}</tbody>
+      </table></div> : <p class="kit-sub">No other scored company in this sector in this edition.</p>}
+      <div class="tiles co-fam">
         <a class="tile" href="https://tripwire.askakshay.com/" style="--t: var(--hue-tripwire-n)"><span class="shape" aria-hidden="true"></span><span class="name">Tripwire</span>
           <span class="tile-body">{tw ? <><span class="fig">{ENG[tw.engine] ?? tw.engine} rule, {longDate(tw.asOf)}</span><p>Rank {tw.rank}, score {Math.round(tw.score)}; reference ₹{num(tw.ref, 2)}, written stop ₹{num(tw.stop, 2)}. Observation status: {tw.status}. Check Tripwire’s Book for selected paper positions.</p></> : <><span class="fig">{tripwireAvailable ? 'No recorded observation' : 'Tripwire ledger unavailable'}</span><p>{tripwireAvailable ? 'No observation for this company was found in the public ledger.' : 'The current ledger could not be checked at this build.'}</p></>}</span>
           <span class="go">Open Tripwire</span></a>
         <a class="tile" href="https://lockedfree.askakshay.com/gate/" style="--t: var(--hue-rulebook-n)"><span class="shape round" aria-hidden="true"></span><span class="name">Rulebook</span>
           <span class="tile-body"><span class="fig">Try it on paper</span><p>Set the entry, the stop and your risk limit in the Gate before any paper trade opens.</p></span><span class="go">Open the Gate</span></a>
-        {peers.length > 0 && <section class="panel" aria-label={`Brightest in ${r.sector}`}><header><h3 class="t-heading">Brightest in {r.sector}</h3></header><ul class="rows" role="list">{peers.map((p) => <li><a href={companyHref(p.sym)}><b>{p.sym}</b><small>{String(p.name).replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class="num">{num(p.comp, 1)}</span></li>)}</ul></section>}
-      </div></div>
-    </details>
+      </div>
+    </Section>
+
+    {showJournal && <Section id="jr-h" title="In the Journal" hint="Studies and spotlights that take up this company" wide>
+      <ul class="rows" role="list">
+        {spots.map((x) => <li><a href={x.href}><b>Spotlight</b><small>{x.title}</small></a><span class="asof">{x.name}</span></li>)}
+        {studies.map((x) => <li><a href={x.href}><b>Study</b><small>{x.name} · week of {longDate(x.week)}{x.corrected ? ` · corrected ${longDate(x.corrected)}` : ''}</small></a><span class="asof">One-page view</span></li>)}
+      </ul>
+    </Section>}
+
+    <Section id="desk-h" title="My notes" hint="Notes, decisions, review checkpoints and journal entries for this company, kept in this browser" wide>
+      <DossierDesk sym={r.sym} client:idle />
+    </Section>
   </div>
-  {/* The one Evidence Drawer for this page (blueprint W-03): the decision layer's and the figures'
-      Explain buttons open it; its records were built above from this page's own published strings. */}
   <EvidenceDrawer records={evidenceRecords} />
 </Shell>

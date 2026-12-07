@@ -1,0 +1,15 @@
+---
+/** Section: one open panel of a long page, with a heading, a one-line hint and its body.
+ *  The id is the anchor the SectionNav links to. Nothing is folded away. */
+import './kit.css';
+interface Props { id: string; title: string; hint?: string; wide?: boolean }
+const { id, title, hint, wide = false } = Astro.props;
+---
+<section class={`kit-sec${wide ? ' is-wide' : ''}`} id={id} aria-labelledby={`${id}-t`}>
+  <header class="kit-sec-head">
+    <h2 id={`${id}-t`}>{title}</h2>
+    {hint && <p>{hint}</p>}
+    <slot name="aside" />
+  </header>
+  <div class="kit-sec-body"><slot /></div>
+</section>
