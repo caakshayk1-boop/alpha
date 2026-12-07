@@ -1,8 +1,32 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
+import Section from '@askakshay/ui/components/kit/Section.astro';
+import { screen } from '../../lib/load.ts';
+import { num, longDate, companyHref } from '../../lib/format.ts';
+import { vitals } from '../../lib/desk.ts';
+import '../../styles/explore.css';
 /* /company/ on its own: the old address with ?s=SYM is answered by the Worker with a 301 to /company/SYM/. Without one, this page points
    to the companies list and to search. */
+const scr = await screen();
+const bySector = new Map<string, typeof scr.rows>();
+for (const r of scr.rows) { const k = (r.sector as string) || 'Unclassified'; if (!bySector.has(k)) bySector.set(k, []); bySector.get(k)!.push(r); }
+const sectors = [...bySector.entries()].sort((a, b) => b[1].length - a[1].length);
+const score = (r: (typeof scr.rows)[number]) => (typeof r.comp === 'number' && Number.isFinite(r.comp) ? r.comp : -1);
+const vt = vitals(scr);
+const stats = [
+  { k: 'Companies', v: num(scr.rows.length), sub: 'each with its own page' },
+  { k: 'Sectors', v: num(sectors.length) },
+  ...(vt.asOf ? [{ k: 'Edition', v: longDate(vt.asOf) }] : []),
+];
 ---
 <Shell title="Companies" description="Find a company: every screened Indian company has its own page." current="/research/">
-  <section class="wrap page-head"><h1 class="t-page">Find a company</h1><p class="t-standfirst">Every screened company has its own page. Press / to search by name or ticker, or browse the <a href="/screen/">companies list</a>.</p></section>
+  <PageHead eyebrow="Explore · companies" title="Find a company" lede="Every screened company has its own page. Press / to search by name or ticker, or browse by sector below." stats={stats}>
+    <nav slot="aside" class="kit-links" aria-label="Related"><a class="btn" href="/screen/">Companies list</a><a class="btn" href="/map/">Heat map</a></nav>
+  </PageHead>
+  <div class="kit-page">
+    <Section id="by-sector" title="Browse by sector" hint="The five highest scores in each sector, then the count. Open the companies list for every name.">
+      <div class="cf-grid">{sectors.map(([name, rows]) => <section class="cf-sec" aria-label={name}><header><h3>{name}</h3><span class="kit-cite">{num(rows.length)}</span></header><ul role="list">{rows.slice().sort((a, b) => score(b) - score(a)).slice(0, 5).map((r) => <li><a href={companyHref(r.sym)}><b>{r.sym}</b><small>{String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a></li>)}</ul></section>)}</div>
+    </Section>
+  </div>
 </Shell>

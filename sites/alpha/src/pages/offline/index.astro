@@ -1,24 +1,18 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import '../../styles/sky.css';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
+
 /* The offline fallback: served by the service worker only when a navigation fails and no cached
    copy of the page exists. It publishes no figures — it says plainly that the connection is gone
    and that anything readable offline keeps its published date. Noindexed and kept out of the
    sitemap (postbuild skip list); it is a utility surface, not an edition page. */
 ---
 <Shell bodyClass="sky-body" title="Offline" description="Alpha cannot reach the network from this device right now." current="" noindex>
-  <div class="obs-head"><div class="wrap">
-    <p class="obs-kicker">The Desk</p>
-    <h1 class="t-page">You are offline</h1>
-    <p class="t-standfirst">This device has no connection right now, so Alpha cannot fetch the current edition. Pages you have already opened stay readable from this device, and every figure on them keeps its published date — the date on the figure is the one to trust. Reconnect, then reload, for the current edition.</p>
-  </div></div>
-  <div class="obs-body">
-    <div class="wrap" style="padding-block: var(--s6) var(--s12)">
-      <p style="display:flex; gap:var(--s3); flex-wrap:wrap">
-        <a class="btn primary" href="/">Open the Market Desk</a>
-        <a class="btn" href="/screen/">Open the Screen</a>
+  <PageHead eyebrow="Offline" title="You are offline" lede="This device has no connection right now, so Alpha cannot fetch the current edition. Pages you have already opened stay readable, and every figure on them keeps its published date. Reconnect, then reload." />
+  <div class="kit-page"><p class="kit-links">
+        <a class="btn primary" href="/">Open Today</a>
+        <a class="btn" href="/screen/">Open the companies list</a>
         <a class="btn" href="/status/">Data status</a>
-      </p>
-    </div>
-  </div>
+      </p></div>
 </Shell>

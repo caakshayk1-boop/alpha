@@ -1,18 +1,22 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import '../../styles/sky.css';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
+import Section from '@askakshay/ui/components/kit/Section.astro';
+
 ---
 <Shell bodyClass="sky-body" title="Alpha Pro" description="Alpha Pro is not open. There is no signup or payment on this page." current="/pro/">
-  <div class="obs-head"><div class="wrap">
-    <p class="obs-kicker">Alpha Pro</p>
-    <h1 class="t-page">More depth is not built yet</h1>
-    <p class="t-standfirst">Alpha Pro is not open. There’s no waitlist, signup or payment here — when there is something real to offer, this page will say exactly what it is and what it costs, and not before. The Market Desk, the dossiers, the Journal and the Instruments are open to use now.</p>
-  </div></div>
-  <div class="obs-body">
-    <section class="wrap grid-2" style="padding-block: var(--s6) var(--s12)" aria-label="Alpha now and what is being explored">
-      <div class="panel pad"><h2 class="t-heading">Use Alpha now</h2><p>Read the whole market on one desk, open any company’s dossier, and check the date behind every figure.</p><a class="btn" href="/">Open the Market Desk</a> <a class="btn" href="/screen/">Open the Catalogue</a></div>
-      <div class="panel pad"><h2 class="t-heading">What we’re considering</h2><p>Longer history, exports and change alerts. These are ideas, not features you can sign up for today. Alpha is research, not tips or buy and sell calls — Pro would be more research, never a promise of returns.</p></div>
-    </section>
-    <p class="mag-folio wrap">Filed from the desk — Alpha’s <a href="/about/">method and sources</a> and the Journal’s <a href="/reads/#corrections">corrections log</a> are published, so anything Pro ever adds will be checkable the same way.</p>
+  <PageHead eyebrow="Alpha Pro" title="More depth is not built yet" lede="Alpha Pro is not open. There’s no waitlist, signup or payment here — when there is something real to offer, this page will say exactly what it is and what it costs, and not before." />
+  <div class="kit-page">
+    <div class="kit-cols">
+      <Section id="now" title="Use Alpha now" hint="Open to everyone, today.">
+        <p>Read the whole market on one desk, open any company’s page, and check the date behind every figure.</p>
+        <p class="kit-links"><a class="btn" href="/">Open Today</a> <a class="btn" href="/screen/">Open the companies list</a></p>
+      </Section>
+      <Section id="considering" title="What we’re considering" hint="Ideas, not features you can sign up for.">
+        <p>Longer history, exports and change alerts. Alpha is research, not tips or buy and sell calls — Pro would be more research, never a promise of returns.</p>
+      </Section>
+    </div>
+    <p class="kit-cite">Alpha’s <a href="/about/">method and sources</a> and the Journal’s <a href="/reads/#corrections">corrections log</a> are published, so anything Pro ever adds will be checkable the same way.</p>
   </div>
 </Shell>

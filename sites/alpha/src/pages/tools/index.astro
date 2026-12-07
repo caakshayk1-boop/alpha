@@ -1,8 +1,9 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import Tools from '../../islands/Tools.tsx';
 ---
 <Shell title="Tools" description="Position size, recovery, compound rate and a reverse DCF: arithmetic on your own numbers." current="/desk/">
-  <section class="wrap page-head"><h1 class="t-page">Tools</h1><p class="t-standfirst">Arithmetic on your own numbers. Nothing you type leaves this page or is saved.</p></section>
-  <div class="wrap"><Tools client:visible /></div>
+  <PageHead eyebrow="Workspace · tools" title="Tools" lede="Position size, recovery, compound rate and a reverse DCF. Arithmetic on your own numbers; nothing you type leaves this page or is saved." />
+  <div class="kit-page"><Tools client:visible /></div>
 </Shell>

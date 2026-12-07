@@ -1,6 +1,8 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import '../../styles/sky.css';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
+
 import { feed } from '../../lib/load.ts';
 import { num, shortDate } from '../../lib/format.ts';
 import { dataStatus, statusCounts, stateWord, datasetName } from '../../lib/status.ts';
@@ -19,16 +21,19 @@ const ds = (h?.datasets ?? []).filter((d) => !NOT_PRESENTED.has(d.dataset));
 const {healthy, total, issues, unknown} = statusCounts(ds);
 const tone = (s?: string) => ({healthy:'ok', warning:'warn', unhealthy:'bad', unknown:''})[dataStatus(s)];
 const when = (iso?: string) => { if (!iso) return 'Date not reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'Date not reported' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST'; };
+const stats = ds.length ? [
+  { k: 'Healthy', v: `${healthy} of ${total}`, tone: (healthy === total ? 'up' : undefined) as 'up' | undefined },
+  { k: 'With an issue', v: num(issues), tone: (issues ? 'down' : undefined) as 'down' | undefined },
+  ...(unknown ? [{ k: 'No recognised status', v: num(unknown) }] : []),
+  ...(h?.generated_at ? [{ k: 'Report written', v: when(h.generated_at) }] : []),
+] : [];
 const dayOf = (iso?: string) => { if (!iso) return 'no date reported'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'date not reported' : shortDate(d.toISOString().slice(0, 10)); };
 ---
 <Shell bodyClass="sky-body" title="Instruments" description="Whether each dataset behind Alpha is current, as its health check reports it — the desk's instruments, one line each." current="/about/">
-  <div class="obs-head"><div class="wrap">
-    <p class="obs-kicker">The Instruments</p>
-    <h1 class="t-page">What Alpha runs on</h1>
-    <p class="t-standfirst">{!ds.length ? 'The health report could not be read for this build, so no dataset can be called current here.' : `${healthy} of ${total} datasets are reported healthy.${issues ? ` ${issues} ${issues === 1 ? 'has' : 'have'} a reported issue.` : ''}${unknown ? ` ${unknown} ${unknown === 1 ? 'has' : 'have'} no recognised status.` : ''}`} Read at build time{h?.generated_at ? `; the report was written ${when(h.generated_at)}` : ''}. One line per instrument — tap one for its source, age and record count.</p>
-  </div></div>
-  <div class="obs-body">
-    <div class="wrap" style="padding-block: var(--s4) var(--s12)">
+  <PageHead eyebrow="Method · data status" title="What Alpha runs on" stats={stats} />
+  <div class="kit-page">
+    <p class="kit-ph-lede">{!ds.length ? 'The health report could not be read for this build, so no dataset can be called current here.' : `${healthy} of ${total} datasets are reported healthy.${issues ? ` ${issues} ${issues === 1 ? 'has' : 'have'} a reported issue.` : ''}${unknown ? ` ${unknown} ${unknown === 1 ? 'has' : 'have'} no recognised status.` : ''}`} Read at build time{h?.generated_at ? `; the report was written ${when(h.generated_at)}` : ''}. One line per instrument — tap one for its source, age and record count.</p>
+    <div>
       {ds.length > 0 ? <div class="inst-lamps">{ds.map((d) => (
         <details class="inst-row">
           <summary>
