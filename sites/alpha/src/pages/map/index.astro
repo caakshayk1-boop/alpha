@@ -1,5 +1,6 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import HeatMap from '../../islands/HeatMap.tsx';
 import { heatRows } from '../../lib/heat-map.ts';
 import { screen } from '../../lib/load.ts';
@@ -17,10 +18,17 @@ const cov=screenCoverage(s);
 const mapDated=rows.filter(r=>r[5]!=null).length;
 ---
 <Shell title="Heat map" current="/research/" description="The screened universe as a heat map: every company a tile, coloured by its move at the published close, the current session's delayed quotes, or the last five completed sessions." >
-  <section class="wrap page-head">
-    <h1 class="t-page">Heat map</h1>
-    <p class="t-standfirst">See where the market moved. The treemap sizes every company by its published market value, grouped by sector, and colours it by its move over one day, one week or one month. Hover or tap a tile to check its price, score and source, then open it for the full company details. Delayed quotes are labelled delayed, with their time — never live.</p>
-    {asOf && cov && <p class="asof">Edition of {longDate(asOf)}: {num(cov.total)} companies screened — {num(cov.current)} priced at this close{cov.older ? <>, {num(cov.older)} at the previous close{ cov.behindDay ? <> ({longDate(cov.behindDay)})</> : ''}</> : ''}. The map tiles the {num(rows.length)} companies that carry a usable sector, market value and symbol ({num(cov.total-rows.length)} do not); {num(mapDated)} of them are dated to this close.</p>}
-  </section>
+  <PageHead eyebrow="Explore · heat map" title="Where the market moved"
+    lede="Every company a tile, sized by market value, grouped by sector and coloured by its move. Tap a tile for its price, score and source."
+    stats={[
+      { k: 'Screened', v: num(s.rows.length), sub: 'companies this edition' },
+      { k: 'On the map', v: num(rows.length), sub: 'with a sector, value and symbol' },
+      { k: 'Dated to this close', v: num(mapDated), sub: asOf ? longDate(asOf) : 'close not published' },
+      ...(cov?.older ? [{ k: 'At the previous close', v: num(cov.older), sub: cov.behindDay ? longDate(cov.behindDay) : 'one close behind' }] : []),
+    ]}>
+    <Fragment slot="more"><p>The treemap sizes every company by its published market value, grouped by sector, and colours it by its move over one day, one week or one month. Delayed quotes are labelled delayed, with their time, never live.</p>{asOf && cov && <p>Edition of {longDate(asOf)}: {num(cov.total)} companies screened, {num(cov.current)} priced at this close{cov.older ? <>, {num(cov.older)} at the previous close{ cov.behindDay ? <> ({longDate(cov.behindDay)})</> : ''}</> : ''}. The map tiles the {num(rows.length)} companies that carry a usable sector, market value and symbol ({num(cov.total-rows.length)} do not); {num(mapDated)} of them are dated to this close.</p>}</Fragment>
+  </PageHead>
+  <div class="kit-page">
   <HeatMap rows={rows} screened={s.rows.length} asOf={asOf} client:load />
+  </div>
 </Shell>

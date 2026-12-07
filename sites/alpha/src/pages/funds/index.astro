@@ -1,6 +1,7 @@
 ---
 import Shell from '../../layouts/Shell.astro';
-import SmartCard from '@askakshay/ui/components/SmartCard.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
+import Section from '@askakshay/ui/components/kit/Section.astro';
 import { feed } from '../../lib/load.ts';
 import { num, pct, longDate } from '../../lib/format.ts';
 /* Funds: the categories and funds the funds feed carries, with the returns and drawdown it computes from AMFI NAVs. Past returns, as data;
@@ -10,13 +11,26 @@ type C = { key: string; label: string; blurb?: string; funds: F[] };
 const d = await feed<{ categories?: C[]; basis?: string }>('funds');
 const cats = (d?.categories ?? []).filter((c) => c.funds?.length);
 const asOf = cats.flatMap((c) => c.funds.map((f) => f.nav_date ?? '')).sort().at(-1);
+const allFunds = cats.flatMap((c) => c.funds);
+const top1 = allFunds.filter((f) => Number.isFinite(f.r1)).sort((a, b) => b.r1! - a.r1!)[0];
 const short = (n: string) => n.replace(/\s*-\s*Direct Plan.*$/i, '').replace(/\s*Direct\s*Growth.*$/i, '');
 ---
 <Shell title="Funds" description="Indian mutual funds by category, with returns, drawdown and volatility computed from AMFI's published NAVs." current="/research/">
-  <section class="wrap page-head"><h1 class="t-page">Funds</h1><p class="t-standfirst">{cats.length ? `${cats.length} categories, ${cats.reduce((a, c) => a + c.funds.length, 0)} funds, NAVs to ${longDate(asOf)}.` : d ? 'The funds feed was read for this build, but it carries no funds right now.' : 'The funds feed could not be read for this build.'} Returns are past returns, a year compounded where longer than a year. They describe what happened, not what will.</p>{d?.basis && <p class="asof">Basis: {d.basis}</p>}{asOf ? <div data-gen data-gen-date={asOf} data-gen-url="/api/feed-date?name=funds" data-gen-path="date" data-gen-noun="funds feed"><span data-gen-note hidden></span></div> : null}</section>
-  <div class="wrap funds">{cats.map((c) => { const dated = c.funds.map((f) => f.nav_date ?? '').sort().at(-1); const withR1 = c.funds.filter((f) => Number.isFinite(f.r1)); const best = withR1.length ? withR1.reduce((a, f) => (f.r1! > a.r1! ? f : a)) : null; const worst = withR1.length ? withR1.reduce((a, f) => (f.r1! < a.r1! ? f : a)) : null;
+  <PageHead eyebrow="Explore · funds" title="Mutual funds by category"
+    lede="Returns, worst fall and volatility from AMFI’s published NAVs. Past returns describe what happened, not what will."
+    stats={[
+      { k: 'Categories', v: num(cats.length) },
+      { k: 'Funds', v: num(allFunds.length), sub: 'direct growth plans' },
+      ...(asOf ? [{ k: 'NAVs to', v: longDate(asOf) }] : []),
+      ...(top1 ? [{ k: 'Best 1-year return', v: pct(top1.r1, 1), sub: short(top1.name), tone: (top1.r1! >= 0 ? 'up' : 'down') as 'up' | 'down' }] : []),
+    ]}>
+    {!cats.length && <p class="kit-sub">{d ? 'The funds feed was read for this build, but it carries no funds right now.' : 'The funds feed could not be read for this build.'}</p>}
+    {asOf ? <div data-gen data-gen-date={asOf} data-gen-url="/api/feed-date?name=funds" data-gen-path="date" data-gen-noun="funds feed"><span data-gen-note hidden></span></div> : null}
+    {d?.basis && <Fragment slot="more"><p>Basis: {d.basis}</p><p>Returns are past returns, a year compounded where longer than a year.</p></Fragment>}
+  </PageHead>
+  <div class="kit-page funds">{cats.map((c) => { const dated = c.funds.map((f) => f.nav_date ?? '').sort().at(-1); const withR1 = c.funds.filter((f) => Number.isFinite(f.r1)); const best = withR1.length ? withR1.reduce((a, f) => (f.r1! > a.r1! ? f : a)) : null; const worst = withR1.length ? withR1.reduce((a, f) => (f.r1! < a.r1! ? f : a)) : null;
     const line = best && worst ? (best === worst ? `${short(best.name)} ${pct(best.r1, 1)} over one year` : `Best ${short(best.name)} ${pct(best.r1, 1)} · weakest ${short(worst.name)} ${pct(worst.r1, 1)} over one year`) : `${c.funds.length} funds`;
-    return <SmartCard id={`fc-${c.key}`} label={c.label} line={line} source="AMFI’s published NAVs, via the funds feed" asOf={dated ? `NAVs to ${longDate(dated)}` : undefined}>{c.blurb && <p class="t-small">{c.blurb}</p>}
+    return <Section id={`fc-${c.key}`} title={c.label} hint={`${line}${dated ? ` · NAVs to ${longDate(dated)}` : ""}`}>{c.blurb && <p class="t-small">{c.blurb}</p>}
     <div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Fund</th><th scope="col" class="r">1 year</th><th scope="col" class="r">3 years</th><th scope="col" class="r">Worst fall, 3 yrs</th><th scope="col" class="r">Volatility</th><th scope="col" class="r">NAV</th></tr></thead>
-    <tbody>{c.funds.map((f) => <tr><th scope="row">{short(f.name)}<small class="asof">{f.house}{typeof f.history_years === 'number' && f.history_years < 3 ? `, ${num(f.history_years, 1)} years of history` : ''}</small></th><td class="r">{Number.isFinite(f.r1) ? pct(f.r1, 1) : <span class="empty-cell">Not published</span>}</td><td class="r">{Number.isFinite(f.r3) ? pct(f.r3, 1) : <span class="empty-cell">Not published</span>}</td><td class="r">{Number.isFinite(f.dd3) ? pct(f.dd3, 1) : <span class="empty-cell">Not published</span>}</td><td class="r">{Number.isFinite(f.volatility) ? `${num(f.volatility, 1)}%` : <span class="empty-cell">Not published</span>}</td><td class="r">{Number.isFinite(f.nav) ? `₹${num(f.nav, 2)}` : <span class="empty-cell">Not published</span>}</td></tr>)}</tbody></table></div></SmartCard>; })}</div>
+    <tbody>{c.funds.map((f) => <tr><th scope="row">{short(f.name)}<small class="asof">{f.house}{typeof f.history_years === 'number' && f.history_years < 3 ? `, ${num(f.history_years, 1)} years of history` : ''}</small></th><td class="r">{Number.isFinite(f.r1) ? pct(f.r1, 1) : <span class="empty-cell">Not published</span>}</td><td class="r">{Number.isFinite(f.r3) ? pct(f.r3, 1) : <span class="empty-cell">Not published</span>}</td><td class="r">{Number.isFinite(f.dd3) ? pct(f.dd3, 1) : <span class="empty-cell">Not published</span>}</td><td class="r">{Number.isFinite(f.volatility) ? `${num(f.volatility, 1)}%` : <span class="empty-cell">Not published</span>}</td><td class="r">{Number.isFinite(f.nav) ? `₹${num(f.nav, 2)}` : <span class="empty-cell">Not published</span>}</td></tr>)}</tbody></table></div><p class="kit-cite">Source: AMFI’s published NAVs, via the funds feed</p></Section>; })}</div>
 </Shell>

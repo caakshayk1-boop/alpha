@@ -159,9 +159,9 @@ export default function HeatMap({rows, screened, asOf}:{rows:HeatRow[];screened:
   const figFmt=(v:number)=>basisFigure(basis,v);
   const basisMeta=COLOUR_BASES.find(b=>b.key===basis)!;
   const describeTile=(name:string,sym:string,move:number,t:number|null)=>{
-    if(basis==='high')return move>=0?`${name}, ${sym}, at its 52-week high at the last published close ${closeDate}`:`${name}, ${sym}, ${Math.abs(move).toFixed(1)} percent below its 52-week high at the last published close ${closeDate}`;
-    if(basis==='rsi')return `${name}, ${sym}, RSI ${Math.round(move)} at the last published close ${closeDate}`;
-    return `${name}, ${sym}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?datedTileLabel:'delayed '+quoteLabel(t)}`;
+    if(basis==='high')return move>=0?`${sym}, ${name}, at its 52-week high at the last published close ${closeDate}`:`${sym}, ${name}, ${Math.abs(move).toFixed(1)} percent below its 52-week high at the last published close ${closeDate}`;
+    if(basis==='rsi')return `${sym}, ${name}, RSI ${Math.round(move)} at the last published close ${closeDate}`;
+    return `${sym}, ${name}, ${moveWord(move)} ${Math.abs(move).toFixed(2)} percent, ${t==null?datedTileLabel:'delayed '+quoteLabel(t)}`;
   };
   const pages=compact||tiles?1:Math.max(1,Math.ceil(filtered.length/PER_PAGE)), here=Math.min(page,pages-1);
   const visible=compact?filtered:filtered.slice(here*PER_PAGE,(here+1)*PER_PAGE);

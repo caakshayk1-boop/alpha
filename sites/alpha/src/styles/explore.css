@@ -1,0 +1,18 @@
+/* Explore hub (rebuild R2): numbered tool cards and quiet link lists */
+.xp-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--rule); border: 1px solid var(--rule); grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.xp-card { display: flex; flex-direction: column; gap: 8px; height: 100%; box-sizing: border-box; padding: 20px; background: var(--paper); color: inherit; text-decoration: none; transition: background-color .15s; }
+.xp-card:hover { background: #0D1220; }
+.xp-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.xp-n { font: 500 12px/1 var(--font-mono); color: var(--ink-3); }
+.xp-t { font: 600 18px/1.25 var(--font-display); color: var(--ink); }
+.xp-s { font: 400 13.5px/1.55 var(--font-sans, Inter, system-ui); color: var(--ink-2); flex: 1; }
+.xp-go { font: 500 12px/1 var(--font-mono); color: var(--accent); }
+.xp-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.xp-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--rule); }
+.xp-list li:last-child { border-bottom: 0; }
+.xp-list a { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; color: inherit; text-decoration: none; min-width: 0; }
+.xp-list a b { font: 500 14px/1.3 var(--font-sans, Inter, system-ui); color: var(--ink); }
+.xp-list a span { font: 400 13px/1.5 var(--font-sans, Inter, system-ui); color: var(--ink-3); }
+.xp-list a:hover b { color: var(--accent); }
+.xp-list--study a { flex-direction: row; gap: 12px; align-items: baseline; }
+.xp-list--study a b { font-family: var(--font-mono); min-width: 96px; }

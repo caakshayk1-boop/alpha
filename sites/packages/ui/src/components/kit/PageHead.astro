@@ -1,0 +1,29 @@
+---
+/** PageHead: the one page header every rebuilt page uses. A section label, the title, one short
+ *  line of what the page is for, then a row of stat tiles built from figures the page already
+ *  publishes (a figure it does not have is left out, never filled). Long method text goes into
+ *  the "more" slot, a single disclosure under the head, so the first screen stays the tool. */
+import './kit.css';
+export interface Stat { k: string; v: string; sub?: string; tone?: 'up' | 'down' | 'mute'; href?: string }
+interface Props { eyebrow?: string; title: string; lede?: string; stats?: Stat[]; moreLabel?: string }
+const { eyebrow, title, lede, stats = [], moreLabel = 'How this page works' } = Astro.props;
+const hasMore = Astro.slots.has('more');
+---
+<header class="kit-ph">
+  <div class="kit-ph-top">
+    <div class="kit-ph-id">
+      {eyebrow && <p class="kit-ph-eyebrow">{eyebrow}</p>}
+      <h1 class="kit-ph-title">{title}</h1>
+      {lede && <p class="kit-ph-lede">{lede}</p>}
+    </div>
+    <div class="kit-ph-aside"><slot name="aside" /></div>
+  </div>
+  <slot />
+  {stats.length > 0 && <ul class="kit-grid kit-ph-stats" role="list">
+    {stats.map((s) => {
+      const body = <><p class="kit-k">{s.k}</p><p class={`kit-v${s.tone === 'up' ? ' up' : s.tone === 'down' ? ' down' : ''}`}>{s.v}</p>{s.sub && <p class="kit-sub">{s.sub}</p>}</>;
+      return <li class="kit-tile" data-tone={s.tone}>{s.href ? <a class="kit-ph-statlink" href={s.href}>{body}</a> : body}</li>;
+    })}
+  </ul>}
+  {hasMore && <details class="kit-ph-more"><summary>{moreLabel}</summary><div class="kit-ph-more-body"><slot name="more" /></div></details>}
+</header>
