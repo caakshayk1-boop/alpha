@@ -1,14 +1,18 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import NewsDesk from '../../islands/NewsDesk.tsx';
+import { num } from '../../lib/format.ts';
 import { feed } from '../../lib/load.ts';
 import type { RawItem } from '../../lib/news-desk.ts';
 const payload=await feed<RawItem[]>('news');
 const items=Array.isArray(payload)?payload.slice(0,80):[];
+const sources=new Set(items.map((x)=>x.source).filter((v)=>typeof v==='string')).size;
+const stats=[{ k:'Stories in this build', v:num(items.length) }, ...(sources?[{ k:'Publishers', v:num(sources) }]:[])];
 ---
 <Shell title="News" description="Dated market stories with source links and clear prompts for checking company, policy and economic developments." current="/">
-  <section class="wrap page-head"><h1 class="t-page">Market news</h1><p class="t-standfirst">See what was published recently, then follow the source. When the feeds fall behind, we show the gap instead of presenting old stories as new.</p></section>
-  <div class="wrap"><NewsDesk initial={items} buildAt={Date.now()} client:load /></div>
+  <PageHead eyebrow="Today · news" title="Market news" lede="What was published recently, linked to the source. When the feeds fall behind, the page shows the gap instead of presenting old stories as new." stats={stats} />
+  <div class="kit-page"><NewsDesk initial={items} buildAt={Date.now()} client:load /></div>
 </Shell>
 <style is:global>
 .newsdesk { display:grid;gap:1.25rem;padding-block-end:2.5rem; }

@@ -1,6 +1,8 @@
 ---
 import Shell from '../../layouts/Shell.astro';
-import Chapter from '@askakshay/ui/components/Chapter.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
+import Section from '@askakshay/ui/components/kit/Section.astro';
+import '../../styles/today.css';
 import { feed, screen } from '../../lib/load.ts';
 import DailyEdition from '../../components/DailyEdition.astro';
 import { dailyEdition } from '../../lib/daily-edition.ts';
@@ -12,16 +14,26 @@ import { num, pct, dir, longDate, companyHref } from '../../lib/format.ts';
 type Pulse = { built_on: string; sectors_day: { name: string; n: number; median: number; up: number; top: { sym: string; name: string; r1d: number }[] }[]; breakouts: { sym: string; name: string; sector: string; price: number; r1m: number; rsi: number }[] };
 const [p, sourceScreen] = await Promise.all([feed<Pulse>('pulse'), screen()]);
 const edition = dailyEdition(sourceScreen,lastFinishedSession());
+const lead = p?.sectors_day.slice().sort((a, b) => b.median - a.median)[0];
+const stats = [
+  { k: 'Screened companies', v: num(sourceScreen.rows.length) },
+  ...(lead ? [{ k: 'Strongest sector', v: pct(lead.median, 1), sub: lead.name, tone: (lead.median >= 0 ? 'up' : 'down') as 'up' | 'down', href: '#lead-h' }] : []),
+  ...(p ? [{ k: 'Breakouts', v: num(p.breakouts.length), sub: 'in the pulse feed', href: p.breakouts.length ? '#bo-h' : undefined }] : []),
+  ...(p ? [{ k: 'Pulse published', v: longDate(p.built_on) }] : []),
+];
 ---
 <Shell title="Daily edition and market brief" description="Daily research from Alpha’s dated Indian equities screen: one trend finding, emerging rebounds with company evidence, coverage, and the full market brief." current="/">
-  <section class="wrap page-head"><h1 class="t-page">The brief</h1><p class="t-standfirst">The market’s state in one page, each block dated by its source. A description of conditions, never a forecast or a call.</p></section>
+  <PageHead eyebrow="Today · brief" title="The brief" lede="The morning read: one trend finding, emerging rebounds, sector leaders and breakouts, each block dated by its source. A description, never a forecast or a call." stats={stats}>
+    <nav slot="aside" class="mk-links" aria-label="Related"><a class="btn" href="/markets/">Market state</a><a class="btn" href="/calendar/">Results calendar</a></nav>
+  </PageHead>
   <DailyEdition {edition} />
-  <p class="wrap asof">Market state — the Barometer, the regime and breadth at the close — stands on <a href="/markets/">Markets</a>.</p>
-  {p && <Chapter id="lead-h" title="Sector leaders" sub={`Median day change by sector and its three strongest names, from the pulse of ${longDate(p.built_on)}.`}>
-    <div class="grid-4">{p.sectors_day.slice(0, 8).map((x) => <section class="panel" aria-label={x.name}><header><h3 class="t-heading">{x.name}</h3><span class={`num ${dir(x.median)}`}>{pct(x.median, 1)}</span></header><ul class="rows" role="list">{x.top.slice(0, 3).map((t) => <li><a href={companyHref(t.sym)}><b>{t.sym}</b><small>{t.name.replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class={`num ${dir(t.r1d)}`}>{pct(t.r1d, 1)}</span></li>)}</ul><footer class="asof">{x.up} of {x.n} rose</footer></section>)}</div>
-  </Chapter>}
-  {p && p.breakouts.length > 0 && <Chapter id="bo-h" title="Breakouts" sub={`Pulse published ${longDate(p.built_on)}. The feed’s breakouts with their one-month change and RSI. An observation, not a recommendation.`}>
+  <div class="kit-page">
+  {p && <Section id="lead-h" title="Sector leaders" hint={`Median day change by sector and its three strongest names, from the pulse of ${longDate(p.built_on)}.`}>
+    <div class="grid-4 br-lead">{p.sectors_day.slice(0, 8).map((x) => <section class="panel" aria-label={x.name}><header><h3 class="t-heading">{x.name}</h3><span class={`num ${dir(x.median)}`}>{pct(x.median, 1)}</span></header><ul class="rows" role="list">{x.top.slice(0, 3).map((t) => <li><a href={companyHref(t.sym)}><b>{t.sym}</b><small>{t.name.replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class={`num ${dir(t.r1d)}`}>{pct(t.r1d, 1)}</span></li>)}</ul><footer class="asof">{x.up} of {x.n} rose</footer></section>)}</div>
+  </Section>}
+  {p && p.breakouts.length > 0 && <Section id="bo-h" title="Breakouts" hint={`Pulse published ${longDate(p.built_on)}. The feed’s breakouts with their one-month change and RSI. An observation, not a recommendation.`}>
     <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" class="r">Price ₹</th><th scope="col" class="r">1 month</th><th scope="col" class="r">RSI</th></tr></thead>
     <tbody>{p.breakouts.map((x) => <tr><th scope="row"><a class="co" href={companyHref(x.sym)}><b>{x.sym}</b><small>{x.name.replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a></th><td class="sec">{x.sector}</td><td class="r">{num(x.price, 2)}</td><td class={`r ${dir(x.r1m)}`}>{pct(x.r1m, 1)}</td><td class="r">{num(x.rsi, 1)}</td></tr>)}</tbody></table></div>
-  </Chapter>}
+  </Section>}
+  </div>
 </Shell>

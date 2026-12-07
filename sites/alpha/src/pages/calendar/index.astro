@@ -1,7 +1,9 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import { screen } from '../../lib/load.ts';
-import { longDate, companyHref } from '../../lib/format.ts';
+import '../../styles/today.css';
+import { longDate, companyHref, num } from '../../lib/format.ts';
 /* Results due: every screened company's next results date on file, the next 45 days, grouped by day. Dates are the screen's, as published;
    a company without one is not listed. Today is the build day in India. */
 const s = await screen();
@@ -9,9 +11,17 @@ const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 const end = new Date(Date.parse(`${today}T00:00:00Z`) + 45 * 86400e3).toISOString().slice(0, 10);
 const due = s.rows.filter((r) => typeof r.next_earnings === 'string' && r.next_earnings >= today && r.next_earnings <= end).sort((a, b) => String(a.next_earnings).localeCompare(String(b.next_earnings)) || a.sym.localeCompare(b.sym));
 const days = [...new Set(due.map((r) => r.next_earnings as string))];
+const busiest = days.map((d) => [d, due.filter((r) => r.next_earnings === d).length] as const).sort((a, b) => b[1] - a[1])[0];
+const short = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const stats = [
+  { k: 'Results due', v: num(due.length), sub: 'next 45 days' },
+  { k: 'Reporting days', v: num(days.length) },
+  ...(days[0] ? [{ k: 'Next date', v: short(days[0]), sub: `${due.filter((r) => r.next_earnings === days[0]).length} companies`, href: `#d-${days[0]}` }] : []),
+  ...(busiest ? [{ k: 'Busiest day', v: short(busiest[0]), sub: `${busiest[1]} companies`, href: `#d-${busiest[0]}` }] : []),
+];
 const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 ---
 <Shell title="Results calendar" description="Indian companies' next results dates in the coming six weeks, from the day's screen." current="/">
-  <section class="wrap page-head"><h1 class="t-page">Results calendar</h1><p class="t-standfirst">{due.length ? `${due.length} screened companies have results dates on file in the next 45 days, from ${longDate(today)}.` : 'No screened company has a results date on file in the next 45 days.'} Dates are as the source publishes them and can move.</p></section>
-  <div class="wrap cal">{days.map((d) => <section class="panel" aria-label={fmt(d)}><header><h2 class="t-heading">{fmt(d)}</h2><span class="asof">{due.filter((r) => r.next_earnings === d).length}</span></header><ul class="rows" role="list">{due.filter((r) => r.next_earnings === d).map((r) => <li><a href={companyHref(r.sym)}><b>{r.sym}</b><small>{String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class="asof">{r.sector ?? ''}</span></li>)}</ul></section>)}</div>
+  <PageHead eyebrow="Today · calendar" title="Results calendar" lede={`${due.length ? `Screened companies with a results date on file in the next 45 days, from ${longDate(today)}.` : 'No screened company has a results date on file in the next 45 days.'} Dates are as the source publishes them and can move.`} stats={stats} />
+  <div class="kit-page"><div class="cal">{days.map((d) => <section class="panel" id={`d-${d}`} aria-label={fmt(d)}><header><h2 class="t-heading">{fmt(d)}</h2><span class="asof">{due.filter((r) => r.next_earnings === d).length}</span></header><ul class="rows" role="list">{due.filter((r) => r.next_earnings === d).map((r) => <li><a href={companyHref(r.sym)}><b>{r.sym}</b><small>{String(r.name ?? r.sym).replace(/\s+(Ltd\.?|Limited)$/i, '')}</small></a><span class="asof">{r.sector ?? ''}</span></li>)}</ul></section>)}</div></div>
 </Shell>
