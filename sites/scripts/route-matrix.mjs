@@ -22,7 +22,7 @@ if (!existsSync(file('/'))) { console.error(`${site}: dist/index.html is missing
 const home = readFileSync(file('/'), 'utf8');
 
 /* Primary routes, from the built navigation itself. */
-const tabBlock = home.match(/<nav class="tabbar-m"[\s\S]*?<\/nav>/)?.[0] ?? '';
+const tabBlock = home.match(/<nav\b[^>]*\bclass="tabbar-m"[\s\S]*?<\/nav>/)?.[0] ?? '';
 if (!tabBlock) fail.push('home page renders no tab bar to enumerate routes from');
 const tabRoutes = [...tabBlock.matchAll(/href="(\/[^"#?]*)/g)].map((m) => m[1]);
 const legalRoutes = [...home.matchAll(/href="(\/(?:privacy|terms)\/)"/g)].map((m) => m[1]);

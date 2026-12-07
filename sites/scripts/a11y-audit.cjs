@@ -62,7 +62,7 @@ if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error(`${site}: dis
 
 /* Primary routes, from the built navigation itself (same enumeration as route-matrix.mjs). */
 const homeHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-const tabBlock = homeHtml.match(/<nav class="tabbar-m"[\s\S]*?<\/nav>/)?.[0] ?? '';
+const tabBlock = homeHtml.match(/<nav\b[^>]*\bclass="tabbar-m"[\s\S]*?<\/nav>/)?.[0] ?? '';
 const tabRoutes = [...tabBlock.matchAll(/href="(\/[^"#?]*)/g)].map((m) => m[1]);
 const legalRoutes = [...homeHtml.matchAll(/href="(\/(?:privacy|terms)\/)"/g)].map((m) => m[1]);
 const routes = [...new Set(['/', ...tabRoutes, ...legalRoutes])];

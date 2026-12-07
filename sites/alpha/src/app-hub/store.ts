@@ -1,7 +1,7 @@
 /* Alpha app: where the data comes from. Every source is this site's own endpoint (the CSP allows 'self'
    only, and nothing here needs a key). Live prices reuse the site's shared quote channels, so this app and
    every other Alpha page make the same requests; feeds poll only while the tab is visible. */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { subscribe as subscribeQuotes, type Quote } from '../islands/quotes.ts';
 import { subscribeScreenQuotes, type LiveState } from '../islands/live.ts';
 import { parseLite, parseNews, parseTrips, type News, type Stock, type Trip } from './rules.ts';
@@ -80,17 +80,23 @@ export const WATCH_KEY = 'alpha-watchlist', TRIPS_KEY = 'alpha-app-trips', SEEN_
 function readKey<T>(key: string, parse: (v: unknown) => T, fallback: T): T {
   try { const raw = localStorage.getItem(key); return raw == null ? fallback : parse(JSON.parse(raw)); } catch { return fallback; }
 }
-export function useStored<T>(key: string, parse: (v: unknown) => T, fallback: T): [T, (v: T) => void, boolean] {
+export function useStored<T>(key: string, parse: (v: unknown) => T, fallback: T): [T, (v: T | ((prev: T) => T)) => void, boolean] {
   const [v, set] = useState<T>(fallback);
   const [ready, setReady] = useState(false);
+  const cur = useRef<T>(fallback);
   useEffect(() => {
-    set(readKey(key, parse, fallback)); setReady(true);
-    const on = (e: StorageEvent) => { if (e.key === key) set(readKey(key, parse, fallback)); };
+    cur.current = readKey(key, parse, fallback); set(cur.current); setReady(true);
+    const on = (e: StorageEvent) => { if (e.key === key) { cur.current = readKey(key, parse, fallback); set(cur.current); } };
     window.addEventListener('storage', on);
     return () => window.removeEventListener('storage', on);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  const save = (next: T) => { set(next); try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* private mode: the list lives for this visit only */ } };
+  /* Reads the latest saved value, not the one this render saw, so two quick taps never undo each other. */
+  const save = useCallback((next: T | ((prev: T) => T)) => {
+    const value = typeof next === 'function' ? (next as (p: T) => T)(cur.current) : next;
+    cur.current = value; set(value);
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: the list lives for this visit only */ }
+  }, [key]);
   return [v, save, ready];
 }
 export const parseWatch = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[A-Z0-9&-]{1,20}$/.test(x)).slice(0, 100) : []);

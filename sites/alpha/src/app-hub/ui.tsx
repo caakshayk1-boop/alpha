@@ -18,7 +18,8 @@ export function Roll({ value, dp = 2, prefix = '', className = '' }: { value: nu
   }, [value]);
   const chars = [...text];
   return (
-    <span className={`roll ${className}`} data-flash={flash || undefined} aria-label={text}>
+    <span className={`roll ${className}`} data-flash={flash || undefined}>
+      <span className="sr">{text}</span>
       {chars.map((ch, i) => {
         const key = chars.length - i; // keyed from the right, so units stay units when the number grows
         return /\d/.test(ch)
@@ -95,6 +96,7 @@ const ICONS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   out: 'M14 5h5v5M19 5l-8 8M17 14v5H5V7h5',
   play: 'M8 5.5v13l10.5-6.5z',
+  grid: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
 };
 export function Icon({ name, size = 22 }: { name: keyof typeof ICONS | string; size?: number }) {
   return <svg className="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;

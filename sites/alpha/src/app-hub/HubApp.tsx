@@ -15,6 +15,25 @@ const TABS: { id: Tab; label: string; title: string }[] = [
   { id: 'trips', label: 'Trips', title: 'Trips' },
   { id: 'rules', label: 'Rules', title: 'Rulebook' },
 ];
+/* Every deep page of Alpha stays one tap away (IPOs and funds are left out by the owner's choice). */
+const MORE: { href: string; label: string; note: string }[] = [
+  { href: '/research/', label: 'Research', note: 'Start here for any company or theme' },
+  { href: '/screen/', label: 'Full screen', note: 'Every column, saved screens, export' },
+  { href: '/compare/', label: 'Compare', note: 'Two to four companies side by side' },
+  { href: '/map/', label: 'Heat map', note: 'The whole market by size and move' },
+  { href: '/flows/', label: 'Flows', note: 'What foreign and domestic funds did' },
+  { href: '/rotation/', label: 'Rotation', note: 'Which sectors are gaining strength' },
+  { href: '/calendar/', label: 'Calendar', note: 'Results dates ahead' },
+  { href: '/news/', label: 'News desk', note: 'Every story, with gaps shown' },
+  { href: '/reads/', label: 'Reads', note: 'Weekly spotlights and studies' },
+  { href: '/desk/', label: 'Your desk', note: 'Notes, journal, checkpoints' },
+  { href: '/review/', label: 'Review', note: 'What changed on your names' },
+  { href: '/tools/', label: 'Tools', note: 'Calculators' },
+  { href: '/overview/', label: 'Market desk', note: 'The full-page market overview' },
+  { href: '/status/', label: 'Data status', note: 'How fresh every feed is' },
+  { href: '/about/', label: 'How Alpha works', note: 'Method, sources, limits' },
+  { href: '/privacy/', label: 'Privacy', note: 'What is kept, and where' },
+];
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
 const EMPTY = new Map<string, LiveQ>();
 
@@ -24,6 +43,7 @@ export default function HubApp() {
   const [story, setStory] = useState<number | null>(null);
   const [finding, setFinding] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
   const now = useNow(30_000);
 
   const screen = useScreen(), news = useNews(), hub = useHub(), quotes = useQuotes(), liveState = useLive();
@@ -49,8 +69,9 @@ export default function HubApp() {
     return () => window.removeEventListener('hashchange', read);
   }, []);
   const go = useCallback((t: Tab) => { setTab(t); history.replaceState(null, '', t === 'today' ? location.pathname : '#' + t); window.scrollTo({ top: 0 }); }, []);
-  const open = useCallback((s: string) => { setFinding(false); location.hash = 's=' + encodeURIComponent(s); }, []);
-  const close = useCallback(() => { if (/^#s=/.test(location.hash)) history.back(); else setSym(null); }, []);
+  const pushed = useRef(false);
+  const open = useCallback((s: string) => { setFinding(false); if (/^#s=/.test(location.hash)) { history.replaceState(null, '', '#s=' + encodeURIComponent(s)); setSym(s); } else { pushed.current = true; location.hash = 's=' + encodeURIComponent(s); } }, []);
+  const close = useCallback(() => { if (pushed.current) { pushed.current = false; history.back(); } else { history.replaceState(null, '', location.pathname); setSym(null); } }, []);
 
   /* keyboard: / or ⌘K finds a company (no animation: it is used many times a day) */
   useEffect(() => {
@@ -63,21 +84,33 @@ export default function HubApp() {
   }, []);
 
   /* a trip that goes off while you are here says so once */
-  const fired = useRef(new Set<string>());
+  const fired = useRef<Map<string, boolean> | null>(null);
   useEffect(() => {
+    if (!liveState || !bySym.size) return; // judge only once prices and the company list are in
+    const first = fired.current == null;
+    const seen = fired.current ?? new Map<string, boolean>();
     for (const t of trips) {
       const s = bySym.get(t.sym); if (!s) continue;
       const qq = quoteOf(s, live.get(t.sym));
       const hit = tripState(t, qq.px, qq.pct).hit;
-      if (hit && !fired.current.has(t.id)) { if (fired.current.size || liveState) setToast(`${t.sym} ${tripLabel(t)} · now ₹${fmt.px(qq.px)}`); fired.current.add(t.id); }
-      if (!hit) fired.current.delete(t.id);
+      const was = seen.get(t.id);
+      if (hit && was === false && !first) setToast(`${t.sym} ${tripLabel(t)} · now ₹${fmt.px(qq.px)}`);
+      seen.set(t.id, hit);
     }
+    fired.current = seen;
   }, [trips, live, bySym, liveState]);
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 5200); return () => window.clearTimeout(id); }, [toast]);
 
-  const toggleWatch = (s: string) => setWatch(watch.includes(s) ? watch.filter((x) => x !== s) : [s, ...watch]);
-  const addTrip = (t: Omit<Trip, 'id' | 'made'>) => { setTrips([{ ...t, id: `${t.sym}-${Date.now().toString(36)}`, made: Date.now() }, ...trips]); setToast(`Trip set: ${t.sym} ${tripLabel(t as Trip)}`); };
-  const dropTrip = (id: string) => setTrips(trips.filter((t) => t.id !== id));
+  const toggleWatch = useCallback((s: string) => setWatch((w) => (w.includes(s) ? w.filter((x) => x !== s) : [s, ...w])), [setWatch]);
+  const addTrip = (t: Omit<Trip, 'id' | 'made'>) => {
+    const trip: Trip = { ...t, id: `${t.sym}-${Date.now().toString(36)}`, made: Date.now() };
+    const s = bySym.get(t.sym), qq = s ? quoteOf(s, live.get(t.sym)) : null;
+    const now = qq ? tripState(trip, qq.px, qq.pct).hit : false;
+    fired.current?.set(trip.id, now);
+    setTrips((all) => [trip, ...all]);
+    setToast(now ? `Trip set: ${t.sym} ${tripLabel(trip)}. It is already true at ₹${fmt.px(qq?.px)}.` : `Trip set: ${t.sym} ${tripLabel(trip)}`);
+  };
+  const dropTrip = (id: string) => setTrips((all) => all.filter((t) => t.id !== id));
 
   const nifty = q.get('nifty');
   const editionKey = now ? `${new Date(now + 330 * 60_000).toISOString().slice(0, 10)}-${editionOf(now)}` : '';
@@ -88,21 +121,23 @@ export default function HubApp() {
   const playStory = (i = 0) => { setStory(i); setSeen(editionKey); };
 
   const status = liveState?.phase === 'continuous' ? 'Live' : liveState?.phase === 'auction' ? 'Closing session' : 'Market closed';
-  const lastTrade = liveState?.at ? istTime(liveState.at) : null;
+  const lastTrade = liveState?.at ? (liveState.phase === 'closed' ? `${new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' }).format(liveState.at * 1000)}, ${istTime(liveState.at)}` : istTime(liveState.at)) : null;
   const ctx = { stocks, bySym, live, q, news: news.data ?? [], hub: hub.data, watch, trips, match, now: now ?? 0, open, toggleWatch, dropTrip, go };
   const active = TABS.find((t) => t.id === tab)!;
 
   return (
     <div className="hub" data-tab={tab}>
       <nav className="hub-rail" aria-label="Alpha app">
-        <a className="hub-mark" href="/" aria-label="Alpha home"><span>α</span>Alpha</a>
+        <a className="hub-mark" href="/"><span aria-hidden="true">α</span>Alpha</a>
         {TABS.map((t) => (
           <button key={t.id} type="button" className="hub-tab" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <Icon name={t.id} /><span>{t.label}</span>
             {t.id === 'trips' && trips.some((x) => { const s = bySym.get(x.sym); const qq = s ? quoteOf(s, live.get(x.sym)) : null; return qq ? tripState(x, qq.px, qq.pct).hit : false; }) && <i className="hub-dot" aria-label="A trip has gone off" />}
           </button>
         ))}
-        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Find a company</span><kbd>/</kbd></button>
+        <p className="hub-rail-label">More of Alpha</p>
+        <ul className="hub-more-rail">{MORE.slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
+        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search companies</span><kbd>/</kbd></button>
       </nav>
 
       <main className="hub-main" id="main">
@@ -111,7 +146,10 @@ export default function HubApp() {
             <p className="hub-kicker"><span className="hub-live" data-on={liveState?.phase === 'continuous' || undefined} />{status}{lastTrade ? ` · last trade ${lastTrade}` : ''}</p>
             <h1 className="hub-title">{tab === 'today' && now ? greeting(now) : active.title}</h1>
           </div>
-          <button type="button" className="hub-find" onClick={() => setFinding(true)} aria-label="Find a company"><Icon name="search" /></button>
+          <div className="hub-actions">
+            <button type="button" className="hub-find" onClick={() => setFinding(true)} aria-label="Search companies"><Icon name="search" /></button>
+            <button type="button" className="hub-find hub-more-btn" onClick={() => setMore(true)} aria-label="More of Alpha"><Icon name="grid" /></button>
+          </div>
         </header>
 
         <div className="hub-view" key={tab}>
@@ -122,14 +160,14 @@ export default function HubApp() {
           {tab === 'rules' && <Rules {...ctx} />}
         </div>
         {screen.failed && !stocks.length && <p className="hub-note">The company list could not be read just now. It will try again on its own.</p>}
-        <p className="hub-foot">Delayed, unofficial prices from this site's own feeds; scores and lists are rules-based research, not advice. <a href="/about/">How Alpha works</a></p>
+        <p className="hub-foot">Delayed, unofficial prices from this site's own feeds; scores and lists are rules-based research, not advice. <a href="/about/">How Alpha works</a> · <a href="/privacy/">Privacy</a></p>
       </main>
 
       <aside className="hub-aside" aria-label="Your names, live">
         <WatchList {...ctx} compact />
       </aside>
 
-      <nav className="hub-bar" aria-label="Alpha app tabs">
+      <nav className="tabbar-m" aria-label="Alpha app tabs">
         {TABS.map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <Icon name={t.id} /><span>{t.label}</span>
@@ -139,6 +177,11 @@ export default function HubApp() {
 
       <Sheet open={!!sym} onClose={close} label={sym ? `${bySym.get(sym)?.name ?? sym}` : 'Company'}>
         {sym && <StockSheet key={sym} sym={sym} {...ctx} addTrip={addTrip} />}
+      </Sheet>
+      <Sheet open={more} onClose={() => setMore(false)} label="More of Alpha">
+        <div className="ss"><h2 className="ss-name">More of Alpha</h2><p className="muted">Every research page of Alpha, one tap away.</p>
+          <ul className="more-grid">{MORE.map((m) => <li key={m.href}><a href={m.href}><b>{m.label}</b><small>{m.note}</small></a></li>)}</ul>
+        </div>
       </Sheet>
       {finding && <Finder stocks={stocks} watch={watch} onPick={open} onClose={() => setFinding(false)} />}
       {story != null && slides.length > 0 && <Stories slides={slides} start={story} onClose={() => setStory(null)} open={open} />}
@@ -281,6 +324,68 @@ function NewsRow({ n, ...p }: Ctx & { n: News }) {
 /* ─────────────── Markets ─────────────── */
 const GROUPS = ['India', 'Sectors', 'World', 'Commodities', 'Currency', 'Rates', 'Crypto'];
 function Markets(p: Ctx) {
+  const [view, setView] = useState<'overview' | 'screen'>('overview');
+  return (
+    <>
+      <div className="seg seg-top" role="tablist" aria-label="Markets view">
+        <button type="button" role="tab" aria-selected={view === 'overview'} onClick={() => setView('overview')}>Overview</button>
+        <button type="button" role="tab" aria-selected={view === 'screen'} onClick={() => setView('screen')}>All {p.stocks.length ? p.stocks.length.toLocaleString('en-IN') : ''} companies</button>
+      </div>
+      {view === 'overview' ? <MarketsOverview {...p} /> : <Screen {...p} />}
+    </>
+  );
+}
+
+/* The whole tracked universe, sortable and filterable: the old Alpha's screen, in the app. */
+type SortKey = 'comp' | 'pct' | 'r1m' | 'mcap' | 'pe' | 'roce';
+const SORTS: { k: SortKey; label: string; asc?: boolean }[] = [
+  { k: 'comp', label: 'Score' }, { k: 'pct', label: 'Day move' }, { k: 'r1m', label: '1 month' },
+  { k: 'mcap', label: 'Market value' }, { k: 'pe', label: 'Lowest P/E', asc: true }, { k: 'roce', label: 'ROCE' },
+];
+function Screen(p: Ctx) {
+  const [sort, setSort] = useState<SortKey>('comp');
+  const [sector, setSector] = useState('All');
+  const [text, setText] = useState('');
+  const [shown, setShown] = useState(40);
+  const sectorsList = useMemo(() => ['All', ...[...new Set(p.stocks.map((s) => s.sector).filter((x): x is string => !!x))].sort()], [p.stocks]);
+  const rows = useMemo(() => {
+    const t = text.trim().toUpperCase();
+    const val = (s: Stock): number | null => sort === 'pct' ? quoteOf(s, p.live.get(s.sym)).pct : sort === 'pe' ? (s.pe != null && s.pe > 0 ? s.pe : null) : s[sort as 'comp' | 'r1m' | 'mcap' | 'roce'];
+    const asc = SORTS.find((x) => x.k === sort)?.asc;
+    return p.stocks
+      .filter((s) => (sector === 'All' || s.sector === sector) && (!t || s.sym.includes(t) || s.name.toUpperCase().includes(t)))
+      .map((s) => ({ s, v: val(s) }))
+      .sort((a, b) => (a.v == null ? 1 : b.v == null ? -1 : asc ? a.v - b.v : b.v - a.v));
+  }, [p.stocks, p.live, sort, sector, text]);
+  useEffect(() => setShown(40), [sort, sector, text]);
+  const show = (v: number | null) => v == null ? '—' : sort === 'pct' || sort === 'r1m' ? fmt.pct(v, 1) : sort === 'mcap' ? fmt.cr(v) : sort === 'roce' ? `${v.toFixed(1)}%` : sort === 'pe' ? v.toFixed(1) : Math.round(v).toString();
+  return (
+    <>
+      <section className="card screen-tools" aria-label="Sort and filter">
+        <label className="screen-find"><Icon name="search" size={18} /><input value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder="Filter by name or symbol" aria-label="Filter by name or symbol" /></label>
+        <div className="seg seg-sm" role="tablist" aria-label="Sort by">{SORTS.map((x) => <button key={x.k} type="button" role="tab" aria-selected={sort === x.k} onClick={() => setSort(x.k)}>{x.label}</button>)}</div>
+        <label className="screen-sector">Sector<select value={sector} onChange={(e) => setSector(e.currentTarget.value)}>{sectorsList.map((x) => <option key={x}>{x}</option>)}</select></label>
+        <p className="muted">{rows.length.toLocaleString('en-IN')} companies · score is the daily screen's 0–100 blend of quality, growth, value and trend</p>
+      </section>
+      <section className="card list" aria-label="Companies">
+        {!p.stocks.length && <div className="skel" style={{ height: 320 }} />}
+        {rows.slice(0, shown).map(({ s, v }, k) => { const qq = quoteOf(s, p.live.get(s.sym)); return (
+          <div className="qrow" key={s.sym}>
+            <button type="button" className="qrow-hit" onClick={() => p.open(s.sym)}>
+              <span className="rank">{k + 1}</span>
+              <span className="qrow-name"><b>{s.sym}</b><small>{s.name}</small></span>
+              <span className="metric">{show(v)}</span>
+              <span className="qrow-px"><Roll value={qq.px} /><Chg v={qq.pct} /></span>
+            </button>
+          </div>
+        ); })}
+        {shown < rows.length && <button type="button" className="btn btn-ghost wide" onClick={() => setShown((x) => x + 60)}>Show more ({(rows.length - shown).toLocaleString('en-IN')} left)</button>}
+      </section>
+    </>
+  );
+}
+
+function MarketsOverview(p: Ctx) {
   const [g, setG] = useState('India');
   const rows = [...p.q.values()].filter((x) => x.group === g);
   const big = useMemo(() => [...p.stocks].filter((s) => s.mcap != null).sort((a, b) => (b.mcap ?? 0) - (a.mcap ?? 0)).slice(0, 100), [p.stocks]);
@@ -514,7 +619,7 @@ function Finder({ stocks, watch, onPick, onClose }: { stocks: Stock[]; watch: st
   useEffect(() => { input.current?.focus(); const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [onClose]);
   useEffect(() => setI(0), [t]);
   return (
-    <div className="finder" role="dialog" aria-modal="true" aria-label="Find a company">
+    <div className="finder" role="dialog" aria-modal="true" aria-label="Search companies">
       <div className="finder-scrim" onClick={onClose} />
       <div className="finder-box">
         <label className="finder-field"><Icon name="search" /><input ref={input} value={t} onChange={(e) => setT(e.currentTarget.value)} placeholder="Company or symbol" aria-label="Company or symbol" role="combobox" aria-expanded={res.length > 0} aria-controls="finder-list" aria-activedescendant={res[i] ? `fr-${res[i].sym}` : undefined}
@@ -538,7 +643,8 @@ function Stories({ slides, start, onClose, open }: { slides: Slide[]; start: num
   const reduce = useMedia('(prefers-reduced-motion: reduce)');
   const press = useRef<{ x: number; y: number; t: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const next = useCallback(() => setI((x) => (x + 1 < slides.length ? x + 1 : (onClose(), x))), [slides.length, onClose]);
+  const iRef = useRef(i); iRef.current = i;
+  const next = useCallback(() => { if (iRef.current + 1 < slides.length) setI(iRef.current + 1); else onClose(); }, [slides.length, onClose]);
   const prev = () => setI((x) => Math.max(0, x - 1));
   useEffect(() => { box.current?.focus(); document.documentElement.classList.add('hub-locked'); return () => document.documentElement.classList.remove('hub-locked'); }, []);
   useEffect(() => {
