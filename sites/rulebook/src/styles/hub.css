@@ -4,7 +4,7 @@
    R5b (7 Dec 2026): every page head matches Alpha's kit PageHead (packages/ui kit.css .kit-ph):
    600-weight display title, 15px lede at reading width, a quiet contents row, 4px-grid spacing. */
 html[data-hub][data-site="rulebook"] .page-head { padding-block: 32px 24px; gap: 12px; border-bottom: 1px solid var(--rule); }
-html[data-hub][data-site="rulebook"] .page-head .t-page { margin: 0; font: 600 clamp(28px, 3.2vw, 40px)/1.08 var(--font-display); letter-spacing: -.025em; color: var(--ink); }
+html[data-hub][data-site="rulebook"] main h1.t-page { margin: 0; font: 600 clamp(28px, 3.2vw, 40px)/1.08 var(--font-display); letter-spacing: -.025em; color: var(--ink); }
 html[data-hub][data-site="rulebook"] .page-head .t-standfirst { margin: 0; font: 400 15px/1.6 var(--font-sans, Inter, system-ui); color: var(--ink-2); max-width: 64ch; }
 
 /* Contents row under a head: plain links, no underline until hover, 32px tap height */
