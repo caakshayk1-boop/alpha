@@ -14,12 +14,27 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     const pg = await c.newPage(); pg.setDefaultTimeout(8000); const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
     // Prime native-picker interception before the keyboard gesture; first-use subscription races the dialog in headless Chromium.
     pg.on('filechooser', () => {});
-    const pages = ['/', '/rules/', '/book/', '/record/', '/edition/', '/desk/', '/method/', '/status/', '/privacy/', '/terms/'];
+    const pages = ['/', '/overview/', '/rules/', '/book/', '/record/', '/edition/', '/desk/', '/method/', '/status/', '/privacy/', '/terms/'];
     const wide = [];
     for (const w of [320, 390, 768, 1280]) { await pg.setViewportSize({ width: w, height: 800 }); for (const p of pages) { await pg.goto(base + p); assert.equal(await pg.locator('main h1').count(), 1, p); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > w + 1) wide.push([w, p, sw]); } }
-    // the control room (4 Dec 2026, replacing the retired cover checks): the status line states the gate, the wall holds the
-    // three engines with their chips, the queue hero carries the ring, and the book strip keeps the closed book's historical net
+    // The app home (7 Dec 2026): the new Alpha's shape over the same ledger — the closed book's net R, the four tabs,
+    // a sheet per name, and still no link to another askakshay site. At phone width, where the tab bar stands.
+    await pg.setViewportSize({ width: 390, height: 800 });
     await pg.goto(base + '/');
+    await pg.locator('nav.tabbar-m button').first().waitFor();
+    assert.equal(await pg.locator('nav.tabbar-m button').count(), 4);
+    assert.match(await pg.locator('.hero').first().innerText(), /The closed book, net[\s\S]*R/);
+    assert.equal(await pg.locator('.engines .engine').count(), 3);
+    await pg.locator('nav.tabbar-m button', { hasText: 'Book' }).click();
+    assert.match(await pg.locator('h1').innerText(), /The book/);
+    const row = pg.locator('.pos button').first();
+    if (await row.count()) { await row.click(); await pg.locator('.sheet[role="dialog"]').waitFor(); await pg.keyboard.press('Escape'); await pg.locator('.sheet[role="dialog"]').waitFor({ state: 'detached' }); }
+    assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'the app links to no other askakshay site');
+    assert.deepEqual(errors, [], 'the app throws nothing');
+    // the control room (4 Dec 2026, replacing the retired cover checks; at /overview/ since 7 Dec 2026): the status line states the gate, the wall holds the
+    // three engines with their chips, the queue hero carries the ring, and the book strip keeps the closed book's historical net
+    await pg.setViewportSize({ width: 1280, height: 800 });
+    await pg.goto(base + '/overview/');
     // Flagship cover (w55, 6 Dec 2026): the h1 is the cover's statement; the page's name
     // stands in the cover's eyebrow, where the family's labelling system puts names.
     assert.match(await pg.locator('h1').innerText(), /off the record/i);
@@ -134,7 +149,7 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     for (const [h, to] of [['#/signals', '/book/'], ['#/glass', '/record/'], ['#/edition', '/edition/'], ['#/desk', '/desk/'], ['#/methodology', '/method/'], ['#/c/TCS', '/'], ['#/discover', '/']]) { await pg.goto('about:blank'); await pg.goto(`${base}/${h}`); await pg.waitForURL((u) => u.pathname === to && !u.hash.startsWith('#/')); }
     // First-use path: follow a real observation at phone width, persist, export, remove, and restore.
     await pg.setViewportSize({ width: 390, height: 800 });
-    await pg.goto(base + '/');
+    await pg.goto(base + '/overview/');
     const first = pg.locator('main [data-desk-follow]').first();
     if (await first.count()) {
       const sym = await first.getAttribute('data-desk-follow');
