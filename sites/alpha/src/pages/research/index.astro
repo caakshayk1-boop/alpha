@@ -1,8 +1,11 @@
 ---
 import Shell from '../../layouts/Shell.astro';
-import Chapter from '@askakshay/ui/components/Chapter.astro';
-import { feed } from '../../lib/load.ts';
-import { longDate, companyHref } from '../../lib/format.ts';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
+import Section from '@askakshay/ui/components/kit/Section.astro';
+import { feed, screen } from '../../lib/load.ts';
+import { longDate, num } from '../../lib/format.ts';
+import { vitals } from '../../lib/desk.ts';
+import '../../styles/explore.css';
 /* Explore: the hub of the Explore door (playbook §8, adopted 6 Dec 2026 — this page was Research).
    Its own surfaces first; the entries that now live behind other doors follow under their door's
    name, so nothing the hub used to reach is more than this page away. Each entry says what it
@@ -10,6 +13,9 @@ import { longDate, companyHref } from '../../lib/format.ts';
 type Ed = { week: string; studies: { sym: string; name: string; sector?: string; read_minutes?: number }[] };
 const reads = await feed<{ editions?: Ed[] }>('weekly_reads');
 const ed = reads?.editions?.[0];
+const scr = await screen();
+const vt = vitals(scr);
+const sectors = new Set(scr.rows.map((r) => r.sector).filter(Boolean)).size;
 const explore = [
   ['/screen/', 'Companies', 'Every screened company on four separate scores, with the figures each rests on. Filter, sort and save a screen.'],
   ['/board/', 'The board', 'The whole screen on one wall: the Nifty 50’s session from the delayed-quote layer, and the twenty highest published scores of this edition.'],
@@ -29,11 +35,28 @@ const inWorkspace = [
 ] as const;
 ---
 <Shell title="Explore" description="Explore Alpha's evidence: the company screen, the board, the sector heat map, rotation, funds and the weekly studies — every surface labelled with its own date and coverage." current="/research/">
-  <section class="wrap page-head"><h1 class="t-page">Explore</h1><p class="t-standfirst">Start from a company, a sector or a question. Each tool labels its own date and coverage. Delayed prices are not the published close. Press / to search for a company.</p></section>
-  <div class="wrap ways">{explore.map(([href, t, s]) => <a class="way panel pad" href={href}><span class="t-heading">{t}</span><span>{s}</span></a>)}</div>
-  <h2 class="wrap t-heading hub-more">Continue in Today</h2>
-  <div class="wrap ways">{inToday.map(([href, t, s]) => <a class="way panel pad" href={href}><span class="t-heading">{t}</span><span>{s}</span></a>)}</div>
-  <h2 class="wrap t-heading hub-more">Continue in Workspace</h2>
-  <div class="wrap ways">{inWorkspace.map(([href, t, s]) => <a class="way panel pad" href={href}><span class="t-heading">{t}</span><span>{s}</span></a>)}</div>
-  {ed && <Chapter id="wk-h" title={`This week’s studies`} sub={`Week of ${longDate(ed.week)}.`}><div class="panel"><ul class="rows" role="list">{ed.studies.slice(0, 8).map((x) => <li><a href={`/reads/#${encodeURIComponent(x.sym)}`}><b>{x.sym}</b><small>{x.name}</small></a><span class="asof">{x.read_minutes ? `${x.read_minutes} min` : ''}</span></li>)}</ul></div></Chapter>}
+  <PageHead eyebrow="Explore" title="Start from a company, a sector or a question"
+    lede="Every tool below labels its own date and coverage. Delayed prices are never the published close. Press / to search for a company."
+    stats={[
+      { k: 'Companies screened', v: num(vt.screened), href: '/screen/' },
+      { k: 'Sectors', v: num(sectors), href: '/map/' },
+      ...(vt.asOf ? [{ k: 'Edition', v: longDate(vt.asOf), sub: 'nightly, from the close' }] : []),
+      ...(ed ? [{ k: 'Studies this week', v: num(ed.studies.length), sub: `week of ${longDate(ed.week)}`, href: '/reads/' }] : []),
+    ]} />
+  <div class="kit-page">
+    <Section id="tools-h" title="Explore tools" hint="Six ways into the same evidence">
+      <ul class="xp-grid" role="list">{explore.map(([href, t, sub], i) => <li><a class="xp-card" href={href}><span class="xp-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><span class="xp-t">{t}</span><span class="xp-s">{sub}</span><span class="xp-go" aria-hidden="true">Open →</span></a></li>)}</ul>
+    </Section>
+    <div class="kit-cols">
+      <Section id="today-h" title="Continue in Today" hint="The day’s pages">
+        <ul class="xp-list" role="list">{inToday.map(([href, t, sub]) => <li><a href={href}><b>{t}</b><span>{sub}</span></a></li>)}</ul>
+      </Section>
+      <Section id="ws-h" title="Continue in Workspace" hint="Your own working tools">
+        <ul class="xp-list" role="list">{inWorkspace.map(([href, t, sub]) => <li><a href={href}><b>{t}</b><span>{sub}</span></a></li>)}</ul>
+      </Section>
+    </div>
+    {ed && <Section id="wk-h" title="This week’s studies" hint={`Week of ${longDate(ed.week)}`}>
+      <ul class="xp-list xp-list--study" role="list">{ed.studies.slice(0, 8).map((x) => <li><a href={`/reads/#${encodeURIComponent(x.sym)}`}><b>{x.sym}</b><span>{x.name}</span></a><span class="kit-cite">{x.read_minutes ? `${x.read_minutes} min` : ''}</span></li>)}</ul>
+    </Section>}
+  </div>
 </Shell>

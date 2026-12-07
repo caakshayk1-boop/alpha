@@ -1,5 +1,6 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import { repoFile, screen } from '../../lib/load.ts';
 import { longDate, shortDate } from '../../lib/format.ts';
@@ -36,15 +37,17 @@ const hiddenWeekText = model.withheld.length
   : 'Only completed weekly buckets enter comparisons.';
 ---
 <Shell title="Sector rotation" description="Rank Indian sector groups by four-week performance versus the Nifty 50, check thirteen-week context, or open the optional quadrant chart." current="/research/">
-  <div class="wrap rotation">
-    <section class="rotation-intro" aria-labelledby="rotation-title">
-      <div><p class="rotation-kicker">Markets / Relative performance</p>
-        <h1 class="t-page" id="rotation-title">Sector rotation</h1>
-        <p class="t-standfirst">Start with the verdict, then the rankings: sector groups against the Nifty 50 over the last 4 and 13 completed weeks, with what changed since last week.</p>
-        <p class="rotation-map-link t-small"><a href="/map/">Open the daily sector map</a> <span class="asof">Inspect individual companies on a separate daily price basis.</span>{current && n > 0 && <a href="#rotation-quadrant">Chart option</a>}</p>
-      </div>
-      <p class="asof">Rotation feed: {model.publicationDay ? longDate(model.publicationDay) : 'publication date unavailable'}. {outOfDate ? 'More than a week old. ' : ''}{hiddenWeekText}</p>
-    </section>
+  <PageHead eyebrow="Explore · rotation" title="Which sectors lead the Nifty"
+    lede="Sector groups against the Nifty 50 over the last 4 and 13 completed weeks, with what changed since last week. Start with the verdict, then the rankings."
+    stats={[
+      ...(current ? [{ k: 'Groups comparable', v: `${n} of ${model.groups.length}`, sub: `week ending ${longDate(current.date)}` }] : []),
+      ...(start ? [{ k: model.groups[selected].name, v: pp(start[0]), sub: `vs Nifty over 4 weeks · ${reading.label}`, tone: (start[0] > 0 ? 'up' : start[0] < 0 ? 'down' : 'mute') as 'up' | 'down' | 'mute' }] : []),
+      { k: 'Feed published', v: model.publicationDay ? longDate(model.publicationDay) : 'Not published', sub: outOfDate ? 'more than a week old' : 'weekly' },
+    ]}>
+    <p class="kit-sub"><a href="/map/">Open the daily sector map</a>{current && n > 0 && <> · <a href="#rotation-quadrant">Chart option</a></>}</p>
+    <Fragment slot="more"><p>{hiddenWeekText}</p><p>The daily sector map uses a separate daily price basis.</p></Fragment>
+  </PageHead>
+  <div class="wrap rotation kit-page">
 
     {!current || !n ? <section class="panel pad rotation-empty" aria-labelledby="rotation-empty-title">
       <h2 class="t-heading" id="rotation-empty-title">Rotation data unavailable</h2>

@@ -161,6 +161,9 @@ export default function HeatTreemap({ movements, window: win, asOf }: {
           if (label === 'sym' && symFit < 7) label = 'init';
           const symFont = Math.min(14.5, Math.max(7, symFit));
           const word = moveWord(m.move);
+          /* No aria-label: the spoken name is the visible text plus a screen-reader-only detail line,
+             so it always starts with what the tile shows (WCAG 2.5.3, label in name). */
+          const detail = `${word} ${Math.abs(m.move).toFixed(2)} percent over ${meta.noun}${m.t != null ? `, delayed quote ${quoteStamp(m.t)}` : `, at the published close ${asOf ? longDate(asOf) : ''}`}. Open the company dossier.`;
           return (
             <a key={sym} href={companyHref(sym)} data-sym={sym}
               ref={el => { if (el) tileEls.current.set(sym, el); else tileEls.current.delete(sym); }}
@@ -169,7 +172,6 @@ export default function HeatTreemap({ movements, window: win, asOf }: {
                 width: pctOf(rect.w, width), height: pctOf(rect.h, height),
                 background: bg, color: fg,
               }}
-              aria-label={`${name}, ${sym}, ${word} ${Math.abs(m.move).toFixed(2)} percent over ${meta.noun}${m.t != null ? `, delayed quote ${quoteStamp(m.t)}` : `, at the published close ${asOf ? longDate(asOf) : ''}`}. Open the company dossier.`}
               onPointerDown={e => { touchLike.current = e.pointerType !== 'mouse'; }}
               onPointerEnter={e => { if (e.pointerType === 'mouse' && !active?.pinned) setActive({ sym, pinned: false }); }}
               onFocus={() => { if (!active?.pinned) setActive({ sym, pinned: false }); }}
@@ -189,6 +191,7 @@ export default function HeatTreemap({ movements, window: win, asOf }: {
               </>)}
               {label === 'sym' && <b style={{ fontSize: symFont }}>{sym}</b>}
               {label === 'init' && <b className="tm-tinit">{sym.charAt(0)}</b>}
+              <span className="sr-only">{label === 'full' ? `, ${detail}` : `, ${sym}, ${name}, ${detail}`}</span>
             </a>
           );
         })}

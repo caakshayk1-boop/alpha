@@ -1,5 +1,6 @@
 ---
 import Shell from '../../layouts/Shell.astro';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import '../../styles/sky.css';
 import Screener from '../../islands/Screener.tsx';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
@@ -33,30 +34,21 @@ for (const r of full.rows) {
 const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 ---
 <Shell bodyClass="sky-body" title="The Catalogue" description="The market as a table: filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/research/">
-  <div class="obs-head obs-head--slim"><div class="wrap">
-    <div class="cat-bar">
-      <div class="cat-bar-id">
-        <p class="obs-kicker">The Catalogue</p>
-        <h1 class="t-page">The market, as a table</h1>
-      </div>
-      {/* The edition, stated where the figures are (Wave 4B): which close built this table, and on what
-          basis its prices stand — the same delayed-quote basis the Heat map states. The bar carries the
-          short form; the full note stands in the disclosure below. */}
-      {coverage.editionDay ? (
-        <div class="edition-band cat-bar-edition" data-gen data-gen-date={coverage.editionDay} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition">
-          <FreshnessPill asOf={coverage.editionDay} source="Alpha screen" basis={`Nightly edition · close of ${longDate(coverage.editionDay)}`} /><span data-gen-note hidden></span>
-          <p class="cat-bar-line"><strong>{num(s.count)} companies</strong> · Edition of {longDate(coverage.editionDay)} — built from that close. Newer delayed quotes take the price cell, labelled Delayed — never live.</p>
-        </div>
-      ) : (
-        <div class="edition-band cat-bar-edition">
-          <FreshnessPill asOf={null} source="Alpha screen" basis="Nightly edition" />
-          <p class="cat-bar-line"><strong>{num(s.count)} companies</strong> · The screen published no date for this edition, so no close is claimed and day moves are withheld in the table.</p>
-        </div>
-      )}
-    </div>
-    <details class="cat-more">
-      <summary>How this table works — score, price basis, the funnel, contents by sector</summary>
-      <div class="cat-more-body">
+  <PageHead eyebrow="Explore · companies" title="Every screened company"
+    lede="Filter by sector and size, then sort by score, day move, valuation or return on capital. Score is a ranking aid, not a rating."
+    stats={[
+      { k: 'Companies', v: num(s.count), sub: 'in this edition' },
+      ...(coverage?.atEdition != null ? [{ k: 'Priced at this close', v: num(coverage.atEdition), sub: coverage.behind ? `${num(coverage.behind)} at the previous close` : 'every priced company' }] : []),
+      { k: 'Sectors', v: num(contents.length), sub: 'open one below the table' },
+      ...(coverage?.editionDay ? [{ k: 'Edition', v: longDate(coverage.editionDay), sub: 'built from that close' }] : []),
+    ]}
+    moreLabel="How this table works: score, price basis, the funnel, sectors">
+    {coverage?.editionDay ? (
+      <div class="kit-ph-fresh" data-gen data-gen-date={coverage.editionDay} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={coverage.editionDay} source="Alpha screen" basis={`Nightly edition · close of ${longDate(coverage.editionDay)}`} /><span data-gen-note hidden></span></div>
+    ) : (
+      <div class="kit-ph-fresh"><FreshnessPill asOf={null} source="Alpha screen" basis="Nightly edition" /></div>
+    )}
+    <Fragment slot="more">
         <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating. The same universe opens on <a href="/">the Market Desk</a>; this is its catalogue, for when a table serves better than a console.</p>
         {coverage.editionDay ? (
           <div class="edition-band"><p class="edition-note"><strong>Edition of {longDate(coverage.editionDay)}</strong> — built from the close of {longDate(coverage.editionDay)}. Prices in the table are that close’s published screen prices. Where this session’s delayed quote is newer, it takes the price cell and is labelled Delayed, with its time — never live. The next edition is built overnight from the next completed close; until it lands, this one is the latest.</p></div>
@@ -78,8 +70,7 @@ const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].locale
             <li><a href="/screen/">Every company, unfiltered</a></li>
           </ul>
         </nav>
-      </div>
-    </details>
-  </div></div>
-  <div class="wrap obs-main"><Screener coverage={coverage} client:load /></div>
+      </Fragment>
+  </PageHead>
+  <div class="kit-page"><Screener coverage={coverage} client:load /></div>
 </Shell>
