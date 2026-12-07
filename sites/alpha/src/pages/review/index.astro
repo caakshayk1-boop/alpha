@@ -1,4 +1,5 @@
 ---
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import Shell from '../../layouts/Shell.astro';
 import '../../styles/sky.css';
 import '../../styles/review.css';
@@ -112,12 +113,10 @@ const KIND_WORD: Record<string, string> = { score: 'Score change', move: 'Big da
 <Shell title="The Review — what changed, and what asks for a look · Ask Akshay Alpha"
   description="What changed since the previous edition of the screen and since your last visit: score changes, big day moves, RSI state changes, new names and departures — each with its evidence — and the queue of followed companies that ask to be looked at."
   current="/review/" canonical="/review/" bodyClass="sky-body">
-  <div class="wrap obs-page">
-    <header class="obs-head">
-      <p class="obs-kicker">The Review</p>
-      <h1>What changed, and what asks for a look</h1>
-      <p class="obs-standfirst">{dominant}</p>
-    </header>
+  <PageHead eyebrow="Workspace · review" title="What changed, and what asks for a look" lede={dominant}>
+    <nav slot="aside" class="kit-links" aria-label="Related"><a class="btn" href="/desk/">My Desk</a></nav>
+  </PageHead>
+  <div class="kit-page obs-page">
     <p class="desk-fresh" data-gen data-gen-date={asOf ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={asOf} source="Alpha screen" basis={asOf ? `Nightly edition · close of ${longDate(asOf)}` : 'Nightly edition'} /><span data-gen-note hidden></span></p>
     <p class="data-gen">
       Changes are computed from the screen of {asOf ? longDate(asOf) : 'the latest session'} against {since}. Every figure below is one the screen publishes; the ? beside an item opens its evidence.

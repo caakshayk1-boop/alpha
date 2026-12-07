@@ -83,3 +83,11 @@
   .kit-ph-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kit-ph-stats > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* Small shared pieces for rebuilt pages: a row of buttons, an in-head contents list, reading width */
+.kit-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.kit-toc { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+.kit-toc a { color: var(--ink-2); text-decoration: none; padding: 6px 0; border-bottom: 1px solid transparent; }
+.kit-toc a:hover { color: var(--ink); border-bottom-color: var(--rule-strong); }
+.kit-prose .kit-sec-body > p, .kit-prose .kit-sec-body li { max-width: 72ch; line-height: 1.6; }
+.kit-prose .kit-sec-body > p + p { margin-top: 12px; }

@@ -1,13 +1,12 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import '../../styles/sky.css';
+import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import DeskApp from '../../islands/DeskApp.tsx';
 ---
 <Shell bodyClass="sky-body" title="My Desk" description="The companies you follow, your notes, decisions with review dates and checkpoints, kept in this browser with one backup file." current="/desk/">
-  <div class="obs-head"><div class="wrap">
-    <p class="obs-kicker">The Desk</p>
-    <h1 class="t-page">My Desk</h1>
-    <p class="t-standfirst">The companies you follow, your notes, the decisions you recorded and when to look at them again, and checkpoints on the data. Everything stays in this browser; one file backs it all up.</p>
-  </div></div>
-  <div class="wrap obs-main"><p class="desk-review-link"><a href="/review/">The review — what changed since the last edition, and in your names</a></p><DeskApp client:load /></div>
+  <PageHead eyebrow="Workspace · desk" title="My Desk" lede="The companies you follow, your notes, the decisions you recorded and when to look at them again, and checkpoints on the data. Everything stays in this browser; one file backs it all up.">
+    <nav slot="aside" class="kit-links" aria-label="Related"><a class="btn" href="/review/">What changed</a><a class="btn" href="/compare/">Compare</a><a class="btn" href="/tools/">Tools</a></nav>
+  </PageHead>
+  <div class="kit-page obs-main"><DeskApp client:load /></div>
 </Shell>
