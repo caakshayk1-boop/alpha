@@ -17,4 +17,13 @@ html[data-hub][data-site="tripwire"] .t-section { font-weight: 600; letter-spaci
 
 @media (max-width: 760px) {
   html[data-hub][data-site="tripwire"] .page-head { padding-block: 24px 20px; }
+  /* .mflow dissolves the head (display: contents), so its children lose .wrap's side padding: give them the gutter, and the title its top gap */
+  html[data-hub][data-site="tripwire"] .mflow > .page-head > * { margin-inline: var(--gutter); }
+  html[data-hub][data-site="tripwire"] main .mflow > .page-head > h1.t-page { margin-top: 24px; }
+}
+
+@media (max-width: 760px) {
+  /* The account strip sets padding 0 on a .wrap, so on a phone it ran edge to edge; an odd last figure fills its row */
+  html[data-hub][data-site="tripwire"] .mflow > .acct { margin-inline: var(--gutter); width: auto; }
+  html[data-hub][data-site="tripwire"] .acct > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

@@ -17,7 +17,16 @@ html[data-hub][data-site="rulebook"] .t-section { font-weight: 600; letter-spaci
 
 @media (max-width: 760px) {
   html[data-hub][data-site="rulebook"] .page-head { padding-block: 24px 20px; }
+  /* .mflow dissolves the head (display: contents), so its children lose .wrap's side padding: give them the gutter, and the title its top gap */
+  html[data-hub][data-site="rulebook"] .mflow > .page-head > * { margin-inline: var(--gutter); }
+  html[data-hub][data-site="rulebook"] main .mflow > .page-head > h1.t-page { margin-top: 24px; }
 }
 
 /* Practice tiles: the name used the light theme's #315EFB (2.9:1 on the dark panel); the hub accent reads 6:1 */
 html[data-hub][data-site="rulebook"] .tile > .name { color: var(--accent); }
+
+@media (max-width: 760px) {
+  /* The account strip sets padding 0 on a .wrap, so on a phone it ran edge to edge; an odd last figure fills its row */
+  html[data-hub][data-site="rulebook"] .mflow > .acct { margin-inline: var(--gutter); width: auto; }
+  html[data-hub][data-site="rulebook"] .acct > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
