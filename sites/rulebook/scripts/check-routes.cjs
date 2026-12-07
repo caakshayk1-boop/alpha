@@ -18,7 +18,19 @@ const pg=await c.newPage();pg.setDefaultTimeout(6500);const errors=[];pg.on('pag
 // The cover sets the promise, and its doors lead to the book and the record.
 // AOTP-Clean Wave 2 (6 Dec 2026): the head's two action buttons retired (restraint ledger R1) —
 // their doors are the hero synopsis's tiles now: the open book, the record, the attention queue.
+// The app home (7 Dec 2026): the new Alpha's shape over the same ledger — the account, four tabs, a sheet per entry. At phone width,
+// where the tab bar stands. The console that was the home moved to /overview/ unchanged; its asserts follow it there.
+await pg.setViewportSize({width:390,height:800});
 await pg.goto('https://lockedfree.test/');
+await pg.locator('nav.tabbar-m button').first().waitFor();
+assert.equal(await pg.locator('nav.tabbar-m button').count(),4);
+assert.match(await pg.locator('.hero').first().innerText(),/Paper equity, the book value/);
+assert.equal(await pg.locator('.scr-grid .scr').count(),4);
+await pg.locator('nav.tabbar-m button',{hasText:'Entries'}).click();
+assert.match(await pg.locator('h1').innerText(),/Open entries/);
+{const row=pg.locator('.pos button').first();if(await row.count()){await row.click();await pg.locator('.sheet[role="dialog"]').waitFor();await pg.keyboard.press('Escape');await pg.locator('.sheet[role="dialog"]').waitFor({state:'detached'});}}
+assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.askakshay"]').count(),0);
+await pg.goto('https://lockedfree.test/overview/');
 assert.match((await pg.locator('h1').innerText()).replace(/\s+/g,' '),/Rules first\. On paper\. In public\./);
 assert.deepEqual(await pg.locator('.rb-tiles .hero-tile').evaluateAll((as)=>as.map((a)=>a.getAttribute('href'))),['/calls/','/record/','#attention']);
 // No link to another askakshay site anywhere on the home page (owner, 1 Dec 2026).
@@ -27,9 +39,9 @@ assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.ask
 const problems=[];
 for(const width of [320,375,768,1280]){
 await pg.setViewportSize({width,height:800});
-let pageSize;for(const p of ['/','/terminal/','/calls/','/screens/','/record/','/gate/','/plan/','/practice/','/about/','/privacy/','/terms/','/method/','/status/','/editions/']){
+let pageSize;for(const p of ['/','/overview/','/terminal/','/calls/','/screens/','/record/','/gate/','/plan/','/practice/','/about/','/privacy/','/terms/','/method/','/status/','/editions/']){
  await pg.goto('https://lockedfree.test'+p);const w=await pg.evaluate(()=>document.documentElement.scrollWidth);
- if(p!=='/') {const h=pg.locator('main h1');assert.equal(await h.count(),1,p);const size=await h.evaluate(el=>getComputedStyle(el).fontSize);pageSize??=size;assert.equal(size,pageSize,`${p} at ${width}px`);}
+ if(p!=='/'&&p!=='/overview/') {const h=pg.locator('main h1');assert.equal(await h.count(),1,p);const size=await h.evaluate(el=>getComputedStyle(el).fontSize);pageSize??=size;assert.equal(size,pageSize,`${p} at ${width}px`);}
  if(w>width+1)problems.push([width,p,w]);
  if(p==='/status/') assert.ok(await pg.locator('.status-table').evaluate(el=>el.scrollWidth<=el.clientWidth+1), `status clips at ${width}px`);
 }

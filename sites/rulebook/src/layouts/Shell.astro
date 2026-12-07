@@ -51,7 +51,7 @@ const DOORS = [
   { href: '/practice/', label: 'Practice', icon: I.practice, tabs: [{ href: '/practice/', label: 'Overview' }, { href: '/gate/', label: 'The Gate' }, { href: '/plan/', label: 'The Plan' }] },
 ];
 const DOOR_OF: Record<string, string> = { '/terminal/': '/', '/gate/': '/practice/', '/plan/': '/practice/' };
-const BY_PATH: [string, string][] = [['/gate/', '/practice/'], ['/plan/', '/practice/'], ['/practice/', '/practice/'], ['/calls/', '/calls/'], ['/screens/', '/screens/'], ['/record/', '/record/'], ['/editions/', '/'], ['/terminal/', '/']];
+const BY_PATH: [string, string][] = [['/overview/', '/'], ['/gate/', '/practice/'], ['/plan/', '/practice/'], ['/practice/', '/practice/'], ['/calls/', '/calls/'], ['/screens/', '/screens/'], ['/record/', '/record/'], ['/editions/', '/'], ['/terminal/', '/']];
 const here = Astro.url.pathname;
 const door = current ? (DOOR_OF[current] ?? current) : BY_PATH.find(([p]) => here.startsWith(p))?.[1] ?? (here === '/' ? '/' : undefined);
 const full = title === 'Rulebook' ? 'Rulebook: rules first, on paper' : `${title} · Rulebook`;

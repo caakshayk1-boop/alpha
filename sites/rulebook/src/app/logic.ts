@@ -1,0 +1,75 @@
+/* Rulebook app: pure rules over the baked ledger and the delayed live price. No DOM, no fetch: tested in
+   test/app-logic.test.ts. The ledger's figures are after charges and stand as published; a live price only
+   re-marks an open entry's price move, before charges, and the app says so. */
+
+export interface Entry { id: string; sym: string; screen: string; entry: string | null; entryPx: number | null; qty: number | null; invested: number | null; last: number | null; stop: number | null; target: number | null; exitBy: string | null; pnl: number | null; pct: number | null; href: string | null; isNew: boolean }
+export interface Closed { sym: string; screen: string; exit: string; pnl: number; pct: number | null; reason: string; href: string | null }
+export interface Waiting { sym: string; screen: string }
+export interface ScreenCard { id: string; name: string; short: string; rule: string; open: number; net: number | null; listed: number | null; runDate: string | null }
+export interface RbData {
+  asOf: string | null; capital: number | null;
+  account: { equity: number | null; exact: boolean; cash: number | null; shares: number | null; sinceStart: number | null; bench: number | null; bookedNet: number | null; openNet: number | null };
+  curve: { d: string; ret: number | null; bench: number | null }[];
+  screens: ScreenCard[]; open: Entry[]; waiting: Waiting[]; closed: Closed[];
+  stats: { n: number; wins: number; best: number | null; worst: number | null; avgHold: number | null };
+}
+export interface Quote { px: number; prev: number | null; t: number | null }
+
+const DAY = 86_400_000;
+/** A ledger date (YYYY-MM-DD) as people read it: 17 Nov 2026. */
+export const dmy = (d: string | null | undefined) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
+export const daysTo = (from: string | null, to: string | null) => (from && to ? Math.round((Date.parse(to) - Date.parse(from)) / DAY) : null);
+
+/** An open entry's price move at a live price, before charges: rupees on its shares and % on its entry. */
+export function liveMove(e: Pick<Entry, 'entryPx' | 'qty'>, px: number | null | undefined): { rs: number; pct: number } | null {
+  if (typeof px !== 'number' || !Number.isFinite(px) || px <= 0 || e.entryPx == null || !(e.entryPx > 0) || e.qty == null) return null;
+  return { rs: Math.round(e.qty * (px - e.entryPx) * 100) / 100, pct: Math.round((px / e.entryPx - 1) * 1e4) / 100 };
+}
+
+/** Where the price stands between the stop (0) and the target (1), clamped: the entry's bar. */
+export function track(e: Pick<Entry, 'stop' | 'target'>, px: number | null | undefined): number | null {
+  if (typeof px !== 'number' || !Number.isFinite(px) || e.stop == null || e.target == null || !(e.target > e.stop)) return null;
+  return Math.min(1, Math.max(0, (px - e.stop) / (e.target - e.stop)));
+}
+
+/** The home page's own attention rules, kept: an entry within 5% above its stop, an exit whose one-month limit
+ *  falls within seven days. At a live price a stop already crossed is stated as that, never softened. */
+export type Flag = 'below-stop' | 'near-stop' | 'due' | null;
+export function flag(e: Entry, px: number | null | undefined, asOf: string | null): Flag {
+  const p = typeof px === 'number' && Number.isFinite(px) ? px : e.last;
+  if (p != null && e.stop != null) {
+    if (p <= e.stop) return 'below-stop';
+    if (((p - e.stop) / p) * 100 <= 5) return 'near-stop';
+  }
+  const d = daysTo(asOf, e.exitBy);
+  if (d != null && d >= 0 && d <= 7) return 'due';
+  return null;
+}
+
+export interface Card { key: string; kind: 'alert' | 'due' | 'new' | 'closed' | 'waiting'; score: number; sym: string; screen: string; title: string; detail: string }
+export function feed(d: RbData, quotes: Record<string, Quote | undefined>, live: boolean): Card[] {
+  const out: Card[] = [];
+  for (const e of d.open) {
+    const px = quotes[e.sym]?.px; const f = flag(e, px, d.asOf); const at = live && px != null ? 'now' : 'at the last close';
+    if (f === 'below-stop') out.push({ key: 'b' + e.id, kind: 'alert', score: 120, sym: e.sym, screen: e.screen, title: `${e.sym} is at or below its stop ${at}`, detail: `Stop ₹${n2(e.stop)}, set by the screen's exit rule` });
+    else if (f === 'near-stop') { const p = px ?? e.last!; out.push({ key: 'n' + e.id, kind: 'alert', score: 100, sym: e.sym, screen: e.screen, title: `${e.sym} is ${(((p - e.stop!) / p) * 100).toFixed(1)}% above its stop ${at}`, detail: `Stop ₹${n2(e.stop)} · entered ${dmy(e.entry)}` }); }
+    else if (f === 'due') { const n = daysTo(d.asOf, e.exitBy)!; out.push({ key: 'd' + e.id, kind: 'due', score: 80 - n, sym: e.sym, screen: e.screen, title: n === 0 ? `${e.sym}'s one-month limit ends at this close` : `${e.sym} must be out in ${n} ${n === 1 ? 'day' : 'days'}`, detail: `The one-month limit ends ${dmy(e.exitBy)}` }); }
+    if (e.isNew) out.push({ key: 'w' + e.id, kind: 'new', score: 50, sym: e.sym, screen: e.screen, title: `${e.sym} entered the book`, detail: `₹${n2(e.entryPx)} on ${dmy(e.entry)} · ${e.qty ?? '—'} shares` });
+  }
+  for (const w of d.waiting) out.push({ key: 'p' + w.sym + w.screen, kind: 'waiting', score: 45, sym: w.sym, screen: w.screen, title: `${w.sym} enters at the next session open`, detail: 'Listed by the latest run; waiting for its first fill' });
+  for (const c of d.closed.filter((c) => c.exit === d.asOf)) out.push({ key: 'c' + c.sym + c.exit, kind: 'closed', score: 60, sym: c.sym, screen: c.screen, title: `${c.sym} closed · ${rs(c.pnl, true)}`, detail: c.reason });
+  return out.sort((a, b) => b.score - a.score);
+}
+
+const n2 = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+/** Rupees, Indian grouping; signed shows + or −. */
+export function rs(v: number | null | undefined, signed = false, dp = 0): string {
+  if (v == null || !Number.isFinite(v)) return '—';
+  const s = Math.abs(v).toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  return `${signed ? (v > 0 ? '+' : v < 0 ? '−' : '') : v < 0 ? '−' : ''}₹${s}`;
+}
+export const tone = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat');
+export function marketOpen(now: number): boolean {
+  const ist = new Date(now + 19_800_000); const day = ist.getUTCDay(); const m = ist.getUTCHours() * 60 + ist.getUTCMinutes();
+  return day >= 1 && day <= 5 && m >= 555 && m <= 930;
+}

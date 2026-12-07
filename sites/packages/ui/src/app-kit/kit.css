@@ -46,7 +46,7 @@ p { margin: 0; }
 .hub { min-height: 100dvh; }
 .hub-main { padding: 0 16px calc(var(--bar-h) + env(safe-area-inset-bottom) + 32px); max-width: 760px; margin: 0 auto; }
 .hub-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top) + 18px) 0 14px; margin: 0 -16px 8px; padding-inline: 16px;
-  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); }
+  background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); }
 .hub-kicker { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
 .hub-live { width: 8px; height: 8px; border-radius: 50%; background: var(--flat); position: relative; }
 .hub-live[data-on] { background: var(--up); }
