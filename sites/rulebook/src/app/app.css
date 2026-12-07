@@ -118,3 +118,9 @@ astro-island, astro-slot, astro-static-slot { display: contents; }
 .rb .hero .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; margin: 16px 0 0; padding: 0; }
 .rb .hero .chip { min-width: 0; }
 .rb .hero .chip b { overflow-wrap: anywhere; }
+/* the disclosure after the app's main content (the launch gate): it takes the tab bar's room at the foot of the phone page */
+.rb .hub-main { padding-bottom: 8px; }
+.app-notice { max-width: 760px; margin: 0 auto; padding: 0 16px calc(var(--bar-h, 64px) + env(safe-area-inset-bottom) + 24px); font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.app-notice p { margin: 0; }
+@media (min-width: 900px) { .app-notice { max-width: none; margin: 0 0 0 240px; padding: 0 32px 40px; } }
+@media (min-width: 1280px) { .app-notice { margin-right: 340px; } }
