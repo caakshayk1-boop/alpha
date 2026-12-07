@@ -109,7 +109,13 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   const back = useRef<HTMLElement | null>(null);
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
   const [shown, setShown] = useState(open);
-  useEffect(() => { if (open) setShown(true); }, [open]);
+  useEffect(() => {
+    if (open) { setShown(true); return; }
+    /* The close normally unmounts on transitionend; a transition that never runs (closed before it opened, a
+       browser that skips it) must not leave an invisible dialog behind, so a timer finishes the job. */
+    const id = window.setTimeout(() => setShown(false), 700);
+    return () => window.clearTimeout(id);
+  }, [open]);
   useLayoutEffect(() => {
     if (!open) return;
     back.current = document.activeElement as HTMLElement | null;
