@@ -1,0 +1,407 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import '../../styles/sky.css';
+import '../../styles/home-widgets.css';
+import '../../styles/home-visual.css';
+import '../../styles/hero.css';
+import MoverPrice from '../../components/MoverPrice.astro';
+import CoreStrip from '../../components/CoreStrip.astro';
+import HubHero from '../../components/HubHero.astro';
+import MarketField from '../../islands/MarketField.tsx';
+import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
+import SmartCard from '@askakshay/ui/components/SmartCard.astro';
+import DotGauge from '@askakshay/ui/components/DotGauge.astro';
+import RangeBar from '@askakshay/ui/components/RangeBar.astro';
+import Sparkline from '@askakshay/ui/components/Sparkline.astro';
+import EvidenceDrawer, { type EvidenceRecord } from '@askakshay/ui/components/EvidenceDrawer.astro';
+import { priceDay } from '@askakshay/data';
+import { screen, day, feed, tickerSnapshot } from '../../lib/load.ts';
+import { num, pct, longDate, companyHref } from '../../lib/format.ts';
+import { vitals, movers, sectorWall, editionCompleteness, breadthState } from '../../lib/desk.ts';
+import { scoreWeights } from '../../lib/screen-trust.ts';
+
+/* The Market Desk: a mission-control console for the whole NSE market. One edition of the published screen,
+   read four ways — the vitals, the movers, the sector wall, and how complete the edition's own inputs are.
+   Every figure is the screen's own, aggregated in lib/desk.ts under stated rules; a figure the screen does
+   not publish is left missing and its surface says so. The full universe stays one tap away in the Catalogue. */
+const s = await screen();
+const v = vitals(s);
+const mv = movers(s);
+const wall = sectorWall(s);
+const ring = editionCompleteness(s);
+const asOf = v.asOf;
+const b = breadthState(s);
+
+/* The edition at a glance (own-repo catalogue entry 7, redesigned 6 Dec 2026 at the owner's
+   direction — figures first, prose second): the same five readings the prose summary carried,
+   each as a card whose large figure is the reading's own published number, with the sentence it
+   came from kept underneath in short form and the same link to the surface it describes. There
+   is no model and no free text: a figure the screen did not publish drops its card, and nothing
+   is filled in. */
+const byMedian = [...wall.cards].sort((a, c) => c.median - a.median);
+
+/* The day's spread, for the breadth section's sparkline: how many placed companies fall in each
+   1% band of day change at this close, from the same /field.json rows the Market Field plots
+   (moves beyond ±6% count in the edge bands, exactly as the field holds them at its edge). */
+const d = await day();
+const placedChanges = d.field.rows.map((r) => r[3]).filter((x): x is number => x != null);
+const spread = Array.from({ length: 12 }, (_, i) => placedChanges.filter((c) => Math.min(11, Math.max(0, Math.floor(c + 6))) === i).length);
+const R = 34, CIRC = 2 * Math.PI * R, ARC = (ring.pct / 100) * CIRC;
+const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), 1)}`;
+
+/* The movers' evidence (blueprint §7 W-03): one record per board row, built from the same published
+   strings the Review's change inbox uses — the same score method text and the same caveat, so the
+   two surfaces can never tell two stories about what a score is. The comparison names the edition
+   the feed itself declares it compared against. */
+const comparedWith = priceDay((s as unknown as { changes?: { compared_with?: unknown } }).changes?.compared_with);
+const sinceEdition = comparedWith ? `the screen of ${longDate(comparedWith)}` : 'the previous screen';
+const weights = scoreWeights((s as unknown as { weights?: unknown }).weights);
+const weightText = weights?.map(({ label, weight }) => `${num(weight * 100, 1).replace(/\.0$/, '')}% ${label.toLowerCase()}`).join(' · ');
+const scoreMethod = weightText
+  ? `Published weights: ${weightText}. Multiply each available part by its weight, add the results, then divide by their total weight. An unavailable score is not a zero. The published result is rounded to one decimal.`
+  : 'The source did not publish a usable set of weights for this snapshot. The composite is shown as reported.';
+const SCORE_CAVEAT = 'A ranking aid, not a rating. A weighted ranking of the company’s published financial strength — not a forecast.';
+const moverRecords: EvidenceRecord[] = [...mv.gainers, ...mv.fallers].map((m) => ({
+  id: `mover-${m.sym}`,
+  claim: `Score ${num(m.comp, 1)} of 100 — ${m.name}`,
+  value: num(m.comp, 1),
+  comparison: `${m.delta > 0 ? 'Up' : 'Down'} ${num(Math.abs(m.delta), 1)} since ${sinceEdition} (was ${num(m.prev, 1)})`,
+  method: scoreMethod, source: 'Alpha screen', sourceHref: '/about/#screen',
+  ...(asOf ? { date: `edition of ${longDate(asOf)}` } : {}), caveat: SCORE_CAVEAT,
+}));
+
+/* How breadth moved: the Barometer feed's own published history — the share of its broader sample
+   above their 200-day average at each of the last 20 sessions it records. A different count from
+   the screen's block above (the Barometer samples more names), so the tile names its source and
+   never merges the two series. Fewer than two published points and the tile says so instead. */
+type BaroHist = { history?: { date?: unknown; above_200dma_pct?: unknown }[] };
+const baro = await feed<BaroHist>('barometer');
+const bHist = (baro?.history ?? [])
+  .filter((h): h is { date: string; above_200dma_pct: number } => typeof h.date === 'string' && typeof h.above_200dma_pct === 'number' && Number.isFinite(h.above_200dma_pct))
+  .slice(-20);
+const bHistLabel = bHist.length >= 2
+  ? `Share of companies above their 200-day average at each of the last ${bHist.length} sessions the Barometer records: from ${num(bHist[0].above_200dma_pct, 1)} percent on ${longDate(bHist[0].date)} to ${num(bHist[bHist.length - 1].above_200dma_pct, 1)} percent on ${longDate(bHist[bHist.length - 1].date)}`
+  : '';
+
+/* The sector selector's bubbles: the wall's own cards, read by window. Size is the sector's company
+   count (area grows with the count); colour is the sector's median move for the window, mixed from
+   the family's up/down tokens at a strength proportional to the move, capped per window so one wild
+   sector cannot wash out the rest. Both windows are rendered; the toggle only switches which set
+   shows. A sector with no published median in a window gets no bubble in that set. */
+const bubbleSet = (key: 'medDay' | 'medWeek') => {
+  const rows = wall.cards.filter((c) => c[key] !== null);
+  /* Colour strength is relative to this window's own range — the strongest median in the set
+     takes the full tint, so a quiet day still reads. The legend prints that range beside it. */
+  const cap = Math.max(0.2, ...rows.map((c) => Math.abs(c[key] as number)));
+  return rows
+    .sort((a, c) => (c[key] as number) - (a[key] as number))
+    .map((c) => {
+      const med = c[key] as number;
+      const strength = Math.round(14 + Math.min(1, Math.abs(med) / cap) * 66);
+      const col = med > 0 ? 'var(--up)' : med < 0 ? 'var(--down)' : 'var(--flat)';
+      const d = Math.round(Math.max(46, Math.min(96, 32 + Math.sqrt(c.n) * 5.4)));
+      return {
+        name: c.name, med, n: c.n, nCov: key === 'medDay' ? c.nDay : c.nWeek,
+        style: `width:${d}px;height:${d}px;background:color-mix(in srgb, ${col} ${strength}%, transparent)`,
+        glyph: med > 0 ? '▲' : med < 0 ? '▼' : '•',
+      };
+    });
+};
+const bubblesDay = bubbleSet('medDay');
+const bubblesWeek = bubbleSet('medWeek');
+const legendOf = (set: { med: number }[]) => set.length ? { lo: Math.min(...set.map((x) => x.med)), hi: Math.max(...set.map((x) => x.med)) } : null;
+const legendDay = legendOf(bubblesDay);
+const legendWeek = legendOf(bubblesWeek);
+---
+<Shell bodyClass="sky-body" strip={false} title="Alpha" description="The Market Desk: the whole NSE market as one console — this edition's vital signs, the movers, every sector on one wall, and how complete the edition's inputs are. Educational research, not advice." current="/">
+  <HubHero />
+
+  <CoreStrip />
+
+  <section class="desk-explain" aria-labelledby="explain-h">
+    <h2 id="explain-h" class="desk-h2">The edition at a glance</h2>
+    <div class="digest-grid">
+      {asOf && (
+        <article class="digest-card glass">
+          <p class="digest-big">{num(v.screened)}</p>
+          <p class="digest-line">companies screened{asOf ? <> at the close of {longDate(asOf)}</> : ''}; {num(v.scored)} carry a score{v.median !== null ? <>, the middle one {num(v.median, 1)}</> : ''}. {num(v.held)} were held by the vet.</p>
+          <a class="digest-link" href="/screen/">The Catalogue ↗</a>
+        </article>
+      )}
+      {b.advancing !== null && b.declining !== null && b.above200 !== null && b.counted !== null && (
+        <article class="digest-card glass">
+          <p class="digest-big">{num(b.above200, 1)}%</p>
+          <p class="digest-line">of the {num(b.counted)} counted companies closed above their 200-day average. <span class="up">{num(b.advancing)} rose</span> · <span class="down">{num(b.declining)} fell</span> at this close.</p>
+          <a class="digest-link" href="#breadth">Market breadth ↓</a>
+        </article>
+      )}
+      {byMedian.length >= 2 && byMedian[0].name !== byMedian[byMedian.length - 1].name && (
+        <article class="digest-card glass">
+          <p class="digest-big">{byMedian[0].name}</p>
+          <p class="digest-line">strongest sector by median score, at {num(byMedian[0].median, 1)}; {byMedian[byMedian.length - 1].name} was the weakest, at {num(byMedian[byMedian.length - 1].median, 1)}.</p>
+          <a class="digest-link" href="#wall-h">The sector wall ↓</a>
+        </article>
+      )}
+      {mv.gainers.length > 0 && mv.fallers.length > 0 && (
+        <article class="digest-card glass">
+          <p class="digest-big"><span class="up">▲ {mv.gainers[0].sym}</span> <span class="digest-big-sub up">+{num(mv.gainers[0].delta, 1)}</span></p>
+          <p class="digest-line">the largest published score rise; the largest fall was {mv.fallers[0].sym}, down {num(Math.abs(mv.fallers[0].delta), 1)}. Score changes are published for {num(mv.changedCount)} companies.</p>
+          <a class="digest-link" href="#movers">The movers board ↓</a>
+        </article>
+      )}
+      <article class="digest-card glass">
+        <p class="digest-big">{num(ring.pct, 1)}%</p>
+        <p class="digest-line">of companies carry full score inputs — every figure each part of the score is built from — {num(ring.full)} of {num(ring.total)}.</p>
+        <a class="digest-link" href="#wall-h">Edition completeness ↓</a>
+      </article>
+    </div>
+    <p class="desk-source">Every card is assembled from the figures on this page and links to the surface it describes. Nothing here looks forward. Source: the published Alpha screen{asOf ? <>, close of {longDate(asOf)}</> : ''}.</p>
+  </section>
+
+  {/* The cover's edition line, demoted (ledger D1, AOTP-Clean Wave 2): the synopsis is the
+      cover's body now, so the prose stands at its rank — below the glance, every word kept. */}
+  <div class="desk-wrap demoted-edition">
+    <p class="desk-edition">{asOf
+      ? <>The screen at the close of {longDate(asOf)} — {num(v.screened)} companies, one edition, read four ways. Every figure below is the published screen's own; nothing here is a recommendation.</>
+      : <>The published screen’s date could not be verified for this build, so no close is claimed. The figures below are the screened universe as published.</>}{' '}
+      Score 0–100: a weighted ranking of the company’s published financial strength — not a forecast. <a href="/about/#screen">What the score means</a></p>
+  </div>
+
+  {/* The vitals, demoted with the same move: the synopsis ring and tiles carry their first-screen
+      job now (breadth, screened), and the four cards stand here with every figure unchanged. */}
+  <section class="desk-vitals" aria-label="This edition's vital signs">
+    <div class="vital glass"><span class="vital-k">Companies screened</span><span class="vital-v">{num(v.screened)}</span><span class="vital-s">{num(v.scored)} carry a published score</span>{v.screened > 0 && <span class="vital-bar" aria-hidden="true"><i style={`width:${(v.scored / v.screened) * 100}%`}></i></span>}</div>
+    <div class="vital glass"><span class="vital-k">Median score</span><span class="vital-v">{v.median !== null ? num(v.median, 1) : 'Not published'}</span><span class="vital-s">{v.median !== null ? 'The middle company of the edition' : 'No company in this edition carries a published score'}</span>{v.median !== null && <span class="vital-track" aria-hidden="true"><i class="vt-dot" style={`left:${v.median}%`}></i><em class="vt-lo">0</em><em class="vt-hi">100</em></span>}</div>
+    <div class="vital glass"><span class="vital-k"><svg class="vital-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Held by the vet</span><span class="vital-v">{num(v.held)}</span><span class="vital-s">Failed or un-runnable checks</span></div>
+    <div class="vital glass"><span class="vital-k">Above the 200-day average</span><span class="vital-v">{v.above200 !== null ? `${num(v.above200, 1)}%` : 'Not published'}</span><span class="vital-s">{v.counted !== null ? `Of ${num(v.counted)} counted companies` : 'Breadth not published in this edition'}</span>{v.above200 !== null && <span class="vital-bar vb-up" aria-hidden="true"><i style={`width:${v.above200}%`}></i></span>}</div>
+  </section>
+
+  <section class="desk-movers" id="movers" aria-label="The movers board">
+    <div class="mover-panel glass">
+      <h2>Score gainers</h2>
+      <p class="mover-what">The score is Alpha’s 0–100 ranking of a company’s published financial strength — not a forecast. These are the scores that <b>rose most</b> since {sinceEdition}. On each track (0 to 100), the hollow dot is the score then; the filled dot is the score now.</p>
+      {mv.gainers.length ? <ul role="list">{mv.gainers.map((m) => (
+        <li><a class="mover-id" href={companyHref(m.sym)}><b>{m.sym}</b><span>{m.name}</span></a>
+          <span class="mover-fig up">{signed(m.delta)}<span class="mover-word">rose</span></span>
+          <button type="button" class="evidence-open" data-evidence-open={`mover-${m.sym}`} aria-expanded="false" aria-label={`Evidence for the score change in ${m.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
+          <span class="mover-track" role="img" aria-label={`Score was ${num(m.prev, 1)}, now ${num(m.comp, 1)} of 100`}>
+            <i class="mt-seg up" style={`left:${Math.min(m.prev, m.comp)}%;width:${Math.abs(m.delta)}%`}></i>
+            <i class="mt-prev" style={`left:${m.prev}%`}></i>
+            <i class="mt-now up" style={`left:${m.comp}%`}></i>
+          </span>
+          <span class="mover-score-line">Score {num(m.prev, 1)} → {num(m.comp, 1)}</span>
+          <span class="mover-px"><MoverPrice sym={m.sym} price={m.price} close={m.close} editionDay={asOf} flagged={m.stale} /></span></li>
+      ))}</ul> : <p class="desk-empty">No published score rises in this edition.</p>}
+    </div>
+    <div class="mover-panel glass">
+      <h2>Score fallers</h2>
+      <p class="mover-what">The same 0–100 score, read the other way: these are the scores that <b>fell most</b> since {sinceEdition}. Hollow dot then, filled dot now.</p>
+      {mv.fallers.length ? <ul role="list">{mv.fallers.map((m) => (
+        <li><a class="mover-id" href={companyHref(m.sym)}><b>{m.sym}</b><span>{m.name}</span></a>
+          <span class="mover-fig down">{signed(m.delta)}<span class="mover-word">fell</span></span>
+          <button type="button" class="evidence-open" data-evidence-open={`mover-${m.sym}`} aria-expanded="false" aria-label={`Evidence for the score change in ${m.sym}`}><span class="evidence-open-glyph" aria-hidden="true">?</span></button>
+          <span class="mover-track" role="img" aria-label={`Score was ${num(m.prev, 1)}, now ${num(m.comp, 1)} of 100`}>
+            <i class="mt-seg down" style={`left:${Math.min(m.prev, m.comp)}%;width:${Math.abs(m.delta)}%`}></i>
+            <i class="mt-prev" style={`left:${m.prev}%`}></i>
+            <i class="mt-now down" style={`left:${m.comp}%`}></i>
+          </span>
+          <span class="mover-score-line">Score {num(m.prev, 1)} → {num(m.comp, 1)}</span>
+          <span class="mover-px"><MoverPrice sym={m.sym} price={m.price} close={m.close} editionDay={asOf} flagged={m.stale} /></span></li>
+      ))}</ul> : <p class="desk-empty">No published score falls in this edition.</p>}
+    </div>
+    <div class="mover-panel glass">
+      <h2>Exceptional movers</h2>
+      {mv.starUp || mv.starDown ? <ul role="list">
+        {mv.starUp && <li><a class="mover-id" href={companyHref(mv.starUp.sym)}><b><span class="mover-star" aria-hidden="true">★</span>{mv.starUp.sym}</b><span>{mv.starUp.name}</span></a><span class="mover-fig up">{pct(mv.starUp.move, 1)}</span><span class="mover-tag">The day’s exceptional rise</span></li>}
+        {mv.starDown && <li><a class="mover-id" href={companyHref(mv.starDown.sym)}><b><span class="mover-star" aria-hidden="true">★</span>{mv.starDown.sym}</b><span>{mv.starDown.name}</span></a><span class="mover-fig down">{pct(mv.starDown.move, 1)}</span><span class="mover-tag">The day’s exceptional fall</span></li>}
+      </ul> : <p class="desk-empty">No company cleared the exceptional bar at this close — a move beyond the day’s 99th percentile, and at least 5%.</p>}
+      <p class="mover-note">Earned by the data rule, never picked: dated to the published close, not flagged stale, beyond the exceptional threshold.</p>
+    </div>
+  </section>
+
+  {/* Breadth's canonical home is Markets; the Desk keeps it as one folded card carrying the same counts
+      and the same date (purpose audit §1.1/§5) — the full surface stands open there. */}
+  <SmartCard id="breadth" label="Market breadth" class="desk-breadth" source="The published Alpha screen’s breadth block" asOf={asOf ? `Close of ${longDate(asOf)}` : undefined} href="/markets/#breadth-h" hrefLabel="Breadth in full, on Markets">
+    <span slot="line">{b.advancing !== null && b.declining !== null && b.above200 !== null
+      ? <><b>{num(b.advancing)} rose</b> · <b>{num(b.declining)} fell</b> · <b>{num(b.above200, 1)}%</b> above the 200-day average</>
+      : 'The screen did not publish breadth counts in this edition'}</span>
+    <div class="breadth-head">
+      <p class="desk-sub">The market’s state at this close, in the screen’s own published counts — how many rose, how many fell, and how many sit above their 200-day average. A description of one close: <b>not a signal</b>, and not a recommendation.</p>
+      <p class="breadth-fresh"><FreshnessPill asOf={b.asOf} source="Alpha screen" basis={b.asOf ? `Published breadth · close of ${longDate(b.asOf)}` : 'Published breadth'} /></p>
+    </div>
+    <div class="breadth-grid">
+      <figure class="breadth-card glass">
+        <figcaption class="breadth-k">Above the 200-day average</figcaption>
+        {b.above200 !== null ? (
+          <>
+            <DotGauge value={b.above200} max={100}><span class="breadth-gauge-v">{num(b.above200, 1)}%</span></DotGauge>
+            <p class="breadth-note">{b.counted !== null ? <>Of the {num(b.counted)} companies the screen counted at this close.</> : 'The share of counted companies above their 200-day average.'}</p>
+          </>
+        ) : <p class="desk-empty">The screen did not publish a 200-day breadth share in this edition.</p>}
+      </figure>
+      <div class="breadth-card glass">
+        <p class="breadth-k">Rose, fell, unchanged</p>
+        {b.advancing !== null && b.declining !== null ? (
+          <>
+            <p class="breadth-ad-fig"><span class="up">{num(b.advancing)} rose</span> · <span class="down">{num(b.declining)} fell</span>{b.unchanged !== null && b.unchanged > 0 ? <> · {num(b.unchanged)} unchanged</> : ''}</p>
+            <RangeBar value={b.advancing} min={0} max={b.advancing + b.declining} startLabel={`Fell ${num(b.declining)}`} endLabel={`Rose ${num(b.advancing)}`} label={`Of the ${num(b.advancing + b.declining)} companies that moved at this close, ${num(b.advancing)} rose`} />
+            <p class="breadth-note">The marker sits at the advancing share of the companies that moved{b.counted !== null ? <>; the screen counted {num(b.counted)} companies in all</> : ''}.</p>
+          </>
+        ) : <p class="desk-empty">The screen did not publish advance and decline counts in this edition.</p>}
+      </div>
+      <div class="breadth-card glass">
+        <p class="breadth-k">The day’s spread</p>
+        {placedChanges.length >= 2 ? (
+          <>
+            <Sparkline values={spread} width={220} height={56} label={`Companies per 1 percent band of day change at this close, from 6 percent down to 6 percent up: ${spread.join(', ')}`} />
+            <p class="breadth-note">{num(placedChanges.length)} companies placed, one per 1% band of day change from −6% to +6%; bigger moves count in the edge bands.</p>
+          </>
+        ) : <p class="desk-empty">Too few companies carry a dated day change in this edition to draw the spread.</p>}
+      </div>
+      <div class="breadth-card glass">
+        <p class="breadth-k">How breadth moved</p>
+        {bHist.length >= 2 ? (
+          <>
+            <Sparkline values={bHist.map((h) => h.above_200dma_pct)} width={220} height={56} label={bHistLabel} />
+            <p class="breadth-ad-fig">{num(bHist[0].above_200dma_pct, 1)}% <span class="breadth-move-arrow" aria-hidden="true">→</span> {num(bHist[bHist.length - 1].above_200dma_pct, 1)}%</p>
+            <p class="breadth-note">The share above the 200-day average at each of the last {bHist.length} sessions, {longDate(bHist[0].date)} to {longDate(bHist[bHist.length - 1].date)} — the Barometer feed’s own count, over its broader sample. It is a different count from the screen’s block above, so its last point need not match the gauge.</p>
+          </>
+        ) : <p class="desk-empty">The Barometer feed published fewer than two sessions of breadth history for this build, so no line is drawn.</p>}
+      </div>
+      <div class="breadth-card glass">
+        <p class="breadth-k">52-week extremes</p>
+        {b.atHigh52 !== null ? (
+          <>
+            <p class="breadth-ad-fig"><span class="up">{num(b.atHigh52)}</span> at a 52-week high</p>
+            <p class="ticks52" aria-hidden="true">{Array.from({ length: Math.min(b.atHigh52, 30) }).map(() => <i></i>)}</p>
+            {b.atLow52 !== null ? (
+              <>
+                <p class="breadth-ad-fig"><span class="down">{num(b.atLow52)}</span> at a 52-week low</p>
+                <p class="ticks52 low" aria-hidden="true">{Array.from({ length: Math.min(b.atLow52, 30) }).map(() => <i></i>)}</p>
+                <p class="breadth-note">The screen’s own published counts of companies closing at a 52-week high and at a 52-week low at this close — one tick per company, each counted by the publisher’s rule and its mirror, never recounted here.</p>
+              </>
+            ) : (
+              <p class="breadth-note">The screen’s own published count of companies closing at a 52-week high at this close — one tick per company. This edition publishes no matching count of 52-week lows, so none is shown rather than a recount.</p>
+            )}
+          </>
+        ) : <p class="desk-empty">The screen did not publish a 52-week-high count in this edition.</p>}
+      </div>
+    </div>
+    <p class="desk-source">The same counts the screen itself publishes, never recomputed here. The spread is drawn from the edition’s /field.json rows.</p>
+  </SmartCard>
+
+  <section class="desk-field" id="field" aria-labelledby="field-h">
+    <h2 id="field-h" class="desk-h2">The market field</h2>
+    <p class="desk-sub">Every screened company at this close as one point: sectors are rows, ordered by their median move; position is the day’s change; size is market value. Names you follow wear the accent ring. Point at a dot to read it — open it for the company’s page.</p>
+
+    <div class="sector-picker" data-sector-picker>
+      <div class="sp-head">
+        <h3 class="sp-h">Sectors, by their move</h3>
+        <div class="sp-toggle" role="group" aria-label="Move window">
+          <button type="button" class="sp-win" data-sp-win="day" aria-pressed="true">1 day</button>
+          <button type="button" class="sp-win" data-sp-win="week" aria-pressed="false">1 week</button>
+        </div>
+        <button type="button" class="sp-reset" data-sp-reset hidden>All sectors ✕</button>
+      </div>
+      <p class="sp-sub">One circle per sector: <b>size is its company count</b>, <b>colour is its median move</b> over the window — the middle company of the sector, of those priced at this close. Tap a circle to light that sector’s row in the field below; tap it again to clear.</p>
+      {([['day', bubblesDay, legendDay], ['week', bubblesWeek, legendWeek]] as const).map(([win, set, legend]) => (
+        <div class="sp-set" data-sp-set={win} hidden={win !== 'day'}>
+          {set.length ? (
+            <>
+              <div class="sp-bubbles">
+                {set.map((x) => (
+                  <span class="sp-unit">
+                    <button type="button" class="sp-bubble" data-sp-sector={x.name} aria-pressed="false" style={x.style} aria-label={`${x.name}: median move ${pct(x.med, 1)} over ${win === 'day' ? 'the day' : 'the week'}, ${num(x.nCov)} of ${num(x.n)} companies priced at this close. Select to light its row in the field.`}><span aria-hidden="true">{x.glyph}</span></button>
+                    <span class="sp-cap"><b>{x.name}</b><span class={x.med > 0 ? 'up' : x.med < 0 ? 'down' : ''}>{pct(x.med, 1)}</span></span>
+                  </span>
+                ))}
+              </div>
+              {legend && <p class="sp-legend"><span class="sp-leg-bar" aria-hidden="true"></span><span>Colour runs from the weakest median, {pct(legend.lo, 1)}, through no move, to the strongest, {pct(legend.hi, 1)}.</span></p>}
+            </>
+          ) : <p class="desk-empty">No sector carries a published median move for this window in this edition.</p>}
+        </div>
+      ))}
+      <p class="desk-source">The wall’s own sectors and counts; the medians are the same published per-company returns the field plots, grouped by the wall’s grouping. Week moves are the published one-week return at this close.</p>
+    </div>
+
+    <div class="field-box">
+      <MarketField client:visible />
+    </div>
+    <p class="desk-source">Source: the published Alpha screen{asOf ? <>, close of {longDate(asOf)}</> : ''}, served as <a href="/field.json">/field.json</a> — the same feed the company pages read. Day changes are at the published close, not the current session.</p>
+  </section>
+
+  <section class="desk-wall" aria-labelledby="wall-h">
+    <div class="wall-head">
+      <div>
+        <h2 id="wall-h" class="desk-h2">The sector wall</h2>
+        <p class="desk-sub">Every sector as the screen published it — the median score, the vet’s held count, the brightest company. The chip follows the median alone: <b>Strong</b> at 50 or more, <b>Mixed</b> from 45, <b>Weak</b> below 45.</p>
+      </div>
+      <figure class="ring-fig">
+        <svg class="ring" width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={`Edition completeness ${num(ring.pct, 1)} percent`}>
+          <circle class="ring-track" cx="42" cy="42" r={R} fill="none" stroke-width="7" />
+          <circle class="ring-arc" cx="42" cy="42" r={R} fill="none" stroke-width="7" stroke-linecap="round"
+            stroke-dasharray={`${ARC.toFixed(1)} ${CIRC.toFixed(1)}`} transform="rotate(-90 42 42)" />
+          <text class="ring-pct" x="42" y="47" text-anchor="middle">{num(ring.pct, 1)}%</text>
+        </svg>
+        <figcaption><b>Edition completeness</b> — share of companies with full score inputs: {num(ring.full)} of {num(ring.total)}. Full means all four parts of the score carry every input the sources publish.</figcaption>
+      </figure>
+    </div>
+    <div class="wall-grid">
+      {wall.cards.map((c) => (
+        <article class="sector-card glass">
+          <header><h3>{c.name}</h3><span class={`chip chip-${c.chip.toLowerCase()}`}>{c.chip}</span></header>
+          <p class="sector-median">{num(c.median, 1)}<span>median score</span></p>
+          <p class="sector-track" role="img" aria-label={`Median score ${num(c.median, 1)} on the 0 to 100 scale`}><i class="st-dot" style={`left:${c.median}%`}></i><em class="st-lo">0</em><em class="st-hi">100</em></p>
+          <dl class="sector-facts">
+            <div><dt>Companies</dt><dd>{num(c.n)}</dd></div>
+            <div><dt>Held by the vet</dt><dd>{num(c.held)}</dd></div>
+          </dl>
+          <p class="sector-top">Brightest: <a href={companyHref(c.top.sym)}><b>{c.top.sym}</b> · {num(c.top.comp, 1)}</a><span>{c.top.name}</span></p>
+          <a class="sector-open" href={`/screen/?sector=${encodeURIComponent(c.name)}`}>Open in the Catalogue</a>
+        </article>
+      ))}
+    </div>
+    <p class="wall-map">The wall in full — every company as a tile, sized by market value and coloured by its move at this close, in the current session’s delayed quotes, or over the last five sessions: <a href="/map/">Open the heat map</a></p>
+    <p class="desk-source">Source: the published Alpha screen{asOf ? <>, close of {longDate(asOf)}</> : ''}. Score changes are published for {num(mv.changedCount)} of {num(v.screened)} companies; the movers board ranks only those.{wall.unscoredCompanies ? <> {num(wall.unscoredCompanies)} {wall.unscoredCompanies === 1 ? 'company carries' : 'companies carry'} no published score.</> : ''}{wall.offWall.n ? <> The cards above cover {num(wall.cardCompanies)} of the {num(v.screened)} companies and {num(wall.cardHeld)} of the {num(v.held)} held: {wall.offWall.n === 1 ? 'one company has' : `${num(wall.offWall.n)} companies have`} no classified sector and no published score, so {wall.offWall.n === 1 ? 'it has' : 'they have'} no card — {wall.offWall.n === 1 ? 'it is' : 'they are'} counted in the vitals above and listed in the <a href="/screen/">Catalogue</a>.</> : ''} Prices in the movers board are the dated screen price until this session’s delayed quote arrives; a delayed quote carries its own stamp and is never labelled live.</p>
+  </section>
+
+  <nav class="desk-links" aria-label="From the desk">
+    <a class="glass" href="/board/"><b>The Board</b><span>The twenty highest scores, on one wall</span></a>
+    <a class="glass" href="/screen/"><b>The Catalogue</b><span>Every company, as a working table</span></a>
+    <a class="glass" href="/reads/"><b>The Journal</b><span>Studies and the weekly spotlight</span></a>
+    <a class="glass" href="/status/"><b>Instruments</b><span>Whether the data itself is healthy</span></a>
+    <a class="glass" href="/desk/"><b>Your Desk</b><span>Your notes and decisions, in this browser</span></a>
+    <a class="glass" href="/review/"><b>The Review</b><span>What changed since the last edition</span></a>
+  </nav>
+
+  <EvidenceDrawer records={moverRecords} />
+
+  <script>
+    /* The sector selector: window toggle + selection. Both windows' bubbles are server-rendered;
+       this only switches which set shows and tells the field which sector to light, through the
+       'alpha:sector-focus' window event the field island listens for. No state is stored. */
+    (() => {
+      const root = document.querySelector('[data-sector-picker]');
+      if (!root) return;
+      const wins = root.querySelectorAll('[data-sp-win]');
+      const sets = root.querySelectorAll('[data-sp-set]');
+      const reset = root.querySelector('[data-sp-reset]');
+      let selected = null;
+      const apply = () => {
+        root.querySelectorAll('[data-sp-sector]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-sp-sector') === selected)));
+        if (reset) reset.hidden = !selected;
+        window.dispatchEvent(new CustomEvent('alpha:sector-focus', { detail: { name: selected } }));
+      };
+      wins.forEach((w) => w.addEventListener('click', () => {
+        wins.forEach((x) => x.setAttribute('aria-pressed', String(x === w)));
+        sets.forEach((s) => { s.hidden = s.getAttribute('data-sp-set') !== w.getAttribute('data-sp-win'); });
+      }));
+      root.querySelectorAll('[data-sp-sector]').forEach((b) => b.addEventListener('click', () => {
+        const name = b.getAttribute('data-sp-sector');
+        selected = selected === name ? null : name;
+        apply();
+      }));
+      reset?.addEventListener('click', () => { selected = null; apply(); });
+    })();
+  </script>
+</Shell>
