@@ -3,6 +3,10 @@ name: lockedfree-ledger
 # A night that fails a gate (stale benchmark, <85% fresh bars, history rewrite, schema) writes nothing and goes red; the site keeps the last good ledger.
 on:
   workflow_dispatch:
+  # 8 Dec 2026: also start the moment the nightly screen lands (the data repo's screen-published, as Tripwire and the site build do).
+  # GitHub skipped every scheduled slot on 8 Dec; this event does not depend on the schedule. ledger-catchup.yml is the hourly safety net.
+  repository_dispatch:
+    types: [screen-published]
   schedule:
     - cron: '30 11 * * 1-5'      # 17:00 IST, after the 15:30 close and Yahoo's daily bars settle
     - cron: '45 3 * * 2-6'       # 09:15 IST next morning, a catch-up: on 1 Dec GitHub started Monday's run at 05:47 IST and Yahoo had no 30 Nov bar yet, so the book stayed on 27 Nov. A run with nothing new writes nothing.
