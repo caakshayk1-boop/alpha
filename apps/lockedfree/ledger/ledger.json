@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-04",
- "built_on": "2026-12-05T10:10:06.364Z",
+ "as_of": "2026-12-08",
+ "built_on": "2026-12-08T14:16:01.228Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -7240,12 +7240,112 @@
    "unrealised": 162391.68,
    "open_n": 23,
    "benchmark_close": 24066.25
+  },
+  {
+   "date": "2026-12-07",
+   "screen_id": "conservative-quality",
+   "equity": -13165.08,
+   "committed": 2626300.15,
+   "realised": -859.28,
+   "unrealised": -12305.8,
+   "open_n": 6,
+   "benchmark_close": 24236.9
+  },
+  {
+   "date": "2026-12-07",
+   "screen_id": "magic-formula",
+   "equity": -72547.2,
+   "committed": 1648667.2,
+   "realised": 0,
+   "unrealised": -72547.2,
+   "open_n": 5,
+   "benchmark_close": 24236.9
+  },
+  {
+   "date": "2026-12-07",
+   "screen_id": "piotroski",
+   "equity": 39918.96,
+   "committed": 2300388.65,
+   "realised": -11069.16,
+   "unrealised": 50988.12,
+   "open_n": 6,
+   "benchmark_close": 24236.9
+  },
+  {
+   "date": "2026-12-07",
+   "screen_id": "quality-momentum",
+   "equity": 166467.8,
+   "committed": 2627567.2,
+   "realised": -74357.06,
+   "unrealised": 240824.86,
+   "open_n": 6,
+   "benchmark_close": 24236.9
+  },
+  {
+   "date": "2026-12-07",
+   "screen_id": "all",
+   "equity": 120674.48,
+   "committed": 9202923.2,
+   "realised": -86285.5,
+   "unrealised": 206959.98,
+   "open_n": 23,
+   "benchmark_close": 24236.9
+  },
+  {
+   "date": "2026-12-08",
+   "screen_id": "conservative-quality",
+   "equity": 4080.32,
+   "committed": 2626300.15,
+   "realised": -859.28,
+   "unrealised": 4939.6,
+   "open_n": 6,
+   "benchmark_close": 24287.6
+  },
+  {
+   "date": "2026-12-08",
+   "screen_id": "magic-formula",
+   "equity": -63229.4,
+   "committed": 1648667.2,
+   "realised": 0,
+   "unrealised": -63229.4,
+   "open_n": 5,
+   "benchmark_close": 24287.6
+  },
+  {
+   "date": "2026-12-08",
+   "screen_id": "piotroski",
+   "equity": 53588.56,
+   "committed": 2300388.65,
+   "realised": -11069.16,
+   "unrealised": 64657.72,
+   "open_n": 6,
+   "benchmark_close": 24287.6
+  },
+  {
+   "date": "2026-12-08",
+   "screen_id": "quality-momentum",
+   "equity": 184939.7,
+   "committed": 2627567.2,
+   "realised": -74357.06,
+   "unrealised": 259296.76,
+   "open_n": 6,
+   "benchmark_close": 24287.6
+  },
+  {
+   "date": "2026-12-08",
+   "screen_id": "all",
+   "equity": 179379.18,
+   "committed": 9202923.2,
+   "realised": -86285.5,
+   "unrealised": 265664.68,
+   "open_n": 23,
+   "benchmark_close": 24287.6
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-08",
    "n_picks": 8,
    "n_open": 6,
    "n_closed": 2,
@@ -7260,7 +7360,7 @@
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-08",
    "n_picks": 5,
    "n_open": 5,
    "n_closed": 0,
@@ -7275,7 +7375,7 @@
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-08",
    "n_picks": 7,
    "n_open": 6,
    "n_closed": 1,
@@ -7290,7 +7390,7 @@
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-08",
    "n_picks": 8,
    "n_open": 6,
    "n_closed": 2,
@@ -7305,7 +7405,7 @@
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-04",
+   "as_of": "2026-12-08",
    "n_picks": 28,
    "n_open": 23,
    "n_closed": 5,
