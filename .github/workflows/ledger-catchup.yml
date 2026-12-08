@@ -1,0 +1,29 @@
+name: ledger-catchup
+# Every hour, 05:47 to 23:17 IST, Monday to Saturday: if the Tripwire record, the LockedFree edition or the LockedFree ledger is behind
+# the data it should already hold, start that job again (scripts/ledger-catchup.mjs decides; tests/ledger-catchup.test.mjs pins it).
+# Why (8 Dec 2026): GitHub drops scheduled runs. It skipped every LockedFree ledger and edition slot that day, after one early run came
+# before Yahoo had the bar, and the book stayed on 4 Dec until it was run by hand. Many hourly looks survive a few dropped ones, and the
+# jobs are safe to repeat. A job is left alone while it runs and for 50 minutes after a start; after three catch-up starts in one day a
+# job that is still behind fails this run (red), because something other than a skipped schedule is wrong.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 0-17 * * 1-6'
+concurrency:
+  group: ledger-catchup
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write   # to read the jobs' recent runs and start a job (a workflow_dispatch from GITHUB_TOKEN does start a run)
+jobs:
+  catchup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start any ledger job that is behind its data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ledger-catchup.mjs
