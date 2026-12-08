@@ -413,3 +413,9 @@ p { margin: 0; }
 .metric { flex: none; min-width: 4.5em; text-align: right; font: 600 15px var(--display); font-variant-numeric: tabular-nums; color: var(--ink-2); }
 @media (max-width: 420px) { .rank { display: none; } .metric { min-width: 3.5em; font-size: 14px; } }
 .feed { padding-bottom: 6px; }
+/* The shared back-to-top ring (ScrollProgress) sits above the phone tab bar, never under it. */
+:root:has(.tabbar-m) { --scroll-progress-dock: var(--bar-h); }
+@media (min-width: 900px) { :root:has(.tabbar-m) { --scroll-progress-dock: 0px; } }
+/* A status line's secondary detail (when the open book was last marked) gives way on a phone, where the line shares its row with the header buttons. */
+.hub-kicker-more { white-space: pre; }
+@media (max-width: 599px) { .hub-kicker-more { display: none; } }

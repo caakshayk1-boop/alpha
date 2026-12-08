@@ -30,6 +30,10 @@ const MORE = [
   { href: '/terms/', label: 'Terms', note: 'Paper only, not advice' },
 ];
 const istTime = (s: number) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(s * 1000);
+/* A mark's stamp: the time alone while the session is live, the day and time once it is over (the same form as Alpha's
+   "last trade 8 Dec, 15:40 IST"), so a closed-market mark never reads as today's. */
+const dayMonth = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
+const markStamp = (s: number, live: boolean) => live ? `${istTime(s)} IST` : `${new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' }).format(s * 1000)}, ${istTime(s)} IST`;
 
 function readHash(): { tab: Tab; sym: string | null } {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -107,7 +111,7 @@ export default function RbApp({ d }: { d: RbData }) {
       <main className="hub-main" id="main">
         <header className="hub-top">
           <div>
-            <p className="hub-kicker"><span className="hub-live" data-on={live || undefined} />{live ? 'Live' : 'Market closed'}{at ? ` · price ${istTime(at)}` : ''} · ledger close of {dmy(d.asOf)}</p>
+            <p className="hub-kicker"><span className="hub-live" data-on={live || undefined} />{live ? 'Live' : 'Market closed'} · ledger at the {dayMonth(d.asOf)} close{at ? <span className="hub-kicker-more"> · entries marked {markStamp(at, live)}</span> : null}</p>
             <h1 className="hub-title">{active.title}</h1>
           </div>
           <div className="hub-actions">

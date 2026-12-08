@@ -5,6 +5,7 @@
 import '@askakshay/ui/app-kit/kit.css';
 import HubApp from '../app-hub/HubApp.tsx';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
+import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import textFace from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 import displayFace from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url';
 const title = 'Alpha · Today';
@@ -30,6 +31,7 @@ const description = 'Live Indian markets, the companies you follow, your price t
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <HubApp client:load />
+    <ScrollProgress />
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { /* no worker: no offline shell, no harm */ }));</script>
   </body>
 </html>

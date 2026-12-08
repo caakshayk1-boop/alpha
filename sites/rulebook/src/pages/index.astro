@@ -8,6 +8,7 @@ import '../app/app.css';
 import RbApp from '../app/RbApp.tsx';
 import { appData } from '../app/data.ts';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
+import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import textFace from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 import displayFace from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url';
 const d = appData();
@@ -34,6 +35,7 @@ const description = 'A rules-based paper portfolio with a public record that kee
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <RbApp client:load d={d} />
+    <ScrollProgress />
     {/* The launch gate's notice (owner, 20 Nov 2026): the last block of every page, after the main content, in the shell's own words. */}
     <footer class="app-notice"><aside class="notice site-disclosure" role="note" aria-label="Important disclosure"><p>Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works.</p></aside></footer>
     <script src="../scripts/hash-moves.ts"></script>
