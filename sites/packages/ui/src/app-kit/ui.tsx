@@ -1,6 +1,6 @@
 /* The askakshay app kit (from the Alpha app, Dec 2026): the small parts every screen shares: rolling digits, sparklines, the scrubbable chart,
    icons, the bottom sheet with drag-to-dismiss. Motion is transform and opacity only, and every part
-   respects prefers-reduced-motion through the CSS (hub.css). */
+   respects prefers-reduced-motion through the CSS (kit.css). One copy, used by Alpha, Tripwire and LockedFree. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 const fin = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 export const fmt = {

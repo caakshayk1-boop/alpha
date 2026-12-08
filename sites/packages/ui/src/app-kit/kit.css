@@ -1,4 +1,4 @@
-/* Alpha app (/app/). One system: two faces (Bricolage Grotesque for display and figures, Instrument Sans
+/* The askakshay app kit, one copy for Alpha, Tripwire and LockedFree (Rulebook). One system: two faces (Bricolage Grotesque for display and figures, Instrument Sans
    for reading), a 4-px spacing scale, white-and-mint in light and graphite in dark, sharp-ish radii.
    Motion is transform/opacity only, ease-out for entering, the drawer curve for sheets, and all of it
    collapses under prefers-reduced-motion. Faces are self-hosted (the CSP allows fonts from 'self' only)
