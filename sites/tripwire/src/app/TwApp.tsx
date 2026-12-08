@@ -5,28 +5,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Chart, Icon, Sheet, Spark, fmt, useMedia, useHydrated } from '@askakshay/ui/app-kit/ui';
 import { liveR, track, near, bookLive, feed, fmtR, toneR, marketOpen, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
+import { TABS, MORE, type Tab } from './nav.ts';
 
-type Tab = 'today' | 'book' | 'record' | 'rules';
-const TABS: { id: Tab; label: string; title: string; icon: string }[] = [
-  { id: 'today', label: 'Today', title: 'Tonight', icon: 'today' },
-  { id: 'book', label: 'Book', title: 'The book', icon: 'book' },
-  { id: 'record', label: 'Record', title: 'The record', icon: 'record' },
-  { id: 'rules', label: 'Rules', title: 'The rules', icon: 'rules' },
-];
-const MORE = [
-  { href: '/overview/', label: 'Control room', note: 'The full night, every figure' },
-  { href: '/edition/', label: 'Edition', note: 'The nightly write-up' },
-  { href: '/engines/', label: 'Engines', note: 'Scorecards and funnels' },
-  { href: '/rules/', label: 'Rule book', note: 'Every test, in words' },
-  { href: '/book/', label: 'Open positions', note: 'Levels, ladders, charts' },
-  { href: '/record/', label: 'Full record', note: 'Every close, traced' },
-  { href: '/guardrails/', label: 'Guardrails', note: 'Your limits, on this device' },
-  { href: '/desk/', label: 'Desk', note: 'Your notes and follows' },
-  { href: '/method/', label: 'Method', note: 'How the record is kept' },
-  { href: '/status/', label: 'Status', note: 'Feeds and freshness' },
-  { href: '/privacy/', label: 'Privacy', note: 'What stays on this device' },
-  { href: '/terms/', label: 'Terms', note: 'Paper only, not advice' },
-];
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
 const istTime = (s: number) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(s * 1000);

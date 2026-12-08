@@ -10,6 +10,7 @@ import { initCardTables } from '@askakshay/ui/components/card-table.mjs';
 import { connectScrollProgress } from '@askakshay/ui/components/scroll-progress.mjs';
 import { initTabPill } from '@askakshay/ui/components/tab-pill.mjs';
 import { verdictOf, verdictWord } from '@rb/datastatus.ts';
+import { tabOf, TAB_HREF } from '../app/nav.ts';
 
 const NAV_FOR = (p: string): string | null =>
   p === '/calls/' || p.startsWith('/call/') ? '/calls/'
@@ -17,7 +18,8 @@ const NAV_FOR = (p: string): string | null =>
   : p === '/record/' ? '/record/'
   : p === '/practice/' || p === '/gate/' || p === '/plan/' ? '/practice/'
   : null;
-const TAB_FOR = (p: string): string | null => (p === '/' ? '/' : NAV_FOR(p));
+/* The tab bar carries the home's tabs (app/nav.ts, 9 Dec 2026); a page lights the tab it belongs to. */
+const TAB_FOR = (p: string): string | null => { const t = tabOf(p); return t ? TAB_HREF(t) : null; };
 const OLD_ANCHORS: Record<string, string> = { '#screens': '/screens/', '#tab-screens': '/screens/', '#record': '/record/', '#tab-record': '/record/', '#run-history': '/screens/#runs' };
 
 function refreshChrome() {

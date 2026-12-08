@@ -6,34 +6,8 @@ import { useHub, useLive, useNews, useQuotes, useScreen, useSeen, useTrips, useW
 import { breadth, editionOf, feedCards, fmt, makeMatcher, movers, quoteOf, search, sectors, storySlides, tone, topicOf, tripLabel, tripState, type Card, type LiveQ, type News, type Slide, type Stock, type Trip, type TripKind } from './rules.ts';
 import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
 import { istTime } from '../islands/live.ts';
+import { TABS, MORE, type Tab } from './nav.ts';
 
-type Tab = 'today' | 'markets' | 'watch' | 'trips' | 'rules';
-const TABS: { id: Tab; label: string; title: string }[] = [
-  { id: 'today', label: 'Today', title: 'Today' },
-  { id: 'markets', label: 'Markets', title: 'Markets' },
-  { id: 'watch', label: 'Watch', title: 'Your names' },
-  { id: 'trips', label: 'Trips', title: 'Trips' },
-  { id: 'rules', label: 'Rules', title: 'Rulebook' },
-];
-/* Every deep page of Alpha stays one tap away (IPOs and funds are left out by the owner's choice). */
-const MORE: { href: string; label: string; note: string }[] = [
-  { href: '/research/', label: 'Research', note: 'Start here for any company or theme' },
-  { href: '/screen/', label: 'Full screen', note: 'Every column, saved screens, export' },
-  { href: '/compare/', label: 'Compare', note: 'Two to four companies side by side' },
-  { href: '/map/', label: 'Heat map', note: 'The whole market by size and move' },
-  { href: '/flows/', label: 'Flows', note: 'What foreign and domestic funds did' },
-  { href: '/rotation/', label: 'Rotation', note: 'Which sectors are gaining strength' },
-  { href: '/calendar/', label: 'Calendar', note: 'Results dates ahead' },
-  { href: '/news/', label: 'News desk', note: 'Every story, with gaps shown' },
-  { href: '/reads/', label: 'Reads', note: 'Weekly spotlights and studies' },
-  { href: '/desk/', label: 'Your desk', note: 'Notes, journal, checkpoints' },
-  { href: '/review/', label: 'Review', note: 'What changed on your names' },
-  { href: '/tools/', label: 'Tools', note: 'Calculators' },
-  { href: '/overview/', label: 'Market desk', note: 'The full-page market overview' },
-  { href: '/status/', label: 'Data status', note: 'How fresh every feed is' },
-  { href: '/about/', label: 'How Alpha works', note: 'Method, sources, limits' },
-  { href: '/privacy/', label: 'Privacy', note: 'What is kept, and where' },
-];
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
 const EMPTY = new Map<string, LiveQ>();
 

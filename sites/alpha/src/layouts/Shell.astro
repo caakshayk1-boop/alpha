@@ -14,9 +14,12 @@ import '../styles/hub.css';
    site renders; anything else falls back to the system stack, as it did before behind swap. */
 import '../styles/fonts.css';
 import '@askakshay/ui/app-theme.css';
+import '@askakshay/ui/components/app-frame.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import grotesk700Url from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
-import AppRail from '../components/AppRail.astro';
+import AppNav from '@askakshay/ui/components/AppNav.astro';
+import AppMore from '@askakshay/ui/components/AppMore.astro';
+import { TABS, MORE, TAB_HREF, tabOf } from '../app-hub/nav.ts';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
@@ -38,27 +41,14 @@ const { summary } = await day();
    "Market tape is still blank"). Null when the endpoint cannot be read at build — the tape then
    renders its waiting frame and the client fills it, as before. */
 const ticker = await tickerSnapshot();
-/* The doors (playbook §8, adopted by AK 6 Dec 2026): Alpha's six top-level doors — Today, Explore,
-   Workspace, Review, Method, Pro — one fixed order, carried by the header nav in full. The mobile
-   tab bar carries the five working doors (Tripwire's pattern: its header carries seven, its bar
-   five); Method is the reference door — in the header nav at desktop widths; at phone widths the
-   header nav stands down family-wide (the tab bar is the navigation, DESIGN.md §7), so there
-   Method rides the footer's permanent links on every page and the command palette. Pages keep their URLs; a page's `current` names
-   its door's landing, so both navs light the door the reader is inside. /research/ is the Explore
-   hub; the Desk is the Workspace home (follows live on its Follow tab; /watchlist/ forwards there). */
-/* HUB REDESIGN (7 Dec 2026, AK approved the four-door preview): the header carries FOUR doors —
-   Today, Explore, Workspace, Method. Review, Status and Privacy now live inside Method, so a
-   reader on any of them sees Method lit; their URLs are unchanged and nothing is removed. Pro is a
-   small "not open" tag beside the search, not a door. */
-const NAV = [
-  { href: '/', label: 'Today' }, { href: '/research/', label: 'Explore' },
-  { href: '/desk/', label: 'Workspace' }, { href: '/about/', label: 'Method' },
-];
-const DOOR_OF: Record<string, string> = { '/review/': '/about/', '/status/': '/about/', '/privacy/': '/about/' };
-/* A page that names no door (the Review, the printed study briefs) is placed by its path. */
-const BY_PATH: [string, string][] = [['/reads/', '/research/'], ['/review/', '/about/'], ['/company/', '/research/']];
+/* The app frame (9 Dec 2026): every page wears the home's tabs and its "More" list (app-hub/nav.ts), so the whole site
+   reads as one app. A tab opens on the home; a page that belongs to a tab lights it (tabOf). Pages still pass
+   `current`; the frame no longer needs it. */
 const here = Astro.url.pathname;
-const door = current ? (DOOR_OF[current] ?? current) : BY_PATH.find(([p]) => here.startsWith(p))?.[1] ?? current;
+const appTabs = TABS.map((t) => ({ href: TAB_HREF(t.id), label: t.label, icon: t.id }));
+const lit = tabOf(here);
+const litHref = lit ? TAB_HREF(lit) : undefined;
+void current;
 const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} · Alpha`;
 ---
 <!doctype html>
@@ -83,10 +73,14 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <a class="skip" href="#main">Skip to content</a>
     <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
     <div class="app">
-    <AppRail door={door} path={Astro.url.pathname} />
+    <AppNav name="Alpha" glyph="α" tabs={appTabs} current={litHref} more={MORE} path={here}>
+      <a class="pro-tag rail-pro" href="/pro/" title="Alpha Pro is not open yet">Pro · not open</a>
+      <p class="rail-fam"><a href="https://tripwire.askakshay.com/">Tripwire</a><a href="https://lockedfree.askakshay.com/">Rulebook</a></p>
+      <p>Educational research, not advice. Every figure carries its source and date.</p>
+    </AppNav>
     <div class="stage">
     <div class="cmd">
-      <a class="cmd-brand" href="/"><i aria-hidden="true"></i>Alpha</a>
+      <a class="cmd-brand" href="/"><span aria-hidden="true">α</span>Alpha</a>
       {/* The masthead search trigger is static server-rendered HTML (header-stack pass, 5 Dec 2026):
           its box is final at first paint, so no island hydration can resize the bar. The Search
           island (staticTrigger) renders only the dialog and binds this button when it hydrates. */}
@@ -96,6 +90,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
         <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
+      <AppMore name="Alpha" more={MORE} path={here} />
       <span class="cmd-fresh"><i aria-hidden="true"></i>{summary.as_of ? `Nightly · close ${longDate(summary.as_of)}` : 'Data date not published'}</span>
     </div>
     <MarketTicker snapshot={ticker} transition:persist="alpha-ticker" />
@@ -108,10 +103,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
       status={{ asOf: summary.as_of, label: 'Screen data', note: summary.as_of ? `close of ${longDate(summary.as_of)}` : 'date not published', href: '/status/', gen: { probe: '/api/feed-date?name=screen', path: 'date', noun: 'screen edition' } }} />
     </div>
     </div>
-    <TabBar name="Alpha" current={door} tabs={[
-      { href: '/', label: 'Today', icon: 'today' }, { href: '/research/', label: 'Explore', icon: 'studies' },
-      { href: '/desk/', label: 'Workspace', icon: 'desk' }, { href: '/about/', label: 'Method', icon: 'book' },
-    ]} />
+    <TabBar name="Alpha" current={litHref} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
     <CompareTray client:idle />
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
     <script>import { initTabPill } from '@askakshay/ui/components/tab-pill.mjs'; initTabPill();</script>

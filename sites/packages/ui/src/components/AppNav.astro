@@ -1,0 +1,30 @@
+---
+/* The app frame for every page that is not a home (9 Dec 2026; the owner: "all other pages & entire site not
+   synced - app like things build to entirety"). The desktop rail is the home's rail (app-kit/kit.css .hub-rail):
+   the brand tile, the same tabs with the same icons (each opens that tab on the home), then "More of X" with every
+   other page, this one marked. At phone widths the rail stands down; the Shell's TabBar carries the same tabs and
+   AppMore.astro the same list. Styled by app-frame.css; no inline script or style (the sites' CSPs). */
+import { ICONS } from '../app-kit/icons.ts';
+export interface AppTab { href: string; label: string; icon: string }
+export interface AppLink { href: string; label: string; note?: string }
+interface Props { name: string; glyph: string; tabs: AppTab[]; current?: string; more: AppLink[]; path: string }
+const { name, glyph, tabs, current, more, path } = Astro.props;
+const norm = (p: string) => (p.endsWith('/') ? p : `${p}/`);
+const here = norm(path);
+const onPage = (href: string) => href !== '/' && here.startsWith(norm(href));
+---
+<aside class="rail app-rail" aria-label={`${name} sections`}>
+  <a class="app-mark" href="/"><span aria-hidden="true">{glyph}</span>{name}</a>
+  <nav class="app-tabs" aria-label={name}>
+    {tabs.map((t) => (
+      <a class="app-tab" href={t.href} aria-current={t.href === current ? 'page' : undefined}>
+        <svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[t.icon]} /></svg><span>{t.label}</span>
+      </a>
+    ))}
+  </nav>
+  <p class="app-rail-label">More of {name}</p>
+  <ul class="app-rail-more">
+    {more.map((m) => <li><a href={m.href} aria-current={onPage(m.href) ? 'page' : undefined}>{m.label}</a></li>)}
+  </ul>
+  <div class="app-rail-foot"><slot /></div>
+</aside>

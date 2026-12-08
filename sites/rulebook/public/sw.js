@@ -12,7 +12,7 @@
 //   • Documents (navigations) are NETWORK-FIRST and are never stored: fetch first; only when the
 //     network fails does the cached shell answer — the precached page if there is one, else /offline/.
 //   • Cache-first is ONLY for fingerprinted or immutable statics. No stale-while-revalidate anywhere.
-const VERSION = 'rulebook-shell-2026-12-08-4';
+const VERSION = 'rulebook-shell-2026-12-09-1';
 const SHELL = `${VERSION}-shell`;
 const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 

@@ -5,30 +5,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Chart, Icon, Sheet, Spark, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
 import { liveMove, track, flag, feed, rs, tone, daysTo, marketOpen, dmy, type RbData, type Entry, type Quote, type Card } from './logic.ts';
+import { TABS, MORE, type Tab } from './nav.ts';
 
-type Tab = 'today' | 'book' | 'screens' | 'record';
-const TABS: { id: Tab; label: string; title: string; icon: string }[] = [
-  { id: 'today', label: 'Ledger', title: 'The ledger', icon: 'today' },
-  { id: 'book', label: 'Entries', title: 'Open entries', icon: 'book' },
-  { id: 'screens', label: 'Screens', title: 'The screens', icon: 'screens' },
-  { id: 'record', label: 'Record', title: 'The record', icon: 'record' },
-];
-const MORE = [
-  { href: '/overview/', label: 'Ledger console', note: 'The full account, reconciled' },
-  { href: '/calls/', label: 'All entries', note: 'Every entry, open and closed' },
-  { href: '/screens/', label: 'Screens in full', note: 'Every test and every run' },
-  { href: '/record/', label: 'Full record', note: 'Every result, kept' },
-  { href: '/models/', label: 'Models', note: 'How each screen thinks' },
-  { href: '/editions/', label: 'Editions', note: 'Week by week' },
-  { href: '/practice/', label: 'Practice', note: 'The Gate and the Plan' },
-  { href: '/gate/', label: 'The Gate', note: 'Check one paper entry' },
-  { href: '/plan/', label: 'The Plan', note: 'Write a monthly plan' },
-  { href: '/method/', label: 'Method', note: 'How the book works' },
-  { href: '/status/', label: 'Status', note: 'What is fresh, what is not' },
-  { href: '/about/', label: 'About', note: 'Who keeps this record' },
-  { href: '/privacy/', label: 'Privacy', note: 'What stays on this device' },
-  { href: '/terms/', label: 'Terms', note: 'Paper only, not advice' },
-];
 const istTime = (s: number) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(s * 1000);
 /* A mark's stamp: the time alone while the session is live, the day and time once it is over (the same form as Alpha's
    "last trade 8 Dec, 15:40 IST"), so a closed-market mark never reads as today's. */

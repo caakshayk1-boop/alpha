@@ -963,7 +963,7 @@ adoptions that grey them out in the name of clean are defects, not restraint.
 **Scope: Alpha, then the family (§15).** Tripwire and LockedFree were redesigned into this shell on 8 Dec 2026. Where this section and §12/§7 disagree about Alpha, this section wins; nothing in §1–§13 is deleted.
 
 - **Ground and accent.** Alpha is dark: `--paper #05070D`, `--paper-2 #0B0F1A`, `--ink #EEF1F8`, `--rule #1D2438`, accent `--accent #6C93FF` (the old amber Alpha palette in §12 is retired). Tokens live under `html[data-site="alpha"]` in `alpha/src/styles/tokens.css`; hub rules in `alpha/src/styles/hub.css`.
-- **Shell.** Desktop: a 212px left rail (`AppRail.astro`) with four doors — Today, Explore, Workspace, Method — and the active door's tabs beneath it; a top command bar (`.cmd`: search, freshness pill); the market tape; the pinned live strip. Phone (≤820px): the rail stands down and the bottom tab bar carries the same four doors. Pro is a "not open" tag, not a door. Review, Status and Privacy sit inside Method; a page's door comes from its `current` prop, else its path (`BY_PATH` in `Shell.astro`). Every URL is unchanged.
+- **Shell.** Desktop: a 212px left rail (`AppNav.astro`, since 9 Dec 2026) carrying the home's own tabs and its "More of Alpha" list (`app-hub/nav.ts`, the one list the home and every page share); a top command bar (`.cmd`: search, freshness pill); the market tape; the pinned live strip. Phone (≤820px): the rail stands down and the bottom tab bar carries the same four doors. Pro is a "not open" tag, not a door. Review, Status and Privacy sit inside Method; a page's door comes from its `current` prop, else its path (`BY_PATH` in `Shell.astro`). Every URL is unchanged.
 - **Home hero (`HubHero.astro`).** KPI blocks, a squarified heat map (`lib/hero-treemap.ts`), ring, sector circles (1D live; 1W stays disabled until a 1-week sector move is published), movers, score spread. Every widget ends with its source and date. No figure is invented: an unpublished value is shown as absent.
 - **Shape.** Radii 4 (controls) / 6 (panels) / 8 (cards). Hairline borders, no glass, no shadows on data pages. Numbers in the mono face with tabular figures; eyebrows in mono caps.
 - **Page head.** One pattern on every page: mono accent eyebrow, display headline `clamp(28px, 3.6vw, 44px)`, hairline underneath.
@@ -981,3 +981,10 @@ Tripwire and Rulebook (LockedFree) now use Alpha's shell and dark palette.
 - **Owner decision, recorded.** Rulebook's light paper identity (§12) is dropped; it is dark now. Tripwire's light/terminal theme toggle is removed because the site is dark by default. No published figure changed.
 - **Rulebook stands alone.** Its rail carries no links to the other askakshay sites.
 - **Cache.** `tripwire/public/sw.js` and `rulebook/public/sw.js` VERSION bumped for this release.
+
+## 16. The app frame on every page (9 Dec 2026; the owner: "all other pages & entire site not synced - app like things build to entirety")
+
+- **One nav list per site.** `alpha/src/app-hub/nav.ts`, `tripwire/src/app/nav.ts` and `rulebook/src/app/nav.ts` hold the home's tabs and its "More" list. The home and every Shell read the same list, so they cannot drift.
+- **Every page wears the home's frame.** Desktop: `AppNav.astro` is the home's rail (brand tile, the same tabs and icons, then "More of X" with the current page marked). Phone: the bottom bar carries the home's tabs (`TabBar` with `app-` icons from `app-kit/icons.ts`); the header has the brand tile, a round search button and a round More button that opens `AppMore.astro`, a popover sheet that needs no script.
+- **A tab opens on the home** (`/#markets`, `/#t=book`); a page that belongs to a tab lights it (`tabOf` in each nav list).
+- **Type steps down to the app scale** (`components/app-frame.css`): body 15px, meta 12px, page titles at most 36px (the home's title is 40px).
