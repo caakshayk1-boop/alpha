@@ -6,6 +6,7 @@
     "./playbook.css": "./src/playbook.css",
     "./tokens.css": "./src/tokens.css",
     "./base.css": "./src/base.css",
+    "./app-theme.css": "./src/app-theme.css",
     "./chart-series": "./src/chart-series.ts",
     "./nse-quotes": "./src/nse-quotes.mjs",
     "./trade-quotes": "./src/trade-quotes.mjs",
