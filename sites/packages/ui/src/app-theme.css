@@ -1,0 +1,60 @@
+/* The askakshay app theme (8 Dec 2026): the one look for every page of Alpha, Tripwire and LockedFree.
+   The owner asked for every page to be "same like main pages". The app homes use the shared app kit
+   (app-kit/kit.css); this file re-points the family tokens every other page reads (tokens.css, each
+   site's own token layer, the hub shell) at that same system, so a page restyles without being
+   rewritten. Each site's Shell imports it LAST; html:root[data-site] outranks :root[data-site="…"]
+   and html[data-hub][data-site], so it wins over every earlier layer. Fonts here use the same faces
+   and files as the app kit. */
+@font-face { font-family: 'Bricolage Grotesque Variable'; font-style: normal; font-display: optional; font-weight: 200 800; font-stretch: 75% 100%;
+  src: url(../../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+20B9,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Instrument Sans Variable'; font-style: normal; font-display: optional; font-weight: 400 700;
+  src: url(../../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+20B9,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+html:root[data-site] {
+  color-scheme: light dark;
+  --ink: #151515; --ink-2: #4f4f4a; --ink-3: #66665f;
+  --paper: #f3f3ef; --paper-2: #ffffff;  /* --paper-2 carries cards on most pages: the app's white card */
+  --rule: #dcdcd4; --rule-strong: #9d9d95;
+  --accent: #151515; --accent-ink: #ffffff; --accent-soft: #dcf7e8; --mint: #a1ffcb; --mint-ink: #0a3a22;
+  --pass: #04703c;    --pass-bg: #e2f3e9;
+  --caution: #8a5600; --caution-bg: #fbf0d9;
+  --block: #b9252c;   --block-bg: #f9e3e3;
+  --surface: #ffffff; --surface-2: #ecece7; --surface-3: var(--accent-soft);
+  --line: var(--rule); --line-strong: var(--rule-strong);
+  --up: var(--pass); --down: var(--block); --warn: var(--caution); --flat: var(--ink-3);
+  --state: #1d5fa8; --hue: var(--accent); --hue-n: var(--accent); --on-accent: var(--accent-ink);
+  --saffron: #f4b942; --saffron-ink: #1a1205; --saffron-text: var(--caution);
+  --chart-line: var(--ink); --chart-up: var(--pass); --chart-down: var(--block);
+  --chart-bench: #8a8a84; --chart-ma: #c27c00; --chart-ma-2: #5b6fb3; --chart-rsi: #7a5bd6;
+  --chart-accent: var(--ink); --chart-compare: var(--chart-bench); --chart-grid: var(--line); --chart-vol: #e1e1da;
+  --night: #151515; --night-ink: #f2f2ee; --night-2: #c8c8c2; --night-3: #a2a29c; --night-line: rgb(255 255 255 / .12);
+  --up-n: #3fd98a; --down-n: #ff6b6b; --saffron-n: #f5b14c; --state-n: #7aa7ff;
+  --font-display: 'Bricolage Grotesque Variable', 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-sans); --font-cond: var(--font-sans);
+  --r-control: 10px; --r-panel: 14px; --r-l: 22px; --r-s: 10px; --r-m: 14px;
+  --radius-control: 10px; --radius-card: 14px; --radius-modal: 22px;
+  --elev-1: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px -12px rgb(0 0 0 / .12); --elev-2: 0 2px 4px rgb(0 0 0 / .06), 0 16px 40px -16px rgb(0 0 0 / .18);
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / .22);
+  --focus: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  html:root[data-site] {
+    --ink: #f2f2ee; --ink-2: #b4b4ae; --ink-3: #8f8f89;
+    --paper: #0b0c0d; --paper-2: #151617;
+    --rule: #2a2b2d; --rule-strong: #5a5b5f;
+    --accent: #f2f2ee; --accent-ink: #0b0c0d; --accent-soft: #13281d;
+    --pass: #3fd98a; --pass-bg: #0f2a1c; --caution: #f5b14c; --caution-bg: #2a1e08; --block: #ff6b6b; --block-bg: #2d1214;
+    --surface: #151617; --surface-2: #202123;
+    --state: #7aa7ff; --chart-bench: #7c7c76; --chart-ma: #f5b14c; --chart-ma-2: #8fa3e8; --chart-rsi: #b79bff; --chart-vol: #26272a;
+    --night: #151617; --night-line: rgb(255 255 255 / .1);
+    --elev-1: 0 1px 0 rgb(255 255 255 / .03) inset, 0 12px 32px -16px rgb(0 0 0 / .6); --elev-2: 0 1px 0 rgb(255 255 255 / .04) inset, 0 20px 44px -18px rgb(0 0 0 / .7);
+    --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / .6);
+  }
+}
+
+html:root[data-site] body { background: var(--paper); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+html:root[data-site] :is(h1, h2, h3) { font-family: var(--font-display); letter-spacing: -0.025em; }
+html:root[data-site] :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

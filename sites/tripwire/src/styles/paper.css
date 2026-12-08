@@ -143,7 +143,7 @@
    element an empty slot on the first screen — the state word is the tape's floor, and it
    is never hidden. A failed feed leaves the labelled band standing; the footer already
    reports the feed's state. */
-.ticker-strip { background: var(--night); border-bottom: 1px solid var(--night-line); }
+.ticker-strip { background: var(--paper); border-bottom: 1px solid var(--line); --night-ink: var(--ink); --night-2: var(--ink-2); --night-3: var(--ink-3); --night-line: var(--line); }
 .ticker-strip-in { display: flex; align-items: center; gap: var(--s3); min-height: 38px; }
 .ticker-strip[data-ticker-ready] .ticker-strip-items { visibility: visible; }
 .ticker-strip-label { flex: none; font-size: var(--t-micro); font-weight: 600; letter-spacing: 0.085em; text-transform: uppercase; color: var(--night-3); white-space: nowrap; }
