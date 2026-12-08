@@ -67,14 +67,21 @@ if (root) {
       if (rendered) {
         const meta = rendered.querySelector('.market-ticker-meta');
         const sourceLink = meta.querySelector('a.market-ticker-source');
+        // The server writes the description and the ' · ' before a source link as ONE text node.
+        // Adopted as both the stamp and the separator, a repaint then dropped the ' · ' or, when
+        // the link went away, removed the description with it (8 Dec 2026: Brent lost its
+        // "Stale quote" line). Rebuild the meta as three separate nodes before adopting it.
+        const stamp = document.createTextNode([...meta.childNodes].filter(n => n !== sourceLink).map(n => n.textContent).join('').replace(/\s*·\s*$/, ''));
+        const separator = sourceLink ? document.createTextNode(' · ') : null;
+        meta.replaceChildren(...[stamp, separator, sourceLink].filter(Boolean));
         quoteRows.set(id, {
           label,
           figure: rendered.querySelector('.market-ticker-figure'),
           move: rendered.querySelector('.market-ticker-direction'),
           meta,
-          stamp: meta.firstChild,
+          stamp,
           sourceLink,
-          separator: sourceLink && sourceLink.previousSibling?.nodeType === 3 ? sourceLink.previousSibling : null,
+          separator,
           quick: root.querySelector('[data-ticker-quick="' + id + '"]'),
         });
         continue;

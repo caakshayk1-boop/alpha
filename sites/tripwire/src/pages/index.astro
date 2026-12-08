@@ -8,6 +8,7 @@ import '../app/app.css';
 import TwApp from '../app/TwApp.tsx';
 import { appData } from '../app/data.ts';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
+import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import textFace from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 import displayFace from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url';
 const d = appData();
@@ -34,6 +35,7 @@ const description = "Tripwire's three written rules, every close: tonight's queu
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <TwApp client:load d={d} />
+    <ScrollProgress />
     <script src="../scripts/oldlinks.ts"></script>
     <script src="../scripts/app-boot.ts"></script>
   </body>

@@ -40,16 +40,30 @@ const slimFixture = (niftyPrice) => ({
 const slimLabels = ['Nifty 50','Nifty Bank','India VIX','USD/INR','Gold','Brent'];
 const FEED = 'https://alpha.askakshay.com/api/ticker';
 
-/* page.clock.fastForward can return without the page's clock having moved (seen on CI,
-   6 Dec 2026: the tape's two-minute timer then never fires and the test waits out its 8 s
-   timeout). Check the clock itself and jump again until it has advanced. */
+/* The refresh timers run on a paused page clock stepped by exactly one period (8 Dec 2026).
+   The old helper fast-forwarded a RUNNING clock by period + 100 ms and jumped again when the
+   page's Date.now() had not moved yet. That fired a refresh twice (calls 4 !== 3) or skipped
+   one (the 8 s wait for the next paint timed out). On a paused clock nothing moves between
+   steps: fastForward(period) lands exactly one period on, a window that holds exactly one due
+   tick. pauseAt and fastForward can resolve before the page has applied them (seen: a late
+   pause moved the clock back two minutes after the first step), and the pause can land a few
+   ms off the instant asked for. So each step waits until the page's own clock has stopped
+   (two reads 50 ms apart agree) at or past its target, and the next step starts from that
+   stopped reading. runFor would also step exactly, but it plays every animation frame of the
+   two minutes and made the file ~4x slower. */
+const settledAt = (page, min) => page.waitForFunction(min => {
+  const now = Date.now(), still = now === globalThis.__tickerTestClock;
+  globalThis.__tickerTestClock = now;
+  return still && now >= min;
+}, min, { polling: 50 });
+const pause = async page => {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50));
+  await settledAt(page, 0);
+};
 const jump = async (page, ms) => {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const before = await page.evaluate(() => Date.now());
-    await page.clock.fastForward(ms);
-    if ((await page.evaluate(() => Date.now())) - before >= ms) return;
-  }
-  throw new Error('page clock did not advance by ' + ms + ' ms after 5 jumps');
+  const from = await page.evaluate(() => Date.now());
+  await page.clock.fastForward(ms);
+  await settledAt(page, from + ms);
 };
 async function alphaSection(browser) {
     for (const site of ['alpha']) {
@@ -131,18 +145,19 @@ async function alphaSection(browser) {
           const goldLink = await gold.elementHandle();
           await gold.focus();
           assert.equal(await goldLink.evaluate(el=>el===document.activeElement),true);
+          await pause(page);
           revision=2;
-          await jump(page,120_100);
+          await jump(page,120_000);
           await ticker.getByRole('list',{name:'Indices and volatility',exact:true})
             .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor();
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'successful refresh kept original source link and focus');
           serve=false;
-          await jump(page,120_100);
+          await jump(page,120_000);
           await ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor();
           assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'unavailable refresh kept original source link and focus');
           assert.equal(calls,3);
           serve=true; revision=3;
-          await jump(page,120_100);
+          await jump(page,120_000);
           await gold.waitFor({state:'detached'});
           assert.equal(await open.evaluate(el=>el===document.activeElement),true,'focus returns to the disclosure only when the link was removed');
           assert.equal(calls,4);
@@ -150,6 +165,39 @@ async function alphaSection(browser) {
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),site+' no overflow @'+width);
         await open.focus(); await page.keyboard.press('Space');
         assert.equal(await ticker.locator('details[open]').count(),0);
+        assert.deepEqual(errors,[]);
+        await page.close();
+      }
+      // A server paint with a source link (8 Dec 2026): the server writes "Unavailable · " as one
+      // text node before the link. The client once adopted that node as both the description
+      // and the separator, so a refresh dropped the " · " (Gold read "UnavailableView source")
+      // or, when the link went away, erased the description (Brent lost "Stale quote").
+      {
+        const page=await browser.newPage({viewport:{width:390,height:800},locale:'en-IN',reducedMotion:'reduce',serviceWorkers:'block'});
+        page.setDefaultTimeout(8000);
+        const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+        const origin='https://'+site+'.test';
+        const linked=(id,label,source,url)=>html=>html.replace(new RegExp('(data-ticker-row="'+id+'"[\\s\\S]*?<small class="market-ticker-meta">)[\\s\\S]*?(</small>)'),
+          '$1Unavailable · <a class="market-ticker-source" href="'+url+'" target="_blank" rel="noopener noreferrer" aria-label="View '+label+' price source: '+source+' (new tab)">View source</a>$2');
+        const served=[linked('gold','Gold','LBMA','https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices'),
+          linked('brent','Brent oil','EIA','https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=D')]
+          .reduce((html,f)=>f(html),readFileSync(join(root,'overview','index.html'),'utf8'));
+        assert.equal((served.match(/>Unavailable · <a class="market-ticker-source"/g)||[]).length,2,'both rows server-rendered with a source link');
+        await page.route('**/*',route=>{
+          const u=new URL(route.request().url());
+          if (u.origin!==origin) return route.fulfill({status:404});
+          if (u.pathname==='/overview/') return route.fulfill({contentType:'text/html',body:served});
+          if (u.pathname==='/api/market-ticker') return route.fulfill({json:fixture});
+          if (u.pathname.startsWith('/api/')) return route.fulfill({status:503,body:'{}'});
+          const p=join(root,u.pathname,u.pathname.endsWith('/') ? 'index.html':'');
+          return existsSync(p) && statSync(p).isFile() ? route.fulfill({path:p}) : route.fulfill({status:404});
+        });
+        await page.goto(origin+'/overview/');
+        const ticker=page.locator('[data-market-ticker]');
+        const meta=id=>ticker.locator('[data-ticker-row="'+id+'"] .market-ticker-meta');
+        await ticker.locator('[data-ticker-movers="up"]').getByText('GAIN6',{exact:true}).waitFor({state:'attached'});
+        assert.equal(await meta('gold').textContent(),'Unavailable · View source','the separator survives a repaint that keeps the link');
+        assert.equal(await meta('brent').textContent(),'Stale quote · Delayed quote · Fixture source · 1 Dec 2020','the description survives a repaint that drops the link');
         assert.deepEqual(errors,[]);
         await page.close();
       }
@@ -227,7 +275,8 @@ async function tripwireSection(browser) {
     const strip=page.locator('[data-ticker-strip]');
     await strip.locator('li').filter({hasText:'Nifty 50'}).first().locator('.ticker-strip-value').filter({hasText:/^26,000\.00$/}).waitFor();
     nifty=26250;
-    await page.clock.fastForward(60_100);
+    await pause(page);
+    await jump(page,60_000);
     await strip.locator('li').filter({hasText:'Nifty 50'}).first().locator('.ticker-strip-value').filter({hasText:/^26,250\.00$/}).waitFor();
     assert.deepEqual(errors,[]);
     await page.close();
@@ -236,6 +285,10 @@ async function tripwireSection(browser) {
   // values, no ready flag, and the server paint's own tape-state label stands untouched.
   {
     const {page,errors}=await servePage(390,null);
+    // The label is a clock judgement (tape-state.mjs): with no snapshot the strip re-judges it at
+    // view time. View the page at the instant it was built, or a run on a later session day reads
+    // a later close than the server paint did (seen 8 Dec 2026: "Tue 8 Dec" against "Mon 7 Dec").
+    await page.clock.install({time:statSync(join(root,'overview','index.html')).mtime});
     await page.goto(origin+'/overview/');
     await page.waitForTimeout(600);
     const strip=page.locator('[data-ticker-strip]');
