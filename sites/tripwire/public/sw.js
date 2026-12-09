@@ -1,5 +1,5 @@
 // Tripwire app shell.
-const VERSION = 'tripwire-shell-2026-12-08-5';
+const VERSION = 'tripwire-shell-2026-12-09-3';
 const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 // The app-shell worker (freshness pass, 4 Dec 2026). The book's figures must never be served stale, so the
 // network wins wherever it answers: documents and data files are network-first and the cache is only ever an

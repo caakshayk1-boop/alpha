@@ -18,10 +18,14 @@ import '../styles/hub.css';
    @fontsource swap faces above (styles/fonts.css; DESIGN.md §2). */
 import '../styles/fonts.css';
 import '@askakshay/ui/app-theme.css';
+import '@askakshay/ui/components/app-frame.css';
+import '@askakshay/ui/app-kit/look.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
-import HubRail from '@askakshay/ui/components/HubRail.astro';
+import AppNav from '@askakshay/ui/components/AppNav.astro';
+import AppMore from '@askakshay/ui/components/AppMore.astro';
+import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app/nav.ts';
 import TickerStrip from '../components/TickerStrip.astro';
 import CoreStrip from '../components/CoreStrip.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
@@ -37,22 +41,14 @@ import { longDate } from '../lib/fmt.ts';
 interface Props { title: string; description: string; current?: string; noindex?: boolean; strip?: boolean }
 const { title, description, current, noindex = false, strip = true } = Astro.props;
 const d = lastDay();
-const I = {
-  today: '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
-  rules: '<path d="M4 5h16M4 12h16M4 19h10"/>',
-  book: '<path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2z"/><path d="M5 18a2 2 0 012-2h12"/>',
-  you: '<rect x="3" y="4" width="18" height="14" rx="1"/><path d="M8 21h8"/>',
-};
-const DOORS = [
-  { href: '/', label: 'Today', icon: I.today, tabs: [{ href: '/', label: 'Tonight' }, { href: '/edition/', label: 'Edition' }, { href: '/engines/', label: 'Engines' }] },
-  { href: '/rules/', label: 'Rules', icon: I.rules, tabs: [{ href: '/rules/', label: 'The three rules' }] },
-  { href: '/book/', label: 'Book', icon: I.book, tabs: [{ href: '/book/', label: 'Open positions' }, { href: '/record/', label: 'Record' }] },
-  { href: '/guardrails/', label: 'You', icon: I.you, tabs: [{ href: '/guardrails/', label: 'Guardrails' }, { href: '/desk/', label: 'Desk' }] },
-];
-const DOOR_OF: Record<string, string> = { '/edition/': '/', '/engines/': '/', '/record/': '/book/', '/desk/': '/guardrails/' };
-const BY_PATH: [string, string][] = [['/edition/', '/'], ['/engines/', '/'], ['/record/', '/book/'], ['/desk/', '/guardrails/'], ['/guardrails/', '/guardrails/'], ['/rules/', '/rules/'], ['/book/', '/book/']];
+/* The app frame (9 Dec 2026): every page wears the home's tabs and its "More" list (app/nav.ts), so the whole site
+   reads as one app. A tab opens on the home; a page that belongs to a tab lights it (tabOf). Pages still pass
+   `current`; the frame no longer needs it. */
 const here = Astro.url.pathname;
-const door = current ? (DOOR_OF[current] ?? current) : BY_PATH.find(([p]) => here.startsWith(p))?.[1] ?? (here === '/' ? '/' : undefined);
+const appTabs = TABS.map((t) => ({ href: TAB_HREF(t.id), label: t.label, icon: t.icon }));
+const lit = tabOf(here);
+const litHref = lit ? TAB_HREF(lit) : undefined;
+void current;
 const full = title === 'Tripwire' ? 'Tripwire: rules that fire at the close, on paper' : `${title} · Tripwire`;
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
@@ -89,11 +85,12 @@ const url = new URL(Astro.url.pathname, Astro.site);
         as its figures, the state sentence itself kept by the strip's freshness badge, the
         footer status and the offline strip. The two are never stacked. */}
     <div class="app">
-    <HubRail name="Tripwire" home="/" door={door} path={Astro.url.pathname} doors={DOORS} foot={[{ href: '/method/', label: 'Method' }, { href: '/status/', label: 'Status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }]}
-      note="Paper only. Rules, not tips. Every figure carries its date." />
+    <AppNav name="Tripwire" glyph="T" tabs={appTabs} current={litHref} more={MORE} path={here} action={ACTION}>
+      <p>Paper only. Rules, not tips. Every figure carries its date.</p>
+    </AppNav>
     <div class="stage">
     <div class="cmd">
-      <a class="cmd-brand" href="/"><i aria-hidden="true"></i>Tripwire</a>
+      <a class="cmd-brand" href="/"><span aria-hidden="true">T</span>Tripwire</a>
       <CommandPalette id="tripwire-palette" label="Search Tripwire" items={[
         { title: 'Today', hint: 'The latest published night', href: '/', group: 'Sections' },
         { title: 'Book', hint: 'Open paper positions', href: '/book/', group: 'Sections' },
@@ -115,6 +112,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
         { title: 'Data status', hint: 'What is fresh, what is not', href: '/status/', group: 'About' },
         { title: 'Terms', hint: '', href: '/terms/', group: 'About' },
       ]} />
+      <AppMore name="Tripwire" more={MORE} path={here} />
       <span class="cmd-fresh"><i aria-hidden="true"></i>{d ? `Rules ran · close ${longDate(d.asOf)}` : 'No night recorded yet'}</span>
     </div>
     <TickerStrip />
@@ -126,11 +124,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       status={{ asOf: d?.asOf ?? null, label: 'Rules ran', note: d ? `on the close of ${longDate(d.asOf)}` : 'no night recorded yet', href: '/status/', gen: { probe: '/api/snapshots', path: 'days[-1].day', noun: 'ledger night' } }} />
     </div>
     </div>
-    <TabBar name="Tripwire" current={current} tabs={[
-      { href: '/', label: 'Today', icon: 'today' }, { href: '/book/', label: 'Book', icon: 'book' },
-      { href: '/guardrails/', label: 'Guardrails', icon: 'guardrails' },
-      { href: '/record/', label: 'Record', icon: 'record' }, { href: '/desk/', label: 'Desk', icon: 'desk' },
-    ]} />
+    <TabBar name="Tripwire" current={litHref} action={ACTION} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
     <script src="../scripts/oldlinks.ts"></script>
     <script src="../scripts/strip-driver.ts"></script>
     <script src="../scripts/shell-boot.ts"></script>

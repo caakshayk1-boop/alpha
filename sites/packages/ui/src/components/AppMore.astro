@@ -1,0 +1,27 @@
+---
+/* The phone's "More" button and sheet for every page that is not a home: the same round grid button and the same
+   card list the home opens (app-kit .more-grid). It uses the browser's popover attribute, so it needs no script
+   (the sites' CSPs allow none inline): the button toggles the sheet, Escape and a tap outside close it. */
+import { ICONS } from '../app-kit/icons.ts';
+import type { AppLink } from './AppNav.astro';
+interface Props { name: string; more: AppLink[]; path: string }
+const { name, more, path } = Astro.props;
+const norm = (p: string) => (p.endsWith('/') ? p : `${p}/`);
+const here = norm(path);
+const id = `${name.toLowerCase()}-more`;
+---
+<button type="button" class="app-round app-more-btn" popovertarget={id} aria-label={`More of ${name}`}>
+  <svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.grid} /></svg>
+</button>
+<div id={id} class="app-more" popover="auto" role="dialog" aria-label={`More of ${name}`}>
+  <div class="app-more-head">
+    <h2>More of {name}</h2>
+    <button type="button" class="app-round" popovertarget={id} popovertargetaction="hide" aria-label="Close">
+      <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.close} /></svg>
+    </button>
+  </div>
+  <ul class="app-more-grid">
+    <li><a href="/"><b>Home</b><small>The {name} app</small></a></li>
+    {more.map((m) => <li><a href={m.href} aria-current={m.href !== '/' && here.startsWith(norm(m.href)) ? 'page' : undefined}><b>{m.label}</b>{m.note && <small>{m.note}</small>}</a></li>)}
+  </ul>
+</div>

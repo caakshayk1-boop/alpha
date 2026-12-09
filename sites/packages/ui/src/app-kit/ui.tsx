@@ -1,6 +1,7 @@
 /* The askakshay app kit (from the Alpha app, Dec 2026): the small parts every screen shares: rolling digits, sparklines, the scrubbable chart,
    icons, the bottom sheet with drag-to-dismiss. Motion is transform and opacity only, and every part
    respects prefers-reduced-motion through the CSS (kit.css). One copy, used by Alpha, Tripwire and LockedFree. */
+import { ICONS } from './icons.ts';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 const fin = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 export const fmt = {
@@ -103,26 +104,21 @@ export function Chart({ t, c, base, intraday, label, value }: { t: number[]; c: 
   );
 }
 
-const ICONS: Record<string, string> = {
-  today: 'M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z',
-  markets: 'M4 19V9m5.3 10V5m5.4 14v-7M20 19V8',
-  watch: 'm12 4 2.5 5.2 5.5.8-4 3.9.9 5.6L12 16.8 7.1 19.5l.9-5.6-4-3.9 5.5-.8z',
-  trips: 'M13 3 5 13.5h6L10 21l9-11h-6.2z',
-  rules: 'M6 4h9l3 3v13H6zM9 10h6M9 14h6M9 18h3',
-  search: 'm20 20-4.3-4.3M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0',
-  close: 'M6 6l12 12M18 6 6 18',
-  plus: 'M12 5v14M5 12h14',
-  out: 'M14 5h5v5M19 5l-8 8M17 14v5H5V7h5',
-  play: 'M8 5.5v13l10.5-6.5z',
-  grid: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
-  book: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12',
-  record: 'M4 19h16M6 16l4-5 3 3 5-7',
-  ledger: 'M6 4h12v16H6zM9 8h6M9 12h6M9 16h3',
-  screens: 'M4 6h16M7 12h10M10 18h4',
-  shield: 'M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z',
-};
 export function Icon({ name, size = 22 }: { name: keyof typeof ICONS | string; size?: number }) {
   return <svg className="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
+}
+
+type Go = { title: string; note: string; icon: string; href?: string; onClick?: () => void };
+/** The app's one main action as a bright card (9 Dec 2026, after WishVolt's "Check a purchase"): a link, or a button when
+ *  the action opens in place (Alpha's finder). Styled by kit.css .card-go. */
+export function GoCard({ title, note, icon, href, onClick }: Go) {
+  const inner = <><span className="go-ico"><Icon name={icon} /></span><span className="go-text"><b>{title}</b><small>{note}</small></span><span className="go-arrow" aria-hidden="true">→</span></>;
+  return href ? <a className="card card-go" href={href}>{inner}</a> : <button type="button" className="card card-go" onClick={onClick}>{inner}</button>;
+}
+/** The raised centre button of the phone tab bar: the same action, in the thumb's reach. */
+export function TabFab({ label, icon, href, onClick }: { label: string; icon: string; href?: string; onClick?: () => void }) {
+  const inner = <><b><Icon name={icon} /></b><span>{label}</span></>;
+  return href ? <a className="tab-fab" href={href}>{inner}</a> : <button type="button" className="tab-fab" onClick={onClick}>{inner}</button>;
 }
 
 /** A sheet that rises from the bottom on a phone and slides in from the right on a wide screen. Drag it down

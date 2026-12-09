@@ -1,39 +1,13 @@
 /* Alpha app (/app/): one place for the market, your names, your trips and the Rulebook.
    Five tabs: Today (a feed about you), Markets, Watch, Trips, Rules. A company opens as a sheet; the
    morning / evening brief plays as a story. Every figure is from this site's own feeds; nothing is guessed. */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useHub, useLive, useNews, useQuotes, useScreen, useSeen, useTrips, useWatch, loadSeries, type Quote, type Range, type Series } from './store.ts';
 import { breadth, editionOf, feedCards, fmt, makeMatcher, movers, quoteOf, search, sectors, storySlides, tone, topicOf, tripLabel, tripState, type Card, type LiveQ, type News, type Slide, type Stock, type Trip, type TripKind } from './rules.ts';
-import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
+import { Chart, Chg, GoCard, Icon, Meter, Roll, Sheet, Spark, Split, TabFab, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
 import { istTime } from '../islands/live.ts';
+import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 
-type Tab = 'today' | 'markets' | 'watch' | 'trips' | 'rules';
-const TABS: { id: Tab; label: string; title: string }[] = [
-  { id: 'today', label: 'Today', title: 'Today' },
-  { id: 'markets', label: 'Markets', title: 'Markets' },
-  { id: 'watch', label: 'Watch', title: 'Your names' },
-  { id: 'trips', label: 'Trips', title: 'Trips' },
-  { id: 'rules', label: 'Rules', title: 'Rulebook' },
-];
-/* Every deep page of Alpha stays one tap away (IPOs and funds are left out by the owner's choice). */
-const MORE: { href: string; label: string; note: string }[] = [
-  { href: '/research/', label: 'Research', note: 'Start here for any company or theme' },
-  { href: '/screen/', label: 'Full screen', note: 'Every column, saved screens, export' },
-  { href: '/compare/', label: 'Compare', note: 'Two to four companies side by side' },
-  { href: '/map/', label: 'Heat map', note: 'The whole market by size and move' },
-  { href: '/flows/', label: 'Flows', note: 'What foreign and domestic funds did' },
-  { href: '/rotation/', label: 'Rotation', note: 'Which sectors are gaining strength' },
-  { href: '/calendar/', label: 'Calendar', note: 'Results dates ahead' },
-  { href: '/news/', label: 'News desk', note: 'Every story, with gaps shown' },
-  { href: '/reads/', label: 'Reads', note: 'Weekly spotlights and studies' },
-  { href: '/desk/', label: 'Your desk', note: 'Notes, journal, checkpoints' },
-  { href: '/review/', label: 'Review', note: 'What changed on your names' },
-  { href: '/tools/', label: 'Tools', note: 'Calculators' },
-  { href: '/overview/', label: 'Market desk', note: 'The full-page market overview' },
-  { href: '/status/', label: 'Data status', note: 'How fresh every feed is' },
-  { href: '/about/', label: 'How Alpha works', note: 'Method, sources, limits' },
-  { href: '/privacy/', label: 'Privacy', note: 'What is kept, and where' },
-];
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
 const EMPTY = new Map<string, LiveQ>();
 
@@ -137,7 +111,7 @@ export default function HubApp() {
         ))}
         <p className="hub-rail-label">More of Alpha</p>
         <ul className="hub-more-rail">{MORE.slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
-        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search companies</span><kbd>/</kbd></button>
+        <button type="button" className="hub-find-rail hub-go" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search companies</span><kbd>/</kbd></button>
       </nav>
 
       <main className="hub-main" id="main">
@@ -153,7 +127,7 @@ export default function HubApp() {
         </header>
 
         <div className="hub-view" key={tab}>
-          {tab === 'today' && <Today {...ctx} slides={slides} seen={seen === editionKey} edition={now ? editionOf(now) : 'Morning'} play={playStory} watchReady={watchReady} setWatch={setWatch} />}
+          {tab === 'today' && <Today {...ctx} slides={slides} seen={seen === editionKey} edition={now ? editionOf(now) : 'Morning'} play={playStory} watchReady={watchReady} setWatch={setWatch} find={() => setFinding(true)} />}
           {tab === 'markets' && <Markets {...ctx} />}
           {tab === 'watch' && <Watch {...ctx} find={() => setFinding(true)} />}
           {tab === 'trips' && <Trips {...ctx} />}
@@ -167,11 +141,14 @@ export default function HubApp() {
         <WatchList {...ctx} compact />
       </aside>
 
-      <nav className="tabbar-m" aria-label="Alpha app tabs">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
-            <Icon name={t.id} /><span>{t.label}</span>
-          </button>
+      <nav className="tabbar-m" data-dock="" aria-label="Alpha app tabs">
+        {TABS.map((t, i) => (
+          <Fragment key={t.id}>
+            {i === Math.floor(TABS.length / 2) && <TabFab label={ACTION.label} icon={ACTION.icon} onClick={() => setFinding(true)} />}
+            <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+              <Icon name={t.id} /><span>{t.label}</span>
+            </button>
+          </Fragment>
         ))}
       </nav>
 
@@ -198,7 +175,7 @@ function greeting(now: number) {
 }
 
 /* ─────────────── Today ─────────────── */
-function Today(p: Ctx & { slides: Slide[]; seen: boolean; edition: string; play: (i?: number) => void; watchReady: boolean; setWatch: (v: string[]) => void }) {
+function Today(p: Ctx & { slides: Slide[]; seen: boolean; edition: string; play: (i?: number) => void; watchReady: boolean; setWatch: (v: string[]) => void; find: () => void }) {
   const nifty = p.q.get('nifty');
   const b = useMemo(() => breadth(p.stocks, p.live), [p.stocks, p.live]);
   const cards = useMemo(() => (p.now ? feedCards({ watch: p.watch, trips: p.trips, stocks: p.bySym, live: p.live, news: p.news, match: p.match, now: p.now }) : []), [p.watch, p.trips, p.bySym, p.live, p.news, p.match, p.now]);
@@ -228,6 +205,8 @@ function Today(p: Ctx & { slides: Slide[]; seen: boolean; edition: string; play:
           ); })}
         </div>
       </section>
+
+      <GoCard title={ACTION.title} note={ACTION.note} icon={ACTION.icon} onClick={p.find} />
 
       <section className="card breadth" aria-labelledby="h-breadth">
         <div className="card-head"><h2 id="h-breadth">Market breadth</h2><span className="muted">{b.n ? `${b.n} companies` : ''}</span></div>

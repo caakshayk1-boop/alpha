@@ -13,7 +13,7 @@ const { join, resolve } = require('node:path');
 const { chromium } = require('playwright');
 
 const ui = resolve(__dirname, '..');
-const shots = process.env.AOTP_SHOTS ?? '/home/hatch/workspace/your_files/aotp-wave1-shots-2026-12-06';
+const shots = process.env.AOTP_SHOTS ?? require('node:path').join(require('node:os').tmpdir(), 'aotp-wave1-shots-2026-12-06');
 mkdirSync(shots, { recursive: true });
 const read = (p) => readFileSync(join(ui, p), 'utf8');
 
@@ -105,7 +105,7 @@ const serve = async (page) => {
 const scrollToY = (page, y) => page.evaluate((v) => window.scrollTo({ top: v, behavior: 'instant' }), y);
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 
   /* ── Pass 1: motion allowed, 390px ── */
   {

@@ -19,7 +19,10 @@
 .proto-mult legend { font: 600 var(--t-small)/1.3 var(--font-sans); padding: 0; margin-bottom: 6px; }
 .proto-mult .opts { display: flex; gap: var(--s2); }
 .proto-mult label { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 56px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); cursor: pointer; font-weight: 600; }
-.proto-mult input { position: absolute; opacity: 0; pointer-events: none; }
+/* the hidden radio sits inside its own label (9 Dec 2026): positioned against the page it took a full-width rule and
+   pushed the page 19px wider than the screen at desktop widths */
+.proto-mult label { position: relative; }
+.proto-mult input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .proto-mult label:has(input:checked) { background: var(--hue); border-color: var(--hue); color: var(--on-accent); }
 .proto-mult label:has(input:focus-visible) { outline: 3px solid var(--hue); outline-offset: 1px; }
 

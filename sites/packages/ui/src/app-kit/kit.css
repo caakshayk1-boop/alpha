@@ -156,7 +156,8 @@ p { margin: 0; }
 @keyframes sweep { to { background-position: -150% 0; } }
 
 /* ── Today ── */
-.rings { display: flex; gap: 14px; overflow-x: auto; padding: 4px 4px 6px; margin: 0 -16px; padding-inline: 16px; scrollbar-width: none; }
+.rings { display: flex; gap: 14px; overflow-x: auto; padding: 4px 4px 6px; margin: 0 -16px; padding-inline: 16px; scrollbar-width: none; min-height: 102px; }
+/* min-height: one ring (68px face + 6px gap + 18px label) plus the row's 10px padding, so rings that arrive with the data never push the page down (9 Dec 2026). */
 .rings::-webkit-scrollbar { display: none; }
 .ring { display: grid; justify-items: center; gap: 6px; flex: none; transition: transform 160ms var(--ease); }
 .ring-face { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; font: 700 22px var(--display); background: var(--card); position: relative; }

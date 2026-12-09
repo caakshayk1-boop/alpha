@@ -23,8 +23,9 @@
 .desk-port p { color: var(--night-2); font-size: var(--t-small); max-width: 45ch; }
 .desk-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
 .desk-actions .btn { white-space: normal; text-align: center; }
-.desk-actions .desk-restore-btn { background: var(--hue-n); border-color: var(--hue-n); color: var(--night); }
-.desk-actions .desk-restore-btn:hover { filter: brightness(1.08); }
+/* An outline on the dark card: --hue-n is near-black in the current theme, so a filled hue button hid its own label. */
+.desk-actions .desk-restore-btn { background: transparent; border-color: var(--night-line); color: var(--night-ink); }
+.desk-actions .desk-restore-btn:hover { border-color: var(--night-ink); }
 .desk-actions button:disabled { opacity: .65; cursor: progress; }
 .desk-port .desk-feedback { color: var(--night-ink); overflow-wrap: anywhere; }
 .desk-feedback:empty { margin-top: calc(-1 * var(--s2)); }

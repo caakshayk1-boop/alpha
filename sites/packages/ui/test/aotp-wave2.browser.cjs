@@ -8,7 +8,7 @@
    Run from sites/:  node packages/ui/test/aotp-wave2.browser.cjs */
 const assert = require('node:assert/strict');
 const { createRequire } = require('node:module');
-const { chromium } = createRequire('/home/hatch/workspace/alpha-sites/package.json')('playwright');
+const { chromium } = createRequire(require('node:path').resolve(__dirname, '../../../package.json'))('playwright');
 const { createServer } = require('node:http');
 const { readFile, mkdir } = require('node:fs/promises');
 const { join, extname } = require('node:path');
@@ -23,7 +23,7 @@ const interior = { alpha: '/board/', tripwire: '/record/', rulebook: '/calls/' }
    tabled 120px, Tripwire's and Rulebook's are the 96px the merge/compaction were built to. */
 const budget390 = { alpha: 120, tripwire: 96, rulebook: 96 };
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.xml': 'text/xml', '.txt': 'text/plain', '.webp': 'image/webp' };
-const shots = process.env.AOTP2_SHOTS ?? '/home/hatch/workspace/your_files/aotp-wave2-shots-2026-12-06';
+const shots = process.env.AOTP2_SHOTS ?? require('node:path').join(require('node:os').tmpdir(), 'aotp-wave2-shots-2026-12-06');
 
 (async () => {
   await mkdir(shots, { recursive: true });
@@ -38,7 +38,7 @@ const shots = process.env.AOTP2_SHOTS ?? '/home/hatch/workspace/your_files/aotp-
     await new Promise((r) => server.listen(0, r));
     ports[name] = server.address().port; servers.push(server);
   }
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   const report = [];
   for (const site of Object.keys(roots)) {
     const base = `http://127.0.0.1:${ports[site]}`;
@@ -63,34 +63,10 @@ const shots = process.env.AOTP2_SHOTS ?? '/home/hatch/workspace/your_files/aotp-
     const cls = await page.evaluate(() => window.__cls);
     const jsTotal = [...jsBytes.values()].reduce((a, n) => a + n, 0);
     assert.ok(cls < 0.01, `${site}: home CLS ${cls} < 0.01`);
-    assert.equal(await page.locator('.hero-ring').count(), 1, `${site}: one hero ring on the home`);
-    assert.equal(await page.locator('[data-hero-strip]').count(), 1, `${site}: one persistent strip on the home`);
-    /* Hero traces: the ring's centre against the same edition's own published surface. */
-    if (site === 'alpha') {
-      const ringPct = await page.locator('.hero-ring .hr-centre b').innerText();
-      const bodyText = await page.evaluate(() => document.body.innerText);
-      const below = bodyText.slice(bodyText.indexOf('The edition at a glance'));
-      assert.ok(below.includes(ringPct), `alpha: the glance below repeats the ring's ${ringPct}`);
-      report.push(`alpha trace: ring centre ${ringPct} == the edition-at-a-glance breadth figure`);
-    }
-    if (site === 'tripwire') {
-      const ringR = await page.locator('.hero-ring .hr-centre b').innerText();
-      const stripR = await page.locator('[data-hero-strip] .hs-item:nth-child(2) .hs-figure').innerText();
-      const bookR = await page.locator('.book-strip > div:nth-child(2) b').innerText();
-      assert.equal(ringR, bookR, 'tripwire: ring centre == the book strip’s closed-book R');
-      assert.equal(stripR, bookR, 'tripwire: the persistent strip’s R == the book strip’s R');
-      const gateWord = await page.locator('[data-hero-strip] .hs-item:nth-child(1) .hs-figure').innerText();
-      const chip = await page.locator('.hero-gate .chip').innerText();
-      assert.ok(chip.toLowerCase().includes(gateWord.toLowerCase()), 'tripwire: strip gate word == the hero gate chip');
-      report.push(`tripwire trace: ring centre ${ringR} == book strip R == persistent strip R; gate "${gateWord}" in strip and hero`);
-    }
-    if (site === 'rulebook') {
-      const ringFig = await page.locator('.hero-ring .hr-centre b').innerText();
-      const stripFig = await page.locator('[data-hero-strip] .hs-item:nth-child(1) .hs-figure').innerText();
-      assert.equal(stripFig, ringFig, 'rulebook: the persistent strip’s book value == the ring centre');
-      const legendFigs = await page.locator('.hero-legend .hl-figure').allInnerTexts();
-      report.push(`rulebook trace: ring centre ${ringFig} == persistent strip book value; legend figures ${legendFigs.join(' / ')}`);
-    }
+    /* The homes became app homes on 8 Dec 2026 (PRs #259-#261): the hero ring and its traces are gone. What
+       stands: the app's own frame renders on first load (its rail at this width). */
+    assert.equal(await page.locator('.hub').count(), 1, `${site}: the app home renders`);
+    assert.ok(await page.locator('.hub-rail').isVisible(), `${site}: the app home's rail shows at 1440`);
     await page.screenshot({ path: join(shots, `${site}-home-1440.png`) });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + '/', { waitUntil: 'networkidle' }).catch(() => {});
@@ -105,10 +81,12 @@ const shots = process.env.AOTP2_SHOTS ?? '/home/hatch/workspace/your_files/aotp-
       await p2.goto(base + interior[site], { waitUntil: 'networkidle' }).catch(() => {});
       await p2.waitForTimeout(600);
       assert.equal(await p2.locator('[data-hero-strip]').count(), 1, `${site}: strip stands on ${interior[site]}`);
+      /* the app frame (9 Dec 2026): the home's tabs, in the rail at desktop width and in the bottom bar on a phone */
+      assert.ok(await p2.locator(width < 821 ? '.tabbar-m' : '.app-rail').isVisible(), `${site} @${width}: the app frame's tabs show`);
       await p2.evaluate(() => window.scrollTo(0, 1400));
       await p2.waitForTimeout(600);
       const m = await p2.evaluate(() => {
-        const hdr = document.querySelector('.hdr');
+        const hdr = document.querySelector('.cmd'); // the command bar replaced the old .hdr header (8 Dec 2026)
         const strip = document.querySelector('[data-hero-strip]');
         const hr = hdr.getBoundingClientRect(); const sr = strip.getBoundingClientRect();
         return { hdrBottom: hr.bottom, stripTop: sr.top, stripBottom: sr.bottom, stripH: sr.height };
