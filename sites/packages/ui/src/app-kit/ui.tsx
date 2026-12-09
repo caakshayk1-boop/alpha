@@ -108,6 +108,19 @@ export function Icon({ name, size = 22 }: { name: keyof typeof ICONS | string; s
   return <svg className="ico" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 }
 
+type Go = { title: string; note: string; icon: string; href?: string; onClick?: () => void };
+/** The app's one main action as a bright card (9 Dec 2026, after WishVolt's "Check a purchase"): a link, or a button when
+ *  the action opens in place (Alpha's finder). Styled by kit.css .card-go. */
+export function GoCard({ title, note, icon, href, onClick }: Go) {
+  const inner = <><span className="go-ico"><Icon name={icon} /></span><span className="go-text"><b>{title}</b><small>{note}</small></span><span className="go-arrow" aria-hidden="true">→</span></>;
+  return href ? <a className="card card-go" href={href}>{inner}</a> : <button type="button" className="card card-go" onClick={onClick}>{inner}</button>;
+}
+/** The raised centre button of the phone tab bar: the same action, in the thumb's reach. */
+export function TabFab({ label, icon, href, onClick }: { label: string; icon: string; href?: string; onClick?: () => void }) {
+  const inner = <><b><Icon name={icon} /></b><span>{label}</span></>;
+  return href ? <a className="tab-fab" href={href}>{inner}</a> : <button type="button" className="tab-fab" onClick={onClick}>{inner}</button>;
+}
+
 /** A sheet that rises from the bottom on a phone and slides in from the right on a wide screen. Drag it down
  *  (or flick it) to close; Escape closes it too. Focus moves into it on open and back on close. */
 export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {

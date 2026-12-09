@@ -15,11 +15,12 @@ import '../styles/hub.css';
 import '../styles/fonts.css';
 import '@askakshay/ui/app-theme.css';
 import '@askakshay/ui/components/app-frame.css';
+import '@askakshay/ui/app-kit/look.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import grotesk700Url from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
 import AppMore from '@askakshay/ui/components/AppMore.astro';
-import { TABS, MORE, TAB_HREF, tabOf } from '../app-hub/nav.ts';
+import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app-hub/nav.ts';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
@@ -73,7 +74,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <a class="skip" href="#main">Skip to content</a>
     <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
     <div class="app">
-    <AppNav name="Alpha" glyph="α" tabs={appTabs} current={litHref} more={MORE} path={here}>
+    <AppNav name="Alpha" glyph="α" tabs={appTabs} current={litHref} more={MORE} path={here} action={ACTION}>
       <a class="pro-tag rail-pro" href="/pro/" title="Alpha Pro is not open yet">Pro · not open</a>
       <p class="rail-fam"><a href="https://tripwire.askakshay.com/">Tripwire</a><a href="https://lockedfree.askakshay.com/">Rulebook</a></p>
       <p>Educational research, not advice. Every figure carries its source and date.</p>
@@ -103,7 +104,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
       status={{ asOf: summary.as_of, label: 'Screen data', note: summary.as_of ? `close of ${longDate(summary.as_of)}` : 'date not published', href: '/status/', gen: { probe: '/api/feed-date?name=screen', path: 'date', noun: 'screen edition' } }} />
     </div>
     </div>
-    <TabBar name="Alpha" current={litHref} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
+    <TabBar name="Alpha" current={litHref} action={ACTION} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
     <CompareTray client:idle />
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
     <script>import { initTabPill } from '@askakshay/ui/components/tab-pill.mjs'; initTabPill();</script>

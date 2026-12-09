@@ -17,6 +17,7 @@ import '../styles/hub.css';
 import '../styles/fonts.css';
 import '@askakshay/ui/app-theme.css';
 import '@askakshay/ui/components/app-frame.css';
+import '@askakshay/ui/app-kit/look.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import ribbonBoot from '../scripts/ribbon-boot.js?url&no-inline';
 import { ClientRouter } from 'astro:transitions';
@@ -24,7 +25,7 @@ import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
 import AppMore from '@askakshay/ui/components/AppMore.astro';
-import { TABS, MORE, TAB_HREF, tabOf } from '../app/nav.ts';
+import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app/nav.ts';
 import LedgerTicker from '../components/LedgerTicker.astro';
 import CoreStrip from '../components/CoreStrip.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
@@ -82,7 +83,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <a class="skip" href="#main">Skip to content</a>
     <OfflineStrip state={`the ledger close of ${dmy(L.as_of)}`} />
     <div class="app">
-    <AppNav name="Rulebook" glyph="R" tabs={appTabs} current={litHref} more={MORE} path={here}>
+    <AppNav name="Rulebook" glyph="R" tabs={appTabs} current={litHref} more={MORE} path={here} action={ACTION}>
       <p>Paper only. Simulated results, not real returns. Every figure carries its date.</p>
     </AppNav>
     <div class="stage">
@@ -116,7 +117,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       status={{ asOf: L.as_of, label: 'Ledger', note: `close of ${dmy(L.as_of)}`, href: '/status/', gen: { probe: 'https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json', keys: 'as_of', noun: 'ledger edition' } }} />
     </div>
     </div>
-    <TabBar name="Rulebook" current={litHref} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
+    <TabBar name="Rulebook" current={litHref} action={ACTION} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
     <script src="../scripts/entries-live.ts"></script>
     <script src="../scripts/strip-driver.ts"></script>
     <script src="../scripts/router.ts"></script>

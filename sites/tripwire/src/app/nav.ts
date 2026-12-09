@@ -26,3 +26,6 @@ export const TAB_HREF = (id: Tab) => (id === 'today' ? '/' : `/#t=${id}`);
 /* The tab a page belongs to, so the tab bar can light it. */
 const UNDER: [string, Tab][] = [['/overview/', 'today'], ['/edition/', 'today'], ['/engines/', 'today'], ['/book/', 'book'], ['/record/', 'record'], ['/rules/', 'rules']];
 export const tabOf = (path: string): Tab | undefined => UNDER.find(([p]) => path.startsWith(p))?.[1];
+/* The app's one main action (9 Dec 2026, after WishVolt's "Check a purchase"): the raised centre button of the phone
+   tab bar, the bright card on the home and the pill under the rail's tabs all open it. */
+export const ACTION = { href: '/edition/', label: 'Tonight', title: 'What the rules did tonight', note: 'The latest close: what closed, what was taken', icon: 'play' } as const;

@@ -19,12 +19,13 @@ import '../styles/hub.css';
 import '../styles/fonts.css';
 import '@askakshay/ui/app-theme.css';
 import '@askakshay/ui/components/app-frame.css';
+import '@askakshay/ui/app-kit/look.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
 import AppMore from '@askakshay/ui/components/AppMore.astro';
-import { TABS, MORE, TAB_HREF, tabOf } from '../app/nav.ts';
+import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app/nav.ts';
 import TickerStrip from '../components/TickerStrip.astro';
 import CoreStrip from '../components/CoreStrip.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
@@ -84,7 +85,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
         as its figures, the state sentence itself kept by the strip's freshness badge, the
         footer status and the offline strip. The two are never stacked. */}
     <div class="app">
-    <AppNav name="Tripwire" glyph="T" tabs={appTabs} current={litHref} more={MORE} path={here}>
+    <AppNav name="Tripwire" glyph="T" tabs={appTabs} current={litHref} more={MORE} path={here} action={ACTION}>
       <p>Paper only. Rules, not tips. Every figure carries its date.</p>
     </AppNav>
     <div class="stage">
@@ -123,7 +124,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       status={{ asOf: d?.asOf ?? null, label: 'Rules ran', note: d ? `on the close of ${longDate(d.asOf)}` : 'no night recorded yet', href: '/status/', gen: { probe: '/api/snapshots', path: 'days[-1].day', noun: 'ledger night' } }} />
     </div>
     </div>
-    <TabBar name="Tripwire" current={litHref} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
+    <TabBar name="Tripwire" current={litHref} action={ACTION} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
     <script src="../scripts/oldlinks.ts"></script>
     <script src="../scripts/strip-driver.ts"></script>
     <script src="../scripts/shell-boot.ts"></script>

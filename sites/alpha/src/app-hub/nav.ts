@@ -33,3 +33,6 @@ export const TAB_HREF = (id: Tab) => (id === 'today' ? '/' : `/#${id}`);
 const UNDER: [string, Tab][] = [['/markets/', 'markets'], ['/overview/', 'markets'], ['/map/', 'markets'], ['/flows/', 'markets'], ['/rotation/', 'markets'],
   ['/news/', 'today'], ['/brief/', 'today'], ['/calendar/', 'today'], ['/desk/', 'watch'], ['/watchlist/', 'watch'], ['/review/', 'watch']];
 export const tabOf = (path: string): Tab | undefined => UNDER.find(([p]) => path.startsWith(p))?.[1];
+/* The app's one main action (9 Dec 2026, after WishVolt's "Check a purchase"): the raised centre button of the phone
+   tab bar, the bright card on the home and the pill under the rail's tabs all open it. */
+export const ACTION = { href: '/company/', label: 'Find', title: 'Look up a company', note: 'Any screened company, its scores and chart', icon: 'search' } as const;

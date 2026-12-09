@@ -7,8 +7,8 @@
 import { ICONS } from '../app-kit/icons.ts';
 export interface AppTab { href: string; label: string; icon: string }
 export interface AppLink { href: string; label: string; note?: string }
-interface Props { name: string; glyph: string; tabs: AppTab[]; current?: string; more: AppLink[]; path: string }
-const { name, glyph, tabs, current, more, path } = Astro.props;
+interface Props { name: string; glyph: string; tabs: AppTab[]; current?: string; more: AppLink[]; path: string; action?: { href: string; title: string; icon: string } }
+const { name, glyph, tabs, current, more, path, action } = Astro.props;
 const norm = (p: string) => (p.endsWith('/') ? p : `${p}/`);
 const here = norm(path);
 const onPage = (href: string) => href !== '/' && here.startsWith(norm(href));
@@ -22,6 +22,7 @@ const onPage = (href: string) => href !== '/' && here.startsWith(norm(href));
       </a>
     ))}
   </nav>
+  {action && <a class="app-go" href={action.href}><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[action.icon]} /></svg><span>{action.title}</span></a>}
   <p class="app-rail-label">More of {name}</p>
   <ul class="app-rail-more">
     {more.map((m) => <li><a href={m.href} aria-current={onPage(m.href) ? 'page' : undefined}>{m.label}</a></li>)}

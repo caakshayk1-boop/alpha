@@ -2,10 +2,10 @@
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
    build (data.ts); the only live part is the delayed price from this site's /api/tick, which re-marks the open book
    between closes and says so. Paper only: nothing here is an order or advice. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, Spark, fmt, useMedia, useHydrated } from '@askakshay/ui/app-kit/ui';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Roll, Chart, Icon, Sheet, Spark, fmt, useMedia, useHydrated, GoCard, TabFab } from '@askakshay/ui/app-kit/ui';
 import { liveR, track, near, bookLive, feed, fmtR, toneR, marketOpen, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
-import { TABS, MORE, type Tab } from './nav.ts';
+import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
@@ -84,6 +84,7 @@ export default function TwApp({ d }: { d: TwData }) {
             <Icon name={t.icon} /><span>{t.label}</span>
           </button>
         ))}
+        <a className="hub-go" href={ACTION.href}><Icon name={ACTION.icon} size={18} /><span>{ACTION.title}</span></a>
         <p className="hub-rail-label">More of Tripwire</p>
         <ul className="hub-more-rail">{MORE.slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
         <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search names in the record</span></button>
@@ -116,11 +117,14 @@ export default function TwApp({ d }: { d: TwData }) {
           <PosList {...p} compact /></section>
       </aside>
 
-      <nav className="tabbar-m" aria-label="Tripwire app tabs">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
-            <Icon name={t.icon} /><span>{t.label}</span>
-          </button>
+      <nav className="tabbar-m" data-dock="" aria-label="Tripwire app tabs">
+        {TABS.map((t, i) => (
+          <Fragment key={t.id}>
+            {i === Math.floor(TABS.length / 2) && <TabFab label={ACTION.label} icon={ACTION.icon} href={ACTION.href} />}
+            <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+              <Icon name={t.icon} /><span>{t.label}</span>
+            </button>
+          </Fragment>
         ))}
       </nav>
 
@@ -166,6 +170,8 @@ function Today(p: P & { nifty: Tick | null }) {
           {p.nifty && <span className="chip" role="listitem"><span>Nifty 50</span><Roll value={p.nifty.px} dp={0} /><b data-tone={nPct == null ? 'flat' : nPct >= 0 ? 'up' : 'down'}>{fmt.pct(nPct)}</b></span>}
         </div>
       </section>
+
+      <GoCard title={ACTION.title} note={ACTION.note} icon={ACTION.icon} href={ACTION.href} />
 
       {d.gate && (
         <section className="card gate" data-on={d.gate.on || undefined} aria-labelledby="h-gate">

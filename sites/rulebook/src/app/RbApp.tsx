@@ -2,10 +2,10 @@
    rolling figures, a sheet for each entry — over the Rulebook's paper ledger, baked in at build (data.ts). The only
    live part is the delayed price from this site's /api/quotes, which re-marks each open entry's price move between
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, Spark, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Roll, Chart, Icon, Sheet, Spark, fmt, useHydrated, GoCard, TabFab } from '@askakshay/ui/app-kit/ui';
 import { liveMove, track, flag, feed, rs, tone, daysTo, marketOpen, dmy, type RbData, type Entry, type Quote, type Card } from './logic.ts';
-import { TABS, MORE, type Tab } from './nav.ts';
+import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 
 const istTime = (s: number) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(s * 1000);
 /* A mark's stamp: the time alone while the session is live, the day and time once it is over (the same form as Alpha's
@@ -81,6 +81,7 @@ export default function RbApp({ d }: { d: RbData }) {
             <Icon name={t.icon} /><span>{t.label}</span>
           </button>
         ))}
+        <a className="hub-go" href={ACTION.href}><Icon name={ACTION.icon} size={18} /><span>{ACTION.title}</span></a>
         <p className="hub-rail-label">More of the Rulebook</p>
         <ul className="hub-more-rail">{MORE.slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
         <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search names in the book</span></button>
@@ -113,11 +114,14 @@ export default function RbApp({ d }: { d: RbData }) {
           <EntryList {...p} compact /></section>
       </aside>
 
-      <nav className="tabbar-m" aria-label="Rulebook app tabs">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
-            <Icon name={t.icon} /><span>{t.label}</span>
-          </button>
+      <nav className="tabbar-m" data-dock="" aria-label="Rulebook app tabs">
+        {TABS.map((t, i) => (
+          <Fragment key={t.id}>
+            {i === Math.floor(TABS.length / 2) && <TabFab label={ACTION.label} icon={ACTION.icon} href={ACTION.href} />}
+            <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+              <Icon name={t.icon} /><span>{t.label}</span>
+            </button>
+          </Fragment>
         ))}
       </nav>
 
@@ -162,6 +166,8 @@ function Today(p: P) {
           {liveNet && <span className="chip" role="listitem"><span>Move since entry</span><Money v={liveNet.rs} /><small>{p.live ? 'live' : 'last price'}, before charges</small></span>}
         </div>
       </section>
+
+      <GoCard title={ACTION.title} note={ACTION.note} icon={ACTION.icon} href={ACTION.href} />
 
       <section aria-labelledby="h-feed" className="feed">
         <div className="sec-head"><h2 id="h-feed">Needs attention</h2><span className="muted">{cards.filter((c) => c.kind === 'alert' || c.kind === 'due').length || 'nothing'} flagged</span></div>
