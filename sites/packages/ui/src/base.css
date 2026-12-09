@@ -221,7 +221,7 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
 .cover .glow[data-dir="up"] { --g: var(--up-n); }
 .cover .glow[data-dir="down"] { --g: var(--down-n); }
 .glow[data-dir]::after { animation: quote-halo var(--d-glow) var(--ease) both; }
-:is(span.glow, .paper-estimate-value.glow)[data-dir] {
+:is(span, b, strong, output, data, .paper-estimate-value).glow[data-dir] {
   animation: quote-lift var(--d-glow) var(--ease) both;
   transform-origin: center;
 }
@@ -230,9 +230,13 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
   23% { opacity: 1; scale: 1; }
   100% { opacity: 0; scale: 1.045; }
 }
+/* The tick (9 Dec 2026, the owner: prices should move "like Tripwire" everywhere): the new figure arrives from the side
+   it moved toward, up from below and down from above, settles with a small lift, then rests. Ink never changes. */
+.glow[data-dir="up"] { --tick-from: .32em; } .glow[data-dir="down"] { --tick-from: -.32em; }
 @keyframes quote-lift {
-  0%, 100% { translate: 0 0; scale: 1; }
-  27% { translate: 0 -1px; scale: 1.035; }
+  0% { translate: 0 var(--tick-from, 0); scale: 1; opacity: .35; }
+  27% { translate: 0 -1px; scale: 1.035; opacity: 1; }
+  100% { translate: 0 0; scale: 1; opacity: 1; }
 }
 
 /* ── footer ── */

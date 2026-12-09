@@ -88,7 +88,20 @@ html:root :is(.hub-go, .app-go) .ico { fill: none; stroke: currentColor; stroke-
 html:root :is(.hub-go, .app-go):active { transform: scale(.97); }
 html:root .hub-find-rail.hub-go kbd { background: rgb(255 255 255 / .45); color: var(--go-ink); }
 
+/* ── buttons on every inner page: the home's soft pill, not a hard grey outline (9 Dec 2026) ── */
+html:root[data-site][data-site] .btn { border-radius: 22px; transition: transform 160ms var(--look-ease), box-shadow 200ms ease, background-color 150ms ease, border-color 150ms ease; }
+html:root[data-site][data-site] .btn:not(.primary):not(.dark):not(.ghost-n):not([aria-pressed="true"]) {
+  border-color: color-mix(in srgb, var(--ink) 7%, transparent); background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 6px 16px -10px rgb(0 0 0 / .22); }
+@media (hover: hover) and (pointer: fine) {
+  html:root[data-site][data-site] .btn:not(.primary):not(.dark):not(.ghost-n):not([aria-pressed="true"]):hover {
+    background: var(--surface); border-color: color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: 0 2px 4px rgb(0 0 0 / .06), 0 10px 22px -12px rgb(0 0 0 / .28); }
+}
+html:root[data-site][data-site] .btn:active { transform: scale(.97); }
+html:root[data-site][data-site] .btn:is(:disabled, [aria-disabled="true"]):active { transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  html:root .tabbar-m[data-dock] .tab-fab b, .card.card-go, .card-go .go-arrow, html:root :is(.hub-go, .app-go) { transition: none; }
+  html:root .tabbar-m[data-dock] .tab-fab b, .card.card-go, .card-go .go-arrow, html:root :is(.hub-go, .app-go), html:root[data-site] .btn { transition: none; }
+  html:root[data-site][data-site] .btn:active { transform: none; }
 }
 @media print { html:root .tabbar-m[data-dock] { display: none !important; } }

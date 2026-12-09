@@ -1,5 +1,5 @@
 // Alpha app shell.
-const VERSION = 'alpha-shell-2026-12-09-3';
+const VERSION = 'alpha-shell-2026-12-09-4';
 const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 // The app-shell worker (renewed 3 Dec 2026; it replaces the old kill-switch worker at this same URL, which is how
 // browsers pick it up). The last published state opens offline — and says so: the page's offline strip appears and
