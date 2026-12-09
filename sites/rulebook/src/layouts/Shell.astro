@@ -45,6 +45,8 @@ const L = ledger();
    reads as one app. A tab opens on the home; a page that belongs to a tab lights it (tabOf). Pages still pass
    `current`; the frame no longer needs it. */
 const here = Astro.url.pathname;
+/* Long-form documents read in full; every other page clamps its lead and notes behind "More" (app-clamp.mjs). */
+const isDoc = /^\/(about|privacy|terms|method|reads|pro)(\/|\.|$)/.test(here);
 const appTabs = TABS.map((t) => ({ href: TAB_HREF(t.id), label: t.label, icon: t.icon }));
 const lit = tabOf(here);
 const litHref = lit ? TAB_HREF(lit) : undefined;
@@ -110,7 +112,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
     </div>
     <LedgerTicker />
     {strip && <CoreStrip />}
-    <main id="main"><slot /></main>
+    <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>
+    <script>import { initAppClamp } from '@askakshay/ui/components/app-clamp.mjs'; initAppClamp();</script>
     <Footer name="Rulebook" heading="Educational and paper-only."
       note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
       links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]}

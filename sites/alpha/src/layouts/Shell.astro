@@ -46,6 +46,8 @@ const ticker = await tickerSnapshot();
    reads as one app. A tab opens on the home; a page that belongs to a tab lights it (tabOf). Pages still pass
    `current`; the frame no longer needs it. */
 const here = Astro.url.pathname;
+/* Long-form documents read in full; every other page clamps its lead and notes behind "More" (app-clamp.mjs). */
+const isDoc = /^\/(about|privacy|terms|method|reads|pro)(\/|\.|$)/.test(here);
 const appTabs = TABS.map((t) => ({ href: TAB_HREF(t.id), label: t.label, icon: t.id }));
 const lit = tabOf(here);
 const litHref = lit ? TAB_HREF(lit) : undefined;
@@ -75,7 +77,6 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
     <div class="app">
     <AppNav name="Alpha" glyph="α" tabs={appTabs} current={litHref} more={MORE} path={here} action={ACTION}>
-      <a class="pro-tag rail-pro" href="/pro/" title="Alpha Pro is not open yet">Pro · not open</a>
       <p class="rail-fam"><a href="https://tripwire.askakshay.com/">Tripwire</a><a href="https://lockedfree.askakshay.com/">Rulebook</a></p>
       <p>Educational research, not advice. Every figure carries its source and date.</p>
     </AppNav>
@@ -96,11 +97,12 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     </div>
     <MarketTicker snapshot={ticker} transition:persist="alpha-ticker" />
     {strip && <CoreStrip />}
-    <main id="main"><slot /></main>
+    <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>
+    <script>import { initAppClamp } from '@askakshay/ui/components/app-clamp.mjs'; initAppClamp();</script>
     <script src="../scripts/strip-driver.ts"></script>
     <script src="../scripts/live-page.ts"></script>
     <script src="../scripts/generation-live.ts"></script>
-    <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/', label: 'Today' }, { href: '/research/', label: 'Explore' }, { href: '/desk/', label: 'Workspace' }, { href: '/review/', label: 'Review' }, { href: '/about/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/pro/', label: 'Alpha Pro' }, { href: '/privacy/', label: 'Privacy' }]}
+    <Footer name="Alpha" heading="Educational research, not investment advice." note="Alpha explains Indian stocks using dated evidence. Missing figures are shown as missing. Nothing here is a recommendation to buy or sell." links={[{ href: '/', label: 'Today' }, { href: '/research/', label: 'Explore' }, { href: '/desk/', label: 'Workspace' }, { href: '/review/', label: 'Review' }, { href: '/about/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }]}
       status={{ asOf: summary.as_of, label: 'Screen data', note: summary.as_of ? `close of ${longDate(summary.as_of)}` : 'date not published', href: '/status/', gen: { probe: '/api/feed-date?name=screen', path: 'date', noun: 'screen edition' } }} />
     </div>
     </div>
