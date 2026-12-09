@@ -12,9 +12,11 @@ const { existsSync, readFileSync, statSync, mkdirSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 const { chromium } = require('playwright');
 const outputPath = process.env.SITES_DIST_ROOT ?? resolve(__dirname, '../../../');
-const shots = process.env.TAPE_SHOTS ?? '/home/hatch/workspace/your_files/tape-truth-shots-2026-12-06';
+const shots = process.env.TAPE_SHOTS ?? require('node:path').join(require('node:os').tmpdir(), 'tape-truth-shots-2026-12-06');
 mkdirSync(shots, { recursive: true });
 
+/* The homes are app homes since 8 Dec 2026 and carry no tape; each site's tape is checked on an inner page. */
+const PAGE = { alpha: '/overview/', tripwire: '/record/', rulebook: '/calls/' };
 const IDS = ['nifty', 'banknifty', 'vix', 'usdinr', 'myrinr', 'usdidr', 'aedinr', 'inridr', 'myridr', 'gold', 'silver', 'brent'];
 const alphaFixture = asOf => ({
   schema: 'askakshay-market-ticker/1',
@@ -60,7 +62,7 @@ async function serve(page, site, stampIso, fetchedIso) {
         page.setDefaultTimeout(12000);
         await page.clock.install({ time: new Date(clockIso) });
         const origin = await serve(page, site, stampIso, clockIso);
-        await page.goto(origin + '/');
+        await page.goto(origin + PAGE[site]);
         const sel = site === 'alpha' ? '[data-ticker-state]' : site === 'tripwire' ? '[data-ticker-label]' : '[data-tape-tag]';
         await page.waitForFunction(
           ([s, want]) => document.querySelector(s)?.textContent?.trim() === want,
@@ -85,7 +87,7 @@ async function serve(page, site, stampIso, fetchedIso) {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-IN' });
       page.setDefaultTimeout(12000);
       const origin = await serve(page, site, '2026-12-04T10:00:00Z', new Date().toISOString());
-      await page.goto(origin + '/');
+      await page.goto(origin + PAGE[site]);
       await page.waitForTimeout(1200);
       const h1 = (await page.locator(bandSel).boundingBox()).height;
       const s1 = await page.evaluate(s => document.querySelector(s)?.scrollLeft ?? 0, trackSel);
@@ -100,7 +102,7 @@ async function serve(page, site, stampIso, fetchedIso) {
       const still = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-IN', reducedMotion: 'reduce' });
       still.setDefaultTimeout(12000);
       const origin2 = await serve(still, site, '2026-12-04T10:00:00Z', new Date().toISOString());
-      await still.goto(origin2 + '/');
+      await still.goto(origin2 + PAGE[site]);
       await still.waitForTimeout(1200);
       const r1 = await still.evaluate(s => document.querySelector(s)?.scrollLeft ?? 0, trackSel);
       await still.waitForTimeout(1200);

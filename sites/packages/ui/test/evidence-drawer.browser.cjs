@@ -43,7 +43,7 @@ const unescapeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").rep
   check(`all ${scanned} dossiers: every evidence record has exactly one trigger, no orphan triggers`, badPages === 0, `${badPages} bad pages`);
   check('dossiers carry not-published figures (the absence case exists in the corpus)', notPublishedCells > 0, `${notPublishedCells} cells`);
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await serve(page);
@@ -55,7 +55,7 @@ const unescapeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").rep
     check('no evidence param at rest', !(await page.evaluate(() => location.search.includes('evidence'))));
 
     /* Mouse: open the score's evidence. */
-    const scoreOnPage = await page.locator('.decide .d-big').first().innerText();
+    const scoreOnPage = await page.locator('.co-score .kit-ring-n b').first().innerText();
     await page.getByRole('button', { name: 'Explain the score' }).click();
     await page.waitForTimeout(350);
     check('click opens the drawer', await root.evaluate((el) => !el.hidden && el.classList.contains('is-open')));
@@ -120,7 +120,7 @@ const unescapeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").rep
 
     /* SmartMetricCard on its fixture page (a development fixture, present only in fixture builds;
        skip with W33_FIXTURE=0 against a shipping build). */
-    if (process.env.W33_FIXTURE === '0') { console.log('— fixture checks skipped (W33_FIXTURE=0)'); }
+    if (process.env.W33_FIXTURE === '0' || !existsSync(join(dist, 'evidence-fixture', 'index.html'))) { console.log('— fixture checks skipped (no fixture page in this build)'); }
     else {
     const fix = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await serve(fix);

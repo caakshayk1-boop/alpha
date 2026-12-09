@@ -37,6 +37,9 @@ const cases = [
         return existsSync(file) ? route.fulfill({ path: file }) : route.fulfill({ status: 404 });
       });
       assert.equal((await page.goto(origin + routePath)).status(), 200, site);
+      /* Tripwire's book opens on "One at a time" on a phone; its table (where the net figure glows) is one tap away. */
+      const tableView = page.locator('[data-book-view="table"][data-book-view-toggle]');
+      if (await tableView.count()) await tableView.click();
       const figure = page.locator(selector).first();
       await figure.waitFor();
       const result = await figure.evaluate(async (el, modulePath) => {

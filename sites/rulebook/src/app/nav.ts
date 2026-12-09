@@ -26,5 +26,5 @@ export const MORE: { href: string; label: string; note: string }[] = [
 /* Where each tab lives, as a link from any other page: the home opens the tab named in its hash. */
 export const TAB_HREF = (id: Tab) => (id === 'today' ? '/' : `/#t=${id}`);
 /* The tab a page belongs to, so the tab bar can light it. */
-const UNDER: [string, Tab][] = [['/overview/', 'today'], ['/terminal/', 'today'], ['/editions/', 'today'], ['/calls/', 'book'], ['/screens/', 'screens'], ['/models/', 'screens'], ['/record/', 'record']];
+const UNDER: [string, Tab][] = [['/overview/', 'today'], ['/terminal/', 'today'], ['/editions/', 'today'], ['/calls/', 'book'], ['/call/', 'book'], ['/name/', 'book'], ['/screens/', 'screens'], ['/models/', 'screens'], ['/record/', 'record']];
 export const tabOf = (path: string): Tab | undefined => UNDER.find(([p]) => path.startsWith(p))?.[1];

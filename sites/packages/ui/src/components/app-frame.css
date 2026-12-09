@@ -40,7 +40,7 @@ html:root[data-site] .app-rail-foot a { color: var(--ink-2); }
 }
 
 /* ── the header bar: quieter, the home's round buttons ── */
-html:root[data-site] .cmd { height: 56px; background: color-mix(in srgb, var(--paper) 92%, transparent); }
+html:root[data-site] .cmd { background: color-mix(in srgb, var(--paper) 92%, transparent); }
 html:root[data-site] .cmd-brand { gap: 9px; font: 700 18px/1 var(--font-display); letter-spacing: -0.03em; }
 html:root[data-site] .cmd-brand span { width: 28px; height: 28px; border-radius: 9px; font-size: 15px; }
 html:root[data-site] .cmd-fresh { font: 500 12px/1 var(--font-sans); letter-spacing: 0; text-transform: none; }
