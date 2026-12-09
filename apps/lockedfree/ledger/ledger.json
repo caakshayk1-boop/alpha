@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-08",
- "built_on": "2026-12-08T14:16:01.228Z",
+ "as_of": "2026-12-09",
+ "built_on": "2026-12-09T14:56:05.563Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -7340,12 +7340,62 @@
    "unrealised": 265664.68,
    "open_n": 23,
    "benchmark_close": 24287.6
+  },
+  {
+   "date": "2026-12-09",
+   "screen_id": "conservative-quality",
+   "equity": 27671.62,
+   "committed": 2626300.15,
+   "realised": -859.28,
+   "unrealised": 28530.9,
+   "open_n": 6,
+   "benchmark_close": 24307.75
+  },
+  {
+   "date": "2026-12-09",
+   "screen_id": "magic-formula",
+   "equity": -62110.05,
+   "committed": 1648667.2,
+   "realised": 0,
+   "unrealised": -62110.05,
+   "open_n": 5,
+   "benchmark_close": 24307.75
+  },
+  {
+   "date": "2026-12-09",
+   "screen_id": "piotroski",
+   "equity": 80231.56,
+   "committed": 2300388.65,
+   "realised": -11069.16,
+   "unrealised": 91300.72,
+   "open_n": 6,
+   "benchmark_close": 24307.75
+  },
+  {
+   "date": "2026-12-09",
+   "screen_id": "quality-momentum",
+   "equity": 207845.5,
+   "committed": 2627567.2,
+   "realised": -74357.06,
+   "unrealised": 282202.56,
+   "open_n": 6,
+   "benchmark_close": 24307.75
+  },
+  {
+   "date": "2026-12-09",
+   "screen_id": "all",
+   "equity": 253638.63,
+   "committed": 9202923.2,
+   "realised": -86285.5,
+   "unrealised": 339924.13,
+   "open_n": 23,
+   "benchmark_close": 24307.75
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "n_picks": 8,
    "n_open": 6,
    "n_closed": 2,
@@ -7360,7 +7410,7 @@
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "n_picks": 5,
    "n_open": 5,
    "n_closed": 0,
@@ -7375,7 +7425,7 @@
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "n_picks": 7,
    "n_open": 6,
    "n_closed": 1,
@@ -7390,7 +7440,7 @@
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "n_picks": 8,
    "n_open": 6,
    "n_closed": 2,
@@ -7405,7 +7455,7 @@
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-08",
+   "as_of": "2026-12-09",
    "n_picks": 28,
    "n_open": 23,
    "n_closed": 5,
