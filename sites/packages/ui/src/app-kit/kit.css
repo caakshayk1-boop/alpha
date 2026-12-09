@@ -39,8 +39,8 @@ h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; letter-sp
 p { margin: 0; }
 .muted { color: var(--ink-2); font-size: 14px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: -999px; top: 8px; z-index: 200; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; }
-.skip:focus { left: 8px; }
+a.skip { position: absolute; left: -999px; top: 8px; z-index: 200; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 10px; }
+a.skip:focus { left: 8px; }
 
 /* ── shell ── */
 .hub { min-height: 100dvh; }

@@ -45,6 +45,8 @@ const d = lastDay();
    reads as one app. A tab opens on the home; a page that belongs to a tab lights it (tabOf). Pages still pass
    `current`; the frame no longer needs it. */
 const here = Astro.url.pathname;
+/* Long-form documents read in full; every other page clamps its lead and notes behind "More" (app-clamp.mjs). */
+const isDoc = /^\/(about|privacy|terms|method|reads|pro)(\/|\.|$)/.test(here);
 const appTabs = TABS.map((t) => ({ href: TAB_HREF(t.id), label: t.label, icon: t.icon }));
 const lit = tabOf(here);
 const litHref = lit ? TAB_HREF(lit) : undefined;
@@ -117,7 +119,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
     </div>
     <TickerStrip />
     {strip && <CoreStrip />}
-    <main id="main"><slot /></main>
+    <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>
+    <script>import { initAppClamp } from '@askakshay/ui/components/app-clamp.mjs'; initAppClamp();</script>
     <Footer name="Tripwire" heading="Paper-only research, not investment advice."
       note="Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns."
       links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }]}

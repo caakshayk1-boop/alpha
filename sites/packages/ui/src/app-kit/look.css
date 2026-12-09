@@ -90,18 +90,101 @@ html:root .hub-find-rail.hub-go kbd { background: rgb(255 255 255 / .45); color:
 
 /* ── buttons on every inner page: the home's soft pill, not a hard grey outline (9 Dec 2026) ── */
 html:root[data-site][data-site] .btn { border-radius: 22px; transition: transform 160ms var(--look-ease), box-shadow 200ms ease, background-color 150ms ease, border-color 150ms ease; }
-html:root[data-site][data-site] .btn:not(.primary):not(.dark):not(.ghost-n):not([aria-pressed="true"]) {
-  border-color: color-mix(in srgb, var(--ink) 7%, transparent); background: var(--surface);
+html:root[data-site][data-site] .btn:not(.primary):not(.dark):not(.ghost-n):not(.btn-solid):not(.btn-light):not(:is(.wrap.app, .cover) *):not([aria-pressed="true"]) {
+  border-color: color-mix(in srgb, var(--ink) 7%, transparent); background: var(--surface); color: var(--ink);
   box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 6px 16px -10px rgb(0 0 0 / .22); }
 @media (hover: hover) and (pointer: fine) {
-  html:root[data-site][data-site] .btn:not(.primary):not(.dark):not(.ghost-n):not([aria-pressed="true"]):hover {
+  html:root[data-site][data-site] .btn:not(.primary):not(.dark):not(.ghost-n):not(.btn-solid):not(.btn-light):not(:is(.wrap.app, .cover) *):not([aria-pressed="true"]):hover {
     background: var(--surface); border-color: color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: 0 2px 4px rgb(0 0 0 / .06), 0 10px 22px -12px rgb(0 0 0 / .28); }
 }
 html:root[data-site][data-site] .btn:active { transform: scale(.97); }
 html:root[data-site][data-site] .btn:is(:disabled, [aria-disabled="true"]):active { transform: none; }
 
+/* ══ Every inner page as an app screen (9 Dec 2026; the owner: "complete site into app look including all pages ... small
+   fonts, glow effects ... cut some content which are less relevant"). One layer for all three sites. ══ */
+
+/* type: a compact app header, small meta, the lead at reading size */
+html:root[data-site][data-site] { --text-hero: clamp(1.55rem, 3.6vw, 2.1rem); --text-section: clamp(1.15rem, 2.4vw, 1.35rem); --text-card-title: 1rem; --t-standfirst: 0.9375rem; }
+html:root[data-site] main :is(.kit-ph-title, .t-page) { font-size: var(--text-hero); line-height: 1.12; letter-spacing: -0.03em; }
+html:root[data-site] main .kit-ph-eyebrow, html:root[data-site] main .page-head > .t-label { font: 600 11.5px/1.3 var(--font-sans); letter-spacing: .02em; color: var(--ink-3); margin-bottom: 6px; }
+html:root[data-site] main :is(.kit-ph-lede, .page-head > .t-standfirst) { font-size: 14.5px; line-height: 1.55; color: var(--ink-2); margin-top: 8px; }
+html:root[data-site] main :is(p.asof, p.note) { font-size: 12.5px; line-height: 1.5; }
+html:root[data-site] main .co-name { font-size: clamp(1.55rem, 4vw, 2.2rem); letter-spacing: -0.03em; }
+
+/* the clamp: lead three lines, notes two, "More" over the last line (app-clamp.mjs adds the button) */
+html:root[data-site] main:not([data-doc]) :is(.kit-ph-lede, .page-head > .t-standfirst, p.asof, p.note):not(:is(.notice, .site-disclosure, [role="note"], form, label, details, dialog, table, .co-hero, .kit-tile, .acct, [data-noclamp], .hs-items, astro-island) *):not([data-clamp-open="1"]) {
+  position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+html:root[data-site] main:not([data-doc]) :is(.kit-ph-lede, .page-head > .t-standfirst):not(astro-island *):not([data-clamp-open="1"]) { -webkit-line-clamp: 3; line-clamp: 3; }
+html:root[data-site] main [data-clamp-open="1"] { position: relative; padding-bottom: 1.6em; }
+html:root[data-site] .clamp-more { position: absolute; right: 0; bottom: 0; padding: 0 2px 0 3.2em; border: 0; font: 650 12.5px/1.55 var(--font-sans); color: var(--ink); cursor: pointer;
+  background: linear-gradient(90deg, transparent, var(--clamp-bg, var(--paper)) 42%); }
+html:root[data-site] .clamp-more { font-size: inherit; line-height: inherit; }
+html:root[data-site] [data-clamp-open="1"] > .clamp-more { background: none; padding-left: 0; }
+html:root[data-site] .clamp-more:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+
+/* in-page menus (the old underlined link rows) become a row of chips */
+html:root[data-site] main :is(nav.toc, .kit-ph-toc) { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 14px -16px 0; padding: 2px 16px 6px; }
+html:root[data-site] main :is(nav.toc, .kit-ph-toc)::-webkit-scrollbar { display: none; }
+html:root[data-site] main nav.toc a { flex: none; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: 0 1px 2px rgb(0 0 0 / .04); color: var(--ink); font: 600 13px/1 var(--font-sans); text-decoration: none; white-space: nowrap; }
+html:root[data-site] main nav.toc a:active { transform: scale(.96); }
+@media (min-width: 821px) { html:root[data-site] main nav.toc { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; } }
+
+/* cards: a lit top edge and, where a card is a link, a lift with a soft mint glow */
+html:root[data-site] main :is(.panel, .kit-tile, .acct > div, .card) { background-image: linear-gradient(180deg, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 46px); }
+@media (prefers-color-scheme: dark) { html:root[data-site] main :is(.panel, .kit-tile, .acct > div, .card) { background-image: linear-gradient(180deg, rgb(255 255 255 / .035), rgb(255 255 255 / 0) 46px); } }
+html:root[data-site] main :is(a.panel, a.kit-tile, .kit-tile > a, a.card, .rows li > a) { transition: transform 180ms var(--look-ease), box-shadow 220ms ease, background-color 150ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  html:root[data-site] main :is(a.panel, a.kit-tile, a.card):hover, html:root[data-site] main .kit-tile:has(> a:hover) {
+    transform: translateY(-2px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--go-3) 30%, transparent), 0 16px 34px -18px var(--go-glow); }
+}
+html:root[data-site] main :is(a.panel, a.kit-tile, a.card):active { transform: scale(.985); }
+
+/* figures: tabular display numerals; a headline figure that moved carries a faint glow of its colour */
+html:root[data-site] main :is(.kit-v, .acct b, .stat b) { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+html:root[data-site] main :is(.kit-v, .acct b):is(.up, .down) { text-shadow: 0 0 22px color-mix(in srgb, currentColor 28%, transparent); }
+
+/* the live dot breathes; a fresh pill glows a little */
+html:root[data-site] .pill[data-fresh="fresh"] > i { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pass) 55%, transparent); animation: app-breathe 2.4s ease-out infinite; }
+@keyframes app-breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pass) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--pass) 0%, transparent); } }
+
+/* status pills: a quiet line with a coloured dot, like an app's sync state; a stale or failed feed keeps its warning colour */
+html:root[data-site] .pill { max-width: 100%; white-space: normal; text-transform: none; letter-spacing: 0; font: 600 12px/1.3 var(--font-sans); padding: 4px 11px 4px 9px; border-radius: 999px;
+  background: var(--surface); border-color: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+html:root[data-site] .pill[data-fresh="fresh"] { color: var(--ink-2); }
+html:root[data-site] .pill[data-fresh="fresh"] > i { background: var(--pass); }
+
+/* Tripwire's and Rulebook's account strip: .mflow drops the wrap's padding, so the strip keeps the page gutter at every width */
+html:root[data-site] main .mflow > .acct { margin-inline: var(--gutter, 24px); width: auto; }
+
+/* a client-rendered app (Rulebook's Gate and Plan) holds a screen's height from the first paint, so the footer never sits in
+   view and then jumps when the app mounts (the shorter page head brought it into the first screen) */
+html:root[data-site] main .wrap.app > div[id$="-root"] { min-height: 85vh; }
+
+/* tables read as app lists: quiet small headers, roomy rows, a tint under the pointer */
+html:root[data-site] main table th { font: 600 11.5px/1.3 var(--font-sans); letter-spacing: .01em; color: var(--ink-3); text-transform: none; }
+html:root[data-site] main table td { font-size: 13.5px; }
+@media (hover: hover) and (pointer: fine) { html:root[data-site] main tbody tr:hover > td { background-color: color-mix(in srgb, var(--mint) 14%, transparent); } }
+
+/* a page arrives like an app screen: its first blocks rise in turn (transform and opacity only) */
+@media (prefers-reduced-motion: no-preference) {
+  html:root[data-site] main > :is(*:nth-child(-n+6)):not(script):not(style) { animation: app-rise 460ms var(--look-ease) both; }
+  html:root[data-site] main > :nth-child(2) { animation-delay: 40ms; } html:root[data-site] main > :nth-child(3) { animation-delay: 80ms; }
+  html:root[data-site] main > :nth-child(4) { animation-delay: 120ms; } html:root[data-site] main > :nth-child(5) { animation-delay: 160ms; } html:root[data-site] main > :nth-child(6) { animation-delay: 200ms; }
+}
+@keyframes app-rise { from { opacity: 0; translate: 0 10px; } }
+
+/* the footer on a phone: the disclosure and data status stay, its link list steps aside (the "More" sheet carries them) */
+@media (max-width: 820px) {
+  html:root[data-site] .site-footer { margin-top: 40px; }
+  html:root[data-site] .site-footer nav { display: none; }
+  html:root[data-site] .site-footer :is(p, .site-status-line) { font-size: 12px; line-height: 1.5; }
+  html:root[data-site] .site-footer .wrap { gap: 10px; padding-block: 22px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:root .tabbar-m[data-dock] .tab-fab b, .card.card-go, .card-go .go-arrow, html:root :is(.hub-go, .app-go), html:root[data-site] .btn { transition: none; }
   html:root[data-site][data-site] .btn:active { transform: none; }
+  html:root[data-site] .pill[data-fresh="fresh"] > i { animation: none; }
 }
 @media print { html:root .tabbar-m[data-dock] { display: none !important; } }
