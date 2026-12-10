@@ -2,7 +2,10 @@
    test/app-logic.test.ts. The ledger's figures are after charges and stand as published; a live price only
    re-marks an open entry's price move, before charges, and the app says so. */
 
-export interface Entry { id: string; sym: string; screen: string; entry: string | null; entryPx: number | null; qty: number | null; invested: number | null; last: number | null; stop: number | null; target: number | null; exitBy: string | null; pnl: number | null; pct: number | null; href: string | null; isNew: boolean }
+import { paperQuoteFor } from '@askakshay/ui/components/paper-pnl.mjs';
+import { quoteStamp } from '@askakshay/ui/nse-quotes';
+
+export interface Entry { id: string; sym: string; screen: string; entry: string | null; entryPx: number | null; qty: number | null; invested: number | null; last: number | null; markDay: string | null; lastFillDay: string | null; stop: number | null; target: number | null; exitBy: string | null; pnl: number | null; pct: number | null; href: string | null; isNew: boolean }
 export interface Closed { sym: string; screen: string; exit: string; pnl: number; pct: number | null; reason: string; href: string | null }
 export interface Waiting { sym: string; screen: string }
 export interface ScreenCard { id: string; name: string; short: string; rule: string; open: number; net: number | null; listed: number | null; runDate: string | null }
@@ -13,7 +16,42 @@ export interface RbData {
   screens: ScreenCard[]; open: Entry[]; waiting: Waiting[]; closed: Closed[];
   stats: { n: number; wins: number; best: number | null; worst: number | null; avgHold: number | null };
 }
-export interface Quote { px: number; prev: number | null; t: number | null }
+export interface Quote { px: number; t: number }
+export interface QuoteState { phase: string; session: string; markSession: string; quotes: Map<string, Quote> }
+export type EntryMark = { px: number | null; source: 'ledger'; day: string | null } | { px: number; source: 'delayed'; t: number; phase: string };
+export type EntryMarks = Record<string, EntryMark>;
+
+/** Use the same quote acceptance gates as the detailed position table. A later print can be
+ *  diagnostic only: it never changes the dated ledger, a fill, or an exit rule. */
+export function entryMark(e: Entry, state: QuoteState | null, now: number): EntryMark {
+  const fallback = { px: e.last, source: 'ledger', day: e.markDay } as const;
+  if (!state || !e.markDay || !e.lastFillDay || e.last == null || e.last <= 0 ||
+      !Number.isFinite(e.last) || e.lastFillDay >= state.markSession) return fallback;
+  const q = paperQuoteFor(state, { sym: e.sym, entryDay: e.entry, markDay: e.markDay }, now) as Quote | null;
+  if (!q || Math.abs(q.px / e.last - 1) > 0.25) return fallback;
+  return { px: q.px, source: 'delayed', t: q.t, phase: state.phase };
+}
+
+export function markLabel(m: EntryMark): string {
+  if (m.px == null) return 'No priced mark';
+  if (m.source === 'ledger') return m.day ? `Published ledger mark · ${dmy(m.day)}` : 'Published ledger mark · date unavailable';
+  return `${m.phase === 'closed' ? 'Delayed last trade' : 'Delayed quote'} · ${quoteStamp(m.t)}`;
+}
+
+export function estimatedOpenMove(open: Entry[], marks: EntryMarks) {
+  let covered = 0, sum = 0, first = Infinity, last = 0;
+  for (const e of open) {
+    const m = marks[e.id];
+    if (m?.source !== 'delayed') continue;
+    const move = liveMove(e, m.px);
+    if (!move) continue;
+    covered++; sum += Math.round(move.rs * 100); first = Math.min(first, m.t); last = Math.max(last, m.t);
+  }
+  return {
+    covered, total: open.length, value: covered > 0 && covered === open.length ? sum / 100 : null,
+    stamp: covered === 0 ? null : first === last ? quoteStamp(last) : `${quoteStamp(first)} – ${quoteStamp(last)}`,
+  };
+}
 
 const DAY = 86_400_000;
 /** A ledger date (YYYY-MM-DD) as people read it: 17 Nov 2026. */
@@ -46,13 +84,18 @@ export function flag(e: Entry, px: number | null | undefined, asOf: string | nul
   return null;
 }
 
-export interface Card { key: string; kind: 'alert' | 'due' | 'new' | 'closed' | 'waiting'; score: number; sym: string; screen: string; title: string; detail: string }
-export function feed(d: RbData, quotes: Record<string, Quote | undefined>, live: boolean): Card[] {
+export interface Card { key: string; kind: 'alert' | 'due' | 'new' | 'closed' | 'waiting'; score: number; sym: string; screen: string; title: string; detail: string; flag?: 'below-stop' | 'near-stop' }
+export function feed(d: RbData, marks: EntryMarks): Card[] {
   const out: Card[] = [];
   for (const e of d.open) {
-    const px = quotes[e.sym]?.px; const f = flag(e, px, d.asOf); const at = live && px != null ? 'now' : 'at the last close';
-    if (f === 'below-stop') out.push({ key: 'b' + e.id, kind: 'alert', score: 120, sym: e.sym, screen: e.screen, title: `${e.sym} is at or below its stop ${at}`, detail: `Stop ₹${n2(e.stop)}, set by the screen's exit rule` });
-    else if (f === 'near-stop') { const p = px ?? e.last!; out.push({ key: 'n' + e.id, kind: 'alert', score: 100, sym: e.sym, screen: e.screen, title: `${e.sym} is ${(((p - e.stop!) / p) * 100).toFixed(1)}% above its stop ${at}`, detail: `Stop ₹${n2(e.stop)} · entered ${dmy(e.entry)}` }); }
+    const mark = marks[e.id] ?? entryMark(e, null, 0);
+    const f = flag(e, mark.px, d.asOf);
+    const basis = markLabel(mark);
+    const source = mark.source === 'delayed' ? ' (Yahoo Finance, unofficial)' : '';
+    if (f === 'below-stop') out.push({ key: 'b' + e.id, kind: 'alert', flag: f, score: 120, sym: e.sym, screen: e.screen,
+      title: `${e.sym} is at or below its stop`, detail: `Stop ₹${n2(e.stop)} · ${basis}${source}. Price warning only; no exit recorded.` });
+    else if (f === 'near-stop') { const p = mark.px!; out.push({ key: 'n' + e.id, kind: 'alert', flag: f, score: 100, sym: e.sym, screen: e.screen,
+      title: `${e.sym} is ${(((p - e.stop!) / p) * 100).toFixed(1)}% above its stop`, detail: `Stop ₹${n2(e.stop)} · ${basis}${source}` }); }
     else if (f === 'due') { const n = daysTo(d.asOf, e.exitBy)!; out.push({ key: 'd' + e.id, kind: 'due', score: 80 - n, sym: e.sym, screen: e.screen, title: n === 0 ? `${e.sym}'s one-month limit ends at this close` : `${e.sym} must be out in ${n} ${n === 1 ? 'day' : 'days'}`, detail: `The one-month limit ends ${dmy(e.exitBy)}` }); }
     if (e.isNew) out.push({ key: 'w' + e.id, kind: 'new', score: 50, sym: e.sym, screen: e.screen, title: `${e.sym} entered the book`, detail: `₹${n2(e.entryPx)} on ${dmy(e.entry)} · ${e.qty ?? '—'} shares` });
   }
@@ -69,7 +112,3 @@ export function rs(v: number | null | undefined, signed = false, dp = 0): string
   return `${signed ? (v > 0 ? '+' : v < 0 ? '−' : '') : v < 0 ? '−' : ''}₹${s}`;
 }
 export const tone = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat');
-export function marketOpen(now: number): boolean {
-  const ist = new Date(now + 19_800_000); const day = ist.getUTCDay(); const m = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  return day >= 1 && day <= 5 && m >= 555 && m <= 930;
-}

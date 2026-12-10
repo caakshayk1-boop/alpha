@@ -8,7 +8,8 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
   try {
     const c = await b.newContext({ reducedMotion: 'reduce', serviceWorkers: 'block', acceptDownloads: true });
     let quoteFixture = null;
-    await c.route(`${base}/**`, (r) => { const url = new URL(r.request().url()); const p = decodeURIComponent(url.pathname); if (p === '/api/intraday' && quoteFixture) return r.fulfill({ json: { quotes: quoteFixture } }); if (p.startsWith('/api/')) return r.fulfill({ status: 503, body: '{}' });
+    let appFixture = null;
+    await c.route(`${base}/**`, (r) => { const url = new URL(r.request().url()); const p = decodeURIComponent(url.pathname); if (appFixture?.[p]) return r.fulfill({ json: appFixture[p] }); if (p === '/api/intraday' && quoteFixture) return r.fulfill({ json: { quotes: quoteFixture } }); if (p.startsWith('/api/')) return r.fulfill({ status: 503, body: '{}' });
       if (p === '/data/screen.json' && !fs.existsSync(path.join(DIST, p))) return r.fulfill({ json: { rows: [{ sym: 'TCS', last_date: '2026-11-30', price: 3200, rsi: 55 }] } });
       const f = path.join(DIST, p, p.endsWith('/') ? 'index.html' : ''); return fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, path: path.join(DIST, '404.html') }); });
     const pg = await c.newPage(); pg.setDefaultTimeout(8000); const errors = []; pg.on('pageerror', (e) => errors.push(e.message));
@@ -22,15 +23,40 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.setViewportSize({ width: 390, height: 800 });
     await pg.goto(base + '/');
     await pg.locator('nav.tabbar-m button').first().waitFor();
+    await pg.waitForFunction(() => !document.querySelector('astro-island')?.hasAttribute('ssr'));
     assert.equal(await pg.locator('nav.tabbar-m button').count(), 4);
-    assert.match(await pg.locator('.hero').first().innerText(), /The closed book, net[\s\S]*R/);
-    assert.equal(await pg.locator('.engines .engine').count(), 3);
+    assert.match(await pg.locator('.hub-view > section').first().innerText(), /Latest rule run/);
+    assert.match(await pg.locator('.hero').first().innerText(), /Closed paper results[\s\S]*recorded closes[\s\S]*R/);
+    assert.match(await pg.getByText('Some or all delayed quotes could not be checked', { exact: false }).innerText(), /published closes/);
+    await pg.locator('nav.tabbar-m button', { hasText: 'Record' }).click();
+    await pg.getByRole('combobox', { name: /Result/ }).selectOption('loss');
+    const lossRows = pg.locator('.hub-view .closed .r-chip');
+    for (const label of await lossRows.allTextContents()) assert.match(label, /^−/);
+    const exportCsv = await pg.getByRole('button', { name: 'Download filtered CSV' }).isEnabled();
+    if (exportCsv) {
+      const dl = pg.waitForEvent('download');
+      await pg.getByRole('button', { name: 'Download filtered CSV' }).click();
+      const saved = await dl;
+      assert.equal(saved.suggestedFilename(), 'tripwire-paper-closes.csv');
+      assert.match(fs.readFileSync(await saved.path(), 'utf8'), /^symbol,rule,exit_date,modelled_net_R,record_type/);
+    }
     await pg.locator('nav.tabbar-m button', { hasText: 'Book' }).click();
     assert.match(await pg.locator('h1').innerText(), /The book/);
     const row = pg.locator('.pos button').first();
     if (await row.count()) { await row.click(); await pg.locator('.sheet[role="dialog"]').waitFor(); await pg.keyboard.press('Escape'); await pg.locator('.sheet[role="dialog"]').waitFor({ state: 'detached' }); }
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'the app links to no other askakshay site');
     assert.deepEqual(errors, [], 'the app throws nothing');
+    const ledger = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../apps/tripwire/ledger/ledger.json'), 'utf8'));
+    const next = new Date(Date.parse(ledger.days.at(-1).asOf + 'T00:00:00Z') + 86400000 * 2).toISOString().slice(0, 10);
+    appFixture = {
+      '/api/ledger': { ok: true, asOf: next },
+      '/api/gate': { ok: true, gate: { date: next, on: true, checks: [{ rule: 'Fixture check', ok: true, value: 'test' }], passed: 1 }, generated: next + 'T10:00:00Z' },
+    };
+    await pg.goto(base + '/');
+    await pg.getByText('Newer edition published', { exact: false }).waitFor();
+    await pg.getByText('Gate on', { exact: true }).waitFor();
+    assert.match(await pg.locator('.today-lead').innerText(), /this page’s figures still use/);
+    appFixture = null;
     // the control room (4 Dec 2026, replacing the retired cover checks; at /overview/ since 7 Dec 2026): the status line states the gate, the wall holds the
     // three engines with their chips, the queue hero carries the ring, and the book strip keeps the closed book's historical net
     await pg.setViewportSize({ width: 1280, height: 800 });

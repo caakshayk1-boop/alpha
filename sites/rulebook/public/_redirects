@@ -1,3 +1,6 @@
+# Preserve the canonical file URL when a client adds a trailing slash.
+/sitemap.xml/ /sitemap.xml 301
+
 # Consolidated site (ADR-016): old addresses keep working.
 /screens /screens/ 301
 /ledger /calls/ 301

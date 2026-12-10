@@ -22,7 +22,6 @@ import AppNav from '@askakshay/ui/components/AppNav.astro';
 import AppMore from '@askakshay/ui/components/AppMore.astro';
 import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app-hub/nav.ts';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
-import OfflineStrip from '@askakshay/ui/components/OfflineStrip.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
@@ -74,7 +73,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
   </head>
   <body class={bodyClass || undefined}>
     <a class="skip" href="#main">Skip to content</a>
-    <OfflineStrip state={summary.as_of ? `the close of ${longDate(summary.as_of)}` : 'a state whose date was not published'} />
+    <div class="offline-strip" data-alpha-offline role="status" hidden><div class="wrap"><b>Offline</b><span>This device is offline. Cached figures keep their original dates.</span></div></div>
     <div class="app">
     <AppNav name="Alpha" glyph="α" tabs={appTabs} current={litHref} more={MORE} path={here} action={ACTION}>
       <p class="rail-fam"><a href="https://tripwire.askakshay.com/">Tripwire</a><a href="https://lockedfree.askakshay.com/">Rulebook</a></p>
@@ -93,7 +92,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
       </button>
       <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
       <AppMore name="Alpha" more={MORE} path={here} />
-      <span class="cmd-fresh"><i aria-hidden="true"></i>{summary.as_of ? `Nightly · close ${longDate(summary.as_of)}` : 'Data date not published'}</span>
+      <a class="cmd-fresh" href="/status/">{summary.as_of ? `Research edition · close of ${longDate(summary.as_of)}` : 'Research edition date not published'}</a>
     </div>
     <MarketTicker snapshot={ticker} transition:persist="alpha-ticker" />
     {strip && <CoreStrip />}
@@ -108,7 +107,17 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     </div>
     <TabBar name="Alpha" current={litHref} action={ACTION} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
     <CompareTray client:idle />
-    <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
+    <script>
+      import { initAppShell } from '@askakshay/ui/app-shell';
+      initAppShell();
+      function syncOfflineBanner() {
+        document.querySelectorAll<HTMLElement>('[data-alpha-offline]').forEach(el => { el.hidden = navigator.onLine !== false; });
+      }
+      syncOfflineBanner();
+      window.addEventListener('online', syncOfflineBanner);
+      window.addEventListener('offline', syncOfflineBanner);
+      document.addEventListener('astro:page-load', syncOfflineBanner);
+    </script>
     <script>import { initTabPill } from '@askakshay/ui/components/tab-pill.mjs'; initTabPill();</script>
     <ScrollProgress transition:persist="alpha-progress" />
   </body>

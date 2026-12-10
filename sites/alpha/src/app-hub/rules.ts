@@ -89,6 +89,17 @@ export function makeMatcher(stocks: Stock[]) {
   };
 }
 
+/** Today is an India-market brief. The wider feed remains available in News Desk.
+ * Known listed companies and explicit Indian-market cues outrank global macro. */
+export function todayNews(news: News[], match: (n: News) => string[]): News[] {
+  const india = /\b(india(?:n)?|nifty|sensex|gdp growth in india|rbi|sebi|nse|bse|rupee|fii|dii|mumbai|dalal street)\b/i;
+  const markets = /\b(earnings|rates?|inflation|futures|stocks?|markets?|bond yields?|tariffs?|opec|brent|forex|equities|crude prices?|central bank)\b/i;
+  const global = /\b(fed|wall street|global|dollar|brent|opec|nasdaq|treasury|ecb|china)\b/i;
+  const lifestyle = /\b(mansion|celebrity|lifestyle|vacation|royal wedding|celebrity home)\b/i;
+  return news.map(n => ({ n, rank: lifestyle.test(n.title) ? 0 : match(n).length ? 3 : india.test(n.title) && (markets.test(n.title) || topicOf(n) !== 'Economy' || /\b(nifty|rbi|sebi|rupee|sensex|fii|dii)\b/i.test(n.title)) ? 2 : global.test(n.title) && markets.test(n.title) ? 1 : 0 }))
+    .filter(x => x.rank > 0).sort((a, b) => b.rank - a.rank || b.n.at - a.n.at).map(x => x.n);
+}
+
 /* ── trips: conditions you set on a stock, checked against every live price ── */
 export function tripState(t: Trip, px: number | null, pct: number | null) {
   if (!fin(px)) return { hit: false, gap: null as number | null, known: false };

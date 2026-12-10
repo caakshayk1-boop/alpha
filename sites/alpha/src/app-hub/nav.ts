@@ -4,13 +4,13 @@ export type Tab = 'today' | 'markets' | 'watch' | 'trips' | 'rules';
 export const TABS: { id: Tab; label: string; title: string }[] = [
   { id: 'today', label: 'Today', title: 'Today' },
   { id: 'markets', label: 'Markets', title: 'Markets' },
-  { id: 'watch', label: 'Watch', title: 'Your names' },
+  { id: 'watch', label: 'My Names', title: 'My Names' },
   { id: 'trips', label: 'Trips', title: 'Trips' },
   { id: 'rules', label: 'Rules', title: 'Rulebook' },
 ];
 /* Every deep page of Alpha stays one tap away (IPOs and funds are left out by the owner's choice). */
 export const MORE: { href: string; label: string; note: string }[] = [
-  { href: '/research/', label: 'Research', note: 'Start here for any company or theme' },
+  { href: '/research/', label: 'Explore', note: 'Research a company, a sector or a theme' },
   { href: '/screen/', label: 'Full screen', note: 'Every column, saved screens, export' },
   { href: '/compare/', label: 'Compare', note: 'Two to four companies side by side' },
   { href: '/map/', label: 'Heat map', note: 'The whole market by size and move' },

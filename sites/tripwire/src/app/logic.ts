@@ -1,13 +1,16 @@
+import { positionTick } from './freshness.ts';
+import { marketActiveNow } from '../../../../apps/tripwire/src/calendar.ts';
+
 /* Tripwire app: pure rules over the baked data and the live tick. No DOM, no fetch: tested in test/app-logic.test.ts.
    Every figure is the nightly ledger's; live prices only re-mark open positions between closes, and say so. */
 
-export interface OpenPos { id: string; sym: string; name: string; engine: string; asOf: string; entry: number; stop: number; horizon: number; left: number | null; mark: number | null; markDay: string | null; r: number | null; t1Hit: boolean; /** the profit ladder in R (exits.ts): null when the pick trades without one */ t1R: number | null; t2R: number | null }
+export interface OpenPos { id: string; sym: string; name: string; engine: string; asOf: string; entryDay?: string | null; entry: number; stop: number; horizon: number; left: number | null; mark: number | null; markDay: string | null; r: number | null; t1Hit: boolean; /** the profit ladder in R (exits.ts): null when the pick trades without one */ t1R: number | null; t2R: number | null }
 export interface ClosedPos { sym: string; engine: string; exitDay: string; r: number }
 export interface QItem { sym: string; engine: string; detail: string; r?: number | null }
 export interface QGroup { id: 'closed' | 'taken' | 'skipped' | 'due'; title: string; items: QItem[] }
 export interface EngineCard { id: string; name: string; line: string; horizon: number; queued: number; n: number; totalR: number | null; winRate: number | null; avgR: number | null }
 export interface TwData {
-  asOf: string | null; nextDay: string | null;
+  asOf: string | null; nextDay: string | null; ledgerUpdated?: string | null; gateUpdated?: string | null;
   gate: { on: boolean; date: string; passed: number; checks: { rule: string; ok: boolean; value: string }[] } | null;
   book: { totalR: number | null; closes: number; closedN: number; decided: number; open: number; awaiting: number; deployedInr: number | null; winRate: number | null; expectancy: number | null; needed: number };
   engines: EngineCard[]; queue: QGroup[]; open: OpenPos[]; closed: ClosedPos[]; curve: { d: string; r: number }[];
@@ -61,11 +64,11 @@ export interface Card { key: string; kind: 'alert' | 'due' | 'closed' | 'taken';
 export function feed(d: TwData, ticks: Record<string, Tick | undefined>): Card[] {
   const out: Card[] = [];
   for (const p of d.open) {
-    const r = liveR(p, ticks[p.sym]?.px) ?? p.r; const n = near(r, p);
-    if (n) out.push({ key: 'a:' + p.id, kind: 'alert', score: 100 + Math.abs(r ?? 0) * 10, sym: p.sym, engine: p.engine, title: n === 'stop' ? `${p.sym} is near its stop` : `${p.sym} is near its first target`, detail: `${p.name} · ${fmtR(r)} on the position`, r });
+    const r = liveR(p, positionTick(p, ticks[p.sym])?.px) ?? p.r; const n = near(r, p);
+    if (n) out.push({ key: 'a:' + p.id, kind: 'alert', score: 100 + Math.abs(r ?? 0) * 10, sym: p.sym, engine: p.engine, title: n === 'stop' ? (r != null && r <= -1 ? `${p.sym} is at or below its stop` : `${p.sym} is near its stop`) : `${p.sym} is near its first target`, detail: `${p.name} · ${fmtR(r)} on the position`, r });
   }
   const g = (id: QGroup['id']) => d.queue.find((x) => x.id === id)?.items ?? [];
-  g('due').forEach((it, i) => out.push({ key: 'd:' + it.sym + it.engine, kind: 'due', score: 60 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} is due at the next session`, detail: it.detail, r: null }));
+  g('due').forEach((it, i) => out.push({ key: 'd:' + it.sym + it.engine, kind: 'due', score: 60 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} was queued for the next session`, detail: it.detail, r: null }));
   g('closed').forEach((it, i) => out.push({ key: 'c:' + it.sym + it.engine, kind: 'closed', score: 50 + Math.abs(it.r ?? 0) - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} closed ${fmtR(it.r ?? null)}`, detail: it.detail, r: it.r ?? null }));
   g('taken').forEach((it, i) => out.push({ key: 't:' + it.sym + it.engine, kind: 'taken', score: 40 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} went into the book`, detail: it.detail, r: null }));
   return out.sort((a, b) => b.score - a.score);
@@ -77,8 +80,7 @@ export function fmtR(r: number | null | undefined): string {
 }
 export const toneR = (r: number | null | undefined) => (r == null ? 'flat' : r > 0 ? 'up' : r < 0 ? 'down' : 'flat');
 
-/** India market phase from a clock: open 09:15 to 15:30 IST on a weekday (holidays are the tick's job: a stale tick reads as closed). */
+/** The app shares the published NSE calendar, including holidays and auction boundary. */
 export function marketOpen(now: number): boolean {
-  const ist = new Date(now + 19_800_000); const day = ist.getUTCDay(); const m = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  return day >= 1 && day <= 5 && m >= 555 && m <= 930;
+  return marketActiveNow(now);
 }

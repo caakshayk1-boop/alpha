@@ -90,3 +90,23 @@ astro-island, astro-slot, astro-static-slot { display: contents; }
 .tw-find { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: 48px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
 .tw-find input { flex: 1; border: 0; background: none; outline: none; font-size: 16px; min-width: 0; }
 .tw-find:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Today leads with the published rule run, not a performance number. */
+.tw .today-lead { display: grid; gap: 10px; }
+.tw .today-lead :is(h2, p) { margin: 0; }
+.tw .today-lead h2 { font: 650 clamp(28px, 6vw, 44px)/1.07 var(--display); letter-spacing: -.035em; }
+.tw .tw-eyebrow { color: var(--ink-2); font-size: 13px; font-weight: 700; }
+.tw-run-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; gap: 6px; padding: 12px 0; border-block: 1px solid var(--line); margin: 2px 0; }
+.tw-run-counts li { color: var(--ink-2); font-size: 13px; }
+.tw-run-counts b { display: block; font: 650 24px/1.1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.tw .sec-head, .tw .card-head, .tw .hero-head { flex-wrap: wrap; }
+.tw .tw-link-button, .tw-gate-details summary, .tw-record-actions a { display: inline-flex; align-items: center; min-height: 44px; text-align: left; }
+.tw .tw-link-button[disabled] { opacity: .6; cursor: default; }
+.tw .tw-gate-details summary { display: list-item; min-height: auto; padding-block: 10px; cursor: pointer; }
+.tw .tw-record-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.tw-record-filter label { display: grid; min-width: 0; gap: 3px; color: var(--ink-2); font-size: 13px; }
+.tw-record-filter :is(select, input) { width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 4px 7px; border: 1px solid var(--line); border-radius: 7px; background: var(--tile); color: var(--ink); font: inherit; font-size: 16px; }
+.tw-record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 4px 0; }
+.tw .pos-id b { overflow-wrap: anywhere; }
+@media (max-width: 360px) { .tw-record-filter { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .tw :is(.pos-bar i, .pos button, .engine) { transition: none; } .tw :is(.pos button, .engine):active { transform: none; } }

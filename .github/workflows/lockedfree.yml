@@ -75,6 +75,11 @@ jobs:
           sleep 15
           curl -fsS https://lockedfree.askakshay.com/ | grep -q "Rulebook"
           curl -fsSI https://lockedfree.askakshay.com/ | grep -qi "content-security-policy"
+          curl -fsS https://lockedfree.askakshay.com/robots.txt | grep -q 'Sitemap: https://lockedfree.askakshay.com/sitemap.xml'
+          curl -fsS https://lockedfree.askakshay.com/sitemap.xml -o /tmp/rb-sitemap.xml
+          curl -fsSL https://lockedfree.askakshay.com/sitemap.xml/ -o /tmp/rb-sitemap-slash.xml
+          cmp /tmp/rb-sitemap.xml /tmp/rb-sitemap-slash.xml
+          python3 -c 'import xml.etree.ElementTree as e; r=e.parse("/tmp/rb-sitemap.xml").getroot(); assert r.tag == "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset" and len(r) > 0'
           curl -fsS https://lockedfree.askakshay.com/api/health | grep -q '"ok":true'
           curl -fsS https://lockedfree.askakshay.com/ | grep -q 'href="/calls/"'
           ! curl -fsS https://lockedfree.askakshay.com/ | grep -q 'alpha.askakshay.com'   # Rulebook links to no other site (owner, 1 Dec 2026)
