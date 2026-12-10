@@ -36,7 +36,7 @@ export default function HubApp() {
   const live = (liveState?.quotes as Map<string, LiveQ> | undefined) ?? EMPTY;
   const match = useMemo(() => makeMatcher(stocks), [stocks]);
   const q = useMemo(() => new Map((quotes.data ?? []).map((x) => [x.id, x])), [quotes.data]);
-  const leadNews = useMemo(() => todayNews(news.data ?? [], match), [news.data, match]);
+  const leadNews = useMemo(() => todayNews(news.data ?? [], match, now ?? undefined), [news.data, match, now]);
   const asOf = screen.data?.asOf ?? null;
   const markSession = liveState?.markSession ?? liveState?.session;
   useEffect(() => {
@@ -150,7 +150,7 @@ export default function HubApp() {
         <header className="hub-top" ref={header}>
           <div>
             <p className="hub-kicker"><span className="hub-live" data-on={liveState?.phase === 'continuous' || undefined} />{status}</p>
-            <h1 className="hub-title">{tab === 'today' && now ? greeting(now) : active.title}</h1>
+            <h1 className="hub-title">{tab === 'today' ? 'Market Today' : active.title}</h1>
           </div>
           <div className="hub-actions">
             <button type="button" className="hub-find" onClick={() => setFinding(true)} aria-label="Search companies"><Icon name="search" /></button>
@@ -202,11 +202,6 @@ export default function HubApp() {
 
 type Ctx = { stocks: Stock[]; bySym: Map<string, Stock>; live: Map<string, LiveQ>; q: Map<string, Quote>; news: News[]; hub: ReturnType<typeof useHub>['data']; watch: string[]; trips: Trip[]; match: (n: News) => string[]; now: number; asOf: string | null; markSession?: string; quoteHealth: ReturnType<typeof useQuotes>['health']; offline: boolean; screenFailed: boolean; open: (s: string) => void; toggleWatch: (s: string) => void; dropTrip: (id: string) => void; go: (t: Tab) => void };
 
-function greeting(now: number) {
-  const h = new Date(now + 330 * 60_000).getUTCHours();
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-}
-
 /* ─────────────── Today ─────────────── */
 function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]; seen: boolean; edition: string; play: (i?: number) => void; watchReady: boolean; setWatch: (v: string[]) => void; find: () => void }) {
   const nifty = p.q.get('nifty');
@@ -219,6 +214,20 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
   const rings: { label: string; kind: Slide['kind'] }[] = [{ label: p.edition, kind: 'open' }, { label: 'Sectors', kind: 'sectors' }, { label: 'Movers', kind: 'movers' }, { label: 'Yours', kind: 'yours' }, { label: 'World', kind: 'world' }, { label: 'News', kind: 'news' }];
   return (
     <>
+      <section className="hero card" aria-label="Nifty 50">
+        <div className="hero-head"><span>Nifty 50</span><Chg v={nifty?.pct} solid /></div>
+        <Roll className="hero-num" value={nifty?.price} dp={2} />
+        <p className="hero-sub">{nifty?.prev != null && nifty.price != null ? <>{nifty.price >= nifty.prev ? 'Up' : 'Down'} {fmt.px(Math.abs(nifty.price - nifty.prev))} points vs previous close{nifty.dayLo != null && nifty.dayHi != null && <> · quoted session range {fmt.px(nifty.dayLo)} – {fmt.px(nifty.dayHi)}</>}</> : p.offline ? 'Quote unavailable while offline.' : p.quoteHealth === 'loading' ? 'Waiting for the first quote…' : 'Nifty quote unavailable.'}</p>
+        {nifty?.price != null && <p className="hero-cap">{quoteBasis(nifty.at, p.markSession)}</p>}
+        {!p.offline && p.quoteHealth === 'failed' && <p className="alpha-data-notice" role="status">Quote refresh failed.{nifty?.price != null ? ' Showing the last available quote.' : ' No Nifty quote is available.'}</p>}
+        {nifty?.series && nifty.series.length >= 2 && <><Spark vals={nifty.series} w={640} h={96} toneOf={nifty.pct} /><p className="hero-cap">Last {nifty.series.length} sessions</p></>}
+        <div className="chips" role="list">
+          {['sensex', 'banknifty', 'vix', 'usdinr', 'gold', 'brent'].map((id) => { const x = p.q.get(id); if (!x) return null; return (
+            <span className="chip" role="listitem" key={id}><span>{x.name.replace(' (futures)', '')}</span><Roll value={x.price} dp={id === 'usdinr' || id === 'vix' ? 2 : 0} /><Chg v={x.pct} /><small className="alpha-chip-basis">{x.price != null ? quoteBasis(x.at, x.group === 'India' ? p.markSession : undefined).replace(' · Yahoo Finance', '') : 'Quote unavailable'}</small></span>
+          ); })}
+        </div>
+      </section>
+
       <section className="rings" aria-label={`${p.edition} brief`}>
         {rings.map((r) => { const i = p.slides.findIndex((s) => s.kind === r.kind); if (i < 0) return null; return (
           <button key={r.kind} type="button" className="ring" data-seen={p.seen || undefined} onClick={() => p.play(i)}>
@@ -226,21 +235,6 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
             <span className="ring-label">{r.label}</span>
           </button>
         ); })}
-      </section>
-
-      <section className="hero card" aria-label="Nifty 50">
-        <div className="hero-head"><span>Nifty 50</span><Chg v={nifty?.pct} solid /></div>
-        <Roll className="hero-num" value={nifty?.price} dp={2} />
-        <p className="hero-sub">{nifty?.prev != null && nifty.price != null ? <>{nifty.price >= nifty.prev ? 'Up' : 'Down'} {fmt.px(Math.abs(nifty.price - nifty.prev))} points vs previous close{nifty.dayLo != null && nifty.dayHi != null && <> · quoted session range {fmt.px(nifty.dayLo)} – {fmt.px(nifty.dayHi)}</>}</> : p.offline ? 'Quote unavailable while offline.' : p.quoteHealth === 'loading' ? 'Waiting for the first quote…' : 'Nifty quote unavailable.'}</p>
-        {nifty?.price != null && <p className="hero-cap">{quoteBasis(nifty.at, p.markSession)}</p>}
-        {!p.offline && p.quoteHealth === 'failed' && <p className="alpha-data-notice" role="status">Quote refresh failed.{nifty?.price != null ? ' Showing the last available quote.' : ' No Nifty quote is available.'}</p>}
-        <Spark vals={nifty?.series} w={640} h={96} toneOf={nifty?.pct} />
-        {!!nifty?.series?.length && <p className="hero-cap">Last {nifty.series.length} sessions</p>}
-        <div className="chips" role="list">
-          {['sensex', 'banknifty', 'vix', 'usdinr', 'gold', 'brent'].map((id) => { const x = p.q.get(id); if (!x) return null; return (
-            <span className="chip" role="listitem" key={id}><span>{x.name.replace(' (futures)', '')}</span><Roll value={x.price} dp={id === 'usdinr' || id === 'vix' ? 2 : 0} /><Chg v={x.pct} /><small className="alpha-chip-basis">{x.price != null ? quoteBasis(x.at, x.group === 'India' ? p.markSession : undefined).replace(' · Yahoo Finance', '') : 'Quote unavailable'}</small></span>
-          ); })}
-        </div>
       </section>
 
       <section className="card breadth" aria-labelledby="h-breadth">
@@ -281,7 +275,7 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
         <section className="card" aria-labelledby="h-mv">
           <div className="card-head"><h2 id="h-mv">Biggest moves</h2><span className="muted">₹10,000 cr and larger</span></div><p className="muted">{breadthBasis}</p>
           <div className="movers">
-            {[mv.up, mv.down].map((list, k) => <ol key={k}>{list.map((r) => <li key={r.s.sym}><button type="button" onClick={() => p.open(r.s.sym)}><span><b>{r.s.sym}</b><small>{r.s.name}</small><small>{r.live ? quoteBasis(r.t, p.markSession) : closeBasis(r.s.asOf, p.asOf)}</small></span><Chg v={r.pct} solid /></button></li>)}</ol>)}
+            {[mv.up, mv.down].map((list, k) => <ol key={k}>{list.map((r) => <li key={r.s.sym}><button type="button" onClick={() => p.open(r.s.sym)}><span><b>{r.s.sym}</b><small>{r.s.name}</small><small>{r.live ? quoteBasis(r.t, p.markSession) : closeBasis(r.s.asOf, p.asOf, r.s.priceStale)}</small></span><Chg v={r.pct} solid /></button></li>)}</ol>)}
           </div>
         </section>
       )}
@@ -289,7 +283,7 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
       <section className="card" aria-labelledby="h-news">
         <div className="card-head"><h2 id="h-news">India market news</h2><a className="link" href="/news/">News Desk</a></div>
         {p.leadNews.length > 0 ? <ul className="news">{p.leadNews.slice(0, 6).map((n) => <NewsRow key={n.link} n={n} {...p} />)}</ul>
-          : <p className="muted">{p.newsFailed ? 'News feed unavailable.' : p.news.length ? 'No relevant headlines in the latest feed.' : 'Loading headlines…'}</p>}
+          : <p className="muted">{p.newsFailed ? 'News feed unavailable.' : p.news.length ? 'No recent India-market headlines in the feed.' : 'Loading headlines…'}</p>}
         {p.newsFailed && p.leadNews.length > 0 && <p className="muted">Refresh failed. The headlines above keep their original publication times.</p>}
       </section>
     </>
@@ -304,14 +298,14 @@ function FeedCard({ c, i, ...p }: Ctx & { c: Card; i: number }) {
     <button type="button" className="card fc fc-trip" style={style} onClick={() => p.open(c.trip.sym)}>
       <span className="fc-tag"><Icon name="trips" size={16} />Trip condition met</span>
       <strong>{c.trip.sym} {tripLabel(c.trip)}</strong>
-      <span className="fc-big"><Roll value={c.px} prefix="₹" /></span><span className="muted">{p.live.get(c.trip.sym) ? quoteBasis(p.live.get(c.trip.sym)?.t, p.markSession) : closeBasis(p.bySym.get(c.trip.sym)?.asOf, p.asOf)}</span>
+      <span className="fc-big"><Roll value={c.px} prefix="₹" /></span><span className="muted">{p.live.get(c.trip.sym) ? quoteBasis(p.live.get(c.trip.sym)?.t, p.markSession) : closeBasis(p.bySym.get(c.trip.sym)?.asOf, p.asOf, p.bySym.get(c.trip.sym)?.priceStale)}</span>
     </button>
   );
   if (c.kind === 'mover') { const s = p.bySym.get(c.sym)!; return (
     <button type="button" className="card fc" style={style} onClick={() => p.open(c.sym)}>
       <span className="fc-tag">{c.pct > 0 ? 'Big gain' : 'Big fall'} on a name you follow</span>
       <strong>{s.name}</strong>
-      <span className="fc-row"><span className="fc-big"><Roll value={quoteOf(s, p.live.get(c.sym)).px} prefix="₹" /></span><Chg v={c.pct} solid /></span><span className="muted">{p.live.get(c.sym) ? quoteBasis(p.live.get(c.sym)?.t, p.markSession) : closeBasis(s.asOf, p.asOf)}</span>
+      <span className="fc-row"><span className="fc-big"><Roll value={quoteOf(s, p.live.get(c.sym)).px} prefix="₹" /></span><Chg v={c.pct} solid /></span><span className="muted">{p.live.get(c.sym) ? quoteBasis(p.live.get(c.sym)?.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</span>
     </button>
   ); }
   if (c.kind === 'results') return (
@@ -393,7 +387,7 @@ function Screen(p: Ctx) {
           <div className="qrow" key={s.sym}>
             <button type="button" className="qrow-hit" onClick={() => p.open(s.sym)}>
               <span className="rank">{k + 1}</span>
-              <span className="qrow-name"><b>{s.sym}</b><small>{s.name}</small><small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf)}</small></span>
+              <span className="qrow-name"><b>{s.sym}</b><small>{s.name}</small><small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
               <span className="metric">{show(v)}</span>
               <span className="qrow-px"><Roll value={qq.px} /><Chg v={qq.pct} /></span>
             </button>
@@ -455,8 +449,8 @@ function Watch(p: Ctx & { find: () => void }) {
 function WatchList(p: Ctx & { compact?: boolean }) {
   const rows = p.watch.map((s) => p.bySym.get(s)).filter((s): s is Stock => !!s);
   return (
-    <section className={`card list ${p.compact ? 'compact' : ''}`} aria-label="Your names">
-      {p.compact && <div className="card-head"><h2>Your names</h2><button type="button" className="link" onClick={() => p.go('watch')}>Edit</button></div>}
+    <section className={`card list ${p.compact ? 'compact' : ''}`} aria-label="My Names">
+      {p.compact && <div className="card-head"><h2>My Names</h2><button type="button" className="link" onClick={() => p.go('watch')}>Edit</button></div>}
       {!rows.length && <p className="muted">{p.compact ? 'Names you follow show here with dated prices.' : 'You do not follow any companies yet. Add one and its price, news and results date follow you around the app.'}</p>}
       {rows.map((s) => <SwipeRow key={s.sym} s={s} {...p} />)}
     </section>
@@ -482,7 +476,7 @@ function SwipeRow({ s, ...p }: Ctx & { s: Stock; compact?: boolean }) {
         onPointerMove={(e) => { const g = d.current; if (!g || !el.current) return; g.dx = Math.min(0, e.clientX - g.x); if (g.dx < -8) { g.on = true; el.current.setAttribute('data-dragging', ''); el.current.style.transform = `translateX(${g.dx}px)`; } }}
         onPointerUp={end} onPointerCancel={end}>
         <button type="button" className="qrow-hit" onClick={() => { if (!el.current?.hasAttribute('data-dragging')) p.open(s.sym); }}>
-          <span className="qrow-name"><b>{s.sym}</b><small>{s.name}</small><small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf)}</small></span>
+          <span className="qrow-name"><b>{s.sym}</b><small>{s.name}</small><small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
           <span className="qrow-px"><Roll value={qq.px} /><Chg v={qq.pct} solid /></span>
         </button>
       </div>
@@ -505,7 +499,7 @@ function Trips(p: Ctx) {
               <button type="button" className="trip-main" onClick={() => p.open(t.sym)}>
                 <span className="trip-state">{st.hit ? 'Condition met' : st.known ? 'Waiting' : 'No usable price'}</span>
                 <b>{t.sym} {tripLabel(t)}</b>
-                <small>{qq?.px != null ? `₹${fmt.px(qq.px)}${st.gap != null && !st.hit ? ` · ${Math.abs(st.gap).toFixed(1)}${t.kind === 'move' ? ' points' : '%'} away` : ''} · ${qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s?.asOf, p.asOf)}` : ''}</small>
+                <small>{qq?.px != null ? `₹${fmt.px(qq.px)}${st.gap != null && !st.hit ? ` · ${Math.abs(st.gap).toFixed(1)}${t.kind === 'move' ? ' points' : '%'} away` : ''} · ${qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s?.asOf, p.asOf, s?.priceStale)}` : ''}</small>
               </button>
               <button type="button" className="trip-x" aria-label={`Delete trip on ${t.sym}`} onClick={() => p.dropTrip(t.id)}><Icon name="close" size={18} /></button>
             </li>
@@ -577,7 +571,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
       <p className="ss-kicker">{sym} · {s.sector ?? 'Sector not published'}</p>
       <h2 className="ss-name">{s.name}</h2>
       <div className="ss-price"><Roll value={qq?.px} prefix="₹" /><Chg v={qq?.pct} solid /></div>
-      <p className="muted">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf)}</p>
+      <p className="muted">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</p>
 
       <div className="seg seg-sm" role="tablist" aria-label="Chart range">
         {(['1D', '3M', '1Y', '5Y'] as Range[]).map((x) => <button key={x} type="button" role="tab" aria-selected={r === x} onClick={() => setR(x)}>{x}</button>)}

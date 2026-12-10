@@ -22,16 +22,17 @@ function readHash(): { tab: Tab; sym: string | null } {
 }
 
 type QuoteState = { quotes: Map<string, Tick>; phase: string };
-type Check = 'checking' | 'ok' | 'failed';
+type Check = 'snapshot' | 'checking' | 'ok' | 'failed';
 
 /** Shared market clock rejects old-session, outside-market and future prints. Batches respect the Worker limit. */
 function useTicks(syms: string[]) {
   const [state, setState] = useState<QuoteState | null>(null);
-  const [check, setCheck] = useState<Check>('checking');
+  const [check, setCheck] = useState<Check>('snapshot');
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const key = syms.join(',');
   useEffect(() => {
     let stopped = false;
+    setCheck('checking');
     const batches = quoteBatches(key ? key.split(',') : []);
     const unsubscribe = quoteChannel(async () => {
       const parts = await Promise.all(batches.map((batch, i) => jsonQuote(`/api/tick?s=${encodeURIComponent(batch.join(','))}&i=${i === 0 ? 1 : 0}`)));
@@ -62,25 +63,27 @@ function usePublished(d: TwData) {
     { ledger: null, gate: d.gate, gateUpdated: d.gateUpdated ?? null, ledgerCheck: 'checking', gateCheck: 'checking' });
   useEffect(() => {
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort('timeout'), 12000);
+    let mounted = true;
     async function read(url: string) {
       try {
-        const r = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) });
+        const r = await fetch(url, { headers: { accept: 'application/json' }, signal: controller.signal });
         return r.ok ? await r.json() : null;
       } catch { return null; }
     }
     read('/api/ledger?view=summary').then((raw) => {
-      if (controller.signal.aborted) return;
+      if (!mounted) return;
       const day = raw?.ok === true ? parseDay(raw.asOf) : null;
       setValue((v) => ({ ...v, ledger: day, ledgerCheck: day && (!d.asOf || day >= d.asOf) ? 'ok' : 'failed' }));
     });
     read('/api/gate').then((raw) => {
-      if (controller.signal.aborted) return;
+      if (!mounted) return;
       const f = raw?.ok === true ? parseGateFeed(raw) : null;
       const day = parseDay(f?.gate.date);
       const fresher = f && day && (!d.gate || day > d.gate.date || (day === d.gate.date && f.generated && (!d.gateUpdated || f.generated > d.gateUpdated)));
       setValue((v) => ({ ...v, gate: fresher ? f.gate : v.gate, gateUpdated: fresher ? f.generated : v.gateUpdated, gateCheck: day && (!d.gate || day >= d.gate.date) ? 'ok' : 'failed' }));
     });
-    return () => controller.abort();
+    return () => { mounted = false; window.clearTimeout(timeout); controller.abort(); };
   }, [d]);
   return value;
 }
@@ -234,8 +237,8 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
 
       <section className="card" aria-labelledby="h-open-preview">
         <div className="card-head"><h2 id="h-open-preview">Open paper positions</h2><span className="muted">{d.open.length} recorded</span></div>
-        <p className="muted">{p.phase === 'auction' ? 'Closing auction: using published close marks until a later delayed print can be verified.' : p.quoteCheck === 'checking' ? 'Checking delayed Yahoo Finance quotes; the recorded close is shown meanwhile.' : p.quoteCheck === 'failed' ? 'Some or all delayed quotes could not be checked; dated published closes are used where needed.' : 'Yahoo Finance delayed prices only appear when newer than the recorded close.'}</p>
-        <p className="muted">{quoteCount} of {d.open.length} positions show a later delayed mark.{stamp(p.checkedAt) ? ` Last successful feed update ${stamp(p.checkedAt)}.` : ''}</p>
+        <p className="muted">{p.phase === 'auction' ? 'Closing auction: using published close marks until a later delayed print can be verified.' : p.quoteCheck === 'snapshot' ? 'Showing published close marks. Delayed prices are checked in the interactive app.' : p.quoteCheck === 'checking' ? 'Checking delayed Yahoo Finance quotes; the recorded close is shown meanwhile.' : p.quoteCheck === 'failed' ? 'Some or all delayed quotes could not be checked; dated published closes are used where needed.' : 'Yahoo Finance delayed prices only appear when newer than the recorded close.'}</p>
+        <p className="muted">{quoteCount} of {d.open.length} positions show a later delayed mark.{stamp(p.checkedAt) ? ` Last successful quote check ${stamp(p.checkedAt)}.` : ''}</p>
         <PosList {...p} limit={3} />
         <button className="link tw-link-button" type="button" onClick={() => p.go('book')}>Open the full book</button>
       </section>
@@ -262,11 +265,11 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
     </>
   );
 }
-const KIND_TAG: Record<Card['kind'], string> = { alert: 'Needs a look', due: 'Due next session', closed: 'Recorded close', taken: 'New in the book' };
+const KIND_TAG: Record<Card['kind'], string> = { alert: 'Needs a look', due: 'Pending in this edition', closed: 'Recorded close', taken: 'New in the book' };
 function FeedCard({ c, open, basis }: { c: Card; open: (s: string) => void; basis?: string }) {
   return (
-    <button type="button" className={`card fc fc-${c.kind}`} onClick={() => open(c.sym)}>
-      <span className="fc-tag"><span className="engine-code" data-eng={c.engine}>{c.engine}</span>{KIND_TAG[c.kind]}</span>
+    <button type="button" className={`card fc fc-${c.kind}`} data-attention={c.attention || undefined} onClick={() => open(c.sym)}>
+      <span className="fc-tag"><span className="engine-code" data-eng={c.engine}>{c.engine}</span>{c.attention === 'stop' ? 'Stop watch' : c.attention === 'target' ? 'Target watch' : KIND_TAG[c.kind]}</span>
       <strong>{c.title}</strong>
       <span className="fc-detail">{c.detail}</span>
       {basis && <small className="fc-detail">{basis}</small>}

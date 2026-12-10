@@ -100,6 +100,7 @@ test('Today ranks named Indian companies and local market developments before gl
     { title: 'Infosys wins a large deal', link: 'https://x/infy', published: '2026-12-10T03:00:00Z' },
   ]);
   assert.deepEqual(todayNews(n, makeMatcher(stocks)).map(x => x.link), ['https://x/infy', 'https://x/rbi', 'https://x/fed']);
+  assert.deepEqual(todayNews(n, makeMatcher(stocks), Date.parse('2026-12-14T06:00:00Z')), []);
 });
 
 test('price basis distinguishes delayed quotes, prior session and distinct published screen closes', () => {
@@ -109,5 +110,6 @@ test('price basis distinguishes delayed quotes, prior session and distinct publi
   assert.match(quoteBasis(null), /time not reported/);
   assert.match(closeBasis('2026-12-09', '2026-12-10'), /^Older screen close/);
   assert.match(closeBasis('2026-12-09', '2026-12-09'), /^Published screen close/);
+  assert.match(closeBasis('2026-12-09', '2026-12-09', true), /^Older screen close/);
   assert.match(closeBasis(null), /date not reported/);
 });

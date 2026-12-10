@@ -27,6 +27,7 @@ test('positions do not admit a delayed print on or before the published mark dat
   assert.equal(positionTick({ ...row, entryDay: null }, tick('2026-12-10')), undefined);
   const p = { ...row, id: 'paper', sym: 'TEST', name: 'Test', entry: 100, stop: 90, r: .5, t1Hit: false, t1R: 1.5 } as OpenPos;
   const d = { open: [p], queue: [] } as unknown as TwData;
+  assert.match(feed(d, { TEST: { ...tick('2026-12-10'), px: 90.04 } })[0].title, /is near its stop/);
   assert.equal(feed(d, { TEST: tick('2026-12-09') }).length, 0);
   assert.match(feed(d, { TEST: tick('2026-12-10') })[0].title, /at or below its stop/);
 });

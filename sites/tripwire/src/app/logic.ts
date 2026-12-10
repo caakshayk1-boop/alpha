@@ -60,12 +60,14 @@ export function bookLive(open: OpenPos[], ticks: Record<string, Tick | undefined
 }
 
 /** The Today feed: what needs a look first. Positions near a stop or target, then the queue due next session, then the night's closes. */
-export interface Card { key: string; kind: 'alert' | 'due' | 'closed' | 'taken'; score: number; sym: string; engine: string; title: string; detail: string; r: number | null }
+export interface Card { key: string; kind: 'alert' | 'due' | 'closed' | 'taken'; score: number; sym: string; engine: string; title: string; detail: string; r: number | null; attention?: Near }
 export function feed(d: TwData, ticks: Record<string, Tick | undefined>): Card[] {
   const out: Card[] = [];
   for (const p of d.open) {
-    const r = liveR(p, positionTick(p, ticks[p.sym])?.px) ?? p.r; const n = near(r, p);
-    if (n) out.push({ key: 'a:' + p.id, kind: 'alert', score: 100 + Math.abs(r ?? 0) * 10, sym: p.sym, engine: p.engine, title: n === 'stop' ? (r != null && r <= -1 ? `${p.sym} is at or below its stop` : `${p.sym} is near its stop`) : `${p.sym} is near its first target`, detail: `${p.name} · ${fmtR(r)} on the position`, r });
+    const delayed = positionTick(p, ticks[p.sym]);
+    const px = delayed?.px ?? p.mark;
+    const r = liveR(p, delayed?.px) ?? p.r; const n = near(r, p);
+    if (n) out.push({ key: 'a:' + p.id, kind: 'alert', score: 100 + Math.abs(r ?? 0) * 10, sym: p.sym, engine: p.engine, title: n === 'stop' ? (px != null && px <= p.stop ? `${p.sym} is at or below its stop` : `${p.sym} is near its stop`) : `${p.sym} is near its first target`, detail: `${p.name} · ${fmtR(r)} on the position`, r, attention: n });
   }
   const g = (id: QGroup['id']) => d.queue.find((x) => x.id === id)?.items ?? [];
   g('due').forEach((it, i) => out.push({ key: 'd:' + it.sym + it.engine, kind: 'due', score: 60 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} was queued for the next session`, detail: it.detail, r: null }));

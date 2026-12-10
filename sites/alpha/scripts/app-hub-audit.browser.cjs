@@ -1,6 +1,47 @@
-// CHROMIUM_PATH=/usr/bin/chromium node sites/alpha/scripts/app-hub-audit.browser.cjs [origin]
+// Run against the built Alpha preview (requires Playwright and Chromium):
+// node sites/alpha/scripts/app-hub-audit.browser.cjs [origin]
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { createServer } = require('node:http');
+const { readFile } = require('node:fs/promises');
+const { resolve, extname, sep } = require('node:path');
+const dist = resolve(__dirname, '../dist');
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
+async function verifyOffline(browser) {
+  const server = createServer(async (req, res) => {
+    try {
+      const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      const file = resolve(dist, '.' + pathname, pathname.endsWith('/') ? 'index.html' : '');
+      if (!file.startsWith(dist + sep)) throw new Error('Outside dist');
+      res.setHeader('Content-Type', mime[extname(file)] || 'application/octet-stream');
+      res.end(await readFile(file));
+    } catch { res.statusCode = 404; res.end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const url = 'http://127.0.0.1:' + server.address().port;
+  const page = await browser.newPage();
+  try {
+    await page.goto(url + '/research/');
+    const manifestURL = await page.locator('link[rel=manifest]').getAttribute('href');
+    const manifest = await (await page.request.get(url + manifestURL)).json();
+    assert.ok(manifest.icons.some(i => i.sizes.includes('192x192')));
+    assert.ok(manifest.icons.some(i => i.sizes.includes('512x512')));
+    assert.equal(manifest.display, 'standalone');
+    await page.waitForFunction(() => navigator.serviceWorker.controller != null);
+    await page.reload();
+    assert.equal(await page.locator('[data-alpha-offline]').isVisible(), false);
+    await page.waitForFunction(async () => Boolean(await caches.match(location.origin + '/research/')));
+    await page.context().setOffline(true);
+    server.close();
+    server.closeAllConnections(); // page emulation alone does not stop the service worker's own fetch
+    await page.locator('[data-alpha-offline]').waitFor();
+    await page.goto(url + '/research/');
+    await page.locator('[data-alpha-offline]').waitFor();
+    await page.goto(url + '/unvisited-offline-fixture/');
+    await page.getByRole('heading', { name: 'You are offline' }).waitFor();
+    console.log('Manifest and service-worker control, online banner hidden, cached research and uncached offline fallback passed');
+  } finally { server.close(); server.closeAllConnections(); await page.close(); }
+}
 const origin = process.argv[2] || 'http://127.0.0.1:4321';
 const now = new Date('2026-12-10T08:00:00Z');
 const cols = ['sym', 'name', 'sector', 'price', 'price_as_of', 'r1d', 'mcap', 'comp'];
@@ -52,6 +93,10 @@ const quotes = { ok: true, quotes: [{ id: 'nifty', name: 'Nifty 50', group: 'Ind
       const finder = page.getByRole('dialog', { name: 'Search companies' });
       const input = finder.getByRole('combobox');
       await input.waitFor();
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Cancel');
+      await page.keyboard.press('Tab');
+      assert.equal(await input.evaluate(el => document.activeElement === el), true);
       await input.fill('TCS');
       await page.keyboard.press('Enter');
       const company = page.getByRole('dialog', { name: 'Tata Consultancy Services' });
@@ -67,6 +112,7 @@ const quotes = { ok: true, quotes: [{ id: 'nifty', name: 'Nifty 50', group: 'Ind
       await page.keyboard.press('Escape');
       await company.waitFor({ state: 'hidden' });
       await page.goto(origin + '/#watch');
+      await page.reload();
       await page.locator('.hub-view').getByRole('button', { name: /TCS/ }).waitFor();
       await page.goto(origin + '/#trips');
       await page.getByText(/TCS rises above/).first().waitFor();
@@ -74,13 +120,21 @@ const quotes = { ok: true, quotes: [{ id: 'nifty', name: 'Nifty 50', group: 'Ind
       failing = true;
       await page.goto(origin + '/');
       await page.getByText(/Quote refresh failed/).waitFor();
-      assert.equal(await page.locator('.hero .hero-num').innerText(), '—');
+      assert.match(await page.locator('.hero .hero-num').innerText(), /^—(?:\s*—)?$/);
       assert.equal(await page.getByText('Offline on this device').count(), 0);
       await page.context().setOffline(true);
       await page.getByText('Offline on this device').waitFor();
       assert.deepEqual(errors, []);
+      if (process.env.ALPHA_SCREENSHOTS) {
+        await page.context().setOffline(false);
+        failing = false;
+        await page.reload();
+        await page.getByText(/Older delayed quote/).first().waitFor();
+        await page.screenshot({ path: process.env.ALPHA_SCREENSHOTS + '/alpha-' + width + '.png' });
+      }
       await page.close();
       console.log(width + 'px: date basis, news, sticky header, keyboard, follow, trips, failed quote and offline passed');
     }
+    await verifyOffline(browser);
   } finally { await browser.close(); }
 })().catch((e) => { console.error(e); process.exitCode = 1; });

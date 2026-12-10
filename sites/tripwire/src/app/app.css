@@ -110,3 +110,8 @@ astro-island, astro-slot, astro-static-slot { display: contents; }
 .tw .pos-id b { overflow-wrap: anywhere; }
 @media (max-width: 360px) { .tw-record-filter { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .tw :is(.pos-bar i, .pos button, .engine) { transition: none; } .tw :is(.pos button, .engine):active { transform: none; } }
+/* Keep a visible focus marker on the link itself as well as the raised icon. */
+html:root[data-site="tripwire"] .tw .tabbar-m[data-dock][data-dock] .tab-fab:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; border-radius: 10px; }
+.tw .fc.fc-alert[data-attention="stop"] { background: var(--card); color: var(--ink); border-inline-start: 3px solid var(--down); --ink-2: var(--muted-text, #595959); }
+.tw .fc.fc-alert[data-attention="stop"] .fc-tag { color: var(--down); }
+@media (prefers-color-scheme: dark) { .tw .fc.fc-alert[data-attention="stop"] { --ink-2: var(--muted-text, #b9b9b9); } }

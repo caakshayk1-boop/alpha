@@ -2,7 +2,7 @@
    other page wears (layouts/Shell.astro), so the two can never drift apart. */
 export type Tab = 'today' | 'book' | 'record' | 'rules';
 export const TABS: { id: Tab; label: string; title: string; icon: string }[] = [
-  { id: 'today', label: 'Today', title: 'Tonight', icon: 'today' },
+  { id: 'today', label: 'Today', title: 'Today', icon: 'today' },
   { id: 'book', label: 'Book', title: 'The book', icon: 'book' },
   { id: 'record', label: 'Record', title: 'The record', icon: 'record' },
   { id: 'rules', label: 'Rules', title: 'The rules', icon: 'rules' },
@@ -28,4 +28,4 @@ const UNDER: [string, Tab][] = [['/overview/', 'today'], ['/edition/', 'today'],
 export const tabOf = (path: string): Tab | undefined => UNDER.find(([p]) => path.startsWith(p))?.[1];
 /* The app's one main action (9 Dec 2026, after WishVolt's "Check a purchase"): the raised centre button of the phone
    tab bar, the bright card on the home and the pill under the rail's tabs all open it. */
-export const ACTION = { href: '/edition/', label: 'Tonight', title: 'What the rules did tonight', note: 'The latest close: what closed, what was taken', icon: 'play' } as const;
+export const ACTION = { href: '/edition/', label: 'Edition', title: 'Read the rule-run edition', note: 'A dated breakdown of entries, skips and closes', icon: 'play' } as const;

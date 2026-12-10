@@ -24,3 +24,15 @@ html { scroll-padding-block-start: calc(var(--alpha-head-height, 116px) + 10px);
   .hub .hub-title { font-size: clamp(24px, 8vw, 30px); }
   .hub .sec-head h2 { font-size: 22px; }
 }
+/* Prevent a long label or a scroller's intrinsic width from widening the page grid. */
+.hub .hub-view { grid-template-columns: minmax(0, 1fr); }
+.hub .hub-view > * { min-width: 0; }
+.hub .tabbar-m button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html:root .hub .tabbar-m[data-dock][data-dock] .tab-fab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+.hub .movers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hub .movers button > span:first-child { min-width: 0; }
+.hub .movers button small:last-child { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .hub .movers { grid-template-columns: minmax(0, 1fr); } }

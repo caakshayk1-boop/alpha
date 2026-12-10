@@ -139,3 +139,9 @@ astro-island, astro-slot, astro-static-slot { display: contents; }
   .rb .pos button, .rb .pos-bar i, .rb .scr { transition: none; }
   .rb .pos button:active, .rb .scr:active { transform: none; }
 }
+/* The interactive dock link itself keeps a keyboard outline, not only its decorative icon. */
+html:root .rb .tabbar-m[data-dock][data-dock] > .tab-fab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+html:root .rb .tabbar-m[data-dock][data-dock] > .tab-fab:focus-visible b { outline: 0; }
