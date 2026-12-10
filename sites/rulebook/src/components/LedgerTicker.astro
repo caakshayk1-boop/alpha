@@ -16,18 +16,15 @@
    There are no per-item sources or timestamps.
    A symbol the feed does not carry is simply absent — never a placeholder, never an
    "Unavailable". No ledger figure lives here, and delayed data is never called live. */
-import { tapeItems, stampMsOf, type TapePayload } from '../lib/tape';
+import { tapeItems, stampMsOf } from '../lib/tape';
+import { buildTapeSnapshot } from '../lib/tape-source.ts';
 import { tapeState } from '@askakshay/ui/tape-state';
 import { rankSegment, segmentNodes, segmentDay } from '@askakshay/ui/tape-movers';
 import { ledger, markFn } from '@rb/data.ts';
 import { tradeRows } from '@rb/view.ts';
 import { pct } from '../lib/fmt.ts';
 
-let payload: TapePayload = null;
-try {
-  const r = await fetch('https://alpha.askakshay.com/api/ticker', { signal: AbortSignal.timeout(8000) });
-  if (r.ok) payload = (await r.json()) as TapePayload;
-} catch { payload = null; }
+const payload = await buildTapeSnapshot();
 const items = tapeItems(payload);
 const tag = tapeState({ stamp: stampMsOf(payload) }).label;
 /* The tape's movers segment (tape-movers.mjs): after Brent, the portfolio's own top and

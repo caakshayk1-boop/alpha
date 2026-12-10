@@ -2,7 +2,6 @@
 from html.parser import HTMLParser
 from pathlib import Path
 # The new Rulebook (sites/rulebook): run from the repository root; the data still lives in apps/lockedfree.
-import os
 DIST = Path("sites/rulebook/dist"); APP = Path("apps/lockedfree")
 from urllib.parse import urlsplit, unquote, quote
 import json
@@ -23,17 +22,16 @@ class Canonical(HTMLParser):
 root = ET.parse(DIST / "sitemap.xml").getroot()
 ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 assert root.tag == ns + "urlset"
-symbols = [row["sym"] for row in json.loads((APP / "feed/screen.json").read_text())["rows"]]
+robots = (DIST / "robots.txt").read_text().splitlines()
+assert "Sitemap: https://lockedfree.askakshay.com/sitemap.xml" in robots
+assert "/sitemap.xml/ /sitemap.xml 301" in (DIST / "_redirects").read_text().splitlines()
 # /terminal/ and /editions/ are members-only from 2 Dec 2026 (members.js): not indexable, so not in the sitemap
-expected = {"/", "/calls/", "/screens/", "/record/", "/models/", "/practice/", "/gate/", "/plan/", "/about/", "/method/", "/privacy/", "/terms/", "/status/"}
+expected = {"/", "/overview/", "/calls/", "/screens/", "/record/", "/models/", "/practice/", "/gate/", "/plan/", "/about/", "/method/", "/privacy/", "/terms/", "/status/"}
 # /stock/ and /screener/ moved to Alpha on 30 Nov 2026 (the Worker redirects them)
 # one page per paper call (22 Nov 2026): the slug mirrors callSlug in src/lib/callpage.ts, SYMBOL-entry-date-screen (the listing date while a call is pending)
 for pick in json.loads((APP / "ledger/ledger.json").read_text())["picks"]:
     first = pick["fills"][0]["date"] if pick["fills"] else pick["first_listed_run"]
     expected.add(f"/call/{pick['symbol'].replace('&', '_')}-{first}-{pick['screen_id']}/")
-import datetime as _dt
-eds = sorted(f.stem for f in (APP / "ledger/editions").glob("*.json"))
-_wk = lambda d: (_dt.date.fromisoformat(d) - _dt.timedelta(days=_dt.date.fromisoformat(d).weekday())).isoformat()
 seen = set()
 for item in root:
     assert item.tag == ns + "url" and len(item) == 1 and item[0].tag == ns + "loc"

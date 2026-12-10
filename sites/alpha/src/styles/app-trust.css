@@ -1,0 +1,38 @@
+/* Alpha overrides only. Scrolling content must not bleed through the fixed app frame. */
+html { scroll-padding-block-start: calc(var(--alpha-head-height, 116px) + 10px); scroll-padding-block-end: calc(var(--bar-h) + env(safe-area-inset-bottom) + 12px); }
+.hub > .hub-main { min-width: 0; isolation: isolate; }
+.hub .hub-top {
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--line);
+  z-index: 30;
+  align-items: center;
+}
+.hub .hub-top > div:first-child { min-width: 0; }
+.hub .hub-live { flex: 0 0 8px; }
+.hub .hub-view { margin-block-start: 4px; }
+.hub .alpha-data-notice { padding: 10px 12px; margin-block: 6px 10px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); background: var(--tile); font-size: 14px; }
+.hub .alpha-explore { display: grid; gap: 12px; }
+.hub .alpha-explore .sec-head { gap: 18px; }
+.hub .alpha-explore .sec-head .link { flex: none; }
+.hub .alpha-trip-limit { flex-basis: 100%; }
+.hub .chip { display: inline-grid; grid-template-columns: repeat(3, auto); justify-content: start; white-space: normal; }
+.hub .alpha-chip-basis { grid-column: 1/-1; opacity: .9; font: 500 10px/1.3 var(--text); }
+@media (max-width: 380px) {
+  .hub .tabbar-m button span { font-size: 10px; }
+  .hub .hub-title { font-size: clamp(24px, 8vw, 30px); }
+  .hub .sec-head h2 { font-size: 22px; }
+}
+/* Prevent a long label or a scroller's intrinsic width from widening the page grid. */
+.hub .hub-view { grid-template-columns: minmax(0, 1fr); }
+.hub .hub-view > * { min-width: 0; }
+.hub .tabbar-m button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html:root .hub .tabbar-m[data-dock][data-dock] .tab-fab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+.hub .movers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hub .movers button > span:first-child { min-width: 0; }
+.hub .movers button small:last-child { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .hub .movers { grid-template-columns: minmax(0, 1fr); } }

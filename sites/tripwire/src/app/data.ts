@@ -28,7 +28,7 @@ export function appData(): TwData {
     const entry = typeof o.entry === 'number' ? o.entry : p.ref;
     const mark = typeof o.mark === 'number' ? o.mark : null;
     const lad = ladder(p), t1Hit = !!o.t1Hit;
-    return { id: x.pickId, sym: p.sym, name: names.get(p.sym) ?? p.sym, engine: p.engine, asOf: p.asOf, entry, stop: p.stop, horizon: p.horizon,
+    return { id: x.pickId, sym: p.sym, name: names.get(p.sym) ?? p.sym, engine: p.engine, asOf: p.asOf, entryDay: o.entryDay ?? null, entry, stop: p.stop, horizon: p.horizon,
       left: typeof o.sessions === 'number' ? p.horizon - o.sessions : null, mark, markDay: o.markDay ?? null, r: liveR({ entry, stop: p.stop, t1Hit, ...lad }, mark), t1Hit, ...lad };
   }).sort((a, b) => (a.left ?? 9999) - (b.left ?? 9999) || a.sym.localeCompare(b.sym));
 
@@ -43,8 +43,9 @@ export function appData(): TwData {
   try { deployedInr = bookDepth().concentration.totalDeployedInr ?? null; } catch { deployedInr = null; }
 
   return {
-    asOf: d?.asOf ?? null, nextDay,
+    asOf: d?.asOf ?? null, ledgerUpdated: L.updated ?? null, nextDay,
     gate: g ? { on: g.on, date: g.date, passed: g.passed, checks: g.checks } : null,
+    gateUpdated: swing?.generated ?? null,
     book: { totalR: sb.totalR, closes: sb.n, closedN: book.filter((x) => x.state === 'closed').length, decided, open: lv.open, awaiting: book.filter((x) => x.state === 'awaiting').length, deployedInr, winRate: sb.winRate, expectancy: sb.expectancy, needed: sb.needed },
     engines: SIGNAL_ENGINES.map((e) => { const ln = sb.engines.find((x) => x.engine === e.id); return { id: e.id, name: e.name, line: e.line, horizon: e.horizon, queued: queued.get(e.id) ?? 0, n: ln?.n ?? 0, totalR: ln?.totalR ?? null, winRate: ln?.winRate ?? null, avgR: ln?.avgR ?? null }; }),
     queue: (q?.groups ?? []).map((grp) => ({ id: grp.id, title: grp.title, items: grp.items })),

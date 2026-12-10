@@ -170,8 +170,9 @@ async function chartOne(sym, ctx) {
 
 // GET /api/ledger -> the nightly forward record, read live from the repository (public) so a new night needs no deploy. Cached ten minutes.
 const LEDGER = 'https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/tripwire/ledger/ledger.json';
-async function ledger(ctx) {
-  const cache = typeof caches !== 'undefined' ? caches.default : null; const key = new Request('https://tripwire.internal/__ledger_v1');
+async function ledger(ctx, summary = false) {
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const key = new Request(summary ? 'https://tripwire.internal/__ledger_stamp_v1' : 'https://tripwire.internal/__ledger_v1');
   try {
     const hit = cache && await cache.match(key); if (hit) return new Response(hit.body, { headers: { ...H, 'cache-control': 'public, max-age=300, s-maxage=600' } });
     const r = await fetch(LEDGER, { signal: AbortSignal.timeout(12000) });
@@ -179,7 +180,8 @@ async function ledger(ctx) {
     if (!r.ok) return json({ ok: false, error: 'the record could not be read' }, 502);
     const d = await r.json();
     if (d?.schema !== 'tripwire-ledger/1' || !Array.isArray(d.picks) || !Array.isArray(d.days)) return json({ ok: false, error: 'the record is not in the expected shape' }, 502);
-    const res = json({ ok: true, ledger: d }, 200, { 'cache-control': 'public, max-age=300, s-maxage=600' });
+    const stamp = { ok: true, source: 'Published paper ledger', asOf: d.days.at(-1)?.asOf ?? null, updated: d.updated ?? null };
+    const res = json(summary ? stamp : { ok: true, ledger: d }, 200, { 'cache-control': 'public, max-age=300, s-maxage=600' });
     if (cache && ctx) ctx.waitUntil(cache.put(key, res.clone()));
     return res;
   } catch { return json({ ok: false, error: 'the record could not be read' }, 502); }
@@ -604,7 +606,7 @@ export default {
     }
     if (url.pathname === '/api/ledger' || url.pathname === '/api/ledger/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
-      return ledger(ctx);
+      return ledger(ctx, url.searchParams.get('view') === 'summary');
     }
     if (url.pathname === '/api/intraday' || url.pathname === '/api/intraday/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);

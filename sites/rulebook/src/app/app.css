@@ -124,3 +124,24 @@ astro-island, astro-slot, astro-static-slot { display: contents; }
 .app-notice p { margin: 0; }
 @media (min-width: 900px) { .app-notice { max-width: none; margin: 0 0 0 240px; padding: 0 32px 40px; } }
 @media (min-width: 1280px) { .app-notice { margin-right: 340px; } }
+
+/* Stop warnings, mark provenance and trust labels remain readable at phone widths. */
+.rb .rb-basis { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.rb .rb-open-summary .rb-basis { display: flex; gap: 4px 12px; flex-wrap: wrap; justify-content: space-between; margin: 6px 0; }
+.rb .pos-left { overflow-wrap: anywhere; }
+.rb .pos-px { flex-wrap: wrap; justify-content: end; }
+@media (max-width: 420px) {
+  .rb .pos .scr-tag { white-space: normal; height: auto; min-height: 20px; padding-block: 4px; line-height: 1.1; }
+  .rb .pos-id b { overflow-wrap: anywhere; }
+  .rb .pos button { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb .pos button, .rb .pos-bar i, .rb .scr { transition: none; }
+  .rb .pos button:active, .rb .scr:active { transform: none; }
+}
+/* The interactive dock link itself keeps a keyboard outline, not only its decorative icon. */
+html:root .rb .tabbar-m[data-dock][data-dock] > .tab-fab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+html:root .rb .tabbar-m[data-dock][data-dock] > .tab-fab:focus-visible b { outline: 0; }

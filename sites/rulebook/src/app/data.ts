@@ -13,12 +13,14 @@ const DAY = 86_400_000;
 export function appData(): RbData {
   const L = ledger(), mark = markFn();
   const rows = tradeRows(L, mark);
-  const bridge = reconcileAccount(L, paperPnl().inputs);
+  const { inputs } = paperPnl();
+  const bridge = reconcileAccount(L, inputs);
+  const source = new Map(inputs.map((m) => [m.id, m]));
   const exact = bridge?.status === 'tied';
   const hrefOf = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, `/call/${c.slug}/`]));
   const pts = heroSeries(L, 'all'); const last = pts.at(-1);
   const isNew = (d: string | null) => !!d && !!L.as_of && (Date.parse(L.as_of) - Date.parse(d)) / DAY >= 0 && (Date.parse(L.as_of) - Date.parse(d)) / DAY <= 7;
-  const open = rows.filter((t) => t.status === 'open').map((t) => ({ id: t.id, sym: t.symbol, screen: t.screen_id, entry: t.entry, entryPx: t.entry_px, qty: t.qty, invested: t.invested, last: t.last, stop: t.stop, target: t.target, exitBy: t.exit_by, pnl: t.pnl, pct: t.pct, href: hrefOf.get(t.id) ?? null, isNew: isNew(t.entry) }))
+  const open = rows.filter((t) => t.status === 'open').map((t) => ({ id: t.id, sym: t.symbol, screen: t.screen_id, entry: t.entry, entryPx: t.entry_px, qty: t.qty, invested: t.invested, last: t.last, markDay: source.get(t.id)?.markDay ?? null, lastFillDay: source.get(t.id)?.fills.map((f) => f.date).sort().at(-1) ?? null, stop: t.stop, target: t.target, exitBy: t.exit_by, pnl: t.pnl, pct: t.pct, href: hrefOf.get(t.id) ?? null, isNew: isNew(t.entry) }))
     .sort((a, b) => (a.exitBy ?? '9').localeCompare(b.exitBy ?? '9') || a.sym.localeCompare(b.sym));
   const closed = rows.filter((t) => t.status === 'closed' && t.pnl != null && t.exit).map((t) => ({ sym: t.symbol, screen: t.screen_id, exit: t.exit!, pnl: t.pnl!, pct: t.pct, reason: t.reason, href: hrefOf.get(t.id) ?? null }))
     .sort((a, b) => b.exit.localeCompare(a.exit) || a.sym.localeCompare(b.sym));

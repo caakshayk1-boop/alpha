@@ -2,7 +2,7 @@
    only, and nothing here needs a key). Live prices reuse the site's shared quote channels, so this app and
    every other Alpha page make the same requests; feeds poll only while the tab is visible. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { subscribe as subscribeQuotes, type Quote } from '../islands/quotes.ts';
+import { subscribe as subscribeQuotes, subscribeQuoteHealth, type Quote, type QuoteHealth } from '../islands/quotes.ts';
 import { subscribeScreenQuotes, type LiveState } from '../islands/live.ts';
 import { parseLite, parseNews, parseTrips, type News, type Stock, type Trip } from './rules.ts';
 
@@ -32,7 +32,8 @@ export function usePoll<T>(url: string, every: number, parse: (j: unknown) => T 
     const id = window.setInterval(run, every);
     const vis = () => { if (document.visibilityState === 'visible' && Date.now() - last > every / 2) run(); };
     document.addEventListener('visibilitychange', vis);
-    return () => { alive = false; window.clearInterval(id); document.removeEventListener('visibilitychange', vis); };
+    window.addEventListener('online', run);
+    return () => { alive = false; window.clearInterval(id); document.removeEventListener('visibilitychange', vis); window.removeEventListener('online', run); };
   }, [url, every]);
   return s;
 }
@@ -62,10 +63,25 @@ export function parseHub(j: unknown): HubFeed | null {
 export const useHub = () => usePoll('/api/hub', 10 * 60_000, parseHub);
 
 /** Index, world, commodity and currency quotes (one shared request every 60 s). */
-export function useQuotes(): Quote[] | null {
+export function useQuotes(): { data: Quote[] | null; health: QuoteHealth } {
   const [q, set] = useState<Quote[] | null>(null);
-  useEffect(() => subscribeQuotes(set), []);
-  return q;
+  const [health, setHealth] = useState<QuoteHealth>('loading');
+  useEffect(() => {
+    const stop = subscribeQuotes(set), stopHealth = subscribeQuoteHealth(setHealth);
+    return () => { stop(); stopHealth(); };
+  }, []);
+  return { data: q, health };
+}
+export function useOffline() {
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const refresh = () => setOffline(navigator.onLine === false);
+    refresh();
+    window.addEventListener('online', refresh);
+    window.addEventListener('offline', refresh);
+    return () => { window.removeEventListener('online', refresh); window.removeEventListener('offline', refresh); };
+  }, []);
+  return offline;
 }
 /** Delayed trades for the ~990 companies (shared channel, 30 s while the market is open; after the close it keeps
  *  the session's last trades, which are never called the official close). */

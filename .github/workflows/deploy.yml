@@ -70,7 +70,8 @@ jobs:
           test -n "$tested" || { echo "::error::No green CI commit is contained in $(git rev-parse --short HEAD). Nothing was deployed."; exit 1; }
           # Data the nightly jobs commit is not code: the hub's own feeds, Rulebook's ledger, and (20 Nov 2026) the five JSON files tripwire_ledger.yml writes. Without the last one, every Tripwire
           # ledger commit after the newest green CI commit made this gate refuse the hub's scheduled deploys. The code beside them in apps/tripwire/ledger/ (bars.py, record.ts, tests) is still gated.
-          changed=$(git diff --name-only "$tested" HEAD | grep -vE '^(public/(signals|engines|rotation|signal_brief)\.json|engines/research/[^/]+\.json)$|^(engines/state|apps/lockedfree/ledger)/|^apps/tripwire/ledger/(ledger|factors|rsi|fiidii|book-snapshots)\.json$' || true)
+          # The v3 nightly job writes this one generated status file in a nested directory with [skip ci].
+          changed=$(git diff --name-only "$tested" HEAD | grep -vE '^(public/(signals|engines|rotation|signal_brief)\.json|engines/research/[^/]+\.json|engines/research/v3/nightly\.json)$|^(engines/state|apps/lockedfree/ledger)/|^apps/tripwire/ledger/(ledger|factors|rsi|fiidii|book-snapshots)\.json$' || true)
           if [ -n "$changed" ]; then
             echo "::error::Code changed since the newest green CI commit $tested and has not passed CI:"; echo "$changed"; exit 1
           fi

@@ -1,7 +1,8 @@
 // The Alpha app's rules (src/app-hub/rules.ts): every card, trip, news match and story slide is decided here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLite, parseNews, makeMatcher, tripState, parseTrips, feedCards, storySlides, breadth, sectors, search, editionOf, fmt, quoteOf } from '../src/app-hub/rules.ts';
+import { parseLite, parseNews, makeMatcher, tripState, parseTrips, feedCards, storySlides, breadth, sectors, search, editionOf, fmt, quoteOf, todayNews } from '../src/app-hub/rules.ts';
+import { closeBasis, quoteBasis } from '../src/app-hub/trust.ts';
 
 const cols = ['sym', 'name', 'sector', 'tier', 'price', 'r1d', 'r1m', 'pe', 'roce', 'comp', 'mcap', 'price_as_of', 'price_flagged_stale', 'q', 'g', 'v', 'tech', 'risk_level', 'vet_status', 'next_earnings'];
 const row = (sym, name, sector, price, r1d, mcap, next = null) => [sym, name, sector, 'large', price, r1d, 1, 20, 15, 60, mcap, '2026-12-04', false, 70, 60, 50, 40, 'LOW', 'cleared', next];
@@ -89,4 +90,26 @@ test('formats never print NaN', () => {
   assert.equal(fmt.pct(NaN), '—');
   assert.equal(fmt.pct(-1.234), '−1.23%');
   assert.equal(fmt.cr(940000), '₹9.40 lakh cr');
+});
+
+test('Today ranks named Indian companies and local market developments before global macro', () => {
+  const n = parseNews([
+    { title: 'A US mansion sets a listing record', link: 'https://x/home', published: '2026-12-10T06:00:00Z' },
+    { title: 'Fed rates move global bond yields', link: 'https://x/fed', published: '2026-12-10T05:00:00Z' },
+    { title: 'RBI reviews repo rate', link: 'https://x/rbi', published: '2026-12-10T04:00:00Z' },
+    { title: 'Infosys wins a large deal', link: 'https://x/infy', published: '2026-12-10T03:00:00Z' },
+  ]);
+  assert.deepEqual(todayNews(n, makeMatcher(stocks)).map(x => x.link), ['https://x/infy', 'https://x/rbi', 'https://x/fed']);
+  assert.deepEqual(todayNews(n, makeMatcher(stocks), Date.parse('2026-12-14T06:00:00Z')), []);
+});
+
+test('price basis distinguishes delayed quotes, prior session and distinct published screen closes', () => {
+  const trade = Date.parse('2026-12-09T09:59:00Z') / 1000;
+  assert.match(quoteBasis(trade, '2026-12-10'), /^Older delayed quote .*15:29 IST .*Yahoo Finance/);
+  assert.match(quoteBasis(trade, '2026-12-09'), /^Delayed quote /);
+  assert.match(quoteBasis(null), /time not reported/);
+  assert.match(closeBasis('2026-12-09', '2026-12-10'), /^Older screen close/);
+  assert.match(closeBasis('2026-12-09', '2026-12-09'), /^Published screen close/);
+  assert.match(closeBasis('2026-12-09', '2026-12-09', true), /^Older screen close/);
+  assert.match(closeBasis(null), /date not reported/);
 });

@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const DIST=path.join(__dirname,'..','dist');
 (async()=>{
-const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL || undefined});
+const b=await chromium.launch(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {channel:process.env.BROWSER_CHANNEL || undefined});
 try {
 const c=await b.newContext({reducedMotion:'reduce',locale:'en-IN',serviceWorkers:'block'});
 await c.route('https://lockedfree.test/**',async route=>{
@@ -26,6 +26,10 @@ await pg.locator('nav.tabbar-m button').first().waitFor();
 assert.equal(await pg.locator('nav.tabbar-m button').count(),4);
 assert.match(await pg.locator('.hero').first().innerText(),/Paper equity, the book value/);
 assert.equal(await pg.locator('.scr-grid .scr').count(),4);
+assert.match(await pg.locator('.hero').first().innerText(),/Published ledger close.*after charges/i);
+assert.match(await pg.locator('.rb-open-summary').innerText(),/Later price move since entry · before charges/);
+if(await pg.locator('.rb .pos').count()) await pg.getByText('No comparable later quotes available.',{exact:false}).waitFor();
+assert.ok(await pg.getByRole('heading',{name:'Needs attention'}).isVisible());
 await pg.locator('nav.tabbar-m button',{hasText:'Entries'}).click();
 assert.match(await pg.locator('h1').innerText(),/Open entries/);
 {const row=pg.locator('.pos button').first();if(await row.count()){await row.click();await pg.locator('.sheet[role="dialog"]').waitFor();await pg.keyboard.press('Escape');await pg.locator('.sheet[role="dialog"]').waitFor({state:'detached'});}}
@@ -46,6 +50,11 @@ let pageSize;for(const p of ['/','/overview/','/terminal/','/calls/','/screens/'
  if(p==='/status/') assert.ok(await pg.locator('.status-table').evaluate(el=>el.scrollWidth<=el.clientWidth+1), `status clips at ${width}px`);
 }
 }
+await pg.goto('https://lockedfree.test/practice/');
+assert.match(await pg.locator('main').innerText(),/There is no account sync/);
+assert.match(await pg.locator('main').innerText(),/the Plan does not import it/);
+const sitemap=await pg.evaluate(async()=>{const r=await fetch('/sitemap.xml');return {status:r.status,xml:await r.text()};});
+assert.equal(sitemap.status,200);assert.ok(sitemap.xml.includes('<loc>https://lockedfree.askakshay.com/overview/</loc>'));
 await pg.goto('https://lockedfree.test/gate/');const gate=pg.getByRole('tab').first();await gate.focus();await pg.keyboard.press('End');assert.equal(await pg.locator(':focus').innerText(),'Rules');assert.ok(await pg.getByRole('tabpanel',{name:'Rules'}).isVisible());
 await pg.goto('https://lockedfree.test/calls/');
 assert.ok(await pg.getByRole('heading',{name:'How the account balances'}).isVisible());

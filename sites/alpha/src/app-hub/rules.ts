@@ -6,7 +6,7 @@ export interface Stock {
   sym: string; name: string; sector: string | null; mcap: number | null;
   price: number | null; r1d: number | null; r1m: number | null; pe: number | null; roce: number | null;
   comp: number | null; q: number | null; g: number | null; v: number | null; tech: number | null;
-  rsi: number | null; next: string | null; asOf: string | null;
+  rsi: number | null; next: string | null; asOf: string | null; priceStale?: boolean;
 }
 export interface LiveQ { px: number; prev: number | null; pct: number | null; t: number }
 export interface News { title: string; summary: string; source: string; link: string; at: number }
@@ -22,14 +22,14 @@ export function parseLite(j: unknown): { asOf: string | null; stocks: Stock[] } 
   const o = j as { as_of?: unknown; cols?: unknown; rows?: unknown };
   if (!o || !Array.isArray(o.cols) || !Array.isArray(o.rows)) return { asOf: null, stocks: [] };
   const ix = (k: string) => (o.cols as unknown[]).indexOf(k);
-  const c = { sym: ix('sym'), name: ix('name'), sector: ix('sector'), price: ix('price'), r1d: ix('r1d'), r1m: ix('r1m'), pe: ix('pe'), roce: ix('roce'), comp: ix('comp'), mcap: ix('mcap'), asOf: ix('price_as_of'), q: ix('q'), g: ix('g'), v: ix('v'), tech: ix('tech'), rsi: ix('rsi'), next: ix('next_earnings') };
+  const c = { sym: ix('sym'), name: ix('name'), sector: ix('sector'), price: ix('price'), r1d: ix('r1d'), r1m: ix('r1m'), pe: ix('pe'), roce: ix('roce'), comp: ix('comp'), mcap: ix('mcap'), asOf: ix('price_as_of'), priceStale: ix('price_flagged_stale'), q: ix('q'), g: ix('g'), v: ix('v'), tech: ix('tech'), rsi: ix('rsi'), next: ix('next_earnings') };
   const at = (r: unknown[], i: number) => (i < 0 ? null : r[i]);
   const stocks: Stock[] = [];
   for (const r of o.rows as unknown[][]) {
     if (!Array.isArray(r) || r.length < (o.cols as unknown[]).length) continue; // a short row is a broken row
     const sym = str(at(r, c.sym));
     if (!sym) continue;
-    stocks.push({ sym, name: str(at(r, c.name)) ?? sym, sector: str(at(r, c.sector)), mcap: nz(at(r, c.mcap)), price: nz(at(r, c.price)), r1d: nz(at(r, c.r1d)), r1m: nz(at(r, c.r1m)), pe: nz(at(r, c.pe)), roce: nz(at(r, c.roce)), comp: nz(at(r, c.comp)), q: nz(at(r, c.q)), g: nz(at(r, c.g)), v: nz(at(r, c.v)), tech: nz(at(r, c.tech)), rsi: nz(at(r, c.rsi)), next: str(at(r, c.next)), asOf: str(at(r, c.asOf)) });
+    stocks.push({ sym, name: str(at(r, c.name)) ?? sym, sector: str(at(r, c.sector)), mcap: nz(at(r, c.mcap)), price: nz(at(r, c.price)), r1d: nz(at(r, c.r1d)), r1m: nz(at(r, c.r1m)), pe: nz(at(r, c.pe)), roce: nz(at(r, c.roce)), comp: nz(at(r, c.comp)), q: nz(at(r, c.q)), g: nz(at(r, c.g)), v: nz(at(r, c.v)), tech: nz(at(r, c.tech)), rsi: nz(at(r, c.rsi)), next: str(at(r, c.next)), asOf: str(at(r, c.asOf)), priceStale: at(r, c.priceStale) === true });
   }
   return { asOf: str(o.as_of), stocks };
 }
@@ -87,6 +87,17 @@ export function makeMatcher(stocks: Stock[]) {
     for (const [re, sym] of names) if (re.test(n.title)) found.add(sym);
     return [...found].slice(0, 3);
   };
+}
+
+/** Today is an India-market brief. The wider feed remains available in News Desk.
+ * Known listed companies and explicit Indian-market cues outrank global macro. */
+export function todayNews(news: News[], match: (n: News) => string[], now?: number): News[] {
+  const india = /\b(india(?:n)?|nifty|sensex|gdp growth in india|rbi|sebi|nse|bse|rupee|fii|dii|mumbai|dalal street)\b/i;
+  const markets = /\b(earnings|rates?|inflation|futures|stocks?|markets?|bond yields?|tariffs?|opec|brent|forex|equities|crude prices?|central bank)\b/i;
+  const global = /\b(fed|wall street|global|dollar|brent|opec|nasdaq|treasury|ecb|china)\b/i;
+  const lifestyle = /\b(mansion|celebrity|lifestyle|vacation|royal wedding|celebrity home)\b/i;
+  return news.filter(n => now == null || (n.at <= now && now - n.at <= 72 * 3600_000)).map(n => ({ n, rank: lifestyle.test(n.title) ? 0 : match(n).length ? 3 : india.test(n.title) && (markets.test(n.title) || topicOf(n) !== 'Economy' || /\b(nifty|rbi|sebi|rupee|sensex|fii|dii)\b/i.test(n.title)) ? 2 : global.test(n.title) && markets.test(n.title) ? 1 : 0 }))
+    .filter(x => x.rank > 0).sort((a, b) => b.rank - a.rank || b.n.at - a.n.at).map(x => x.n);
 }
 
 /* ── trips: conditions you set on a stock, checked against every live price ── */

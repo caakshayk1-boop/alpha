@@ -198,3 +198,9 @@ html[data-site="alpha"] .obs-head .t-standfirst { font-size: 15px; line-height: 
 html[data-site="alpha"] .obs-head { padding-block: var(--s6) var(--s4); border-bottom: 1px solid var(--rule); }
 html[data-site="alpha"] .lost-title { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 3.6vw, 44px); letter-spacing: -.025em; line-height: 1.1; }
 html[data-site="alpha"] .lost-note { font-size: 15px; line-height: 1.6; max-width: 62ch; }
+
+/* Keep the build date and the connection status separate; no badge implies live data. */
+html[data-site="alpha"] .cmd { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-site="alpha"] a.cmd-fresh { text-decoration: none; }
+html[data-site="alpha"] a.cmd-fresh:hover { text-decoration: underline; }
+html[data-site="alpha"] .offline-strip[hidden] { display: none; }

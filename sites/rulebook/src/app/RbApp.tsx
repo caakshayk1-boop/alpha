@@ -4,14 +4,9 @@
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Chart, Icon, Sheet, Spark, fmt, useHydrated, GoCard, TabFab } from '@askakshay/ui/app-kit/ui';
-import { liveMove, track, flag, feed, rs, tone, daysTo, marketOpen, dmy, type RbData, type Entry, type Quote, type Card } from './logic.ts';
+import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, estimatedOpenMove, type RbData, type Entry, type EntryMarks, type QuoteState, type Card } from './logic.ts';
+import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
-
-const istTime = (s: number) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).format(s * 1000);
-/* A mark's stamp: the time alone while the session is live, the day and time once it is over (the same form as Alpha's
-   "last trade 8 Dec, 15:40 IST"), so a closed-market mark never reads as today's. */
-const dayMonth = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
-const markStamp = (s: number, live: boolean) => live ? `${istTime(s)} IST` : `${new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' }).format(s * 1000)}, ${istTime(s)} IST`;
 
 function readHash(): { tab: Tab; sym: string | null } {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -19,36 +14,26 @@ function readHash(): { tab: Tab; sym: string | null } {
   return { tab: TABS.some((x) => x.id === t) ? (t as Tab) : 'today', sym: s && /^[A-Z0-9&_.-]{1,20}$/.test(s) ? s : null };
 }
 
-/** Delayed prices for the open book, in batches of 40 (the route's limit), every 30 s while the market is open and the page in view. */
+/** Match the detailed position table's session, stale-price, and batching rules. */
 function useQuotes(syms: string[]) {
-  const [quotes, setQuotes] = useState<Record<string, Quote>>({});
-  const [at, setAt] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<QuoteState | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [offline, setOffline] = useState(false);
   const key = syms.join(',');
   useEffect(() => {
-    if (!key) return;
-    let stop = false, timer = 0;
-    const list = key.split(','); const batches: string[][] = [];
-    for (let i = 0; i < list.length; i += 40) batches.push(list.slice(i, i + 40));
-    const run = async () => {
-      const out: Record<string, Quote> = {}; let latest = 0, any = false;
-      await Promise.all(batches.map(async (b) => {
-        try {
-          const r = await fetch(`/api/quotes?s=${encodeURIComponent(b.join(','))}`, { headers: { accept: 'application/json' } });
-          const j = await r.json();
-          if (j?.ok) { any = true; for (const [s, q] of Object.entries<any>(j.quotes ?? {})) if (typeof q?.px === 'number') { out[s] = { px: q.px, prev: typeof q.prev === 'number' ? q.prev : null, t: typeof q.t === 'number' ? q.t : null }; if (typeof q.t === 'number') latest = Math.max(latest, q.t); } }
-        } catch { /* a batch that fails leaves its names on the close */ }
-      }));
-      if (stop) return;
-      setQuotes(out); setFailed(!any); setAt(latest || null);
-      if (marketOpen(Date.now()) && document.visibilityState === 'visible') timer = window.setTimeout(run, 30_000);
-    };
-    run();
-    const vis = () => { if (document.visibilityState === 'visible') { window.clearTimeout(timer); run(); } };
-    document.addEventListener('visibilitychange', vis);
-    return () => { stop = true; window.clearTimeout(timer); document.removeEventListener('visibilitychange', vis); };
+    const connection = () => setOffline(!navigator.onLine);
+    connection();
+    window.addEventListener('online', connection); window.addEventListener('offline', connection);
+    if (!key) return () => { window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
+    let mounted = true;
+    const stop = quoteChannel(async () => {
+      const rows = await siteQuotes('rulebook', key.split(','));
+      if (mounted) setChecked(true);
+      return rows;
+    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true })(setState);
+    return () => { mounted = false; stop(); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
   }, [key]);
-  return { quotes, at, failed };
+  return { state: offline ? null : state, checked, offline };
 }
 
 export default function RbApp({ d }: { d: RbData }) {
@@ -67,10 +52,10 @@ export default function RbApp({ d }: { d: RbData }) {
   const close = useCallback(() => { setSym(null); if (pushed.current) { pushed.current = false; history.back(); } else history.replaceState(null, '', tab === 'today' ? location.pathname : `#t=${tab}`); }, [tab]);
 
   const syms = useMemo(() => [...new Set(d.open.map((e) => e.sym))].sort(), [d.open]);
-  const { quotes, at, failed } = useQuotes(syms);
-  const live = at != null && marketOpen(Date.now()) && Date.now() / 1000 - at < 20 * 60;
+  const { state, checked, offline } = useQuotes(syms);
+  const marks = useMemo<EntryMarks>(() => Object.fromEntries(d.open.map((e) => [e.id, entryMark(e, state, Date.now())])), [d.open, state]);
   const active = TABS.find((t) => t.id === tab)!;
-  const p: P = { d, quotes, open, go, live };
+  const p: P = { d, marks, open, go, checked, offline };
 
   return (
     <div className="hub rb" data-tab={tab}>
@@ -90,7 +75,7 @@ export default function RbApp({ d }: { d: RbData }) {
       <main className="hub-main" id="main">
         <header className="hub-top">
           <div>
-            <p className="hub-kicker"><span className="hub-live" data-on={live || undefined} />{live ? 'Live' : 'Market closed'} · ledger at the {dayMonth(d.asOf)} close{at ? <span className="hub-kicker-more"> · entries marked {markStamp(at, live)}</span> : null}</p>
+            <p className="hub-kicker">Rulebook · public paper portfolio</p>
             <h1 className="hub-title">{active.title}</h1>
           </div>
           <div className="hub-actions">
@@ -105,11 +90,10 @@ export default function RbApp({ d }: { d: RbData }) {
           {tab === 'screens' && <Screens {...p} />}
           {tab === 'record' && <Record {...p} />}
         </div>
-        {failed && d.open.length > 0 && <p className="hub-note">Live prices could not be read just now; entries show the last close. It will try again on its own.</p>}
         <p className="hub-foot">A public paper record of four written screens: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the book works</a> · <a href="/privacy/">Privacy</a></p>
       </main>
 
-      <aside className="hub-aside" aria-label="Open entries, live">
+      <aside className="hub-aside" aria-label="Open paper entries">
         <section className="card"><div className="card-head"><h2>Open entries</h2><span className="muted">{d.open.length}</span></div>
           <EntryList {...p} compact /></section>
       </aside>
@@ -140,7 +124,7 @@ export default function RbApp({ d }: { d: RbData }) {
   );
 }
 
-type P = { d: RbData; quotes: Record<string, Quote>; open: (s: string) => void; go: (t: Tab) => void; live: boolean };
+type P = { d: RbData; marks: EntryMarks; open: (s: string) => void; go: (t: Tab) => void; checked: boolean; offline: boolean };
 const screenName = (d: RbData, id: string) => d.screens.find((s) => s.id === id)?.name ?? id;
 function Tag({ d, id }: { d: RbData; id: string }) { return <span className="scr-tag" data-scr={id}>{screenName(d, id)}</span>; }
 function Money({ v, signed = true }: { v: number | null | undefined; signed?: boolean }) { return <b className="money" data-tone={tone(v)}>{rs(v, signed)}</b>; }
@@ -148,13 +132,16 @@ function Money({ v, signed = true }: { v: number | null | undefined; signed?: bo
 /* ─────────────── Ledger (today) ─────────────── */
 function Today(p: P) {
   const { d } = p;
-  const cards = useMemo(() => feed(d, p.quotes, p.live), [d, p.quotes, p.live]);
-  const liveNet = useMemo(() => { let s = 0, n = 0; for (const e of d.open) { const m = liveMove(e, p.quotes[e.sym]?.px); if (m) { s += m.rs; n++; } } return n ? { rs: Math.round(s), n } : null; }, [d.open, p.quotes]);
+  const cards = useMemo(() => feed(d, p.marks), [d, p.marks]);
+  const warnings = cards.filter((c) => c.kind === 'alert' || c.kind === 'due');
+  const activity = cards.filter((c) => c.kind !== 'alert' && c.kind !== 'due');
+  const estimate = useMemo(() => estimatedOpenMove(d.open, p.marks), [d.open, p.marks]);
   const curve = d.curve.map((x) => x.ret ?? 0);
   return (
     <>
-      <section className="hero card" aria-label="The paper account">
-        <div className="hero-head"><span>Paper equity, the book value</span><span className="muted">{d.account.exact ? 'reconciled' : 'as filed'}</span></div>
+      <section className="hero card" aria-label="The published paper account">
+        <div className="hero-head"><span>Paper equity, the book value</span><span className="muted">{d.account.exact ? 'Reconciled' : 'As filed'}</span></div>
+        <p className="rb-basis">Published ledger close · {d.asOf ? dmy(d.asOf) : 'date unavailable'} · after charges</p>
         <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />
         <p className="hero-sub">{d.account.sinceStart != null ? <><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</> : 'The record has just begun'}{d.account.bench != null ? <> · Nifty 500 <b data-tone={tone(d.account.bench)}>{fmt.pct(d.account.bench)}</b></> : ''}</p>
         <Spark vals={curve} w={640} h={96} toneOf={d.account.sinceStart} />
@@ -163,16 +150,16 @@ function Today(p: P) {
           <span className="chip" role="listitem"><span>Open entries</span><b>{d.open.length}</b>{d.waiting.length > 0 && <small>{d.waiting.length} waiting</small>}</span>
           <span className="chip" role="listitem"><span>In shares</span><b>{rs(d.account.shares)}</b></span>
           <span className="chip" role="listitem"><span>Cash</span><b>{rs(d.account.cash)}</b></span>
-          {liveNet && <span className="chip" role="listitem"><span>Move since entry</span><Money v={liveNet.rs} /><small>{p.live ? 'live' : 'last price'}, before charges</small></span>}
+          <span className="chip" role="listitem"><span>Open P&amp;L at ledger close</span><Money v={d.account.openNet} /><small>After charges</small></span>
         </div>
       </section>
 
-      <GoCard title={ACTION.title} note={ACTION.note} icon={ACTION.icon} href={ACTION.href} />
-
       <section aria-labelledby="h-feed" className="feed">
-        <div className="sec-head"><h2 id="h-feed">Needs attention</h2><span className="muted">{cards.filter((c) => c.kind === 'alert' || c.kind === 'due').length || 'nothing'} flagged</span></div>
-        {!cards.length && <div className="card quiet"><p>Nothing needs attention: no entry near its stop, none near its one-month limit.</p></div>}
-        {cards.slice(0, 12).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
+        <div className="sec-head"><h2 id="h-feed">Needs attention</h2><span className="muted">{warnings.length} flagged</span></div>
+        <p className="hub-note rb-basis">Price warnings use the dated source shown on each card. A warning does not record an exit.</p>
+        {!warnings.length && <div className="card quiet"><p>No stop or time-limit warnings on the prices shown.</p></div>}
+        {warnings.slice(0, 12).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
+        {warnings.length > 12 && <button type="button" className="link" onClick={() => p.go('book')}>See all open entries</button>}
       </section>
 
       <section aria-labelledby="h-scr">
@@ -182,11 +169,23 @@ function Today(p: P) {
             <button key={s.id} type="button" className="card scr" data-scr={s.id} onClick={() => p.go('screens')}>
               <span className="scr-name">{s.name}</span>
               <b className="scr-n"><Roll value={s.open} dp={0} /></b>
-              <small className="muted">open · net <Money v={s.net} /></small>
+              <small className="muted">open · net after charges <Money v={s.net} /></small>
             </button>
           ))}
         </div>
       </section>
+
+      <section className="card rb-open-summary" aria-labelledby="h-marks">
+        <div className="card-head"><h2 id="h-marks">Open entries</h2><a className="link" href="/calls/">View entries</a></div>
+        <p className="rb-basis">Later price move since entry · before charges <Money v={estimate.value} /></p>
+        <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
+      </section>
+
+      {activity.length > 0 && <section aria-labelledby="h-activity" className="feed">
+        <div className="sec-head"><h2 id="h-activity">Ledger activity</h2></div>
+        {activity.slice(0, 5).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
+      </section>}
+      <GoCard title={ACTION.title} note={ACTION.note} icon={ACTION.icon} href={ACTION.href} />
     </>
   );
 }
@@ -194,7 +193,7 @@ const KIND_TAG: Record<Card['kind'], string> = { alert: 'Near the stop', due: 'O
 function FeedCard({ c, d, open }: { c: Card; d: RbData; open: (s: string) => void }) {
   return (
     <button type="button" className={`card fc fc-${c.kind}`} onClick={() => open(c.sym)}>
-      <span className="fc-tag"><Tag d={d} id={c.screen} />{KIND_TAG[c.kind]}</span>
+      <span className="fc-tag"><Tag d={d} id={c.screen} />{c.flag === 'below-stop' ? 'At or below stop' : KIND_TAG[c.kind]}</span>
       <strong>{c.title}</strong>
       <span className="fc-detail">{c.detail}</span>
     </button>
@@ -206,8 +205,9 @@ function EntryList(p: P & { compact?: boolean }) {
   if (!p.d.open.length) return <p className="muted">No open entries at this close.</p>;
   return <ul className="pos">{p.d.open.map((e) => <EntryRow key={e.id} e={e} {...p} />)}</ul>;
 }
-function EntryRow({ e, d, quotes, open, compact }: P & { e: Entry; compact?: boolean }) {
-  const px = quotes[e.sym]?.px ?? e.last;
+function EntryRow({ e, d, marks, open, compact }: P & { e: Entry; compact?: boolean }) {
+  const mark = marks[e.id] ?? entryMark(e, null, 0);
+  const px = mark.px;
   const m = liveMove(e, px);
   const pos = track(e, px);
   const f = flag(e, px, d.asOf);
@@ -218,6 +218,7 @@ function EntryRow({ e, d, quotes, open, compact }: P & { e: Entry; compact?: boo
       <button type="button" onClick={() => open(e.sym)} data-flag={f || undefined}>
         <span className="pos-id"><b>{e.sym}</b>{!compact && <Tag d={d} id={e.screen} />}</span>
         <span className="pos-px"><Roll value={px} prefix="₹" /><span className="r-chip" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></span>
+        <small className="pos-left">{markLabel(mark)}{f === 'below-stop' ? ' · At or below stop' : f === 'near-stop' ? ' · Near stop' : ''}</small>
         {!compact && <span className="pos-bar" aria-hidden="true"><i style={hyd ? { transform: `scaleX(${pos ?? 0})` } : undefined} /></span>}
         {!compact && <small className="pos-left">{left != null ? (left > 0 ? `Out by ${dmy(e.exitBy)} · ${left} ${left === 1 ? 'day' : 'days'} left` : 'The one-month limit ends at this close') : ''}</small>}
       </button>
@@ -226,17 +227,17 @@ function EntryRow({ e, d, quotes, open, compact }: P & { e: Entry; compact?: boo
 }
 function Book(p: P) {
   const { d } = p;
-  const flagged = d.open.filter((e) => flag(e, p.quotes[e.sym]?.px, d.asOf) != null).length;
+  const flagged = d.open.filter((e) => flag(e, p.marks[e.id]?.px, d.asOf) != null).length;
   return (
     <>
       <section className="card hero" aria-label="Open entries">
         <div className="hero-head"><span>Open entries, after charges</span><span className="muted">{d.open.length}</span></div>
         <Roll className="hero-num rb-num" value={d.account.openNet == null ? null : Math.abs(d.account.openNet)} dp={0} prefix={(d.account.openNet ?? 0) > 0 ? '+₹' : (d.account.openNet ?? 0) < 0 ? '−₹' : '₹'} />
-        <p className="hero-sub">The ledger's unbooked result at the close of {dmy(d.asOf)}{flagged ? ` · ${flagged} need${flagged === 1 ? 's' : ''} attention` : ''}</p>
+        <p className="hero-sub">Published ledger close · {dmy(d.asOf)} · after charges{flagged ? ` · ${flagged} need${flagged === 1 ? 's' : ''} attention` : ''}</p>
       </section>
       <section className="card" aria-labelledby="h-ent">
         <div className="card-head"><h2 id="h-ent">Entries</h2><span className="muted">soonest limit first</span></div>
-        <p className="muted pos-key">Each bar runs from the stop (left) to the profit target (right). The % is the price move since entry{p.live ? ', live' : ''}, before charges.</p>
+        <p className="muted pos-key">Each bar runs from the stop (left) to the profit target (right). The % is the price move since entry, before charges. Later quotes from Yahoo Finance are delayed and unofficial. The price basis is shown on each row.</p>
         <EntryList {...p} />
       </section>
       {d.waiting.length > 0 && (
@@ -249,7 +250,7 @@ function Book(p: P) {
   );
 }
 
-function EntrySheet({ sym, d, quotes }: P & { sym: string }) {
+function EntrySheet({ sym, d, marks }: P & { sym: string }) {
   const e = d.open.find((o) => o.sym === sym);
   const past = d.closed.filter((c) => c.sym === sym);
   const [series, setSeries] = useState<{ t: number[]; c: number[] } | null | 'loading'>('loading');
@@ -262,14 +263,15 @@ function EntrySheet({ sym, d, quotes }: P & { sym: string }) {
     }).catch(() => { if (!stop) setSeries(null); });
     return () => { stop = true; };
   }, [sym]);
-  const px = quotes[sym]?.px ?? e?.last ?? null;
+  const mark = e ? marks[e.id] ?? entryMark(e, null, 0) : null;
+  const px = mark?.px ?? null;
   const m = e ? liveMove(e, px) : null;
   const href = e?.href ?? past[0]?.href ?? null;
   return (
     <div className="ss">
       <p className="ss-kicker">{e ? <><Tag d={d} id={e.screen} /> entered {dmy(e.entry)}</> : 'Not in the open book'}</p>
       <h2 className="ss-name">{sym}</h2>
-      {e && <div className="ss-price"><Roll value={px} prefix="₹" /><span className="r-big" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></div>}
+      {e && mark && <><div className="ss-price"><Roll value={px} prefix="₹" /><span className="r-big" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></div><p className="rb-basis">{markLabel(mark)}{mark.source === 'delayed' ? ' · Yahoo Finance, unofficial' : ''}</p></>}
       <div className="ss-chart">
         {series === 'loading' ? <div className="skel" style={{ height: 220 }} /> : series ? <Chart t={series.t} c={series.c} base={e?.entryPx ?? null} label="Daily closes, about six months" /> : <p className="muted chart-empty">No chart for this name just now.</p>}
       </div>
@@ -277,7 +279,7 @@ function EntrySheet({ sym, d, quotes }: P & { sym: string }) {
         <div className="ss-grid">
           <Fact k="Entry" v={rs(e.entryPx, false, 2)} /><Fact k="Stop" v={rs(e.stop, false, 2)} /><Fact k="Target" v={rs(e.target, false, 2)} />
           <Fact k="Shares" v={e.qty != null ? e.qty.toLocaleString('en-IN') : '—'} /><Fact k="Put in" v={rs(e.invested)} /><Fact k="Out by" v={dmy(e.exitBy)} />
-          <Fact k={`At the close, after charges${e.pct != null ? ` · ${fmt.pct(e.pct)}` : ''}`} v={rs(e.pnl, true)} tone={tone(e.pnl)} /><Fact k="Price move since entry, before charges" v={m ? rs(m.rs, true) : '—'} tone={tone(m?.rs)} />
+          <Fact k={`Ledger mark, after charges · ${e.markDay ? dmy(e.markDay) : 'date unavailable'}${e.pct != null ? ` · ${fmt.pct(e.pct)}` : ''}`} v={rs(e.pnl, true)} tone={tone(e.pnl)} /><Fact k="Price move since entry, before charges" v={m ? rs(m.rs, true) : '—'} tone={tone(m?.rs)} />
         </div>
       )}
       {past.length > 0 && <section className="ss-sec"><h3>Earlier results for {sym}</h3><ul className="closed">{past.map((c, i) => <li key={i}><span>{dmy(c.exit)} · {c.reason}</span><Money v={c.pnl} /></li>)}</ul></section>}

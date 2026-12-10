@@ -21,7 +21,7 @@ function build() {
 export const tw = () => (cache ??= build());
 export const lastDay = () => tw().L.days.at(-1) ?? null;
 /** The swing feed (repo public/signals.json), for the market gate and its history. Null when absent: missing stays missing. */
-export const signals = () => read<{ gate?: { date: string; on: boolean; checks: { rule: string; ok: boolean; value: string }[]; passed: number }; gate_history?: { d: string; on: boolean }[]; data_through?: string }>('../../public/signals.json');
+export const signals = () => read<{ gate?: { date: string; on: boolean; checks: { rule: string; ok: boolean; value: string }[]; passed: number }; gate_history?: { d: string; on: boolean }[]; data_through?: string; generated?: string }>('../../public/signals.json');
 /** The published back-test (apps/tripwire/research/results/engines_backtest.json) and the screen's dates (repo public/universe.json). */
 export const backtest = () => read<any>('research/results/engines_backtest.json');
 export const universe = () => read<{ as_of?: string; built_at?: string; count?: number; rows?: [symbol: string, sector: string, company: string][] }>('../../public/universe.json');

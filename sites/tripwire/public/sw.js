@@ -1,5 +1,5 @@
 // Tripwire app shell.
-const VERSION = 'tripwire-shell-2026-12-09-5';
+const VERSION = 'tripwire-shell-2026-12-10-6';
 const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 // The app-shell worker (freshness pass, 4 Dec 2026). The book's figures must never be served stale, so the
 // network wins wherever it answers: documents and data files are network-first and the cache is only ever an
@@ -10,11 +10,19 @@ const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icon-192.png', '/icon
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 const DATA = `${VERSION}-data`;
+async function shellAssets() {
+  try {
+    const response = await fetch('/offline-assets.json', { cache: 'no-store' });
+    if (!response.ok) return [];
+    const files = await response.json();
+    return Array.isArray(files) ? files.filter((path) => typeof path === 'string' && /^\/_astro\/[a-zA-Z0-9._-]+\.(?:css|js|woff2)$/.test(path)) : [];
+  } catch { return []; }
+}
 self.addEventListener('install', (event) => {
   // Each core file is cached on its own: cache.addAll rejects if any single request fails, which would
   // cancel the whole update and strand every installed app on the old worker. A file that fails here is
   // fetched on first use by the fetch handler below instead. (Same fix as apps/tripwire, 18 Nov 2026.)
-  event.waitUntil(caches.open(STATIC).then((cache) => Promise.allSettled(CORE.map((url) => cache.add(url)))).then(() => self.skipWaiting()));
+  event.waitUntil(Promise.all([caches.open(STATIC), shellAssets()]).then(([cache, assets]) => Promise.allSettled([...CORE, ...assets].map((url) => cache.add(url)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
@@ -47,7 +55,13 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try { return await networkFirst(request, PAGES); }
-      catch { return (await caches.match('/offline/')) ?? Response.error(); }
+      catch {
+        if (url.pathname === '/' && !url.search) {
+          const home = await (await caches.open(STATIC)).match('/');
+          if (home) return home;
+        }
+        return (await caches.match('/offline/')) ?? Response.error();
+      }
     })());
     return;
   }

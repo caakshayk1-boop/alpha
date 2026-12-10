@@ -53,14 +53,14 @@
       "sizes": "1440x900",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Today on a wide screen: the status line, the three engines and tonight's queue"
+      "label": "Today on a wide screen: the dated paper rule run and open book"
     },
     {
       "src": "/screenshots/today-narrow.png",
       "sizes": "390x844",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Today on a phone: the status line and the engines, over the app tab bar"
+      "label": "Today on a phone: the published rule run and what needs a look"
     }
   ],
   "shortcuts": [
