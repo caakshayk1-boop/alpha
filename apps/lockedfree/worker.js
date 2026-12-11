@@ -29,6 +29,13 @@ async function yahoo(ysym, range, interval, ttl) {
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/, CONSENT = 'weekly-note-v1';
 const SEC = { 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'cross-origin-opener-policy': 'same-origin', 'cache-control': 'no-store' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...SEC } });
+/** Pure. True when an Origin header names this host. "null" (sandboxed frames, some privacy modes) and malformed values are false. */
+export function sameHost(origin, host) { try { return new URL(origin).host === host; } catch { return false; } }
+/** Constant-time comparison of two strings: both are hashed first, so neither the length nor the first differing byte shows in the timing. */
+export async function tokenMatches(given, expected) {
+  const enc = new TextEncoder(); const [a, b] = await Promise.all([given, expected].map((x) => crypto.subtle.digest('SHA-256', enc.encode(x))));
+  const x = new Uint8Array(a), y = new Uint8Array(b); let diff = 0; for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i]; return diff === 0;
+}
 const PENDING_MS = 30e3, WAIT_MS = 15e3, POLL_MS = 250;   // Brevo's request times out well inside WAIT_MS
 export class Subscribers extends DurableObject {
   constructor(ctx, env) { super(ctx, env); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS subs (email TEXT PRIMARY KEY, consent TEXT NOT NULL, at TEXT NOT NULL)'); ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS doi (email TEXT PRIMARY KEY, at TEXT NOT NULL)'); if (!ctx.storage.sql.exec("SELECT 1 FROM pragma_table_info('doi') WHERE name = 'status'").toArray().length) ctx.storage.sql.exec("ALTER TABLE doi ADD COLUMN status TEXT NOT NULL DEFAULT 'sent'"); }   // rows from before 28 Nov were sent
@@ -73,7 +80,7 @@ export default {
     }
     if (url.pathname === '/api/health') return json({ ok: true, at: new Date().toISOString() });
     if (url.pathname === '/api/subscribe' && req.method === 'POST') {
-      const origin = req.headers.get('origin'); if (origin && new URL(origin).host !== url.host) return json({ error: 'Not allowed.' }, 403);
+      const origin = req.headers.get('origin'); if (origin && !sameHost(origin, url.host)) return json({ error: 'Not allowed.' }, 403);   // "null" or a malformed Origin is refused, not a thrown exception
       if (env.SUBSCRIBE_LIMIT) { const ip = req.headers.get('cf-connecting-ip') || 'x'; const { success } = await env.SUBSCRIBE_LIMIT.limit({ key: ip }); if (!success) return json({ error: 'Too many tries. Wait a minute.' }, 429); }
       let form; try { form = await req.formData(); } catch { return json({ error: 'That did not look like a form.' }, 400); }
       const wantsHtml = (req.headers.get('accept') || '').includes('text/html'); const done = (delivery = 'registered') => (wantsHtml ? new Response(null, { status: 303, headers: { location: delivery === 'confirmation' ? '/#signup-confirm' : '/#signup-saved', ...SEC } }) : json({ ok: true, delivery }));
@@ -105,7 +112,7 @@ export default {
       return done();
     }
     if (url.pathname === '/api/subscribers' && env.ADMIN_TOKEN) {                           // owner export and deletion on request; off unless the secret is set
-      const given = req.headers.get('authorization') || ''; if (given.length !== env.ADMIN_TOKEN.length + 7 || given !== 'Bearer ' + env.ADMIN_TOKEN) return json({ error: 'No.' }, 401);
+      if (!(await tokenMatches(req.headers.get('authorization') || '', 'Bearer ' + env.ADMIN_TOKEN))) return json({ error: 'No.' }, 401);
       const stub = env.SUBSCRIBERS.get(env.SUBSCRIBERS.idFromName('main')); if (req.method === 'DELETE') { let data; try { data = await req.json(); } catch { return json({ error: 'Send the email in the request body.' }, 400); } const address = String(data?.email || '').trim().toLowerCase(); if (!EMAIL.test(address) || address.length > 254) return json({ error: 'Invalid email.' }, 400); await stub.remove(address); return json({ ok: true }); }
       if (req.method === 'PUT') { let b; try { b = await req.json(); } catch { return json({ error: 'Bad JSON.' }, 400); } const rows = Array.isArray(b?.rows) ? b.rows : []; if (rows.length > 20000 || !rows.every((r) => typeof r?.email === 'string' && EMAIL.test(r.email) && r.email.length <= 254 && r.consent === CONSENT && typeof r.at === 'string')) return json({ error: 'Rows rejected: every row needs a valid email, the current consent text and a time.' }, 400); return json({ ok: true, restored: await stub.restore(rows) }); }
       return json({ rows: await stub.all() });
