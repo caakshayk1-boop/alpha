@@ -1,14 +1,16 @@
 // 24 Nov 2026: the edition email. It renders, it carries the disclaimer and an unsubscribe placeholder, and nothing is sent unless every switch is on.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dailyCampaign, weeklyCampaign, sendPlan } from '../src/lib/mail.ts';
 import { DISCLAIMER, type Edition } from '../src/lib/edition.ts';
-const dir = new URL('../ledger/editions/', import.meta.url).pathname;
+// Real editions come from the private store (scripts/editions-store.sh); without them, the made-up fixture edition.
+const real = new URL('../ledger/editions/', import.meta.url).pathname;
+const dir = existsSync(real) && readdirSync(real).some((f) => f.endsWith('.json')) ? real : new URL('./fixtures/editions/', import.meta.url).pathname;
 const eds = readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(dir + f, 'utf8')) as Edition);
 
 test('the daily email has a subject, the disclaimer, an unsubscribe placeholder and no link to anything but the site', () => {
-  assert.ok(eds.length > 0, 'a committed edition exists');
+  assert.ok(eds.length > 0, 'an edition (real or fixture) exists');
   const c = dailyCampaign(eds.at(-1)!);
   assert.match(c.subject, /^Rulebook edition, /); assert.ok(c.html.includes(DISCLAIMER) && c.text.includes('Educational and paper-only'));
   assert.ok(c.html.includes('{{ unsubscribe }}'), 'Brevo needs the placeholder'); assert.ok(c.html.trimEnd().endsWith('</html>'));

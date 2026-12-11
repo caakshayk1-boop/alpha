@@ -43,6 +43,14 @@ jobs:
       - run: npm ci
       - name: Download and validate the daily feed (fails the run, and so blocks the deploy, if it is stale or incomplete)
         run: node tools/fetch-feed.mjs
+      # 11 Dec 2026: the members' editions come from the private editions repository. A deploy without them would empty /editions/,
+      # so any run that can deploy fails here without EDITIONS_TOKEN; pull-request checks build with the made-up fixture instead.
+      - name: Pull the stored editions
+        working-directory: .
+        env:
+          EDITIONS_TOKEN: ${{ secrets.EDITIONS_TOKEN }}
+          EDITIONS_REPO: ${{ vars.EDITIONS_REPO }}
+        run: bash scripts/editions-store.sh pull ${{ github.event_name == 'pull_request' && '--fixtures' || '--strict' }}
       - run: npm test
       # 2 Dec 2026: lockedfree.askakshay.com serves the new Rulebook (sites/rulebook, Astro on the family system). Its logic, ledger and
       # feed stay here in apps/lockedfree and are imported unchanged; the Worker (worker.js, members.js) is the same one.
