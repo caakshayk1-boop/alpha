@@ -7,7 +7,7 @@
 
 import { SYSTEM_PROMPT, answerText, limitKey, buildUserMessage, factsFor, factsForMarket, factsForSignal, parseClaims, validateClaims, validateQuestion } from './explain.js';
 import { Rum, validateBeacon } from './rum.js';
-import { marketRoute } from './market.js';
+import { marketRoute, overLimit, slowDown } from './market.js';
 import { ticker } from './ticker.js';
 import { makeMarketTicker } from './market-ticker.mjs';
 import { equityQuoteCache } from './quote-cache.js';
@@ -473,13 +473,15 @@ async function ipoLive() {
 // /api/px?s=TCS,INFY  →  { quotes: { TCS: { price, prev, pct, state, at } } }
 // Up to 40 symbols, cached 60 seconds at the edge. A symbol that does not answer is simply absent: the page then shows
 // the last close it already has, labelled as such, never a zero.
-async function px(url, ctx) {
+async function px(request, url, ctx) {
   const syms = Array.from(new Set((url.searchParams.get('s') || '').toUpperCase().split(',').map((x) => x.trim()).filter((x) => /^[A-Z0-9&-]{1,20}$/.test(x)))).slice(0, 40).sort();
   if (!syms.length) return json({ ok: false, error: 'no valid symbols', quotes: {} }, 400);
   const cache = caches.default;
   const key = new Request(`https://alpha.askakshay.com/__px_v1/${syms.join(',')}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
+  // A miss fans out to up to 40 upstream calls, and any new symbol combination is a miss, so misses are counted per client.
+  { const wait = await overLimit(request, 'quote'); if (wait) return slowDown(wait); }
   const quotes = {};
   await Promise.all(syms.map(async (sym) => {
     try {
@@ -502,13 +504,14 @@ async function px(url, ctx) {
 // The latest session only (range=1d, interval=5m), up to 40 symbols, cached 5 minutes. `prev` is the previous session's close,
 // so a page can draw a trade's P&L through the whole day, not only from the moment it was opened. A missing bar is dropped,
 // never filled; a symbol that does not answer is absent.
-async function intraday(url, ctx) {
+async function intraday(request, url, ctx) {
   const syms = Array.from(new Set((url.searchParams.get('s') || '').toUpperCase().split(',').map((x) => x.trim()).filter((x) => /^[A-Z0-9&-]{1,20}$/.test(x)))).slice(0, 40).sort();
   if (!syms.length) return json({ ok: false, error: 'no valid symbols', quotes: {} }, 400);
   const cache = caches.default;
   const key = new Request(`https://alpha.askakshay.com/__intraday_v1/${syms.join(',')}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
+  { const wait = await overLimit(request, 'quote'); if (wait) return slowDown(wait); }
   const quotes = {};
   await Promise.all(syms.map(async (sym) => {
     try {
@@ -546,7 +549,7 @@ async function yahooBars(symbol, range, interval) {
   if (!res?.timestamp || !q) return null;
   return { t: res.timestamp, o: q.open, h: q.high, l: q.low, c: q.close, v: q.volume };
 }
-async function chart(url, ctx) {
+async function chart(request, url, ctx) {
   const sym = (url.searchParams.get('s') || '').toUpperCase().trim();
   const [range, interval] = RANGES[url.searchParams.get('r') || '1y'] || RANGES['1y'];
   if (!/^[A-Z0-9&-]{1,20}$/.test(sym)) return json({ ok: false, error: 'bad symbol' }, 400);
@@ -554,6 +557,7 @@ async function chart(url, ctx) {
   const key = new Request(`https://alpha.askakshay.com/__chart_v1/${sym}/${range}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
+  { const wait = await overLimit(request, 'history'); if (wait) return slowDown(wait); }
   // Record when this upstream observation began; a cache hit retains the original time.
   const fetched_at = new Date().toISOString();
   const [stock, nifty] = await Promise.all([yahooBars(`${sym}.NS`, range, interval).catch(() => null), yahooBars('^NSEI', range, interval).catch(() => null)]);
@@ -875,13 +879,13 @@ export default {
       return snap.status === 200 ? withHeaders(new Response(snap.body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', 'x-shard': 'snapshot' } })) : json({ ok: false, error: 'unknown company' }, 404, 'public, max-age=60');
     }
     if (url.pathname === '/api/px' || url.pathname === '/api/px/') {
-      return px(url, ctx);
+      return px(request, url, ctx);
     }
     if (url.pathname === '/api/intraday' || url.pathname === '/api/intraday/') {
-      return intraday(url, ctx);
+      return intraday(request, url, ctx);
     }
     if (url.pathname === '/api/chart' || url.pathname === '/api/chart/') {
-      return chart(url, ctx);
+      return chart(request, url, ctx);
     }
     if (url.pathname === '/api/ipo-live' || url.pathname === '/api/ipo-live/') {
       return ipoLive();
