@@ -1,8 +1,8 @@
 {
  "schema": "alpha-brief/1",
  "version": "swing-2.0.1",
- "generated": "2026-12-04T23:37:26Z",
- "data_through": "2026-12-04",
+ "generated": "2026-12-11T06:06:06Z",
+ "data_through": "2026-12-10",
  "stale_sessions_behind": null,
  "paper_only": true,
  "alerts": {
@@ -10,26 +10,41 @@
   "why": "Alerts off: the holdout month-clustered t is -0.62, needs +2.0."
  },
  "gate": {
-  "on": false,
-  "passed": 2,
+  "on": true,
+  "passed": 4,
   "of": 4,
-  "failing": [
-   {
-    "rule": "Nifty above its 200-day average, and that average rising over 20 sessions",
-    "value": "Nifty 25,699 · 200-day 24,004"
-   },
-   {
-    "rule": "At least 50% of stocks above their own 50-day average",
-    "value": "49% above"
-   }
-  ]
+  "failing": []
  },
- "new_setups": [],
+ "new_setups": [
+  {
+   "sym": "DRREDDY",
+   "name": "Dr. Reddy's Laboratories Ltd.",
+   "setup": "Pullback",
+   "reference": 1437.0,
+   "stop": 1342.21,
+   "t1_plan": 1626.57,
+   "t2_plan": 1816.14,
+   "risk_pct": 6.6,
+   "max_hold_sessions": 30,
+   "why": [
+    "Market gate on: Nifty 25,921 above its 50-day (23,966) and rising 200-day (24,004); 52% of stocks above their 50-day; VIX 15.0",
+    "Uptrend: close 1,437.00 > 50-day 1,309.16 > rising 200-day 1,265.54",
+    "0.3% below its 52-week high; 3-month return +24.3% against the Nifty's +8.4%",
+    "Trades ₹194 crore a day",
+    "Pullback to the 20-day EMA (RSI low 54), then a close above the prior high on 2.8x average volume"
+   ],
+   "could_fail": [
+    "A gap through the stop can lose more than the planned risk.",
+    "Entry is the next session's open and is skipped if it is more than 2% above the signal close.",
+    "Costs are modelled at 0.25% a round trip; real fills can differ."
+   ]
+  }
+ ],
  "book": [],
  "changes": [],
  "record": {
   "closed": 0,
   "avg_r": null
  },
- "text": "Alpha signal brief · data through 4 Dec · paper only, not advice\nAlerts are off. Alerts off: the holdout month-clustered t is -0.62, needs +2.0.\n\nMarket gate: OFF (2 of 4 rules pass).\n  not met: Nifty above its 200-day average, and that average rising over 20 sessions (Nifty 25,699 · 200-day 24,004)\n  not met: At least 50% of stocks above their own 50-day average (49% above)\n\nNew paper setups: none. The gate is off, so the rules file nothing.\n\nPaper record: 0 closed. No average until a trade closes.\n\nWaiting for your approval: nothing. This brief sends no order and connects no account."
+ "text": "Alpha signal brief · data through 10 Dec · paper only, not advice\nAlerts are off. Alerts off: the holdout month-clustered t is -0.62, needs +2.0.\n\nMarket gate: ON (4 of 4 rules pass).\n\nNew paper setups (1):\nDRREDDY · Pullback · reference ₹1,437.00, stop ₹1,342.21 (6.6% below), T1 ₹1,626.57, T2 ₹1,816.14, exit by session 30\n  why it matched: ['Market gate on: Nifty 25,921 above its 50-day (23,966) and rising 200-day (24,004); 52% of stocks above their 50-day; VIX 15.0', 'Uptrend: close 1,437.00 > 50-day 1,309.16 > rising 200-day 1,265.54', \"0.3% below its 52-week high; 3-month return +24.3% against the Nifty's +8.4%\", 'Trades ₹194 crore a day', 'Pullback to the 20-day EMA (RSI low 54), then a close above the prior high on 2.8x average volume']\n  WHY THIS COULD FAIL: A gap through the stop can lose more than the planned risk. Entry is the next session's open and is skipped if it is more than 2% above the signal close. Costs are modelled at 0.25% a round trip; real fills can differ.\n\nPaper record: 0 closed. No average until a trade closes.\n\nWaiting for your approval: nothing. This brief sends no order and connects no account."
 }
