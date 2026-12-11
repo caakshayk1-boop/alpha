@@ -1,0 +1,31 @@
+name: nightly-alert
+# Alert on the first failed nightly job (scripts/nightly-alert.mjs, pinned by tests/nightly-alert.test.mjs). After any job listed
+# below finishes on main, a failure opens one issue per job and GitHub emails the owner; a later failure comments on it, and the
+# next success closes it. Pull-request runs never alert. lockedfree-ledger, lockedfree-screens, freshness and the uptime checks keep
+# their own issues and are not listed here.
+on:
+  workflow_run:
+    workflows: [tripwire-ledger, tripwire-news, tripwire, lockedfree-edition, lockedfree, deploy, engines, engines-v3, brief, backup, ledger-catchup, smoke]
+    types: [completed]
+concurrency:
+  group: nightly-alert-${{ github.event.workflow_run.name }}
+  cancel-in-progress: false
+permissions:
+  issues: write
+jobs:
+  alert:
+    if: github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/nightly-alert.mjs, sparse-checkout-cone-mode: false }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/nightly-alert.mjs
