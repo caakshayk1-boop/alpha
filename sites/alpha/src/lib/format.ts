@@ -13,3 +13,6 @@ export const g1 = (v: number) => String(Math.round(v * 10) / 10);
 export const symToSlug = (sym: string) => sym.toUpperCase().replace(/&/g, '_');
 export const slugToSym = (slug: string) => decodeURIComponent(slug).toUpperCase().replace(/_/g, '&');
 export const companyHref = (sym: string) => `/company/${symToSlug(sym)}/`;
+/** The symbols that get a /company/ page: in the screen, and a plain NSE symbol. A study or feed can name a company the screen has dropped. */
+export const COMPANY_SYM = /^[A-Za-z0-9&-]{1,20}$/;
+export const companyPageSyms = (rows: readonly { sym: string }[]) => new Set(rows.map((r) => r.sym).filter((s) => COMPANY_SYM.test(s)));
