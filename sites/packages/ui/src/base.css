@@ -406,8 +406,8 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
 .ct-bar { display: none; }
 .ct-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
 .ct-card { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); padding: var(--s4); display: grid; gap: var(--s2); }
-.ct-card .ct-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
-.ct-card .ct-name { font-weight: 700; font-size: 1rem; }
+.ct-card .ct-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px var(--s3); }
+.ct-card .ct-name { font-weight: 700; font-size: 1rem; min-width: 0; overflow-wrap: anywhere; }
 .ct-card .ct-fig { font: 700 1.25rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ct-card dl { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 2px var(--s4); margin: 0; font-size: 0.8125rem; }
 .ct-card dt { color: var(--ink-3); }
