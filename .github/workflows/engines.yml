@@ -40,6 +40,36 @@ jobs:
       - name: Market gate, new signals, track open trades
         working-directory: engines
         run: python swing_run.py
+      - name: Require latest completed NSE session
+        working-directory: engines
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from sessions import last_finished_session
+
+          expected = last_finished_session().isoformat()
+          files = {
+              "../public/signals.json": "data_through",
+              "../public/engines.json": "data_through",
+              "state/swing_registry.json": "last_scan",
+          }
+          mismatches = []
+          for filename, key in files.items():
+              try:
+                  value = json.loads(Path(filename).read_text()).get(key)
+              except (OSError, ValueError, AttributeError) as exc:
+                  mismatches.append(f"{filename}: unreadable ({exc})")
+                  continue
+              if value != expected:
+                  mismatches.append(f"{filename}: {key}={value!r}")
+          if mismatches:
+              raise SystemExit(
+                  f"Swing publish blocked: expected completed NSE session {expected}; "
+                  + "; ".join(mismatches)
+              )
+          print(f"Swing publish verified for NSE session {expected}")
+          PY
       - name: Signal brief (built from the feed just written; sent by brief.yml, never here)
         working-directory: engines
         run: python brief.py
