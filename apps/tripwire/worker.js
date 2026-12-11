@@ -12,6 +12,7 @@ import { FEEDS, QUERY_SCHEMA } from './news/config.js';
 import { ALIASES } from './news/aliases.js';
 import { catchupDecision, runCatchup } from './news/catchup.js';
 import { nudge } from './news/nudge.js';
+import { screenNudge } from './news/screen-nudge.js';
 import { inBreadth, MIN_SECTOR } from './shared/breadthrule.js';
 import NSE_CALENDAR from '../../configs/nse_holidays.json' with { type: 'json' };
 const NSE_HOLIDAYS = new Set(Object.values(NSE_CALENDAR.weekday_holidays ?? {}).flat());
@@ -585,6 +586,8 @@ export async function shellAsset(request, env) {
 export default {
   /** Cloudflare cron trigger (wrangler.tripwire.jsonc): asks GitHub to start the news job. Does nothing at all until the secret GITHUB_DISPATCH_TOKEN is set (news/nudge.js). */
   async scheduled(_event, env, ctx) {
+    // Each nudge is inert without its own secret, and neither logs anything then.
+    if (env?.SCREEN_DISPATCH_TOKEN) ctx.waitUntil(screenNudge({ env, nowMs: Date.now(), fetchImpl: fetch }).then((r) => console.log('screen nudge:', r.sent ? 'sent' : 'not sent', r.why)));
     if (!env?.GITHUB_DISPATCH_TOKEN) return;
     const status = await (await newsFile('version', ctx, true)).json().catch(() => null);
     ctx.waitUntil(nudge({ env, nowMs: Date.now(), fetchImpl: fetch, status: status?.ok ? status : null }).then((r) => console.log('news nudge:', r.sent ? 'sent' : 'not sent', r.why)));

@@ -8,7 +8,7 @@
   "routes": [{ "pattern": "tripwire.askakshay.com", "custom_domain": true }],
   "workers_dev": true,
   "services": [{ "binding": "MARKET_TICKER_UPSTREAM", "service": "alpha" }],
-  // A cron trigger every 15 minutes runs worker.js scheduled(): it asks GitHub to start the news job, but only once the owner has set the secret GITHUB_DISPATCH_TOKEN. Without it the trigger does nothing.
+  // A cron trigger every 15 minutes runs worker.js scheduled(): it asks GitHub to start the news job (secret GITHUB_DISPATCH_TOKEN) and, after the close, trading-dashboard's daily screen when it is missing (secret SCREEN_DISPATCH_TOKEN). Without its secret each does nothing.
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true }
 }
