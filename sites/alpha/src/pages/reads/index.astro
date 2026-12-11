@@ -5,15 +5,17 @@ import WeeklySpotlight from '../../components/WeeklySpotlight.astro';
 import StudyBrief from '../../components/StudyBrief.astro';
 import { briefHref, fileableStudies, readWeeklyEditions, studyBrief, studyLabel, studyName, summaryParts, type WeeklyEdition as Ed } from '../../lib/study-brief.ts';
 import { NHPC_SPOTLIGHT, readSpotlights, spotlightHref, spotlightId, isoDay, isStudyHeld } from '../../lib/weekly-spotlights.ts';
-import { feed } from '../../lib/load.ts';
+import { feed, screen } from '../../lib/load.ts';
 import { md } from '../../lib/md.ts';
-import { longDate, companyHref } from '../../lib/format.ts';
+import { longDate, companyHref, companyPageSyms } from '../../lib/format.ts';
 import '../../styles/weekly-reads.css';
 
 type Cx = { date: string; corrected_on?: string; week: string; sym: string; status: string; issue: string; action: string };
 const source = 'https://github.com/caakshayk1-boop/trading-dashboard/blob/main/docs/weekly_reads.json';
 const r = await feed<{ editions?: (Ed & { edition_sha256?: string })[]; corrections?: Cx[]; spotlights?: unknown[] }>('weekly_reads');
 const eds = readWeeklyEditions(r), ed = eds[0];
+// A study can name a company the screen has since dropped (SIGMAADV, week of 5 Dec): link only to pages that are built.
+const hasCompanyPage = companyPageSyms((await screen()).rows);
 const cx = Array.isArray(r?.corrections) ? r.corrections.filter(c => c && isoDay(c.week) && isoDay(c.date) && typeof c.sym === 'string') : [];
 const held = isStudyHeld, view = studyLabel, nm = studyName;
 const spotlights = readSpotlights(r);
@@ -113,7 +115,7 @@ const indexLines = [...changes]
         {held(s) && <p class="weekly-correction">Some claims remain unverified. The study is closed by default. <a href="#weekly-open-reviews">See open reviews</a>.</p>}
         <StudyBrief study={s} week={ed!.week} />
         {briefLinks.has(compactUrl) && <p class="weekly-brief-actions"><a href={compactUrl} aria-label={nm(s.name) + ': open one-page view to print or save PDF'}>Open one-page view to print or save PDF</a></p>}
-        <p class="weekly-jumps">{s.facts?.length && <a href={fragment(evidence)}>Evidence used</a>} <a href={companyHref(s.sym)}>Company research</a></p>
+        <p class="weekly-jumps">{s.facts?.length && <a href={fragment(evidence)}>Evidence used</a>} {hasCompanyPage.has(s.sym) && <a href={companyHref(s.sym)}>Company research</a>}</p>
         {s.facts?.length && <details class="weekly-details" id={evidence} data-weekly-disclosure>
           <summary>Evidence used</summary>
           <p class="asof">These are the edition’s recorded inputs. Figures marked implied, estimated or derived were not directly reported. The feed has no direct filing links.</p>
