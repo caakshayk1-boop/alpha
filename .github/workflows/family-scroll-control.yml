@@ -48,6 +48,8 @@ jobs:
       - name: Load Rulebook’s existing validated read-only feed
         working-directory: apps/lockedfree
         run: node tools/fetch-feed.mjs
+      - name: Use the made-up fixture edition (the real ones are members-only, in a private repository)
+        run: bash scripts/editions-store.sh pull --fixtures
       - name: Build the Astro route fixtures
         run: |
           npm --prefix sites run build -w alpha

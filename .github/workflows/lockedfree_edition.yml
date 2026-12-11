@@ -1,5 +1,6 @@
 name: lockedfree-edition
-# Writes the day's Rulebook edition (apps/lockedfree/ledger/editions/<date>.json) once the owner's daily feed has landed, then commits it [skip ci].
+# Writes the day's Rulebook edition (apps/lockedfree/ledger/editions/<date>.json) once the owner's daily feed has landed, then stores it in the
+# private editions repository (scripts/editions-store.sh). 11 Dec 2026: editions are members-only and no longer committed to this public repo.
 # An edition is written once and never rewritten; a stale feed, a non-session date or a thin universe writes nothing and goes red (see src/lib/edition.ts checkEdition).
 on:
   workflow_dispatch:
@@ -29,16 +30,21 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: node tools/fetch-feed.mjs
+      - name: Pull the stored editions (members-only; fails without EDITIONS_TOKEN)
+        working-directory: .
+        env:
+          EDITIONS_TOKEN: ${{ secrets.EDITIONS_TOKEN }}
+          EDITIONS_REPO: ${{ vars.EDITIONS_REPO }}
+        run: bash scripts/editions-store.sh pull --strict
       - run: node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/edition.test.ts
       - run: node --experimental-strip-types --disable-warning=ExperimentalWarning tools/build-edition.ts
-      - name: Commit the edition
+      - name: Store the edition in the private editions repository
         id: commit
         working-directory: .
-        run: |
-          git config user.name "rulebook-edition" && git config user.email "actions@users.noreply.github.com"
-          git add apps/lockedfree/ledger/editions
-          git diff --cached --quiet && { echo "no change"; exit 0; }
-          git commit -m "edition: rulebook $(date -u +%F) [skip ci]" && bash scripts/push-main.sh
+        env:
+          EDITIONS_TOKEN: ${{ secrets.EDITIONS_TOKEN }}
+          EDITIONS_REPO: ${{ vars.EDITIONS_REPO }}
+        run: bash scripts/editions-store.sh push
       # 24 Nov 2026: email. DRY RUN unless EDITION_SEND=1 (a repository variable) AND the four Brevo values (secrets) are all set; with none set it only prints what it would do.
       # A sent edition is recorded in ledger/sent.json, which the next step commits, so a retry slot never sends the same one twice. Untested against Brevo: try a one-address list first.
       - name: Email the edition and, on Saturdays, the weekly note (dry run unless switched on)

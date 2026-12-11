@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scanBreakouts, breakoutRules, outOfUniverse } from '../src/lib/breakouts.ts';
 import { checkEdition, blocksToText, blocksToHtml, editionBlocks, buildWeekly, weeklyBlocks, weeksOf, earlierSummary, outcomeSentence, DISCLAIMER, EDITION_SCHEMA, type Edition, type EarlierItem } from '../src/lib/edition.ts';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const D = '2026-11-20';
 const row = (o: Record<string, unknown> = {}): any => ({ sym: 'AAA', name: 'Aaa Ltd', sector: 'X', price: 110, last_date: D, mcap_cr: 5000, turnover_cr: 40, liquid: true, brk50: true, brk52w: false, vol_spike: 2, sma20: 105, sma50: 100, sma200: 90, rsi: 65, macd_h: 1.2, rs3m: 4, atr_pct: 2.5, r1d: 3, ...o });
@@ -74,7 +74,9 @@ test('the earlier-outcomes summary counts every listing once: up + down + flat +
   assert.equal(outcomeSentence(earlierSummary([item(1)])), '1 up, 0 down');
 });
 test('every filed edition reconciles: its summary sentence names every bucket its items fall in', () => {
-  const dir = new URL('../ledger/editions/', import.meta.url);
+  // The real editions are pulled from the private store before this runs in the edition job; pull-request checks use the made-up fixture.
+  const real = new URL('../ledger/editions/', import.meta.url);
+  const dir = existsSync(real) && readdirSync(real).some((x) => x.endsWith('.json')) ? real : new URL('./fixtures/editions/', import.meta.url);
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) {
     const e = JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Edition;
     const es = earlierSummary(e.earlier);

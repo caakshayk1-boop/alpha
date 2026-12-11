@@ -32,3 +32,7 @@ __pycache__/
 /apps/tripwire/public/
 /apps/tripwire/node_modules
 .wrangler-legacy.jsonc
+
+# Members-only Rulebook editions live in a private repository (scripts/editions-store.sh), never in this public one.
+/apps/lockedfree/ledger/editions/*.json
+/apps/lockedfree/ledger/editions/.fixtures
