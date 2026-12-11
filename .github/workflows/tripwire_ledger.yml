@@ -94,7 +94,7 @@ jobs:
           [ -f apps/tripwire/ledger/book-snapshots.json ] && git add apps/tripwire/ledger/book-snapshots.json
           git diff --cached --quiet && echo unchanged && exit 0
           git commit -m "paper: tripwire ledger $(date -u +%Y-%m-%d) [skip ci]"
-          for i in 1 2 3; do git push origin HEAD:main && break; git pull --rebase origin main; [ "$i" = 3 ] && exit 1; done
+          bash scripts/push-main.sh main
       - name: Report an incomplete price or research refresh
         if: steps.rec.outcome == 'failure' || steps.factors.outcome == 'failure' || steps.rsi.outcome == 'failure' || steps.entry-proof.outcome == 'failure' || steps.entry-seal.outcome == 'failure'
         run: |

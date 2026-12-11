@@ -35,6 +35,7 @@ export async function verifyAccess(token, { team, aud, now = Date.now(), fetcher
   if (!auds.includes(aud)) return null;
   if (claims.iss !== `https://${team}`) return null;
   if (typeof claims.exp !== 'number' || claims.exp * 1000 < now) return null;
+  if (typeof claims.nbf === 'number' && claims.nbf * 1000 > now + 60e3) return null;   // not valid yet (a minute of clock skew allowed)
   return claims;
 }
 

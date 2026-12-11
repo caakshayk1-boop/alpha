@@ -36,11 +36,14 @@ const red = await get(`${base}/company/?s=TCS`);
 check('Old company address: 301', red.status === 301, `${red.status}`);
 check('Old company address: to /company/TCS/', /\/company\/TCS\/$/.test(red.headers.get('location') || ''), red.headers.get('location'));
 const sw = await get(`${base}/sw.js`);
-check('sw.js: no-cache', /no-cache/.test(sw.headers.get('cache-control') || ''), sw.headers.get('cache-control'));
+// The service worker must be revalidated on every load; no-store (what sites/alpha/public/_headers sends since the Astro move
+// on 2 Dec 2026) is stricter than no-cache and passes too.
+check('sw.js: revalidated (no-cache or no-store)', /no-cache|no-store/.test(sw.headers.get('cache-control') || ''), sw.headers.get('cache-control'));
 const page = await (await get(`${base}/`)).text();
-const asset = page.match(/\/_next\/static\/[^"']+\.js/)?.[0];
-if (asset) { const a = await get(`${base}${asset}`); check('Hashed asset: immutable for a year', /max-age=31536000/.test(a.headers.get('cache-control') || '') && /immutable/.test(a.headers.get('cache-control') || ''), a.headers.get('cache-control')); }
-else check('Hashed asset found on /', false, 'no /_next/static script in the page');
+// Hashed build assets: /_astro/ for the Astro site served since 2 Dec 2026; /_next/static/ kept for the old export.
+const asset = page.match(/\/(?:_astro|_next\/static)\/[^"'\s>]+\.(?:js|css)/)?.[0];
+if (asset) { const a = await get(`${base}${asset}`); check(`Hashed asset ${asset.split('/').slice(0, 2).join('/')}/: immutable for a year`, /max-age=31536000/.test(a.headers.get('cache-control') || '') && /immutable/.test(a.headers.get('cache-control') || ''), a.headers.get('cache-control')); }
+else check('Hashed asset found on /', false, 'no /_astro/ or /_next/static/ script or stylesheet in the page');
 for (const sub of /localhost|127\.0\.0\.1/.test(base) ? [] : ['signal', 'gems', 'vision']) {
   const host = base.replace('://alpha.', `://${sub}.`);
   // vision.askakshay.com is not routed to this Worker (21 Oct 2026 it answered 200 from elsewhere). Whether it should
