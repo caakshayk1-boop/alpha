@@ -1,9 +1,13 @@
 import type { Day, Ledger } from './ledger.ts';
 
-/** The immutable artifact body. A receipt is invalid if any selected row, rules, input revision, or timestamp has changed. */
+/** The immutable artifact body. A receipt is invalid if any selected row, rules, input revision, or timestamp has changed.
+ *  `gateOn` is left out: it is a later annotation, not part of the selection. stampGateOn() backfills it once the feed's gate
+ *  history reaches the data day, often after the seal, and including it broke every receipt sealed before that (12 Dec 2026:
+ *  the sealed nights of 3, 4, 7 and 8 Dec read as missed). Every receipt on file was sealed over picks without the field, so
+ *  their hashes still match. */
 export const entryProofPayload = (ledger: Ledger, d: Day) => JSON.stringify({
   schema: 'tripwire-entry-proof/1', asOf: d.asOf, recorded: d.recorded, rules: d.rules, entryInput: d.entryInput,
-  picks: ledger.picks.filter((p) => p.asOf === d.asOf),
+  picks: ledger.picks.filter((p) => p.asOf === d.asOf).map(({ gateOn: _annotation, ...selection }) => selection),
 });
 
 // Small FIPS 180-4 SHA-256 for synchronous, identical validation in the writer, the static build and browser book.

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { entryProofHash, entryProofPayload } from '../src/entryproof.ts';
-import { applyCorrections, emptyLedger, entryTiming, evaluateLedger, intendedOpen, pickId, summarizeLedger, validEntryReceipt, voidOutcomes, takenAtFor, type Correction, type Day, type EntryReceipt, type Ledger, type LedgerPick } from '../src/ledger.ts';
+import { applyCorrections, emptyLedger, entryTiming, evaluateLedger, intendedOpen, pickId, stampGateOn, summarizeLedger, validEntryReceipt, voidOutcomes, takenAtFor, type Correction, type Day, type EntryReceipt, type Ledger, type LedgerPick } from '../src/ledger.ts';
 import { planAutoBook } from '../src/autobook.ts';
 import type { Bar } from '../src/tracker.ts';
 
@@ -72,6 +72,23 @@ test('sealed exact on-time picks may fill the intended opening, not a later avai
   const missing = evaluateLedger(l, { EXAMPLE: [barMap[0],barMap[2]] }, null, n);
   assert.equal(missing.outcomes[pick.id]?.status, 'pending');
   assert.equal(missing.outcomes[pick.id]?.entryDay, undefined);
+});
+test('a gate annotation stamped after the seal keeps the receipt, and a night skipped while it could not verify replays from its opening', () => {
+  const n = '2026-12-07T10:30:00Z';
+  const day = selected('2026-12-03T11:00:00Z', proof('2026-12-04T03:44:59.999Z'));
+  const sealed = ll(day, n);
+  const stamped = stampGateOn(sealed, [{ d: '2026-12-03', on: true }]);
+  assert.equal(stamped.picks[0].gateOn, true, 'the backfill still writes the annotation');
+  assert.equal(entryTiming(stamped, '2026-12-03', n).state, 'ready', 'the annotation does not break the seal');
+  assert.equal(planAutoBook(stamped).taken.length, 1);
+  assert.equal(planAutoBook({ ...stamped, picks: [{ ...stamped.picks[0], stop: 89 }] }).taken.length, 0, 'a changed selection still breaks it');
+  const barMap = [bb('2026-12-03', 100), bb('2026-12-04'), bb('2026-12-07', 102)];
+  const wronglySkipped = { ...stamped, outcomes: { [pick.id]: { status: 'skipped' as const, final: true, skipReason: 'Missed entry · research only: no verified selection receipt before the 2026-12-04 NSE open.' } } };
+  const replayed = evaluateLedger(wronglySkipped, { EXAMPLE: barMap }, null, n);
+  assert.equal(replayed.outcomes[pick.id]?.entryDay, '2026-12-04');
+  assert.notEqual(replayed.outcomes[pick.id]?.status, 'skipped');
+  const otherSkip = { ...stamped, outcomes: { [pick.id]: { status: 'skipped' as const, final: true, skipReason: 'The entry rule was not met.' } } };
+  assert.equal(evaluateLedger(otherSkip, { EXAMPLE: barMap }, null, n).outcomes[pick.id]?.status, 'skipped', 'any other skip stays final');
 });
 test('one ms before open matters; at-open, late, missing and unbound receipts never open or roll to Monday', () => {
   const now = '2026-12-07T10:30:00Z';

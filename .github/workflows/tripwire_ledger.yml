@@ -59,9 +59,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ENTRY_ARTIFACT_ID: ${{ steps.entry-proof.outputs.artifact-id }}
           ENTRY_ARTIFACT_DIGEST: ${{ steps.entry-proof.outputs.artifact-digest }}
+        # The artifacts API can answer 404 for a second or so after upload-artifact finishes. Every seal from 9 to 11 Dec 2026
+        # looked it up within half a second and failed, so no night after 8 Dec could enter. Wait for it, up to about 45 s.
         run: |
-          ENTRY_ARTIFACT_METADATA="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ENTRY_ARTIFACT_ID")" \
-            node --experimental-strip-types apps/tripwire/ledger/record.ts seal
+          meta=''
+          for i in $(seq 1 15); do
+            meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ENTRY_ARTIFACT_ID" 2>/dev/null)" && break
+            meta=''; sleep 3
+          done
+          [ -n "$meta" ] || echo "::warning::the artifacts API never returned artifact $ENTRY_ARTIFACT_ID"
+          ENTRY_ARTIFACT_METADATA="$meta" node --experimental-strip-types apps/tripwire/ledger/record.ts seal
       - name: Fetch daily bars (yfinance)
         run: python apps/tripwire/ledger/bars.py
         continue-on-error: true
