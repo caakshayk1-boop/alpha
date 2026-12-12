@@ -3,8 +3,8 @@
    first targets included) and the result in rupees (paperPnl's dated-ledger-mark total). A position counts toward
    the R total only when its rupee value is on file — the same gate the Book's rows use — so R and rupees always
    cover the same positions, and each total is published only when it covers every open position; until then the
-   coverage counts are published instead. The Record's per-rule "unrealised only" line is a different measure
-   (it leaves out positions with part-profit already booked) and is labelled as such where it appears.
+   coverage counts are published instead. The Record's per-rule open line uses this same measure (since 12 Dec 2026),
+   so the rules' open figures add up to the book's.
    Pure: the page passes the ledger pieces in. */
 export interface RupeeSummary { count: number; measured: number; value: number | null }
 export interface OpenBookTotals {

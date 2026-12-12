@@ -46,8 +46,12 @@ const count = (n: number | null, word: string) => (n == null ? '' : `${n} ${word
     </dl>
   </div>
   {bar && <div class="pg-bar" role="img" aria-label={`Of the total's size, open is ${bar.open}% (${amount(t.open)}) and booked is ${bar.booked}% (${amount(t.booked)})`}>
-    {bar.open > 0 && <span class="pg-seg" data-tone={bar.openTone} style={`flex-basis:${bar.open}%`}><span>Open {bar.open}%</span></span>}
-    {bar.booked > 0 && <span class="pg-seg pg-seg-booked" data-tone={bar.bookedTone} style={`flex-basis:${bar.booked}%`}><span>Booked {bar.booked}%</span></span>}
+    {/* SVG geometry, not inline styles: the sites' CSP blocks style attributes. */}
+    <svg class="pg-track" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {bar.open > 0 && <rect class="pg-seg" data-tone={bar.openTone} x="0" y="0" width={bar.open} height="8" />}
+      {bar.booked > 0 && <rect class="pg-seg pg-seg-booked" data-tone={bar.bookedTone} x={bar.open} y="0" width={bar.booked} height="8" />}
+    </svg>
+    <p class="pg-legend" aria-hidden="true"><span>Open {bar.open}%</span><span>Booked {bar.booked}%</span></p>
   </div>}
   {table.length > 0 && <div class="table-box pg-table" tabindex="0"><table class="tbl tbl-stack">
     <caption class="pg-caption">By {rowLabel.toLowerCase()}: open, booked and total</caption>
