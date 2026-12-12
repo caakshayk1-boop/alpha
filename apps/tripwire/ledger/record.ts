@@ -10,7 +10,7 @@ import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { entryProofHash, entryProofPayload } from '../src/entryproof.ts';
 import type { Q } from '../src/quant.ts';
-import { applyCorrections, completedLedgerBars, emptyLedger, entryTiming, evaluateLedger, fillRNet, intendedOpen, mirrorShadowPicks, record, stampGateOn, summarizeLedger, validEntryReceipt, ENTRY_PROOF_FROM, type Correction, type Day, type EntryReceipt, type Ledger } from '../src/ledger.ts';
+import { applyCorrections, completedLedgerBars, emptyLedger, evaluateLedger, fillRNet, intendedOpen, mirrorShadowPicks, needsReplay, record, stampGateOn, summarizeLedger, validEntryReceipt, ENTRY_PROOF_FROM, type Correction, type Day, type EntryReceipt, type Ledger } from '../src/ledger.ts';
 import type { Bar } from '../src/tracker.ts';
 import { formatViolations, runChecks } from '../src/ledgerchecks.ts';
 import { lastFinishedSession } from '../src/calendar.ts';
@@ -29,10 +29,8 @@ const cost = signals?.cost_round_trip_pct ?? 0.25;
 let ledger: Ledger = existsSync(here('./ledger.json')) ? JSON.parse(readFileSync(here('./ledger.json'), 'utf8')) : emptyLedger(now, cost);
 const fixes: Correction[] = existsSync(here('./corrections.json')) ? JSON.parse(readFileSync(here('./corrections.json'), 'utf8')) : [];
 ledger = applyCorrections(ledger, fixes);
-const unfinished = () => [...new Set(ledger.picks.filter((p) => {
-  const timing = entryTiming(ledger, p.asOf, now);
-  return !ledger.outcomes[p.id]?.final && !ledger.voided?.[p.id] && timing.state !== 'waiting' && timing.state !== 'missed';
-}).map((p) => p.sym))];
+// needsReplay also covers a pick wrongly skipped as missed: without its bars the replay leaves it skipped (12 Dec 2026, #286).
+const unfinished = () => [...new Set(ledger.picks.filter((p) => needsReplay(ledger, p, now)).map((p) => p.sym))];
 const write = () => writeFileSync(here('./ledger.json'), JSON.stringify(ledger));
 const writeNeed = () => writeFileSync(here('./need.json'), JSON.stringify({ symbols: unfinished(), expect: lastFinishedSession(Date.parse(now)) }));
 const receiptPath = here('./entry-receipt-input.json');
