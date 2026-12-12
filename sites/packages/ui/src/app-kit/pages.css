@@ -45,11 +45,28 @@ html:root[data-site] .app-top .search-open kbd { font-size: 11px; }
 }
 
 /* ── the core strip: a card at the head of the column, not a second pinned bar ── */
-html:root[data-site] .app-col > .hero-strip { position: relative; top: auto; z-index: 1; margin: 2px 0 6px; padding-inline: 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--elev-1); --hs-h: 46px; }
+/* The core strip as a stat card (12 Dec 2026, from the review pictures): in the column the one-line strip clipped its
+   figures (the P&L fell to a faded dash at 390px, the open count slid under the date badge at 1280px). Here it wraps:
+   lead and date on the top row, then every figure with its label in a grid, two across on a phone, four on desktop.
+   Figures, labels and links are the strip's own, unchanged. */
+html:root[data-site] .app-col > .hero-strip {
+  position: relative; top: auto; z-index: 1; margin: 2px 0 6px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px;
+  height: auto; padding: 12px 16px 10px; overflow: visible; white-space: normal;
+  border-radius: 18px; background: var(--surface); box-shadow: var(--elev-1);
+}
 html:root[data-site] .app-col > .hero-strip::before { display: none; }
-html:root[data-site] .app-col > .hero-strip .hs-lead { font: 600 11.5px/1.3 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
-html:root[data-site] .app-col > .hero-strip .hs-figure { font-size: 14px; }
-html:root[data-site] .app-col > .hero-strip .hs-label { font-size: 12px; }
+html:root[data-site] .app-col > .hero-strip .hs-lead { display: block; grid-column: 1; grid-row: 1; font: 600 11.5px/1.3 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+html:root[data-site] .app-col > .hero-strip .hs-fresh { grid-column: 2; grid-row: 1; margin: 0; }
+html:root[data-site] .app-col > .hero-strip .hs-items {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 2px 16px;
+  overflow: visible; -webkit-mask-image: none; mask-image: none;
+}
+html:root[data-site] .app-col > .hero-strip .hs-item,
+html:root[data-site] .app-col > .hero-strip .hs-item + .hs-item { border: 0; padding: 0; min-width: 0; }
+html:root[data-site] .app-col > .hero-strip .hs-link { height: auto; min-height: 44px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+html:root[data-site] .app-col > .hero-strip .hs-figure { font-size: 17px; }
+html:root[data-site] .app-col > .hero-strip .hs-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 12px; line-height: 1.3; }
 
 /* ── the page head: the home's title block ── */
 html:root[data-site] .app-col main .page-head { padding-block: 10px 6px; border: 0; gap: 6px; }
