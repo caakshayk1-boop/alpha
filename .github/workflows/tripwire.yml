@@ -99,7 +99,17 @@ jobs:
           npm run build -w tripwire
           npm run check -w tripwire
       - name: Browser checks on the new Tripwire (every page at four widths, old links, the Desk round trip)
+        env:
+          SHOTS_DIR: ${{ github.event_name == 'pull_request' && format('{0}/tripwire-shots', runner.temp) || '' }}
         run: NODE_PATH=$PWD/node_modules node sites/tripwire/scripts/check-routes.cjs
+      - name: Review pictures (pull requests only)
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tripwire-shots
+          path: ${{ runner.temp }}/tripwire-shots
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Is this data day already on the site? (the retry slot only)
         id: already
         if: ${{ github.event_name == 'schedule' && github.event.schedule == '45 3 * * 2-6' }}

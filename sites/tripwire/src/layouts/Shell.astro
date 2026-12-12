@@ -20,13 +20,13 @@ import '../styles/fonts.css';
 import '@askakshay/ui/app-theme.css';
 import '@askakshay/ui/components/app-frame.css';
 import '@askakshay/ui/app-kit/look.css';
+import '@askakshay/ui/app-kit/pages.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
 import AppMore from '@askakshay/ui/components/AppMore.astro';
 import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app/nav.ts';
-import TickerStrip from '../components/TickerStrip.astro';
 import CoreStrip from '../components/CoreStrip.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
@@ -50,6 +50,12 @@ const isDoc = /^\/(about|privacy|terms|method|reads|pro)(\/|\.|$)/.test(here);
 const appTabs = TABS.map((t) => ({ href: TAB_HREF(t.id), label: t.label, icon: t.icon }));
 const lit = tabOf(here);
 const litHref = lit ? TAB_HREF(lit) : undefined;
+/* The app screen header (12 Dec 2026, owner: "all the pages ... core app flow type, not only the first four"): every inner
+   page opens like a screen pushed from the app, with a back pill to the tab it belongs to (Today when it belongs to none),
+   search and More; the page's own head names it. The market tape and the command bar's freshness pill left inner pages; the date stays
+   in the strip's badge and the footer's status line. */
+const backTab = TABS.find((t) => t.id === (lit ?? 'today'))!;
+const backHref = TAB_HREF(backTab.id);
 void current;
 const full = title === 'Tripwire' ? 'Tripwire: rules that fire at the close, on paper' : `${title} · Tripwire`;
 const url = new URL(Astro.url.pathname, Astro.site);
@@ -91,8 +97,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <p>Paper only. Rules, not tips. Every figure carries its date.</p>
     </AppNav>
     <div class="stage">
-    <div class="cmd">
-      <a class="cmd-brand" href="/"><span aria-hidden="true">T</span>Tripwire</a>
+    <header class="cmd app-top">
+      <a class="app-back" href={backHref} aria-label={`Back to ${backTab.label}`}><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><span>{backTab.label}</span></a>
       <CommandPalette id="tripwire-palette" label="Search Tripwire" items={[
         { title: 'Today', hint: 'The latest published night', href: '/', group: 'Sections' },
         { title: 'Book', hint: 'Open paper positions', href: '/book/', group: 'Sections' },
@@ -115,9 +121,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
         { title: 'Terms', hint: '', href: '/terms/', group: 'About' },
       ]} />
       <AppMore name="Tripwire" more={MORE} path={here} />
-      <span class="cmd-fresh"><i aria-hidden="true"></i>{d ? `Rules ran · close ${longDate(d.asOf)}` : 'No night recorded yet'}</span>
-    </div>
-    <TickerStrip />
+    </header>
+    <div class="app-col">
     {strip && <CoreStrip />}
     <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>
     <script>import { initAppClamp } from '@askakshay/ui/components/app-clamp.mjs'; initAppClamp();</script>
@@ -125,6 +130,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       note="Tripwire publishes what fixed rules produce at each close and keeps a public paper record of every result. No real money is placed, no SEBI registration is claimed, and nothing here is a recommendation to buy or sell. Simulated results are not real returns."
       links={[{ href: '/method/', label: 'Method and sources' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: 'mailto:ca.akkothari@askakshay.com', label: 'Contact' }]}
       status={{ asOf: d?.asOf ?? null, label: 'Rules ran', note: d ? `on the close of ${longDate(d.asOf)}` : 'no night recorded yet', href: '/status/', gen: { probe: '/api/snapshots', path: 'days[-1].day', noun: 'ledger night' } }} />
+    </div>
     </div>
     </div>
     <TabBar name="Tripwire" current={litHref} action={ACTION} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
