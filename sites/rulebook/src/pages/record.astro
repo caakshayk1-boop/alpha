@@ -11,11 +11,13 @@ import { SMALL_N } from '@rb/ledger.ts';
 import { closeDisplay, drawdownSummary, missingBookSessions, profitFactorText, riskMultipleText } from '../lib/record-trust.ts';
 import { rs, rsSigned, pct, px, dir, n0, lines, g1 } from '../lib/fmt.ts';
 import { diffEditions, navSeries, sessionCalendar } from '../lib/record-widgets.ts';
+import { rulebookGlance } from '../lib/pnl-glance.ts';
 import '../styles/ledger.css';
 import '../styles/record-widgets.css';
 /* The public record: the paper account against the Nifty 500 with its drawdown, the scoreboard by screen, closed-trade statistics, every
    closed trade and every void. Nothing on it can be deleted. Each statistic carries its n; under 30 it says that is too few to conclude. */
 const L = ledger(), mark = markFn(), rows = tradeRows(L, mark);
+const glance = rulebookGlance();
 const slugs = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, c.slug]));
 const drawn = drawdownSummary(L), missing = missingBookSessions(L);
 const closeValues = new Map(L.picks.filter((p) => p.status === 'closed').map((p) => [p.id, closeDisplay(p)]));
@@ -60,7 +62,8 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
   {started && <div class="wrap" data-mo="2"><div class="verdict" role="list" aria-label="The record in one line">
     <div role="listitem"><span class="asof">Recorded sessions</span><b>{pts.length}</b><small class="asof">since {dmy(pts[0]?.date)}</small></div>
     <div role="listitem"><span class="asof">Closed entries</span><b>{cs.n}</b><small class="asof">{cs.wins} wins, {cs.losses} losses{small(cs.n)}</small></div>
-    <div role="listitem"><span class="asof">Net after charges</span><b class={dir(closedNets.reduce((a, x) => a + x, 0))}>{rsSigned(closedNets.reduce((a, x) => a + x, 0), 2)}</b><small class="asof">closed entries only</small></div>
+    {/* 12 Dec 2026 (owner's ask): the line leads with the total — open plus booked — so a booked loss is never read as the account's result; booked alone is beside it. */}
+    <div role="listitem"><span class="asof">Total P&amp;L, after charges</span><b class={dir(glance.total)}>{glance.total == null ? 'Withheld' : rsSigned(glance.total, 2)}</b><small class="asof">booked {rsSigned(glance.booked.value, 2)} + open {rsSigned(glance.open.value, 2)}</small></div>
     <div role="listitem"><span class="asof">Worst drawdown</span><b>{drawn ? rs(drawn.worstRupees, 2) : 'Not recorded yet'}</b><small class="asof">largest fall from a prior peak</small></div>
   </div><p class="asof note">All figures at the ledger close of {dmy(L.as_of)}, from the published ledger.</p></div>}
   </div>

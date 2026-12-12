@@ -20,7 +20,9 @@ export function paperPnl() {
   });
   const exits = book.filter((p) => p.state === 'closed').map((p) => {
     const o = L.outcomes[p.pickId], t = taken.get(p.pickId);
-    return { day: p.exitDay, value: o && t ? realised(o, t.qty) : null };
+    return { id: p.pickId, day: p.exitDay, value: o && t ? realised(o, t.qty) : null };
   });
-  return { open: pnlSummary(opens), closed: pnlSummary(exits), openRows: new Map(opens.map(({ id, ...mark }) => [id, mark])) };
+  /* closedRows: the same booked values by pick, for the by-engine split (pnl-glance.ts). */
+  return { open: pnlSummary(opens), closed: pnlSummary(exits), openRows: new Map(opens.map(({ id, ...mark }) => [id, mark])),
+    closedRows: new Map(exits.map(({ id, ...row }) => [id, row])) };
 }

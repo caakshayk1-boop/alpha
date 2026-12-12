@@ -18,6 +18,8 @@ const dates = open.dates ?? closed.dates;
 ---
 <section class="wrap paper-pnl" aria-labelledby="paper-pnl">
   <div class="paper-pnl-head"><h2 id="paper-pnl" class="t-section">Paper trade P&amp;L</h2><span class="asof">Simulated, not real returns</span></div>
+  {/* The total and its split (PnlGlance), when the site passes one; the detailed pair below keeps its place. */}
+  <slot name="glance" />
   <SmartCard id="paper-pnl-strip" label="Paper P&L" source="the paper trade ledger" asOf={dates ? `Close of ${dates}` : undefined}>
     <Fragment slot="line">Open <span data-tone={tone(open.value)}>{money(open.value)}</span> · Closed <span data-tone={tone(closed.value)}>{money(closed.value)}</span>{inputs.length > 0 && <> · <span data-paper-estimate-head>Delayed estimate pending</span></>}{dates && <> · close of {dates}</>}</Fragment>
     <div class="paper-pnl-pair">
