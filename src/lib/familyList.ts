@@ -1,8 +1,8 @@
-/** The four askakshay products, read from configs/family.json, the one list every site uses (28 Nov 2026). No other import, so
+/** The three askakshay products, read from configs/family.json, the one list every site uses (28 Nov 2026). No other import, so
  *  the footer on every page carries only this list, not the status calendar that judges freshness (lib/family.ts). */
 import family from '../../configs/family.json' with { type: 'json' };
 
-export type FamilyId = 'alpha' | 'rulebook' | 'tripwire' | 'apexpro';
+export type FamilyId = 'alpha' | 'rulebook' | 'tripwire';
 export interface FamilyMember { id: FamilyId; name: string; host: string; href: string; what: string }
 
 /** Alpha links to itself by path; the others by their home page. */
