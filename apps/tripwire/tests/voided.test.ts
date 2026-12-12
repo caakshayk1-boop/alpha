@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { entryProofHash, entryProofPayload } from '../src/entryproof.ts';
-import { applyCorrections, emptyLedger, entryTiming, evaluateLedger, intendedOpen, pickId, stampGateOn, summarizeLedger, validEntryReceipt, voidOutcomes, takenAtFor, type Correction, type Day, type EntryReceipt, type Ledger, type LedgerPick } from '../src/ledger.ts';
+import { applyCorrections, emptyLedger, entryTiming, evaluateLedger, intendedOpen, needsReplay, pickId, stampGateOn, summarizeLedger, validEntryReceipt, voidOutcomes, takenAtFor, type Correction, type Day, type EntryReceipt, type Ledger, type LedgerPick } from '../src/ledger.ts';
 import { planAutoBook } from '../src/autobook.ts';
 import type { Bar } from '../src/tracker.ts';
 
@@ -89,6 +89,9 @@ test('a gate annotation stamped after the seal keeps the receipt, and a night sk
   assert.notEqual(replayed.outcomes[pick.id]?.status, 'skipped');
   const otherSkip = { ...stamped, outcomes: { [pick.id]: { status: 'skipped' as const, final: true, skipReason: 'The entry rule was not met.' } } };
   assert.equal(evaluateLedger(otherSkip, { EXAMPLE: barMap }, null, n).outcomes[pick.id]?.status, 'skipped', 'any other skip stays final');
+  assert.equal(needsReplay(wronglySkipped, pick, n), true, 'the nightly job fetches bars for a wrongly missed pick, or it could never replay');
+  assert.equal(needsReplay(otherSkip, pick, n), false, 'a final skip for any other reason needs no bars');
+  assert.equal(needsReplay({ ...wronglySkipped, voided: { [pick.id]: 'x' } }, pick, n), false, 'a voided pick never replays');
 });
 test('one ms before open matters; at-open, late, missing and unbound receipts never open or roll to Monday', () => {
   const now = '2026-12-07T10:30:00Z';

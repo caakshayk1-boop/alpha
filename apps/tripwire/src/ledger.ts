@@ -110,6 +110,19 @@ export function completedLedgerBars(bars: readonly Bar[], nowMs: number): Bar[] 
   return bars.filter((b) => Number.isFinite(b.t) && !b.forming && isoOf(b.t) <= through && isTradingDay(isoOf(b.t)));
 }
 
+/** A pick skipped as "Missed entry" whose receipt now verifies: the skip came from a seal that could not be checked at the time, not from the entry rule. */
+export function isWronglyMissed(o: Outcome | undefined, timingState: string): boolean {
+  return timingState === 'ready' && o?.status === 'skipped' && (o.skipReason ?? '').startsWith('Missed entry');
+}
+
+/** The picks the nightly replay must fetch bars for: not final, not voided, past their entry wait, plus any wrongly missed pick (which replays from scratch). */
+export function needsReplay(l: Ledger, p: LedgerPick, now: string): boolean {
+  if (l.voided?.[p.id]) return false;
+  const state = entryTiming(l, p.asOf, now).state;
+  if (state === 'waiting' || state === 'missed') return false;
+  return !l.outcomes[p.id]?.final || isWronglyMissed(l.outcomes[p.id], state);
+}
+
 /** Replay every pick that is not final. `bars` has a key per symbol it could fetch; a missing symbol leaves its pick untouched, never zero. */
 export function evaluateLedger(l: Ledger, bars: Record<string, Bar[] | null>, nifty: Bar[] | null, now: string): Ledger {
   const outcomes = { ...l.outcomes };
@@ -125,7 +138,7 @@ export function evaluateLedger(l: Ledger, bars: Record<string, Bar[] | null>, ni
     }
     // A night that read as missed only because its receipt could not be verified at the time, and whose receipt now verifies,
     // is replayed from its intended opening rather than left skipped (12 Dec 2026: the gateOn backfill had broken valid seals).
-    const wronglyMissed = timing.state === 'ready' && outcomes[p.id]?.status === 'skipped' && (outcomes[p.id]?.skipReason ?? '').startsWith('Missed entry');
+    const wronglyMissed = isWronglyMissed(outcomes[p.id], timing.state);
     if (outcomes[p.id]?.final && !wronglyMissed) continue;
     const b = bars[p.sym]; if (!b || !b.length) { outcomes[p.id] = outcomes[p.id] ?? { status: 'pending', final: false }; continue; }   // no bars (missing OR empty) leaves the pick exactly as recorded, markDay included
     // Do not let a later bar substitute for the opening price of the intended session. A missing intended bar stays pending and fails the existing freshness check.
