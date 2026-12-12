@@ -27,6 +27,7 @@ import Footer from '@askakshay/ui/components/Footer.astro';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
 import AppMore from '@askakshay/ui/components/AppMore.astro';
 import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app/nav.ts';
+import TickerStrip from '../components/TickerStrip.astro';
 import CoreStrip from '../components/CoreStrip.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
@@ -52,8 +53,8 @@ const lit = tabOf(here);
 const litHref = lit ? TAB_HREF(lit) : undefined;
 /* The app screen header (12 Dec 2026, owner: "all the pages ... core app flow type, not only the first four"): every inner
    page opens like a screen pushed from the app, with a back pill to the tab it belongs to (Today when it belongs to none),
-   search and More; the page's own head names it. The market tape and the command bar's freshness pill left inner pages; the date stays
-   in the strip's badge and the footer's status line. */
+   search and More; the page's own head names it. The slim market tape stays under the header; the command bar's freshness pill left
+   inner pages, and the date stays in the strip's badge and the footer's status line. */
 const backTab = TABS.find((t) => t.id === (lit ?? 'today'))!;
 const backHref = TAB_HREF(backTab.id);
 void current;
@@ -122,6 +123,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       ]} />
       <AppMore name="Tripwire" more={MORE} path={here} />
     </header>
+    <TickerStrip />
     <div class="app-col">
     {strip && <CoreStrip />}
     <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>
