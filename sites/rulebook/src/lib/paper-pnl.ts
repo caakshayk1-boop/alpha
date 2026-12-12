@@ -17,11 +17,13 @@ function buildPaperPnl() {
     const price = mark(p.symbol), valid = price != null && Number.isFinite(price) && price > 0 && p.fills.length > 0 && p.stop != null;
     const day = valid ? fromDay(p, price) : null;
     const input = { id: p.id, sym: p.symbol, markDay: day, entryDay: p.fills[0]?.date ?? null, stop: p.stop, fills: p.fills, mark: price };
-    return { day, value: ledgerOpenMark(input)?.net ?? null, input };
+    return { id: p.id, screen: p.screen_id, day, value: ledgerOpenMark(input)?.net ?? null, input };
   });
   const exits = L.picks.filter((p) => p.status === 'closed').map((p) => {
     const day = p.fills.filter((f) => f.side === 'sell').map((f) => f.date).sort().at(-1) ?? null;
-    return { day, value: day && p.stop != null ? evaluate(p.fills, p.stop, null).realised : null };
+    return { id: p.id, screen: p.screen_id, day, value: day && p.stop != null ? evaluate(p.fills, p.stop, null).realised : null };
   });
-  return { day: L.as_of, open: closeOpenSummary(L.as_of, opens), closed: pnlSummary(exits), inputs: opens.map((o) => o.input) };
+  /* rows: the same per-entry values behind the two totals, with each entry's screen, for the by-screen split (pnl-glance.ts). */
+  return { day: L.as_of, open: closeOpenSummary(L.as_of, opens), closed: pnlSummary(exits), inputs: opens.map((o) => o.input),
+    rows: { open: opens.map(({ id, screen, day, value }) => ({ id, screen, day, value })), closed: exits } };
 }

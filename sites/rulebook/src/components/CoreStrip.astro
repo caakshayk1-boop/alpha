@@ -5,7 +5,8 @@ import { paperPnl } from '../lib/paper-pnl.ts';
 import { reconcileAccount } from '../lib/record-trust.ts';
 import { ledger, markFn } from '@rb/data.ts';
 import { tradeRows, heroSeries } from '@rb/view.ts';
-import { rs } from '../lib/fmt.ts';
+import { rulebookGlance } from '../lib/pnl-glance.ts';
+import { rs, rsSigned, pct, dir } from '../lib/fmt.ts';
 /* The persistent hero, condensed (DESIGN.md §13.7, AOTP-Clean Wave 2): Rulebook's live core state —
    the book value, the cash, the open entries and the recorded sessions — in the one family strip
    pattern, pinned under the header on every page (the Shell renders it; the home renders its own
@@ -21,13 +22,17 @@ const exact = bridge?.status === 'tied';
 const shown = exact ? bridge?.equity : bridge?.filedEquity;
 const open = rows.filter((t) => t.status === 'open');
 const sessions = heroSeries(L, 'all').length;
+/* 12 Dec 2026 (owner's ask): the strip leads with the total P&L — open plus booked, the same figure the
+   P&L at a glance widget prints — instead of the book value, which needed subtracting the starting
+   capital to read. The cash item moved off the strip; it stands on Paper entries' reconciliation. */
+const g = rulebookGlance();
 const items = [
+  { figure: g.total != null ? rsSigned(g.total, 0) : 'Withheld', label: g.share != null ? `total P&L · ${pct(g.share, 2)} · open + booked` : 'total P&L · open + booked', href: '/calls/#pnl-glance', tone: g.total != null ? dir(g.total) : undefined },
   { figure: shown != null ? rs(shown, 2) : 'Not available', label: exact ? 'paper equity — the book value' : 'filed paper equity', href: '/' },
-  ...(exact && bridge ? [{ figure: rs(bridge.cash, 2), label: 'cash after charges', href: '/calls/#account-reconciliation' }] : []),
   { figure: String(open.length), label: 'entries open', href: '/calls/' },
   { figure: String(sessions), label: 'recorded sessions', href: '/record/' },
 ];
 ---
-<HeroStrip label="Rulebook's core state: the book value, cash, open entries and recorded sessions" lead="The ledger" items={items}>
+<HeroStrip label="Rulebook's core state: the total P&L, the book value, open entries and recorded sessions" lead="The ledger" items={items}>
     <FreshnessBadge at={bridge?.date ?? null} source="Ledger" />
   </HeroStrip>

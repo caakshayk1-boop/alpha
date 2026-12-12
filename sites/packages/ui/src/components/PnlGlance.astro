@@ -1,0 +1,69 @@
+---
+/* P&L at a glance (12 Dec 2026, owner's ask): the one figure first — the total, open plus booked —
+   then where it comes from (a split bar and the two parts), then the same split by engine. Rendered
+   inside PaperPnl's section, above the detailed open/closed pair, and always visible (not folded).
+   Every amount is passed in by the site from figures it already prints; pnl-glance.mjs only adds
+   them to the paisa, withholds a total whose parts are missing, and adds a remainder row if the
+   engine rows ever miss the headline. Units are always named on the widget. */
+import { glanceTotal, splitBar, glanceRows, amount, tone } from './pnl-glance.mjs';
+import './pnl-glance.css';
+interface Part { n: number | null; value: number | null; alt?: string }
+interface Row { name: string; href?: string; open: Part; booked: Part; totalAlt?: string; win?: string; winNote?: string }
+interface Props {
+  open: Part;
+  booked: Part;
+  /** The total in the site's second unit, e.g. "+1.10% of the ₹1 crore account" or "+35.59R". */
+  totalAlt?: string;
+  /** Change in the total since the previous recorded close, where the site files one. */
+  day?: { value: number | null; label: string } | null;
+  win?: { text: string; note: string } | null;
+  rows: Row[];
+  /** What a row is called on this site: "Screen" or "Engine". */
+  rowLabel: string;
+  scope: string;
+  units: string;
+  asOf: string | null;
+}
+const { open, booked, totalAlt, day = null, win = null, rows, rowLabel, scope, units, asOf } = Astro.props;
+const t = glanceTotal(open.value, booked.value);
+const bar = splitBar(open.value, booked.value);
+const table = glanceRows(rows, { open: t.open, booked: t.booked });
+const count = (n: number | null, word: string) => (n == null ? '' : `${n} ${word}`);
+---
+<div class="pnl-glance" id="pnl-glance">
+  <div class="pg-hero">
+    <div class="pg-total">
+      <span class="pg-label">Total P&amp;L · open + booked{asOf && <> · close of {asOf}</>}</span>
+      <b class="pg-value" data-tone={tone(t.total)}>{amount(t.total)}</b>
+      {totalAlt && t.total != null && <span class="pg-alt" data-tone={tone(t.total)}>{totalAlt}</span>}
+      {t.total == null && <span class="pg-alt">Withheld until both parts below have a dated value.</span>}
+    </div>
+    <dl class="pg-parts">
+      <div><dt>Open, not yet booked</dt><dd data-tone={tone(t.open)}>{amount(t.open)}</dd><small>{[count(open.n, 'open'), open.alt].filter(Boolean).join(' · ')}</small></div>
+      <div><dt>Booked, from closed trades</dt><dd data-tone={tone(t.booked)}>{amount(t.booked)}</dd><small>{[count(booked.n, 'closed'), booked.alt].filter(Boolean).join(' · ')}</small></div>
+      {day && <div><dt>Since the previous close</dt><dd data-tone={tone(day.value)}>{amount(day.value)}</dd><small>{day.label}</small></div>}
+      {win && <div><dt>Win rate, closed trades</dt><dd>{win.text}</dd><small>{win.note}</small></div>}
+    </dl>
+  </div>
+  {bar && <div class="pg-bar" role="img" aria-label={`Of the total's size, open is ${bar.open}% (${amount(t.open)}) and booked is ${bar.booked}% (${amount(t.booked)})`}>
+    {/* SVG geometry, not inline styles: the sites' CSP blocks style attributes. */}
+    <svg class="pg-track" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {bar.open > 0 && <rect class="pg-seg" data-tone={bar.openTone} x="0" y="0" width={bar.open} height="8" />}
+      {bar.booked > 0 && <rect class="pg-seg pg-seg-booked" data-tone={bar.bookedTone} x={bar.open} y="0" width={bar.booked} height="8" />}
+    </svg>
+    <p class="pg-legend" aria-hidden="true"><span>Open {bar.open}%</span><span>Booked {bar.booked}%</span></p>
+  </div>}
+  {table.length > 0 && <div class="table-box pg-table" tabindex="0"><table class="tbl tbl-stack">
+    <caption class="pg-caption">By {rowLabel.toLowerCase()}: open, booked and total</caption>
+    <thead><tr><th scope="col">{rowLabel}</th><th scope="col" class="r">Open</th><th scope="col" class="r">Booked</th><th scope="col" class="r">Total</th>{table.some((x) => x.win) && <th scope="col" class="r">Win rate</th>}</tr></thead>
+    <tbody>{table.map((x) => <tr class={x.remainder ? 'pg-rem' : undefined}>
+      <th scope="row">{x.href ? <a href={x.href}>{x.name}</a> : x.name}</th>
+      <td class="r" data-label="Open"><span data-tone={tone(x.open.value)}>{amount(x.open.value)}</span><small>{[count(x.open.n, 'open'), x.open.alt].filter(Boolean).join(' · ')}</small></td>
+      <td class="r" data-label="Booked"><span data-tone={tone(x.booked.value)}>{amount(x.booked.value)}</span><small>{[count(x.booked.n, 'closed'), x.booked.alt].filter(Boolean).join(' · ')}</small></td>
+      <td class="r" data-label="Total"><b data-tone={tone(x.total)}>{amount(x.total)}</b>{x.totalAlt && <small>{x.totalAlt}</small>}</td>
+      {table.some((y) => y.win) && <td class="r" data-label="Win rate">{x.win ?? '—'}{x.winNote && <small>{x.winNote}</small>}</td>}
+    </tr>)}</tbody>
+  </table></div>}
+  <p class="asof pg-note"><b>What is counted.</b> {scope}</p>
+  <p class="asof pg-note"><b>Units.</b> {units}</p>
+</div>
