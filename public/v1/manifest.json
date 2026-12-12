@@ -1,45 +1,45 @@
 {
  "schema": "askakshay-hub/1",
- "built_at": "2026-12-12T10:44:38.454Z",
- "commit": "fb8dd5174af367725d5a1c76bc168dcbcf93ba17",
+ "built_at": "2026-12-06T10:34:36.827Z",
+ "commit": null,
  "sections": [
   {
    "name": "universe",
    "url": "/universe.json",
-   "version": "3aba786e8ae8c304"
+   "version": "59da00de36424baa"
   },
   {
    "name": "screen",
    "url": "/data/screen.json",
    "version": null,
-   "built_on": "2026-12-12"
+   "built_on": "2026-12-05"
   },
   {
    "name": "company",
    "url": "/c/{SYM}.json",
    "version": null,
-   "built_on": "2026-12-12",
-   "count": 996
+   "built_on": "2026-12-05",
+   "count": 990
   },
   {
    "name": "signals",
    "url": "/signals.json",
-   "version": "5c63597acb14570b"
+   "version": "57795d4ec43d89f4"
   },
   {
    "name": "engines",
    "url": "/engines.json",
-   "version": "2ca4a865a787fd6a"
+   "version": "450cf2abe12e9ea0"
   },
   {
    "name": "rotation",
    "url": "/rotation.json",
-   "version": "7c406e04650dfae2"
+   "version": "c9713ef0b9bd9a55"
   },
   {
    "name": "brief",
    "url": "/signal_brief.json",
-   "version": "f3aa511a710da6fe"
+   "version": "1bf58e0e8208486f"
   },
   {
    "name": "market",

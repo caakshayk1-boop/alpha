@@ -1,13 +1,13 @@
 {
- "commit": "fb8dd5174af367725d5a1c76bc168dcbcf93ba17",
- "built_at": "2026-12-12T10:44:38.454Z",
+ "commit": null,
+ "built_at": "2026-12-06T10:34:36.827Z",
  "run": null,
- "screen_built_on": "2026-12-12",
- "companies": 996,
+ "screen_built_on": "2026-12-05",
+ "companies": 990,
  "data": {
-  "universe": "3aba786e8ae8c304",
-  "signals": "5c63597acb14570b",
-  "engines": "2ca4a865a787fd6a",
-  "rotation": "7c406e04650dfae2"
+  "universe": "59da00de36424baa",
+  "signals": "57795d4ec43d89f4",
+  "engines": "450cf2abe12e9ea0",
+  "rotation": "c9713ef0b9bd9a55"
  }
 }
