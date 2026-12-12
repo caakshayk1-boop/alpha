@@ -21,8 +21,15 @@ mode="${1:-}"; flag="${2:-}"
 
 clone() {
   rm -rf "$STORE"
-  git -c credential.helper= -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$EDITIONS_TOKEN" | base64 -w0)" \
+  local auth
+  auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$EDITIONS_TOKEN" | base64 -w0)"
+  git -c credential.helper= -c "http.https://github.com/.extraheader=$auth" \
     clone -q --depth 1 "https://github.com/$REPO.git" "$STORE"
+  # Keep the token in the store clone's own config: push and pull --rebase run there later and
+  # otherwise have no credentials ("could not read Username", 11 Dec 2026). The clone sits in
+  # RUNNER_TEMP, which the runner deletes when the job ends.
+  git -C "$STORE" config credential.helper ""
+  git -C "$STORE" config "http.https://github.com/.extraheader" "$auth"
   mkdir -p "$STORE/editions"
 }
 
