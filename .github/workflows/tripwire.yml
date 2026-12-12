@@ -101,6 +101,7 @@ jobs:
       - name: Browser checks on the new Tripwire (every page at four widths, old links, the Desk round trip)
         env:
           SHOTS_DIR: ${{ github.event_name == 'pull_request' && format('{0}/tripwire-shots', runner.temp) || '' }}
+          SHOTS_LOG: ${{ github.event_name == 'pull_request' && '1' || '' }}   # TEMPORARY, draft review only
         run: NODE_PATH=$PWD/node_modules node sites/tripwire/scripts/check-routes.cjs
       - name: Review pictures (pull requests only)
         if: ${{ always() && github.event_name == 'pull_request' }}
