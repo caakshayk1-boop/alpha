@@ -344,7 +344,8 @@ function Book(p: P) {
         <p className="muted">{delayed} of {d.open.length} rows have a newer delayed quote. The total above never mixes the two price bases.</p>
       </section>
       <section className="card" aria-labelledby="h-pos">
-        <div className="card-head"><h2 id="h-pos">Positions</h2><span className="muted">soonest time stop first</span></div>
+        <div className="card-head"><h2 id="h-pos">Positions</h2><a className="link" href="/book/">Every position in full</a></div>
+        <p className="muted">Soonest time stop first.</p>
         <p className="muted pos-key">Each bar runs from the stop (left) to the second target (right).</p>
         <PosList {...p} />
       </section>
@@ -455,6 +456,7 @@ function Rules(p: P) {
       ))}
       <section className="card"><div className="card-head"><h2>How a trade works</h2></div>
         <ol className="steps"><li>After the close, each rule screens the market and names its picks with a stop.</li><li>The book takes a pick at the next open.</li><li>At the first target half the shares are sold and the stop on the rest moves up to the entry; the second target, the stop or the time limit ends the rest.</li><li>Every exit lands in the record, in R: the result divided by the risk taken.</li></ol>
+        <a className="link" href="/rules/">The rule book, every test in words</a>
         <a className="link" href="/method/">The full method</a>
       </section>
     </>
