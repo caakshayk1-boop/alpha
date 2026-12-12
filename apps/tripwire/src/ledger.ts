@@ -123,7 +123,10 @@ export function evaluateLedger(l: Ledger, bars: Record<string, Bar[] | null>, ni
       outcomes[p.id] = { status: 'skipped', final: true, skipReason: timing.reason };
       continue;
     }
-    if (outcomes[p.id]?.final) continue;
+    // A night that read as missed only because its receipt could not be verified at the time, and whose receipt now verifies,
+    // is replayed from its intended opening rather than left skipped (12 Dec 2026: the gateOn backfill had broken valid seals).
+    const wronglyMissed = timing.state === 'ready' && outcomes[p.id]?.status === 'skipped' && (outcomes[p.id]?.skipReason ?? '').startsWith('Missed entry');
+    if (outcomes[p.id]?.final && !wronglyMissed) continue;
     const b = bars[p.sym]; if (!b || !b.length) { outcomes[p.id] = outcomes[p.id] ?? { status: 'pending', final: false }; continue; }   // no bars (missing OR empty) leaves the pick exactly as recorded, markDay included
     // Do not let a later bar substitute for the opening price of the intended session. A missing intended bar stays pending and fails the existing freshness check.
     if (timing.state === 'ready' && isoOf(b[b.length - 1].t) >= timing.day && !b.some((bar) => isoOf(bar.t) === timing.day && bar.t > timing.taken && !bar.forming)) {
@@ -131,7 +134,8 @@ export function evaluateLedger(l: Ledger, bars: Record<string, Bar[] | null>, ni
       continue;
     }
     const paper: Paper = { id: p.id, sym: p.sym, engine: p.engine, asOf: p.asOf, ref: p.ref, stop: p.stop, horizon: p.horizon, qty: 100, takenAt: timing.state === 'ready' ? timing.taken : takenAtFor(p.asOf), targets: targetsFor(p) };
-    const previous = outcomes[p.id];
+    // A wrongly missed night replays from scratch: its stored skip is not a position to preserve.
+    const previous = wronglyMissed ? undefined : outcomes[p.id];
     // Item 0r Fix 4: a shadow pick replays by the trailing-stop variant, through the same position-integrity guards.
     const v = SHADOW_ENGINES.has(p.engine)
       ? preservePosition(paper, b, null, l.cost, outcomeView(paper, previous), (pp, bb, _live, cc) => evaluateTrail(pp, bb, cc))
@@ -156,6 +160,7 @@ export function evaluateLedger(l: Ledger, bars: Record<string, Bar[] | null>, ni
     if ((!previous || previous.status === 'pending') && ['open', 'closed'].includes(o.status)) transitions.push({ id: p.id, at: now, from: 'pending', to: 'open', reason: `Confirmed next-session entry on ${o.entryDay}` });
     if (o.t1Hit && !previous?.t1Hit) transitions.push({ id: p.id, at: now, from: 'open', to: 'partial', reason: `Target 1 filled on ${o.t1Day}; stop moved to the entry price` });
     if ((previous?.status ?? 'pending') !== o.status && o.status !== 'open') transitions.push({ id: p.id, at: now, from: o.status === 'closed' ? 'open' : previous?.status ?? 'pending', to: o.status, reason: o.reason ?? o.skipReason ?? 'Explicit entry rule' });
+    if (wronglyMissed) transitions.push({ id: p.id, at: now, from: 'skipped', to: o.status, reason: 'Selection receipt verifies once the later gate annotation is left out of the proof; replayed from its intended opening' });
     outcomes[p.id] = o;
   }
   return voidOutcomes({ ...l, updated: now, outcomes, transitions });
