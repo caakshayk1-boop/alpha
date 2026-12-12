@@ -31,16 +31,6 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
           const name = (p === '/' ? 'home' : p.replace(/^\/|\/$/g, '').replace(/\//g, '-')) + `-${w}.png`;
           await sp.screenshot({ path: path.join(process.env.SHOTS_DIR, name), fullPage: false });
           await sp.screenshot({ path: path.join(process.env.SHOTS_DIR, name.replace('.png', '-full.png')), fullPage: true });
-          // TEMPORARY (12 Dec 2026, draft review only, removed before merge): print the pictures into the log as JPEG,
-          // because the reviewing session cannot reach the artifact store.
-          if (process.env.SHOTS_LOG) {
-            const out = async (nm, full) => {
-              const b = (await sp.screenshot({ type: 'jpeg', quality: full ? 45 : 60, fullPage: full })).toString('base64');
-              console.log('SHOT-BEGIN ' + nm); for (let i = 0; i < b.length; i += 6000) console.log('SHOT:' + b.slice(i, i + 6000)); console.log('SHOT-END');
-            };
-            await out(name.replace('.png', '.jpg'), false);
-            if (w === 390) await out(name.replace('.png', '-full.jpg'), true);
-          }
         }
       }
       await sp.close();
