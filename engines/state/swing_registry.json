@@ -1,5 +1,5 @@
 {
- "last_scan": "2026-12-10",
+ "last_scan": "2026-12-11",
  "launched": "2026-10-21",
  "signals": {
   "swing:DRREDDY:2026-12-07": {
@@ -18,11 +18,11 @@
    "first_seen": "2026-12-10",
    "half": false,
    "id": "swing:DRREDDY:2026-12-07",
-   "last_close": 1417.0,
-   "last_close_date": "2026-12-10",
+   "last_close": 1374.9,
+   "last_close_date": "2026-12-11",
    "max_hold": 30,
    "name": "Dr. Reddy's Laboratories Ltd.",
-   "r_open": -0.21,
+   "r_open": -0.66,
    "ref_price": 1437.0,
    "remaining": 1.0,
    "risk": 94.79,
