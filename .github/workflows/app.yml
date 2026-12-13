@@ -47,9 +47,12 @@ jobs:
         run: node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shots.mjs
       - name: Beta quality gate (accessibility, speed on a throttled mid-range phone, offline shell)
         working-directory: sites/app
+        shell: bash
         run: |
-          node scripts/quality.mjs | tee quality.log
+          set -o pipefail
+          node scripts/quality.mjs 2>&1 | tee quality.log; code=${PIPESTATUS[0]}
           { echo '### Quality gate'; echo '```'; cat quality.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -61,5 +64,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Cloudflare secrets missing; nothing deployed."; exit 0; fi
+          set -o pipefail
           npx wrangler deploy -c wrangler.app.jsonc 2>&1 | tee deploy.log
           grep -Eo 'https://sitout-preview\.[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 | sed 's/^/Preview address (403 until Access is on): /' >> "$GITHUB_STEP_SUMMARY" || true

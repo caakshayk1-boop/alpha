@@ -79,7 +79,9 @@ for (const r of ROUTES) {
   await p.addInitScript(() => {
     window.__q = { lcp: 0, cls: 0, tbt: 0 };
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__q.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__q.cls += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    window.__q.shifts = [];
+    const nm = (n) => (n && n.nodeType === 1 ? `${n.tagName.toLowerCase()}${n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : ''}` : '#text');
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__q.cls += e.value; window.__q.shifts.push({ v: Math.round(e.value * 1000) / 1000, at: Math.round(e.startTime), from: (e.sources || []).map((x) => `${nm(x.node)} y${Math.round(x.previousRect.y)}→${Math.round(x.currentRect.y)}`).slice(0, 3) }); } }).observe({ type: 'layout-shift', buffered: true });
     new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__q.tbt += Math.max(0, e.duration - 50); }).observe({ type: 'longtask', buffered: true });
   });
   const js = new Map();
@@ -90,8 +92,9 @@ for (const r of ROUTES) {
   await p.goto(BASE + r, { waitUntil: 'networkidle', timeout: 60000 });
   await p.waitForTimeout(1500);
   const q = await p.evaluate(() => window.__q);
+  const islands = await p.evaluate(() => [...document.querySelectorAll('main astro-island')].map((el) => `${(el.getAttribute('component-url') || '').split('/').pop().replace(/\.[a-z0-9_-]+\.js$/i, '')}:${el.offsetHeight}px`));
   const jsKB = Math.round(([...js.values()].reduce((a, b) => a + b, 0) / 1024) * 10) / 10;
-  const row = { route: r, lcpMs: Math.round(q.lcp), cls: Math.round(q.cls * 1000) / 1000, tbtMs: Math.round(q.tbt), jsGzipKB: jsKB, scripts: js.size };
+  const row = { route: r, lcpMs: Math.round(q.lcp), cls: Math.round(q.cls * 1000) / 1000, tbtMs: Math.round(q.tbt), jsGzipKB: jsKB, scripts: js.size, islands, shifts: q.shifts.filter((x) => x.v >= 0.01) };
   report.perf.push(row);
   if (row.lcpMs > BUDGET.lcpMs) problems.push(`speed ${r}: LCP ${row.lcpMs} ms is over ${BUDGET.lcpMs} ms`);
   if (row.cls > BUDGET.cls) problems.push(`speed ${r}: CLS ${row.cls} is over ${BUDGET.cls}`);
@@ -138,7 +141,10 @@ await browser.close();
 report.problems = problems;
 writeFileSync(`${OUT}quality.json`, JSON.stringify(report, null, 2));
 console.log('Speed on a throttled mid-range phone (budget LCP ≤ %d ms, CLS ≤ %s, blocking ≤ %d ms, JS ≤ %d KB gzip):', BUDGET.lcpMs, BUDGET.cls, BUDGET.tbtMs, BUDGET.jsGzipKB);
-for (const r of report.perf) console.log(`  ${r.route.padEnd(24)} LCP ${String(r.lcpMs).padStart(5)} ms  CLS ${String(r.cls).padEnd(5)}  TBT ${String(r.tbtMs).padStart(4)} ms  JS ${r.jsGzipKB} KB (${r.scripts} files)`);
+for (const r of report.perf) {
+  console.log(`  ${r.route.padEnd(24)} LCP ${String(r.lcpMs).padStart(5)} ms  CLS ${String(r.cls).padEnd(5)}  TBT ${String(r.tbtMs).padStart(4)} ms  JS ${r.jsGzipKB} KB (${r.scripts} files)`);
+  if (r.cls > BUDGET.cls / 2) console.log(`    islands ${r.islands.join(', ') || 'none'}; shifts ${r.shifts.map((x) => `${x.v}@${x.at}ms [${x.from.join('; ')}]`).join(' | ')}`);
+}
 console.log(`Accessibility: ${report.a11y.length} screen checks; offline: ${report.offline.filter((o) => o.ok).length} of ${report.offline.length} steps passed.`);
 if (problems.length) { console.log(`\n${problems.length} problem(s):`); for (const x of problems) console.log(`  ${x}`); process.exit(1); }
 console.log('Quality gate passed.');
