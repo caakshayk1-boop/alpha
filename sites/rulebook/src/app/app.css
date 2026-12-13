@@ -145,3 +145,11 @@ html:root .rb .tabbar-m[data-dock][data-dock] > .tab-fab:focus-visible {
   outline-offset: -2px;
 }
 html:root .rb .tabbar-m[data-dock][data-dock] > .tab-fab:focus-visible b { outline: 0; }
+
+/* 13 Dec 2026 (owner: "fonts slightly can be reduced for even crisper look"): the home one step smaller, matching the
+   inner pages (app-kit/pages.css). */
+html[data-site="rulebook"] body { font-size: 15px; }
+html[data-site="rulebook"] .hub-title { font-size: clamp(27px, 7vw, 35px); }
+html[data-site="rulebook"] .hub .muted { font-size: 13px; }
+html[data-site="rulebook"] .hub .card-head h2 { font-size: 19px; }
+html[data-site="rulebook"] .hub .sec-head h2 { font-size: 23px; }

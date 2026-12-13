@@ -35,8 +35,11 @@ assert.match(await pg.locator('h1').innerText(),/Open entries/);
 {const row=pg.locator('.pos button').first();if(await row.count()){await row.click();await pg.locator('.sheet[role="dialog"]').waitFor();await pg.keyboard.press('Escape');await pg.locator('.sheet[role="dialog"]').waitFor({state:'detached'});}}
 assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.askakshay"]').count(),0);
 await pg.goto('https://lockedfree.test/overview/');
-assert.match((await pg.locator('h1').innerText()).replace(/\s+/g,' '),/Rules first\. On paper\. In public\./);
-assert.deepEqual(await pg.locator('.rb-tiles .hero-tile').evaluateAll((as)=>as.map((a)=>a.getAttribute('href'))),['/calls/','/record/','#attention']);
+// The Ledger console as an app screen (13 Dec 2026): the cover's ring, circles and tiles repeated the Ledger tab and gave way
+// to the app page head; the promise line stays in its standfirst, and the attention queue is the first thing it holds.
+assert.equal(await pg.locator('main h1').innerText(),'Ledger console');
+assert.match(await pg.locator('.page-head .t-standfirst').innerText(),/Rules first\. On paper\. In public\./);
+assert.ok(await pg.getByRole('heading',{name:'Needs attention'}).isVisible());
 // No link to another askakshay site anywhere on the home page (owner, 1 Dec 2026).
 assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.askakshay"]').count(),0);
 

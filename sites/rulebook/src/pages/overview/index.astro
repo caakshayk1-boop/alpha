@@ -1,13 +1,6 @@
 ---
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
-import CoreStrip from '../../components/CoreStrip.astro';
-import HeroRing from '@askakshay/ui/components/HeroRing.astro';
-import HeroCircle from '@askakshay/ui/components/HeroCircle.astro';
-import HeroTile from '@askakshay/ui/components/HeroTile.astro';
-import HeroLegend from '@askakshay/ui/components/HeroLegend.astro';
-import FreshStrip from '@askakshay/ui/components/FreshStrip.astro';
-import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
 import { paperPnl } from '../../lib/paper-pnl.ts';
 import { reconcileAccount } from '../../lib/record-trust.ts';
 import '../../styles/plain-entrances.css';
@@ -15,10 +8,9 @@ import '../../styles/ledger.css';
 import '../../styles/hero.css';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { callModels } from '@rb/callpage.ts';
-import { dmy, tradeRows, heroSeries, recordStarted } from '@rb/view.ts';
+import { dmy, tradeRows } from '@rb/view.ts';
 import { SCREENS } from '@rb/screens.ts';
-import { MAX_OPEN } from '@rb/book.ts';
-import { rs, rsSigned, pct, dir } from '../../lib/fmt.ts';
+import { rsSigned, pct, dir } from '../../lib/fmt.ts';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 const DAY = 86_400_000;
 const isNewEntry = (t: (typeof open)[number]) => !!t.entry && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY >= 0 && (Date.parse(L.as_of) - Date.parse(t.entry)) / DAY <= 7;
@@ -43,7 +35,6 @@ const exact = bridge?.status === 'tied';
 const shown = exact ? bridge?.equity : bridge?.filedEquity;
 const dateLabel = bridge?.date ? dmy(bridge.date) : null;
 const open = rows.filter((t) => t.status === 'open');
-const pts = heroSeries(L, 'all'), last = pts.at(-1), started = recordStarted(L);
 const best = [...open].filter((t) => t.gross_pct != null).sort((a, b) => (b.gross_pct as number) - (a.gross_pct as number));
 /* The attention queue: only facts the ledger itself carries, in the order they fall due. An exit whose one-month limit
    lands within seven days of the ledger close; an entry sitting within 5% of its stop at that close. Anything else is
@@ -74,84 +65,25 @@ const wall = SCREENS.map((s) => {
   return { s, openN: sRows.filter((t) => t.status === 'open').length, net: nets.length ? nets.reduce((a, x) => a + x, 0) : null };
 });
 const latestRun = L.runs.at(-1)?.run_date;
-/* The hero synopsis's own readings (Wave 2): the composition ring's arc is the tied bridge's
-   in-shares share of the book value — the AllocDonut's proportion, from the same bridge the
-   Entries page reconciles; a filed or unavailable bridge draws no arc, the states the account
-   tile carried. The screen circles count each screen's latest run's listed names, the count
-   the Screens page prints for the same run ((listed ?? passed).length). The record tile
-   counts the closed rows of the same trade rows, and its foot carries the account tile's
-   since-start deltas, word for word. */
-const compFrac = exact && bridge && bridge.equity > 0 ? bridge.markedValue / bridge.equity : null;
-const screenCircles = SCREENS.map((s) => {
-  const run = L.runs.filter((x) => x.screen_id === s.id).at(-1);
-  const listed = run ? (run.listed ?? run.passed) : null;
-  return { s, run, listed };
-});
-const closedN = rows.filter((t) => t.status === 'closed').length;
-const deltaFoot = last?.ret != null && last?.bench != null && pts[0]
-  ? `Account ${pct(last.ret, 2)} since ${dmy(pts[0].date)} · Nifty 500 ${pct(last.bench, 2)}, same days` : null;
 ---
-<Shell title="Overview" description="A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, and two tools to practice your own rules." current="/" strip={false}>
-  {/* The flagship composition (w57, the pattern AK approved on Tripwire's home): the Ledger's
-      head IS the family's cover — the kit panel in this site's own skin: the ivory ground its
-      --night already names, the pale-gold edge, the ruling gold for the spine where the
-      family's ember would otherwise paint the info blue. The statement stands inside the
-      panel, over the same instrument bones (ring + legend, circles over tiles, the freshest
-      line, the tie-out foot). Nothing moved house; the head gained its panel. */}
-  <section class="console-head wrap cover">
-    <div class="statement-head">
-      <div class="statement-brand">
-        <p class="t-label">The public paper record{started ? ` · ${pts.length} recorded sessions` : ''}</p>
-        <h1 id="cv-h" class="statement-title"><span class="rise"><span>Rules first.</span></span> <span class="rise"><span>On paper. In public.</span></span></h1>
-      </div>
+<Shell title="Overview" description="A rules-based paper portfolio with a public record that keeps every loss: four published screens, a fixed book, and two tools to practice your own rules." current="/">
+  {/* The Ledger console as an app screen (13 Dec 2026, owner: every page in one app flow): the cover panel, whose ring,
+      circles and tiles repeated the Ledger tab's own figures, gave way to the app's page head under the shared core strip.
+      What this page holds that the tab does not stands first: the attention queue with book health, the screens' net
+      results, and the open book as cards. The promise line and the tie-out link stay in the head. */}
+  <header class="wrap page-head rb-screen-head">
+    <p class="t-label">{dateLabel ? `The public paper record · close of ${dateLabel}` : 'The public paper record'}</p>
+    <h1 id="cv-h" class="t-page">Ledger console</h1>
+    <p class="t-standfirst">Rules first. On paper. In public. Four weekly screens, one ₹1 crore simulated account. Every result stays on the record, including losses. No real money is placed.</p>
+    <div class="tiles-foot rb-head-foot">
+      {exact
+        ? <><span>Ledger close · {dateLabel} · after recorded charges</span>{bridge && <a href="/calls/#account-reconciliation">Check how the account balances</a>}</>
+        : shown != null
+          ? <span>The filed figure is shown. The cash-and-shares total could not be confirmed from marks for this date.</span>
+          : <span>A dated ledger close is not yet available.</span>}
+      <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined} data-gen data-gen-date={bridge?.date ?? undefined} data-gen-url="https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json" data-gen-keys="as_of" data-gen-noun="ledger edition"><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /><span data-gen-note hidden></span></p>
     </div>
-
-    <div class="rb-hero" data-home-account={bridge?.status ?? 'unavailable'}>
-      <div class="rb-hero-main">
-        <div class="rb-ring-block">
-          <HeroRing fraction={compFrac} href="/record/" settle sheen tone="rule"
-            label={exact && bridge && shown != null ? `${rs(shown, 2)} Paper equity — the book value. In open shares at that close ${rs(bridge.markedValue, 2)}, cash after charges ${rs(bridge.cash, 2)}` : shown != null ? `${rs(shown, 2)} Filed paper equity, as recorded in the ledger` : 'Paper equity not available in this edition of the ledger'}>
-            <b>{shown != null ? rs(shown, 2) : '—'}</b> <span>{exact ? 'Paper equity — the book value' : shown != null ? 'Filed paper equity' : 'Paper equity not available'}</span>
-          </HeroRing>
-          {exact && bridge && (
-            <HeroLegend items={[
-              { tone: 'rule', label: 'Open shares at that close', figure: rs(bridge.markedValue, 2) },
-              { tone: 'line', label: 'Cash after charges', figure: rs(bridge.cash, 2) },
-            ]} />
-          )}
-        </div>
-        <div class="rb-hero-side">
-          <div class="rb-circles">
-            {screenCircles.map(({ s, run, listed }) => (
-              <HeroCircle size={96} figure={listed != null ? String(listed.length) : '—'}
-                label={run ? `${s.name} · listed in the run of ${dmy(run.run_date)}` : `${s.name} · no run yet`}
-                href={`/screens/#${s.id}`} />
-            ))}
-          </div>
-          <div class="rb-tiles">
-            <HeroTile figure={String(open.length)} label="entries open" foot={`${open.length} of ${MAX_OPEN} entries open`} href="/calls/" />
-            <HeroTile figure={String(closedN)} label="closed entries on the record" foot={deltaFoot ?? undefined} href="/record/" />
-            <HeroTile figure={String(attentionIds.size)} label="need attention" href="#attention" />
-          </div>
-        </div>
-      </div>
-      {last && (
-        <FreshStrip at={bridge?.date ?? L.as_of} source="Ledger" badge={false}>
-          Last recorded session <b>{dmy(last.date)}</b> · {pts.length} recorded sessions
-        </FreshStrip>
-      )}
-      <div class="tiles-foot">
-        {exact
-          ? <><span>Ledger close · {dateLabel} · after recorded charges</span>{bridge && <a href="/calls/#account-reconciliation">Check how the account balances</a>}</>
-          : shown != null
-            ? <span>The filed figure is shown. The cash-and-shares total could not be confirmed from marks for this date.</span>
-            : <span>A dated ledger close is not yet available.</span>}
-        <p class="rb-close-pill" data-ledger-asof={bridge?.date ?? undefined} data-gen data-gen-date={bridge?.date ?? undefined} data-gen-url="https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json" data-gen-keys="as_of" data-gen-noun="ledger edition"><FreshnessPill asOf={bridge?.date ?? null} source="Ledger" /><span data-gen-note hidden></span></p>
-      </div>
-    </div>
-  </section>
-
-  <CoreStrip />
+  </header>
 
   <section class="wrap queue" id="attention" aria-labelledby="q-h">
     <div class="queue-head"><h2 id="q-h" class="t-heading">Needs attention</h2><span class="asof">At the ledger close{dateLabel ? ` of ${dateLabel}` : ''}, from the book’s own rules</span></div>
@@ -192,11 +124,6 @@ const deltaFoot = last?.ret != null && last?.bench != null && pts[0]
     </a>)}</div>}
     {open.length > 0 && <p class="asof note">Price change since entry at the ledger close, before charges.{open.length > best.length ? ` ${open.length - best.length} of the ${open.length} entries are not marked yet and are not shown.` : ''}</p>}
   </Chapter>
-
-  {/* The head's standfirst, demoted (ledger D3): prose at its rank, below the book it introduces. */}
-  <section class="wrap chapter">
-    <p class="t-standfirst">Four weekly screens, one ₹1 crore simulated account. Every result stays on the record, including losses. No real money is placed.</p>
-  </section>
 
   <script src="../../scripts/ledger-pill.ts"></script>
 </Shell>
