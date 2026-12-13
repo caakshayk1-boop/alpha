@@ -35,8 +35,11 @@ assert.match(await pg.locator('h1').innerText(),/Open entries/);
 {const row=pg.locator('.pos button').first();if(await row.count()){await row.click();await pg.locator('.sheet[role="dialog"]').waitFor();await pg.keyboard.press('Escape');await pg.locator('.sheet[role="dialog"]').waitFor({state:'detached'});}}
 assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.askakshay"]').count(),0);
 await pg.goto('https://lockedfree.test/overview/');
-assert.match((await pg.locator('h1').innerText()).replace(/\s+/g,' '),/Rules first\. On paper\. In public\./);
-assert.deepEqual(await pg.locator('.rb-tiles .hero-tile').evaluateAll((as)=>as.map((a)=>a.getAttribute('href'))),['/calls/','/record/','#attention']);
+// The Ledger console as an app screen (13 Dec 2026): the cover's ring, circles and tiles repeated the Ledger tab and gave way
+// to the app page head; the promise line stays in its standfirst, and the attention queue is the first thing it holds.
+assert.equal(await pg.locator('main h1').innerText(),'Ledger console');
+assert.match(await pg.locator('.page-head .t-standfirst').innerText(),/Rules first\. On paper\. In public\./);
+assert.ok(await pg.getByRole('heading',{name:'Needs attention'}).isVisible());
 // No link to another askakshay site anywhere on the home page (owner, 1 Dec 2026).
 assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.askakshay"]').count(),0);
 
@@ -108,7 +111,7 @@ await pg.locator('#tb0').fill('12345');await pg.getByRole('alert').filter({hasTe
 const nojs=await b.newContext({javaScriptEnabled:false});await nojs.route('https://lockedfree.test/**',r=>r.request().resourceType()==='document'?r.fulfill({path:path.join(DIST,decodeURIComponent(new URL(r.request().url()).pathname),'index.html')}):r.abort());const fallback=await nojs.newPage();await fallback.goto('https://lockedfree.test/calls/');assert.equal(await fallback.locator('main h1').count(),1);assert.ok(await fallback.locator('table.ent, .panel').count()>0,'the entries page reads without script');await nojs.close();
 // TEMPORARY (13 Dec 2026, draft review only, removed before merge): print phone and desktop pictures of the main pages into
 // the log as JPEG, because the reviewing session cannot reach the artifact store.
-if(process.env.SHOTS_LOG){const sc=await b.newContext({locale:'en-IN',serviceWorkers:'block'});await sc.route('https://lockedfree.test/**',async route=>{const p=decodeURIComponent(new URL(route.request().url()).pathname);if(p.startsWith('/api/'))return route.fulfill({status:503,body:'{}'});const file=path.join(DIST,p,p.endsWith('/')?'index.html':'');if(!fs.existsSync(file))return route.fulfill({status:404,body:''});return route.fulfill({path:file});});const sp=await sc.newPage();
+if(process.env.SHOTS_LOG){const sc=await b.newContext({locale:'en-IN',serviceWorkers:'block',reducedMotion:'reduce'});await sc.route('https://lockedfree.test/**',async route=>{const p=decodeURIComponent(new URL(route.request().url()).pathname);if(p.startsWith('/api/'))return route.fulfill({status:503,body:'{}'});const file=path.join(DIST,p,p.endsWith('/')?'index.html':'');if(!fs.existsSync(file))return route.fulfill({status:404,body:''});return route.fulfill({path:file});});const sp=await sc.newPage();
  for(const w of [390,1280]){await sp.setViewportSize({width:w,height:w===390?844:900});for(const p of ['/','/overview/','/calls/','/screens/','/record/','/practice/','/gate/','/editions/','/models/','/status/']){try{await sp.goto('https://lockedfree.test'+p);await sp.waitForTimeout(900);const nm=(p==='/'?'home':p.replace(/^\/|\/$/g,''))+'-'+w+'.jpg';const bb=(await sp.screenshot({type:'jpeg',quality:55})).toString('base64');console.log('SHOT-BEGIN '+nm);for(let i=0;i<bb.length;i+=6000)console.log('SHOT:'+bb.slice(i,i+6000));console.log('SHOT-END');}catch(e){console.log('SHOT-FAIL '+p+' '+e.message);}}}
  await sc.close();}
 console.log({widthProblems:problems,errors});assert.equal(errors.length,0);assert.equal(problems.length,0);
