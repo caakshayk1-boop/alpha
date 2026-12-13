@@ -4,7 +4,7 @@ import { Loading, ErrorBox, StateBox, dayLabel } from './ui.tsx';
 /* Decide: your rulebook and how the open book stands against it. */
 export default function RulebookView() {
   const { view } = useLedger();
-  if (view.phase === 'loading') return <Loading />;
+  if (view.phase === 'loading') return <Loading hold="rulebook" />;
   if (view.phase === 'error') return <ErrorBox error={view.error} />;
   const L = view.ledger, r = L.rulebook;
   if (!r) return (

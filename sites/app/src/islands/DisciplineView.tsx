@@ -4,7 +4,7 @@ import { Loading, ErrorBox, StateBox } from './ui.tsx';
 /* Prove: the discipline score. It measures one thing, whether you followed your own rules, and never profit. */
 export default function DisciplineView() {
   const { view } = useLedger();
-  if (view.phase === 'loading') return <Loading />;
+  if (view.phase === 'loading') return <Loading hold="discipline" />;
   if (view.phase === 'error') return <ErrorBox error={view.error} />;
   const s = discipline(view.ledger, exchangeDay(new Date().toISOString()));
   if (!s.outcomes) return (

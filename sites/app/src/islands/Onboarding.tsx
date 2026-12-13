@@ -10,7 +10,7 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [a, setA] = useState<Partial<Answers>>({});
   const [err, setErr] = useState<string | null>(null);
-  if (view.phase === 'loading') return <Loading />;
+  if (view.phase === 'loading') return <Loading hold="start" />;
   if (view.phase === 'error') return <ErrorBox error={view.error} />;
   if (view.ledger.rulebook && step < 3) return (
     <StateBox eyebrow="Already set" title={`Your rulebook has been set since ${dayLabel(view.ledger.rulebook.createdAt)}`}>

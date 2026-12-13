@@ -20,7 +20,7 @@ export default function LockForm() {
   }, []);
   useEffect(() => { const r = view.ledger.rulebook; if (r && d.riskPct === 0 && d.action === 'paper-take') setD((x) => ({ ...x, riskPct: r.riskPct })); }, [view.ledger.rulebook]);
   const live = useMemo(() => checkLock(view.ledger, d), [view.ledger, d]);
-  if (view.phase === 'loading') return <Loading lines={5} />;
+  if (view.phase === 'loading') return <Loading lines={5} hold="lock" />;
   if (view.phase === 'error') return <ErrorBox error={view.error} />;
   const r = view.ledger.rulebook;
   if (!r) return (

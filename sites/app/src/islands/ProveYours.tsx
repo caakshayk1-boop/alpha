@@ -4,7 +4,7 @@ import { Loading, ErrorBox } from './ui.tsx';
 /* Prove: your own paper record in three lines. */
 export default function ProveYours() {
   const { view } = useLedger();
-  if (view.phase === 'loading') return <Loading lines={2} />;
+  if (view.phase === 'loading') return <Loading lines={2} hold="prove" />;
   if (view.phase === 'error') return <ErrorBox error={view.error} />;
   const s = discipline(view.ledger, exchangeDay(new Date().toISOString()));
   return (

@@ -28,7 +28,7 @@ export default function LedgerView() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, setPending] = useState<Ledger | null>(null);
   const [chain, setChain] = useState<string | null>(null);
-  if (view.phase === 'loading') return <Loading lines={5} />;
+  if (view.phase === 'loading') return <Loading lines={5} hold="ledger" />;
   const L = view.ledger;
   const doExport = () => {
     const blob = new Blob([exportText(L, todayIso())], { type: 'application/json' });

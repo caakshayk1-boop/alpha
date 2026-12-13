@@ -3,7 +3,7 @@ import { Loading, ErrorBox, StateBox, dayLabel } from './ui.tsx';
 /* Decide: the monthly review. What you decided this month, where you kept your rules and where you didn't, in your own notes. */
 export default function Review() {
   const { view } = useLedger();
-  if (view.phase === 'loading') return <Loading />;
+  if (view.phase === 'loading') return <Loading hold="review" />;
   if (view.phase === 'error') return <ErrorBox error={view.error} />;
   const L = view.ledger, month = new Date().toISOString().slice(0, 7);
   const ds = L.decisions.filter((d) => d.day.startsWith(month));

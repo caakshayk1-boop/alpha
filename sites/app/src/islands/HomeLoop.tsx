@@ -4,7 +4,7 @@ import { Loading, ErrorBox } from './ui.tsx';
 /* Home: the daily loop, each step with where you stand on it today. */
 export default function HomeLoop({ marketLine, marketAsOf }: { marketLine: string; marketAsOf: string }) {
   const { view } = useLedger();
-  if (view.phase === 'loading') return <Loading lines={4} />;
+  if (view.phase === 'loading') return <Loading lines={4} hold="home" />;
   if (view.phase === 'error') return <ErrorBox error={view.error} />;
   const L = view.ledger, today = exchangeDay(new Date().toISOString());
   if (!L.rulebook || forcedState() === 'empty') {
