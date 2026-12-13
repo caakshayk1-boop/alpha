@@ -15,3 +15,6 @@ Questions this build does not answer by assumption. Each stays open until the na
 | G9 | Cloudflare Access for `sitout-preview`: switched on by AK, who also sets `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`. Until then the Worker answers 403 to everyone. | The preview must not be public. | AK | open |
 
 Flags live in `configs/app.json`: `public` (indexing, preview-only state switcher), `payments` (no payment code exists), `beta_invite`.
+
+Note on wording: the disclaimer avoids the word "recommendation" because the page check bans it everywhere, negations included. If the
+consultant's required disclaimer uses it (G1), the check gets a named exception for that exact sentence, not a looser rule.
