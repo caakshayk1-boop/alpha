@@ -26,7 +26,7 @@ The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in 
 | # | decision | what the build does today |
 |---|---|---|
 | D1 | **Prices: decided.** AK confirmed on 13 Dec 2026: Pro is ₹249 a month or ₹1,999 a year. | Draft shows ₹249 a month, or ₹1,999 a year (about ₹167 a month, 33% less) |
-| D2 | **Tax.** Are prices shown inclusive of GST? Consumer-facing prices in India are normally shown inclusive. | No tax line on the draft |
+| D2 | **Tax: deferred.** AK chose on 13 Dec 2026 to decide later whether prices are shown inclusive of GST. Consumer-facing prices in India are normally shown inclusive; whether GST applies depends on the selling entity, which the tax adviser settles. S5 stays blocked until this is decided. | No tax line on the draft |
 | D3 | **Domain.** (a) a subdomain on askakshay.com, e.g. `sitout.askakshay.com` or `app.askakshay.com`: no cost, the zone is already on Cloudflare; (b) a new domain: costs money and is AK's purchase. | workers.dev only |
 | D4 | **Pro list.** The draft lists three proposed Pro items (ledger kept in step across devices, full paper-book history with exports, a weekly discipline review). None is built. Confirm, change or cut. | Shown as "proposed, not built" |
 | D5 | **Name.** "SitOut" is the working name, read from `configs/app.json`. A trademark search before public launch is AK's call. | Configurable, unchanged |
@@ -42,7 +42,7 @@ The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in 
 
 1. G1 written opinion and registration path received; any wording it requires goes into the footer, legal page and listings as exact sentences.
 2. G2–G4 data answers received; anything not allowed is removed from See and Prove.
-3. D2–D5 decided (D1 decided 13 Dec).
+3. D2–D5 decided (D1 decided 13 Dec; D2 deferred by AK on 13 Dec).
 4. S8 domain added; S1 stays on until step 6.
 5. Beta runs with S2 testers; for Play, G10's 12 testers × 14 days runs in parallel.
 6. Public change reviewed as one diff: S6 plus robots.txt, `_headers` and the Worker's Access check.
