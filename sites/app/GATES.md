@@ -17,7 +17,7 @@ Questions this build does not answer by assumption. Each stays open until the na
 | G11 | Beta counts (`/api/t`): the app sends a screen name, the build, and for an error a cleaned 160-character message. No cookies, no identifiers, nothing the user writes; off under Do Not Track or GPC. Cloudflare may still log the request address under its own terms. Does the consultant or a privacy adviser want more in the notice (India's DPDP Act), or the counts off for the beta? | Telemetry is the one thing the app sends. | AK, optionally with an adviser | open · `flags.analytics` is true, the notice is on the legal page |
 | G12 | Invite list: the beta has no signup. The Cloudflare Access policy on `sitout-preview` is the invite list (each invited email added there by AK). | Adding a tester is an access change, so it is AK's step. | AK | open · nobody invited |
 
-| G13 | Launch decisions D1–D6 (prices and periods, tax wording, domain, the Pro list, the name, App Store): see `LAUNCH.md`. | The pricing draft and listings use placeholders until AK decides. | AK | open |
+| G13 | Launch decisions D2–D6 (tax wording, domain, the Pro list, the name, App Store): see `LAUNCH.md`. D1 prices decided 13 Dec: ₹249 a month or ₹1,999 a year. | The pricing draft and listings wait on these. | AK | open |
 
 Flags live in `configs/app.json`: `public` (indexing, preview-only state switcher), `payments` (no payment code exists), `beta_invite`
 (the "invite beta" label), `analytics` (the beta counts in G11), `pricing_page` (builds /pricing/; off, see LAUNCH.md S5).

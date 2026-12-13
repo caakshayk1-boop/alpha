@@ -12,7 +12,7 @@ lists every switch, where it lives, what it does, the evidence that unlocks it, 
 | S2 | Invite list | Zero Trust → Access → the app's policy | empty | Each email added can open the beta (G12) | The tester agreed to try a paper-only beta | AK |
 | S3 | `flags.analytics` | `configs/app.json` | on | Screen and error counts, no cookies or IDs (G11) | Already on for the beta; turn off if the G11 notice review says so | AK |
 | S4 | `flags.beta_invite` | `configs/app.json` | on | Shows "invite beta" beside "Paper only" | Turn off at public launch | AK |
-| S5 | `flags.pricing_page` | `configs/app.json` | off | Builds `/pricing/` into the deployed app (today it only exists in the CI draft build) | G1 written opinion allows charging for this product; prices confirmed (D1); tax wording confirmed (D2) | AK |
+| S5 | `flags.pricing_page` | `configs/app.json` | off | Builds `/pricing/` into the deployed app (today it only exists in the CI draft build) | G1 written opinion allows charging for this product; tax wording confirmed (D2); prices confirmed 13 Dec (D1) | AK |
 | S6 | `flags.public` | `configs/app.json` | off | Drops the page-level noindex and the preview state switcher | G1 opinion and registration path; G2–G4 data and simulation answers; landing wording cleared (G5). **Not enough alone:** `public/robots.txt` and the `X-Robots-Tag` line in `public/_headers` also say noindex, and the Worker refuses everyone without Access. Going public is a reviewed change to all four, not one flag. | AK |
 | S7 | `flags.payments` | `configs/app.json` | off | Nothing yet: **this app has no payment code.** Charging needs a separate build (provider, receipts, refunds, tax invoices) after S5 and S6 | G1 registration path in place; payment provider KYC done (AK's step, as for Alpha Pro); refund and grievance policy written | AK |
 | S8 | Custom domain | Cloudflare → the Worker's Domains & Routes | none (workers.dev only) | Serves the app on its own address | D3 decided | AK |
@@ -25,7 +25,7 @@ The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in 
 
 | # | decision | what the build does today |
 |---|---|---|
-| D1 | **Prices.** `docs/master-build/CHECKLIST.md` records ₹249 / ₹1,999 as settled on 13 Oct and a Blueprint proposing ₹499 / ₹3,999. The draft reads ₹249 as monthly and ₹1,999 as yearly. Confirm both figures and both periods. | Draft shows ₹249 a month, or ₹1,999 a year (about ₹167 a month, 33% less) |
+| D1 | **Prices: decided.** AK confirmed on 13 Dec 2026: Pro is ₹249 a month or ₹1,999 a year. | Draft shows ₹249 a month, or ₹1,999 a year (about ₹167 a month, 33% less) |
 | D2 | **Tax.** Are prices shown inclusive of GST? Consumer-facing prices in India are normally shown inclusive. | No tax line on the draft |
 | D3 | **Domain.** (a) a subdomain on askakshay.com, e.g. `sitout.askakshay.com` or `app.askakshay.com`: no cost, the zone is already on Cloudflare; (b) a new domain: costs money and is AK's purchase. | workers.dev only |
 | D4 | **Pro list.** The draft lists three proposed Pro items (ledger kept in step across devices, full paper-book history with exports, a weekly discipline review). None is built. Confirm, change or cut. | Shown as "proposed, not built" |
@@ -42,7 +42,7 @@ The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in 
 
 1. G1 written opinion and registration path received; any wording it requires goes into the footer, legal page and listings as exact sentences.
 2. G2–G4 data answers received; anything not allowed is removed from See and Prove.
-3. D1–D5 decided.
+3. D2–D5 decided (D1 decided 13 Dec).
 4. S8 domain added; S1 stays on until step 6.
 5. Beta runs with S2 testers; for Play, G10's 12 testers × 14 days runs in parallel.
 6. Public change reviewed as one diff: S6 plus robots.txt, `_headers` and the Worker's Access check.
