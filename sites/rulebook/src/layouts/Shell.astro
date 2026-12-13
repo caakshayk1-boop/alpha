@@ -18,6 +18,7 @@ import '../styles/fonts.css';
 import '@askakshay/ui/app-theme.css';
 import '@askakshay/ui/components/app-frame.css';
 import '@askakshay/ui/app-kit/look.css';
+import '@askakshay/ui/app-kit/pages.css';
 import inter400Url from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
 import ribbonBoot from '../scripts/ribbon-boot.js?url&no-inline';
 import { ClientRouter } from 'astro:transitions';
@@ -50,6 +51,12 @@ const isDoc = /^\/(about|privacy|terms|method|reads|pro)(\/|\.|$)/.test(here);
 const appTabs = TABS.map((t) => ({ href: TAB_HREF(t.id), label: t.label, icon: t.icon }));
 const lit = tabOf(here);
 const litHref = lit ? TAB_HREF(lit) : undefined;
+/* The app screen header (13 Dec 2026, owner: "all the pages ... core app flow type, not only the first four"): every inner
+   page opens like a screen pushed from the app, with a back pill to the tab it belongs to (Ledger when it belongs to none),
+   search and More; the page's own head names it. The ledger tape stays under the header; the command bar's date pill left
+   inner pages, and the ledger close stays in the strip's badge and the footer's status line. */
+const backTab = TABS.find((t) => t.id === (lit ?? 'today'))!;
+const backHref = TAB_HREF(backTab.id);
 void current;
 const full = title === 'Rulebook' ? 'Rulebook: rules first, on paper' : `${title} · Rulebook`;
 const url = new URL(Astro.url.pathname, Astro.site);
@@ -89,8 +96,8 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <p>Paper only. Simulated results, not real returns. Every figure carries its date.</p>
     </AppNav>
     <div class="stage">
-    <div class="cmd">
-      <a class="cmd-brand" href="/"><span aria-hidden="true">R</span>Rulebook</a>
+    <header class="cmd app-top">
+      <a class="app-back" href={backHref} aria-label={`Back to ${backTab.label}`}><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><span>{backTab.label}</span></a>
       <CommandPalette id="rulebook-palette" label="Search Rulebook" items={[
         { title: 'Ledger', hint: 'The paper account at its close', href: '/', group: 'Sections' },
         { title: 'Entries', hint: 'The open paper book', href: '/calls/', group: 'Sections' },
@@ -108,9 +115,9 @@ const url = new URL(Astro.url.pathname, Astro.site);
         { title: 'Terms', hint: '', href: '/terms/', group: 'About' },
       ]} />
       <AppMore name="Rulebook" more={MORE} path={here} />
-      <span class="cmd-fresh"><i aria-hidden="true"></i>{`Ledger close ${dmy(L.as_of)}`}</span>
-    </div>
+    </header>
     <LedgerTicker />
+    <div class="app-col">
     {strip && <CoreStrip />}
     <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>
     <script>import { initAppClamp } from '@askakshay/ui/components/app-clamp.mjs'; initAppClamp();</script>
@@ -118,6 +125,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       note="Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works."
       links={[{ href: '/about/', label: 'About' }, { href: '/method/', label: 'Method and glossary' }, { href: '/status/', label: 'Data status' }, { href: '/privacy/', label: 'Privacy' }, { href: '/terms/', label: 'Terms' }, { href: `mailto:${CONTACT.email}`, label: 'Contact' }]}
       status={{ asOf: L.as_of, label: 'Ledger', note: `close of ${dmy(L.as_of)}`, href: '/status/', gen: { probe: 'https://raw.githubusercontent.com/caakshayk1-boop/alpha/main/apps/lockedfree/ledger/ledger.json', keys: 'as_of', noun: 'ledger edition' } }} />
+    </div>
     </div>
     </div>
     <TabBar name="Rulebook" current={litHref} action={ACTION} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />

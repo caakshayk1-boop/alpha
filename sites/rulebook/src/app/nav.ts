@@ -7,15 +7,14 @@ export const TABS: { id: Tab; label: string; title: string; icon: string }[] = [
   { id: 'screens', label: 'Screens', title: 'The screens', icon: 'screens' },
   { id: 'record', label: 'Record', title: 'The record', icon: 'record' },
 ];
+/* 13 Dec 2026 (owner: every page in one app flow): the list no longer repeats the tabs or the centre button. Entries,
+   Screens and Record in full open from their own tab's card ("View entries", "Every screen in full", "Full record"); the
+   Gate is the raised Practice button. Every address still works. */
 export const MORE: { href: string; label: string; note: string }[] = [
   { href: '/overview/', label: 'Ledger console', note: 'The full account, reconciled' },
-  { href: '/calls/', label: 'All entries', note: 'Every entry, open and closed' },
-  { href: '/screens/', label: 'Screens in full', note: 'Every test and every run' },
-  { href: '/record/', label: 'Full record', note: 'Every result, kept' },
   { href: '/models/', label: 'Models', note: 'How each screen thinks' },
   { href: '/editions/', label: 'Editions', note: 'Week by week' },
   { href: '/practice/', label: 'Practice', note: 'The Gate and the Plan' },
-  { href: '/gate/', label: 'The Gate', note: 'Check one paper entry' },
   { href: '/plan/', label: 'The Plan', note: 'Write a monthly plan' },
   { href: '/method/', label: 'Method', note: 'How the book works' },
   { href: '/status/', label: 'Status', note: 'What is fresh, what is not' },

@@ -294,6 +294,7 @@ function Screens(p: P) {
   return (
     <>
       <p className="lede">Four written screens run every week. Each one names its stocks, the book enters them at the next session, and a fixed exit rule ends every entry at the first of its stop, its target, the screen dropping it where the rule says so, or one month.</p>
+      <a className="link" href="/screens/">Every screen in full</a>
       {p.d.screens.map((s) => (
         <section key={s.id} className="card rule" aria-labelledby={`h-${s.id}`}>
           <div className="card-head"><h2 id={`h-${s.id}`}><span className="scr-dot" data-scr={s.id} aria-hidden="true" />{s.name}</h2><Money v={s.net} /></div>
