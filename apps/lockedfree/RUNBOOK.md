@@ -23,6 +23,8 @@ Deploy is by CI only (`.github/workflows/lockedfree.yml`, on main): `npx wrangle
 ## Roll back the data
 The ledger is append-only in git (`apps/lockedfree/ledger/`, dated snapshots in `ledger/snapshots/`). To undo a bad night: `git revert <the "ledger: rulebook …" commit>`, push, and the deploy rebuilds. Never edit fills or runs by hand: the build refuses a history rewrite.
 
+One exception, by design (13 Dec 2026): the Friday nightly writes Friday's book row before Friday's weekly run lands on Saturday, and that run fills at Friday's close. The Saturday build then restates Friday's rows (only the ledger's latest day) so the book counts those entries and exits; each restated row keeps the replaced figures under `restated.was`. Snapshots are not rewritten. `tools/restate-latest-day.ts` repairs a ledger written before this fix and does nothing when the rows already agree.
+
 ## Email list: backup, restore, delete
 Needs the `ADMIN_TOKEN` secret on the Worker (`npx wrangler secret put ADMIN_TOKEN --config wrangler.lockedfree.jsonc`). Keep the exported file private: it holds personal data, so never commit it.
 - Backup: `curl -H "Authorization: Bearer $TOKEN" https://lockedfree.askakshay.com/api/subscribers > subscribers-backup.json`

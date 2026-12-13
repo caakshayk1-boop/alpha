@@ -1,4 +1,4 @@
-/** rulebook-ledger/1: the only source of every public number. buildNext(prev, inputs) -> next; history is append-only (assertAppendOnly).
+/** rulebook-ledger/1: the only source of every public number. buildNext(prev, inputs) -> next; history is append-only (assertAppendOnly), except that a same-session weekly run restates the latest day's book rows, with the replaced figures kept.
  *  Pick mechanics (ADR-006): a name first listed in a run opens a paper position of NOTIONAL rupees at the NEXT session's open; it exits at the
  *  next open after the first run where it no longer passes; initial risk (R) is measured to a fixed STOP_PCT below entry; a daily low at or under
  *  the stop exits at the stop, or at the open if it gapped through. Bars missing for a session leave the pick pending/open: nothing is invented. */
@@ -17,7 +17,14 @@ export interface Pick { id: string; screen_id: string; symbol: string; first_lis
  *  NAMING WARNING (audit F3): `equity` is a legacy field name. Its value is the day's cumulative paper P&L (realised + unrealised),
  *  NOT the account value — for the 'all' row the account value is config.capital + equity, and BookState.equity in view.ts is the
  *  account value. The field name is written into every committed ledger and snapshot, so it is NOT renamed; read it via dayPnl(). */
-export interface BookDay { date: string; screen_id: string; equity: number; committed: number; realised: number; unrealised: number; open_n: number; benchmark_close: number | null }
+export interface BookDay { date: string; screen_id: string; equity: number; committed: number; realised: number; unrealised: number; open_n: number; benchmark_close: number | null;
+  /** Set only when a weekly run dated this same session landed after the session's row was first written (13 Dec 2026): the row is rebuilt to include that run's fills,
+   *  and `was` keeps the figures it replaced so the change stays visible. Only the ledger's latest day can be restated, and only by that same-session build (assertAppendOnly). */
+  restated?: { on: string; reason: string; was: BookFigures } }
+export type BookFigures = { equity: number; committed: number; realised: number; unrealised: number; open_n: number };
+const FIGURES = ['equity', 'committed', 'realised', 'unrealised', 'open_n'] as const;
+export const figuresOf = (d: BookFigures): BookFigures => ({ equity: d.equity, committed: d.committed, realised: d.realised, unrealised: d.unrealised, open_n: d.open_n });
+export const SAME_DAY_RUN = 'A weekly run dated this session was applied after the session\'s first book row was written; the row now counts its entries and exits.';
 /** A book day's cumulative paper P&L (realised + unrealised) — the value BookDay's legacy `equity` field carries. See the warning on BookDay. */
 export const dayPnl = (d: BookDay): number => d.equity;
 export interface Aggregate { screen_id: string; as_of: string; n_picks: number; n_open: number; n_closed: number; n_void: number; win_rate: number | null; expectancy_r: number | null;
@@ -70,6 +77,20 @@ function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, b
 /** The bar the position is marked on: its latest close on or before as_of; null if none. */
 const markOf = (bars: Record<string, Bar> | undefined, asOf: string) => { const d = Object.keys(bars ?? {}).filter((x) => x <= asOf).sort().pop(); return d ? bars![d].c : null; };
 
+/** One book row: every entered pick of the screen (or all screens), marked on its latest close on or before asOf. */
+export function bookRow(L: Ledger, sid: string, asOf: string, mark: (symbol: string) => number | null, benchmark_close: number | null): BookDay {
+  let realised = 0, unrealised = 0, open = 0, committed = 0;
+  for (const p of L.picks) { if (p.status === 'voided' || p.status === 'pending' || (sid !== 'all' && p.screen_id !== sid)) continue;
+    const r = evaluate(p.fills, p.stop!, p.status === 'open' ? mark(p.symbol) : null);
+    realised += r.realised; unrealised += r.unrealised; committed += p.fills[0].qty * p.fills[0].price; if (p.status === 'open') open++; }
+  // BookDay.equity (legacy name) is the cumulative P&L: realised + unrealised. It is not the account value — see BookDay.
+  return { date: asOf, screen_id: sid, equity: r2(realised + unrealised), committed: r2(committed), realised: r2(realised), unrealised: r2(unrealised), open_n: open, benchmark_close };
+}
+/** The rebuilt row for the same day, keeping the figures it replaces; the old row unchanged when nothing differs. */
+export function restate(old: BookDay, now: BookDay, on: string): BookDay {
+  if (FIGURES.every((k) => old[k] === now[k])) return old;
+  return { ...now, benchmark_close: old.benchmark_close, restated: { on, reason: SAME_DAY_RUN, was: figuresOf(old) } };
+}
 export function buildNext(prev: Ledger, inp: Inputs): Ledger {
   const L = clone(prev); L.as_of = inp.as_of; L.built_on = inp.built_on;
   for (const s of inp.screens ?? []) if (!L.screens.find((x) => x.id === s.id)) L.screens.push(s);
@@ -91,17 +112,14 @@ export function buildNext(prev: Ledger, inp: Inputs): Ledger {
     for (const sym of run.refused ?? []) L.refusals.push({ screen_id: run.screen_id, symbol: sym, refused_on: run.run_date, price_at_refusal: inp.bars[sym]?.[run.run_date]?.c ?? null });
   }
   const basis = L.config.entry_basis ?? 'next-open', ticket = L.config.ticket ?? NOTIONAL; for (const p of L.picks) { advance(p, inp.bars[p.symbol], inp.as_of, basis, ticket); if (p.status === 'voided' && p.voided && !L.voids.find((v) => v.pick_id === p.id)) L.voids.push({ pick_id: p.id, date: p.voided.date, reason: p.voided.reason }); }
-  // book day: one append-only row per screen and for "all", for this as_of only; never replaced
+  // book day: one append-only row per screen and for "all", for this as_of. A same-session rebuild that applied a new weekly run (the Friday nightly writes the
+  // Friday row, then Friday's weekly run lands on Saturday and fills at Friday's close) restates that day's rows; any other existing row is never replaced.
   const ids = [...new Set(L.picks.map((p) => p.screen_id).concat(L.screens.map((s) => s.id)))].sort();
-  const rows = (sid: string): BookDay => {
-    let realised = 0, unrealised = 0, open = 0, committed = 0;
-    for (const p of L.picks) { if (p.status === 'voided' || p.status === 'pending' || (sid !== 'all' && p.screen_id !== sid)) continue;
-      const m = markOf(inp.bars[p.symbol], inp.as_of); const r = evaluate(p.fills, p.stop!, p.status === 'open' ? m : null);
-      realised += r.realised; unrealised += r.unrealised; committed += p.fills[0].qty * p.fills[0].price; if (p.status === 'open') open++; }
-    // BookDay.equity (legacy name) is the cumulative P&L: realised + unrealised. It is not the account value — see BookDay.
-    return { date: inp.as_of, screen_id: sid, equity: r2(realised + unrealised), committed: r2(committed), realised: r2(realised), unrealised: r2(unrealised), open_n: open, benchmark_close: inp.benchmark_close };
-  };
-  for (const sid of [...ids, 'all']) if (!L.book_days.find((b) => b.date === inp.as_of && b.screen_id === sid)) L.book_days.push(rows(sid));
+  const mark = (sym: string) => markOf(inp.bars[sym], inp.as_of), sameDayRun = prev.as_of === inp.as_of && L.runs.length > prev.runs.length;
+  for (const sid of [...ids, 'all']) {
+    const now = bookRow(L, sid, inp.as_of, mark, inp.benchmark_close), i = L.book_days.findIndex((b) => b.date === inp.as_of && b.screen_id === sid);
+    if (i < 0) L.book_days.push(now); else if (sameDayRun) L.book_days[i] = restate(L.book_days[i], now, inp.built_on);
+  }
   L.aggregates = [...ids, 'all'].map((sid) => aggregate(L, sid, inp));
   return L;
 }
@@ -162,12 +180,18 @@ export function validate(L: Ledger): string[] {
   for (const a of L.aggregates) if (a.n_closed < SMALL_N && !a.honesty) bad.push(`aggregate ${a.screen_id} lacks its small-n label`);
   return bad;
 }
+/** The one rewrite the guard accepts: the latest day's row, rebuilt by a build on that same day, carrying the figures it replaced. */
+function restatedLatest(prev: Ledger, old: BookDay, now: BookDay | undefined, nextAsOf: string | null): boolean {
+  if (!now?.restated || !prev.as_of || old.date !== prev.as_of || nextAsOf !== prev.as_of) return false;
+  return now.date === old.date && now.screen_id === old.screen_id && now.benchmark_close === old.benchmark_close && !!now.restated.on && now.restated.reason === SAME_DAY_RUN
+    && FIGURES.every((k) => now.restated!.was[k] === old[k] && Number.isFinite(now[k]));
+}
 /** History may only grow. Returns the violations; empty means next extends prev without rewriting it. */
 export function assertAppendOnly(prev: Ledger, next: Ledger): string[] {
   const bad: string[] = [], same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   for (const k of ['runs', 'transitions', 'voids', 'book_days', 'refusals'] as const) {
     if (next[k].length < prev[k].length) bad.push(`${k} shrank`);
-    prev[k].forEach((row, i) => { if (!same(row, next[k][i])) bad.push(`${k}[${i}] was rewritten`); });
+    prev[k].forEach((row, i) => { if (!same(row, next[k][i]) && !(k === 'book_days' && restatedLatest(prev, row as BookDay, next.book_days[i], next.as_of))) bad.push(`${k}[${i}] was rewritten`); });
   }
   if (prev.benchmark_start && !same(prev.benchmark_start, next.benchmark_start)) bad.push('benchmark_start was rewritten');
   for (const p of prev.picks) {
