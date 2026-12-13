@@ -33,7 +33,7 @@ for (const [tag, view, scheme] of [['phone', { width: 390, height: 844 }, 'light
   for (const id of v) problems.push(`${tag}/${scheme}: axe ${id}`);
   const ov = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (ov > 1) problems.push(`${tag}/${scheme}: ${ov}px horizontal overflow`);
-  const txt = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
+  const txt = (await p.evaluate(() => document.querySelector('main')?.textContent ?? '')).replace(/\s+/g, ' ');   // textContent: the eyebrow style uppercases innerText
   for (const want of ['₹249 a month', '₹1,999 a year', 'Not open', 'proposed, not built']) if (!txt.includes(want)) problems.push(`${tag}/${scheme}: missing "${want}"`);
   for (const e of errs) problems.push(`${tag}/${scheme}: page error ${e.slice(0, 160)}`);
   log.push({ tag, scheme, status: res?.status(), axe: v, overflow: ov });
