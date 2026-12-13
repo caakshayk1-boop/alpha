@@ -31,7 +31,10 @@ concurrency:
 jobs:
   deploy:
     # Only after CI is green on main, by hand, or on the morning schedule (guarded by the green-CI step below).
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # A workflow_run deploy must come from a push to this repository's main. CI also runs on pull requests, including
+    # ones from forks, and the branches filter above matches a fork branch that happens to be called main, so without
+    # these checks a fork's code could pass CI and be deployed with the Cloudflare token.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
