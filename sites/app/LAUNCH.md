@@ -28,7 +28,7 @@ The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in 
 | D1 | **Prices: decided.** AK confirmed on 13 Dec 2026: Pro is ₹249 a month or ₹1,999 a year. | Draft shows ₹249 a month, or ₹1,999 a year (about ₹167 a month, 33% less) |
 | D2 | **Tax: deferred.** AK chose on 13 Dec 2026 to decide later whether prices are shown inclusive of GST. Consumer-facing prices in India are normally shown inclusive; whether GST applies depends on the selling entity, which the tax adviser settles. S5 stays blocked until this is decided. | No tax line on the draft |
 | D3 | **Domain: decided.** AK chose `sitout.askakshay.com` on 13 Dec 2026 (free; the askakshay.com zone is already on Cloudflare). It ties the address to the working name, so a D5 trademark problem would mean a new address. Not attached yet: attaching it is S8. | workers.dev only |
-| D4 | **Pro list.** The draft lists three proposed Pro items (ledger kept in step across devices, full paper-book history with exports, a weekly discipline review). None is built. Confirm, change or cut. | Shown as "proposed, not built" |
+| D4 | **Pro list: decided.** AK kept all three on 13 Dec 2026: ledger kept in step across devices, full paper-book history with exports, a weekly discipline review. None is built, so the draft keeps calling them proposed until each one ships. | Shown as "proposed, not built" |
 | D5 | **Name.** "SitOut" is the working name, read from `configs/app.json`. A trademark search before public launch is AK's call. | Configurable, unchanged |
 | D6 | **App Store.** Apple usually rejects apps that are only a website in a wrapper (guideline 4.2). Suggest: web app first, Play second, App Store only with native features. | Nothing submitted |
 
@@ -42,7 +42,7 @@ The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in 
 
 1. G1 written opinion and registration path received; any wording it requires goes into the footer, legal page and listings as exact sentences.
 2. G2–G4 data answers received; anything not allowed is removed from See and Prove.
-3. D2, D4 and D5 decided (D1 and D3 decided 13 Dec; D2 deferred by AK on 13 Dec).
+3. D2 and D5 decided (D1, D3 and D4 decided 13 Dec; D2 deferred by AK on 13 Dec).
 4. S8 domain added; S1 stays on until step 6.
 5. Beta runs with S2 testers; for Play, G10's 12 testers × 14 days runs in parallel.
 6. Public change reviewed as one diff: S6 plus robots.txt, `_headers` and the Worker's Access check.
