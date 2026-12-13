@@ -15,7 +15,7 @@ lists every switch, where it lives, what it does, the evidence that unlocks it, 
 | S5 | `flags.pricing_page` | `configs/app.json` | off | Builds `/pricing/` into the deployed app (today it only exists in the CI draft build) | G1 written opinion allows charging for this product; tax wording confirmed (D2); prices confirmed 13 Dec (D1) | AK |
 | S6 | `flags.public` | `configs/app.json` | off | Drops the page-level noindex and the preview state switcher | G1 opinion and registration path; G2–G4 data and simulation answers; landing wording cleared (G5). **Not enough alone:** `public/robots.txt` and the `X-Robots-Tag` line in `public/_headers` also say noindex, and the Worker refuses everyone without Access. Going public is a reviewed change to all four, not one flag. | AK |
 | S7 | `flags.payments` | `configs/app.json` | off | Nothing yet: **this app has no payment code.** Charging needs a separate build (provider, receipts, refunds, tax invoices) after S5 and S6 | G1 registration path in place; payment provider KYC done (AK's step, as for Alpha Pro); refund and grievance policy written | AK |
-| S8 | Custom domain | Cloudflare → the Worker's Domains & Routes | none (workers.dev only) | Serves the app on its own address | D3 decided | AK |
+| S8 | Custom domain | Cloudflare → the Worker's Domains & Routes | none (workers.dev only) | Serves the app on its own address at `sitout.askakshay.com` | D3 decided 13 Dec; D5 name cleared; Access (S1) covers the new hostname before it is attached | AK |
 | S9 | Play Store listing | Google Play Console | none | The app in Play as a wrapped web app | G10: developer account, 12 testers for 14 days, financial-features declaration | AK |
 | S10 | The three live sites | their own repos and workflows | running, unchanged | Redirects from alpha, tripwire and rulebook to the app | AK decides when, after S6; old saved data imports on the same origin only (gate-2 risk) | AK |
 
@@ -27,7 +27,7 @@ The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in 
 |---|---|---|
 | D1 | **Prices: decided.** AK confirmed on 13 Dec 2026: Pro is ₹249 a month or ₹1,999 a year. | Draft shows ₹249 a month, or ₹1,999 a year (about ₹167 a month, 33% less) |
 | D2 | **Tax: deferred.** AK chose on 13 Dec 2026 to decide later whether prices are shown inclusive of GST. Consumer-facing prices in India are normally shown inclusive; whether GST applies depends on the selling entity, which the tax adviser settles. S5 stays blocked until this is decided. | No tax line on the draft |
-| D3 | **Domain.** (a) a subdomain on askakshay.com, e.g. `sitout.askakshay.com` or `app.askakshay.com`: no cost, the zone is already on Cloudflare; (b) a new domain: costs money and is AK's purchase. | workers.dev only |
+| D3 | **Domain: decided.** AK chose `sitout.askakshay.com` on 13 Dec 2026 (free; the askakshay.com zone is already on Cloudflare). It ties the address to the working name, so a D5 trademark problem would mean a new address. Not attached yet: attaching it is S8. | workers.dev only |
 | D4 | **Pro list.** The draft lists three proposed Pro items (ledger kept in step across devices, full paper-book history with exports, a weekly discipline review). None is built. Confirm, change or cut. | Shown as "proposed, not built" |
 | D5 | **Name.** "SitOut" is the working name, read from `configs/app.json`. A trademark search before public launch is AK's call. | Configurable, unchanged |
 | D6 | **App Store.** Apple usually rejects apps that are only a website in a wrapper (guideline 4.2). Suggest: web app first, Play second, App Store only with native features. | Nothing submitted |
@@ -42,7 +42,7 @@ The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in 
 
 1. G1 written opinion and registration path received; any wording it requires goes into the footer, legal page and listings as exact sentences.
 2. G2–G4 data answers received; anything not allowed is removed from See and Prove.
-3. D2–D5 decided (D1 decided 13 Dec; D2 deferred by AK on 13 Dec).
+3. D2, D4 and D5 decided (D1 and D3 decided 13 Dec; D2 deferred by AK on 13 Dec).
 4. S8 domain added; S1 stays on until step 6.
 5. Beta runs with S2 testers; for Play, G10's 12 testers × 14 days runs in parallel.
 6. Public change reviewed as one diff: S6 plus robots.txt, `_headers` and the Worker's Access check.
