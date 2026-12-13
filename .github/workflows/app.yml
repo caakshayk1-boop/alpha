@@ -26,6 +26,9 @@ jobs:
       - name: Install the sites' packages (lockfile unchanged)
         working-directory: sites
         run: npm ci
+      - name: Install the Rulebook logic's packages (its tsconfig extends the Astro preset, as in lockedfree.yml)
+        working-directory: apps/lockedfree
+        run: npm ci
       - name: Build
         working-directory: sites/app
         run: ../node_modules/.bin/astro build
