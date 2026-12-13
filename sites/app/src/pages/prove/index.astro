@@ -1,0 +1,17 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import Head from '../../components/Head.astro';
+import Screen from '../../components/Screen.astro';
+import BookCard from '../../components/BookCard.astro';
+import ProveYours from '../../islands/ProveYours.tsx';
+import { system } from '../../lib/system.ts';
+const s = system();
+const books = s.books.ok ? s.books.v : [];
+---
+<AppShell title="Prove" description="The system's paper books, side by side, and your own paper record.">
+  <Head eyebrow="Prove" title="Paper proof" lede="Two system paper books, each in its own units and never added together, and your own record of locked decisions on this device." />
+  <ProveYours client:load />
+  <Screen built={s.books.ok ? 'ok' : 'error'} asOf={books[0]?.asOf} source="The paper books" error={s.books.ok ? null : s.books.error}>
+    <div class="cols two">{books.map((b) => <BookCard b={b} />)}</div>
+  </Screen>
+</AppShell>

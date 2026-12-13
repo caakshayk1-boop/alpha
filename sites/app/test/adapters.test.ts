@@ -96,3 +96,11 @@ test('cost wording about a side of a paper fill is not advice, the bare word sti
   assert.deepEqual(adviceHits('after buy charges; future sell charges are not in it; after buy and sell charges'), []);
   assert.deepEqual(adviceHits('sell before the charges'), ['sell']);
 });
+
+test('real data: each book has a short figure in its own unit for the synopsis', () => {
+  const tg = tripwireGlance(), rg = rulebookGlance();
+  const [t, r] = bookCards(tg, rg);
+  assert.match(t.short, /^[+−]?\d+\.\d{2}R$/);
+  assert.match(r.short, /^[+−]?\d+\.\d{2}%$/);
+  assert.equal(Number(r.short.replace('−', '-').replace('%', '')), Number(rg.share!.toFixed(2)));
+});

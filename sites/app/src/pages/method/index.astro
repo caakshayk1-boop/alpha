@@ -1,0 +1,12 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import Head from '../../components/Head.astro';
+import { BRAND } from '../../lib/system.ts';
+---
+<AppShell title="Method" description="How the app works: see, decide, prove, all on paper.">
+  <Head eyebrow="Method" title="How this works" lede={`${BRAND.name} is a practice tool for process and discipline. Everything in it is paper.`} />
+  <section class="sec"><p class="eyebrow">See</p><p>The system runs fixed, written rules after each close and records what it did on paper. You see its levels and actions as of that close. They describe conditions; they do not forecast prices.</p></section>
+  <section class="sec"><p class="eyebrow">Decide</p><p>You set your own limits in three answers. Each paper decision you write is checked against them and a short checklist before it can lock. A sit-out is a decision too.</p></section>
+  <section class="sec"><p class="eyebrow">Prove</p><p>Locked decisions are sealed in order on your device, so none can be edited after the fact. In the evening you record what happened. Discipline scores whether you followed your rules, not whether you made paper money.</p></section>
+  <section class="sec"><p class="eyebrow">Figures</p><p>Every figure carries the date of the close it comes from. When a nightly run has not landed, the screen says how many sessions behind it is. Win rates are withheld until there are 30 closes.</p></section>
+</AppShell>

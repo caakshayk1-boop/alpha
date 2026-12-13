@@ -1,0 +1,9 @@
+---
+import AppShell from '../../../layouts/AppShell.astro';
+import Head from '../../../components/Head.astro';
+import X from '../../../islands/LedgerView.tsx';
+---
+<AppShell title="Your ledger" description="Your locked paper decisions and their outcomes.">
+  <Head eyebrow="Prove · Ledger" title="Your locked decisions" lede="Every paper decision you locked, sealed in order. Record the outcome in the evening. The file stays on this device; export it to keep a copy." />
+  <X client:load />
+</AppShell>

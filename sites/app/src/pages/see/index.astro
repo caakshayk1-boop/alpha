@@ -1,0 +1,38 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import Head from '../../components/Head.astro';
+import Screen from '../../components/Screen.astro';
+import { system } from '../../lib/system.ts';
+import { day } from '../../lib/fmt.ts';
+const s = system();
+const m = s.market.ok ? s.market.v : null;
+const built = !s.market.ok ? 'error' : !m || m.state === 'missing' ? 'empty' : 'ok';
+---
+<AppShell title="See" description="What the system sees at the last close: the market gate and its checks.">
+  <Head eyebrow={`See · close of ${day(m?.asOf)}`} title="What the system sees" lede="The market gate is a fixed set of checks on the index and breadth. It describes conditions; it does not forecast them." />
+  <Screen built={built} asOf={m?.asOf} source="The market feed" error={s.market.ok ? null : s.market.error}
+    empty={{ title: 'The market gate has not reported', body: 'The swing feed has no gate for the last close, so nothing is shown rather than an old reading.', href: '/status/', cta: 'See data status' }}>
+    {m && <>
+      <section class="sec">
+        <p class="eyebrow">Market gate</p>
+        <p><span class={`pill ${m.on ? 'on' : 'off'}`}><span class="dot"></span>{m.on ? 'On' : 'Off'}</span> <span class="num">{m.passed} of {m.total} checks pass</span></p>
+        <ul class="rows">{m.checks.map((c) => <li><span class="k">{c.rule}</span><span class="num">{c.ok ? '✓' : '✗'}</span><span class="d num">{c.value}</span></li>)}</ul>
+      </section>
+      <section class="sec">
+        <p class="eyebrow">Last {m.history.length} sessions</p>
+        <div class="strip" role="img" aria-label={`Gate on in ${m.history.filter((h) => h.on).length} of the last ${m.history.length} sessions`}>{m.history.map((h) => <span class={h.on ? 'on' : ''} title={`${day(h.d)}: ${h.on ? 'on' : 'off'}`}></span>)}</div>
+        <p class="note">{m.history.length ? `${day(m.history[0].d)} to ${day(m.history.at(-1)!.d)}` : 'No history yet'}</p>
+      </section>
+      <section class="sec">
+        <p class="eyebrow">Alerts</p>
+        <p>{m.alerts.on ? 'Alerts are on for this engine.' : m.alerts.why || 'Alerts are off.'}</p>
+        <p class="note">Alerts stay off until the engine's held-out evidence passes its bar. Alerts describe conditions; they never tell anyone what to do.</p>
+      </section>
+      <section class="sec">
+        <p class="eyebrow">Go deeper</p>
+        <a class="next" href="/see/board/"><span>Review board<span class="sub">What each engine did with each name at the last close</span></span></a>
+        <a class="next" href="/see/engines/"><span>Engines<span class="sub">The three engines, their rules and their paper results</span></span></a>
+      </section>
+    </>}
+  </Screen>
+</AppShell>

@@ -1,0 +1,9 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import Head from '../../components/Head.astro';
+import X from '../../islands/RulebookView.tsx';
+---
+<AppShell title="Decide" description="Your rules, the checklist and the paper decisions you lock.">
+  <Head eyebrow="Decide" title="Your rulebook" lede="Rules you set for yourself. They limit you, never the engines, and they decide whether a paper decision locks." />
+  <X client:load />
+</AppShell>

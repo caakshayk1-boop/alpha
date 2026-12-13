@@ -1,0 +1,9 @@
+---
+import AppShell from '../../../layouts/AppShell.astro';
+import Head from '../../../components/Head.astro';
+import X from '../../../islands/LockForm.tsx';
+---
+<AppShell title="Lock a decision" description="Write and lock a paper decision, or a sit-out.">
+  <Head eyebrow="Decide · Lock" title="Lock a paper decision" lede="Write what you would do and why, then lock it. A locked decision cannot be edited, so the record shows what you thought before the outcome." />
+  <X client:load />
+</AppShell>

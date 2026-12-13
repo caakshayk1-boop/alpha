@@ -1,0 +1,23 @@
+---
+import AppShell from '../../layouts/AppShell.astro';
+import Head from '../../components/Head.astro';
+import { system } from '../../lib/system.ts';
+import { freshness } from '../../lib/adapters/see.ts';
+import { day } from '../../lib/fmt.ts';
+const s = system();
+const now = new Date(s.built).getTime();
+const rows = [
+  { name: 'Market gate (swing feed)', asOf: s.market.ok ? s.market.v.asOf : null, err: s.market.ok ? null : s.market.error },
+  { name: 'Tripwire engines and board', asOf: s.twAsOf, err: s.engines.ok ? null : s.engines.error },
+  ...(s.books.ok ? s.books.v.map((b) => ({ name: b.name, asOf: b.asOf, err: null })) : [{ name: 'Paper books', asOf: null, err: s.books.error }]),
+].map((r) => ({ ...r, f: freshness(r.asOf, now) }));
+---
+<AppShell title="Data status" description="Each data source, its date and how current it is.">
+  <Head eyebrow="Status" title="Data status" lede={`Checked when this preview was built, ${day(s.built.slice(0, 10))}. The screens re-check freshness in your browser.`} />
+  <section class="sec">
+    <ul class="rows" data-status-rows>{rows.map((r) => (
+      <li data-asof={r.asOf ?? ''}><span class="k">{r.name}</span><span class="tag" data-fresh-tag>{r.err ? 'error' : r.f.state}</span><span class="d">{r.err ? `Could not be read: ${r.err}` : r.f.label}</span></li>
+    ))}</ul>
+  </section>
+  <section class="sec"><p class="note">Fresh means the data covers the last finished session. Pending means today's nightly run has not landed yet. Stale means one or more sessions are missing, and those screens show a stale bar.</p></section>
+</AppShell>

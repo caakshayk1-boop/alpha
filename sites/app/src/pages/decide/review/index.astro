@@ -1,0 +1,9 @@
+---
+import AppShell from '../../../layouts/AppShell.astro';
+import Head from '../../../components/Head.astro';
+import X from '../../../islands/Review.tsx';
+---
+<AppShell title="Monthly review" description="What your locked decisions and outcomes say about your process.">
+  <Head eyebrow="Decide · Review" title="Monthly review" lede="A look back at your own process: which rules held, which tripped, and where you sat out." />
+  <X client:load />
+</AppShell>

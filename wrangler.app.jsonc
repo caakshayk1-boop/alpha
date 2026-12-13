@@ -1,0 +1,13 @@
+{
+  // SitOut private preview (Phase B, gate 2). No custom domain and no routes: only the workers.dev address, and the Worker answers
+  // 403 to everything until Cloudflare Access is switched on for it and ACCESS_TEAM_DOMAIN / ACCESS_AUD are set (owner's step).
+  // keep_vars keeps those two values, set in the dashboard, across deploys.
+  "name": "sitout-preview",
+  "main": "sites/app/worker/index.js",
+  "compatibility_date": "2026-05-01",
+  "assets": { "directory": "./sites/app/dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": true },
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

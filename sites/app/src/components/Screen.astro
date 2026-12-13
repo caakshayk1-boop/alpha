@@ -1,0 +1,17 @@
+---
+/* One screen's four states. The build decides ok, empty or error; the shell script turns ok into stale when the data's date is
+   behind the last finished session, and a preview ?state= shows any of them. Each state carries a way forward. */
+interface Props {
+  built: 'ok' | 'empty' | 'error'; asOf?: string | null; source: string;
+  empty?: { title: string; body: string; href: string; cta: string }; error?: string | null;
+}
+const { built, asOf = null, source, empty, error } = Astro.props;
+const e = empty ?? { title: 'Nothing here at the last close', body: `${source} had nothing to show for this screen at its last run.`, href: '/status/', cta: 'See data status' };
+---
+<div class="screen-st" data-state={built} data-built={built} data-asof={asOf ?? ''}>
+  <div data-show="loading"><div class="state" aria-busy="true"><span class="sk h28"></span><span class="sk w60"></span><span class="sk w40"></span><span class="sk w60"></span></div></div>
+  <div data-show="stale"><p class="stale-bar" role="status"><b>Stale</b><span data-stale-label>{asOf ? `As of ${asOf}` : 'No date'}</span><span>Figures are shown as they were at that close; they are not current. The nightly update for {source} has not landed.</span><a class="link" href="/status/">Data status</a></p></div>
+  <div data-show="ok stale"><slot /></div>
+  <div data-show="empty"><div class="state"><p class="eyebrow">Empty</p><h2>{e.title}</h2><p>{e.body}</p><div class="btns"><a class="btn" href={e.href}>{e.cta}</a></div></div></div>
+  <div data-show="error"><div class="state"><p class="eyebrow">Error</p><h2>{source} could not be read</h2><p>Nothing is shown in its place, so no figure here is made up. {error ? `The build reported: ${error}` : 'The build could not read its file.'}</p><div class="btns"><a class="btn" href="/status/">See data status</a><a class="btn quiet" href="/">Back to home</a></div></div></div>
+</div>

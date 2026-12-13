@@ -1,0 +1,16 @@
+---
+import AppShell from '../../../../layouts/AppShell.astro';
+import Head from '../../../../components/Head.astro';
+import Screen from '../../../../components/Screen.astro';
+import BookCard from '../../../../components/BookCard.astro';
+import { system } from '../../../../lib/system.ts';
+const s = system();
+const b = s.books.ok ? s.books.v.find((x) => x.id === 'rulebook') ?? null : null;
+---
+<AppShell title={b?.name ?? 'Paper book'} description="One of the system's paper books, with its own units and date.">
+  <Head eyebrow="Prove · Book" title={b?.name ?? 'Paper book'} lede="Paper only. Figures come straight from this book's own nightly ledger, with its date." />
+  <Screen built={!s.books.ok ? 'error' : b ? 'ok' : 'empty'} asOf={b?.asOf} source="This paper book" error={s.books.ok ? null : s.books.error}>
+    {b && <BookCard b={b} full />}
+    <section class="sec"><a class="next" href="/prove/"><span>Both books<span class="sub">Side by side, never summed</span></span></a></section>
+  </Screen>
+</AppShell>

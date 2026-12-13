@@ -1,0 +1,9 @@
+---
+import AppShell from '../../../layouts/AppShell.astro';
+import Head from '../../../components/Head.astro';
+import X from '../../../islands/DisciplineView.tsx';
+---
+<AppShell title="Discipline" description="How often you followed your own rules.">
+  <Head eyebrow="Prove · Discipline" title="Discipline" lede="This scores whether you followed your own rules, not whether a paper decision made money." />
+  <X client:load />
+</AppShell>

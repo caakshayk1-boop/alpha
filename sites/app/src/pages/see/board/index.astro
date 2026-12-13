@@ -1,0 +1,29 @@
+---
+import AppShell from '../../../layouts/AppShell.astro';
+import Head from '../../../components/Head.astro';
+import Screen from '../../../components/Screen.astro';
+import { system } from '../../../lib/system.ts';
+import { day } from '../../../lib/fmt.ts';
+const s = system();
+const groups = s.board.ok ? s.board.v : [];
+const total = groups.reduce((a, g) => a + g.count, 0);
+const built = !s.board.ok ? 'error' : total ? 'ok' : 'empty';
+---
+<AppShell title="Review board" description="What each engine did with each name at the last close, on paper.">
+  <Head eyebrow={`See · Board · close of ${day(s.twAsOf)}`} title="The review board" lede="What each engine did with each name at the last close. These are the system's own paper actions, recorded so they can be checked later. They are not suggestions." />
+  <Screen built={built} asOf={s.twAsOf} source="Tripwire" error={s.board.ok ? null : s.board.error}
+    empty={{ title: 'An empty night', body: 'No engine took, closed or passed over anything at the last close.', href: '/see/', cta: 'Back to See' }}>
+    {groups.map((g, i) => (
+      <details class="more grp" open={i < 2 && g.count > 0 ? true : undefined}>
+        <summary><span>{g.title}</span><span class="num tag">{g.count}</span></summary>
+        {g.count === 0 ? <p class="note">{g.empty}</p> : (
+          <ul class="rows">{g.items.slice(0, 60).map((it) => (
+            <li><span><b class="mono">{it.sym}</b> <span class="tag">{it.engine}</span></span><a class="link" href={`/decide/lock/?sym=${encodeURIComponent(it.sym)}&src=board`}>Write my own</a><span class="d">{it.detail}</span></li>
+          ))}</ul>
+        )}
+        {g.count > 60 && <p class="note">Showing 60 of {g.count}. The rest are in the Tripwire log.</p>}
+      </details>
+    ))}
+    <section class="sec"><p class="note">“Write my own” opens a blank paper decision with only the name filled in. Your reason, level and checklist are yours to write, and your rules decide whether it locks.</p></section>
+  </Screen>
+</AppShell>

@@ -1,0 +1,19 @@
+---
+import AppShell from '../layouts/AppShell.astro';
+import Head from '../components/Head.astro';
+import HomeLoop from '../islands/HomeLoop.tsx';
+import { system, BRAND } from '../lib/system.ts';
+import { day } from '../lib/fmt.ts';
+const s = system();
+const m = s.market.ok ? s.market.v : null;
+---
+<AppShell title={BRAND.name} description={BRAND.line}>
+  <Head eyebrow="Home" title="Your daily loop" lede={BRAND.line} />
+  <HomeLoop client:load marketLine={m ? m.line : 'Market gate not reported'} marketAsOf={m?.asOf ? `close of ${day(m.asOf)}` : 'no date'} />
+  <section class="sec">
+    <p class="eyebrow">Three rooms</p>
+    <a class="next" href="/see/"><span>See<span class="sub">What the system sees at the last close: the market gate, the engines, the review board</span></span></a>
+    <a class="next" href="/decide/"><span>Decide<span class="sub">Your rules, the checklist, locking a paper decision or sitting out</span></span></a>
+    <a class="next" href="/prove/"><span>Prove<span class="sub">The paper books, your locked decisions and your discipline</span></span></a>
+  </section>
+</AppShell>

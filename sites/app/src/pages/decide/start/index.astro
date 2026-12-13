@@ -1,0 +1,9 @@
+---
+import AppShell from '../../../layouts/AppShell.astro';
+import Head from '../../../components/Head.astro';
+import X from '../../../islands/Onboarding.tsx';
+---
+<AppShell title="Start" description="Three questions to set your rulebook.">
+  <Head eyebrow="Decide · Start" title="Set your rulebook" lede="Three questions. Your answers set only your own limits and routine. Nothing here picks a stock or an amount for you." />
+  <X client:load />
+</AppShell>

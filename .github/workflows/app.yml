@@ -1,0 +1,57 @@
+name: app-preview
+# SitOut, the one app (Phase B). Builds on the app/** branches only: tests, build, page checks, phone and desktop screenshots of every
+# screen and state, then a deploy to the private sitout-preview Worker (workers.dev only, 403 until Cloudflare Access is on).
+# The three live sites and their workflows are untouched. Nothing here runs on main.
+on:
+  push:
+    branches: ['app/**']
+    paths: ['sites/app/**', 'configs/app.json', 'wrangler.app.jsonc', '.github/workflows/app.yml']
+  workflow_dispatch:
+concurrency:
+  group: app-preview-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: 'sites/package-lock.json' }
+      - name: Tests at the public seams (ledger, store, adapters on the real ledgers)
+        working-directory: sites/app
+        run: npm test
+      - name: Install the sites' packages (lockfile unchanged)
+        working-directory: sites
+        run: npm ci
+      - name: Build
+        working-directory: sites/app
+        run: ../node_modules/.bin/astro build
+      - name: Page checks (every route, noindex, no advice or pricing words, PWA files)
+        working-directory: sites/app
+        run: node scripts/check.mjs
+      - name: Root packages for the browser
+        run: npm ci
+      - name: Retry flaky package downloads
+        run: echo 'Acquire::Retries "5"; Acquire::http::Timeout "30"; Acquire::https::Timeout "30";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Browser
+        timeout-minutes: 15
+        run: npx playwright install --with-deps chromium
+      - name: Screenshots and the onboarding-to-lock pass
+        working-directory: sites/app
+        run: node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shots.mjs
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: app-shots, path: sites/app/shots/, retention-days: 14, if-no-files-found: warn }
+      - name: Deploy the private preview Worker
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning::Cloudflare secrets missing; nothing deployed."; exit 0; fi
+          npx wrangler deploy -c wrangler.app.jsonc 2>&1 | tee deploy.log
+          grep -Eo 'https://sitout-preview\.[a-z0-9.-]+\.workers\.dev' deploy.log | head -1 | sed 's/^/Preview address (403 until Access is on): /' >> "$GITHUB_STEP_SUMMARY" || true

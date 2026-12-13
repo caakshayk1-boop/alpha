@@ -1,0 +1,22 @@
+{
+  "name": "@askakshay/app",
+  "private": true,
+  "type": "module",
+  "description": "The one app: See, Decide, Prove. Preview build behind flags (configs/app.json). Resolves its packages from sites/node_modules; it joins the workspaces when launch prep updates the lockfile (GATES.md G6).",
+  "scripts": {
+    "build": "astro build",
+    "preview": "astro preview --port 4330 --host 127.0.0.1",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./test/support/aliases.mjs --test test/*.test.ts",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@askakshay/data": "*",
+    "@askakshay/ui": "*",
+    "@astrojs/react": "7.1.9",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "astro": "7.4.12",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  }
+}

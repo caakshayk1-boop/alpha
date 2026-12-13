@@ -1,0 +1,38 @@
+---
+import AppShell from '../../../layouts/AppShell.astro';
+import Head from '../../../components/Head.astro';
+import Screen from '../../../components/Screen.astro';
+import { system } from '../../../lib/system.ts';
+import { day, rSigned, pct } from '../../../lib/fmt.ts';
+const s = system();
+const eng = s.engines.ok ? s.engines.v : [];
+const book = s.twBook;
+const built = !s.engines.ok ? 'error' : eng.length ? 'ok' : 'empty';
+---
+<AppShell title="Engines" description="The three engines, their written rules and their paper results.">
+  <Head eyebrow={`See · Engines · close of ${day(s.twAsOf)}`} title="The engines" lede="Each engine is a written rule set with its own stop and time exit. Results are paper only, in R: the paper money each position put at risk." />
+  <Screen built={built} asOf={s.twAsOf} source="Tripwire" error={s.engines.ok ? null : s.engines.error}>
+    {book && <section class="sec">
+      <p class="eyebrow">All engines, paper</p>
+      <p class="big">{rSigned(book.totalR)}</p>
+      <p class="note num">{book.closes} closed · {book.open} open · {book.awaiting} waiting for the next session · win {book.closes >= book.needed ? pct(book.winRate) : `withheld until ${book.needed} closes (${book.closes} so far)`}</p>
+    </section>}
+    <div class="cols two">
+      {eng.map((e) => (
+        <section class="sec">
+          <p class="eyebrow">{e.id} · {e.horizon}-session horizon</p>
+          <h2>{e.name}</h2>
+          <p class="lede">{e.line}</p>
+          <ul class="rows">
+            <li><span class="k">Paper result</span><span class="num">{e.result}</span></li>
+            <li><span class="k">Closes</span><span class="num">{e.closes}</span></li>
+            <li><span class="k">Average per close</span><span class="num">{e.avgR}</span></li>
+            <li><span class="k">Win rate</span><span class="num">{e.win ?? '—'}</span><span class="d">{e.winNote}</span></li>
+            <li><span class="k">In the queue tonight</span><span class="num">{e.queued}</span></li>
+          </ul>
+        </section>
+      ))}
+    </div>
+    <section class="sec"><p class="note">A small number of closes says little. Win rates are withheld until an engine has {book?.needed ?? 30} closes, so an early run of luck cannot read as a record.</p></section>
+  </Screen>
+</AppShell>

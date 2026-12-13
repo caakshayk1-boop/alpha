@@ -75,3 +75,17 @@ tests/enginefixes.test.ts (new), BUILD-LOG.md (entry; deploy proof is the parent
 - **The rNet premise discrepancy** (slice 3): 0r assumed stored `r` is gross; it is the tracker's net P&L basis. `rNet` therefore sits BESIDE `r` as the formula-checkable figure. If AK wants the headline basis changed to the 0r formula, that is a separate, history-restating decision — not taken here.
 - **Fix 2 leg (b)** (stabilising base) remains unmeasurable until the screen publishes a 20-day-low-recency field; the criterion text says so on its face.
 - **ST-TRAIL promotion** is a future evidence call: the shadow book needs a season of forward trades before its trailing-stop comparison means anything (the scoreboard card withholds judgement under 30 closes, as everywhere).
+
+---
+
+# SitOut, the one app (Alpha family Phase B) · slice log
+
+Branch `app/sitout-shell`. Paper only. The three live sites run unchanged until gate 3. Gate-1 decisions (AK, 13 Dec 2026): private Worker
+preview behind Cloudflare Access (AK switches Access on); built in this repo with no pricing copy; onboarding sets only the user's own
+limits and routine; the user ledger stays on the device with an export file, old saved data copied in read-only.
+
+| slice | seam | tests | status | note |
+|---|---|---|---|---|
+| 1 · decision ledger | `src/lib/ledger/schema.ts`, `store.ts`: rulebook from 3 answers, guardrail check, hash-chained lock, outcomes, discipline score, device load/save/export/import, one-time read of the old apps' keys | 16 (`ledger.test.ts` 11, `store.test.ts` 5) written first | green | Score withheld under 5 outcomes; streak counts NSE sessions (holiday list covers 2026 only, see GATES.md G7). |
+| 2 · system figures | `src/lib/adapters/see.ts`, `books.ts`, `copy-guard.ts`: market gate, engines, review board and the two paper books from the live sites' own modules | 11 (`adapters.test.ts`), incl. real-ledger checks that our figures equal the live sites' | green | Two test-side corrections before the code was judged, both logged: the market fixture had check C `ok:false` while `passed` was 3 (self-contradictory, fixed to `ok:true` before the first run); the short-figure test compared a string still holding `%` (now compares numbers). The guard gained a cost-phrase strip ("buy and sell charges" is a cost, not advice) with its own test; no assertion was weakened. |
+| 3 · shell and screens | `AppShell.astro`, `Screen.astro` (loading, empty, stale, error on every screen), 17 routes + 404, islands for onboarding, lock, ledger, discipline, review; PWA files; preview Worker | 3 (`worker.test.ts`: closed without Access settings, without/foreign/expired/forged token; open with a valid one) + `scripts/check.mjs` on the build + `scripts/shots.mjs` (every screen and state, phone and desktop, and an onboarding → tripped rules → locked sit-out → ledger pass) | in CI | The Worker test was written after the Worker, not before; recorded as a deviation from test-first. Screens are judged by AK at gate 2 from the screenshots, not by the tests. |

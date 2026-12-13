@@ -1,0 +1,91 @@
+---
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
+import '../styles/app.css';
+import { ClientRouter } from 'astro:transitions';
+import { ROOMS, roomOf } from '../app/nav.ts';
+import { system, BRAND, FLAGS } from '../lib/system.ts';
+import { day } from '../lib/fmt.ts';
+import SynRules from '../islands/SynRules.tsx';
+import SynDiscipline from '../islands/SynDiscipline.tsx';
+/* The one app's shell: brand and rooms, the persistent synopsis hero (market, your rules, the system's paper books, your discipline),
+   one screen, the footer and the phone tab bar. Every page is noindex while flags.public is false. */
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const here = Astro.url.pathname;
+const room = roomOf(here);
+const s = system();
+const m = s.market.ok ? s.market.v : null;
+const books = s.books.ok ? s.books.v : null;
+const full = title === BRAND.name ? BRAND.full : `${title} · ${BRAND.name}`;
+---
+<!doctype html>
+<html lang="en-IN" data-room={room}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    {!FLAGS.public && <meta name="robots" content="noindex, nofollow, noarchive" />}
+    <meta name="theme-color" content={BRAND.theme} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={BRAND.themeDark} media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content={BRAND.name} />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="app-built" content={s.built} />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="/" aria-label={`${BRAND.name}, home`}><i aria-hidden="true">{BRAND.mark}</i>{BRAND.name}</a>
+        <nav class="rooms" aria-label="Rooms">
+          {ROOMS.map((r) => <a href={r.href} aria-current={room === r.id ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={r.icon} /></svg>{r.label}</a>)}
+        </nav>
+        <span class="flag" title="Educational, paper only">Paper only · preview</span>
+      </div>
+    </header>
+    <section class="syn" aria-label="Synopsis">
+      <div class="wrap">
+        <ol>
+          <li data-fresh-cell data-asof={m?.asOf ?? ''}>
+            <a class="cell" href="/see/">
+              <span class="eyebrow">Market <span class="stamp" data-stamp hidden>stale</span></span>
+              <span class="v num">{m ? `Gate ${m.on ? 'on' : 'off'} · ${m.passed}/${m.total}` : 'No feed'}</span>
+              <span class="s">{m?.asOf ? `Close of ${day(m.asOf)}` : 'Not reported'}</span>
+            </a>
+          </li>
+          <li><SynRules client:load /></li>
+          <li data-fresh-cell data-asof={s.twAsOf ?? ''}>
+            <a class="cell" href="/prove/">
+              <span class="eyebrow">System books <span class="stamp" data-stamp hidden>stale</span></span>
+              <span class="v num">{books ? `${books[0].short} · ${books[1].short}` : 'Not readable'}</span>
+              <span class="s">{books ? `Tripwire · Rulebook, ${day(books[0].asOf)}` : 'See status'}</span>
+            </a>
+          </li>
+          <li><SynDiscipline client:load /></li>
+        </ol>
+      </div>
+    </section>
+    <main id="main" class="wrap">
+      <slot />
+      <footer class="foot">
+        <p><b>Educational and paper only.</b> Nothing here is investment advice or a recommendation about any security. No real money is placed and no returns are promised. Every figure carries the date of the data it came from.</p>
+        <nav aria-label="About"><a href="/method/">Method</a><a href="/status/">Data status</a><a href="/legal/">Paper-only terms</a></nav>
+      </footer>
+    </main>
+    <nav class="tabs" aria-label="Rooms">
+      <ol>{ROOMS.map((r) => <li><a href={r.href} aria-current={room === r.id ? 'page' : undefined} data-tab={r.id}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={r.icon} /></svg>{r.label}</a></li>)}</ol>
+    </nav>
+    <script src="../scripts/shell.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+---
+import type { BookCard } from '../lib/system.ts';
+import { day } from '../lib/fmt.ts';
+interface Props { b: BookCard; full?: boolean }
+const { b, full = false } = Astro.props;
+const cls = b.raw > 0 ? 'up' : b.raw < 0 ? 'down' : '';
+---
+<section class="sec">
+  <p class="eyebrow">{b.name} · close of {day(b.asOf)}</p>
+  <p class={`big ${cls}`}>{b.headline}</p>
+  <p class="note">{b.alt} · {b.unit}</p>
+  <ul class="rows num">
+    <li><span class="k">Open on paper</span><span>{b.open.n} · {b.open.value}</span>{b.open.alt && <span class="d">{b.open.alt}</span>}</li>
+    <li><span class="k">Closed on paper</span><span>{b.booked.n} · {b.booked.value}</span>{b.booked.alt && <span class="d">{b.booked.alt}</span>}</li>
+    <li><span class="k">Win rate</span><span>{b.win.text}</span><span class="d">{b.win.note}</span></li>
+    {b.day && <li><span class="k">{b.day.label}</span><span>{b.day.value}</span></li>}
+  </ul>
+  {full && b.rows.length > 0 && <>
+    <p class="eyebrow">By engine or screen</p>
+    <ul class="rows num">{b.rows.map((r) => <li><span class="k">{r.name}</span><span>{r.booked}</span><span class="d">Open {r.open} · win {r.win} · {r.winNote}</span></li>)}</ul>
+  </>}
+  <p class="note">{b.method}. {b.scope}</p>
+  {!full && <a class="next" href={b.href}><span>Open this book<span class="sub">{b.units}</span></span></a>}
+  {full && <p class="note">{b.units}</p>}
+</section>
