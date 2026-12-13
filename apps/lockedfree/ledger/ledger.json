@@ -8920,22 +8920,44 @@
   {
    "date": "2026-12-11",
    "screen_id": "conservative-quality",
-   "equity": 16388.22,
-   "committed": 2626300.15,
-   "realised": -859.28,
-   "unrealised": 17247.5,
+   "equity": 15652.57,
+   "committed": 2956200.6,
+   "realised": -8446.82,
+   "unrealised": 24099.39,
    "open_n": 6,
-   "benchmark_close": 24227.25
+   "benchmark_close": 24227.25,
+   "restated": {
+    "on": "2026-12-13T04:15:14.063Z",
+    "reason": "A weekly run dated this session was applied after the session's first book row was written; the row now counts its entries and exits.",
+    "was": {
+     "equity": 16388.22,
+     "committed": 2626300.15,
+     "realised": -859.28,
+     "unrealised": 17247.5,
+     "open_n": 6
+    }
+   }
   },
   {
    "date": "2026-12-11",
    "screen_id": "magic-formula",
-   "equity": -101127.04,
-   "committed": 1648667.2,
+   "equity": -101517.24,
+   "committed": 1977611.2,
    "realised": -50148.02,
-   "unrealised": -50979.02,
-   "open_n": 4,
-   "benchmark_close": 24227.25
+   "unrealised": -51369.22,
+   "open_n": 5,
+   "benchmark_close": 24227.25,
+   "restated": {
+    "on": "2026-12-13T04:15:14.063Z",
+    "reason": "A weekly run dated this session was applied after the session's first book row was written; the row now counts its entries and exits.",
+    "was": {
+     "equity": -101127.04,
+     "committed": 1648667.2,
+     "realised": -50148.02,
+     "unrealised": -50979.02,
+     "open_n": 4
+    }
+   }
   },
   {
    "date": "2026-12-11",
@@ -8950,22 +8972,44 @@
   {
    "date": "2026-12-11",
    "screen_id": "quality-momentum",
-   "equity": 131376.7,
-   "committed": 2627567.2,
+   "equity": 130986.09,
+   "committed": 2956859.2,
    "realised": -74357.06,
-   "unrealised": 205733.76,
-   "open_n": 6,
-   "benchmark_close": 24227.25
+   "unrealised": 205343.15,
+   "open_n": 7,
+   "benchmark_close": 24227.25,
+   "restated": {
+    "on": "2026-12-13T04:15:14.063Z",
+    "reason": "A weekly run dated this session was applied after the session's first book row was written; the row now counts its entries and exits.",
+    "was": {
+     "equity": 131376.7,
+     "committed": 2627567.2,
+     "realised": -74357.06,
+     "unrealised": 205733.76,
+     "open_n": 6
+    }
+   }
   },
   {
    "date": "2026-12-11",
    "screen_id": "all",
-   "equity": 110303.64,
-   "committed": 9202923.2,
-   "realised": -136433.52,
-   "unrealised": 246737.16,
-   "open_n": 22,
-   "benchmark_close": 24227.25
+   "equity": 108787.18,
+   "committed": 10191059.65,
+   "realised": -144021.06,
+   "unrealised": 252808.24,
+   "open_n": 24,
+   "benchmark_close": 24227.25,
+   "restated": {
+    "on": "2026-12-13T04:15:14.063Z",
+    "reason": "A weekly run dated this session was applied after the session's first book row was written; the row now counts its entries and exits.",
+    "was": {
+     "equity": 110303.64,
+     "committed": 9202923.2,
+     "realised": -136433.52,
+     "unrealised": 246737.16,
+     "open_n": 22
+    }
+   }
   }
  ],
  "aggregates": [
@@ -8995,7 +9039,7 @@
    "expectancy_r": -1.01,
    "avg_win": null,
    "avg_loss": -50148.02,
-   "max_drawdown": -101127.04,
+   "max_drawdown": -101517.24,
    "longest_losing_streak": 1,
    "honesty": "n = 1 — too few to conclude anything"
   },
@@ -9025,7 +9069,7 @@
    "expectancy_r": -0.45,
    "avg_win": null,
    "avg_loss": -37178.53,
-   "max_drawdown": -76468.8,
+   "max_drawdown": -76859.41,
    "longest_losing_streak": 2,
    "honesty": "n = 2 — too few to conclude anything"
   },
@@ -9040,7 +9084,7 @@
    "expectancy_r": -0.32,
    "avg_win": 86.1,
    "avg_loss": -24017.86,
-   "max_drawdown": -143334.99,
+   "max_drawdown": -144851.45,
    "longest_losing_streak": 6,
    "honesty": "n = 7 — too few to conclude anything"
   }
