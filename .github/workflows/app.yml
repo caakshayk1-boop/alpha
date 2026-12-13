@@ -53,6 +53,16 @@ jobs:
           node scripts/quality.mjs 2>&1 | tee quality.log; code=${PIPESTATUS[0]}
           { echo '### Quality gate'; echo '```'; cat quality.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$code"
+      - name: Pricing draft (Phase A2; separate build in dist-pricing, checked and shot, never deployed)
+        working-directory: sites/app
+        env: { SITOUT_PRICING_DRAFT: '1' }
+        run: |
+          ../node_modules/.bin/astro build
+          node scripts/check.mjs --pricing-draft
+          node scripts/pricing-shots.mjs
+      - name: The deployed build still has no pricing page
+        working-directory: sites/app
+        run: node scripts/check.mjs
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

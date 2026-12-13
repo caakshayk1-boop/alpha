@@ -10,7 +10,7 @@ const OUT = new URL('../shots/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 const KEY = 'sitout:decision-ledger/1';
 const ROUTES = ['/', '/see/', '/see/board/', '/see/engines/', '/decide/', '/decide/start/', '/decide/lock/', '/decide/review/', '/prove/', '/prove/ledger/',
-  '/prove/discipline/', '/prove/books/tripwire/', '/prove/books/rulebook/', '/method/', '/status/', '/legal/', '/offline/', '/no-such-screen/'];
+  '/prove/discipline/', '/prove/books/tripwire/', '/prove/books/rulebook/', '/method/', '/status/', '/legal/', '/offline/', '/welcome/', '/no-such-screen/'];
 const DEVICE = ['/', '/decide/', '/decide/start/', '/decide/lock/', '/decide/review/', '/prove/', '/prove/ledger/', '/prove/discipline/'];
 const STATED = ['/', '/see/', '/see/board/', '/see/engines/', '/decide/', '/decide/lock/', '/decide/review/', '/prove/', '/prove/ledger/', '/prove/discipline/', '/prove/books/tripwire/'];
 const VIEW = { phone: { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, desktop: { width: 1440, height: 900, deviceScaleFactor: 1 } };

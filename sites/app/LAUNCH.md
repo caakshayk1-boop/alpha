@@ -1,0 +1,49 @@
+# SitOut · launch checklist (Phase A2)
+
+**Verdict today: NO-GO.** Every launch switch is off, and the SEBI opinion (GATES.md G1) that gates them has not arrived. This file
+lists every switch, where it lives, what it does, the evidence that unlocks it, and who flips it. Nothing in Phase A2 flipped any of them.
+`test/launch.test.ts` fails if `public`, `payments` or `pricing_page` is switched on, so flipping one is a deliberate, visible change.
+
+## Switches
+
+| # | switch | where | now | what it does when on | evidence that unlocks it | who flips |
+|---|---|---|---|---|---|---|
+| S1 | Cloudflare Access on `sitout-preview` | Cloudflare dashboard, Workers & Pages → sitout-preview → workers.dev | off (Worker answers 403 to all) | Lets the people on the invite list open the beta | None beyond AK's choice; then set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` | AK |
+| S2 | Invite list | Zero Trust → Access → the app's policy | empty | Each email added can open the beta (G12) | The tester agreed to try a paper-only beta | AK |
+| S3 | `flags.analytics` | `configs/app.json` | on | Screen and error counts, no cookies or IDs (G11) | Already on for the beta; turn off if the G11 notice review says so | AK |
+| S4 | `flags.beta_invite` | `configs/app.json` | on | Shows "invite beta" beside "Paper only" | Turn off at public launch | AK |
+| S5 | `flags.pricing_page` | `configs/app.json` | off | Builds `/pricing/` into the deployed app (today it only exists in the CI draft build) | G1 written opinion allows charging for this product; prices confirmed (D1); tax wording confirmed (D2) | AK |
+| S6 | `flags.public` | `configs/app.json` | off | Drops the page-level noindex and the preview state switcher | G1 opinion and registration path; G2–G4 data and simulation answers; landing wording cleared (G5). **Not enough alone:** `public/robots.txt` and the `X-Robots-Tag` line in `public/_headers` also say noindex, and the Worker refuses everyone without Access. Going public is a reviewed change to all four, not one flag. | AK |
+| S7 | `flags.payments` | `configs/app.json` | off | Nothing yet: **this app has no payment code.** Charging needs a separate build (provider, receipts, refunds, tax invoices) after S5 and S6 | G1 registration path in place; payment provider KYC done (AK's step, as for Alpha Pro); refund and grievance policy written | AK |
+| S8 | Custom domain | Cloudflare → the Worker's Domains & Routes | none (workers.dev only) | Serves the app on its own address | D3 decided | AK |
+| S9 | Play Store listing | Google Play Console | none | The app in Play as a wrapped web app | G10: developer account, 12 testers for 14 days, financial-features declaration | AK |
+| S10 | The three live sites | their own repos and workflows | running, unchanged | Redirects from alpha, tripwire and rulebook to the app | AK decides when, after S6; old saved data imports on the same origin only (gate-2 risk) | AK |
+
+The app checks that charging needs S5, S6 and S7 all on at once (`canCharge` in `src/lib/launch.ts`), so no single switch can start it.
+
+## Decisions for AK (none of these is assumed in the build)
+
+| # | decision | what the build does today |
+|---|---|---|
+| D1 | **Prices.** `docs/master-build/CHECKLIST.md` records ₹249 / ₹1,999 as settled on 13 Oct and a Blueprint proposing ₹499 / ₹3,999. The draft reads ₹249 as monthly and ₹1,999 as yearly. Confirm both figures and both periods. | Draft shows ₹249 a month, or ₹1,999 a year (about ₹167 a month, 33% less) |
+| D2 | **Tax.** Are prices shown inclusive of GST? Consumer-facing prices in India are normally shown inclusive. | No tax line on the draft |
+| D3 | **Domain.** (a) a subdomain on askakshay.com, e.g. `sitout.askakshay.com` or `app.askakshay.com`: no cost, the zone is already on Cloudflare; (b) a new domain: costs money and is AK's purchase. | workers.dev only |
+| D4 | **Pro list.** The draft lists three proposed Pro items (ledger kept in step across devices, full paper-book history with exports, a weekly discipline review). None is built. Confirm, change or cut. | Shown as "proposed, not built" |
+| D5 | **Name.** "SitOut" is the working name, read from `configs/app.json`. A trademark search before public launch is AK's call. | Configurable, unchanged |
+| D6 | **App Store.** Apple usually rejects apps that are only a website in a wrapper (guideline 4.2). Suggest: web app first, Play second, App Store only with native features. | Nothing submitted |
+
+## Built in Phase A2 (all behind the switches above)
+
+- **Landing page** `/welcome/`: one story, discipline-first paper investing. It carries no performance figures on purpose; the paper books stay in Prove with their dates and method, and a results claim on a landing page is for the G1 review.
+- **Pricing page** `/pricing/`: built only when S5 is on, or in the CI draft build (`dist-pricing`), which is checked, screenshotted and never deployed. It says "Not open" and "No payment is taken here" while S7 is off. The deployed build's page check fails if a `/pricing/` page appears.
+- **Store listing drafts** in `store/LISTINGS.md`: Play short and full descriptions, App Store subtitle and text, all checked against the same advice-word list as the app.
+
+## Steps for public launch, in order (each needs AK's yes when its turn comes)
+
+1. G1 written opinion and registration path received; any wording it requires goes into the footer, legal page and listings as exact sentences.
+2. G2–G4 data answers received; anything not allowed is removed from See and Prove.
+3. D1–D5 decided.
+4. S8 domain added; S1 stays on until step 6.
+5. Beta runs with S2 testers; for Play, G10's 12 testers × 14 days runs in parallel.
+6. Public change reviewed as one diff: S6 plus robots.txt, `_headers` and the Worker's Access check.
+7. Only then, and only if G1 allows charging: a payments build (S7), then S5.

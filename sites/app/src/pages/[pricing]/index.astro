@@ -1,0 +1,32 @@
+---
+/* The pricing page (Phase A2). Built only when flags.pricing_page is on, or into the separate draft build (dist-pricing) that CI
+   screenshots and never deploys; the deployed build has no /pricing/ at all, and scripts/check.mjs fails if one appears.
+   There is no payment code: the page says plainly that nothing here can charge anyone. */
+import AppShell from '../../layouts/AppShell.astro';
+import Head from '../../components/Head.astro';
+import { FLAGS } from '../../lib/system.ts';
+import { ladder, yearlyPerMonth, yearlySaving, pricingBuilt, canCharge } from '../../lib/launch.ts';
+import app from '../../../../../configs/app.json';
+export function getStaticPaths() {
+  return pricingBuilt(FLAGS as never, process.env) ? [{ params: { pricing: 'pricing' } }] : [];
+}
+const plans = ladder(app.pricing);
+const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+const live = canCharge(FLAGS as never);
+---
+<AppShell title="Pricing" description="Free to practise. Pro is proposed and not open.">
+  <Head eyebrow={live ? 'Pricing' : 'Pricing · draft'} title="Free to practise" lede="Everything the app does today is free. Pro is a proposal: it is not open, and nothing on this page can charge you." />
+  {!live && <p class="stale-bar" role="status"><b>Not open</b><span>No payment is taken here. Pro opens only after the regulatory review is complete.</span></p>}
+  <div class="cols two">
+    {plans.map((p) => (
+      <section class="sec">
+        <p class="eyebrow">{p.name}{p.status === 'proposed' ? ' · proposed, not built' : ''}</p>
+        <p class="big num">{p.monthly === 0 ? '₹0' : `${inr(p.monthly)} a month`}</p>
+        {p.yearly != null && <p class="note num">or {inr(p.yearly)} a year, about {inr(yearlyPerMonth(p.yearly))} a month ({yearlySaving(p.monthly, p.yearly)}% less than twelve months)</p>}
+        <p>{p.line}</p>
+        <ul class="rows">{p.includes.map((i) => <li><span class="k">{i}</span><span></span></li>)}</ul>
+      </section>
+    ))}
+  </div>
+  <section class="sec"><p class="note">Pro would add room for your own process. It never tells you what to trade, never gives advice and never promises returns, and everything stays on paper. <a href="/method/">How the app works</a></p></section>
+</AppShell>

@@ -13,6 +13,8 @@ process.env.RULEBOOK_FEED_DIR ||= `${RB}feed`;
 export default defineConfig({
   site: 'https://sitout-preview.invalid',
   output: 'static',
+  // The pricing draft (Phase A2) builds into its own folder so it can never land in dist, which is what the preview Worker serves.
+  outDir: process.env.SITOUT_PRICING_DRAFT === '1' ? './dist-pricing' : './dist',
   trailingSlash: 'always',
   integrations: [react()],
   build: { format: 'directory', inlineStylesheets: 'never' },

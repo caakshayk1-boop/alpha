@@ -2,7 +2,7 @@
    nothing the person typed. Off when flags.analytics is false or the browser sends Do Not Track or Global Privacy Control.
    Pure functions here; the browser side is in scripts/shell.ts and the receiver in worker/index.js. */
 export const ROUTES = ['/', '/see/', '/see/board/', '/see/engines/', '/decide/', '/decide/start/', '/decide/lock/', '/decide/review/', '/prove/',
-  '/prove/ledger/', '/prove/discipline/', '/prove/books/tripwire/', '/prove/books/rulebook/', '/method/', '/status/', '/legal/', '/offline/', 'other'] as const;
+  '/prove/ledger/', '/prove/discipline/', '/prove/books/tripwire/', '/prove/books/rulebook/', '/method/', '/status/', '/legal/', '/offline/', '/welcome/', '/pricing/', 'other'] as const;
 export type Route = (typeof ROUTES)[number];
 export type Event = { t: 'view'; r: Route; b: string } | { t: 'error'; r: Route; b: string; m: string };
 const MAX_M = 160, MAX_BODY = 1024;

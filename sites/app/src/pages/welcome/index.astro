@@ -1,0 +1,29 @@
+---
+/* The landing page (Phase A2): one story, discipline-first paper investing. No performance figures here on purpose: the paper books
+   live in Prove with their dates and method, and a results claim on a landing page is the kind of line the SEBI review (G1) decides. */
+import AppShell from '../../layouts/AppShell.astro';
+import Head from '../../components/Head.astro';
+import { BRAND } from '../../lib/system.ts';
+---
+<AppShell title={`${BRAND.name} · write your rules, then keep them`} description="Discipline-first paper investing: write your own rules, lock each paper decision, and prove you followed them.">
+  <Head eyebrow={BRAND.full} title="Write your rules. Then keep them." lede="Most mistakes in markets are broken rules, not bad picks. This app is a practice room for the part you control: your process. Everything is on paper." />
+  <section class="sec">
+    <p class="eyebrow">How it works</p>
+    <a class="next" href="/decide/start/"><span>1 · Write your rulebook<span class="sub">Three answers: how many paper decisions you hold open, how much one may risk, and when you check in</span></span></a>
+    <a class="next" href="/decide/lock/"><span>2 · Lock each paper decision<span class="sub">A four-point checklist, then a sealed, time-stamped entry. Sitting out counts as a decision too</span></span></a>
+    <a class="next" href="/prove/discipline/"><span>3 · Prove you kept your rules<span class="sub">Your score is how often you followed your own rules, never whether you made paper money</span></span></a>
+  </section>
+  <section class="sec">
+    <p class="eyebrow">What it is not</p>
+    <ul class="rows">
+      <li><span class="k">Not advice</span><span></span><span class="d">Nothing here tells you what to trade, and nothing is personal to your money.</span></li>
+      <li><span class="k">Not real money</span><span></span><span class="d">Nothing is placed with a broker. Every decision and result is on paper.</span></li>
+      <li><span class="k">Not a forecast</span><span></span><span class="d">The system shows levels and conditions at the last close, with the date on every figure.</span></li>
+    </ul>
+  </section>
+  <section class="sec">
+    <p class="eyebrow">Your record stays yours</p>
+    <p>Your rulebook and ledger live on your device. Export them any time. <a href="/method/">How every score is worked out</a></p>
+    <div class="btns"><a class="btn primary" href="/decide/start/">Write my rulebook</a><a class="btn" href="/see/">See the last close</a></div>
+  </section>
+</AppShell>

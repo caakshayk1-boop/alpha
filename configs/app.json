@@ -8,5 +8,40 @@
     "theme": "#F7F7F4",
     "themeDark": "#0E1013"
   },
-  "flags": { "public": false, "payments": false, "beta_invite": true, "analytics": true }
+  "flags": {
+    "public": false,
+    "payments": false,
+    "pricing_page": false,
+    "beta_invite": true,
+    "analytics": true
+  },
+  "pricing": {
+    "//": "Draft ladder for the pricing page (Phase A2). ₹249 a month and ₹1,999 a year are the figures recorded as settled on 13 Oct 2026 (docs/master-build/CHECKLIST.md); the monthly/yearly reading and the Pro list are for AK to confirm (LAUNCH.md). Nothing on the Pro list is built yet.",
+    "plans": [
+      {
+        "id": "free",
+        "name": "Free",
+        "status": "open",
+        "line": "Everything in the app today.",
+        "includes": [
+          "All three rooms: See, Decide and Prove",
+          "Your rulebook, the checklist and locked paper decisions",
+          "Your ledger and discipline score on this device, with export"
+        ]
+      },
+      {
+        "id": "pro",
+        "name": "Pro",
+        "monthly": 249,
+        "yearly": 1999,
+        "status": "proposed",
+        "line": "More room for your own process.",
+        "includes": [
+          "Your ledger kept in step across your devices",
+          "The full history of the system's paper books, with exports",
+          "A weekly review of your own discipline record"
+        ]
+      }
+    ]
+  }
 }

@@ -20,7 +20,7 @@ const OUT = new URL('../shots/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 export const BUDGET = { lcpMs: 2500, cls: 0.1, tbtMs: 300, jsGzipKB: 90 };
 const ROUTES = ['/', '/see/', '/see/board/', '/see/engines/', '/decide/', '/decide/start/', '/decide/lock/', '/decide/review/', '/prove/', '/prove/ledger/',
-  '/prove/discipline/', '/prove/books/tripwire/', '/prove/books/rulebook/', '/method/', '/status/', '/legal/', '/offline/'];
+  '/prove/discipline/', '/prove/books/tripwire/', '/prove/books/rulebook/', '/method/', '/status/', '/legal/', '/offline/', '/welcome/'];
 
 const server = spawn('../node_modules/.bin/astro', ['preview', '--port', String(PORT), '--host', '127.0.0.1'], { stdio: 'ignore', cwd: new URL('..', import.meta.url).pathname, detached: true });
 const stopServer = () => { try { process.kill(-server.pid); } catch { /* gone */ } };
