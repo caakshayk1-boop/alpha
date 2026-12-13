@@ -1,0 +1,79 @@
+name: app-access-setup
+# One-off: switch on Cloudflare Access for the private sitout-preview Worker (Writbook beta), owner's choice of 13 Dec 2026.
+# Allows the account's one Super Administrator email only. Prints the team domain and audience tag (neither is secret) so they can
+# be set as ACCESS_TEAM_DOMAIN / ACCESS_AUD. Never prints the email. Nothing public changes; no domain is attached.
+# Removed again once the two values are recorded.
+on:
+  push:
+    branches: ['app/sitout-shell']
+    paths: ['.github/workflows/app-access-setup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Switch on Access for the preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          API=https://api.cloudflare.com/client/v4
+          cf() { curl -sS -X "$1" "$API$2" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' ${3:+--data "$3"}; }
+          errs() { jq -c '[.errors[]? | {code, message}]'; }
+          say() { echo "$1"; echo "- $1" >> "$GITHUB_STEP_SUMMARY"; }
+          stop() { say "STOP: $1"; exit 1; }
+
+          r=$(cf GET "/accounts/$A/workers/subdomain"); sub=$(jq -r '.result.subdomain // empty' <<<"$r")
+          [ -n "$sub" ] || stop "workers.dev subdomain not readable: $(errs <<<"$r")"
+          HOST="sitout-preview.$sub.workers.dev"; say "Preview host: $HOST"
+
+          r=$(cf GET "/accounts/$A/access/organizations")
+          [ "$(jq -r .success <<<"$r")" = true ] || stop "Access organization not readable (token may lack Access permission): $(errs <<<"$r")"
+          TEAM=$(jq -r '.result.auth_domain // empty' <<<"$r")
+          [ -n "$TEAM" ] || stop "No Zero Trust organization yet (owner must create the team first)"
+          say "Team domain: $TEAM"
+
+          r=$(cf GET "/accounts/$A/members?per_page=50")
+          [ "$(jq -r .success <<<"$r")" = true ] || stop "Account members not readable, so the owner email is unknown: $(errs <<<"$r")"
+          mapfile -t owners < <(jq -r '.result[] | select((.status // "accepted") == "accepted") | select([.roles[]?.name] | index("Super Administrator - All Privileges")) | .user.email' <<<"$r")
+          [ "${#owners[@]}" -eq 1 ] || stop "Expected exactly one Super Administrator, found ${#owners[@]}"
+          EMAIL="${owners[0]}"; echo "::add-mask::$EMAIL"; say "Allowed email: the account's Super Administrator (at ${EMAIL#*@})"
+
+          r=$(cf GET "/accounts/$A/access/identity_providers")
+          [ "$(jq -r .success <<<"$r")" = true ] || stop "Login methods not readable: $(errs <<<"$r")"
+          say "Login methods before: $(jq -c '[.result[].type]' <<<"$r")"
+          if [ "$(jq '.result | length' <<<"$r")" -eq 0 ]; then
+            r=$(cf POST "/accounts/$A/access/identity_providers" '{"name":"One-time PIN","type":"onetimepin","config":{}}')
+            [ "$(jq -r .success <<<"$r")" = true ] || stop "Could not add the one-time PIN login: $(errs <<<"$r")"
+            say "Added the one-time PIN login (code by email)"
+          fi
+
+          r=$(cf GET "/accounts/$A/access/apps?per_page=100")
+          [ "$(jq -r .success <<<"$r")" = true ] || stop "Access apps not readable: $(errs <<<"$r")"
+          ID=$(jq -r --arg h "$HOST" '[.result[] | select(.domain == $h or .domain == ($h + "/*"))][0].id // empty' <<<"$r")
+          if [ -z "$ID" ]; then
+            body=$(jq -nc --arg h "$HOST" '{name:"Writbook preview", domain:$h, type:"self_hosted", session_duration:"24h", app_launcher_visible:false}')
+            r=$(cf POST "/accounts/$A/access/apps" "$body")
+            [ "$(jq -r .success <<<"$r")" = true ] || stop "Could not create the Access app: $(errs <<<"$r")"
+            ID=$(jq -r .result.id <<<"$r"); say "Created the Access app"
+          else say "Access app already there; reusing it"; fi
+          AUD=$(cf GET "/accounts/$A/access/apps/$ID" | jq -r '.result.aud // empty')
+          [ -n "$AUD" ] || stop "Audience tag not readable"
+
+          r=$(cf GET "/accounts/$A/access/apps/$ID/policies")
+          n=$(jq '.result | length' <<<"$r" 2>/dev/null || echo 0)
+          if [ "$n" -eq 0 ]; then
+            body=$(jq -nc --arg e "$EMAIL" '{name:"Owner only", decision:"allow", precedence:1, include:[{email:{email:$e}}]}')
+            r=$(cf POST "/accounts/$A/access/apps/$ID/policies" "$body")
+            [ "$(jq -r .success <<<"$r")" = true ] || stop "App made, but the owner-only rule failed (Access denies everyone meanwhile): $(errs <<<"$r")"
+            say "Added rule: allow the owner's email only"
+          else
+            say "Existing rules: $(jq -c '[.result[] | {decision, include: [.include[] | keys[0]]}]' <<<"$r")"
+          fi
+          say "ACCESS_TEAM_DOMAIN=$TEAM"
+          say "ACCESS_AUD=$AUD"
