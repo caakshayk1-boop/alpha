@@ -1,12 +1,38 @@
 ---
 import AppShell from '../../layouts/AppShell.astro';
 import Head from '../../components/Head.astro';
-import { BRAND } from '../../lib/system.ts';
+import { BRAND, system } from '../../lib/system.ts';
+import { MIN_OUTCOMES } from '../../lib/ledger/schema.ts';
+const s = system();
+const need = s.twBook?.needed ?? 30;
 ---
-<AppShell title="Method" description="How the app works: see, decide, prove, all on paper.">
-  <Head eyebrow="Method" title="How this works" lede={`${BRAND.name} is a practice tool for process and discipline. Everything in it is paper.`} />
-  <section class="sec"><p class="eyebrow">See</p><p>The system runs fixed, written rules after each close and records what it did on paper. You see its levels and actions as of that close. They describe conditions; they do not forecast prices.</p></section>
-  <section class="sec"><p class="eyebrow">Decide</p><p>You set your own limits in three answers. Each paper decision you write is checked against them and a short checklist before it can lock. A sit-out is a decision too.</p></section>
-  <section class="sec"><p class="eyebrow">Prove</p><p>Locked decisions are sealed in order on your device, so none can be edited after the fact. In the evening you record what happened. Discipline scores whether you followed your rules, not whether you made paper money.</p></section>
-  <section class="sec"><p class="eyebrow">Figures</p><p>Every figure carries the date of the close it comes from. When a nightly run has not landed, the screen says how many sessions behind it is. Win rates are withheld until there are 30 closes.</p></section>
+<AppShell title="Method" description="How the app works and how every score is worked out, in plain language.">
+  <Head eyebrow="Method" title="How this works" lede={`${BRAND.name} is a practice tool for process and discipline. Everything in it is paper: no real money is placed, moved or held.`} />
+  <section class="sec"><p class="eyebrow">See</p><p>After each market close the system runs fixed, written rules and records what it did, on paper. You see its levels and actions as of that close. Levels describe where things stood; they are not forecasts.</p></section>
+  <section class="sec"><p class="eyebrow">Decide</p><p>You set your own limits with three answers: how many paper decisions you hold open, how much of the paper account one decision may put at risk, and when you check in. Every paper decision you write is checked against those limits and a four-point checklist before it can lock. Sitting out is a decision too, and it never counts against a limit.</p></section>
+  <section class="sec"><p class="eyebrow">Prove</p><p>A locked decision is time-stamped and sealed with a fingerprint (a SHA-256 hash) of everything you wrote, chained to the one before it. Change any old entry and the chain stops matching at that entry, so "Check the seals" on your ledger shows where. In the evening you record one thing: did you follow your rules.</p></section>
+
+  <section class="sec" id="scores"><p class="eyebrow">How scores work</p><h2>Four numbers, worked out the same way every time</h2></section>
+  <section class="sec" id="discipline">
+    <p class="eyebrow">Your discipline score</p>
+    <p>Outcomes where you followed your rules, divided by all outcomes you logged, as a whole percent. It is withheld until you have {MIN_OUTCOMES} outcomes, because two or three say almost nothing. It never looks at whether a paper decision made or lost paper money.</p>
+    <p class="note">Example: 6 of 7 outcomes followed your rules → 86%.</p>
+  </section>
+  <section class="sec" id="streak">
+    <p class="eyebrow">Your streak</p>
+    <p>Exchange sessions in a row, counting back from today, where every outcome you logged followed your rules. Weekends and NSE holidays are skipped. A session with a broken rule ends the streak.</p>
+  </section>
+  <section class="sec" id="r">
+    <p class="eyebrow">R, the unit of the Tripwire book</p>
+    <p>R is the paper money a position put at risk: the distance from its fill price to its written stop. A close at +2R made twice what it risked; −1R lost what it risked. Results in R compare positions of different sizes fairly.</p>
+  </section>
+  <section class="sec" id="win-rate">
+    <p class="eyebrow">Win rates</p>
+    <p>The share of closed paper positions that ended above zero. An engine's win rate is withheld until it has {need} closes, so an early run of luck can't read as a record. The two system books are never added together: one is in R, the other is a fixed ₹1,00,00,000 paper account.</p>
+  </section>
+  <section class="sec" id="fresh">
+    <p class="eyebrow">Dates and stale data</p>
+    <p>Every system figure carries the date of the close it comes from. If the nightly run hasn't landed, the screen turns amber and says how many sessions behind it is. Nothing old is ever shown as current.</p>
+  </section>
+  <section class="sec"><a class="next" href="/status/"><span>Data status<span class="sub">Each source, its date and how current it is</span></span></a></section>
 </AppShell>

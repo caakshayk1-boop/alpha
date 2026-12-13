@@ -2,6 +2,7 @@
    apply a preview ?state= to static screens, and register the offline worker once. No inline script (CSP). */
 import { freshness } from '../lib/adapters/see.ts';
 import app from '../../../../configs/app.json';
+import { allowed, viewEvent, errorEvent, type Event } from '../lib/telemetry.ts';
 
 function forced(): string | null {
   if (app.flags.public) return null;
@@ -28,5 +29,17 @@ function mark() {
     if (lbl) lbl.textContent = f === 'stale' && fr.state !== 'stale' ? `${fr.label.replace(/ ·.*$/, '')} · shown here as stale for the preview` : fr.label;
   }
 }
-document.addEventListener('astro:page-load', mark);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+/* Private counts (lib/telemetry.ts): a screen view per page, and errors, sent without cookies. Off under Do Not Track or GPC. */
+const build = () => document.querySelector<HTMLMetaElement>('meta[name="app-built"]')?.content ?? '';
+const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+const on = allowed({ flag: !!(app.flags as { analytics?: boolean }).analytics, dnt: navigator.doNotTrack, gpc: nav.globalPrivacyControl });
+let sentErrors = 0;
+function send(e: Event) {
+  if (!on || location.hostname === '127.0.0.1' || location.hostname === 'localhost') return;
+  try { navigator.sendBeacon?.('/api/t', new Blob([JSON.stringify(e)], { type: 'text/plain' })); } catch { /* counts are best-effort */ }
+}
+const report = (m: string) => { if (sentErrors++ < 5) send(errorEvent(location.pathname, build(), m)); };
+addEventListener('error', (e) => report(e.message || 'error'));
+addEventListener('unhandledrejection', (e) => report(e.reason instanceof Error ? e.reason.message : 'unhandled rejection'));
+document.addEventListener('astro:page-load', () => { mark(); send(viewEvent(location.pathname, build())); });
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});

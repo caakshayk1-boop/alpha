@@ -8,5 +8,5 @@
     "theme": "#F7F7F4",
     "themeDark": "#0E1013"
   },
-  "flags": { "public": false, "payments": false, "beta_invite": true }
+  "flags": { "public": false, "payments": false, "beta_invite": true, "analytics": true }
 }

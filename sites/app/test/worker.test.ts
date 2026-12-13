@@ -38,3 +38,16 @@ test('a valid Access token reaches the app, still noindex', async () => {
   assert.equal(await r.text(), 'app');
   assert.match(r.headers.get('x-robots-tag') ?? '', /noindex/);
 });
+test('counts are accepted only behind the sign-in, only in the known shapes, and stored as one log line', async () => {
+  const logged: string[] = []; const orig = console.log; console.log = (s: string) => { logged.push(String(s)); };
+  try {
+    const post = async (body: string, t?: string) => worker.fetch(new Request('https://sitout-preview.example.workers.dev/api/t', { method: 'POST', body, headers: t ? { 'cf-access-jwt-assertion': t } : {} }), env);
+    assert.equal((await post('{"t":"view","r":"/","b":"b1"}')).status, 403);
+    const t = await token(good());
+    assert.equal((await post('{"t":"view","r":"/","b":"b1"}', t)).status, 204);
+    assert.equal((await post('{"t":"view","r":"/","b":"b1","who":"me"}', t)).status, 400);
+    assert.equal(logged.length, 1);
+    assert.deepEqual(JSON.parse(logged[0]), { sitout: 'view', r: '/', b: 'b1' });
+    assert.ok(!logged[0].includes('reviewer@example.com'));
+  } finally { console.log = orig; }
+});

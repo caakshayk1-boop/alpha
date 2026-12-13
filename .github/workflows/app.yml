@@ -1,6 +1,6 @@
 name: app-preview
-# SitOut, the one app (Phase B). Builds on the app/** branches only: tests, build, page checks, phone and desktop screenshots of every
-# screen and state, then a deploy to the private sitout-preview Worker (workers.dev only, 403 until Cloudflare Access is on).
+# SitOut, the one app (Phase B, B2). Builds on the app/** branches only: tests, build, page checks, phone and desktop screenshots of every
+# screen and state, the beta quality gate (axe, throttled-phone speed budget, offline shell), then a deploy to the private sitout-preview Worker (workers.dev only, 403 until Cloudflare Access is on).
 # The three live sites and their workflows are untouched. Nothing here runs on main.
 on:
   push:
@@ -45,6 +45,11 @@ jobs:
       - name: Screenshots and the onboarding-to-lock pass
         working-directory: sites/app
         run: node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/shots.mjs
+      - name: Beta quality gate (accessibility, speed on a throttled mid-range phone, offline shell)
+        working-directory: sites/app
+        run: |
+          node scripts/quality.mjs | tee quality.log
+          { echo '### Quality gate'; echo '```'; cat quality.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v4

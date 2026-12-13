@@ -51,7 +51,7 @@ const full = title === BRAND.name ? BRAND.full : `${title} · ${BRAND.name}`;
         <nav class="rooms" aria-label="Rooms">
           {ROOMS.map((r) => <a href={r.href} aria-current={room === r.id ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={r.icon} /></svg>{r.label}</a>)}
         </nav>
-        <span class="flag" title="Educational, paper only">Paper only · preview</span>
+        <span class="flag" title="Educational, paper only">{FLAGS.beta_invite ? 'Paper only · invite beta' : 'Paper only'}</span>
       </div>
     </header>
     <section class="syn" aria-label="Synopsis">

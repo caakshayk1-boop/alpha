@@ -34,6 +34,7 @@ export default function DisciplineView() {
           <li><span className="k">Rules broken</span><span>{s.broken}</span></li>
           <li><span className="k">Waiting for an outcome</span><span>{s.pending}</span></li>
         </ul>
+        <a className="next" href="/method/#discipline"><span>How this is worked out<span className="sub">The score, the streak and why it waits for {s.needed} outcomes</span></span></a>
       </section>
     </>
   );
