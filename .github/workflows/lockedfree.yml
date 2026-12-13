@@ -67,6 +67,8 @@ jobs:
       - run: python3 sites/rulebook/scripts/check-sitemap.py
         working-directory: .
       - name: Check navigation, widths and the Gate and Plan journeys in Chromium
+        env:
+          SHOTS_LOG: ${{ github.event_name == 'pull_request' && '1' || '' }}   # TEMPORARY, draft review only
         run: |
           npx playwright install --with-deps chromium
           NODE_PATH=$PWD/node_modules node ../../sites/rulebook/scripts/check-routes.cjs
