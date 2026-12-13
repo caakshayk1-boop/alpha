@@ -32,7 +32,7 @@ export default function LedgerView() {
   const L = view.ledger;
   const doExport = () => {
     const blob = new Blob([exportText(L, todayIso())], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sitout-ledger-${todayIso().slice(0, 10)}.json`; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `writbook-ledger-${todayIso().slice(0, 10)}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     setMsg({ ok: true, text: 'Export saved to your downloads. Keep it somewhere safe; it is the only copy off this device.' });
   };

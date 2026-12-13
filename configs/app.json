@@ -1,9 +1,9 @@
 {
   "//": "The one app (Phase B, 13 Dec 2026). Branding is read from here at build; change the name without touching code. Flags hold launch: public stays false and payments stays false until the owner's written go (see sites/app/GATES.md).",
   "brand": {
-    "name": "SitOut",
-    "full": "SitOut · the Alpha Rulebook",
-    "mark": "S",
+    "name": "Writbook",
+    "full": "Writbook · the Alpha Rulebook",
+    "mark": "W",
     "line": "Write your rules. Lock paper decisions. Prove the process.",
     "theme": "#F7F7F4",
     "themeDark": "#0E1013"

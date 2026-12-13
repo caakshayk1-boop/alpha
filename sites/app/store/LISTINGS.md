@@ -5,11 +5,11 @@ stores' limits as published; check them again in the console before submitting.
 
 ## Google Play
 
-- **App name (30):** SitOut: Paper Rulebook
+- **App name (30):** Writbook: Paper Rulebook
 - **Short description (80):** Write your own trading rules, lock paper decisions and prove you kept them.
 - **Full description (4,000):**
 
-  SitOut is a practice room for investing discipline. Everything happens on paper: no real money, no broker, no advice.
+  Writbook is a practice room for investing discipline. Everything happens on paper: no real money, no broker, no advice.
 
   Write your rulebook. Three answers set your own limits: how many paper decisions you hold open, how much one may risk, and when you check in.
 
@@ -21,12 +21,12 @@ stores' limits as published; check them again in the console before submitting.
 
   Your record stays on your device. Export it any time.
 
-  SitOut is educational. It does not tell you what to trade, does not give personal advice and does not promise returns.
+  Writbook is educational. It does not tell you what to trade, does not give personal advice and does not promise returns.
 
 - **Category:** Education (Finance would bring Play's financial-features declaration; see GATES.md G10).
 
 ## Apple App Store (if D6 says yes)
 
-- **Name (30):** SitOut: Paper Rulebook
+- **Name (30):** Writbook: Paper Rulebook
 - **Subtitle (30):** Rules, paper decisions, proof
 - **Promotional text (170):** Practise investing discipline on paper. Write your rules, lock each decision, and see how often you kept them.
