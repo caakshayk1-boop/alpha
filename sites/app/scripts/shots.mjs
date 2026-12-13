@@ -36,7 +36,9 @@ try {
     await page.screenshot({ path: `${OUT}${file}.png`, fullPage: true });
     const status = res?.status();
     log.push({ file, url, status, errors: errs });
-    if (errs.length) fail.push(`${file}: ${errs[0]}`);
+    const real = route === '/no-such-screen/' ? errs.filter((e) => !/status of 404/.test(e)) : errs;   // the 404 screen's own 404 is expected
+    if (route === '/no-such-screen/' && status !== 404) fail.push(`${file}: expected a 404 status, got ${status}`);
+    if (real.length) fail.push(`${file}: ${real[0]}`);
     await ctx.close();
   }
   for (const k of ['phone', 'desktop']) for (const r of ROUTES) await shoot(k, r, `${k}--${name(r)}--first-run`);
