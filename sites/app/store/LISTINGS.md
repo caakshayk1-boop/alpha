@@ -25,7 +25,7 @@ stores' limits as published; check them again in the console before submitting.
 
 - **Category:** Education (Finance would bring Play's financial-features declaration; see GATES.md G10).
 
-## Apple App Store (if D6 says yes)
+## Apple App Store (on hold: D6, 13 Dec 2026, web app and Play come first)
 
 - **Name (30):** Writbook: Paper Rulebook
 - **Subtitle (30):** Rules, paper decisions, proof
