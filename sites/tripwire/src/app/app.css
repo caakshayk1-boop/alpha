@@ -115,3 +115,11 @@ html:root[data-site="tripwire"] .tw .tabbar-m[data-dock][data-dock] .tab-fab:foc
 .tw .fc.fc-alert[data-attention="stop"] { background: var(--card); color: var(--ink); border-inline-start: 3px solid var(--down); --ink-2: var(--muted-text, #595959); }
 .tw .fc.fc-alert[data-attention="stop"] .fc-tag { color: var(--down); }
 @media (prefers-color-scheme: dark) { .tw .fc.fc-alert[data-attention="stop"] { --ink-2: var(--muted-text, #b9b9b9); } }
+
+/* 12 Dec 2026 (owner: "fonts slightly can be reduced for even crisper look"): the home one step smaller, matching the
+   inner pages (app-kit/pages.css). */
+html[data-site="tripwire"] body { font-size: 15px; }
+html[data-site="tripwire"] .hub-title { font-size: clamp(27px, 7vw, 35px); }
+html[data-site="tripwire"] .hub .muted { font-size: 13px; }
+html[data-site="tripwire"] .hub .card-head h2 { font-size: 19px; }
+html[data-site="tripwire"] .hub .sec-head h2 { font-size: 23px; }

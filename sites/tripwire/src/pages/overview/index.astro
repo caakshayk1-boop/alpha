@@ -4,12 +4,7 @@ import FollowNotice from '../../components/FollowNotice.astro';
 import Barometer from '../../components/Barometer.astro';
 import QueueView from '../../components/QueueView.astro';
 import EngineWall from '../../components/EngineWall.astro';
-import CoreStrip from '../../components/CoreStrip.astro';
 import Shell from '../../layouts/Shell.astro';
-import HeroRing from '@askakshay/ui/components/HeroRing.astro';
-import HeroCircle from '@askakshay/ui/components/HeroCircle.astro';
-import HeroTile from '@askakshay/ui/components/HeroTile.astro';
-import HeroLegend from '@askakshay/ui/components/HeroLegend.astro';
 import FreshStrip from '@askakshay/ui/components/FreshStrip.astro';
 import '../../styles/hero.css';
 import { tw, lastDay, signals } from '../../lib/load.ts';
@@ -17,8 +12,7 @@ import { nextSession } from '@tw/calendar.ts';
 import { buildTodayQueue } from '../../lib/today-queue.ts';
 import { openBookTotals } from '../../lib/book-totals.ts';
 import { paperPnl } from '../../lib/paper-pnl.ts';
-import { bookFacts, bookDepth } from '../../lib/guardrail-facts.ts';
-import { ENGINES, SIGNAL_ENGINES } from '@tw/quant.ts';
+import { ENGINES } from '@tw/quant.ts';
 import { longDate, px, r, dir, n0, timestampIst } from '../../lib/fmt.ts';
 /* Today is the Control Room (4 Dec 2026): mission control for the three engines. Four surfaces, in the order a decision
    needs them — the status line (the market gate, stated plainly with its date), the engine wall (each rule as an agent:
@@ -63,79 +57,25 @@ const pnlHome = paperPnl();
 const bt = openBookTotals({ outcomes: L.outcomes, lifecycles: lv.lifecycles, openRows: pnlHome.openRows, rupees: pnlHome.open });
 const dueNext = openCards.filter((c) => c.left != null && c.left > 0).slice(0, 3);
 const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: pickOf.get(x.pickId)! })).sort((a, b) => a.p.sym.localeCompare(b.p.sym));
-/* The hero synopsis's own readings (Wave 2): the gate ring's arc is the book's closed share of
-   every decided trade — closed over closed + open + awaiting, counted on the same lifecycles
-   the Book and the Record read; its centre is the scoreboard's published line (sb). Tonight's
-   per-engine queue counts are the queue's own items, counted per engine across its four
-   groups. The book tile's deployed figure is the Guardrail Board's concentration total — the
-   same published total, withheld there and here alike when any position is unmeasured. */
-const decided = book.filter((x) => x.state === 'closed' || x.state === 'open' || x.state === 'awaiting');
-const closedN = book.filter((x) => x.state === 'closed').length;
-const gateRingFrac = decided.length > 0 ? closedN / decided.length : null;
-const queueByEngine = new Map<string, number>();
-for (const g of queue?.groups ?? []) for (const it of g.items) queueByEngine.set(it.engine, (queueByEngine.get(it.engine) ?? 0) + 1);
-const engineCircles = SIGNAL_ENGINES.map((e) => ({ id: e.id, name: e.name, n: queueByEngine.get(e.id) ?? 0 }));
-/* The flagship cover (w55): the ring's tone is the book's own direction — the sign of the
-   closed book's net R, the family's established gain/loss colour — never the gate's state;
-   the gate is a state, and it is stated in the strip and in its own section below, not
-   painted over the book's result. Each engine circle carries its share of tonight's queue
-   as its orbit arc (its count over every queued item, the queue's own items counted the
-   same way), in the engine's livery tone (hero.css maps the names), with its code as its
-   mark. The legend decodes both encodings where they stand. */
-const queueTotal = [...queueByEngine.values()].reduce((a, b) => a + b, 0);
-const ENG_TONE: Record<string, string> = { ST: 'eng-st', MOM: 'eng-mom', QLT: 'eng-qlt' };
-const ringTone = dir(sb.totalR);
-const legendItems = [
-  { mark: 'bar' as const, tone: ringTone, label: 'The book ring — closed share of decided trades', figure: `${n0(closedN)} of ${n0(decided.length)} closed` },
-  ...engineCircles.map((e) => ({ mark: 'dot' as const, tone: ENG_TONE[e.id] ?? 'flat', label: `${e.name} — share of tonight's queue`, figure: queueTotal > 0 ? `${Math.round((e.n / queueTotal) * 100)}% of the queue` : undefined })),
-];
-const depth = bookDepth();
-const deployedInr = depth.concentration.totalDeployedInr;
-const grFacts = bookFacts();
 const dueGroup = queue?.groups.find((g) => g.id === 'due');
 ---
-<Shell title="Tripwire" description="Tripwire's control room: the three engines on one wall, tonight's queue with its reasons, and the paper book — every figure from the nightly ledger, paper only." current="/" strip={false}>
-  <section class="cover tw-cover">
-    <div class="wrap tw-cover-in">
-    <p class="t-label tw-eyebrow">{d ? `The control room · close of ${longDate(d.asOf)}` : 'The control room'}</p>
-    <h1 class="t-page tw-statement">Three rules. Every close. <em>Nothing</em> off the record.</h1>
-    <div class="tw-hero">
-      <div class="tw-hero-main">
-        <div class="tw-ring-block">
-          <HeroRing fraction={gateRingFrac} href="/record/" settle sheen tone={ringTone}
-            label={`${r(sb.totalR)} ${n0(sb.n)} closes · the closed book, net. ${n0(closedN)} of ${n0(decided.length)} decided trades are closed — the Record carries every close`}>
-            <b class={dir(sb.totalR)}>{r(sb.totalR)}</b> <span>{n0(sb.n)} closes · the closed book, net</span>
-          </HeroRing>
-        </div>
-        <div class="tw-hero-side">
-          <div class="tw-circles">
-            {engineCircles.map((e) => (
-              <HeroCircle figure={queue ? n0(e.n) : '—'} label={queue ? `${e.name} · in tonight's queue` : e.name} href={`/engines/#x-${e.id}`} tone={ENG_TONE[e.id]} mark={e.id} fraction={queue && queueTotal > 0 ? e.n / queueTotal : null} />
-            ))}
-          </div>
-          <div class="tw-tiles">
-            <HeroTile figure={c ? n0(c.closed + c.taken + c.skipped + c.due) : '—'} label="names in tonight's queue" foot={c ? `${n0(c.due)} due at the next session` : undefined} href="#queue" />
-            <HeroTile figure={n0(lv.open)} label="open positions in the book" foot={deployedInr != null ? `₹${px(deployedInr)} deployed` : undefined} href="/book/" />
-            <span data-hero-guardrails><HeroTile figure="No limits set" label="your guardrails — kept on this device" href="/guardrails/" /></span>
-          </div>
-        </div>
-      </div>
-      <HeroLegend label="How to read the synopsis" items={legendItems} />
-      {/* The FreshStrip's badge is off (w57): the persistent strip directly below the cover
-          carries the same badge — the state is stated once, never twice in one glance. */}
-      {queue && d && (
+<Shell title="Tripwire" description="Tripwire's control room: the three engines on one wall, tonight's queue with its reasons, and the paper book — every figure from the nightly ledger, paper only." current="/">
+  {/* Tonight's queue (12 Dec 2026, owner: every page as an app screen): the night-band cover, whose ring, circles and tiles
+      repeated Today's figures, gave way to the app's page head. What this page holds that Today does not stands first:
+      the whole queue with its reasons and the review marks, then the engines, the book, the gate and the guardrails. */}
+  <header class="wrap page-head tw-screen-head">
+    <p class="t-label tw-eyebrow">{d ? `Control room · close of ${longDate(d.asOf)}` : 'Control room'}</p>
+    <h1 class="t-page">Tonight's queue</h1>
+    <p class="t-standfirst">Every name the three rules touched at this close: what settled, what was taken, what was passed over and what falls due next. Paper only.</p>
+    {queue && d && (
         <FreshStrip at={d.asOf} source="The nightly ledger" badge={false}>
           Next session <b>{longDate(queue.nextDay)}</b> · {n0(c!.due)} fall due{dueGroup && dueGroup.items.length > 0 ? <>: {dueGroup.items.slice(0, 3).map((i) => i.sym).join(' · ')}{dueGroup.items.length > 3 ? ` · and ${n0(dueGroup.items.length - 3)} more` : ''}</> : ''}
         </FreshStrip>
       )}
-    </div>
-    </div>
-  </section>
-
-  <CoreStrip />
+  </header>
 
   <section class="wrap cr" id="queue" aria-labelledby="q-h">
-    <div class="cr-head"><h2 class="t-section" id="q-h">Tonight's queue</h2>{d && <span class="asof">For the close of {longDate(d.asOf)}</span>}</div>
+    <div class="cr-head"><h2 class="t-section" id="q-h">Settled and due</h2>{d && <span class="asof">For the close of {longDate(d.asOf)}</span>}</div>
     {queue && c ? <>
       <div class="panel wgt queue-hero">
         <div class="ring-wrap">
@@ -216,10 +156,6 @@ const dueGroup = queue?.groups.find((g) => g.id === 'due');
     <Barometer />
   </section>
 
-  {/* The head's standfirst, demoted (ledger D2): prose at its rank, below the book it introduces. */}
-  <section class="wrap cr" aria-label="About this page">
-    <p class="t-standfirst">Three rules run at every close. This is where you watch them — what each engine is doing, what tonight's queue holds, and what the book is carrying. Paper only.</p>
-  </section>
 
   <section class="wrap cr" aria-labelledby="gr-h">
     <div class="cr-head"><h2 class="t-section" id="gr-h">Your guardrails</h2><a class="eng-link" href="/guardrails/">Your board</a></div>
@@ -229,9 +165,7 @@ const dueGroup = queue?.groups.find((g) => g.id === 'due');
     </div>
   </section>
   <p class="wrap asof note family-role">Alpha is the research screen. Tripwire tests nightly rules in R. Rulebook follows a separate, slower paper account, measured in rupees.</p>
-  <script type="application/json" id="hero-guardrail-facts" set:html={JSON.stringify(grFacts)} />
   <script src="../../scripts/record-seen.ts"></script>
   <script src="../../scripts/review-queue.ts"></script>
   <script src="../../scripts/gate-live.ts"></script>
-  <script src="../../scripts/hero-guardrails.ts"></script>
 </Shell>

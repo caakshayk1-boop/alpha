@@ -18,6 +18,23 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     const pages = ['/', '/overview/', '/rules/', '/book/', '/record/', '/edition/', '/desk/', '/method/', '/status/', '/privacy/', '/terms/'];
     const wide = [];
     for (const w of [320, 390, 768, 1280]) { await pg.setViewportSize({ width: w, height: 800 }); for (const p of pages) { await pg.goto(base + p); assert.equal(await pg.locator('main h1').count(), 1, p); const sw = await pg.evaluate(() => document.documentElement.scrollWidth); if (sw > w + 1) wide.push([w, p, sw]); } }
+    // Review pictures for a pull request (12 Dec 2026): with SHOTS_DIR set, every page at phone and desktop width, saved for
+    // the workflow to upload. Nothing is asserted here; the checks above and below decide the run.
+    if (process.env.SHOTS_DIR) {
+      fs.mkdirSync(process.env.SHOTS_DIR, { recursive: true });
+      const sp = await c.newPage(); sp.setDefaultTimeout(8000);
+      const all = ['/', '/overview/', '/edition/', '/engines/', '/rules/', '/book/', '/record/', '/guardrails/', '/guardrails/start/', '/guardrails/review/', '/desk/', '/method/', '/status/', '/privacy/', '/terms/'];
+      for (const w of [390, 1280]) {
+        await sp.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
+        for (const p of all) {
+          await sp.goto(base + p); await sp.waitForTimeout(300);
+          const name = (p === '/' ? 'home' : p.replace(/^\/|\/$/g, '').replace(/\//g, '-')) + `-${w}.png`;
+          await sp.screenshot({ path: path.join(process.env.SHOTS_DIR, name), fullPage: false });
+          await sp.screenshot({ path: path.join(process.env.SHOTS_DIR, name.replace('.png', '-full.png')), fullPage: true });
+        }
+      }
+      await sp.close();
+    }
     // The app home (7 Dec 2026): the new Alpha's shape over the same ledger — the closed book's net R, the four tabs,
     // a sheet per name, and still no link to another askakshay site. At phone width, where the tab bar stands.
     await pg.setViewportSize({ width: 390, height: 800 });
@@ -61,9 +78,8 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     // three engines with their chips, the queue hero carries the ring, and the book strip keeps the closed book's historical net
     await pg.setViewportSize({ width: 1280, height: 800 });
     await pg.goto(base + '/overview/');
-    // Flagship cover (w55, 6 Dec 2026): the h1 is the cover's statement; the page's name
-    // stands in the cover's eyebrow, where the family's labelling system puts names.
-    assert.match(await pg.locator('h1').innerText(), /off the record/i);
+    // 12 Dec 2026: the night-band cover gave way to the app's page head; the page is named for what it holds.
+    assert.match(await pg.locator('h1').innerText(), /Tonight's queue/);
     assert.match(await pg.locator('.tw-eyebrow').innerText(), /control room/i);
     assert.equal(await pg.locator('[data-wall-card]').count(), 3);
     assert.deepEqual(await pg.locator('[data-wall-card]').evaluateAll((els) => els.map((el) => el.dataset.wallCard).sort()), ['MOM', 'QLT', 'ST']);
