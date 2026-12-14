@@ -23,3 +23,11 @@ if(trades.length>50){
 if(!p.count||!p.tape?.NIFTY||!b.daily?.length||!h.length||!s.rows?.length)throw Error('Missing data on the public domain')
 if(c.active&&trades.length<s.rows.length*.5)throw Error('Session coverage under 50%')
 
+
+const stream=await read('tape')
+console.log('Radar tape check',new Date(stream.checked).toISOString(),Object.keys(stream.tape).join(' '),'points',stream.lines.NIFTY?.length)
+if(!['USDINR','MYRINR','SILVER','GOLD'].every(k=>stream.tape[k]))throw Error('Missing FX or precious metals')
+for(const f of ['studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
+ const r=await fetch('https://radar.askakshay.com/'+f)
+ if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
+}

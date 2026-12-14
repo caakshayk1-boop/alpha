@@ -1,7 +1,7 @@
 Inter Tight · Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)
 Instrument Serif · Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
 JetBrains Mono · Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
-Font license below. Geography adapted from Natural Earth via QGIS world map. Editorial imagery generated with AI.
+Font license below. Bricolage Grotesque and Instrument Sans are bundled at release. See bricolage-grotesque-license.txt and instrument-sans-license.txt. Editorial imagery generated with AI.
 Copyright (c) <dates>, <Copyright Holder> (<URL|email>),
 with Reserved Font Name <Reserved Font Name>.
 Copyright (c) <dates>, <additional Copyright Holder> (<URL|email>),

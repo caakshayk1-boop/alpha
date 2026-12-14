@@ -1,3 +1,4 @@
+import './media.mjs'
 import {sources,loadRaw,normal} from './dist/feed.mjs'
 import {readFile,writeFile} from 'node:fs/promises'
 const data={}

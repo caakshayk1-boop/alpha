@@ -1,5 +1,5 @@
 import {istClock,marketActiveNow,covered,isTradingDay,prevSession,OPEN_MIN,CLOSE_MIN} from './calendar.mjs'
-export const instruments={NIFTY:'Nifty 50',BANKNIFTY:'Bank Nifty',INDIAVIX:'India VIX',USDINR:'USD / INR',MYRINR:'MYR / INR',GOLD:'Gold · USD',SILVER:'Silver · USD',BRENT:'Brent · USD',USDMYR:'USD / MYR',BTC:'BTC · USD'}
+export const instruments={NIFTY:'Nifty 50',GOLD:'Gold · USD',USDINR:'USD / INR',SILVER:'Silver · USD',MYRINR:'MYR / INR',BANKNIFTY:'Bank Nifty',INDIAVIX:'India VIX',BRENT:'Brent · USD',USDMYR:'USD / MYR',BTC:'BTC · USD'}
 export function clock(now=Date.now()){
  const {day,mins}=istClock(now),active=marketActiveNow(now),trading=isTradingDay(day)
  return {day,active,phase:!covered(day)?'Indicative hours':active?mins>=CLOSE_MIN?'Auction':'Session':trading&&mins<OPEN_MIN?'Pre-open':'Closed',session:trading&&mins>=OPEN_MIN?day:prevSession(day)}

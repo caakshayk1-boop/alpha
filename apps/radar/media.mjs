@@ -1,0 +1,24 @@
+// Bundle the same variable typefaces used by Alpha and rasterise the app mark for installable icons.
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,copyFileSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join,dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {createRequire} from 'node:module'
+const output=join(dirname(fileURLToPath(import.meta.url)),'dist/assets')
+const temp=mkdtempSync(join(tmpdir(),'radar-media-'))
+try{
+ const fonts={'bricolage-grotesque':'standard','instrument-sans':'wght'}
+ execFileSync('npm',['install','--ignore-scripts','--no-audit','--no-fund','--no-save','--prefix',temp,'@resvg/resvg-js@2.6.2',...Object.keys(fonts).map(f=>'@fontsource-variable/'+f+'@5.3.0')],{stdio:'inherit',cwd:temp,timeout:90000})
+ const {Resvg}=createRequire(join(temp,'package.json'))('@resvg/resvg-js')
+ for(const [f,axis] of Object.entries(fonts)){
+ const base=join(temp,'node_modules','@fontsource-variable',f)
+ copyFileSync(join(base,'files',f+'-latin-'+axis+'-normal.woff2'),join(output,f+'.woff2'))
+ copyFileSync(join(base,'LICENSE'),join(output,f+'-license.txt'))
+ }
+ for(const w of [192,512]){
+ const logo=new Resvg(readFileSync(join(output,'radar.svg')),{fitTo:{mode:'width',value:w}})
+ writeFileSync(join(output,'icon-'+w+'.png'),logo.render().asPng())
+ }
+ console.log('Radar fonts and installation icons built')
+}finally{rmSync(temp,{recursive:true,force:true})}

@@ -12,7 +12,7 @@ async function cache(key,task){
  return (await pending.get(key)).clone()
 }
 function feed(k){
- return cache('feed/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?300:1200))
+ return cache('feed/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
 }
 // The model selects an editorial contrast from grounded statements only.
 function candidates(s,b){
@@ -60,6 +60,7 @@ async function handle(request,env){
  if(!['GET','HEAD'].includes(request.method))return json({error:'Read only'},0,405)
  if(path==='/api/health')return json({ok:true,app:'radar',sources:Object.keys(sources).length,ai:!!env.AI})
  try{
+ if(path==='/api/tape')return await stream(env)
  if(path==='/api/session')return await quotes(env)
  if(path==='/api/history')return await history(env,new URL(request.url).searchParams.get('s'))
  if(path==='/api/headlines')return await headlines(env)
@@ -80,12 +81,16 @@ async function call(env,svc,path){
  return r.json()
 }
 const settled=ps=>Promise.all(ps.map(p=>p.catch(()=>null)))
-function quotes(env){
- return cache('tape-v2',async()=>{
- const [a,b,t,m]=await settled([call(env,'ALPHA','live?part=0'),call(env,'ALPHA','live?part=1'),call(env,'ALPHA','ticker'),call(env,'TRIPWIRE','tick?i=1&m=1')])
+
+const core=['RELIANCE','HDFCBANK','ICICIBANK','INFY','BHARTIARTL','TCS','LT','SBIN','ITC','TITAN','AXISBANK','BAJFINANCE','HINDUNILVR','KOTAKBANK','HCLTECH','SUNPHARMA','MARUTI','NTPC','ADANIPORTS','JPL','M&M','JSWSTEEL','POWERGRID','HAL','BEL','ADANIENT','ONGC','TATASTEEL','ULTRACEMCO','BAJAJFINSV','WIPRO','INDUSINDBK','COALINDIA','HINDALCO','ASIANPAINT','NESTLEIND','TATACONSUM','TECHM','CIPLA','TRENT']
+async function stream(env){
+ return cache('prices-v6',async()=>{
+ const market=clock().active
+ const [t,m,eq]=await settled([call(env,'ALPHA','ticker'),call(env,'TRIPWIRE','tick?i=1&m=1'),market?call(env,'TRIPWIRE','tick?s='+encodeURIComponent(core.join(','))):Promise.resolve(null)])
  const now=Date.now(),quotes={},tape={},lines={}
- for(const part of [a,b])for(const [sym,q] of Object.entries(part?.quotes||{})){
- if(symbol.test(sym)&&validTick(q,now))quotes[sym]=q
+ for(const sym of core){
+ const x=eq?.quotes?.[sym],q=[x?.px,x?.prev,x?.pt]
+ if(validTick(q,now))quotes[sym]=q
  }
  for(const key in instruments){
  const stock=t?.quotes?.[key],spark=m?.pulse?.[key==='INDIAVIX'?'VIX':key]||m?.macro?.[key]
@@ -94,11 +99,23 @@ function quotes(env){
  tape[key]=latest
  if(spark?.t&&Math.abs(spark.pt-latest[2])<1800)lines[key]=series(spark).slice(-100)
  }
- const count=Object.keys(quotes).length
- if(!count&&!Object.keys(tape).length)throw Error()
- return json({count,quotes,tape,lines,checked:now,parts:[a?.count||0,b?.count||0]},clock(now).active?12:60)
+ if(!Object.keys(tape).length)throw Error()
+ return json({quotes,tape,lines,checked:now},6)
  })
 }
+function quotes(env){
+ return cache('market-v6',async()=>{
+ const [a,b,fast]=await settled([call(env,'ALPHA','live?part=0'),call(env,'ALPHA','live?part=1'),stream(env).then(r=>r.json())])
+ const now=Date.now(),quotes={}
+ for(const part of [a,b,fast])for(const [sym,q] of Object.entries(part?.quotes||{})){
+ if(symbol.test(sym)&&validTick(q,now)&&(!quotes[sym]||quotes[sym][2]<q[2]))quotes[sym]=q
+ }
+ const count=Object.keys(quotes).length
+ if(!count&&!fast)throw Error()
+ return json({count,quotes,tape:fast?.tape||{},lines:fast?.lines||{},checked:now,parts:[a?.count||0,b?.count||0]},clock(now).active?7:45)
+ })
+}
+
 function series(z){
  if(!Array.isArray(z?.t)||!Array.isArray(z?.c))return []
  const now=Date.now()/1000
@@ -133,9 +150,9 @@ async function business([url,publisher]){
 }
 
 function headlines(env){
- return cache('headlines-v2',async()=>{
+ return cache('headlines-v3',async()=>{
  const all=(await settled([...channels.map(business),call(env,'TRIPWIRE','news/catchup').then(v=>normal('wire',v)),call(env,'TRIPWIRE','news').then(v=>normal('wire',v))])).filter(Boolean).flat()
  if(!all.length)throw Error()
- return json(all.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,100),180)
+ return json(all.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,100),55)
  })
 }
