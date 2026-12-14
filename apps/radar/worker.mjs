@@ -28,15 +28,18 @@ function candidates(s,b){
 async function synopsis(env){
  const [s,b]=await Promise.all(['screen','bar'].map(async k=>(await feed(k)).json()))
  const statements=candidates(s,b)
- return cache('brief-v2/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,async()=>{
- let response
+ return cache('brief-v3/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,async()=>{
+ let why='missing-ranks'
  try{
- const ai=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:[{role:'system',content:'You edit a compact financial magazine. Select exactly two complementary observations from this JSON array, prioritising a contrast between index trend, breadth and sector dispersion. Return just the two zero-based indices separated by a comma.'},{role:'user',content:JSON.stringify(statements)}],max_completion_tokens:180,temperature:0})
- response=String(ai.choices?.[0]?.message?.content||ai.response||'').match(/\d+/g)?.map(Number)
- }catch{}
- let ids=[...new Set((response||[]).filter(i=>i>=0&&i<statements.length))]
- if(ids.length<2)return json({date:s.date,source:'fallback',text:null},1800)
- return json({date:s.date,source:'workers-ai',text:ids.slice(0,2).map(i=>statements[i]).join(' ')},21600)
+ const out=await env.AI.run('@cf/baai/bge-reranker-base',{
+   query:'What explains the contrast between the Nifty index, stock market breadth and the strongest or weakest sectors at the close?',
+   contexts:statements.map(text=>({text})),top_k:statements.length
+ })
+ const scores=out?.response??out?.data??out
+ const ids=[...new Set(scores.slice().sort((a,b)=>b.score-a.score).map(o=>Number(o.id??o.index??o.document_id)).filter(id=>Number.isInteger(id)&&id>=0&&id<statements.length))]
+ if(ids.length>=2)return json({date:s.date,source:'workers-ai',model:'bge-reranker-base',text:ids.slice(0,2).map(i=>statements[i]).join(' ')},21600)
+ }catch(err){why=String(err?.message||'').match(/\b\d{3,6}\b/)?.[0]||'model-unavailable'}
+ return json({date:s.date,source:'fallback',reason:why,text:null},900)
  })
 }
 async function handle(request,env){

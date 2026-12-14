@@ -19,6 +19,6 @@ test('dated regression cases',()=>{
 test('news grounding',()=>{const n=newsList(d),r=rankNews(n);assert(r.length);assert(n.every(x=>x.url.startsWith('https://')));assert(r.every(x=>n.includes(x)))})
 test('read-only public API',async()=>{let req=(path,method='GET')=>worker.fetch(new Request('https://radar.askakshay.com/api/'+path,{method}),{});assert.equal((await req('health')).status,200);assert.equal((await req('feed/private')).status,404);assert.equal((await req('feed/screen','POST')).status,405)})
 test('AI may select only validated statements',async()=>{globalThis.caches={default:{match:async req=>{let k=req.url.split('/').at(-1);return ['bar','screen'].includes(k)?Response.json(d[k]):undefined},put:async()=>{}}}
- let r=await worker.fetch(new Request('https://radar.askakshay.com/api/synopsis'),{AI:{run:async()=>({choices:[{message:{content:'0,2,999999'}}]})}})
+ let r=await worker.fetch(new Request('https://radar.askakshay.com/api/synopsis'),{AI:{run:async()=>({response:[{id:0,score:.89},{id:2,score:.8},{id:999999,score:.1}]})}})
  assert.equal((await r.json()).text,[0,2].map(i=>candidates(d.screen,d.bar)[i]).join(' '))
 })
