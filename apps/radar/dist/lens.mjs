@@ -75,7 +75,7 @@ export function trailing(points,period){
  if(period==='1W')d.setUTCDate(d.getUTCDate()-7)
  else{
  const day=d.getUTCDate()
- d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-1)
+ d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-({'1M':1,'3M':3,'6M':6}[period]||1))
  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()
  d.setUTCDate(Math.min(last,day))
  }

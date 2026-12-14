@@ -1,4 +1,4 @@
-const version='radar-20261214-r6';
+const version='radar-20261214-r7';
 const resources=['./','./manifest.webmanifest','./app.mjs','./icons.mjs','./motion.mjs','./lens.mjs','./studio.css','./assets/bricolage-grotesque.woff2','./assets/instrument-sans.woff2','./feed.mjs','./desk.css','./session.mjs','./desk.mjs','./calendar.mjs','./style.css','./edition.json','./assets/it.woff2','./assets/si.woff2','./assets/jb.woff2','./assets/news.webp','./assets/radar.svg','./assets/icon-512.png','./assets/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(resources)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('radar-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

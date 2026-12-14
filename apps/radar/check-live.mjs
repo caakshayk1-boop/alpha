@@ -13,7 +13,7 @@ async function read(path){
 }
 const [p,s,b,h]=await Promise.all(['session','feed/screen','history?s=INFY','headlines'].map(read))
 const {trades,c,newest,oldest}=overlay(s.rows?s:{rows:[]},p)
-console.log('Radar check session',new Date().toISOString(),c.phase,p.count,p.parts,'matched',trades.length,'time range',new Date(oldest*1000).toISOString(),new Date(newest*1000).toISOString())
+console.log('Radar check session',new Date().toISOString(),c.phase,p.count,p.parts,'session matches',trades.length,'closing screen',s.date,s.rows?.length,'trade range',oldest?new Date(oldest*1000).toISOString():'—',newest?new Date(newest*1000).toISOString():'—')
 console.log('Radar check tape',JSON.stringify(p.tape),'lines',Object.keys(p.lines||{}).length)
 console.log('Radar check INFY bars',b.daily?.length,b.day?.length,'news',h.length,h[0]?.date)
 if(trades.length>50){

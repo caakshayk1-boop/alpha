@@ -97,7 +97,7 @@ async function stream(env){
  const latest=[[stock?.price,stock?.prevClose,stock?.ts],[spark?.px,spark?.prev,spark?.pt]].filter(q=>validTick(q,now)).sort((a,b)=>b[2]-a[2])[0]
  if(!latest)continue
  tape[key]=latest
- if(spark?.t&&Math.abs(spark.pt-latest[2])<1800)lines[key]=series(spark).slice(-100)
+ if(spark?.t&&Math.abs(spark.pt-latest[2])<1800)lines[key]=series(spark).slice(-310)
  }
  if(!Object.keys(tape).length)throw Error()
  return json({quotes,tape,lines,checked:now},6)

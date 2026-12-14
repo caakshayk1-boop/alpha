@@ -123,7 +123,7 @@ function watch(){
  const names=[...saved].map(s=>by.get(s)).filter(Boolean)
  let news=events.filter(x=>!x.archived&&x.syms.some(s=>saved.has(s)))
  return pageHead('Watchlist','Your saved companies and research notes on this device.',btn('search',ic('Plus')+'Add company','primary'))+
- `<div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(holdings(lots,by).value)+'</h2><span>View positions</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?names.map(x=>stockRow(x,'r1d')+(notes[x.sym]?`<p class="memo">${esc(notes[x.sym])}</p>`:'')).join(''):empty('Build your watchlist','Star a company to keep its price, strategy matches and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
+ `<div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(holdings(lots,by).value)+'</h2><span>View positions</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?names.map(x=>stockRow(x,'r1d')+(notes[x.sym]?`<p class="memo">${esc(notes[x.sym])}</p>`:'')).join(''):empty('Build your watchlist','Star a company to keep its price and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
 }
 function render(){
  const tapeX=$(".strip")?.scrollLeft||0
@@ -252,7 +252,7 @@ document.addEventListener('click',e=>{
  else if(saved.has(v))saved.delete(v);else saved.add(v)
  if(save('saved',[...saved]))toast(saved.has(v)?'Saved to Watchlist':'Removed from Watchlist')
  document.querySelectorAll('.star').forEach(z=>{if(z.dataset.act==='save:'+v)z.outerHTML=star(v)})
- if(live)current=sessionBrief()
+ if(live){current=sessionBrief();current.title=commentary().title;current.sub=''}
  if(page==='watch'||!panel.open)render()
  if($('#screened'))$('#screened').innerHTML=scanResults()
  break}
@@ -353,17 +353,17 @@ function quoteDetails(){
  return `<h2>Session monitor</h2><p>India · ${c.phase} · ${date(c.day,true)}</p>
  ${tabs(['Latest','Close'],'basis',closeOnly?'Close':'Latest')}
  <p>${quoteError?'The quote service did not respond. ':''}${live?'Breadth and daily movers use the priced subset below.':`Showing the published screen for ${date(D.screen.date)}.`}</p>
- ${val('Eligible quotes',trades.length+' / '+D.screen.rows.length)}
- ${val('Newest trade',newest?stamp(newest*1000):'—')}${val('Oldest included',oldest?stamp(oldest*1000):'—')}
- ${val('Tape check',lastMarket?lastMarket+' IST':'—')}${val('Market check',lastPoll||'—')}${val('Screen & fundamentals',date(D.screen.date,true))}${val('Top headline',stamp(events[0].date))}
+ ${live?val('Eligible quotes',trades.length+' / '+D.screen.rows.length):val('Published companies',D.screen.rows.length)}
+ ${live?val('Newest trade',stamp(newest*1000))+val('Oldest included',stamp(oldest*1000)):val('Prices as of',date(D.screen.date,true)+' close')}
+ ${val('Tape check',fastFail?'Interrupted':lastMarket?lastMarket+' IST':'—')}${val('Market check',lastPoll||'—')}${val('Screen & fundamentals',date(D.screen.date,true))}${val('Top headline',stamp(events[0].date))}
  <p>Yahoo Finance via Alpha and Tripwire. Delayed, unofficial prices. Radar checks the tape every 8 seconds while visible, and the broader screen every 8 seconds during trading or every minute after hours. Providers may update less frequently. Each symbol has its own trade time. Quotes older than 30 minutes are excluded during trading. After hours, only late-session trades can extend an older close.</p>
  <p>Multi-day returns and technical indicators use the dated screen. Open a company to see its timestamp. The price tape is independent of the Close view.</p>
  ${btn('refresh',ic('RefreshCw')+'Refresh all','primary')} ${btn('settings','Sources','soft')}`
 }
 function instrument(k){
  if(!pack?.tape?.[k])return '<p>Quote unavailable.</p>'
- const [v,p,t]=pack.tape[k],lines=pack.lines?.[k]||[]
- return `<small>Delayed · ${stamp(t*1000)}</small><h2>${instruments[k]}</h2><div class="big">${fmt(v)} ${price(100*(v/p-1))}</div>${spark(lines.map(z=>z[1]),true)}
+ const [v,p,t]=pack.tape[k],lines=sessionLine(pack.lines?.[k],pack.tape[k])
+ return `<small>Delayed · ${stamp(t*1000)}</small><h2>${instruments[k]}</h2><div class="big">${quote('I'+k,v,fmt(v,currencyDigits(k)),'tape-'+date(t*1000,true),t)} ${price(100*(v/p-1))}</div>${spark(lines.map(z=>z[1]),true)}
  ${lines.length?`<small>${stamp(lines[0][0]*1000)} to ${stamp(lines.at(-1)[0]*1000)}</small>`:''}
  ${val('Previous close',fmt(p))}${val('Change',sign(v-p))}${val('Last quote',age(t)+' ago')}
  <p>Source · Yahoo Finance via Alpha and Tripwire. Commodity quotes are futures. Feed times may vary.</p>
@@ -482,7 +482,7 @@ async function loadChart(s){
 function drawChart(s,range){
  const {daily,day,forming}=charts.get(s)
  const intraday=range==='1D'
- const points=intraday?day:daily.slice(-({ '1M':22,'3M':66,'6M':132 })[range])
+ const points=intraday?day:trailing(daily,range)
  const z=trace(points),box=$('#history')
  const head=tabs(['1D','1M','3M','6M'],'chart',range)
  if(!z){box.innerHTML=head+'<p>No prices available for this range.</p>';return}
@@ -708,7 +708,7 @@ function tape(){
  return btn('focus:'+k,`<div><small>${instruments[k]} <span class="qt">${age(t)}</span></small><div class="tickval">${label} <em class="${color(v)}">${pct(v)}</em></div></div>${spark((pack.lines?.[k]||[]).map(z=>z[1])).replace(/spark (pos|neg)/,'spark '+color(v))}`,'metric '+(k===focusKey&&page==='home'?'pinned':''),instruments[k]+' · '+stamp(t*1000))
  }).join('')+[2,3,4].map(metric).join('')
 }
-function currencyDigits(k){return ['USDINR','MYRINR','USDMYR'].includes(k)?4:2}
+function currencyDigits(k){return ['USDINR','MYRINR','USDMYR'].includes(k)&&pack?.tape?.[k]?.[0]!==+pack?.tape?.[k]?.[0]?.toFixed(2)?4:2}
 function newStatus(){
  const {c,newest,trades}=view,locked=closeOnly||!live,n=D.screen.rows.length
  const ok=live&&c.active&&!quoteError&&Date.now()-newest*1000<120000
@@ -718,6 +718,7 @@ function newStatus(){
 }
 function runTape(){
  let stamp=0,frac=0,direction=1
+ tapePause=performance.now()+2700
  const step=now=>{
  const rail=$('.strip')
  const elapsed=Math.min(now-stamp,90)
@@ -813,7 +814,7 @@ function blendPanel(){
  return `<section class="section card blend"><div class="hd"><span class="sectionlabel">${ic('Combine')} COMBINED SCREEN</span>${btn('method','Rules '+ic('Info',14),'link')}</div>
  <div class="hd"><h2>Quality × Momentum</h2><b>${results.length} / ${mix.length}</b></div>
  <small>Weekly quality filters · Daily momentum ranks · ${briefDate()}</small>
- <div class="blendrows">${results.slice(0,5).map(mixRow).join('')||empty('No matches','No company passes all conditions right now.')}</div>
+ <div class="blendlabels"><span>Company</span><span>Rank</span><span>Price</span><span>1D</span></div><div class="blendrows">${results.slice(0,5).map(mixRow).join('')||empty('No matches','No company passes all conditions right now.')}</div>
  ${btn('blend','Explore screen '+ic('ArrowUpDown',15),'link')}</section>`
 }
 function mixRow(o){
@@ -870,10 +871,14 @@ function refreshSurface(full=true){
  const before=collect()
  updateTape();syncWidget('.sessionbar',newStatus())
  if(full)updateBody()
- else if(page==='home'&&!panel.open)syncWidget('.vista',chartMain())
+ else if(page==='home'&&!panel.open){
+ if(dragging||$('.vista')?.contains(document.activeElement)&&document.activeElement.matches('input,select'))delayedDraw=true
+ else syncWidget('.vista',chartMain())
+ }
  else if(panel.open){
  const [k,v]=focusList.at(-1)||[]
  if(k==='instrument'&&pack?.tape?.[v])$('.inside').innerHTML=instrument(v)
+ if(k==='clock'&&$('.inside')){$('.inside').innerHTML=quoteDetails()}
  if(page==='home')delayedDraw=true
  }
  light(before)
