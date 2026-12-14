@@ -157,7 +157,7 @@ function detail(type,arg){
  case 'stock':return company(arg)
  case 'book':return book(arg)
  case 'engine':return engine(arg)
- case 'brief':return `<div class="eyebrow">${ic('Sparkles')} AI MARKET BRIEF · ${date(s.date,true)}</div><h2 class="storytitle">${current.title} <i>${current.sub}</i></h2><div id="ai">${ai?.date===s.date?'<p class="lead">'+esc(ai.text)+'</p><small>AI commentary · Cloudflare Workers AI</small>':s.date==='2026-12-11'&&bre.n===996&&bre.up===434&&bre.down===530&&b.nifty_date===s.date&&D.flows.at(-1).date===s.date&&D.flows.at(-1).dii>0?'<p class="lead">The flat index masked a weaker day for individual stocks. Domestic institutions were net buyers, yet more than half the companies in the screen closed lower.</p><small>AI editorial · 11 Dec close</small>':''}</div>${current.facts.map(t=>`<p>${esc(t)}</p>`).join('')}${btn('breadth','Check the figures','link')}<h3>In the news</h3>${stories.map(x=>newsRow(x)).join('')}<p>Prices use the dated screen. News is ranked locally using TextRank and can postdate the close. The market summary uses verified figures${ai?.date===s.date?' with AI commentary':''}. For research only.</p>`
+ case 'brief':return `<div class="eyebrow">${ic('Sparkles')} AI MARKET BRIEF · ${date(s.date,true)}</div><h2 class="storytitle">${current.title} <i>${current.sub}</i></h2><div id="ai">${ai?.date===s.date?'<p class="lead">'+esc(ai.text)+'</p><small>Selected by AI · Cloudflare Workers AI</small>':s.date==='2026-12-11'&&bre.n===996&&bre.up===434&&bre.down===530&&b.nifty_date===s.date&&D.flows.at(-1).date===s.date&&D.flows.at(-1).dii>0?'<p class="lead">The flat index masked a weaker day for individual stocks. Domestic institutions were net buyers, yet more than half the companies in the screen closed lower.</p><small>AI editorial · 11 Dec close</small>':''}</div>${current.facts.map(t=>`<p>${esc(t)}</p>`).join('')}${btn('breadth','Check the figures','link')}<h3>In the news</h3>${stories.map(x=>newsRow(x)).join('')}<p>Prices use the dated screen. News is ranked locally using TextRank and can postdate the close. The market summary uses verified figures${ai?.date===s.date?' with AI selection':''}. For research only.</p>`
  case 'metric':{let [name,a,day,sub]=m,flows=arg==2||arg==3
  return `<small>${date(day,true)} · ${sub}</small><h2>${name}</h2><div class="big">${flows?pnl(a.at(-1))+' Cr':fmt(a.at(-1))+(arg==4?'%':'')}</div>${spark(a,true)}<p>Last ${a.length} available observations${flows?' · Provisional NSE reports':''}</p>${a.map((v,i)=>val(date(flows?D.flows[i].date:b.history[i].nifty_date),fmt(v))).reverse().join('')}`}
  case 'pulse':return `<h2>Market pulse</h2><p>${esc(b.band.t)} · ${b.score} / 100 · ${date(b.nifty_date,true)}</p>${b.parts.map(x=>val(esc(x.label),fmt(x.score,1))+`<p>${esc(x.detail)} · ${x.weight}% weight</p>`).join('')}<p>The published barometer uses its own snapshot. Its participation count may differ from Radar’s screen.</p>`
@@ -176,8 +176,8 @@ function show(k,v,replace=false){
  if(!panel.open)panel.showModal()
  panel.scrollTop=0
  if($('#lookup'))$('#lookup').focus()
- if(k==='brief'&&(!ai||ai.date!==D.screen.date)&&location.hostname==='radar.askakshay.com')fetch('/api/synopsis').then(r=>r.json()).then(v=>{
- if(v?.date===D.screen.date&&v.text){ai=v;if($('#ai'))$('#ai').innerHTML='<p class="lead">'+esc(v.text)+'</p><small>AI commentary · Cloudflare Workers AI</small>'}
+ if(k==='brief'&&(!ai||ai.date!==D.screen.date)&&location.hostname==='radar.askakshay.com')fetch('/api/synopsis',{signal:AbortSignal.timeout(15000)}).then(r=>r.json()).then(v=>{
+ if(v?.date===D.screen.date&&v.text){ai=v;if($('#ai'))$('#ai').innerHTML='<p class="lead">'+esc(v.text)+'</p><small>Selected by AI · Cloudflare Workers AI</small>'}
  }).catch(()=>{})
 }
 function closePanel(){panel.close();focusList=[]}

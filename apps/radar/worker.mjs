@@ -28,15 +28,15 @@ function candidates(s,b){
 async function synopsis(env){
  const [s,b]=await Promise.all(['screen','bar'].map(async k=>(await feed(k)).json()))
  const statements=candidates(s,b)
- return cache('brief/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,async()=>{
+ return cache('brief-v2/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,async()=>{
  let response
  try{
- const ai=await env.AI.run('@cf/meta/llama-3.1-8b-instruct',{messages:[{role:'system',content:'You edit a compact financial magazine. Select exactly two complementary observations from this JSON array, prioritising a contrast between index trend, breadth and sector dispersion. Return just the two zero-based indices separated by a comma.'},{role:'user',content:JSON.stringify(statements)}],max_tokens:18,temperature:0})
- response=String(ai.response||'').match(/\d+/g)?.map(Number)
+ const ai=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:[{role:'system',content:'You edit a compact financial magazine. Select exactly two complementary observations from this JSON array, prioritising a contrast between index trend, breadth and sector dispersion. Return just the two zero-based indices separated by a comma.'},{role:'user',content:JSON.stringify(statements)}],max_completion_tokens:180,temperature:0})
+ response=String(ai.choices?.[0]?.message?.content||ai.response||'').match(/\d+/g)?.map(Number)
  }catch{}
  let ids=[...new Set((response||[]).filter(i=>i>=0&&i<statements.length))]
- if(ids.length<2)return json({date:s.date,text:null},1800)
- return json({date:s.date,text:ids.slice(0,2).map(i=>statements[i]).join(' ')},21600)
+ if(ids.length<2)return json({date:s.date,source:'fallback',text:null},1800)
+ return json({date:s.date,source:'workers-ai',text:ids.slice(0,2).map(i=>statements[i]).join(' ')},21600)
  })
 }
 async function handle(request,env){

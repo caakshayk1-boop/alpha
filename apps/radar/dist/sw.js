@@ -1,4 +1,4 @@
-const version='radar-20261214-a';
+const version='radar-20261214-b';
 const resources=['./','./manifest.webmanifest','./app.mjs','./icons.mjs','./globe.mjs','./feed.mjs','./style.css','./edition.json','./assets/it.woff2','./assets/si.woff2','./assets/jb.woff2','./assets/news.webp','./assets/radar.svg','./assets/icon-512.png','./assets/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(resources)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('radar-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
