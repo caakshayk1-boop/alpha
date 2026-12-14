@@ -1,3 +1,4 @@
+import './glass.mjs'
 import './media.mjs'
 import {sources,loadRaw,normal} from './dist/feed.mjs'
 import {readFile,writeFile,rm} from 'node:fs/promises'

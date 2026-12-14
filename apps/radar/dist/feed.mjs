@@ -30,7 +30,7 @@ export function normal(k,v){
  if(k==='book'){if(!v.days?.length)throw Error(k);return v.days.slice(-28)}
  if(k==='screen'){
   if(!v.ok||!v.rows?.length||!v.price_date)throw Error(k)
-  return {date:v.price_date,summary:v.breadth,rows:v.rows.filter(x=>x.sym&&x.last_date===v.price_date).map(x=>pick(x,'sym name sector ind price r1d r1w r1m r1y mcap_cr roce pe rsi sma200 low52 high52 isin'))}
+  return {date:v.price_date,summary:v.breadth,comparison:v.changes?.compared_with,rows:v.rows.filter(x=>x.sym&&x.last_date===v.price_date).map(x=>({...pick(x,'sym name sector ind price r1d r1w r1m r1y mcap_cr roce pe rsi sma200 low52 high52 isin sma20 sma50 atr_pct macd_h vol_spike liquid turnover_cr'),rsiChange:x.delta?.rsi??null}))}
  }
  if(k==='bar'){
   if(!v.today?.nifty_date||!v.history?.length)throw Error(k)

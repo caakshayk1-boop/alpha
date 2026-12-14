@@ -1,3 +1,4 @@
+import {models,setup} from './dist/quant.mjs'
 import {parseFeed,parseDate} from './rss.mjs'
 import {instruments,validTick,overlay,clock} from './dist/session.mjs'
 import {sources,normal,loadRaw,sectors,breadth} from './dist/feed.mjs'
@@ -12,7 +13,7 @@ async function cache(key,task){
  return (await pending.get(key)).clone()
 }
 function feed(k){
- return cache('feed-terminal/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
+ return cache('feed-prism/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
 }
 // The model selects an editorial contrast from grounded statements only.
 function candidates(s,b){
@@ -161,14 +162,21 @@ function headlines(env){
 import {questions,evidence} from './dist/research.mjs'
 async function research(env,url){
  const sym=url.searchParams.get('s'),topic=url.searchParams.get('q')
- if(!sym||!symbol.test(sym)||!Object.hasOwn(questions,topic))return json({error:'Unsupported query'},0,400)
+ if(!sym||!symbol.test(sym)||(!Object.hasOwn(questions,topic)&&!Object.hasOwn(models,topic)))return json({error:'Unsupported query'},0,400)
  const screen=await (await feed('screen')).json()
  const x=screen.rows.find(x=>x.sym===sym)
  if(!x)return json({error:'No coverage'},0,404)
- return cache('research/1/'+screen.date+'/'+sym+'/'+topic,async()=>{
+ return cache('research/2/'+screen.date+'/'+sym+'/'+topic,async()=>{
  const facts=evidence(x,screen.rows)
+ if(Object.hasOwn(models,topic)){
+ const scan=setup(x,topic)
+ if(!scan)return json({error:'No match in this close'},0,404)
+ facts.unshift(scan.risk)
+ facts.push('Volume was '+x.vol_spike.toFixed(2)+'× the 20-day reference. Average true range was '+x.atr_pct.toFixed(2)+'% of price.',
+ 'The close was '+(100*(x.price/x.sma20-1)).toFixed(2)+'% relative to its 20-day average. The MACD histogram was '+x.macd_h.toFixed(2)+'.')
+ }
  if(facts.length>=2)try{
- const result=await env.AI.run('@cf/baai/bge-reranker-base',{query:questions[topic],contexts:facts.map(text=>({text})),top_k:facts.length})
+ const result=await env.AI.run('@cf/baai/bge-reranker-base',{query:models[topic]?.query??questions[topic],contexts:facts.map(text=>({text})),top_k:facts.length})
  const ranks=result?.response??result?.data??result
  const selected=[...new Set(ranks.sort((a,b)=>b.score-a.score).map(r=>facts[r.id??r.index??r.document_id]).filter(Boolean))].slice(0,3)
  if(selected.length>=2)return json({source:'workers-ai',date:screen.date,lines:selected},3600)

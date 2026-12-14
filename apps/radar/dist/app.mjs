@@ -35,13 +35,13 @@ function digest(){
  newsDigest()
  let b=D.bar,h=b.history,f=D.flows
  metrics=[['Nifty 50',h.map(x=>x.nifty),b.nifty_date,'Closing level'],['India VIX',h.map(x=>x.vix),b.vix_date,'Volatility index'],['FII net',f.map(x=>x.fii),f.at(-1).date,'Foreign institutions · ₹ crore'],['DII net',f.map(x=>x.dii),f.at(-1).date,'Domestic institutions · ₹ crore'],['Above 200D',h.map(x=>x.above_200dma_pct),b.nifty_date,'Barometer coverage · %']]
- mergeQuotes();basket=basket.filter(s=>by.has(s))
+ mergeQuotes();basket=basket.filter(s=>by.has(s));buildResearch()
 }
 function summary(){
  let {up,flat,down,n}=bre,b=D.bar,market=D.screen.date,strong=up>down,part=sect.at(-1),same=market===b.nifty_date
  let moves=metrics[0][1],chg=(moves.at(-1)/moves.at(-2)-1)*100
- let title=!same?'Inside the close,':Math.abs(chg)<.12?'Nifty holds,':chg>0?'Nifty climbs,':'Nifty slips,'
- let sub=strong?'buyers lead.':down>n/2?'most stocks slip.':'breadth is split.'
+ let title=!same?'At the close,':Math.abs(chg)<.12?'Nifty holds,':chg>0?'Nifty climbs,':'Nifty slips,'
+ let sub=strong?'buyers lead.':down>n/2?'sellers lead.':'breadth is split.'
  if(title==='Nifty slips,'&&!strong)sub='sellers lead.'
  let sentence=`${up} stocks advanced and ${down} fell across ${n} tracked companies. ${part&&part.median<0?esc(part.name)+' lagged at '+pct(part.median)+'.':''}`
  const facts=[`${up} of ${n} stocks advanced, ${down} declined and ${flat} were flat.`,
@@ -66,7 +66,7 @@ function shell(){
  return `<header><div class="wrap top"><a class="brand" href="#home"><img alt="" src="./assets/radar.svg">Radar</a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd>⌘ K</kbd>','searchbar','Search companies')}${btn('settings',ic('SlidersHorizontal',19),'ib','Display and data settings')}</div></div></header><nav class="dock">${navlinks()}</nav><div class="tape" ${hideTicker?'hidden':''}><div class="wrap strip">${tape()}</div></div>${newStatus()}`
 }
 const hd=(title,icon,more='')=>`<div class="hd"><h2>${ic(icon,20)}${title}</h2>${more}</div>`
-const tabs=(list,key,s)=>`<div class="tabs">${list.map(v=>btn(key+':'+v,v,s===v?'active':'')).join('')}</div>`
+const tabs=(list,key,s)=>`<div class="tabs">${list.map(v=>btn(key+':'+v,v,s===v?'active':'').replace('<button ','<button aria-pressed="'+(s===v)+'" ')).join('')}</div>`
 const initials=s=>`<span aria-hidden="true" class="badge" style="--tone:${(s.charCodeAt(0)*113+s.length*63)%335}">${esc(s.slice(0,2))}</span>`
 const star=s=>btn('save:'+s,ic('Star',17),'ib star '+(saved.has(s)?'chosen':''),saved.has(s)?'Remove '+s+' from Watchlist':'Add '+s+' to Watchlist')
 const symTitle=s=>`<span class="sym">${initials(s)}<span><b>${esc(s)}</b><small>${esc(by.get(s)?.name||'Company')}</small></span></span>`
@@ -79,10 +79,9 @@ function signals(filtered=all,short=false){
 const empty=(title,line)=>`<div class="empty">${ic('ScanSearch',28)}<h3>${title}</h3><p>${line}</p></div>`
 function art(x){return `<span aria-hidden="true" class="photo img${x.art}"></span>`}
 function newsRow(x,featured=false){let i=events.indexOf(x);return `<button class="article ${featured?'featured':''}" data-act="article:${i}">${art(x)}<span><small>${esc(x.source)} · ${stamp(x.date)}</small><b>${esc(x.title)}</b></span></button>`}
-function sectorGrid(){return `<div class="sectors">${sectors(period==='r1d'?stocks:D.screen.rows,period).map(s=>btn('sector:'+s.name,`<div>${esc(s.name)}</div><strong class="${color(s.median)}">${pct(s.median)}</strong><small>${s.n} stocks</small>`,color(s.median)+'bg '+(sector===s.name?'picked':''))).join('')}</div>`}
 function pageHead(title,desc,right=''){return `<div class="pagehead"><div><h1>${title}</h1><p>${desc}</p></div>${right}</div>`}
 function markets(){
- return pageHead('Markets','Sector medians · '+(period==='r1d'?briefDate():date(D.screen.date,true)+' close'),tabs(['1D','1W','1M'],'period',{r1d:'1D',r1w:'1W',r1m:'1M'}[period]))+sectorGrid()+`<section class="card section space" id="universe">${hd(esc(sector==='All'?'All companies':sector),'ChartCandlestick',sector==='All'?'':btn('sector:All','Clear filter','link'))}
+ return pageHead('Markets','Prices · '+(period==='r1d'?briefDate():date(D.screen.date,true)+' close'),tabs(['1D','1W','1M'],'period',{r1d:'1D',r1w:'1W',r1m:'1M'}[period]))+quickLaunch()+`<section class="card section space" id="universe">${hd(esc(sector==='All'?'All companies':sector),'ChartCandlestick',sector==='All'?'':btn('sector:All','Clear filter','link'))}
  <div class="filters">${querybar('Filter by company or symbol')}${tabs(['Cap','Gainers','Losers'],'sort',sort)}</div><div id="list">${stockRows()}</div></section>`
 }
 function querybar(label){return `<label class="query">${ic('Search')}<input id="find" autocomplete="off" aria-label="${label}" placeholder="${label}" value="${esc(needle)}"></label>`}
@@ -139,7 +138,7 @@ function render(){
  if(!reduced()&&!document.body.classList.contains('calm')&&changedPage){
  stage.classList.add('enter');setTimeout(()=>stage.classList.remove('enter'),900)
  }
- voiceIcon();mountAtlas(changedPage)
+ voiceIcon()
 }
 function newsDetail(x){
  return `<div class="poster">${art(x)}</div><small>${esc(x.source)} · ${stamp(x.date)}</small><h2>${esc(x.title)}</h2><p>${esc(x.category)}${x.topic?' · '+esc(x.topic):''}</p><div class="line"><a class="primary" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">${ic('BookOpen')} Read original</a>${btn('bookmark:'+events.indexOf(x),ic(bookmarks.has(x.url)?'BookmarkCheck':'Bookmark')+(bookmarks.has(x.url)?'Saved':'Save'),'soft')}</div><p>Illustrative cover image. Read the publisher’s article for the full report.</p>${x.syms.filter(s=>by.has(s)).map(s=>stockRow(by.get(s),'r1d')).join('')}<h3>More headlines</h3>`+events.filter(v=>v.category===x.category&&v!==x).slice(0,3).map(v=>newsRow(v)).join('')
@@ -175,7 +174,12 @@ function detail(type,arg){
  case 'report':return reportView(arg)
  case 'research':return researchView(...arg.split(','))
  case 'stock':return company(arg)
- case 'atlasHelp':return guide()
+ case 'quant':return quantPage(arg)
+ case 'candidate':return candidate(arg)
+ case 'explainQ':return explainQ()
+ case 'journalQ':return trackedPage()
+ case 'tools':return toolsPage()
+ case 'leaderList':return `<h2>${movers}</h2><p>Top 30 · ${briefDate()}</p>`+moversList(30)
  case 'since':return since()
  case 'book':return book(arg)
  case 'engine':return engine(arg)
@@ -217,6 +221,7 @@ function show(k,v,replace=false){
  if($('#lookup'))$('#lookup').focus()
  if(k==='stock'&&by.has(v))loadChart(v)
  if(k==='report')makeReport(v)
+ if(k==='candidate')loadCandidate(v)
  if(k==='research')answer(...v.split(','))
  if(k==='brief'&&production){
  const session=live,day=live?view.c.session:D.screen.date,slot=$('#ai')
@@ -245,6 +250,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('a[href^="#"]')){if(panel.open)closePanel();if(e.target.closest('a').hash===location.hash)window.scrollTo(0,0)}
  let el=e.target.closest('[data-act]');if(!el)return
  const [k,v]=el.dataset.act.split(/:(.*)/)
+ if(k==='quant')scanOrder='Best fit'
  if(editDesk(k,v))return
  switch(k){
  case 'close':closePanel();break
@@ -255,13 +261,13 @@ document.addEventListener('click',e=>{
  case 'group':group=v;limit=30;render();break
  case 'sort':sort=v;limit=30;render();break
  case 'more':limit+=30;reloadList();break
- case 'voice':audio();break
+ case 'voice':if('SpeechSynthesisUtterance'in window)audio();else show('brief');break
  case 'save':case 'note':{
  if(k==='note'){notes[v]=$('textarea').value.trim();save('notes',notes);saved.add(v)}
  else if(saved.has(v))saved.delete(v);else saved.add(v)
  if(save('saved',[...saved]))toast(saved.has(v)?'Saved to Watchlist':'Removed from Watchlist')
  document.querySelectorAll('.star').forEach(z=>{if(z.dataset.act==='save:'+v)z.outerHTML=star(v)})
- if(live){current=sessionBrief();current.title=commentary().title;current.sub=''}
+ if(live)current=sessionBrief()
  if(page==='watch'||!panel.open)render();else delayedDraw=true
  if($('#screened'))$('#screened').innerHTML=scanResults()
  break}
@@ -293,7 +299,7 @@ async function sync(manual){
  }))
  lastFetch=stamp(new Date());syncing=false
  feedStatus=ok===Object.keys(sources).length?'9 published files loaded':ok?`${ok} of ${Object.keys(sources).length} feeds checked`:'Using saved edition'
- if(JSON.stringify(data)!==before&&!atlasDrag&&!gesture&&!panel.open&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
+ if(JSON.stringify(data)!==before&&!gesture&&!panel.open&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
  const prior=D
  try{D=data;digest();render();try{localStorage.setItem('rd:feed',JSON.stringify(D))}catch{}}catch{D=prior;digest();render()}
  }
@@ -305,7 +311,7 @@ async function start(){
  try{r=await (await fetch('./edition.json')).json()}catch{if(!past)throw Error();r=past}
  D=r
  if(past)for(let k in sources){try{if(Date.parse(newest(k,past[k]))>Date.parse(newest(k,D[k])))D[k]=past[k]}catch{}}
- digest();selected=stackDefaults();atlasStart();render();enableGestures();runTape()
+ digest();selected=stackDefaults();startCheckpoints();render();enableGestures();runTape()
  if(production){
  poll();freshNews();sync(false)
  setInterval(rapid,8000)
@@ -326,12 +332,12 @@ function mergeQuotes(){
  bre=breadth(stocks);sect=sectors(stocks)
  mix=combine(stocks);mixLookup=new Map(mix.map(o=>[o.x.sym,o]))
  current=live?sessionBrief():summary()
- const op=commentary();current.title=op.title;current.sub='';current.sentence=op.sub
+
 }
 function sessionBrief(){
  const q=pack.tape?.NIFTY,ok=usable(q,Date.now(),view.c),d=ok?(q[0]/q[1]-1)*100:0
  const title=ok?Math.abs(d)<.1?'Nifty steadies,':d>0?'Nifty rises,':'Nifty slips,':'Across the NSE,'
- const sub=bre.up>bre.n/2?'buyers lead.':bre.down>bre.n/2?'sellers lead.':'a split market.'
+ const sub=bre.up>bre.n/2?'buyers lead.':bre.down>bre.n/2?'sellers lead.':'breadth is split.'
  const top=sect[0],bottom=sect.at(-1)
  const sentence=`${bre.up} up, ${bre.down} down. `+(top&&top!==bottom?`${esc(top.name)} leads at ${pct(top.median)}.`:`${bre.flat} flat across ${bre.n} shares.`)
  const facts=[`${bre.up} gained, ${bre.down} declined and ${bre.flat} were flat among ${bre.n} shares with eligible quotes. Latest trade ${stamp(view.newest*1000)}.`]
@@ -383,7 +389,7 @@ function shortcuts(){
 }
 function brief(){
  const d=live?view.c.session:D.screen.date,showAI=ai?.date===d&&!!ai?.asOf===live&&(!live||Math.abs(view.newest-ai.asOf)<600)
- return `<div class="eyebrow">${ic('Sparkles')} MARKET BRIEF · ${briefDate()}</div><h2 class="storytitle">${esc(current.title)}</h2><div id="ai">${showAI?aiCopy(ai):'<small>Based on the figures below</small>'}</div>${current.facts.map(t=>`<p>${esc(t)}</p>`).join('')}${btn('breadth','Check the figures','link')}<h3>In the news</h3>${stories.map(x=>newsRow(x)).join('')}<p>News is ranked by topic and recency. ${live?'Prices are delayed.':'Prices use the dated screen.'} Paper research only.</p>`
+ return `<div class="eyebrow">${ic('Sparkles')} MARKET BRIEF · ${briefDate()}</div><h2 class="storytitle">${esc(current.title)} ${esc(current.sub)}</h2><div id="ai">${showAI?aiCopy(ai):'<small>Based on the figures below</small>'}</div>${current.facts.map(t=>`<p>${esc(t)}</p>`).join('')}${btn('breadth','Check the figures','link')}<h3>In the news</h3>${stories.map(x=>newsRow(x)).join('')}<p>News is ranked by topic and recency. ${live?'Prices are delayed.':'Prices use the dated screen.'} Paper research only.</p>`
 }
 function aiCopy(v){return '<p class="lead">'+esc(v.text)+'</p><small>Selected by Workers AI · '+(v.asOf?stamp(v.asOf*1000):date(v.date))+'</small>'}
 
@@ -511,7 +517,7 @@ function updateBody(){
  const [k,v]=focusList.at(-1)||[]
  const sym=$('#companyQuote')?.dataset.sym
  if(sym&&by.has(sym)){$('#companyQuote').innerHTML=quoteDOM(by.get(sym));if($('#mixdetail'))$('#mixdetail').innerHTML=mixDetail(sym)}
- if(['heat','clock','compare','portfolio','alerts','scan','bin','blend','instrument'].includes(k)&&!panel.querySelector('input:focus,textarea:focus,select:focus')&&!panel.querySelector('#options:not(:empty)')&&!$('#feedback')?.textContent){
+ if(['leaderList','heat','clock','compare','portfolio','alerts','scan','bin','blend','instrument'].includes(k)&&!panel.querySelector('input:focus,textarea:focus,select:focus')&&!panel.querySelector('#options:not(:empty)')&&!$('#feedback')?.textContent){
  const scroll=panel.scrollTop,offset=panel.querySelector('.matrix')?.scrollLeft||0
  const active=document.activeElement.dataset.act
  if(k==='heat'&&$('.inside .mosaic')){
@@ -528,7 +534,7 @@ function updateBody(){
  }
  delayedDraw=true;return
  }
- if(atlasDrag||gesture||dragCard||dragging||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){delayedDraw=true;return}
+ if(gesture||dragCard||dragging||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){delayedDraw=true;return}
  delayedDraw=false
  const at=window.scrollY
  const root=$('main'),wrap=document.createElement('div')
@@ -538,15 +544,7 @@ function updateBody(){
  if(parts.length!==wrap.children.length)root.replaceChildren(...wrap.childNodes)
  else [...wrap.children].forEach((node,i)=>{
  if(node.innerHTML!==parts[i].innerHTML){
- if(node.matches('.atlas')&&parts[i].matches('.atlas')){
- const old=parts[i]
- const lens=old.querySelector('.lens'),next=node.querySelector('.lens')
- if(lens.innerHTML!==next.innerHTML)lens.replaceWith(next)
- for(const sel of ['.atlasFoot','.noDots']){
- const a=old.querySelector(sel),b=node.querySelector(sel)
- if(a.outerHTML!==b.outerHTML)a.replaceWith(b)
- }
- }else if(node.matches('.termgrid')&&parts[i].matches('.termgrid')){
+ if(node.matches('.termgrid')&&parts[i].matches('.termgrid')){
  const old=parts[i]
  const wall=old.querySelector('.wall'),incoming=node.querySelector('.wall')
  if(patchMap(wall.querySelector('.mosaic'),incoming.querySelector('.mosaic')))wall.querySelector('.tlabel').innerHTML=incoming.querySelector('.tlabel').innerHTML
@@ -561,7 +559,7 @@ function updateBody(){
  })
  if(focused)[...root.querySelectorAll('button')].find(o=>o.dataset.act===focused)?.focus({preventScroll:true})
  window.scrollTo(0,at)
- voiceIcon();mountAtlas()
+ voiceIcon()
 }
 function bodyContent(){
  const pages={home:nextHome,markets,strategies,news:newsPage,watch}
@@ -639,13 +637,13 @@ function editDesk(k,v){
  else scope=v
  save('guards',guards);save('scope',scope);$('.fusion').outerHTML=ruleLab();break
  case 'range':switchFocus(focusKey,v);break
- case 'focus':switchFocus(v);if(page==='home')$('.pack')?.scrollIntoView({block:'center'});else revealChart=true;break
+ case 'focus':widgetsOn=true;if(page==='home'&&!$('.pack'))render();switchFocus(v);if(page==='home')$('.pack')?.scrollIntoView({block:'center'});else revealChart=true;break
  case 'check':poll(true);freshNews();sync(true);break
  case 'freshNews':if(production)freshNews(true);else sync(true);break
  case 'basis':closeOnly=v==='Close';mergeQuotes();render();show('clock','',true);break
  case 'heatN':heatN=v;redraw('heat');break
  case 'heatTime':heatPeriod='r'+v.toLowerCase();redraw('heat');break
- case 'movers':movers=v;render();break
+ case 'movers':movers=v;$('.leaderboard').outerHTML=moverPanel();$('.leaderboard .active').focus({preventScroll:true});break
  case 'rule':rules=rules.includes(v)?rules.filter(k=>k!==v):[...rules,v];rescan();break
  case 'preset':rules=[...presets[v]];scanName='';scanSector='All';rescan();break
  case 'scanMore':scanLimit+=25;$('#screened').innerHTML=scanResults();break
@@ -735,10 +733,10 @@ function light(previous,root=document){
 function tape(){
  const keys=Object.keys(instruments).filter(k=>pack?.tape?.[k])
  if(!keys.length)return [0,1,2,3,4].map(metric).join('')
- return keys.filter(k=>!(page==='home'&&selected.market==='chart'&&k===focusKey)).map(k=>{
+ return keys.filter(k=>!(page==='home'&&widgetsOn&&selected.market==='chart'&&k===focusKey)).map(k=>{
  const q=pack.tape[k],[p,b,t]=q,v=(p/b-1)*100
  const label=quote('I'+k,p,fmt(p,currencyDigits(k)),'tape-'+date(t*1000,true),t)
- return btn('focus:'+k,`<div><small>${instruments[k]} <span class="qt">${age(t)}</span></small><div class="tickval">${label} <em class="${color(v)}">${pct(v)}</em></div></div>${spark((pack.lines?.[k]||[]).map(z=>z[1])).replace(/spark (pos|neg)/,'spark '+color(v))}`,'metric '+(k===focusKey&&page==='home'&&selected.market==='chart'?'pinned':''),instruments[k]+' · '+stamp(t*1000))
+ return btn('focus:'+k,`<div><small>${instruments[k]} <span class="qt">${age(t)}</span></small><div class="tickval">${label} <em class="${color(v)}">${pct(v)}</em></div></div>${spark((pack.lines?.[k]||[]).map(z=>z[1])).replace(/spark (pos|neg)/,'spark '+color(v))}`,'metric '+(k===focusKey&&page==='home'&&widgetsOn&&selected.market==='chart'?'pinned':''),instruments[k]+' · '+stamp(t*1000))
   }).join('')+[4].map(metric).join('')
 }
 function currencyDigits(k){return ['USDINR','MYRINR','USDMYR'].includes(k)&&pack?.tape?.[k]?.[0]!==+pack?.tape?.[k]?.[0]?.toFixed(2)?4:2}
@@ -747,7 +745,7 @@ function newStatus(){
  const ok=live&&c.active&&!quoteError&&Date.now()-newest*1000<120000
  const label=quoteError?'Feed interrupted':!pack&&production?'Connecting':closeOnly?'Close view':c.active?live?'NSE · Delayed':'NSE · Last close':'NSE · '+c.phase
  const detail=locked?`${date(D.screen.date)} close`:`${c.active?'':date(c.session)+' · '}${timeOf(newest,true)} IST`
- return `<div class="sessionbar"><div class="wrap statusrow"><button data-act="clock"><i class="led ${ok?'good':!quoteError?'cool':''}"></i><strong>${label}</strong><span>${detail}</span></button><div class="freq">${fastFail?'Tape interrupted':lastMarket?'Checked '+lastMarket+' IST':'Delayed data'}</div>${btn('check',ic('RefreshCw',16),'ib','Refresh prices and headlines')}${page==='home'?btn('stackEdit',ic('Layers',16)+'Edit stacks','edstack'):''}</div></div>`
+ return `<div class="sessionbar"><div class="wrap statusrow"><button data-act="clock"><i class="led ${ok?'good':!quoteError?'cool':''}"></i><strong>${label}</strong><span>${detail}</span></button><div class="freq">${fastFail?'Tape interrupted':lastMarket?'Checked '+lastMarket+' IST':'Delayed data'}</div>${btn('check',ic('RefreshCw',16),'ib','Refresh prices and headlines')}${page==='home'?btn('tools',ic('Grid2x2',16)+'Tools','edstack'):''}</div></div>`
 }
 function runTape(){
  let stamp=0,frac=0,direction=1
@@ -796,7 +794,7 @@ function chartMain(){
  <div class="readout"><h1>${quote(key,p,fmt(p,dec),q?'tape-'+date(q[2]*1000,true):'recorded',q?.[2])}</h1><b class="${color(v)}">${sign(p-start,dec)} &nbsp; ${pct(v)}</b></div>
  <div class="chartmeta">${q?stamp(end*1e3)+' · Delayed':date(end*1e3,true)+' · Published close'}${btn(q?'instrument:'+k:'metric:'+(k==='NIFTY'?0:1),'Details '+ic('SquareArrowOutUpRight',13),'link')}</div>${art}</section>`
 }
-function commentary(){const x=insight();return {title:x.title,sub:x.copy}}
+
 function distributionView(){
  const groups=distribution(stocks),peak=Math.max(...groups,1)
  return `<div class="histogram">${groups.map((count,i)=>{
@@ -877,7 +875,7 @@ function refreshSurface(full=true){
  if(full)updateBody()
  else if(page==='home'&&!panel.open){
  if(dragging||$('.vista')?.contains(document.activeElement)&&document.activeElement.matches('input,select'))delayedDraw=true
- else if(selected.market==='chart')syncWidget('.vista',chartMain())
+ else if(widgetsOn&&selected.market==='chart')syncWidget('.vista',chartMain())
  }
  else if(panel.open){
  const [k,v]=focusList.at(-1)||[]
@@ -944,7 +942,7 @@ function enableGestures(){
  let start=null
  document.addEventListener('touchstart',e=>{
  const a=e.touches[0]
- start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix,.pack,.atlas')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
+ start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix,.pack')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
  },{passive:true})
  document.addEventListener('touchend',e=>{
  if(!start||!e.changedTouches[0]||panel.open)return
@@ -999,7 +997,7 @@ function contentFor(id){
  if(id==='sectors'){
  const best=sect.length>6?[...sect.slice(0,3),...sect.slice(-3)]:sect
  const m=Math.max(.01,...best.map(s=>Math.abs(s.median)))
- return `${badge('Layers','Sector medians')}<h2>Where stocks moved</h2><div class="sectorbars">${best.map(s=>btn('sector:'+s.name,`<span>${esc(s.name)}</span><i><em style="width:${Math.abs(s.median)/m*50}%;${s.median<0?'right':'left'}:50%"></em></i><b>${pct(s.median)}</b>`,'hbar '+color(s.median))).join('')}</div><a href="#markets" class="txt">All sectors ${arrow(-45)}</a>`
+ return `${badge('Layers','Sector medians')}<h2>Where stocks moved</h2><div class="sectorbars">${best.map(s=>btn('sector:'+s.name,`<span>${esc(s.name)}</span><i><em style="width:${Math.abs(s.median)/m*50}%;${s.median<0?'right':'left'}:50%"></em></i><b>${pct(s.median)}</b>`,'hbar '+color(s.median))).join('')}</div><a href="#markets" class="txt">All stocks ${arrow(-45)}</a>`
  }
  if(id==='cash'){
  const f=D.flows.at(-1)
@@ -1029,14 +1027,8 @@ function contentFor(id){
  const a=holdings(lots,by)
  return `${badge('Wallet','Paper portfolio')}<h2>${a.n?ru(a.value):'Track a position'}</h2><div class="shortlist">${a.n?val('Invested',ru(a.cost))+val('Open P&L',pnl(a.profit))+val('Return',price(a.percent)):`<p>Track what you paid, what changed and how much each position contributes.</p>`}</div>${btn('portfolio',(a.list.length?'Manage holdings':'Add a holding')+arrow(-45),'txt')}`
 }
-function deskHome(){
- const featured=covers(events)
- return `${dashboard()}<div class="stackgrid">${stageCard('market')}${stageCard('desk')}</div>
- <div class="actionrail">${shortcuts()}</div>
- <section class="editions">${hd('The wire','Newspaper','<a href="#news" class="link">All news '+arrow(-45,16)+'</a>')}<div class="leadstories">${featured.map(x=>newsRow(x,true)).join('')}</div></section>`
-}
 function stackEditor(){
- return `<h2>Edit stacks</h2><p>Choose what appears first when Radar opens on this device. Swipe a card or use its tabs to see the other widgets.</p>
+ return `<h2>Edit stacks</h2><p>Choose what each widget shows first. Turn widgets on or off in Tools. Swipe a card or use its tabs to see the other widgets.</p>
  ${Object.entries(decks).map(([k,items])=>`<h3>${stackLabels[k]}</h3><small>${k==='market'?'Smart opens the chart during trading and the brief after hours.':'Smart prioritises reached alerts, watchlist moves, holdings, then signals.'}</small>
  <div class="choose">${['auto',...items].map(id=>`<button data-act="pin:${k},${id}" aria-pressed="${(preferences[k]||'auto')===id}">${names[id]||'Smart'}</button>`).join('')}</div>`).join('')}
  <h3>Session pop-ups</h3>${btn('flash',flashes?'On · Moves of 0.5% or more':'Off · Enable move alerts','soft')}<h3>Quote ticker</h3>${btn('rail',ic(hideTicker?'Plus':'Check')+(hideTicker?'Show ticker':'Ticker visible'),'soft')}<div class="line">${btn('doneStacks','Done','primary')}${btn('settings','Motion & data','soft')}</div>`
@@ -1147,6 +1139,7 @@ function scanRow(x){
  <div class="scanbuttons">${btn('report:'+x.sym,snapIcon+'One-pager','soft')}${btn('research:'+x.sym,ic('Sparkles',15)+'Ask AI','link')}${star(x.sym)}</div></div>`
 }
 function reportModel(s){
+ if(s.includes(','))return scanReport(s)
  if(s==='@'){
  const a=screened()
  return {tag:'SCREENER  /  NSE',title:scanSector==='All'?'Market screen':scanSector,subtitle:[scanSet?.label,...rules.map(k=>filters[k][0]),scanName].filter(Boolean).join('  ·  ')||'All companies',count:`First ${Math.min(8,a.length)} of ${a.length} matches  /  Sorted by ${scanSort}`,rows:a.slice(0,8).map(x=>[[x.sym],[fmt(x.price)],[pct(x.r1d),x.r1d],[pct(x.r1m),x.r1m]]),time:`Prices ${briefDate()}  ·  Fundamentals & returns ${date(D.screen.date,true)}`}
@@ -1242,12 +1235,8 @@ function marketPanel(){
  ${heatTiles(26,true)}
  <div class="heatfoot"><span>−4%</span><i></i><span>+4%</span>${btn('breadth','Breadth '+arrow(-45,15),'link')}</div></section>`
 }
-function dashboard(){
- const wall=`<div class="termgrid">${marketPanel()}${sessionPanel()}</div>`
- return commandBar()+(mapFirst?wall+atlas():atlas()+wall)
-}
 function terminalAction(k,v){
- if(atlasAction(k,v))return true
+ if(prismAction(k,v)||checkpointAction(k,v))return true
  switch(k){
  case 'log':logFilter=v;showArchive=false;if(page!=='strategies'){logDay='';go('strategies')}else render();break
  case 'archive':showArchive=!showArchive;render();window.scrollTo(0,0);break
@@ -1281,10 +1270,9 @@ function patchMap(oldMap,newMap){
  return true
 }
 
-import {atlasRows,bands,rectangle,snapshot,differences} from './atlas.mjs'
-const atlasState={period:'r1m',sector:'All',band:'All',onlySaved:false,box:null}
-let atlasData,focusPoint='',boxMode=false,atlasDrag=null,scanSet=null,animationId=0,atlasPrev=new Map(),atlasNode=null
-let base=read('checkpoint',null),fixedBase=read('fixed-checkpoint',false),firstLook=!base,mapFirst=read('map-first',false)
+import {snapshot,differences} from './atlas.mjs'
+let scanSet=null
+let base=read('checkpoint',null),fixedBase=read('fixed-checkpoint',false),firstLook=!base
 const sessionDay=()=>live?view.c.session:D.screen.date
 const activeRows=()=>live?stocks:D.screen.rows
 function remember(force=false){
@@ -1308,227 +1296,199 @@ function since(){
  ${watched.length?`<h3>Watchlist · ${watched.length}</h3>${watched.slice(0,10).map(diffRow).join('')}`:''}
  <h3>Changed prices · ${rows.length}</h3>${rows.length?btn('changesScan','Screen all changed stocks '+arrow(-45),'link')+rows.filter(o=>!saved.has(o.r.sym)).slice(0,24).map(diffRow).join(''):'<p>No changes in matching prices yet. Reopen this panel when new quotes arrive. Your reference stays on this device.</p>'}`
 }
-function atlasStart(){
+function startCheckpoints(){
  if(!base){fixedBase=false;remember()}
  window.addEventListener('pagehide',()=>remember())
  document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()})
 }
-function atlasCompute(){
- atlasData=atlasRows(activeRows(),{...atlasState,saved,medians:new Map(sect.map(o=>[o.name,o.median]))})
- const chosen=atlasData.chosen
- const current=chosen.find(p=>p.r.sym===focusPoint)||chosen.find(p=>saved.has(p.r.sym))||chosen[0]
- focusPoint=current?.r.sym||''
- return current
-}
-const horizon=()=>atlasState.period.slice(1).toUpperCase()
-function instrumentPanel(p){
- if(!p)return `<div class="noPoints"><h2>No matches</h2><p>${atlasState.onlySaved?'Star stocks to include them here, or show all companies.':'Clear this selection or choose another sector.'}</p>${btn('clearAtlas','Show all','soft')}</div>`
- const r=p.r,s=r.sym,sectorMedian=sect.find(o=>o.name===r.sector)?.median
- const peers=atlasData.chosen.filter(o=>o!==p).slice(0,3)
- return `<div class="atlasHead"><span>${esc(r.sector||'Equity')}</span>${star(s)}</div>
- <div class="atlasName">${btn('stock:'+s,esc(s)+arrow(-45,19),'openStock')}<small>${esc(r.name)}</small></div>
- <div class="atlasPrice">${money(r)}${move(r)}</div>
- <div class="atlasFigures">${[[horizon()+' return',pct(p.x)],['1D vs sector',finite(sectorMedian)?sign(p.y-sectorMedian)+' pp':'—'],['From high',pct(rel(r.price,r.high52))]].map(([label,value])=>`<div><small>${label}</small><b>${value}</b></div>`).join('')}</div>
- <div class="atlasActions">${btn('research:'+s,ic('Sparkles',15)+'Ask AI')}${btn('addCompare:'+s,ic('Scale',15)+'Compare')}${btn('report:'+s,snapIcon+'Share')}</div>
- ${peers.length?`<div class="others"><small>Other large moves · 1D</small>${peers.map(z=>btn('pinPoint:'+z.r.sym,`<b>${esc(z.r.sym)}</b><i><em class="${color(z.y)}" style="width:${Math.min(100,100*Math.abs(z.y)/Math.abs(peers[0].y||1))}%"></em></i>${price(z.y)}`)).join('')}</div>`:''}`
-}
-function atlas(){
- const p=atlasCompute(),a=atlasState,n=atlasData.chosen.length
- return `<section class="atlas" aria-label="Interactive market atlas">
- <div class="atlasTools"><div class="bands">${bands.map(k=>`<button data-act="band:${k}" aria-pressed="${k===a.band}">${k}</button>`).join('')}</div>
- <div class="fieldControls"><button class="against" data-act="against" aria-pressed="${!!a.contrary}">Against sector</button>${sectorSelect('atlasSector',a.sector)}<button aria-pressed="${a.onlySaved}" data-act="myStars" title="Watchlist only" aria-label="Only starred stocks">${ic('Star',16)}</button>${btn('atlasHelp',ic('Info',17),'','How to use the atlas')}</div></div>
- <div class="atlasGrid"><section class="field">
- <div class="axisTop"><span>1D move ↑</span>${tabs(['1W','1M','1Y'],'atlasPeriod',horizon())}<span>${horizon()} return →</span></div>
- <div class="spacePlot"><canvas id="points" tabindex="0" aria-label="Select a company using arrow keys or touch. Enter opens details."></canvas><span class="crossTag"></span>
- <div class="noDots" ${n?'hidden':''}>${btn('clearAtlas','No matches · Reset','soft')}</div></div>
- <div class="atlasFoot"><button data-act="drawBox" aria-pressed="${boxMode}"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/></svg>${boxMode?'Cancel':a.box?'Clear box':'Select area'}</button><span>${boxMode?'Drag over dots':fmt(n,0)+(n===1?' stock':' stocks')}</span>
- ${btn('atlasScan','Screen group'+arrow(-45,14),'runScreen')}</div>
- </section><aside class="lens">${instrumentPanel(p)}</aside></div></section>`
-}
-function guide(){
- return `<h2>Read the atlas</h2><p>Each dot is a stock with both returns available. Larger dots represent larger market caps. Turquoise is up for the day and coral is down. Starred stocks have a ring.</p>
- ${val('Rising','Up on both axes')}${val('Rebounds','Day up · longer period down')}${val('Pullbacks','Day down · longer period up')}${val('Falling','Down on both axes')}
- <p>In All, the centre is zero. Each direction filter zooms to its quadrant. Both axes use an inverse hyperbolic sine scale so small moves stay visible alongside extreme ones. Flat stocks appear in All.</p>
- <p>Against sector finds stocks moving in the opposite direction to their sector median by at least one percentage point. It excludes sectors with fewer than five priced companies.</p><p>Tap a dot or use the arrow keys to inspect a company. Choose Select area and drag to isolate a group. Screen captures the symbols for additional filters, saving or sharing.</p>
- <p>Daily moves use ${briefDate()}. Longer returns and 52-week highs use the ${date(D.screen.date,true)} published screen. The sector comparison is the daily move minus its sector median, in percentage points.</p>`
-}
-function drawAtlas(transition=false){
- const c=$('#points')
- if(!c||!atlasData)return
- const rect=c.getBoundingClientRect(),w=rect.width,h=rect.height
- if(!w||!h)return
- sizingKey=w+','+h
- const ctx=c.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2)
- if(!ctx)return
- if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
- const {list,sx,sy,zoom,left,bottom}=atlasData,px=24,py=24
- const X=u=>px+(w-px*2)*u,Y=v=>py+(h-py*2)*v
- const active=list.find(p=>p.r.sym===focusPoint)
- const tag=$('.crossTag')
- tag.hidden=!active
- const origin=atlasPrev
- const target=new Map()
- for(const p of list){
- p.cx=X(p.u);p.cy=Y(p.v)
- p.radius=Math.min(6,1.9+Math.sqrt(Math.max(p.r.mcap_cr||0,0))*.0035)
- target.set(p.r.sym,[p.cx,p.cy])
- }
- atlasPrev=target
- cancelAnimationFrame(animationId)
- const startTime=performance.now(),animate=transition&&mode!=='calm'&&!reduced()
- const renderPointCloud=now=>{
- const t=animate?Math.min(1,(now-startTime)/340):1,ease=1-(1-t)**3
- ctx.setTransform(dpr,0,0,dpr,0,0)
- ctx.clearRect(0,0,w,h)
- ctx.lineWidth=1
- const line=(x1,y1,x2,y2,color)=>{ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
- ctx.setLineDash([2,4])
- for(let i=0;i<=8;i++){
- const ink=!zoom&&i===4?'#586067':'#2a3035'
- line(X(i/8),py,X(i/8),h-py,ink);line(px,Y(i/8),w-px,Y(i/8),ink)
- }
- ctx.setLineDash([])
- ctx.font='10px Jet,monospace';ctx.fillStyle='#99a4af'
- ctx.textAlign='left';ctx.fillText(zoom&&!left?'0':'−'+sx+'%',px,h-5)
- ctx.textAlign='right';ctx.fillText(zoom&&left?'0':'+'+sx+'%',w-px,h-5)
- ctx.textAlign='center';ctx.fillText(zoom&&bottom?'0':'+'+sy+'%',w/2,14);ctx.fillText(zoom&&!bottom?'0':'−'+sy+'%',w/2,h-5)
- const box=atlasDrag?.box||atlasState.box
- for(const p of list){
- const [ox,oy]=origin.get(p.r.sym)||[w*.5,h*.5]
- const x=ox+(p.cx-ox)*ease,y=oy+(p.cy-oy)*ease
- ctx.globalAlpha=box&&(p.u<box[0]||p.u>box[2]||p.v<box[1]||p.v>box[3])?.1:.8
- ctx.fillStyle=p.y>0?'#51dbc1':p.y<0?'#ff746b':'#a6b2bf'
- ctx.beginPath();ctx.arc(x,y,p.radius,0,Math.PI*2);ctx.fill()
- if(saved.has(p.r.sym)){ctx.strokeStyle='#ffdc89';ctx.stroke()}
- }
- ctx.globalAlpha=1
- if(box){
- ctx.fillStyle='#ffb76c19';ctx.strokeStyle='#ffb76c'
- const coords=[X(box[0]),Y(box[1]),X(box[2])-X(box[0]),Y(box[3])-Y(box[1])]
- ctx.fillRect(...coords);ctx.strokeRect(...coords)
- }
- if(active&&!atlasDrag){
- const x=active.cx,y=active.cy
- line(x,py,x,h-py,'#f3d8aa66');line(px,y,w-px,y,'#f3d8aa66')
- ctx.strokeStyle='#fff2cd';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.stroke()
- ctx.fillStyle='#fff0bd';ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill()
- if(t<1)tag.hidden=true
- if(t===1){
- tag.hidden=false
- tag.textContent=active.r.sym+'  '+pct(active.y)
- tag.style.left=Math.max(2,Math.min(w-tag.offsetWidth-2,x-tag.offsetWidth/2))+'px'
- tag.style.top=(y<48?y+12:y-38)+'px'
- }
- }
- if(t<1)animationId=requestAnimationFrame(renderPointCloud)
- }
- renderPointCloud(startTime)
-}
-
-let sizingKey=''
-const sizing=new ResizeObserver(entries=>{
- const r=entries[0]?.contentRect
- if(r&&!atlasDrag&&sizingKey!==r.width+','+r.height)drawAtlas()
-})
-function mountAtlas(transition=false){
- const c=$('#points')
- if(c!==atlasNode){sizing.disconnect();atlasNode=c;if(c)sizing.observe(c)}
- if(c)drawAtlas(transition)
-}
-function renewAtlas(transition=true){
- const root=$('.atlas')
- if(!root)return
- const scroll=root.querySelector('.bands').scrollLeft
- root.outerHTML=atlas()
- $('.bands').scrollLeft=scroll
- mountAtlas(transition)
-}
-function selectDot(sym){
- const p=atlasData.chosen.find(o=>o.r.sym===sym)
- if(!p)return
- focusPoint=sym
- const lens=$('.lens')
- lens.innerHTML=instrumentPanel(p)
- drawAtlas()
- if(!reduced()&&mode!=='calm')lens.animate([{opacity:.62,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:150})
-}
-function loc(e){
- const r=$('#points').getBoundingClientRect()
- const u=Math.max(0,Math.min(1,(e.clientX-r.left-24)/(r.width-48)))
- const v=Math.max(0,Math.min(1,(e.clientY-r.top-24)/(r.height-48)))
- return {u,v,x:e.clientX-r.left,y:e.clientY-r.top}
-}
-document.addEventListener('pointerdown',e=>{
- if(e.target.id!=='points'||e.button!==0||!e.isPrimary)return
- atlasDrag={at:loc(e),id:e.pointerId}
- e.target.setPointerCapture(e.pointerId)
-})
-document.addEventListener('pointermove',e=>{
- if(atlasDrag?.id!==e.pointerId||!boxMode||!$('#points'))return
- atlasDrag.box=rectangle(atlasDrag.at,loc(e))
- if(!atlasDrag.frame)atlasDrag.frame=requestAnimationFrame(()=>{if(atlasDrag){atlasDrag.frame=0;drawAtlas()}})
-})
-document.addEventListener('pointercancel',e=>{if(atlasDrag?.id===e.pointerId){atlasDrag=null;drawAtlas()}})
-document.addEventListener('pointerup',e=>{
- if(atlasDrag?.id!==e.pointerId)return
- const {at}=atlasDrag
- atlasDrag=null
- if(!$('#points'))return
- const end=loc(e)
- if(boxMode){
- if(Math.abs(end.x-at.x)<6||Math.abs(end.y-at.y)<6){toast('Drag a rectangle around the dots');drawAtlas();return}
- atlasState.box=rectangle(at,end);boxMode=false
- renewAtlas(false)
- }else{
- let dist=Infinity,found=null
- for(const p of atlasData.chosen){
- const d=(end.x-p.cx)**2+(end.y-p.cy)**2
- if(d<dist){dist=d;found=p}
- }
- if(found)selectDot(found.r.sym)
- }
-})
-document.addEventListener('keydown',e=>{
- if(e.target.id!=='points')return
- if(e.key==='Enter'&&focusPoint){show('stock',focusPoint);return}
- if(e.key==='Escape'){boxMode=false;atlasState.box=null;renewAtlas(false);return}
- if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return
- const rows=atlasData.chosen,i=rows.findIndex(p=>p.r.sym===focusPoint)
- e.preventDefault()
- if(rows.length)selectDot(rows[(i+rows.length+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1))%rows.length].r.sym)
-})
-document.addEventListener('change',e=>{
- if(e.target.id==='atlasSector'){atlasState.sector=e.target.value;resetRegion()}
-})
-function resetRegion(){atlasState.box=null;boxMode=false;focusPoint='';renewAtlas()}
 function pushScan(rows,label){
  if(!rows.length){toast('No stocks to screen');return}
  scanSet={syms:rows.map(r=>r.sym),label}
  rules=[];scanSector='All';scanName='';scanSort='Size';scanLimit=25
  show('scan')
 }
-function atlasAction(k,v){
+function checkpointAction(k,v){
  switch(k){
- case 'pinPoint':selectDot(v);break
- case 'clearAtlas':Object.assign(atlasState,{onlySaved:false,contrary:false,band:'All',sector:'All'});resetRegion();break
- case 'band':atlasState.band=v;resetRegion();break
- case 'atlasPeriod':atlasState.period='r'+v.toLowerCase();resetRegion();break
- case 'against':atlasState.contrary=!atlasState.contrary;resetRegion();break
- case 'myStars':atlasState.onlySaved=!atlasState.onlySaved;resetRegion();break
- case 'drawBox':if(atlasState.box)atlasState.box=null;else boxMode=!boxMode
- renewAtlas(false);break
- case 'atlasScan':pushScan(atlasData.chosen.map(p=>p.r),[atlasState.onlySaved?'Watchlist':'Atlas',atlasState.sector==='All'?'':atlasState.sector,atlasState.contrary?'Against sector':'',atlasState.band,horizon(),atlasState.box?'area':''].filter(Boolean).join(' · '));break
  case 'universeAll':scanSet=null;show('scan','',true);break
  case 'changesScan':pushScan(differences(activeRows(),base,sessionDay()).map(o=>o.r),'Changed prices');break
  case 'mark':if(!remember(true)){feedback('Unable to mark prices. Check the feed and device storage.');break}fixedBase=true;firstLook=false;save('fixed-checkpoint',true);show('since','',true);break
  case 'unmark':fixedBase=false;firstLook=true;save('fixed-checkpoint',false);remember(true);show('since','',true);break
- case 'layout':mapFirst=!mapFirst;save('map-first',mapFirst);render();break
  default:return false
  }
  return true
 }
-function commandBar(){
- return `<div class="deckLine"><h1>Market <em>${mapFirst?'desk':'atlas'}</em></h1><div class="deckActions">${btn('layout',ic(mapFirst?'ChartNoAxesCombined':'Grid2x2',16)+(mapFirst?'Atlas':'Heatmap'),'switchLayout')}${btn('since',ic('Clock3',16)+'Changes')}${btn('brief',ic('Sparkles',16)+'AI brief')}${btn('scan',ic('ListFilter',16)+'Screener','primary')}</div></div>`
+
+import {models,discover,pathStats,measures} from './quant.mjs'
+
+let pool=null,workerRef,latestScreen,scanOrder='Best fit',tracks=read('tracked',[]),widgetsOn=read('widgets-on',false)
+function buildResearch(){
+ if(latestScreen===D.screen)return
+ const screen=D.screen
+ if(latestScreen?.date===screen.date&&JSON.stringify(latestScreen.rows)===JSON.stringify(screen.rows))return
+ latestScreen=screen
+ pool=null
+ workerRef?.terminate()
+ let finished=false
+ const finish=result=>{
+ if(finished||screen!==latestScreen)return
+ finished=true
+ workerRef?.terminate()
+ pool=result
+ syncResearch()
+ const [k,v]=focusList.at(-1)||[]
+ if(panel.open&&['quant','journalQ'].includes(k))show(k,v,true)
+ }
+ try{
+ const w=workerRef=new Worker('./quant-worker.mjs',{type:'module'})
+ w.onmessage=e=>finish(e.data)
+ w.onerror=()=>{if(screen===latestScreen&&!finished)finish(discover(screen.rows))}
+ w.postMessage(screen.rows)
+ }catch{finish(discover(screen.rows))}
+}
+function syncResearch(){
+ const el=$('.discover')
+ if(el)el.outerHTML=discoverPanel()
+}
+function hero(){
+ return `<section class="prismHero"><img class="prismArt" src="./assets/prism.svg" alt="" fetchpriority="high">
+ <div class="briefStamp">${ic('AudioWaveform',17)}Market brief <i></i>${date(sessionDay())}</div>
+ <h1>${esc(current.title)}<br><span>${esc(current.sub)}</span></h1>
+ <div class="briefLinks">${btn('brief','Read brief '+arrow(0,17),'snow')}${'speechSynthesis' in window?btn('voice',ic('Headphones')+'Listen','voice'):''}</div></section>`
+}
+function quickLaunch(){
+ return `<div class="quickLaunch">${[['heat','Grid2x2','Heatmap'],['scan','ListFilter','Screener'],['since','History','Changes']].map(([k,i,title])=>btn(k,ic(i,18)+title)).join('')}</div>`
+}
+function moversList(n){
+ const d=movers==='Gainers'?1:-1
+ return stocks.filter(x=>finite(x.r1d)&&x.r1d*d>0).sort((a,b)=>d*(b.r1d-a.r1d)).slice(0,n).map(x=>stockRow(x,'r1d')).join('')||`<p>No ${movers.toLowerCase()} in this snapshot.</p>`
+}
+function moverPanel(){
+ return `<section class="leaderboard"><div class="prHead"><h2>Market movers</h2>${btn('leaderList','View all '+arrow(-45,15),'pLink')}</div>
+ ${tabs(['Gainers','Losers'],'movers',movers)}
+ <div class="prList" data-side="${movers}">${moversList(6)}</div>
+ <small>${live?'Delayed quotes':'Closing prices'} · ${briefDate()}</small></section>`
+}
+function deskHome(){
+ return `${hero()}${quickLaunch()}${discoverPanel()}${moverPanel()}
+ ${widgetsOn?`<div class="stackgrid">${stageCard('market')}${stageCard('desk')}</div>`:''}
+ <div class="termgrid">${marketPanel()}${sessionPanel()}</div>
+ <section class="editions">${hd('The wire','Newspaper','<a href="#news" class="link">All news '+arrow(-45,16)+'</a>')}<div class="leadstories">${covers(events).map(x=>newsRow(x,true)).join('')}</div></section>`
+}
+function toolsPage(){
+ return `<h2>Tools</h2><div class="prTools">${[['blend','Combine','Rankings'],['compare','Scale','Compare'],['alerts','Bell','Alerts'+(alerts.some(a=>a.hit)?' •':'')],['portfolio','Wallet','Portfolio'],['pulse','Activity','Market pulse'],['journalQ','Bookmark','Tracked scans'],['widgetToggle','Layers',widgetsOn?'Hide widgets':'Show widgets'],['stackEdit','Settings2','Edit widgets']].map(([k,i,name])=>btn(k,ic(i,20)+name)).join('')}</div>
+ <h3>Institutional flows</h3><p>${date(D.flows.at(-1).date,true)} · Provisional net flows</p>${metric(2)}${metric(3)}`
+}
+function crystal(k){
+ const colors={coil:['8b8cff','5655f8','c4edff'],turn:['3eebce','0078a5','b9fff2'],drive:['ffba66','fa5e26','fff8be']}[k]
+ const shape=k==='coil'?Array.from({length:4},(_,i)=>`<rect x="13" y="${29-7*i}" width="26" height="26" rx="7" transform="translate(0 ${16-i*3.6}) matrix(.94 .41 -.94 .41 37 -4)" opacity="${.62+.12*i}"/>`).join(''):
+ k==='turn'?'<path d="M5 16q0-5 6-5t6 5v11c0 12 18 12 18 0v-7h-6q-3 0-1-3L39 4q2-2 4 0l10 13q2 3-1 3h-6v7c0 27-41 27-41 0Z"/>':
+ '<path d="M7 43 18 13q1-3 4-3h9L19 42q-1 3-4 3H8q-2 0-1-2Z"/><path d="m25 42 11-29q1-3 4-3h10L38 42q-1 3-4 3h-8q-2 0-1-3Z"/>'
+ return `<svg width="55" height="52" viewBox="0 0 56 52" aria-hidden="true"><defs><linearGradient id="c${k}" x2=".25" y2="1"><stop stop-color="#fff"/><stop offset=".16" stop-color="#${colors[0]}"/><stop offset=".56" stop-color="#${colors[1]}"/><stop offset="1" stop-color="#${colors[2]}"/></linearGradient></defs><g fill="url(#c${k})" stroke="#${colors[2]}" stroke-width="1">${shape}</g></svg>`
+}
+function discoverPanel(){
+ return `<section class="discover"><div class="prHead"><h2>AI scans</h2>${btn('journalQ',ic('Bookmark',16)+'Tracked'+(tracks.length?' · '+tracks.length:''),'pLink')}</div>
+ <div class="scanCards">${Object.entries(models).map(([k,m])=>btn('quant:'+k,`<div class="crystal">${crystal(k)}${arrow(-45,18)}</div><b>${m.name}</b><span>${m.short}</span><strong>${pool?pool[k].length:'…'} <small>matches</small></strong>`,'q-'+k)).join('')}</div>
+ <div class="prNote">${pool?pool.count+' eligible':'Scanning'} · ${date(D.screen.date)} close ${btn('explainQ','How it works '+ic('Info',14),'pLink')}</div></section>`
+}
+function explainQ(){
+ return `<h2>Inside the scans</h2><p>${pool?pool.count+' of ':''}${D.screen.rows.length} companies passed the data and liquidity filters at the ${date(D.screen.date,true)} close. We use liquid names with at least ₹5 crore turnover and complete inputs.</p>
+ <h3>What fits?</h3><p>Each scan has its own rules. Every rule must pass. Four equally weighted factors score the strength of the match from 0 to 100. A company can appear in more than one scan.</p>
+ <h3>What stands out?</h3><p>A 48-tree isolation forest runs on your device. It compares trend separation, distance to the 20-day average, daily and monthly moves, MACD histogram, RSI and volume across the eligible companies. Rarity is a percentile. A 95 means an unusually different pattern compared with roughly 95% of this close. At least 32 companies are needed.</p>
+ <h3>What could go wrong?</h3><p>Open a match to see its weak point. A separate AI model ranks available evidence against a question specific to that scan. Raw comparisons are labelled when AI is unavailable.</p>
+ <p>These are experimental screens with no verified backtest. Neither score predicts returns. Scans update on publication of a closing screen. Intraday quotes are shown separately.</p>`
+}
+function recipe(k){
+ const m=models[k]
+ return `<details class="recipe"><summary>Rules & scoring</summary><p>${m.rule}</p><p>Fit rewards the following equally. ${m.fit}</p>${k==='turn'?`<p>RSI compared with ${D.screen.comparison?date(D.screen.comparison,true):'the previous available feed'}. Missing changes are excluded.</p>`:''}<p>ATR is average true range, a measure of typical price movement. RSI measures momentum. MACD compares faster and slower price trends.</p>${btn('explainQ','How AI ranks these stocks','link')}</details>`
+}
+function quantPage(k){
+ const m=models[k]
+ if(!pool)return '<h2>Scanning the close…</h2>'
+ const xs=pool[k],list=scanOrder==='Watchlist'?xs.filter(z=>saved.has(z.x.sym)):scanOrder==='Unusual'?[...xs].sort((a,b)=>b.rare-a.rare||b.fit-a.fit):xs
+ return `<div class="researchQ q-${k}"><small>${date(D.screen.date,true)} close · ${pool.count} eligible</small>
+ <h2>${m.name} <em>${list.length}</em></h2><p>${m.description}</p>${recipe(k)}
+ ${tabs(['Best fit','Unusual','Watchlist'],'qSort',scanOrder)}
+ ${list.length?`<div class="qLine qLabels"><span>Company · ${list[0].factors[0][0]}</span><span>Fit /100</span><span>Rarity</span></div>
+ ${list.map(({x,fit,rare,factors})=>btn('candidate:'+k+','+x.sym,`<span><b>${esc(x.sym)}</b><small>${factors[0][1]} · ${price(x.r1d)}</small></span><strong>${fit}</strong><span>${rare===null?'—':'P'+rare}</span>`,'qLine')).join('')}`:
+ `<p>${scanOrder==='Watchlist'?'No watchlist stocks match this setup.':'No matches at this close.'}</p>`}
+ ${list.length?btn('qScreen:'+k,ic('ListFilter')+'Filter these matches','soft'):''}<p>Rarity compares the pattern across this close. Scores are experimental and do not predict returns.</p></div>`
+}
+const hasTrack=(k,s)=>tracks.some(t=>t.k===k&&t.sym===s&&t.day===D.screen.date)
+function candidate(v){
+ const [k,s]=v.split(','),entry=pool?.[k].find(z=>z.x.sym===s)
+ if(!entry)return '<p>No longer in the current scan.</p>'
+ const {x,fit,rare,factors,risk}=entry
+ return `<div class="researchQ q-${k}"><small>${models[k].name} · ${date(D.screen.date,true)} close</small>
+ <div class="prHead"><h2>${esc(s)}</h2>${star(s)}</div><small>${esc(x.name)}</small>
+ <div class="qPrice">${ru(x.price)} ${price(x.r1d)}</div>
+ <div class="qActions">${btn('qTrack:'+v,hasTrack(k,s)?ic('BookmarkCheck')+'Tracked':ic('Bookmark')+'Track setup','snow')}${btn('report:'+v,snapIcon+'Snapshot','soft')}</div>
+ <h3>Why it matched</h3><div class="qFactors">${[['Fit',fit+' / 100'],['Rarity',rare==null?'—':'P'+rare],...factors].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
+ ${recipe(k)}<h3>What to question</h3><p>${esc(risk)}</p><div id="qAI" aria-live="polite"><small>Ranking closing evidence…</small></div>
+ ${contrasts(entry)}<div id="qPath"></div><div class="qActions">${btn('stock:'+s,'Full quote '+arrow(-45,16),'soft')}${btn('target:'+s,ic('Bell')+'Alert','soft')}</div></div>`
+}
+async function loadCandidate(v){
+ const [k,s]=v.split(','),entry=pool?.[k].find(z=>z.x.sym===s),el=$('#qAI'),path=$('#qPath'),day=D.screen.date
+ if(!entry||!el)return
+ const readAPI=async uri=>{
+ if(!production)throw Error()
+ const res=await fetch('/api/'+uri,{signal:AbortSignal.timeout(15000)})
+ if(!res.ok)throw Error()
+ return res.json()
+ }
+ const query='?s='+encodeURIComponent(s)
+ readAPI('history'+query).then(h=>{
+ if(!path.isConnected)return
+ const z=pathStats(h,day)
+ if(!z)throw Error()
+ path.innerHTML=`<h3>Price path · 28 closes</h3>${spark(z.prices,true)}${val('20-session efficiency',fmt(z.efficiency*100,1)+'%')}${val('14-session ulcer index',fmt(z.ulcer))}<small>Efficiency shows how direct the move was, up or down. Higher ulcer readings mean deeper or more persistent drawdowns.</small>`
+ }).catch(()=>{if(path.isConnected)path.innerHTML='<p>Matching price history unavailable.</p>'})
+ let r
+ try{r=await readAPI('research'+query+'&q='+k);if(r.date!==day||!r.lines?.length)throw Error()}
+ catch{r={lines:evidence(entry.x,D.screen.rows)}}
+ if(el.isConnected)el.innerHTML=`<small>${r.source==='workers-ai'?'Workers AI · Ranked evidence':'AI unavailable · Raw comparisons'}</small>`+r.lines.filter(t=>t!==entry.risk).slice(0,2).map(t=>`<p>${esc(t)}</p>`).join('')
+}
+function trackedPage(){
+ return `<h2>Tracked setups</h2><p>From the original close to ${date(D.screen.date,true)}. Price change excludes dividends, costs and corporate action adjustments. Saved on this device.</p>`+
+ (tracks.map(({k,sym,day,price:ref,fit},i)=>{
+ const available=D.screen.rows.find(x=>x.sym===sym),status=!pool?'Checking':!measures(available)||k==='turn'&&!finite(available.rsiChange)?'No data':pool[k].some(o=>o.x.sym===sym)?'Matches':'Expired'
+ return `<div class="tracking">${btn((status==='Matches'?'candidate:'+k+',':'stock:')+sym,`<div><b>${esc(sym)}</b> · ${models[k].name}<small>${date(day,true)} · Fit ${fit} · ${ru(ref)}</small></div><div>${day<D.screen.date&&available?.price?price((available.price/ref-1)*100):'—'}<small>${status}</small></div>`)}${btn('qRemove:'+i,ic('Trash2'),'ib','Remove '+sym+' '+models[k].name)}</div>`
+ }).join('')||'<p>Open Coil, Rebound or Impulse, choose a company and tap Track setup. Its price change appears after the next published close.</p>')
+}
+
+function contrasts(q){
+ if(!q?.uncommon?.length)return ''
+ return `<div class="uncommon"><h3>Where it stands out</h3><small>Two most distinctive readings vs ${pool.count} eligible stocks</small>
+ ${q.uncommon.map(([title,p])=>`<div><span>${title}</span><b>P${p}</b></div><i><em style="left:${p}%"></em></i>`).join('')}
+ <small>P90 means around 90% of stocks had a lower reading. These individual percentiles help explain the pattern. The model ranks all seven readings together.</small></div>`
+}
+function scanReport(v){
+ const [k,s]=v.split(','),q=pool[k].find(o=>o.x.sym===s),x=q.x
+ return {tag:models[k].name.toUpperCase()+'  /  NSE',title:s,subtitle:x.name,price:ru(x.price),move:pct(x.r1d),change:x.r1d,caption:`${date(D.screen.date,true)} close  /  52-week range`,low:x.low52,high:x.high52,px:x.price,
+ bounds:`Low ${ru(x.low52)}     /     High ${ru(x.high52)}     /     ${pool.count} eligible companies`,
+ fields:[['Fit',q.fit+' / 100'],['Rarity',q.rare===null?'—':'P'+q.rare],['ATR',fmt(x.atr_pct)+'%'],...q.factors,['1 week',pct(x.r1w),x.r1w],['20D average',ru(x.sma20)],['50D average',ru(x.sma50)]],
+ match:q.risk,time:'Experimental screen  /  Rarity and fit do not predict returns'}
+}
+function prismAction(k,v){
+ switch(k){
+ case 'qSort':scanOrder=v;show('quant',focusList.at(-1)[1],true);break
+ case 'qScreen':pushScan(pool[v].filter(o=>scanOrder!=='Watchlist'||saved.has(o.x.sym)).map(o=>o.x),models[v].name+' · '+date(D.screen.date));break
+ case 'qTrack':{
+ const [key,s]=v.split(',')
+ if(hasTrack(key,s)){show('journalQ');break}
+ const match=pool[key].find(z=>z.x.sym===s)
+ if(match){
+ tracks.unshift({k:key,sym:s,price:match.x.price,day:D.screen.date,fit:match.fit})
+ const stored=save('tracked',tracks)
+ syncResearch()
+ $('.qActions .snow').innerHTML=ic('BookmarkCheck')+'Tracked'
+ if(stored)toast('Saved to Tracked · '+date(D.screen.date))
+ }
+ break}
+ case 'qRemove':tracks.splice(+v,1);save('tracked',tracks);syncResearch();show('journalQ','',true);break
+ case 'widgetToggle':widgetsOn=!widgetsOn;save('widgets-on',widgetsOn);closePanel();render();if(widgetsOn)$('.pack')?.scrollIntoView({block:'center'});break
+ default:return false
+ }
+ return true
 }
 
 start()

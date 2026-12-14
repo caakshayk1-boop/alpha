@@ -27,14 +27,27 @@ if(c.active&&trades.length<s.rows.length*.5)throw Error('Session coverage under 
 const stream=await read('tape')
 console.log('Radar tape check',new Date(stream.checked).toISOString(),Object.keys(stream.tape).join(' '),'points',stream.lines.NIFTY?.length)
 if(!['USDINR','MYRINR','SILVER','GOLD'].every(k=>stream.tape[k]))throw Error('Missing FX or precious metals')
-for(const f of ['stack.css','stacks.mjs','atlas.css','atlas.mjs','terminal.css','journal.mjs','snapshot.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
+for(const f of ['stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/prism.svg','terminal.css','journal.mjs','snapshot.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
-const html=await (await fetch('https://radar.askakshay.com/?v=atlas')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=a1')).text()
-if(!html.includes('atlas.css?v=a1')||!script.includes('function mountAtlas('))throw Error('Atlas not deployed')
-console.log('Radar check market atlas ready')
+const html=await (await fetch('https://radar.askakshay.com/?v=prism')).text()
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=p1')).text()
+if(!html.includes('prism.css?v=p1')||!script.includes('function discoverPanel('))throw Error('Prism not deployed')
+console.log('Radar check Prism ready')
 const [daily,weekly,research]=await Promise.all(['feed/daily','feed/weekly','research?s=INFY&q=peers'].map(read))
 if(!daily.events||!weekly.events||!research.lines?.length)throw Error('Missing journal or research data')
 console.log('Radar terminal',daily.date,weekly.date,research.source,research.date,research.lines.length)
+
+import {discover} from './dist/quant.mjs'
+const scans=discover(s.rows)
+console.log('Radar check scans',scans.count,scans.coil.length,scans.turn.length,scans.drive.length)
+if(!scans.count)throw Error('No eligible companies')
+for(const k of ['coil','turn','drive']){
+ const item=scans[k][0]
+ if(item){
+ const response=await read('research?s='+encodeURIComponent(item.x.sym)+'&q='+k)
+ console.log('Radar check evidence',k,item.x.sym,response.source,response.date,response.lines?.length)
+ if(!response.lines?.length||response.date!==s.date)throw Error('Missing scan evidence for '+k)
+ }
+}
