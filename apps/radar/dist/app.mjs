@@ -139,7 +139,7 @@ function render(){
  if(!reduced()&&!document.body.classList.contains('calm')&&changedPage){
  stage.classList.add('enter');setTimeout(()=>stage.classList.remove('enter'),900)
  }
- voiceIcon()
+ voiceIcon();mountAtlas(changedPage)
 }
 function newsDetail(x){
  return `<div class="poster">${art(x)}</div><small>${esc(x.source)} · ${stamp(x.date)}</small><h2>${esc(x.title)}</h2><p>${esc(x.category)}${x.topic?' · '+esc(x.topic):''}</p><div class="line"><a class="primary" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">${ic('BookOpen')} Read original</a>${btn('bookmark:'+events.indexOf(x),ic(bookmarks.has(x.url)?'BookmarkCheck':'Bookmark')+(bookmarks.has(x.url)?'Saved':'Save'),'soft')}</div><p>Illustrative cover image. Read the publisher’s article for the full report.</p>${x.syms.filter(s=>by.has(s)).map(s=>stockRow(by.get(s),'r1d')).join('')}<h3>More headlines</h3>`+events.filter(v=>v.category===x.category&&v!==x).slice(0,3).map(v=>newsRow(v)).join('')
@@ -175,6 +175,8 @@ function detail(type,arg){
  case 'report':return reportView(arg)
  case 'research':return researchView(...arg.split(','))
  case 'stock':return company(arg)
+ case 'atlasHelp':return guide()
+ case 'since':return since()
  case 'book':return book(arg)
  case 'engine':return engine(arg)
  case 'stackEdit':return stackEditor()
@@ -260,7 +262,7 @@ document.addEventListener('click',e=>{
  if(save('saved',[...saved]))toast(saved.has(v)?'Saved to Watchlist':'Removed from Watchlist')
  document.querySelectorAll('.star').forEach(z=>{if(z.dataset.act==='save:'+v)z.outerHTML=star(v)})
  if(live){current=sessionBrief();current.title=commentary().title;current.sub=''}
- if(page==='watch'||!panel.open)render()
+ if(page==='watch'||!panel.open)render();else delayedDraw=true
  if($('#screened'))$('#screened').innerHTML=scanResults()
  break}
  case 'bookmark':{
@@ -291,7 +293,7 @@ async function sync(manual){
  }))
  lastFetch=stamp(new Date());syncing=false
  feedStatus=ok===Object.keys(sources).length?'9 published files loaded':ok?`${ok} of ${Object.keys(sources).length} feeds checked`:'Using saved edition'
- if(JSON.stringify(data)!==before&&!panel.open&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
+ if(JSON.stringify(data)!==before&&!atlasDrag&&!gesture&&!panel.open&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){
  const prior=D
  try{D=data;digest();render();try{localStorage.setItem('rd:feed',JSON.stringify(D))}catch{}}catch{D=prior;digest();render()}
  }
@@ -303,7 +305,7 @@ async function start(){
  try{r=await (await fetch('./edition.json')).json()}catch{if(!past)throw Error();r=past}
  D=r
  if(past)for(let k in sources){try{if(Date.parse(newest(k,past[k]))>Date.parse(newest(k,D[k])))D[k]=past[k]}catch{}}
- digest();selected=stackDefaults();render();enableGestures();runTape()
+ digest();selected=stackDefaults();atlasStart();render();enableGestures();runTape()
  if(production){
  poll();freshNews();sync(false)
  setInterval(rapid,8000)
@@ -406,6 +408,7 @@ function sectorSelect(id,s){
 }
 function scanView(){
  return `<div class="hd"><h2>Screener</h2>${btn('report:@',snapIcon+'Share list','primary')}</div><small>1D · ${briefDate()} &nbsp; / &nbsp; Fundamentals · ${date(D.screen.date)}</small>
+ ${scanSet?'<div class="subset">'+esc(scanSet.label)+' · '+scanSet.syms.length+' captured '+btn('universeAll','Clear group ×','link')+'</div>':''}
  <div class="chips presets">${Object.keys(presets).map(k=>btn('preset:'+k,k,JSON.stringify(presets[k])===JSON.stringify(rules)?'active':'')).join('')}</div>
  ${sectorSelect('scanSelect',scanSector)}
  <div class="chips">${Object.entries(filters).map(([k,[name]])=>btn('rule:'+k,(rules.includes(k)?ic('Check',14):'')+name,rules.includes(k)?'active':'')).join('')}</div>
@@ -525,7 +528,7 @@ function updateBody(){
  }
  delayedDraw=true;return
  }
- if(gesture||dragCard||dragging||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){delayedDraw=true;return}
+ if(atlasDrag||gesture||dragCard||dragging||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){delayedDraw=true;return}
  delayedDraw=false
  const at=window.scrollY
  const root=$('main'),wrap=document.createElement('div')
@@ -535,7 +538,15 @@ function updateBody(){
  if(parts.length!==wrap.children.length)root.replaceChildren(...wrap.childNodes)
  else [...wrap.children].forEach((node,i)=>{
  if(node.innerHTML!==parts[i].innerHTML){
- if(node.matches('.termgrid')&&parts[i].matches('.termgrid')){
+ if(node.matches('.atlas')&&parts[i].matches('.atlas')){
+ const old=parts[i]
+ const lens=old.querySelector('.lens'),next=node.querySelector('.lens')
+ if(lens.innerHTML!==next.innerHTML)lens.replaceWith(next)
+ for(const sel of ['.atlasFoot','.noDots']){
+ const a=old.querySelector(sel),b=node.querySelector(sel)
+ if(a.outerHTML!==b.outerHTML)a.replaceWith(b)
+ }
+ }else if(node.matches('.termgrid')&&parts[i].matches('.termgrid')){
  const old=parts[i]
  const wall=old.querySelector('.wall'),incoming=node.querySelector('.wall')
  if(patchMap(wall.querySelector('.mosaic'),incoming.querySelector('.mosaic')))wall.querySelector('.tlabel').innerHTML=incoming.querySelector('.tlabel').innerHTML
@@ -550,7 +561,7 @@ function updateBody(){
  })
  if(focused)[...root.querySelectorAll('button')].find(o=>o.dataset.act===focused)?.focus({preventScroll:true})
  window.scrollTo(0,at)
- voiceIcon()
+ voiceIcon();mountAtlas()
 }
 function bodyContent(){
  const pages={home:nextHome,markets,strategies,news:newsPage,watch}
@@ -639,12 +650,12 @@ function editDesk(k,v){
  case 'preset':rules=[...presets[v]];scanName='';scanSector='All';rescan();break
  case 'scanMore':scanLimit+=25;$('#screened').innerHTML=scanResults();break
  case 'scanSort':scanSort=v;$('#screened').innerHTML=scanResults();break
- case 'resetScan':rules=[];scanName='';scanSector='All';scanSort='Size';rescan();break
- case 'saveScan':if(save('screen',{rules,scanSector,scanSort,scanName}))feedback('Screen saved on this device');break
+ case 'resetScan':scanSet=null;rules=[];scanName='';scanSector='All';scanSort='Size';rescan();break
+ case 'saveScan':if(save('screen',{rules,scanSector,scanSort,scanName,scanSet}))feedback('Screen saved on this device');break
  case 'loadScan':{
  const z=read('screen',null)
  if(!z){feedback('Save a screen first');break}
- ;({rules,scanSector,scanSort,scanName}=z);rescan();break}
+ ;({rules,scanSector,scanSort,scanName,scanSet=null}=z);rescan();break}
  case 'drop':basket=basket.filter(x=>x!==v);save('compare',basket);redraw('compare');break
  case 'addCompare':changeSelection(v);break
  case 'direction':{side=v;const value=$('#target').value;redraw('target',focusList.at(-1)[1]);$('#target').value=value;break}
@@ -933,7 +944,7 @@ function enableGestures(){
  let start=null
  document.addEventListener('touchstart',e=>{
  const a=e.touches[0]
- start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix,.pack')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
+ start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix,.pack,.atlas')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
  },{passive:true})
  document.addEventListener('touchend',e=>{
  if(!start||!e.changedTouches[0]||panel.open)return
@@ -1125,7 +1136,8 @@ let reportFile,reportUrl,reportId=0,logFilter='Plans',logDay='',showArchive=fals
 const snapIcon='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>'
 const rel=(a,b)=>finite(a)&&b>0?(a/b-1)*100:null
 function screened(){
- return screenRows(filtered(stocks,scanName),rules,all,saved).filter(x=>scanSector==='All'||scanSector===x.sector).sort((a,b)=>scanSort==='Size'?capOrder(a,b):scanSort==='Rise'?b.r1d-a.r1d:a.r1d-b.r1d)
+ const subset=scanSet?new Set(scanSet.syms):null
+ return screenRows(filtered(subset?stocks.filter(x=>subset.has(x.sym)):stocks,scanName),rules,all,saved).filter(x=>scanSector==='All'||scanSector===x.sector).sort((a,b)=>scanSort==='Size'?capOrder(a,b):scanSort==='Rise'?b.r1d-a.r1d:a.r1d-b.r1d)
 }
 function scanRow(x){
  const r=mixLookup.get(x.sym)
@@ -1137,7 +1149,7 @@ function scanRow(x){
 function reportModel(s){
  if(s==='@'){
  const a=screened()
- return {tag:'SCREENER  /  NSE',title:scanSector==='All'?'Market screen':scanSector,subtitle:[...rules.map(k=>filters[k][0]),scanName].filter(Boolean).join('  ·  ')||'All companies',count:`First ${Math.min(8,a.length)} of ${a.length} matches  /  Sorted by ${scanSort}`,rows:a.slice(0,8).map(x=>[[x.sym],[fmt(x.price)],[pct(x.r1d),x.r1d],[pct(x.r1m),x.r1m]]),time:`Prices ${briefDate()}  ·  Fundamentals & returns ${date(D.screen.date,true)}`}
+ return {tag:'SCREENER  /  NSE',title:scanSector==='All'?'Market screen':scanSector,subtitle:[scanSet?.label,...rules.map(k=>filters[k][0]),scanName].filter(Boolean).join('  ·  ')||'All companies',count:`First ${Math.min(8,a.length)} of ${a.length} matches  /  Sorted by ${scanSort}`,rows:a.slice(0,8).map(x=>[[x.sym],[fmt(x.price)],[pct(x.r1d),x.r1d],[pct(x.r1m),x.r1m]]),time:`Prices ${briefDate()}  ·  Fundamentals & returns ${date(D.screen.date,true)}`}
  }
  const x=by.get(s),r=mixLookup.get(s),gap=rel(x.price,x.sma200)
  return {tag:'EQUITY  /  NSE',title:s,subtitle:x.name+'  ·  '+x.sector,price:ru(x.price),move:pct(x.r1d),change:x.r1d,caption:`Price ${asOf(x)}  /  52-week range`,high:x.high52,low:x.low52,px:x.price,bounds:`Low ${ru(x.low52)}     /     High ${ru(x.high52)}     /     From high ${pct(rel(x.price,x.high52))}`,
@@ -1231,10 +1243,11 @@ function marketPanel(){
  <div class="heatfoot"><span>−4%</span><i></i><span>+4%</span>${btn('breadth','Breadth '+arrow(-45,15),'link')}</div></section>`
 }
 function dashboard(){
- return `<div class="terminalTop"><div class="termTitle"><h1>Market desk</h1><small>${live?'Delayed · '+stocks.length+' quotes':date(D.screen.date,true)+' · Close'}</small></div>${btn('scan',ic('ListFilter',17)+'Screener','primary')}${btn('brief',ic('Sparkles',16)+'AI brief','soft')}</div>
- <div class="termgrid">${marketPanel()}${sessionPanel()}</div>`
+ const wall=`<div class="termgrid">${marketPanel()}${sessionPanel()}</div>`
+ return commandBar()+(mapFirst?wall+atlas():atlas()+wall)
 }
 function terminalAction(k,v){
+ if(atlasAction(k,v))return true
  switch(k){
  case 'log':logFilter=v;showArchive=false;if(page!=='strategies'){logDay='';go('strategies')}else render();break
  case 'archive':showArchive=!showArchive;render();window.scrollTo(0,0);break
@@ -1266,6 +1279,256 @@ function patchMap(oldMap,newMap){
  }
  }
  return true
+}
+
+import {atlasRows,bands,rectangle,snapshot,differences} from './atlas.mjs'
+const atlasState={period:'r1m',sector:'All',band:'All',onlySaved:false,box:null}
+let atlasData,focusPoint='',boxMode=false,atlasDrag=null,scanSet=null,animationId=0,atlasPrev=new Map(),atlasNode=null
+let base=read('checkpoint',null),fixedBase=read('fixed-checkpoint',false),firstLook=!base,mapFirst=read('map-first',false)
+const sessionDay=()=>live?view.c.session:D.screen.date
+const activeRows=()=>live?stocks:D.screen.rows
+function remember(force=false){
+ if(!D||!stocks?.length||fixedBase&&!force||quoteError&&live)return false
+ const day=sessionDay()
+ if(!force&&base?.day>day)return
+ const m=snapshot(activeRows(),day,Date.now())
+ if(!save('checkpoint',m))return false
+ if(!base||force)base=m
+ return true
+}
+function since(){
+ const rows=differences(activeRows(),base,sessionDay())
+ const watched=rows.filter(o=>saved.has(o.r.sym))
+ function diffRow({r,px,delta}){
+ return btn('stock:'+r.sym,`<span><b>${esc(r.sym)}</b><small>${ru(px)} → ${ru(r.price)}</small></span>${price(delta)}`,'keyrow')
+ }
+ return `<small>RADAR / CHANGE LOG</small><h2>Since ${fixedBase?'your mark':firstLook?'you opened Radar':'your last visit'}</h2>
+ <p>${base?stamp(base.at):'No saved prices'} · ${date(base?.day,true)} prices compared with ${briefDate()}. Raw price changes may include splits and other adjustments.</p>
+ <div class="scanbuttons">${btn('mark','Mark current prices','primary')}${fixedBase?btn('unmark','Use last visit','soft'):''}</div>
+ ${watched.length?`<h3>Watchlist · ${watched.length}</h3>${watched.slice(0,10).map(diffRow).join('')}`:''}
+ <h3>Changed prices · ${rows.length}</h3>${rows.length?btn('changesScan','Screen all changed stocks '+arrow(-45),'link')+rows.filter(o=>!saved.has(o.r.sym)).slice(0,24).map(diffRow).join(''):'<p>No changes in matching prices yet. Reopen this panel when new quotes arrive. Your reference stays on this device.</p>'}`
+}
+function atlasStart(){
+ if(!base){fixedBase=false;remember()}
+ window.addEventListener('pagehide',()=>remember())
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()})
+}
+function atlasCompute(){
+ atlasData=atlasRows(activeRows(),{...atlasState,saved,medians:new Map(sect.map(o=>[o.name,o.median]))})
+ const chosen=atlasData.chosen
+ const current=chosen.find(p=>p.r.sym===focusPoint)||chosen.find(p=>saved.has(p.r.sym))||chosen[0]
+ focusPoint=current?.r.sym||''
+ return current
+}
+const horizon=()=>atlasState.period.slice(1).toUpperCase()
+function instrumentPanel(p){
+ if(!p)return `<div class="noPoints"><h2>No matches</h2><p>${atlasState.onlySaved?'Star stocks to include them here, or show all companies.':'Clear this selection or choose another sector.'}</p>${btn('clearAtlas','Show all','soft')}</div>`
+ const r=p.r,s=r.sym,sectorMedian=sect.find(o=>o.name===r.sector)?.median
+ const peers=atlasData.chosen.filter(o=>o!==p).slice(0,3)
+ return `<div class="atlasHead"><span>${esc(r.sector||'Equity')}</span>${star(s)}</div>
+ <div class="atlasName">${btn('stock:'+s,esc(s)+arrow(-45,19),'openStock')}<small>${esc(r.name)}</small></div>
+ <div class="atlasPrice">${money(r)}${move(r)}</div>
+ <div class="atlasFigures">${[[horizon()+' return',pct(p.x)],['1D vs sector',finite(sectorMedian)?sign(p.y-sectorMedian)+' pp':'—'],['From high',pct(rel(r.price,r.high52))]].map(([label,value])=>`<div><small>${label}</small><b>${value}</b></div>`).join('')}</div>
+ <div class="atlasActions">${btn('research:'+s,ic('Sparkles',15)+'Ask AI')}${btn('addCompare:'+s,ic('Scale',15)+'Compare')}${btn('report:'+s,snapIcon+'Share')}</div>
+ ${peers.length?`<div class="others"><small>Other large moves · 1D</small>${peers.map(z=>btn('pinPoint:'+z.r.sym,`<b>${esc(z.r.sym)}</b><i><em class="${color(z.y)}" style="width:${Math.min(100,100*Math.abs(z.y)/Math.abs(peers[0].y||1))}%"></em></i>${price(z.y)}`)).join('')}</div>`:''}`
+}
+function atlas(){
+ const p=atlasCompute(),a=atlasState,n=atlasData.chosen.length
+ return `<section class="atlas" aria-label="Interactive market atlas">
+ <div class="atlasTools"><div class="bands">${bands.map(k=>`<button data-act="band:${k}" aria-pressed="${k===a.band}">${k}</button>`).join('')}</div>
+ <div class="fieldControls"><button class="against" data-act="against" aria-pressed="${!!a.contrary}">Against sector</button>${sectorSelect('atlasSector',a.sector)}<button aria-pressed="${a.onlySaved}" data-act="myStars" title="Watchlist only" aria-label="Only starred stocks">${ic('Star',16)}</button>${btn('atlasHelp',ic('Info',17),'','How to use the atlas')}</div></div>
+ <div class="atlasGrid"><section class="field">
+ <div class="axisTop"><span>1D move ↑</span>${tabs(['1W','1M','1Y'],'atlasPeriod',horizon())}<span>${horizon()} return →</span></div>
+ <div class="spacePlot"><canvas id="points" tabindex="0" aria-label="Select a company using arrow keys or touch. Enter opens details."></canvas><span class="crossTag"></span>
+ <div class="noDots" ${n?'hidden':''}>${btn('clearAtlas','No matches · Reset','soft')}</div></div>
+ <div class="atlasFoot"><button data-act="drawBox" aria-pressed="${boxMode}"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/></svg>${boxMode?'Cancel':a.box?'Clear box':'Select area'}</button><span>${boxMode?'Drag over dots':fmt(n,0)+(n===1?' stock':' stocks')}</span>
+ ${btn('atlasScan','Screen group'+arrow(-45,14),'runScreen')}</div>
+ </section><aside class="lens">${instrumentPanel(p)}</aside></div></section>`
+}
+function guide(){
+ return `<h2>Read the atlas</h2><p>Each dot is a stock with both returns available. Larger dots represent larger market caps. Turquoise is up for the day and coral is down. Starred stocks have a ring.</p>
+ ${val('Rising','Up on both axes')}${val('Rebounds','Day up · longer period down')}${val('Pullbacks','Day down · longer period up')}${val('Falling','Down on both axes')}
+ <p>In All, the centre is zero. Each direction filter zooms to its quadrant. Both axes use an inverse hyperbolic sine scale so small moves stay visible alongside extreme ones. Flat stocks appear in All.</p>
+ <p>Against sector finds stocks moving in the opposite direction to their sector median by at least one percentage point. It excludes sectors with fewer than five priced companies.</p><p>Tap a dot or use the arrow keys to inspect a company. Choose Select area and drag to isolate a group. Screen captures the symbols for additional filters, saving or sharing.</p>
+ <p>Daily moves use ${briefDate()}. Longer returns and 52-week highs use the ${date(D.screen.date,true)} published screen. The sector comparison is the daily move minus its sector median, in percentage points.</p>`
+}
+function drawAtlas(transition=false){
+ const c=$('#points')
+ if(!c||!atlasData)return
+ const rect=c.getBoundingClientRect(),w=rect.width,h=rect.height
+ if(!w||!h)return
+ sizingKey=w+','+h
+ const ctx=c.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2)
+ if(!ctx)return
+ if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+ const {list,sx,sy,zoom,left,bottom}=atlasData,px=24,py=24
+ const X=u=>px+(w-px*2)*u,Y=v=>py+(h-py*2)*v
+ const active=list.find(p=>p.r.sym===focusPoint)
+ const tag=$('.crossTag')
+ tag.hidden=!active
+ const origin=atlasPrev
+ const target=new Map()
+ for(const p of list){
+ p.cx=X(p.u);p.cy=Y(p.v)
+ p.radius=Math.min(6,1.9+Math.sqrt(Math.max(p.r.mcap_cr||0,0))*.0035)
+ target.set(p.r.sym,[p.cx,p.cy])
+ }
+ atlasPrev=target
+ cancelAnimationFrame(animationId)
+ const startTime=performance.now(),animate=transition&&mode!=='calm'&&!reduced()
+ const renderPointCloud=now=>{
+ const t=animate?Math.min(1,(now-startTime)/340):1,ease=1-(1-t)**3
+ ctx.setTransform(dpr,0,0,dpr,0,0)
+ ctx.clearRect(0,0,w,h)
+ ctx.lineWidth=1
+ const line=(x1,y1,x2,y2,color)=>{ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ ctx.setLineDash([2,4])
+ for(let i=0;i<=8;i++){
+ const ink=!zoom&&i===4?'#586067':'#2a3035'
+ line(X(i/8),py,X(i/8),h-py,ink);line(px,Y(i/8),w-px,Y(i/8),ink)
+ }
+ ctx.setLineDash([])
+ ctx.font='10px Jet,monospace';ctx.fillStyle='#99a4af'
+ ctx.textAlign='left';ctx.fillText(zoom&&!left?'0':'−'+sx+'%',px,h-5)
+ ctx.textAlign='right';ctx.fillText(zoom&&left?'0':'+'+sx+'%',w-px,h-5)
+ ctx.textAlign='center';ctx.fillText(zoom&&bottom?'0':'+'+sy+'%',w/2,14);ctx.fillText(zoom&&!bottom?'0':'−'+sy+'%',w/2,h-5)
+ const box=atlasDrag?.box||atlasState.box
+ for(const p of list){
+ const [ox,oy]=origin.get(p.r.sym)||[w*.5,h*.5]
+ const x=ox+(p.cx-ox)*ease,y=oy+(p.cy-oy)*ease
+ ctx.globalAlpha=box&&(p.u<box[0]||p.u>box[2]||p.v<box[1]||p.v>box[3])?.1:.8
+ ctx.fillStyle=p.y>0?'#51dbc1':p.y<0?'#ff746b':'#a6b2bf'
+ ctx.beginPath();ctx.arc(x,y,p.radius,0,Math.PI*2);ctx.fill()
+ if(saved.has(p.r.sym)){ctx.strokeStyle='#ffdc89';ctx.stroke()}
+ }
+ ctx.globalAlpha=1
+ if(box){
+ ctx.fillStyle='#ffb76c19';ctx.strokeStyle='#ffb76c'
+ const coords=[X(box[0]),Y(box[1]),X(box[2])-X(box[0]),Y(box[3])-Y(box[1])]
+ ctx.fillRect(...coords);ctx.strokeRect(...coords)
+ }
+ if(active&&!atlasDrag){
+ const x=active.cx,y=active.cy
+ line(x,py,x,h-py,'#f3d8aa66');line(px,y,w-px,y,'#f3d8aa66')
+ ctx.strokeStyle='#fff2cd';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.stroke()
+ ctx.fillStyle='#fff0bd';ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill()
+ if(t<1)tag.hidden=true
+ if(t===1){
+ tag.hidden=false
+ tag.textContent=active.r.sym+'  '+pct(active.y)
+ tag.style.left=Math.max(2,Math.min(w-tag.offsetWidth-2,x-tag.offsetWidth/2))+'px'
+ tag.style.top=(y<48?y+12:y-38)+'px'
+ }
+ }
+ if(t<1)animationId=requestAnimationFrame(renderPointCloud)
+ }
+ renderPointCloud(startTime)
+}
+
+let sizingKey=''
+const sizing=new ResizeObserver(entries=>{
+ const r=entries[0]?.contentRect
+ if(r&&!atlasDrag&&sizingKey!==r.width+','+r.height)drawAtlas()
+})
+function mountAtlas(transition=false){
+ const c=$('#points')
+ if(c!==atlasNode){sizing.disconnect();atlasNode=c;if(c)sizing.observe(c)}
+ if(c)drawAtlas(transition)
+}
+function renewAtlas(transition=true){
+ const root=$('.atlas')
+ if(!root)return
+ const scroll=root.querySelector('.bands').scrollLeft
+ root.outerHTML=atlas()
+ $('.bands').scrollLeft=scroll
+ mountAtlas(transition)
+}
+function selectDot(sym){
+ const p=atlasData.chosen.find(o=>o.r.sym===sym)
+ if(!p)return
+ focusPoint=sym
+ const lens=$('.lens')
+ lens.innerHTML=instrumentPanel(p)
+ drawAtlas()
+ if(!reduced()&&mode!=='calm')lens.animate([{opacity:.62,transform:'translateY(3px)'},{opacity:1,transform:'none'}],{duration:150})
+}
+function loc(e){
+ const r=$('#points').getBoundingClientRect()
+ const u=Math.max(0,Math.min(1,(e.clientX-r.left-24)/(r.width-48)))
+ const v=Math.max(0,Math.min(1,(e.clientY-r.top-24)/(r.height-48)))
+ return {u,v,x:e.clientX-r.left,y:e.clientY-r.top}
+}
+document.addEventListener('pointerdown',e=>{
+ if(e.target.id!=='points'||e.button!==0||!e.isPrimary)return
+ atlasDrag={at:loc(e),id:e.pointerId}
+ e.target.setPointerCapture(e.pointerId)
+})
+document.addEventListener('pointermove',e=>{
+ if(atlasDrag?.id!==e.pointerId||!boxMode||!$('#points'))return
+ atlasDrag.box=rectangle(atlasDrag.at,loc(e))
+ if(!atlasDrag.frame)atlasDrag.frame=requestAnimationFrame(()=>{if(atlasDrag){atlasDrag.frame=0;drawAtlas()}})
+})
+document.addEventListener('pointercancel',e=>{if(atlasDrag?.id===e.pointerId){atlasDrag=null;drawAtlas()}})
+document.addEventListener('pointerup',e=>{
+ if(atlasDrag?.id!==e.pointerId)return
+ const {at}=atlasDrag
+ atlasDrag=null
+ if(!$('#points'))return
+ const end=loc(e)
+ if(boxMode){
+ if(Math.abs(end.x-at.x)<6||Math.abs(end.y-at.y)<6){toast('Drag a rectangle around the dots');drawAtlas();return}
+ atlasState.box=rectangle(at,end);boxMode=false
+ renewAtlas(false)
+ }else{
+ let dist=Infinity,found=null
+ for(const p of atlasData.chosen){
+ const d=(end.x-p.cx)**2+(end.y-p.cy)**2
+ if(d<dist){dist=d;found=p}
+ }
+ if(found)selectDot(found.r.sym)
+ }
+})
+document.addEventListener('keydown',e=>{
+ if(e.target.id!=='points')return
+ if(e.key==='Enter'&&focusPoint){show('stock',focusPoint);return}
+ if(e.key==='Escape'){boxMode=false;atlasState.box=null;renewAtlas(false);return}
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return
+ const rows=atlasData.chosen,i=rows.findIndex(p=>p.r.sym===focusPoint)
+ e.preventDefault()
+ if(rows.length)selectDot(rows[(i+rows.length+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1))%rows.length].r.sym)
+})
+document.addEventListener('change',e=>{
+ if(e.target.id==='atlasSector'){atlasState.sector=e.target.value;resetRegion()}
+})
+function resetRegion(){atlasState.box=null;boxMode=false;focusPoint='';renewAtlas()}
+function pushScan(rows,label){
+ if(!rows.length){toast('No stocks to screen');return}
+ scanSet={syms:rows.map(r=>r.sym),label}
+ rules=[];scanSector='All';scanName='';scanSort='Size';scanLimit=25
+ show('scan')
+}
+function atlasAction(k,v){
+ switch(k){
+ case 'pinPoint':selectDot(v);break
+ case 'clearAtlas':Object.assign(atlasState,{onlySaved:false,contrary:false,band:'All',sector:'All'});resetRegion();break
+ case 'band':atlasState.band=v;resetRegion();break
+ case 'atlasPeriod':atlasState.period='r'+v.toLowerCase();resetRegion();break
+ case 'against':atlasState.contrary=!atlasState.contrary;resetRegion();break
+ case 'myStars':atlasState.onlySaved=!atlasState.onlySaved;resetRegion();break
+ case 'drawBox':if(atlasState.box)atlasState.box=null;else boxMode=!boxMode
+ renewAtlas(false);break
+ case 'atlasScan':pushScan(atlasData.chosen.map(p=>p.r),[atlasState.onlySaved?'Watchlist':'Atlas',atlasState.sector==='All'?'':atlasState.sector,atlasState.contrary?'Against sector':'',atlasState.band,horizon(),atlasState.box?'area':''].filter(Boolean).join(' · '));break
+ case 'universeAll':scanSet=null;show('scan','',true);break
+ case 'changesScan':pushScan(differences(activeRows(),base,sessionDay()).map(o=>o.r),'Changed prices');break
+ case 'mark':if(!remember(true)){feedback('Unable to mark prices. Check the feed and device storage.');break}fixedBase=true;firstLook=false;save('fixed-checkpoint',true);show('since','',true);break
+ case 'unmark':fixedBase=false;firstLook=true;save('fixed-checkpoint',false);remember(true);show('since','',true);break
+ case 'layout':mapFirst=!mapFirst;save('map-first',mapFirst);render();break
+ default:return false
+ }
+ return true
+}
+function commandBar(){
+ return `<div class="deckLine"><h1>Market <em>${mapFirst?'desk':'atlas'}</em></h1><div class="deckActions">${btn('layout',ic(mapFirst?'ChartNoAxesCombined':'Grid2x2',16)+(mapFirst?'Atlas':'Heatmap'),'switchLayout')}${btn('since',ic('Clock3',16)+'Changes')}${btn('brief',ic('Sparkles',16)+'AI brief')}${btn('scan',ic('ListFilter',16)+'Screener','primary')}</div></div>`
 }
 
 start()
