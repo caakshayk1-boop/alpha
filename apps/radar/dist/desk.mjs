@@ -43,3 +43,15 @@ export function linkNames(rows,articles){
   return {...x,syms:[...new Set([...x.syms,...names])],category:names.length?'Companies':x.category}
  })
 }
+import {codes} from './feed.mjs'
+export function family(group){
+ const daily=group.engines.some(e=>codes.includes(e.id)),weekly=group.engines.some(e=>!codes.includes(e.id))
+ return daily&&weekly?'Both':daily?'Daily':'Weekly'
+}
+export function blendMatches(groups,rows,origin,keys){
+ const by=new Map(rows.map(x=>[x.sym,x]))
+ return groups.filter(o=>{
+ if(!by.has(o.sym)||origin!=='All'&&origin!==family(o))return false
+ return keys.every(k=>filters[k]?.[1](by.get(o.sym),[o]))
+ })
+}

@@ -1,3 +1,4 @@
+import {parseFeed,parseDate} from './rss.mjs'
 import {instruments,validTick,overlay,clock} from './dist/session.mjs'
 import {sources,normal,loadRaw,sectors,breadth} from './dist/feed.mjs'
 
@@ -112,25 +113,29 @@ function history(env,s){
  return json({symbol:s,day,daily,forming:!!z?.forming},120)
  })
 }
-async function business(){
- const res=await fetch('https://news.google.com/rss/search?q=Nifty+OR+Sensex+OR+%22NSE%22+when:1d&hl=en-IN&gl=IN&ceid=IN:en',{signal:AbortSignal.timeout(8500)})
+const channels=[
+ ['https://news.google.com/rss/search?q=Nifty+OR+Sensex+OR+%22NSE%22+when:1d&hl=en-IN&gl=IN&ceid=IN:en',''],
+ ['https://www.bing.com/news/search?q=Nifty%20Sensex%20market&format=rss&setmkt=en-IN',''],
+ ['https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms','The Economic Times'],
+ ['https://rbi.org.in/pressreleases_rss.xml','Reserve Bank of India'],
+ ['https://www.sebi.gov.in/sebirss.xml','SEBI']
+]
+async function business([url,publisher]){
+ const res=await fetch(url,{signal:AbortSignal.timeout(6800)})
  if(!res.ok)throw Error()
- const xml=await res.text(),items=[]
- for(const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)){
- const field=k=>m[1].match(new RegExp('<'+k+'[^>]*>([^<]*)</'+k+'>'))?.[1]?.replaceAll('&amp;','&').trim()
- const published=Date.parse(field('pubDate')),source=field('source'),link=field('link')
- let title=field('title')
- if(!published||published>Date.now()||!source||!title||!link?.startsWith('https://news.google.com/'))continue
- if(title.endsWith(' - '+source))title=title.slice(0,-3-source.length)
- items.push({title,source,link,published:new Date(published).toISOString()})
+ const items=[]
+ for(const row of parseFeed(await res.text())){
+ const t=parseDate(row.dateText,publisher?'Asia/Kolkata':'UTC')?.sec*1000
+ if(!t||t>Date.now()||Date.now()-t>3*86400000||!/^https:\/\//.test(row.link))continue
+ items.push({title:row.title,source:publisher||row.publisher,link:row.link,published:new Date(t).toISOString()})
  }
  return normal('news',items)
 }
+
 function headlines(env){
- return cache('headlines-v1',async()=>{
- const all=(await settled([business(),call(env,'TRIPWIRE','news/catchup').then(v=>normal('wire',v)),call(env,'TRIPWIRE','news').then(v=>normal('wire',v))])).filter(Boolean).flat()
+ return cache('headlines-v2',async()=>{
+ const all=(await settled([...channels.map(business),call(env,'TRIPWIRE','news/catchup').then(v=>normal('wire',v)),call(env,'TRIPWIRE','news').then(v=>normal('wire',v))])).filter(Boolean).flat()
  if(!all.length)throw Error()
  return json(all.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,100),180)
  })
 }
-

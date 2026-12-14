@@ -19,3 +19,22 @@ test('story linking keeps source symbols and matches whole company names',()=>{
  const n=linkNames(rows,[{title:'Infosys, TCS in focus',syms:['OTHER']},{title:'TCSX',syms:[]}])
  assert.deepEqual(n[0].syms,['OTHER','INFY','TCS']);assert.deepEqual(n[1].syms,[])
 })
+import {family,blendMatches} from '../dist/desk.mjs'
+import {matches} from '../dist/feed.mjs'
+import {parseFeed,parseDate} from '../rss.mjs'
+test('two weekly signals are distinct from a same-day cross-family listing',()=>{
+ const rule={id:'quality-momentum',date:'2026-11-18',names:[{sym:'INFY'}]}
+ const signals=matches([rule,{...rule,id:'magic-formula'},{...rule,id:'MOM',date:'2026-11-17'}])
+ assert.equal(family(signals[0]),'Weekly')
+ assert.equal(blendMatches(signals,rows,'Both',[]).length,0)
+ assert.equal(blendMatches(signals,rows,'All',['trend','quality']).length,2)
+ const pair=matches([rule,{...rule,id:'ST'}])
+ assert.equal(blendMatches(pair,rows,'Both',['quality']).length,1)
+ assert.equal(blendMatches(pair,rows.slice(1),'Both',[]).length,0)
+})
+test('news source and IST dates are preserved, supplied markup stripped',()=>{
+ const [x]=parseFeed('<rss><item><title><![CDATA[<b>Policy</b> - Source]]></title><link>https://example.org/story</link><source>Source</source><pubDate>Mon, 14 Dec 2026 12:00:00 IST</pubDate></item></rss>')
+ assert.equal(x.title,'Policy');assert.equal(x.publisher,'Source')
+ assert.equal(x.link,'https://example.org/story')
+ assert.equal(parseDate(x.dateText,'Asia/Kolkata').sec*1000,Date.parse('2026-12-14T06:30:00Z'))
+})

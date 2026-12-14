@@ -1,5 +1,5 @@
 import {clock,overlay,checkTargets,usable,instruments} from './session.mjs'
-import {filters,screenRows,presets,trace,holdings,linkNames} from './desk.mjs'
+import {family,blendMatches,filters,screenRows,presets,trace,holdings,linkNames} from './desk.mjs'
 import icons from './icons.mjs'
 import {breadth,sectors,matches,newsList,rankNews,methods,sources,loadRaw,codes} from './feed.mjs'
 import {drawEarth} from './globe.mjs'
@@ -22,6 +22,7 @@ const production=location.hostname==='radar.askakshay.com'
 const charts=new Map()
 let pack,view,live=false,closeOnly=false,pendingQuotes=false,quoteError=false,lastPoll='',pendingNews=false,checkingNews=false,delayedDraw=false
 let moreNews=read('newsCache',[]),archive=read('archive',{}),alerts=read('alerts',[]),basket=read('compare',[]),lots=read('lots',{})
+let scope=read('scope','All'),guards=read('guards',['trend','quality'])
 let heatN='50',heatSector='All',heatPeriod='r1d',side='Above',movers='Gainers',scanName='',scanSector='All',scanLimit=25,rules=[],scanSort='Size'
 const reduced=()=>mode==='off'||(mode==='system'&&matchMedia('(prefers-reduced-motion: reduce)').matches)
 function toast(s){if(panel.open&&$('#feedback'))return feedback(s);clearTimeout(notice);$('#toast').textContent=s;$('#toast').className='show';notice=setTimeout(()=>$('#toast').className='',3100)}
@@ -83,7 +84,7 @@ function signals(filtered=all,short=false){
  let array=filtered.filter(i=>tab==='All'||tab==='Overlap'&&i.engines.length>1||tab==='Daily'&&i.engines.some(e=>codes.includes(e.id))||tab==='Weekly'&&i.engines.some(e=>!codes.includes(e.id)))
  if(!array.length)return empty('No matching selections','An overlap needs the same name in two or more strategies on the same date.')
  return `<div class="sigtable">${D.daily.date===D.weekly.engines[0]?.date?'':'<p class="meta">Daily '+date(D.daily.date)+' · Weekly '+date(D.weekly.engines[0]?.date)+'</p>'}<div class="row labels"><span>Company</span><span>Strategy</span><span>Price</span><span>1D</span><span></span></div>`+array.slice(0,short?6:100).map(o=>{let x=by.get(o.sym),e=o.engines[0],mix=o.engines.length>1
- return `<div class="sig"><button class="row" data-act="stock:${esc(o.sym)}">${symTitle(o.sym)}<span class="strategy"><span class="tag ${mix?'purple':codes.includes(e.id)?'blue':'green'}">${mix?ic('Layers',13)+' '+o.engines.length+' rules':esc(method(e.id)[1])}</span><small>${date(o.date)}</small></span><span class="num">${x?ru(x.price):'—'}${x&&live&&!x.ts?'<small>'+date(D.screen.date)+'</small>':''}</span>${price(x?.r1d)}</button>${star(o.sym)}</div>`}).join('')+'</div>'
+ return `<div class="sig"><button class="row" data-act="stock:${esc(o.sym)}">${symTitle(o.sym)}<span class="strategy"><span class="tag ${mix?'purple':codes.includes(e.id)?'blue':'green'}">${mix?ic('Layers',13)+' '+o.engines.length+' '+(family(o)==='Both'?'rules':family(o).toLowerCase()):esc(method(e.id)[1])}</span><small>${date(o.date)}</small></span><span class="num">${x?ru(x.price):'—'}${x&&live&&!x.ts?'<small>'+date(D.screen.date)+'</small>':''}</span>${price(x?.r1d)}</button>${star(o.sym)}</div>`}).join('')+'</div>'
 }
 const empty=(title,line)=>`<div class="empty">${ic('ScanSearch',28)}<h3>${title}</h3><p>${line}</p></div>`
 function art(x){return `<span aria-hidden="true" class="photo img${x.art}"></span>`}
@@ -102,11 +103,25 @@ function stockRows(){let a=filtered((period==='r1d'?stocks:D.screen.rows).filter
 function stockRow(s,k=period){return `<div class="stockrow"><button data-act="stock:${esc(s.sym)}">${symTitle(s.sym)}<span class="num">${ru(s.price)}${live&&!s.ts?'<small>'+date(D.screen.date)+' close</small>':''}</span>${price(s[k])}</button>${star(s.sym)}</div>`}
 
 
+
+function ruleLab(){
+ const rows=blendMatches(all,stocks,scope,guards)
+ const linked=all.filter(o=>family(o)==='Both').length
+ return `<section class="card section fusion">${hd('Strategy lab','Combine',btn('aboutRules','How it works','link'))}
+ <p>Start with the latest recorded selections. Add your own conditions to see which companies still qualify.</p>
+ <div class="mixrow">${tabs(['All','Daily','Weekly','Both'],'scope',scope)}<small>${linked} matched daily and weekly on the same date</small></div>
+ <div class="chips">${['trend','quality','value','momentum','high','rising'].map(k=>btn('guard:'+k,(guards.includes(k)?ic('Check',14):'')+filters[k][0],guards.includes(k)?'active':'')).join('')}</div>
+ <div class="hd"><strong>${rows.length} of ${all.length} listings</strong>${btn('clearLab','Reset','link')}</div>
+ <div class="lablist">${rows.map(o=>btn('stock:'+o.sym,`<span><b>${esc(o.sym)}</b><small>${family(o)} · ${date(o.date)}</small></span>${price(by.get(o.sym).r1d)}`,'labstock')).join('')||`<p>${scope==='Both'&&!linked?'No cross-engine overlap. Two weekly rules alone do not count as Both.':'No eligible quotes meet your conditions.'}</p>`}</div>
+ <small>1D prices · ${briefDate()} &nbsp; / &nbsp; Fundamentals · ${date(D.screen.date)}. Unpriced companies are excluded. Filters stay on this device.</small></section>`
+}
+
+
 function strategies(){
  const d=D.daily,w=D.weekly,b=D.book.at(-1),f=w.days.at(-1)
  return pageHead('Strategies','Daily Tripwire rules and weekly Rulebook screens. Paper observations only.',btn('gate',ic('ShieldCheck')+'Market gate · '+D.gate.passed+'/'+D.gate.checks.length,'soft'))+
  `<div class="books"><button class="card" data-act="book:d"><small>Tripwire · ${date(b.day)} · Paper result</small><h2>${sign(b.openR+b.closedR)} R</h2><span>${b.open} open · ${b.closed} closed</span>${spark(D.book.map(o=>o.openR+o.closedR))}</button><button class="card" data-act="book:w"><small>Rulebook · ${date(w.date)} · Paper P&L</small><h2>${pnl(f.equity)}</h2><span>${f.open_n} open ${f.restated?'· Revised '+date(f.restated.on):''}</span>${spark(w.days.map(x=>x.equity))}</button></div>
- <div class="duo lower"><section class="card tablebox">${hd('Latest selections','Radio',btn('aboutRules',ic('Info'),'ib','How overlaps work'))}${tabs(['All','Daily','Weekly','Overlap'],'tab',tab)}${signals()}</section>
+ ${ruleLab()}<div class="duo lower"><section class="card tablebox">${hd('Latest selections','Radio',btn('aboutRules',ic('Info'),'ib','How overlaps work'))}${tabs(['All','Daily','Weekly','Overlap'],'tab',tab)}${signals()}</section>
  <section class="card section fit">${hd('Rule library','Layers')}${[d,w].map((x,i)=>`<h3>${['Daily','Weekly'][i]} · ${date(x.engines[0].date)}</h3>${x.engines.map(o=>btn('engine:'+o.id,`<span>${esc(method(o.id)[1])}</span><b>${o.selected} listed</b>`,'keyrow')).join('')}`).join('')}<p>Open any rule to check passes, selections and recorded exclusions.</p></section></div>`
 }
 function newsPage(){
@@ -118,7 +133,7 @@ function newsMatches(){
 }
 function watch(){
  const names=[...saved].map(s=>by.get(s)).filter(Boolean)
- let news=events.filter(x=>x.syms.some(s=>saved.has(s)))
+ let news=events.filter(x=>!x.archived&&x.syms.some(s=>saved.has(s)))
  return pageHead('Watchlist','Your saved companies and research notes on this device.',btn('search',ic('Plus')+'Add company','primary'))+
  `<div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(holdings(lots,by).value)+'</h2><span>View positions</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?names.map(x=>stockRow(x,'r1d')+(notes[x.sym]?`<p class="memo">${esc(notes[x.sym])}</p>`:'')).join(''):empty('Build your watchlist','Star a company to keep its price, strategy matches and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
 }
@@ -181,7 +196,7 @@ function detail(type,arg){
  case 'barometer':return `<h2>Market pulse</h2><p>${esc(b.band.t)} · ${b.score} / 100 · ${date(b.nifty_date,true)}</p>${b.parts.map(x=>val(esc(x.label),fmt(x.score,1))+`<p>${esc(x.detail)} · ${x.weight}% weight</p>`).join('')}<p>The published barometer uses its own snapshot. Its participation count may differ from Radar’s screen.</p>`
  case 'breadth':return `<h2>Market breadth</h2><p>${briefDate()} · ${bre.n} daily changes. The screen counts moves above +0.05% as up and below −0.05% as down. Both endpoints count as flat.</p>${val('Up',bre.up)}${val('Flat',bre.flat)}${val('Down',bre.down)}${!live&&s.summary?.advancing!==bre.up?`<h3>Why two counts?</h3><p>The published summary reports ${fmt(s.summary?.advancing,0)} advances. Radar counted ${bre.up} from individual daily changes. The reason for the difference is unverified.</p>`:''}<a href="#markets" class="soft">Explore the screen</a>`
  case 'gate':return `<h2>Market gate</h2><p>${date(D.gate.date,true)} · Tripwire · ${D.gate.on?'Open':'Off'}</p>`+D.gate.checks.map(x=>`<h3>${x.ok?'Pass':'Fail'} · ${esc(x.rule)}</h3><p>${esc(x.value)}</p>`).join('')
- case 'aboutRules':return `<h2>How selections work</h2><p>Tripwire runs three daily engines. Rulebook runs four weekly screens. Radar groups identical symbols for the same run date. An overlap means at least two rules listed a name.</p><p>A listing is a research observation. The paper book records entries separately. Radar excludes the experimental trailing variant and voided observations. More matches do not establish higher returns.</p>`
+ case 'aboutRules':return `<h2>How selections work</h2><p>Tripwire runs three daily engines. Rulebook runs four weekly screens. Radar groups identical symbols for the same run date. The lab starts with two optional filters, a price above the 200-day average and return on capital of at least 20%. All selected filters must pass. Both requires one listing from each family on that date. An overlap means at least two rules listed a name.</p><p>A listing is a research observation. The paper book records entries separately. Radar excludes the experimental trailing variant and voided observations. More matches do not establish higher returns.</p>`
  case 'search':return `<label class="query">${ic('Search')}<input id="lookup" autocomplete="off" placeholder="Company or symbol" aria-label="Search companies"></label><div id="results">${searchhits()}</div>`
  case 'settings':return `<h2>Display & data</h2>${btn('clock',ic('Clock3')+'Session monitor','soft')}<h3>Motion</h3>${tabs(['System','Off'],'motion',mode==='off'?'Off':'System')}<h3>${esc(feedStatus)}</h3><p>${lastFetch?'Last check '+lastFetch:'Using the published edition.'}</p>${btn('refresh',ic('RefreshCw')+'Refresh data','soft')}${val('Market screen',date(s.date,true))}${val('Market pulse',date(b.nifty_date,true))}${val('Latest headline',stamp(events[0].date))}${val('Tripwire selections',date(D.daily.date,true))}${val('Rulebook ledger',date(D.weekly.date,true))}<p>These are published snapshots. Quotes can lag. Research and simulation only. All times are in India.</p><details><summary>Source files</summary>${Object.entries(sources).map(([k,path])=>`<a target="_blank" rel="noopener" class="keyrow" href="https://raw.githubusercontent.com/caakshayk1-boop/${path}">${k} ${ic('ExternalLink',16)}</a>`).join('')}</details><h3>Install Radar</h3><p>On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and select Install app or Add to Home screen.</p><p>Your notes, saved companies and articles stay in this browser. Clearing site data removes them.</p><a target="_blank" href="./assets/credits.txt" class="link">Asset credits</a>`
  }
@@ -511,8 +526,17 @@ function updateBody(){
  if(strip)strip.innerHTML=tape(),strip.scrollLeft=left
  if($('.sessionbar'))$('.sessionbar').outerHTML=status()
  if(panel.open){
+ const [k,v]=focusList.at(-1)||[]
  const sym=$('#companyQuote')?.dataset.sym
  if(sym&&by.has(sym))$('#companyQuote').innerHTML=quoteDOM(by.get(sym))
+ if(['heat','clock','compare','portfolio','alerts','scan'].includes(k)&&!panel.querySelector('input:focus,textarea:focus,select:focus')&&!panel.querySelector('#options:not(:empty)')&&!$('#feedback')?.textContent){
+ const scroll=panel.scrollTop,offset=panel.querySelector('.matrix')?.scrollLeft||0
+ const active=document.activeElement.dataset.act
+ $('.inside').innerHTML=detail(k,v)
+ panel.scrollTop=scroll
+ if($('.matrix'))$('.matrix').scrollLeft=offset
+ if(active)[...panel.querySelectorAll('button')].find(b=>b.dataset.act===active)?.focus({preventScroll:true})
+ }
  delayedDraw=true;return
  }
  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){delayedDraw=true;return}
@@ -552,7 +576,13 @@ async function poll(manual=false){
  mergeQuotes()
  const changed=was?.checked!==pack?.checked||prev.trades.length!==view.trades.length||prior!==live||oldStatus!==quoteError
  if(changed||manual||delayedDraw)updateBody()
- else if($('.sessionbar'))$('.sessionbar').outerHTML=status()
+ else{
+ if($('.sessionbar'))$('.sessionbar').outerHTML=status()
+ if(pack)for(const b of document.querySelectorAll('.metric .qt')){
+ const k=b.closest('button').dataset.act.split(':')[1]
+ if(pack.tape[k])b.textContent=age(pack.tape[k][2])
+ }
+ }
  if(manual)toast(quoteError?'Quote feed unavailable':live?`${bre.n} quotes · latest ${timeOf(view.newest,true)} IST`:`Showing ${date(D.screen.date)} close`)
 }
 async function freshNews(manual=false){
@@ -592,6 +622,11 @@ function editDesk(k,v){
  const redraw=(page,arg)=>{let y=panel.scrollTop;show(page,arg,true);panel.scrollTop=y}
  const rescan=()=>{scanLimit=25;redraw('scan')}
  switch(k){
+ case 'guard':case 'scope':case 'clearLab':
+ if(k==='clearLab'){guards=[];scope='All'}
+ else if(k==='guard')guards=guards.includes(v)?guards.filter(g=>g!==v):[...guards,v]
+ else scope=v
+ save('guards',guards);save('scope',scope);$('.fusion').outerHTML=ruleLab();break
  case 'check':poll(true);freshNews();if(!production)sync(true);break
  case 'freshNews':if(production)freshNews(true);else sync(true);break
  case 'basis':closeOnly=v==='Close';mergeQuotes();render();show('clock','',true);break
