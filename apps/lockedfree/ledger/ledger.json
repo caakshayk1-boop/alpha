@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-11",
- "built_on": "2026-12-12T16:29:39.915Z",
+ "as_of": "2026-12-14",
+ "built_on": "2026-12-14T11:45:28.050Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -9010,12 +9010,62 @@
      "open_n": 22
     }
    }
+  },
+  {
+   "date": "2026-12-14",
+   "screen_id": "conservative-quality",
+   "equity": 16404.92,
+   "committed": 2956200.6,
+   "realised": -8446.82,
+   "unrealised": 24851.74,
+   "open_n": 6,
+   "benchmark_close": 24223.1
+  },
+  {
+   "date": "2026-12-14",
+   "screen_id": "magic-formula",
+   "equity": -118199.24,
+   "committed": 1977611.2,
+   "realised": -50148.02,
+   "unrealised": -68051.22,
+   "open_n": 5,
+   "benchmark_close": 24223.1
+  },
+  {
+   "date": "2026-12-14",
+   "screen_id": "piotroski",
+   "equity": 60260.16,
+   "committed": 2300388.65,
+   "realised": -11069.16,
+   "unrealised": 71329.32,
+   "open_n": 6,
+   "benchmark_close": 24223.1
+  },
+  {
+   "date": "2026-12-14",
+   "screen_id": "quality-momentum",
+   "equity": 82920.64,
+   "committed": 2956859.2,
+   "realised": -74357.06,
+   "unrealised": 157277.7,
+   "open_n": 7,
+   "benchmark_close": 24223.1
+  },
+  {
+   "date": "2026-12-14",
+   "screen_id": "all",
+   "equity": 41386.48,
+   "committed": 10191059.65,
+   "realised": -144021.06,
+   "unrealised": 185407.54,
+   "open_n": 24,
+   "benchmark_close": 24223.1
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-11",
+   "as_of": "2026-12-14",
    "n_picks": 9,
    "n_open": 6,
    "n_closed": 3,
@@ -9030,7 +9080,7 @@
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-11",
+   "as_of": "2026-12-14",
    "n_picks": 6,
    "n_open": 5,
    "n_closed": 1,
@@ -9039,13 +9089,13 @@
    "expectancy_r": -1.01,
    "avg_win": null,
    "avg_loss": -50148.02,
-   "max_drawdown": -101517.24,
+   "max_drawdown": -118199.24,
    "longest_losing_streak": 1,
    "honesty": "n = 1 — too few to conclude anything"
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-11",
+   "as_of": "2026-12-14",
    "n_picks": 7,
    "n_open": 6,
    "n_closed": 1,
@@ -9060,7 +9110,7 @@
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-11",
+   "as_of": "2026-12-14",
    "n_picks": 9,
    "n_open": 7,
    "n_closed": 2,
@@ -9069,13 +9119,13 @@
    "expectancy_r": -0.45,
    "avg_win": null,
    "avg_loss": -37178.53,
-   "max_drawdown": -76859.41,
+   "max_drawdown": -124924.86,
    "longest_losing_streak": 2,
    "honesty": "n = 2 — too few to conclude anything"
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-11",
+   "as_of": "2026-12-14",
    "n_picks": 31,
    "n_open": 24,
    "n_closed": 7,
@@ -9084,7 +9134,7 @@
    "expectancy_r": -0.32,
    "avg_win": 86.1,
    "avg_loss": -24017.86,
-   "max_drawdown": -144851.45,
+   "max_drawdown": -212252.15,
    "longest_losing_streak": 6,
    "honesty": "n = 7 — too few to conclude anything"
   }
