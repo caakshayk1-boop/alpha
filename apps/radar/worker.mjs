@@ -1,4 +1,5 @@
-import {sources,loadRaw,sectors,breadth} from './dist/feed.mjs'
+import {instruments,validTick,overlay,clock} from './dist/session.mjs'
+import {sources,normal,loadRaw,sectors,breadth} from './dist/feed.mjs'
 
 const pending=new Map()
 function json(obj,ttl=0,status=200){return Response.json(obj,{status,headers:{'cache-control':ttl?'public, max-age='+ttl:'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})}
@@ -25,22 +26,32 @@ function candidates(s,b){
  }
  return list
 }
-async function synopsis(env){
+async function synopsis(env,intraday=false){
+ if(intraday)return cache('ai-session/'+Math.floor(Date.now()/300000),async()=>{
+ const [s,q]=await Promise.all([(await feed('screen')).json(),(await quotes(env)).json()])
+ const {trades,newest,c}=overlay(s,q)
+ if(trades.length<Math.min(50,s.rows.length)||!sectors(trades).length)return json({source:'insufficient',text:null},20)
+ const n=q.tape.NIFTY
+ const b=n&&n[2]>=newest-1800&&Math.abs(n[2]-newest)<1800?{nifty:n[0],history:[{nifty:n[1]},{}],nifty_date:c.session}:{}
+ const lines=candidates({date:c.session,rows:trades},b).map(v=>v.replace('finished','traded'))
+ return rank(env,lines,c.session,newest)
+ })
  const [s,b]=await Promise.all(['screen','bar'].map(async k=>(await feed(k)).json()))
  const statements=candidates(s,b)
- return cache('brief-v3/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,async()=>{
+ return cache('brief-v3/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,()=>rank(env,statements,s.date))
+}
+async function rank(env,statements,date,asOf){
  let why='missing-ranks'
  try{
  const out=await env.AI.run('@cf/baai/bge-reranker-base',{
-   query:'What explains the contrast between the Nifty index, stock market breadth and the strongest or weakest sectors at the close?',
+   query:'What explains the contrast between the Nifty index, stock market breadth and the strongest or weakest sectors in this market snapshot?',
    contexts:statements.map(text=>({text})),top_k:statements.length
  })
  const scores=out?.response??out?.data??out
  const ids=[...new Set(scores.slice().sort((a,b)=>b.score-a.score).map(o=>Number(o.id??o.index??o.document_id)).filter(id=>Number.isInteger(id)&&id>=0&&id<statements.length))]
- if(ids.length>=2)return json({date:s.date,source:'workers-ai',model:'bge-reranker-base',text:ids.slice(0,2).map(i=>statements[i]).join(' ')},21600)
+ if(ids.length>=2)return json({date,asOf,source:'workers-ai',model:'bge-reranker-base',text:ids.slice(0,2).map(i=>statements[i]).join(' ')},asOf?300:21600)
  }catch(err){why=String(err?.message||'').match(/\b\d{3,6}\b/)?.[0]||'model-unavailable'}
- return json({date:s.date,source:'fallback',reason:why,text:null},900)
- })
+ return json({date,asOf,source:'fallback',reason:why,text:null},asOf?60:900)
 }
 async function handle(request,env){
  const {pathname:path}=new URL(request.url)
@@ -48,7 +59,10 @@ async function handle(request,env){
  if(!['GET','HEAD'].includes(request.method))return json({error:'Read only'},0,405)
  if(path==='/api/health')return json({ok:true,app:'radar',sources:Object.keys(sources).length,ai:!!env.AI})
  try{
- if(path==='/api/synopsis')return await synopsis(env)
+ if(path==='/api/session')return await quotes(env)
+ if(path==='/api/history')return await history(env,new URL(request.url).searchParams.get('s'))
+ if(path==='/api/headlines')return await headlines(env)
+ if(path==='/api/synopsis')return await synopsis(env,new URL(request.url).searchParams.get('mode')==='session')
  let field=path.match(/^\/api\/feed\/([a-z]+)$/)?.[1]
  if(field&&Object.hasOwn(sources,field))return await feed(field)
  return json({error:'Missing route'},0,404)
@@ -56,3 +70,67 @@ async function handle(request,env){
 }
 
 export {candidates}; export default {fetch:handle}
+
+const symbol=/^[A-Z0-9&-]{1,20}$/
+async function call(env,svc,path){
+ const req=new Request(`https://${svc.toLowerCase()}.askakshay.com/api/${path}`,{signal:AbortSignal.timeout(13500)})
+ const r=await env[svc].fetch(req)
+ if(!r.ok)throw Error('upstream')
+ return r.json()
+}
+const settled=ps=>Promise.all(ps.map(p=>p.catch(()=>null)))
+function quotes(env){
+ return cache('tape-v2',async()=>{
+ const [a,b,t,m]=await settled([call(env,'ALPHA','live?part=0'),call(env,'ALPHA','live?part=1'),call(env,'ALPHA','ticker'),call(env,'TRIPWIRE','tick?i=1&m=1')])
+ const now=Date.now(),quotes={},tape={},lines={}
+ for(const part of [a,b])for(const [sym,q] of Object.entries(part?.quotes||{})){
+ if(symbol.test(sym)&&validTick(q,now))quotes[sym]=q
+ }
+ for(const key in instruments){
+ const stock=t?.quotes?.[key],spark=m?.pulse?.[key==='INDIAVIX'?'VIX':key]||m?.macro?.[key]
+ const latest=[[stock?.price,stock?.prevClose,stock?.ts],[spark?.px,spark?.prev,spark?.pt]].filter(q=>validTick(q,now)).sort((a,b)=>b[2]-a[2])[0]
+ if(!latest)continue
+ tape[key]=latest
+ if(spark?.t&&Math.abs(spark.pt-latest[2])<1800)lines[key]=series(spark).slice(-100)
+ }
+ const count=Object.keys(quotes).length
+ if(!count&&!Object.keys(tape).length)throw Error()
+ return json({count,quotes,tape,lines,checked:now,parts:[a?.count||0,b?.count||0]},clock(now).active?12:60)
+ })
+}
+function series(z){
+ if(!Array.isArray(z?.t)||!Array.isArray(z?.c))return []
+ const now=Date.now()/1000
+ return z.t.map((t,i)=>[t,z.c[i]]).filter(([t,v])=>Number.isFinite(t)&&t>1e9&&t<=now&&Number.isFinite(v)&&v>0)
+}
+function history(env,s){
+ if(!symbol.test(s||''))return json({error:'Invalid symbol'},0,400)
+ return cache('series-v2/'+s,async()=>{
+ const [a,b]=await settled(['bars','intraday'].map(p=>call(env,'TRIPWIRE',p+'?s='+encodeURIComponent(s))))
+ const z=a?.bars?.[s],day=series(b?.quotes?.[s]),daily=series(z)
+ if(!daily.length&&!day.length)throw Error()
+ return json({symbol:s,day,daily,forming:!!z?.forming},120)
+ })
+}
+async function business(){
+ const res=await fetch('https://news.google.com/rss/search?q=Nifty+OR+Sensex+OR+%22NSE%22+when:1d&hl=en-IN&gl=IN&ceid=IN:en',{signal:AbortSignal.timeout(8500)})
+ if(!res.ok)throw Error()
+ const xml=await res.text(),items=[]
+ for(const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)){
+ const field=k=>m[1].match(new RegExp('<'+k+'[^>]*>([^<]*)</'+k+'>'))?.[1]?.replaceAll('&amp;','&').trim()
+ const published=Date.parse(field('pubDate')),source=field('source'),link=field('link')
+ let title=field('title')
+ if(!published||published>Date.now()||!source||!title||!link?.startsWith('https://news.google.com/'))continue
+ if(title.endsWith(' - '+source))title=title.slice(0,-3-source.length)
+ items.push({title,source,link,published:new Date(published).toISOString()})
+ }
+ return normal('news',items)
+}
+function headlines(env){
+ return cache('headlines-v1',async()=>{
+ const all=(await settled([business(),call(env,'TRIPWIRE','news/catchup').then(v=>normal('wire',v)),call(env,'TRIPWIRE','news').then(v=>normal('wire',v))])).filter(Boolean).flat()
+ if(!all.length)throw Error()
+ return json(all.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,100),180)
+ })
+}
+
