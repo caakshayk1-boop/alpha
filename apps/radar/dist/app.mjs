@@ -292,8 +292,9 @@ async function sync(manual){
  try{
  let obj
  if(location.hostname==='radar.askakshay.com'){
- const r=await fetch('/api/feed/'+k,{cache:'no-store',signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error(k);obj=await r.json()
+ const r=await fetch('/api/feed/'+k+(k==='screen'?'?schema=prism':''),{cache:'no-store',signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error(k);obj=await r.json()
  }else obj=await loadRaw(k)
+ if(k==='screen'&&!screenReady(obj))throw Error('Incomplete closing feed')
  if(Date.parse(newest(k,obj))>=Date.parse(newest(k,D[k]))&&(!['bar','screen'].includes(k)||(k==='bar'?obj.history.length>1:sectors(obj.rows).length>0))){data[k]=obj;ok++}
  }catch{}
  }))
@@ -310,7 +311,7 @@ async function start(){
  let past=read('feed',null),r
  try{r=await (await fetch('./edition.json')).json()}catch{if(!past)throw Error();r=past}
  D=r
- if(past)for(let k in sources){try{if(Date.parse(newest(k,past[k]))>Date.parse(newest(k,D[k])))D[k]=past[k]}catch{}}
+ if(past)for(let k in sources){try{if((k!=='screen'||screenReady(past[k]))&&Date.parse(newest(k,past[k]))>Date.parse(newest(k,D[k])))D[k]=past[k]}catch{}}
  digest();selected=stackDefaults();startCheckpoints();render();enableGestures();runTape()
  if(production){
  poll();freshNews();sync(false)
@@ -1321,6 +1322,7 @@ function checkpointAction(k,v){
 import {models,discover,pathStats,measures} from './quant.mjs'
 
 let pool=null,workerRef,latestScreen,scanOrder='Best fit',tracks=read('tracked',[]),widgetsOn=read('widgets-on',false)
+function screenReady(screen){return Array.isArray(screen?.rows)&&screen.rows.some(row=>measures(row))}
 function buildResearch(){
  if(latestScreen===D.screen)return
  const screen=D.screen
@@ -1387,8 +1389,8 @@ function crystal(k){
 }
 function discoverPanel(){
  return `<section class="discover"><div class="prHead"><h2>AI scans</h2>${btn('journalQ',ic('Bookmark',16)+'Tracked'+(tracks.length?' · '+tracks.length:''),'pLink')}</div>
- <div class="scanCards">${Object.entries(models).map(([k,m])=>btn('quant:'+k,`<div class="crystal">${crystal(k)}${arrow(-45,18)}</div><b>${m.name}</b><span>${m.short}</span><strong>${pool?pool[k].length:'…'} <small>matches</small></strong>`,'q-'+k)).join('')}</div>
- <div class="prNote">${pool?pool.count+' eligible':'Scanning'} · ${date(D.screen.date)} close ${btn('explainQ','How it works '+ic('Info',14),'pLink')}</div></section>`
+ <div class="scanCards">${Object.entries(models).map(([k,m])=>btn('quant:'+k,`<div class="crystal">${crystal(k)}${arrow(-45,18)}</div><b>${m.name}</b><span>${m.short}</span><strong>${pool?.count?pool[k].length:pool?'—':'…'} <small>matches</small></strong>`,'q-'+k)).join('')}</div>
+ <div class="prNote">${pool?pool.count?pool.count+' eligible':'No eligible data':'Scanning'} · ${date(D.screen.date)} close ${btn('explainQ','How it works '+ic('Info',14),'pLink')}</div></section>`
 }
 function explainQ(){
  return `<h2>Inside the scans</h2><p>${pool?pool.count+' of ':''}${D.screen.rows.length} companies passed the data and liquidity filters at the ${date(D.screen.date,true)} close. We use liquid names with at least ₹5 crore turnover and complete inputs.</p>
@@ -1404,6 +1406,7 @@ function recipe(k){
 function quantPage(k){
  const m=models[k]
  if(!pool)return '<h2>Scanning the close…</h2>'
+ if(!pool.count)return '<h2>Scan unavailable</h2><p>The closing screen lacks eligible data. Please check again after the next publication.</p>'+btn('refresh','Check feeds','soft')
  const xs=pool[k],list=scanOrder==='Watchlist'?xs.filter(z=>saved.has(z.x.sym)):scanOrder==='Unusual'?[...xs].sort((a,b)=>b.rare-a.rare||b.fit-a.fit):xs
  return `<div class="researchQ q-${k}"><small>${date(D.screen.date,true)} close · ${pool.count} eligible</small>
  <h2>${m.name} <em>${list.length}</em></h2><p>${m.description}</p>${recipe(k)}

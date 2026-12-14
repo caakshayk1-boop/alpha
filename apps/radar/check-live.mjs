@@ -1,17 +1,22 @@
+import {discover,measures} from './dist/quant.mjs'
 import {overlay} from './dist/session.mjs'
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 async function read(path){
  for(let i=0;i<4;i++){
  try{
  const r=await fetch('https://radar.askakshay.com/api/'+path,{signal:AbortSignal.timeout(25000)})
- if(r.ok)return await r.json()
- console.log('Radar check',path,r.status)
+ if(r.ok){
+ const data=await r.json()
+ if(!path.startsWith('feed/screen')||data.rows?.some(row=>measures(row)))return data
+ console.log('Radar check waiting for complete closing screen',data.date,data.rows?.length,Object.keys(data.rows?.[0]||{}).join(','))
+ }
+ else console.log('Radar check',path,r.status)
  }catch{}
  await wait(4000)
  }
  return {}
 }
-const [p,s,b,h]=await Promise.all(['session','feed/screen','history?s=INFY','headlines'].map(read))
+const [p,s,b,h]=await Promise.all(['session','feed/screen?schema=prism','history?s=INFY','headlines'].map(read))
 const {trades,c,newest,oldest}=overlay(s.rows?s:{rows:[]},p)
 console.log('Radar check session',new Date().toISOString(),c.phase,p.count,p.parts,'session matches',trades.length,'closing screen',s.date,s.rows?.length,'trade range',oldest?new Date(oldest*1000).toISOString():'—',newest?new Date(newest*1000).toISOString():'—')
 console.log('Radar check tape',JSON.stringify(p.tape),'lines',Object.keys(p.lines||{}).length)
@@ -32,14 +37,13 @@ for(const f of ['stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','qu
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
 const html=await (await fetch('https://radar.askakshay.com/?v=prism')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=p1')).text()
-if(!html.includes('prism.css?v=p1')||!script.includes('function discoverPanel('))throw Error('Prism not deployed')
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=p2')).text()
+if(!html.includes('prism.css?v=p1')||!script.includes('function discoverPanel(')||!script.includes('function screenReady('))throw Error('Prism not deployed')
 console.log('Radar check Prism ready')
 const [daily,weekly,research]=await Promise.all(['feed/daily','feed/weekly','research?s=INFY&q=peers'].map(read))
 if(!daily.events||!weekly.events||!research.lines?.length)throw Error('Missing journal or research data')
 console.log('Radar terminal',daily.date,weekly.date,research.source,research.date,research.lines.length)
 
-import {discover} from './dist/quant.mjs'
 const scans=discover(s.rows)
 console.log('Radar check scans',scans.count,scans.coil.length,scans.turn.length,scans.drive.length)
 if(!scans.count)throw Error('No eligible companies')
