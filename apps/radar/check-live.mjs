@@ -37,7 +37,7 @@ for(const f of ['stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','qu
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
 const html=await (await fetch('https://radar.askakshay.com/?v=prism')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=p3')).text()
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=p4')).text()
 if(!html.includes('prism.css?v=p1')||!script.includes('function discoverPanel(')||!script.includes('function screenReady('))throw Error('Prism not deployed')
 console.log('Radar check Prism ready')
 const [daily,weekly,research]=await Promise.all(['feed/daily','feed/weekly','research?s=INFY&q=peers'].map(read))
@@ -55,3 +55,7 @@ for(const k of ['coil','turn','drive']){
  if(!response.lines?.length||response.date!==s.date)throw Error('Missing scan evidence for '+k)
  }
 }
+
+const refreshed=await read('synopsis?focus=prices&day='+encodeURIComponent(s.date))
+console.log('Radar check price brief',refreshed.date,refreshed.source,refreshed.text)
+if(refreshed.date!==s.date||!refreshed.text||/sector median/i.test(refreshed.text))throw Error('Missing updated price brief')

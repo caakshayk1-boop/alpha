@@ -224,7 +224,7 @@ function show(k,v,replace=false){
  if(k==='research')answer(...v.split(','))
  if(k==='brief'&&production){
  const session=live,day=live?view.c.session:D.screen.date,slot=$('#ai')
- fetch('/api/synopsis'+(session?'?mode=session':''),{signal:AbortSignal.timeout(18000)}).then(r=>r.json()).then(v=>{
+ fetch('/api/synopsis?focus=prices&day='+encodeURIComponent(day)+(session?'&mode=session':''),{cache:'no-store',signal:AbortSignal.timeout(18000)}).then(r=>r.json()).then(v=>{
  if(v?.date===day&&v.text&&session===!!v.asOf&&(!session||Math.abs(view.newest-v.asOf)<600)){ai=v;if(slot?.isConnected)slot.innerHTML=aiCopy(v)}
  }).catch(()=>{})
  }
