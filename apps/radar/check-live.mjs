@@ -27,11 +27,14 @@ if(c.active&&trades.length<s.rows.length*.5)throw Error('Session coverage under 
 const stream=await read('tape')
 console.log('Radar tape check',new Date(stream.checked).toISOString(),Object.keys(stream.tape).join(' '),'points',stream.lines.NIFTY?.length)
 if(!['USDINR','MYRINR','SILVER','GOLD'].every(k=>stream.tape[k]))throw Error('Missing FX or precious metals')
-for(const f of ['stack.css','stacks.mjs','sculpt.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
+for(const f of ['stack.css','stacks.mjs','terminal.css','journal.mjs','snapshot.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
-const html=await (await fetch('https://radar.askakshay.com/?v=stacks')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=s1')).text()
-if(!html.includes('stack.css?v=s1')||!script.includes('function stageCard('))throw Error('Stacks not deployed')
+const html=await (await fetch('https://radar.askakshay.com/?v=terminal')).text()
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=t1')).text()
+if(!html.includes('terminal.css?v=t1')||!script.includes('function stageCard('))throw Error('Stacks not deployed')
 console.log('Radar check widget stacks ready')
+const [daily,weekly,research]=await Promise.all(['feed/daily','feed/weekly','research?s=INFY&q=peers'].map(read))
+if(!daily.events||!weekly.events||!research.lines?.length)throw Error('Missing journal or research data')
+console.log('Radar terminal',daily.date,weekly.date,research.source,research.date,research.lines.length)

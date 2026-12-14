@@ -1,0 +1,50 @@
+
+:root{--blue:#8bc9ff;--fire:#86bcff;--bg:#080c12;--card:#0f151e;--stroke:#243142;--shade:#161e2a;--dim:#9aaac0;--pos:#49d9c4;--neg:#ff818c}
+body{background:linear-gradient(180deg,#0e1723,transparent 520px),var(--bg)}
+header,.tape{background:#0a1019;border-color:#213043;backdrop-filter:none}
+.top{height:60px}.brand{font-size:1.78rem}.brand img{width:34px}
+.searchbar,.right .ib,.soft,.edstack,.statusrow .edstack,.actionrail .tool,.modalhead .ib{background:#162131;border-color:#2a394b;color:#e6edfa;border-radius:9px}
+.tickval,.num,.figure,.tlabel,.counts b,.rmetrics b,.eventtop>b,.termTitle small{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tickval{font-size:.94rem}.strip .metric{border-color:#233042}.metric small{color:#adbbcd}.qt{color:#8595aa}
+.statusrow{margin:6px auto 0}.led.cool{background:var(--blue)}.terminalTop,.termTitle,.heatfoot,.scanbuttons,.tlabel,.txtlink{display:flex;align-items:center;gap:10px}
+.terminalTop{margin:15px 0 18px}.termTitle{margin-right:auto;gap:17px}.termTitle h1,.loghead h1{font:630 clamp(28px,3vw,45px)/1.08 var(--title);letter-spacing:-.055em;margin:0}
+.termTitle small{font-size:.75rem}.terminalTop .primary,.terminalTop .soft,.scanbuttons button,#getReport,.inside .hd .primary{border-radius:9px;min-height:39px;padding:0 14px;gap:7px;font-weight:600;font-size:.88rem}
+.termgrid,.logbody{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.terminalBox,.logbody>section,.logbody>aside,.scanrow{background:linear-gradient(130deg,#131e2c,#0d141f 75%);border:1px solid var(--stroke);border-radius:16px;padding:19px;min-width:0}
+.terminalBox{display:flex;flex-direction:column}.terminalBox h2,.logbody h2{font-size:1.39rem;font-weight:620;margin:0}
+.terminalBox .hd{min-height:33px;margin:0;gap:9px}.terminalBox .hd .link{margin-left:auto;white-space:nowrap;font-size:.83rem}.terminalBox .tabs{margin:0;gap:1px;background:#0c131d;border:1px solid #273447;border-radius:8px;padding:2px}
+.terminalBox .tabs button{padding:3px 11px;min-height:26px;border-radius:6px;font:500 .74rem var(--mono)}
+.tabs button.active,.chips button.active,.chips button:hover,.tabs button:hover,.soft:hover,.ib:hover,.keyrow:hover{background:#203753;color:#9dceff;border-color:#34618e}
+.tlabel{justify-content:space-between;font-size:.69rem;color:#a0b2ca;margin:12px 0 8px}
+.wall .mosaic.mini{grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-rows:minmax(65px,1fr);margin:3px 0 0;gap:3px}
+.mosaic button{border-radius:5px;transition:background-color .3s ease,filter .16s;color:#f7fafd;background:linear-gradient(155deg,#ffffff08,#0003),var(--tile);box-shadow:inset 0 0 0 1px #ffffff0d}
+.mosaic button:hover{outline:1px solid #bcd8ff}.wall .mosaic button{font-size:clamp(11px,.88vw,14px);font-weight:630}.wall .mosaic span{font-size:.74rem}.wall .anchor b,.wall .anchor span{font-size:clamp(14px,1.26vw,20px)}
+.heatfoot{margin-top:12px;color:#abb8c9;font:500 .69rem var(--mono)}.heatfoot i{height:6px;width:100px;background:linear-gradient(90deg,#d74352,#4b2737,#253243,#124642,#18b297);border-radius:2px}.heatfoot button{margin-left:auto}
+.counts,.rmetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.counts{margin:16px 0 4px}.counts button{min-width:0;flex-direction:column;align-items:flex-start;gap:4px;background:#ffffff04;border:1px solid #26364b;border-radius:10px;padding:11px;color:#a3b6cc;font-size:.78rem}
+.counts b{font-size:1.36rem;color:#e4eefb;font-weight:500}.counts button:hover,.counts button.picked,.activity .counts button:first-child{background:#1b3049;color:#acd6ff;border-color:#3c628d}.activity .counts button.picked:not(:first-child){background:#ffffff04;color:#a3b6cc;border-color:#26364b}
+.eventitem{border-top:1px solid #273346;padding:3px 0}.eventtop{display:flex;width:100%;min-height:57px;text-align:left;justify-content:flex-start;gap:9px}.eventtop>span{margin-right:auto}.eventtop strong{font-size:1rem;letter-spacing:-.015em}.eventtop small{display:block;font-size:.76rem;margin-top:3px;color:#92a8c1}.eventtop>b{font-size:.78rem;font-weight:500;color:#e1bb7d}.eventtop svg{color:var(--blue)}
+.eventtop:hover strong,.txtlink{color:var(--blue)}.txtlink{font-size:.86rem;align-self:flex-start;margin-top:auto;padding-top:12px}
+.stackgrid{margin:16px 0;gap:16px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.leaf,.mat{border-radius:15px}.leaf{background:linear-gradient(135deg,#152235,#0e1622);box-shadow:inset 0 0 0 1px #263549}.layerA{transform:translateY(4px) scaleX(.97);opacity:.48}.layerB{transform:translateY(8px) scaleX(.93);opacity:.27}.stackstage{margin-bottom:9px}
+.face-story{color:#eff5ff;background:linear-gradient(125deg,#182b42,#101929)}.face-story:before{display:none}.storycopy h1{font-size:clamp(35px,8cqw,60px);max-width:100%;letter-spacing:-.048em}.storycopy p{max-width:100%;color:#bdccdd}.storycopy .kicker{color:var(--blue)}
+.footrow .ink,.footrow .ghost{background:#203753;color:#c5ddff;border-color:#335373}
+.face-chart .vista{background:#0f1824}.pillTabs button[aria-pressed=true]{background:#20364d;color:#c3e0ff}.rail strong{letter-spacing:-.03em}
+.loghead{margin:20px 0 10px}.loghead select{width:auto;margin:0;max-width:49%}.logbody{margin:17px 0}.logbody>aside{align-self:start}.logbody .eventitem{padding:10px 0 15px}.logbody .rmetrics{margin:5px 0 12px}.logbody>section>.hd{margin-bottom:6px}
+.scanrow{margin:12px 0;padding:15px}.scanquote{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:13px;text-align:left;margin-bottom:6px}.scanrow>small{font-size:.79rem}.scanrow .rmetrics{margin:12px 0;row-gap:11px}.rmetrics span{font-size:.73rem;color:#99acc4}.rmetrics b{display:block;font-size:.79rem;color:#ecf2ff;margin-top:4px;font-weight:500}.scanbuttons .star{margin-left:auto}.scanbuttons{margin:12px 0;flex-wrap:wrap}.scanrow .scanbuttons{margin-bottom:0}.scanbuttons [hidden]{display:none}#getReport{display:inline-flex;align-items:center}#snap{width:100%;height:auto;border-radius:12px}
+#answer{margin:16px 0 26px}#answer p{padding:13px;background:#182333;color:#e4eef8;border-radius:8px}
+#toast{background:#11253b;color:#e5f4ff;border:1px solid #436c95;box-shadow:0 4px 23px #0006}
+@keyframes wake{from{opacity:.25;transform:translateY(6px)}}
+body:not(.still,.calm) main.enter .terminalBox{animation:wake .24s ease-out backwards}
+body:not(.still,.calm) main.enter .activity{animation-delay:.055s}
+body:not(.still,.calm) .enter .pack,.cells .fill,body:not(.still,.calm) .cells .fill{animation:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+@media(max-width:1120px){.termgrid,.stackgrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.terminalBox{padding:14px}.counts button{padding:9px 6px}.wall .mosaic span{font-size:.66rem}.wall .mosaic button{font-size:.68rem}}
+@media(max-width:940px){.termgrid,.stackgrid,.logbody{grid-template-columns:100%}.wall .mosaic.mini{grid-auto-rows:67px}.termTitle small{display:none}}
+@media(max-width:760px){
+.top{height:53px}.strip{height:52px}.tickval{font-size:.8rem}.termgrid{gap:12px}.terminalTop{gap:6px;margin:11px 0 13px}.termTitle h1,.loghead h1{font-size:1.57rem}.terminalTop .primary,.terminalTop .soft,.inside .hd .primary{font-size:.8rem;padding:0 10px;min-height:37px;gap:5px}
+.terminalBox{padding:13px;border-radius:13px}.terminalBox h2{font-size:1.17rem}.terminalBox .tabs button{font-size:.7rem;padding:4px 8px}.terminalBox .hd .link{font-size:.77rem}.tlabel{font-size:.625rem;margin:9px 0}
+.wall .mosaic.mini{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:49px}.wall .mosaic button:nth-child(n+15){display:none}.wall .mosaic .anchor span{font-size:.91rem}.wall .mosaic .anchor b{font-size:.95rem}
+.heatfoot{margin-top:9px}.counts{margin-top:10px}.counts b{font-size:1.15rem}.counts button{font-size:.74rem;padding:8px}.logbody>section,.logbody>aside,.scanrow{padding:12px}.rmetrics b{font-size:.74rem}.scanbuttons button{padding:0 10px;font-size:.8rem}.scanquote{gap:8px;font-size:.92rem}.scanquote .num{font-size:.8rem}.eventtop{min-height:54px}.storycopy h1{font-size:2.35rem}.actionrail .tool{font-size:.75rem}
+}
+@media(max-width:380px){.terminalTop button svg,.terminalBox .hd .link svg{display:none}.termTitle h1{font-size:1.3rem}.tlabel{letter-spacing:-.04em;font-size:.59rem}.counts button{padding:7px 4px}.terminalBox .tabs button{padding:3px 6px}.rmetrics b{font-size:.66rem}.rmetrics span{font-size:.69rem}.wall .mosaic span{font-size:.62rem}.scanbuttons{gap:3px}.scanbuttons button{font-size:.73rem;padding:0 7px}.terminalTop .primary,.terminalTop .soft{padding:0 7px}}

@@ -12,7 +12,7 @@ async function cache(key,task){
  return (await pending.get(key)).clone()
 }
 function feed(k){
- return cache('feed/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
+ return cache('feed-terminal/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
 }
 // The model selects an editorial contrast from grounded statements only.
 function candidates(s,b){
@@ -60,6 +60,7 @@ async function handle(request,env){
  if(!['GET','HEAD'].includes(request.method))return json({error:'Read only'},0,405)
  if(path==='/api/health')return json({ok:true,app:'radar',sources:Object.keys(sources).length,ai:!!env.AI})
  try{
+ if(path==='/api/research')return await research(env,new URL(request.url))
  if(path==='/api/tape')return await stream(env)
  if(path==='/api/session')return await quotes(env)
  if(path==='/api/history')return await history(env,new URL(request.url).searchParams.get('s'))
@@ -154,5 +155,24 @@ function headlines(env){
  const all=(await settled([...channels.map(business),call(env,'TRIPWIRE','news/catchup').then(v=>normal('wire',v)),call(env,'TRIPWIRE','news').then(v=>normal('wire',v))])).filter(Boolean).flat()
  if(!all.length)throw Error()
  return json(all.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,100),55)
+ })
+}
+
+import {questions,evidence} from './dist/research.mjs'
+async function research(env,url){
+ const sym=url.searchParams.get('s'),topic=url.searchParams.get('q')
+ if(!sym||!symbol.test(sym)||!Object.hasOwn(questions,topic))return json({error:'Unsupported query'},0,400)
+ const screen=await (await feed('screen')).json()
+ const x=screen.rows.find(x=>x.sym===sym)
+ if(!x)return json({error:'No coverage'},0,404)
+ return cache('research/1/'+screen.date+'/'+sym+'/'+topic,async()=>{
+ const facts=evidence(x,screen.rows)
+ if(facts.length>=2)try{
+ const result=await env.AI.run('@cf/baai/bge-reranker-base',{query:questions[topic],contexts:facts.map(text=>({text})),top_k:facts.length})
+ const ranks=result?.response??result?.data??result
+ const selected=[...new Set(ranks.sort((a,b)=>b.score-a.score).map(r=>facts[r.id??r.index??r.document_id]).filter(Boolean))].slice(0,3)
+ if(selected.length>=2)return json({source:'workers-ai',date:screen.date,lines:selected},3600)
+ }catch{}
+ return json({source:'metrics',date:screen.date,lines:facts},90)
  })
 }

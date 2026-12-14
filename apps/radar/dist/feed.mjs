@@ -1,3 +1,4 @@
+import {weeklyEvents,dailyEvents} from './journal.mjs'
 // Sources used by the production Alpha, Tripwire and Rulebook apps.
 export const sources={
   "book":"alpha/main/apps/tripwire/ledger/book-snapshots.json",
@@ -47,7 +48,7 @@ export function normal(k,v){
    return {id:c,date:d.asOf,eligible:d.engines[c].eligible,passed:d.engines[c].passed,selected:d.engines[c].picked,names,skips}
   })
   if(!engines.length)throw Error(k)
-  return {date:d.asOf,engines,history:v.days.slice(-28).map(d=>({date:d.asOf,n:codes.every(c=>Number.isFinite(d.engines[c]?.picked))?codes.reduce((s,c)=>s+d.engines[c].picked,0):null}))}
+  return {date:d.asOf,events:dailyEvents(picks,v.outcomes,v.days.map(x=>x.asOf)),engines,history:v.days.slice(-28).map(d=>({date:d.asOf,n:codes.every(c=>Number.isFinite(d.engines[c]?.picked))?codes.reduce((s,c)=>s+d.engines[c].picked,0):null}))}
  }
  if(k==='weekly'){
   const engines=v.screens.map(s=>{
@@ -56,7 +57,7 @@ export function normal(k,v){
   }).filter(Boolean)
   const days=v.book_days.filter(x=>x.screen_id==='all').sort((a,b)=>a.date.localeCompare(b.date)).slice(-60)
   if(!days.length||!engines.length)throw Error(k)
-  return {date:days.at(-1).date,days,engines,open:v.picks.filter(x=>x.status==='open'&&!x.voided).map(x=>({sym:x.symbol,engine:x.screen_id,entry:x.fills[0]?.price,entryDay:x.fills[0]?.date}))}
+  return {date:days.at(-1).date,events:weeklyEvents(v.picks,days.map(x=>x.date)),days,engines,open:v.picks.filter(x=>x.status==='open'&&!x.voided).map(x=>({sym:x.symbol,engine:x.screen_id,entry:x.fills[0]?.price,entryDay:x.fills[0]?.date}))}
  }
  if(k==='wire'||k==='news'){
   let a=k==='news'?v:v.events
