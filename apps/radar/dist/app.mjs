@@ -38,14 +38,13 @@ function digest(){
  mergeQuotes();basket=basket.filter(s=>by.has(s));buildResearch()
 }
 function summary(){
- let {up,flat,down,n}=bre,b=D.bar,market=D.screen.date,strong=up>down,part=sect.at(-1),same=market===b.nifty_date
+ let {up,flat,down,n}=bre,b=D.bar,market=D.screen.date,strong=up>down,same=market===b.nifty_date
  let moves=metrics[0][1],chg=(moves.at(-1)/moves.at(-2)-1)*100
  let title=!same?'At the close,':Math.abs(chg)<.12?'Nifty holds,':chg>0?'Nifty climbs,':'Nifty slips,'
  let sub=strong?'buyers lead.':down>n/2?'sellers lead.':'breadth is split.'
  if(title==='Nifty slips,'&&!strong)sub='sellers lead.'
- let sentence=`${up} stocks advanced and ${down} fell across ${n} tracked companies. ${part&&part.median<0?esc(part.name)+' lagged at '+pct(part.median)+'.':''}`
- const facts=[`${up} of ${n} stocks advanced, ${down} declined and ${flat} were flat.`,
- `${sect[0].name} was among the top sectors at ${pct(sect[0].median)}. ${part.name} ranked last at ${pct(part.median)}. These are median daily moves.`]
+ const sentence=`${up} stocks advanced and ${down} fell across ${n} tracked companies.`
+ const facts=[`${up} of ${n} stocks advanced, ${down} declined and ${flat} were flat.`]
  if(same)facts.push(`Nifty 50 closed at ${fmt(b.nifty)}, ${pct(chg)} from the preceding available close. The market barometer scored ${b.score} out of 100.`)
  if(D.flows.at(-1).date===market)facts.push(`Provisional foreign institutional flows were ${pnl(D.flows.at(-1).fii)} crore. Domestic institutional flows were ${pnl(D.flows.at(-1).dii)} crore.`)
  if(D.daily.date===market)facts.push(`${D.daily.engines.reduce((s,e)=>s+e.selected,0)} daily observations passed the final selection. The weekly screens have their own run dates.`)
@@ -339,11 +338,9 @@ function sessionBrief(){
  const q=pack.tape?.NIFTY,ok=usable(q,Date.now(),view.c),d=ok?(q[0]/q[1]-1)*100:0
  const title=ok?Math.abs(d)<.1?'Nifty steadies,':d>0?'Nifty rises,':'Nifty slips,':'Across the NSE,'
  const sub=bre.up>bre.n/2?'buyers lead.':bre.down>bre.n/2?'sellers lead.':'breadth is split.'
- const top=sect[0],bottom=sect.at(-1)
- const sentence=`${bre.up} up, ${bre.down} down. `+(top&&top!==bottom?`${esc(top.name)} leads at ${pct(top.median)}.`:`${bre.flat} flat across ${bre.n} shares.`)
+ const sentence=`${bre.up} up, ${bre.down} down, ${bre.flat} flat across ${bre.n} shares.`
  const facts=[`${bre.up} gained, ${bre.down} declined and ${bre.flat} were flat among ${bre.n} shares with eligible quotes. Latest trade ${stamp(view.newest*1000)}.`]
  if(ok)facts.push(`Nifty 50 at ${fmt(q[0])}, ${pct(d)} from the previous close, as of ${stamp(q[2]*1000)}.`)
- if(top&&top!==bottom)facts.push(`By median move, ${top.name} led at ${pct(top.median)} while ${bottom.name} trailed at ${pct(bottom.median)}.`)
  const watched=stocks.filter(x=>saved.has(x.sym)).sort((a,b)=>Math.abs(b.r1d)-Math.abs(a.r1d))
  if(watched.length)facts.push(`Of ${watched.length} priced watchlist names, ${breadth(watched).up} advanced. The biggest absolute move was ${watched[0].sym} at ${pct(watched[0].r1d)}.`)
  return {title,sub,sentence,facts}
@@ -390,7 +387,7 @@ function shortcuts(){
 }
 function brief(){
  const d=live?view.c.session:D.screen.date,showAI=ai?.date===d&&!!ai?.asOf===live&&(!live||Math.abs(view.newest-ai.asOf)<600)
- return `<div class="eyebrow">${ic('Sparkles')} MARKET BRIEF · ${briefDate()}</div><h2 class="storytitle">${esc(current.title)} ${esc(current.sub)}</h2><div id="ai">${showAI?aiCopy(ai):'<small>Based on the figures below</small>'}</div>${current.facts.map(t=>`<p>${esc(t)}</p>`).join('')}${btn('breadth','Check the figures','link')}<h3>In the news</h3>${stories.map(x=>newsRow(x)).join('')}<p>News is ranked by topic and recency. ${live?'Prices are delayed.':'Prices use the dated screen.'} Paper research only.</p>`
+ return `<div class="eyebrow">${ic('Sparkles')} MARKET BRIEF · ${briefDate()}</div><h2 class="storytitle">${esc(current.title)} ${esc(current.sub)}</h2><div id="ai">${showAI?aiCopy(ai):'<small>Based on the figures below</small>'}</div>${current.facts.map(t=>`<p>${esc(t)}</p>`).join('')}${btn('breadth','Check the figures','link')}<h3>Biggest moves</h3>${[dailyMovers(1)[0],dailyMovers(-1)[0]].filter(Boolean).map(x=>stockRow(x,'r1d')).join('')}<h3>In the news</h3>${stories.map(x=>newsRow(x)).join('')}<p>News is ranked by topic and recency. ${live?'Prices are delayed.':'Prices use the dated screen.'} Paper research only.</p>`
 }
 function aiCopy(v){return '<p class="lead">'+esc(v.text)+'</p><small>Selected by Workers AI · '+(v.asOf?stamp(v.asOf*1000):date(v.date))+'</small>'}
 
@@ -1360,9 +1357,11 @@ function hero(){
 function quickLaunch(){
  return `<div class="quickLaunch">${[['heat','Grid2x2','Heatmap'],['scan','ListFilter','Screener'],['since','History','Changes']].map(([k,i,title])=>btn(k,ic(i,18)+title)).join('')}</div>`
 }
+function dailyMovers(d){
+ return stocks.filter(x=>finite(x.r1d)&&x.r1d*d>0).sort((a,b)=>d*(b.r1d-a.r1d))
+}
 function moversList(n){
- const d=movers==='Gainers'?1:-1
- return stocks.filter(x=>finite(x.r1d)&&x.r1d*d>0).sort((a,b)=>d*(b.r1d-a.r1d)).slice(0,n).map(x=>stockRow(x,'r1d')).join('')||`<p>No ${movers.toLowerCase()} in this snapshot.</p>`
+ return dailyMovers(movers==='Gainers'?1:-1).slice(0,n).map(x=>stockRow(x,'r1d')).join('')||`<p>No ${movers.toLowerCase()} in this snapshot.</p>`
 }
 function moverPanel(){
  return `<section class="leaderboard"><div class="prHead"><h2>Market movers</h2>${btn('leaderList','View all '+arrow(-45,15),'pLink')}</div>

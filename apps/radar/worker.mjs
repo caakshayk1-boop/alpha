@@ -16,37 +16,52 @@ function feed(k){
  return cache('feed-prism/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
 }
 // The model selects an editorial contrast from grounded statements only.
-function candidates(s,b){
- const a=breadth(s.rows),se=sectors(s.rows),decline=a.down>a.up
- let list=[`Decliners ${decline?'outnumbered':'did not outnumber'} advancers in the wider screen.`,`${se.filter(x=>x.median<0).length} of ${se.length} sector medians finished below zero.`,`${se.at(-1).name} trailed ${se[0].name} by ${(se[0].median-se.at(-1).median).toFixed(2)} percentage points.`]
- if(s.date===b.nifty_date&&b.history.length>1){
- let d=(b.nifty/b.history.at(-2).nifty-1)*100
- if(Math.abs(d)<.1)list.unshift(`The index barely moved, but ${Math.max(a.up,a.down)} companies finished ${decline?'lower':'higher'}.`)
- else if((d>0)===decline)list.unshift('The Nifty and the balance of the wider market moved in opposite directions.')
- else list.unshift('The Nifty’s move was echoed by the balance of stocks across the wider market.')
- if(b.drawdown_pct>0&&b.drawdown_pct<5&&b.above_200dma_pct<50)list.push('The index was within 5% of its yearly high while fewer than half of the barometer’s constituents held their 200-day average.')
+
+function candidates(s,b,intraday=false){
+ const rows=s.rows.filter(x=>Number.isFinite(x.r1d)).sort((x,y)=>x.r1d-y.r1d)
+ const a=breadth(rows),decline=a.down>a.up,n=rows.length
+ if(!n)return []
+ const median=(rows[(n-1)>>1].r1d+rows[n>>1].r1d)/2
+ const show=v=>(v>0?'+':'')+v.toFixed(2)+'%'
+ const count=check=>rows.filter(check).length
+ const list=[
+ `${count(x=>x.r1d<=-2)} shares lost at least 2% and ${count(x=>x.r1d>=2)} gained at least 2%.`,
+ `The median daily move across ${n} priced companies was ${show(median)}.`,
+ `The widest moves ranged from ${rows[0].sym} at ${show(rows[0].r1d)} to ${rows.at(-1).sym} at ${show(rows.at(-1).r1d)}.`
+ ]
+ if(!intraday){
+ const heavy=rows.filter(x=>x.vol_spike>=2)
+ if(heavy.length)list.push(`Among ${heavy.length} names with at least twice their 20-day volume reference, ${heavy.filter(x=>x.r1d>.05).length} advanced and ${heavy.filter(x=>x.r1d<-.05).length} declined.`)
+ const wide=rows.filter(x=>x.atr_pct>0&&Math.abs(x.r1d)>=x.atr_pct)
+ if(wide.length)list.push(`${wide.length} stocks moved at least one average true range, including ${wide.filter(x=>x.r1d<0).length} to the downside.`)
+ const recover=count(x=>x.r1m<0&&x.r1d>=2)
+ if(recover)list.push(`${recover} stocks gained at least 2% despite remaining down over the past month.`)
+ }
+ if(s.date===b.nifty_date&&b.history?.length>1&&b.history.at(-2).nifty>0){
+ const d=(b.nifty/b.history.at(-2).nifty-1)*100
+ if(a.down!==a.up)list.unshift(`The Nifty moved ${show(d)} while ${decline?'decliners':'advancers'} led by ${Math.abs(a.up-a.down)} stocks.`)
  }
  return list
 }
 async function synopsis(env,intraday=false){
- if(intraday)return cache('ai-session/'+Math.floor(Date.now()/300000),async()=>{
+ if(intraday)return cache('prism-session/'+Math.floor(Date.now()/300000),async()=>{
  const [s,q]=await Promise.all([(await feed('screen')).json(),(await quotes(env)).json()])
  const {trades,newest,c}=overlay(s,q)
  if(trades.length<Math.min(50,s.rows.length)||!sectors(trades).length)return json({source:'insufficient',text:null},20)
  const n=q.tape.NIFTY
  const b=n&&n[2]>=newest-1800&&Math.abs(n[2]-newest)<1800?{nifty:n[0],history:[{nifty:n[1]},{}],nifty_date:c.session}:{}
- const lines=candidates({date:c.session,rows:trades},b).map(v=>v.replace('finished','traded'))
+ const lines=candidates({date:c.session,rows:trades},b,true)
  return rank(env,lines,c.session,newest)
  })
  const [s,b]=await Promise.all(['screen','bar'].map(async k=>(await feed(k)).json()))
  const statements=candidates(s,b)
- return cache('brief-v3/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,()=>rank(env,statements,s.date))
+ return cache('prism-brief/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,()=>rank(env,statements,s.date))
 }
 async function rank(env,statements,date,asOf){
  let why='missing-ranks'
  try{
  const out=await env.AI.run('@cf/baai/bge-reranker-base',{
-   query:'What explains the contrast between the Nifty index, stock market breadth and the strongest or weakest sectors in this market snapshot?',
+   query:'Which unusual price swings, volume extremes and reversals stand out compared to the wider market? Highlight the size and direction of the moves.',
    contexts:statements.map(text=>({text})),top_k:statements.length
  })
  const scores=out?.response??out?.data??out

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {measures,setup,discover,pathStats,rarity} from '../dist/quant.mjs'
 import {normal} from '../dist/feed.mjs'
-import worker from '../worker.mjs'
+import worker,{candidates} from '../worker.mjs'
 
 const base={sym:'ABC',liquid:true,price:100,turnover_cr:5,r1d:1,r1w:.5,r1m:-2,sma20:99,sma50:98,sma200:92,atr_pct:2,macd_h:.34,rsi:53,vol_spike:.8,rsiChange:4}
 test('keep publication timestamps and finite zero values through normalisation',()=>{
@@ -64,4 +64,13 @@ test('AI can only return ranked facts, unavailable inference falls back and inva
  assert.equal((await (await call('turn')).json()).source,'metrics')
  assert.equal((await call('drive')).status,404)
  assert.equal((await call('other')).status,400)
+})
+
+test('brief separates closing-only indicators from intraday movers',()=>{
+ const s={date:'2026-12-14',rows:[{...base,sym:'LOW',r1d:-3,vol_spike:3},{...base,sym:'HIGH',r1d:3}]}
+ const a=candidates(s,{}).join(' '),live=candidates(s,{},true).join(' ')
+ assert.match(a,/twice their 20-day/)
+ assert.match(a,/2 stocks moved at least one/)
+ assert.match(live,/LOW at -3.00% to HIGH at .3.00%/)
+ assert.doesNotMatch(live,/volume|average true range|sector/)
 })
