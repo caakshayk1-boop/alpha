@@ -1,6 +1,7 @@
 import './media.mjs'
 import {sources,loadRaw,normal} from './dist/feed.mjs'
-import {readFile,writeFile} from 'node:fs/promises'
+import {readFile,writeFile,rm} from 'node:fs/promises'
+await rm(new URL('./dist/globe.mjs',import.meta.url),{force:true})
 const data={}
 await Promise.all(Object.keys(sources).map(async k=>{
  const dir=process.env.RADAR_FIXTURE

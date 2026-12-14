@@ -1,3 +1,5 @@
+import {decks,names,firstCards,ring,uniqueWire,covers,movement,medianOf} from './stacks.mjs'
+import {printFold} from './sculpt.mjs'
 import {clock,overlay,checkTargets,usable,instruments} from './session.mjs'
 import {family,blendMatches,filters,screenRows,presets,trace,holdings,linkNames} from './desk.mjs'
 import icons from './icons.mjs'
@@ -15,7 +17,7 @@ const color=n=>n>0?'pos':n<0?'neg':'',pct=n=>finite(n)?sign(n)+'%':'—',price=n
 const val=(a,b)=>`<div class="kv"><span>${a}</span><strong>${b}</strong></div>`
 const date=(s,year=false)=>s?new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'Asia/Kolkata'}):'—'
 const stamp=s=>date(s)+' · '+new Date(s).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST'
-const nav=[['home','Overview','LayoutDashboard'],['markets','Markets','ChartNoAxesCombined'],['strategies','Strategies','Layers'],['news','News','Newspaper'],['watch','Watchlist','Bookmark']]
+const nav=[['home','Today','LayoutDashboard'],['markets','Markets','ChartNoAxesCombined'],['strategies','Strategies','Layers'],['news','News','Newspaper'],['watch','Watchlist','Bookmark']]
 const method=k=>methods.find(m=>m[0]===k)||[k,k,'See published screen.']
 const read=(k,def)=>{try{return JSON.parse(localStorage.getItem('rd:'+k))??def}catch{return def}}
 let saved=new Set(read('saved',[])),bookmarks=new Set(read('stories',[])),notes=read('notes',{}),mode=read('motion','system'),D,stocks,by,bre,all,events,eng,sect,metrics,stories,current,notice,activeVoice=false,focusList=[],page=location.hash.slice(1)||'home',tab='All',group='All',sector='All',period='r1d',sort='Cap',limit=30,needle='',lastFetch='',feedStatus='Published snapshot',syncing=false,ai=null
@@ -61,7 +63,7 @@ function metric(i){
 }
 const navlinks=()=>nav.map(([key,name,icon])=>`<a href="#${key}" ${page===key?'aria-current="page"':''}>${ic(icon,18)}${name}</a>`).join('')
 function shell(){
- return `<header><div class="wrap top"><a class="brand" href="#home"><img alt="" src="./assets/radar.svg">Radar</a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd>⌘ K</kbd>','searchbar','Search companies')}${btn('settings',ic('SlidersHorizontal',19),'ib','Display and data settings')}</div></div></header><nav class="dock">${navlinks()}</nav><div class="tape"><div class="wrap strip">${tape()}</div></div>${newStatus()}`
+ return `<header><div class="wrap top"><a class="brand" href="#home"><img alt="" src="./assets/radar.svg">Radar</a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd>⌘ K</kbd>','searchbar','Search companies')}${btn('settings',ic('SlidersHorizontal',19),'ib','Display and data settings')}</div></div></header><nav class="dock">${navlinks()}</nav><div class="tape" ${hideTicker?'hidden':''}><div class="wrap strip">${tape()}</div></div>${newStatus()}`
 }
 const hd=(title,icon,more='')=>`<div class="hd"><h2>${ic(icon,20)}${title}</h2>${more}</div>`
 const tabs=(list,key,s)=>`<div class="tabs">${list.map(v=>btn(key+':'+v,v,s===v?'active':'')).join('')}</div>`
@@ -112,11 +114,11 @@ function strategies(){
  <section class="card section fit">${hd('Rule library','Layers')}${[d,w].map((x,i)=>`<h3>${['Daily','Weekly'][i]} · ${date(x.engines[0].date)}</h3>${x.engines.map(o=>btn('engine:'+o.id,`<span>${esc(method(o.id)[1])}</span><b>${o.selected} listed</b>`,'keyrow')).join('')}`).join('')}<p>Open any rule to check passes, selections and recorded exclusions.</p></section></div>`
 }
 function newsPage(){
- return pageHead('News desk','Latest headline · '+stamp(events[0].date),'<div class="actions">'+btn('freshNews',ic('RefreshCw'),'ib','Refresh news')+btn('brief',ic('Sparkles')+'Market brief','primary')+'</div>')+`<div class="pressgrid" ${group!=='All'||needle?'hidden':''}>${events.slice(0,3).map(x=>newsRow(x,true)).join('')}</div><section class="section card space">${tabs(['All','Markets','Watchlist','Saved','Companies','Currencies','Energy','Policy'],'group',group)}<div class="filters">${querybar('Search headlines and sources')}</div><div class="newslist" id="list">${newsMatches()}</div></section>`
+ return pageHead('News desk','Latest headline · '+stamp(events[0].date),'<div class="actions">'+btn('freshNews',ic('RefreshCw'),'ib','Refresh news')+btn('brief',ic('Sparkles')+'Market brief','primary')+'</div>')+`<div class="pressgrid" ${group!=='All'||needle?'hidden':''}>${covers(events).map(x=>newsRow(x,true)).join('')}</div><section class="section card space">${tabs(['All','Markets','Watchlist','Saved','Companies','Currencies','Energy','Policy'],'group',group)}<div class="filters">${querybar('Search headlines and sources')}</div><div class="newslist" id="list">${newsMatches()}</div></section>`
 }
 function newsMatches(){
- const featured=matchMedia('(max-width:760px)').matches?1:3
- let a=events.filter((x,i)=>(group!=='All'||needle||i>=featured)&&(!x.archived||group==='Saved')&&(group==='Watchlist'&&x.syms.some(s=>saved.has(s))||group==='All'||group===x.category||group==='Saved'&&bookmarks.has(x.url))&&(x.title+' '+x.source).toLowerCase().includes(needle.toLowerCase()))
+ const featured=covers(events).slice(0,matchMedia('(max-width:760px)').matches?1:3)
+ let a=events.filter((x,i)=>(group!=='All'||needle||!featured.includes(x))&&(!x.archived||group==='Saved')&&(group==='Watchlist'&&x.syms.some(s=>saved.has(s))||group==='All'||group===x.category||group==='Saved'&&bookmarks.has(x.url))&&(x.title+' '+x.source).toLowerCase().includes(needle.toLowerCase()))
  return a.length?a.slice(0,limit).map(x=>newsRow(x)).join('')+(a.length>limit?btn('more','Load more','soft centered'):''):empty('No stories here',group==='Saved'?'Bookmark an article to read it here.':'Change the topic or search phrase.')
 }
 function watch(){
@@ -137,7 +139,7 @@ function render(){
  if(!reduced()&&!document.body.classList.contains('calm')&&changedPage){
  stage.classList.add('enter');setTimeout(()=>stage.classList.remove('enter'),900)
  }
- voiceIcon()
+ voiceIcon();drawNow()
 }
 function newsDetail(x){
  return `<div class="poster">${art(x)}</div><small>${esc(x.source)} · ${stamp(x.date)}</small><h2>${esc(x.title)}</h2><p>${esc(x.category)}${x.topic?' · '+esc(x.topic):''}</p><div class="line"><a class="primary" target="_blank" rel="noopener noreferrer" href="${esc(x.url)}">${ic('BookOpen')} Read original</a>${btn('bookmark:'+events.indexOf(x),ic(bookmarks.has(x.url)?'BookmarkCheck':'Bookmark')+(bookmarks.has(x.url)?'Saved':'Save'),'soft')}</div><p>Illustrative cover image. Read the publisher’s article for the full report.</p>${x.syms.filter(s=>by.has(s)).map(s=>stockRow(by.get(s),'r1d')).join('')}<h3>More headlines</h3>`+events.filter(v=>v.category===x.category&&v!==x).slice(0,3).map(v=>newsRow(v)).join('')
@@ -173,6 +175,7 @@ function detail(type,arg){
  case 'stock':return company(arg)
  case 'book':return book(arg)
  case 'engine':return engine(arg)
+ case 'stackEdit':return stackEditor()
  case 'brief':return brief()
  case 'bin':return binView(+arg)
  case 'blend':return blending()
@@ -191,7 +194,7 @@ function detail(type,arg){
  return `<small>${date(day,true)} · ${sub}</small><h2>${name}</h2><div class="big">${flows?pnl(a.at(-1))+' Cr':fmt(a.at(-1))+(arg==4?'%':'')}</div>${spark(a,true)}<p>Last ${a.length} available observations${flows?' · Provisional NSE reports':''}</p>${a.map((v,i)=>val(date(flows?D.flows[i].date:b.history[i].nifty_date),fmt(v))).reverse().join('')}`}
  case 'pulse':if(live)return '<h2>Participation</h2><p>Percentage of priced stocks above +0.05% today, rounded to a whole number.</p>'+val('Advancing',bre.up+' / '+bre.n)+val('Quote time',briefDate())+btn('breadth','Breadth details','link')+'<h3>Published market pulse</h3>'+val(date(b.nifty_date),b.score+' / 100')+btn('barometer','View the close report','link')
  case 'barometer':return `<h2>Market pulse</h2><p>${esc(b.band.t)} · ${b.score} / 100 · ${date(b.nifty_date,true)}</p>${b.parts.map(x=>val(esc(x.label),fmt(x.score,1))+`<p>${esc(x.detail)} · ${x.weight}% weight</p>`).join('')}<p>The published barometer uses its own snapshot. Its participation count may differ from Radar’s screen.</p>`
- case 'breadth':return `<h2>Market breadth</h2><p>${briefDate()} · ${bre.n} daily changes. The screen counts moves above +0.05% as up and below −0.05% as down. Both endpoints count as flat.</p>${val('Up',bre.up)}${val('Flat',bre.flat)}${val('Down',bre.down)}${!live&&s.summary?.advancing!==bre.up?`<h3>Why two counts?</h3><p>The published summary reports ${fmt(s.summary?.advancing,0)} advances. Radar counted ${bre.up} from individual daily changes. The reason for the difference is unverified.</p>`:''}<a href="#markets" class="soft">Explore the screen</a>`
+ case 'breadth':return `<h2>Market breadth</h2><p>${briefDate()} · ${bre.n} daily changes. The screen counts moves above +0.05% as up and below −0.05% as down. Both endpoints count as flat.</p>${btn('barometer','Dated barometer','link')}${distributionView()}${val('Up',bre.up)}${val('Flat',bre.flat)}${val('Down',bre.down)}${!live&&s.summary?.advancing!==bre.up?`<h3>Why two counts?</h3><p>The published summary reports ${fmt(s.summary?.advancing,0)} advances. Radar counted ${bre.up} from individual daily changes. The reason for the difference is unverified.</p>`:''}<a href="#markets" class="soft">Explore the screen</a>`
  case 'gate':return `<h2>Market gate</h2><p>${date(D.gate.date,true)} · Tripwire · ${D.gate.on?'Open':'Off'}</p>`+D.gate.checks.map(x=>`<h3>${x.ok?'Pass':'Fail'} · ${esc(x.rule)}</h3><p>${esc(x.value)}</p>`).join('')
  case 'aboutRules':return `<h2>How selections work</h2><p>Tripwire runs three daily engines. Rulebook runs four weekly screens. Radar groups identical symbols for the same run date. The lab starts with two optional filters, a price above the 200-day average and return on capital of at least 20%. All selected filters must pass. Both requires one listing from each family on that date. An overlap means at least two rules listed a name.</p><p>A listing is a research observation. The paper book records entries separately. Radar excludes the experimental trailing variant and voided observations. More matches do not establish higher returns.</p>`
  case 'search':return `<label class="query">${ic('Search')}<input id="lookup" autocomplete="off" placeholder="Company or symbol" aria-label="Search companies"></label><div id="results">${searchhits()}</div>`
@@ -296,7 +299,7 @@ async function start(){
  try{r=await (await fetch('./edition.json')).json()}catch{if(!past)throw Error();r=past}
  D=r
  if(past)for(let k in sources){try{if(Date.parse(newest(k,past[k]))>Date.parse(newest(k,D[k])))D[k]=past[k]}catch{}}
- digest();render();enableGestures();runTape()
+ digest();selected=stackDefaults();render();enableGestures();runTape();animateStacks()
  if(production){
  poll();freshNews();sync(false)
  setInterval(rapid,8000)
@@ -333,7 +336,7 @@ function sessionBrief(){
  return {title,sub,sentence,facts}
 }
 function newsDigest(){
- const fresh=newsList({...D,news:[...moreNews,...D.news]})
+ const fresh=uniqueWire(newsList({...D,news:[...moreNews,...D.news]}))
  events=linkNames(D.screen.rows,fresh)
  stories=rankNews(events)
  for(const x of events)if(bookmarks.has(x.url))archive[x.url]=x
@@ -394,11 +397,6 @@ function mapView(){
  <div class="heatcontrols">${tabs(['50','150','All'],'heatN',heatN)}${tabs(['1D','1W','1M'],'heatTime',heatPeriod.slice(1).toUpperCase())}</div>
  ${sectorSelect('heatSelect',heatSector)}<div class="scale"><span>−4%</span><i></i><span>+4%</span></div>${heatTiles(heatN==='All'?Infinity:+heatN)}<p>Colour shows the price move. The two largest companies get extra space. Select a tile for charts, alerts and research.</p>`
 }
-function frontMarket(){
- const names=stocks.filter(x=>finite(x.r1d)).slice().sort((a,b)=>movers==='Gainers'?b.r1d-a.r1d:a.r1d-b.r1d)
- return `<div class="duo lower marketsPreview"><section class="card section">${hd('Market heatmap','Grid2x2',btn('heat','Expand','link'))}<small>Largest by market cap · 1D · ${briefDate()}</small>${heatTiles(18,true)}</section>
- <section class="card section">${hd('Top movers','TrendingUp',btn('scan','Screen','link'))}${tabs(['Gainers','Losers'],'movers',movers)}${names.slice(0,5).map(x=>stockRow(x,'r1d')).join('')}</section></div>`
-}
 function sectorSelect(id,s){
  return `<select class="sel" id="${id}" aria-label="Filter sector">${['All',...new Set(D.screen.rows.map(x=>x.sector).filter(Boolean).sort())].map(x=>`<option ${s===x?'selected':''} value="${esc(x)}">${x==='All'?'All sectors':esc(x)}</option>`).join('')}</select>`
 }
@@ -430,8 +428,8 @@ function compare(){
  ${a.length<3?`<h3>${saved.size?'Watchlist & large caps':'Largest companies'}</h3>`+[...new Set([...saved,...D.screen.rows.slice().sort(capOrder).map(x=>x.sym)])].filter(s=>by.has(s)&&!basket.includes(s)).slice(0,5).map(s=>btn('addCompare:'+s,symTitle(s)+ic('Plus'),'keyrow')).join(''):''}
  <p>Daily change uses each displayed price. Multi-day returns and reference levels are from ${date(D.screen.date)}. Rules count latest daily and weekly listings.</p>`
 }
-function conditions(){
- return alerts.map(a=>`<div class="condition">${btn('stock:'+a.sym,`<span>${esc(a.sym)} · ${a.side==='Above'?'≥':'≤'} ${ru(a.target)}<small>${a.hit?'Reached '+ru(a.px)+' · '+stamp(a.hit*1000):'Watching · '+ru(by.get(a.sym)?.price)}</small></span>`,a.hit?'pos':'')}${btn('removeAlert:'+a.id,ic('Trash2',17),'ib','Delete alert for '+a.sym)}</div>`).join('')
+function conditions(items=alerts){
+ return items.map(a=>`<div class="condition">${btn('stock:'+a.sym,`<span>${esc(a.sym)} · ${a.side==='Above'?'≥':'≤'} ${ru(a.target)}<small>${a.hit?'Reached '+ru(a.px)+' · '+stamp(a.hit*1000):'Watching · '+ru(by.get(a.sym)?.price)}</small></span>`,a.hit?'pos':'')}${btn('removeAlert:'+a.id,ic('Trash2',17),'ib','Delete alert for '+a.sym)}</div>`).join('')
 }
 function alertView(){
  return `<h2>Price alerts</h2><p>One-time checks while Radar is open and visible. Only new session trades up to 20 minutes old can trigger. No background notifications.</p>
@@ -516,7 +514,7 @@ function updateBody(){
  }
  delayedDraw=true;return
  }
- if(dragging||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){delayedDraw=true;return}
+ if(gesture||dragCard||dragging||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){delayedDraw=true;return}
  delayedDraw=false
  const at=window.scrollY
  const root=$('main'),wrap=document.createElement('div')
@@ -526,19 +524,19 @@ function updateBody(){
  if(parts.length!==wrap.children.length)root.replaceChildren(...wrap.childNodes)
  else [...wrap.children].forEach((node,i)=>{
  if(node.innerHTML!==parts[i].innerHTML){
- if(node.matches('.opening')){
+ if(node.matches('.stackgrid')){
  const prev=parts[i]
- ;[...node.children].forEach((n,j)=>{if(n.innerHTML!==prev.children[j].innerHTML)prev.children[j].replaceWith(n)})
+ ;[...node.children].forEach((n,j)=>{if(!prev.children[j].querySelector('.leaving')&&n.innerHTML!==prev.children[j].innerHTML)prev.children[j].replaceWith(n)})
  }else parts[i].replaceWith(node)
  }
  })
  if(focused)[...root.querySelectorAll('button')].find(o=>o.dataset.act===focused)?.focus({preventScroll:true})
  window.scrollTo(0,at)
- voiceIcon()
+ voiceIcon();drawNow()
 }
 function bodyContent(){
  const pages={home:nextHome,markets,strategies,news:newsPage,watch}
- return (page==='home'?shortcuts():'')+pages[page]()
+ return pages[page]()
 }
 async function poll(manual=false){
  if(!production||pendingQuotes||document.hidden)return
@@ -599,6 +597,7 @@ function changeSelection(s){
  else show('compare')
 }
 function editDesk(k,v){
+ if(stackAction(k,v))return true
  const redraw=(page,arg)=>{let y=panel.scrollTop;show(page,arg,true);panel.scrollTop=y}
  const rescan=()=>{scanLimit=25;redraw('scan')}
  switch(k){
@@ -702,11 +701,11 @@ function light(previous,root=document){
 function tape(){
  const keys=Object.keys(instruments).filter(k=>pack?.tape?.[k])
  if(!keys.length)return [0,1,2,3,4].map(metric).join('')
- return keys.map(k=>{
+ return keys.filter(k=>!(page==='home'&&selected.market==='chart'&&k===focusKey)).map(k=>{
  const q=pack.tape[k],[p,b,t]=q,v=(p/b-1)*100
  const label=quote('I'+k,p,fmt(p,currencyDigits(k)),'tape-'+date(t*1000,true),t)
- return btn('focus:'+k,`<div><small>${instruments[k]} <span class="qt">${age(t)}</span></small><div class="tickval">${label} <em class="${color(v)}">${pct(v)}</em></div></div>${spark((pack.lines?.[k]||[]).map(z=>z[1])).replace(/spark (pos|neg)/,'spark '+color(v))}`,'metric '+(k===focusKey&&page==='home'?'pinned':''),instruments[k]+' · '+stamp(t*1000))
- }).join('')+[2,3,4].map(metric).join('')
+ return btn('focus:'+k,`<div><small>${instruments[k]} <span class="qt">${age(t)}</span></small><div class="tickval">${label} <em class="${color(v)}">${pct(v)}</em></div></div>${spark((pack.lines?.[k]||[]).map(z=>z[1])).replace(/spark (pos|neg)/,'spark '+color(v))}`,'metric '+(k===focusKey&&page==='home'&&selected.market==='chart'?'pinned':''),instruments[k]+' · '+stamp(t*1000))
+  }).join('')+[4].map(metric).join('')
 }
 function currencyDigits(k){return ['USDINR','MYRINR','USDMYR'].includes(k)&&pack?.tape?.[k]?.[0]!==+pack?.tape?.[k]?.[0]?.toFixed(2)?4:2}
 function newStatus(){
@@ -714,7 +713,7 @@ function newStatus(){
  const ok=live&&c.active&&!quoteError&&Date.now()-newest*1000<120000
  const label=quoteError?'Feed interrupted':!pack&&production?'Connecting':closeOnly?'Close view':c.active?live?'NSE · Delayed':'NSE · Last close':'NSE · '+c.phase
  const detail=locked?`${date(D.screen.date)} close`:`${c.active?'':date(c.session)+' · '}${timeOf(newest,true)} IST`
- return `<div class="sessionbar"><div class="wrap statusrow"><button data-act="clock"><i class="led ${ok?'good':!quoteError?'cool':''}"></i><strong>${label}</strong><span>${detail}</span><span class="capcount">${locked?n+' stocks':trades.length+'/'+n+' stocks'}</span>${ic('Info',14)}</button><div class="freq">${fastFail?'Tape interrupted':lastMarket?'Checked '+lastMarket+' IST':'Delayed data'}</div>${btn('check',ic('RefreshCw',16),'ib','Refresh prices and headlines')}</div></div>`
+ return `<div class="sessionbar"><div class="wrap statusrow"><button data-act="clock"><i class="led ${ok?'good':!quoteError?'cool':''}"></i><strong>${label}</strong><span>${detail}</span></button><div class="freq">${fastFail?'Tape interrupted':lastMarket?'Checked '+lastMarket+' IST':'Delayed data'}</div>${btn('check',ic('RefreshCw',16),'ib','Refresh prices and headlines')}${page==='home'?btn('stackEdit',ic('Layers',16)+'Edit stacks','edstack'):''}</div></div>`
 }
 function runTape(){
  let stamp=0,frac=0,direction=1
@@ -754,7 +753,7 @@ function chartMain(){
  if(path){
  const labels=[...new Set([0,1,2,3,4].map(i=>Math.round(i*(a.length-1)/4)))].map(i=>intra?timeOf(a[i][0]):date(a[i][0]*1000))
  const y=path.coords.at(-1)[1]
- art=`<div class="terrain"><svg class="curve" preserveAspectRatio="none" viewBox="0 0 1000 320" aria-hidden="true"><defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff723e" stop-opacity=".45"/><stop offset=".7" stop-color="#f8652e" stop-opacity=".12"/><stop offset="1" stop-color="#c54c24" stop-opacity=".01"/></linearGradient></defs><polygon points="0,320 ${path.line} 1000,320" fill="url(#wash)"/><line x1="0" x2="1000" y1="${y}" y2="${y}" stroke="#ffa277" stroke-dasharray="5 7" opacity=".48"/><polyline pathLength="1" points="${path.line}" stroke="#ff8453" fill="none" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+ art=`<div class="terrain"><svg class="curve" preserveAspectRatio="none" viewBox="0 0 1000 320" aria-hidden="true"><defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a297fb" stop-opacity=".45"/><stop offset=".7" stop-color="#8a79ef" stop-opacity=".12"/><stop offset="1" stop-color="#6657bb" stop-opacity=".01"/></linearGradient></defs><polygon points="0,320 ${path.line} 1000,320" fill="url(#wash)"/><line x1="0" x2="1000" y1="${y}" y2="${y}" stroke="#ccc8ff" stroke-dasharray="5 7" opacity=".48"/><polyline pathLength="1" points="${path.line}" stroke="#b3a9ff" fill="none" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
  <span class="peak">${fmt(path.max,dec)}</span><span class="floor">${fmt(path.min,dec)}</span><b class="headDot" style="top:${y/3.2}%"></b><div class="probe"><b></b><output></output></div>
  <input aria-label="Inspect ${esc(instruments[k])} prices" id="inspect" type="range" min="0" max="${a.length-1}" value="${a.length-1}"></div>
  <div class="ticks">${labels.map(x=>`<span>${x}</span>`).join('')}</div>`
@@ -763,15 +762,7 @@ function chartMain(){
  <div class="readout"><h1>${quote(key,p,fmt(p,dec),q?'tape-'+date(q[2]*1000,true):'recorded',q?.[2])}</h1><b class="${color(v)}">${sign(p-start,dec)} &nbsp; ${pct(v)}</b></div>
  <div class="chartmeta">${q?stamp(end*1e3)+' · Delayed':date(end*1e3,true)+' · Published close'}${btn(q?'instrument:'+k:'metric:'+(k==='NIFTY'?0:1),'Details '+ic('SquareArrowOutUpRight',13),'link')}</div>${art}</section>`
 }
-function commentary(){
- const {up,down,n}=bre,top=sect[0],low=sect.at(-1),c=D.bar,idx=pack?.tape?.NIFTY
- const d=live?usable(idx,Date.now(),view.c)?100*(idx[0]/idx[1]-1):null:c.nifty_date===D.screen.date?(c.nifty/c.history.at(-2).nifty-1)*100:null
- const majority=up>down,share=Math.round(100*Math.max(up,down)/Math.max(n,1))
- const mixed=Math.abs(up-down)<.08*n
- const title=mixed?'A split market':(finite(d)&&((d>.1&&!majority)||(d<-.1&&majority)))?majority?'Stocks outpace Nifty':'Nifty masks weakness':majority?`${share}% of stocks advance`:`${share}% of stocks retreat`
- const sub=top&&low&&low!==top?`${top.name} ${top.median<0?'falls least':'leads'} at ${pct(top.median)}. ${low.name} trails at ${pct(low.median)}.`:`${n} companies in the screen.`
- return {title,sub}
-}
+function commentary(){const x=insight();return {title:x.title,sub:x.copy}}
 function distributionView(){
  const groups=distribution(stocks),peak=Math.max(...groups,1)
  return `<div class="histogram">${groups.map((count,i)=>{
@@ -787,15 +778,6 @@ function binView(i){
  const rows=stocks.filter(x=>finite(x.r1d)&&bin(x.r1d)===i).sort(capOrder)
  return `<small>${briefDate()} · ${rows.length} stocks</small><h2>${rangeLabel(i)}</h2>`+rows.map(x=>stockRow(x,'r1d')).join('')
 }
-function readout(){
- const {title,sub}=commentary()
- return `<section class="card analysis"><div class="hd"><span class="sectionlabel">${ic('Sparkles',17)} MARKET BRIEF</span><small>${briefDate()}</small></div>
- <h2>${esc(title)}</h2><p>${esc(sub)}</p>
- <div class="barsTop">${btn('breadth','Daily moves '+ic('Info',13),'inline')}<small>${fmt(bre.n,0)} stocks</small></div>
- ${distributionView()}
- <div class="distlabel"><b class="neg">${bre.down} down</b><span>${bre.flat} flat</span><b class="pos">${bre.up} up</b></div>
- <div class="readnav">${btn('brief',ic('Sparkles',16)+'AI brief','primary')}${'speechSynthesis'in window?btn('voice',ic('Headphones',16)+'Listen','soft voice'):''}${btn('barometer',ic('CircleGauge',20),'ib','Dated market barometer')}</div></section>`
-}
 function inspect(input){
  const dot=$('.probe'),a=heroPoints,idx=+input.value,b=a[idx]
  if(!dot||!b)return
@@ -809,14 +791,6 @@ function inspect(input){
 }
 
 
-function blendPanel(){
- const results=mix.filter(o=>o.pass)
- return `<section class="section card blend"><div class="hd"><span class="sectionlabel">${ic('Combine')} COMBINED SCREEN</span>${btn('method','Rules '+ic('Info',14),'link')}</div>
- <div class="hd"><h2>Quality × Momentum</h2><b>${results.length} / ${mix.length}</b></div>
- <small>Weekly quality filters · Daily momentum ranks · ${briefDate()}</small>
- <div class="blendlabels"><span>Company</span><span>Rank</span><span>Price</span><span>1D</span></div><div class="blendrows">${results.slice(0,5).map(mixRow).join('')||empty('No matches','No company passes all conditions right now.')}</div>
- ${btn('blend','Explore screen '+ic('ArrowUpDown',15),'link')}</section>`
-}
 function mixRow(o){
  const x=o.x
  return `<div class="mixrowitem">${btn('stock:'+x.sym,symTitle(x.sym)+`<span class="blendrank"><b>${fmt(o.rank,1)}</b><i style="--score:${o.rank}%"></i></span>`+`<span class="num">${money(x)}</span>`+move(x))}${star(x.sym)}</div>`
@@ -837,11 +811,7 @@ function mixDetail(s){
  if(!o)return '<p>Outside the eligible universe or missing an input.</p>'
  return `${val('Combined rank',fmt(o.rank,1)+' / 100')}${val('ROCE ≥ 20%',fmt(o.x.roce,1)+'%')}${val('Above 200-day average',o.x.price>o.x.sma200?'Yes':'No')}${val('12–1 momentum',pct(o.mom))}${val('Momentum percentile',fmt(o.momentum,1))}${val('Distance from 52W high',pct(o.near))}${btn('method','How the rank works','link')}`
 }
-function nextHome(){
- return `<div class="duo opening">${chartMain()}${readout()}</div>
- <div class="duo runway">${blendPanel()}<section class="card newsbox"><div class="hd"><span class="sectionlabel">${ic('Newspaper',16)} NEWS DESK</span><a href="#news" class="link">All news</a></div>${events.slice(0,4).map(x=>newsRow(x)).join('')}</section></div>
- ${frontMarket()}`
-}
+function nextHome(){return deskHome()}
 function updateTape(){
  const rail=$('.strip')
  if(!rail)return
@@ -873,7 +843,7 @@ function refreshSurface(full=true){
  if(full)updateBody()
  else if(page==='home'&&!panel.open){
  if(dragging||$('.vista')?.contains(document.activeElement)&&document.activeElement.matches('input,select'))delayedDraw=true
- else syncWidget('.vista',chartMain())
+ else if(selected.market==='chart')syncWidget('.vista',chartMain())
  }
  else if(panel.open){
  const [k,v]=focusList.at(-1)||[]
@@ -902,7 +872,8 @@ async function rapid(){
 }
 function switchFocus(k,z='1D'){
  focusKey=k;zoom=z
- if(page!=='home'){go('home');return}
+ if(page!=='home'){selected.market='chart';go('home');return}
+ if(selected.market!=='chart'){stackSet('market','chart');return}
  const box=$('.vista')
  if(!box)return
  box.outerHTML=chartMain();updateTape()
@@ -939,7 +910,7 @@ function enableGestures(){
  let start=null
  document.addEventListener('touchstart',e=>{
  const a=e.touches[0]
- start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
+ start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix,.pack')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
  },{passive:true})
  document.addEventListener('touchend',e=>{
  if(!start||!e.changedTouches[0]||panel.open)return
@@ -956,6 +927,186 @@ function enableGestures(){
  if(!panel.open&&delayedDraw&&e.target.matches('input,select'))setTimeout(resume,180)
  })
 }
+
+
+
+const preferences=read('stack-pins',{})
+let selected={},gesture,ignoreClickUntil=0,stackPointer=0,dragCard=false,hideTicker=read('hideTape',false)
+const stackLabels={market:'Market',desk:'My radar'}
+const tones={story:'#d5fb64',chart:'#a5a2ff',cash:'#ffc792',sectors:'#75dfc5',rank:'#b8afff',watching:'#8ce6cc',moving:'#ff9c79',booklet:'#cee96b'}
+const arrow=(dir,n=18)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate(${dir}deg)"><path d="M4 12h16M13 5l7 7-7 7"/></svg>`
+function insight(){
+ const inList=stocks.filter(x=>saved.has(x.sym)&&finite(x.r1d))
+ return movement(bre,sect,medianOf(stocks),{n:inList.length,median:medianOf(inList)})
+}
+function stackDefaults(){
+ return firstCards(preferences,{active:clock().active,triggered:alerts.some(a=>a.hit),watched:saved.size>0,positions:Object.keys(lots).length>0})
+}
+function stageCard(k){
+ const id=selected[k],next=ring(k,id,1),third=ring(k,id,2)
+ return `<div class="pack" data-pack="${k}" role="region" aria-label="${stackLabels[k]} widget stack" style="--accent:${tones[id]}">
+ <div class="rail"><strong>${stackLabels[k]}</strong><div class="pillTabs">${decks[k].map(item=>`<button data-act="flip:${item}" aria-pressed="${id===item}">${names[item]}</button>`).join('')}</div></div>
+ <div class="stackstage"><div class="mat layerB" style="background:${tones[third]}"></div><div class="mat layerA" style="background:${tones[next]}"></div>
+ <article class="leaf face-${id}" data-face="${id}" tabindex="0" aria-label="${names[id]} · use left and right arrows">${contentFor(id)}</article>
+ </div>
+ <div class="fliprail">${btn('flip:'+ring(k,id,-1),arrow(180,16),'turn','Previous '+stackLabels[k]+' widget')}
+ <span class="piprow" aria-hidden="true">${decks[k].map(x=>`<i class="${x===id?'here':''}"></i>`).join('')}</span>
+ ${btn('flip:'+next,names[next]+arrow(0,16),'turn next','Next '+stackLabels[k]+' widget · '+names[next])}</div>
+ </div>`
+}
+function badge(icon,t){return `<div class="kicker">${ic(icon,16)} ${esc(t)}</div>`}
+function contentFor(id){
+ if(id==='chart')return chartMain()
+ if(id==='story'){
+ const word=insight()
+ return `<canvas class="fold" width="820" height="820" aria-hidden="true"></canvas><div class="storycopy">${badge('Sparkles',live?'Session brief':'Closing brief')}<h1>${esc(word.title)}</h1><p>${esc(word.copy)}</p></div>
+ <div class="footrow">${btn('brief','AI brief '+arrow(-45,16),'ink')}${'speechSynthesis'in window?btn('voice',ic('Headphones')+'Listen','ghost voice'):''}${btn('breadth',ic('ChartColumn')+'Breadth','ghost')}</div>`
+ }
+ if(id==='sectors'){
+ const best=sect.length>6?[...sect.slice(0,3),...sect.slice(-3)]:sect
+ const m=Math.max(.01,...best.map(s=>Math.abs(s.median)))
+ return `${badge('Layers','Sector medians')}<h2>Where stocks moved</h2><div class="sectorbars">${best.map(s=>btn('sector:'+s.name,`<span>${esc(s.name)}</span><i><em style="width:${Math.abs(s.median)/m*50}%;${s.median<0?'right':'left'}:50%"></em></i><b>${pct(s.median)}</b>`,'hbar '+color(s.median))).join('')}</div><a href="#markets" class="txt">All sectors ${arrow(-45)}</a>`
+ }
+ if(id==='cash'){
+ const f=D.flows.at(-1)
+ return `${badge('Landmark','Institutional flows · '+date(f.date))}<h2>Who moved money?</h2><div class="twin">${['fii','dii'].map((key,i)=>btn('metric:'+(2+i),`<span>${i?'Domestic':'Foreign'} · ${key.toUpperCase()}</span><b class="${color(f[key])}">${sign(f[key],0)} Cr</b>${spark(D.flows.map(r=>r[key]),true)}`)).join('')}</div><small>Net flows in ₹ crore · Provisional · ${D.flows.length} reports</small>`
+ }
+ if(id==='moving'){
+ const swings=stocks.filter(x=>finite(x.r1d)).sort((a,b)=>Math.abs(b.r1d)-Math.abs(a.r1d))
+ return `${badge('Zap','Biggest moves · 1D')}<h2>Outliers</h2><div class="shortlist">${swings.slice(0,3).map(x=>stockRow(x,'r1d')).join('')}</div><a href="#markets" class="txt">Explore markets ${arrow(-45)}</a>`
+ }
+ if(id==='rank'){
+ const best=mix.filter(o=>o.pass)
+ return `<div class="spacebar">${badge('Combine','Quality × Momentum')}${btn('method',ic('Info',18),'round','How ranking works')}</div>
+ <h2>${best.length} ${best.length===1?'match':'matches'}</h2>
+ <div class="ranks">${best.slice(0,3).map((o,i)=>{
+ const x=o.x
+ const bars=Array.from({length:22},(_,p)=>`<i class="${p<Math.round(o.rank*.22)?'fill':''}"></i>`).join('')
+ return btn('stock:'+x.sym,`<span class="ordinal">0${i+1}</span><b>${esc(x.sym)}</b><span class="cells" aria-hidden="true">${bars}</span><span class="rankval" aria-label="Rank ${fmt(o.rank,1)}">${fmt(o.rank,1)}</span> `,'ribbon')
+ }).join('')||'<p>No company passed all conditions in this screen.</p>'}</div><div class="spacebar">${btn('blend','See rankings '+arrow(-45),'txt')}${btn('lab','Strategy lab','link')}</div>`
+ }
+ if(id==='watching'){
+ const list=[...saved].map(s=>by.get(s)).filter(Boolean).sort((a,b)=>Math.abs(b.r1d)-Math.abs(a.r1d)),hits=alerts.filter(z=>z.hit)
+ return `<div class="spacebar">${badge('Star','Watchlist')}${btn('search',ic('Plus'),'round','Add company')}</div>
+ <h2>${hits.length?hits.length+' reached':list.length?'My movers':'Your first watch'}</h2>
+ <div class="shortlist">${hits.length?conditions(hits.slice(0,3)):list.length?list.slice(0,3).map(x=>stockRow(x,'r1d')).join(''):`<p>Star a company to track its moves and news here.</p>${btn('search','Find companies '+ic('Search'),'ink')}`}</div>
+ <div class="spacebar"><a href="#watch" class="txt">Watchlist ${arrow(-45)}</a>${btn('alerts','Alerts','link')}</div>`
+ }
+ const a=holdings(lots,by)
+ return `${badge('Wallet','Paper portfolio')}<h2>${a.n?ru(a.value):'Track a position'}</h2><div class="shortlist">${a.n?val('Invested',ru(a.cost))+val('Open P&L',pnl(a.profit))+val('Return',price(a.percent)):`<p>Track what you paid, what changed and how much each position contributes.</p>`}</div>${btn('portfolio',(a.list.length?'Manage holdings':'Add a holding')+arrow(-45),'txt')}`
+}
+function deskHome(){
+ const featured=covers(events)
+ return `<div class="stackgrid">${stageCard('market')}${stageCard('desk')}</div>
+ <div class="actionrail">${shortcuts()}</div>
+ <section class="editions">${hd('The wire','Newspaper','<a href="#news" class="link">All news '+arrow(-45,16)+'</a>')}<div class="leadstories">${featured.map(x=>newsRow(x,true)).join('')}</div></section>`
+}
+function stackEditor(){
+ return `<h2>Edit stacks</h2><p>Choose what appears first when Radar opens on this device. Swipe a card or use its tabs to see the other widgets.</p>
+ ${Object.entries(decks).map(([k,items])=>`<h3>${stackLabels[k]}</h3><small>${k==='market'?'Smart opens the chart during trading and the brief after hours.':'Smart prioritises reached alerts, watchlist moves, holdings, then signals.'}</small>
+ <div class="choose">${['auto',...items].map(id=>`<button data-act="pin:${k},${id}" aria-pressed="${(preferences[k]||'auto')===id}">${names[id]||'Smart'}</button>`).join('')}</div>`).join('')}
+ <h3>Quote ticker</h3>${btn('rail',ic(hideTicker?'Plus':'Check')+(hideTicker?'Show ticker':'Ticker visible'),'soft')}<div class="line">${btn('doneStacks','Done','primary')}${btn('settings','Motion & data','soft')}</div>`
+}
+function stackSet(k,id,animation=true,step=0){
+ if(!decks[k]?.includes(id)||selected[k]===id)return
+ const before=selected[k],packEl=$('[data-pack="'+k+'"]'),was=packEl?.querySelector('.leaf'),prior=was?.contains(document.activeElement)||packEl?.contains(document.activeElement)
+ selected[k]=id
+ if(!packEl)return
+ const forward=step||((ring(k,before,-1)===id)?-1:1),dir=forward<0?-1:1
+ const temp=document.createElement('div')
+ temp.innerHTML=stageCard(k)
+ const newEl=temp.firstElementChild
+ packEl.replaceWith(newEl)
+ const leaf=newEl.querySelector('.leaf')
+ if(prior)leaf.focus({preventScroll:true})
+ if(animation&&!reduced()&&was){
+ const timing={duration:mode==='calm'?200:460,easing:'cubic-bezier(.18,.84,.21,1)',fill:'both'}
+ const slot=newEl.querySelector('.stackstage')
+ const from=was.style.transform||'translateX(0) rotate(0deg)'
+ was.classList.add('leaving');was.inert=true;was.removeAttribute('data-face');was.setAttribute('aria-hidden','true')
+ slot.appendChild(was)
+ was.animate([{transform:from,opacity:1},{transform:`translate3d(${dir*(mode==='calm'?-7:-54)}%,-5%,0) rotate(${dir*-8}deg) scale(.92)`,opacity:0}],{...timing,duration:mode==='calm'?170:310}).finished.then(()=>was.remove(),()=>was.remove())
+ leaf.animate([{opacity:.35,transform:`translate3d(${dir*6}%,8%,0) scale(.9)`},{opacity:1,transform:'translateY(-1%) scale(1.012)',offset:.78},{opacity:1,transform:'none'}],{...timing,fill:'backwards'})
+ newEl.querySelectorAll('.mat').forEach((x,i)=>x.animate([{translate:'0 -16px'},{translate:'0 0'}],{...timing,delay:45*i}))
+ }
+ voiceIcon();drawNow()
+ if(k==='market')updateTape()
+}
+function stackAction(k,v){
+ switch(k){
+ case 'flip':stackSet(decks.market.includes(v)?'market':'desk',v);break
+ case 'pin':{
+ const [which,id]=v.split(',')
+ if(id==='auto')delete preferences[which];else preferences[which]=id
+ save('stack-pins',preferences)
+ stackSet(which,stackDefaults()[which],false)
+ const top=panel.scrollTop;show('stackEdit','',true);panel.scrollTop=top;break}
+ case 'rail':hideTicker=!hideTicker;save('hideTape',hideTicker);$('.tape').hidden=hideTicker;show('stackEdit','',true);break
+ case 'doneStacks':closePanel();break
+ default:return false
+ }
+ return true
+}
+
+
+let phase=1,lastCanvas,angle=0
+function drawNow(){
+ const c=$('[data-face="story"] .fold')
+ if(c){printFold(c,phase,angle);lastCanvas=c}
+}
+function animateStacks(){
+ const c=$('[data-face="story"] .fold')
+ let ms=300
+ if(c&&!document.hidden&&!panel.open&&c.getBoundingClientRect().bottom>0){
+ if(lastCanvas!==c||!reduced()&&mode!=='calm'){
+ phase+=.024;angle+=(stackPointer-angle)*.1;drawNow()
+ ms=36
+ }
+ }
+ setTimeout(()=>requestAnimationFrame(animateStacks),ms)
+}
+document.addEventListener('pointerdown',e=>{
+ const el=e.target.closest('[data-face]')
+ if(!el||e.button!==0||!e.isPrimary||e.target.closest('input,select,textarea,.terrain,.tabs,.plot'))return
+ gesture={el,k:el.closest('.pack').dataset.pack,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}
+})
+document.addEventListener('pointermove',e=>{
+ if(e.target.closest('.face-story'))stackPointer=e.clientX/innerWidth*2-1
+ const g=gesture
+ if(!g||g.id!==e.pointerId)return
+ const d=e.clientX-g.x,v=Math.abs(e.clientY-g.y)
+ if(!dragCard&&v>8&&v>Math.abs(d)){gesture=null;return}
+ if(!dragCard&&Math.abs(d)>Math.max(8,v*1.3)){
+ dragCard=true;g.el.setPointerCapture(e.pointerId)
+ }
+ if(dragCard&&!reduced()&&mode!=='calm')g.el.style.transform=`translateX(${d*.69}px) rotate(${d*.021}deg)`
+})
+function releaseCard(e){
+ const g=gesture
+ if(!g||e.pointerId!==g.id)return
+ gesture=null
+ if(!dragCard)return
+ dragCard=false;ignoreClickUntil=performance.now()+230
+ const d=e.clientX-g.x,dir=d<0?1:-1
+ if(e.type==='pointerup'&&Math.abs(d)>((performance.now()-g.t)<240?26:52)){
+ stackSet(g.k,ring(g.k,selected[g.k],dir),true,dir)
+ }else{
+ if(!reduced()&&g.el.style.transform)g.el.animate([{transform:g.el.style.transform},{transform:'none'}],{duration:200})
+ g.el.style.transform=''
+ }
+}
+document.addEventListener('pointerup',releaseCard)
+document.addEventListener('pointercancel',releaseCard)
+document.addEventListener('click',e=>{
+ if(e.detail&&performance.now()<ignoreClickUntil){e.stopImmediatePropagation();e.preventDefault()}
+},true)
+document.addEventListener('keydown',e=>{
+ const k=e.target.closest('.pack')?.dataset.pack
+ if(!k||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest('select,input,textarea,.terrain')||e.altKey||e.metaKey)return
+ e.preventDefault()
+ const dir=e.key==='ArrowLeft'?-1:1
+ stackSet(k,ring(k,selected[k],dir),true,dir)
+})
 
 
 start()
