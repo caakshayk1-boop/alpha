@@ -1,0 +1,9 @@
+{
+ "name":"radar-askakshay",
+ "main":"worker.mjs",
+ "compatibility_date":"2026-05-01",
+ "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":["/api/*"]},
+ "routes":[{"pattern":"radar.askakshay.com","custom_domain":true}],
+ "ai":{"binding":"AI"},
+ "workers_dev":false
+}
