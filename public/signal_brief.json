@@ -1,8 +1,8 @@
 {
  "schema": "alpha-brief/1",
  "version": "swing-2.0.1",
- "generated": "2026-12-12T08:31:46Z",
- "data_through": "2026-12-11",
+ "generated": "2026-12-15T10:17:58Z",
+ "data_through": "2026-12-14",
  "stale_sessions_behind": null,
  "paper_only": true,
  "alerts": {
@@ -22,7 +22,7 @@
    "status": "open",
    "entry": 1437.0,
    "stop": 1342.21,
-   "r_open": -0.66
+   "r_open": -0.68
   }
  ],
  "changes": [],
@@ -30,5 +30,5 @@
   "closed": 0,
   "avg_r": null
  },
- "text": "Alpha signal brief · data through 11 Dec · paper only, not advice\nAlerts are off. Alerts off: the holdout month-clustered t is -0.62, needs +2.0.\n\nMarket gate: ON (4 of 4 rules pass).\n\nNew paper setups: none.\n\nOpen or waiting (1): DRREDDY open −0.66R\n\nPaper record: 0 closed. No average until a trade closes.\n\nWaiting for your approval: nothing. This brief sends no order and connects no account."
+ "text": "Alpha signal brief · data through 14 Dec · paper only, not advice\nAlerts are off. Alerts off: the holdout month-clustered t is -0.62, needs +2.0.\n\nMarket gate: ON (4 of 4 rules pass).\n\nNew paper setups: none.\n\nOpen or waiting (1): DRREDDY open −0.68R\n\nPaper record: 0 closed. No average until a trade closes.\n\nWaiting for your approval: nothing. This brief sends no order and connects no account."
 }
