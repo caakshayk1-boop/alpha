@@ -218,3 +218,38 @@ dialog :focus-visible,body :focus-visible{outline:2px solid var(--lime);outline-
 .inside .kv .neg,.inside .val .neg,.inside .plot.neg{color:var(--neg)}
 .inside .plot{touch-action:pan-y}
 @media(max-width:380px){.modalhead .shareLink{font-size:.85rem}.inside .big{font-size:1.9rem}.inside #history .tabs button{padding-inline:7px}}
+
+.reportSheet{margin:0 -4px}
+.memoTop,.memoActions,.memoTools,.memoStamp{display:flex;align-items:center;gap:8px}
+.memoTop,.memoStamp{justify-content:space-between}
+.inside .memoTop h2{font:600 1.72rem/1.05 var(--title);letter-spacing:-.035em;margin:10px 0}
+.memoTop .tabs{flex:none;margin:0}
+.memoTop .tabs button{padding:0 12px;min-height:42px;font-size:.88rem}
+.memoActions{margin:12px 0 2px}
+.memoActions :is(button,#getReport),.memoTools button{display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-height:44px;margin:0;white-space:nowrap;gap:5px;border-radius:10px;padding:0 7px;font:650 .91rem var(--body)}
+.memoActions [hidden],.memoActions #getReport[hidden]{display:none!important}
+.memoStamp{min-height:41px;font-size:.82rem;color:var(--dim);letter-spacing:-.01em}
+.memoStamp .changed{color:#ffd58f}
+.memoStamp .link{display:inline-flex;align-items:center;gap:5px;min-height:40px;color:var(--lime);font-size:.86rem;padding:0 2px;margin:0}
+.memoCanvas{width:100%;border-radius:14px;overflow:hidden;outline:1px solid #52634d;background:#101b14}
+.memoCanvas button{padding:0;border:none;display:block;width:100%;cursor:zoom-in;border-radius:0;background:none}
+.memoCanvas button:focus-visible{outline-offset:-4px}
+.reportSheet #snap{display:block;border-radius:0;max-width:none;margin:0;width:100%;height:auto}
+.memoCanvas.expanded{overflow:auto;max-height:64dvh}
+.memoCanvas.expanded button{width:max(675px,155%);cursor:zoom-out}
+html body:not(.still) .memoCanvas button:active{transform:none}
+.memoTools{margin:15px 0}
+.memoTools button{font-size:.84rem}
+.memoRead{margin:12px 0;border-top:1px solid var(--stroke);padding:10px 0 0}
+.memoRead summary{cursor:pointer;font-size:1rem;font-weight:600;padding:6px 0}
+.memoRead p,.memoRead #memoText{font-size:.96rem;line-height:1.5;color:#d7dfd4}
+#memoText{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;padding:10px 0}
+@media(max-width:380px){
+ .reportSheet{margin:0 -6px}
+ .inside .memoTop h2{font-size:1.36rem}
+ .memoTop .tabs button{font-size:.8rem;padding:0 8px}
+ .memoTools,.memoActions{gap:5px}
+ .memoTools button,.memoActions :is(button,#getReport){font-size:.79rem;padding:0 4px}
+ .memoTools button svg{display:none}
+ .memoStamp,.memoStamp .link{font-size:.76rem}
+}

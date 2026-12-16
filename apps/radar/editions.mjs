@@ -64,7 +64,7 @@ export async function publication(request,env,feed,cache,quotes){
  const missing=()=>new Response('<!doctype html><meta name="viewport" content="width=device-width"><title>Unavailable · Radar</title><body style="background:#0c1210;color:#f7f3ea;font:18px system-ui;margin:10vw"><h1>Edition unavailable</h1><p>This link is outside the published records.</p><a style="color:#c0f655" href="/">Open today’s Radar</a>',{status:404,headers:{'content-type':'text/html;charset=utf-8','x-robots-tag':'noindex'}})
  if(!map&&!route&&!today)return missing()
  if(route&&route.canonical!==target)return Response.redirect(host+(png?'/og':'')+route.canonical+(png?'.png':''),308)
- const key='print-3d/'+(map?'map':today?'cover':(png?'png':'html')+route.canonical)
+ const key='print-3e/'+(map?'map':today?'cover':(png?'png':'html')+route.canonical)
  const response=await cache(key,async()=>{
  const {k,v}=route||{}
  const keys=map||today||k==='brief'?['screen','bar']:k==='book'?[v==='w'?'weekly':'book']:['screen']
