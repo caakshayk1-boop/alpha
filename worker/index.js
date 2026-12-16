@@ -832,7 +832,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // Only redirect browser visits to the front page. Keep data, original links, and member routes on this service.
-    if (url.hostname === 'alpha.askakshay.com' && (url.pathname === '/' || url.pathname === '/index.html') &&
+    if (url.protocol === 'https:' && request.headers.has('cf-ray') && url.hostname === 'alpha.askakshay.com' && (url.pathname === '/' || url.pathname === '/index.html') &&
         (request.method === 'GET' || request.method === 'HEAD') && url.searchParams.get('classic') !== '1' &&
         (request.headers.get('sec-fetch-mode') === 'navigate' || (request.headers.get('accept') || '').includes('text/html'))) {
       return new Response(null, { status: 302, headers: {

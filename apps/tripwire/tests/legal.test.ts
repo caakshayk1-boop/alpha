@@ -71,6 +71,7 @@ test('the privacy page names every host the code calls, and the claims it makes 
   const sources = [read('worker.js'), read('news/config.js'), read('news/nudge.js')].join('\n');
   const hosts = new Set([...sources.matchAll(/https:\/\/([a-z0-9.-]+\.[a-z]{2,})/g)].map((m) => m[1]).filter((h) => h !== 'tripwire.internal'));
   const NAMED: Record<string, RegExp> = {
+    'radar.askakshay.com': /radar\.askakshay\.com/,
     'query1.finance.yahoo.com': /Yahoo Finance/, 'raw.githubusercontent.com': /raw\.githubusercontent\.com/, 'news.google.com': /Google News/, 'www.bing.com': /Bing News/,
     'rbi.org.in': /Reserve Bank of India/, 'www.sebi.gov.in': /SEBI/, 'api.github.com': /ask GitHub to run the news job/,
   };

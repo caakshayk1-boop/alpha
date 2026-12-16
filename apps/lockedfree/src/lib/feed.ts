@@ -7,15 +7,21 @@ const DIR = process.env.RULEBOOK_FEED_DIR || join(process.cwd(), 'feed');
 let cache: Feed | null = null;
 export const feedAvailable = () => existsSync(join(DIR, 'screen.json'));
 /** L-01 (20 Nov 2026): 14 companies carry no market cap in the source row, which put names such as TCS outside every screen's 2,000 crore gate. Where the row has a close and the newest financial year has a positive net profit and EPS,
- *  market cap = close × net profit ÷ EPS (net profit ÷ EPS is the share count; ₹ crore throughout). The row is marked `mcap_src: 'derived'` so every page can say so; a source value is never replaced; with any input missing the cap stays missing. */
+ *  market cap = close × net profit ÷ EPS (net profit ÷ EPS is the share count; ₹ crore throughout). The row is marked `mcap_src: 'derived'` so every page can say so; a source value is never replaced; if EPS is absent, a positive share count reported for that year can be used directly. Missing or invalid counts stay missing. */
 export function deriveMcap(rows: Row[], detail: Record<string, any>): number {
   let n = 0;
   for (const r of rows) {
     if (num(r, 'mcap_cr') != null) continue;
     const px = num(r, 'price'), y = Array.isArray(detail?.[r.sym]?.years) ? detail[r.sym].years[0] : null, pat = y?.pat_cr, eps = y?.eps;
-    if (px == null || px <= 0 || typeof pat !== 'number' || typeof eps !== 'number' || !(pat > 0) || !(eps > 0)) continue;
-    const cap = (px * pat) / eps; if (!Number.isFinite(cap) || cap <= 0) continue;
-    r.mcap_cr = cap; r.mcap_src = 'derived'; n++;
+    if (px == null || px <= 0 || !Number.isFinite(pat) || pat <= 0) continue;
+    // shares_out is in shares. Source market caps and PAT are in crore rupees.
+    const reported = eps == null && Number.isSafeInteger(y?.shares_out) && y.shares_out > 0;
+    if (!reported && (!Number.isFinite(eps) || eps <= 0)) continue;
+    const cap = reported ? px * y.shares_out / 1e7 : px * pat / eps;
+    if (!Number.isFinite(cap) || cap <= 0) continue;
+    r.mcap_cr = cap; r.mcap_src = 'derived';
+    if (reported) r.mcap_basis = 'reported-shares';
+    n++;
   }
   return n;
 }

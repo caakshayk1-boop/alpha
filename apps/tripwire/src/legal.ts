@@ -1,5 +1,5 @@
 /** Facts the Privacy and Terms pages share. The date is a constant on purpose: it changes when the text changes, never with the clock. */
-export const LEGAL_UPDATED = '2026-11-02';
+export const LEGAL_UPDATED = '2026-12-16';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** "2026-11-02" -> "2 November 2026". Returns the input unchanged if it is not a plain ISO day. */
 export function legalDate(iso: string = LEGAL_UPDATED): string {

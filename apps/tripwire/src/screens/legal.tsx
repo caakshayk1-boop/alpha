@@ -34,7 +34,7 @@ const Body = ({ children }: { children: ReactNode }) => <div className="card sma
 export function Privacy() {
   return <LegalPage id="privacy" title="Privacy" lead="A plain-language account of what Tripwire does with your information, written from what the app does. The short version comes first; where something could not be checked, the page says so. Not legal advice.">
     <Fold id="short" title="In short" summary="Four facts, then the detail." open>
-      <Body><ul>
+      <Body><p>A browser visit to the homepage opens radar.askakshay.com. The redirect sends no saved notes, watchlists or query parameters to Radar. Each site keeps its own browser storage.</p><ul>
         <li>Your notes, journal, plans, paper trades, follows and settings are saved in this browser, on this device. They are not sent to Tripwire or to anyone else.</li>
         <li>There is no account, no sign-in and no sync. Another device starts empty.</li>
         <li>Tripwire sets no cookies and runs no analytics, advertising or tracking of its own.</li>

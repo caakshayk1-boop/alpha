@@ -5,6 +5,15 @@ test('L-01: a missing market cap is derived as close × net profit ÷ EPS and ma
   const rows: any[] = [{ sym: 'A', price: 100 }]; assert.equal(deriveMcap(rows, { A: yr(5000, 50) }), 1);
   assert.equal(rows[0].mcap_cr, 10000); assert.equal(rows[0].mcap_src, 'derived');
 });
+test('a reported annual share count covers absent EPS, in crore, with provenance', () => {
+  const rows: any[] = [{ sym: 'A', price: 200 }];
+  const counts = (shares_out: unknown, eps: unknown = null) => ({ A: { years: [{ pat_cr: 12, eps, shares_out }] } });
+  assert.equal(deriveMcap(rows, counts(15000000)), 1);
+  assert.equal(rows[0].mcap_cr, 300);
+  assert.equal(rows[0].mcap_basis, 'reported-shares');
+  for (const v of [0, -1, null, '15000000', 0.5, Infinity]) assert.equal(deriveMcap([{ sym: 'A', price: 200 }], counts(v)), 0);
+  assert.equal(deriveMcap([{ sym: 'A', price: 200 }], counts(15000000, 0)), 0);
+});
 test('a source market cap is never replaced', () => { const rows: any[] = [{ sym: 'A', price: 100, mcap_cr: 777 }]; assert.equal(deriveMcap(rows, { A: yr(5000, 50) }), 0); assert.equal(rows[0].mcap_cr, 777); assert.equal(rows[0].mcap_src, undefined); });
 test('any missing, zero or negative input leaves the cap missing, never estimated', () => {
   const rows: any[] = [{ sym: 'A' }, { sym: 'B', price: 100 }, { sym: 'C', price: 100 }, { sym: 'D', price: 100 }, { sym: 'E', price: 100 }, { sym: 'F', price: 0 }];

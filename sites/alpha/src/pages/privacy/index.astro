@@ -14,6 +14,7 @@ const KEPT: [string, string][] = [
 <Shell bodyClass="sky-body" title="Privacy and terms" description="What Alpha keeps, where, and what it ever sends." current="/privacy/">
   <PageHead eyebrow="Privacy and terms" title="What Alpha keeps, and what it sends" lede="Alpha has no sign-in. What you save stays in this browser." />
   <div class="kit-page kit-prose">
+    <p>A browser visit to the homepage opens radar.askakshay.com. The redirect sends no saved notes, watchlists or query parameters to Radar. Each site keeps its own browser storage.</p>
     <Section id="kept" title="Kept in this browser only">
       <p>These records live in this browser’s local storage and are never uploaded. Clearing this site’s data deletes them; export a backup from the <a href="/desk/#backup">Desk</a> to keep a copy.</p>
     <div class="panel table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">What</th><th scope="col">Storage key</th></tr></thead><tbody>{KEPT.map(([w, k]) => <tr><td>{w}</td><td class="asof">{k}</td></tr>)}</tbody></table></div>
