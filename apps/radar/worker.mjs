@@ -13,7 +13,7 @@ async function cache(key,task){
  return (await pending.get(key)).clone()
 }
 function feed(k){
- return cache('feed-prism/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
+ return cache('feed-paper-v2/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
 }
 // The model selects an editorial contrast from grounded statements only.
 
@@ -44,7 +44,7 @@ function candidates(s,b,intraday=false){
  return list
 }
 async function synopsis(env,intraday=false){
- if(intraday)return cache('prism-session/'+Math.floor(Date.now()/300000),async()=>{
+ if(intraday)return cache('session-issue/'+Math.floor(Date.now()/300000),async()=>{
  const [s,q]=await Promise.all([(await feed('screen')).json(),(await quotes(env)).json()])
  const {trades,newest,c}=overlay(s,q)
  if(trades.length<Math.min(50,s.rows.length)||!sectors(trades).length)return json({source:'insufficient',text:null},20)
@@ -55,7 +55,7 @@ async function synopsis(env,intraday=false){
  })
  const [s,b]=await Promise.all(['screen','bar'].map(async k=>(await feed(k)).json()))
  const statements=candidates(s,b)
- return cache('prism-brief/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,()=>rank(env,statements,s.date))
+ return cache('close-issue/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,()=>rank(env,statements,s.date))
 }
 async function rank(env,statements,date,asOf){
  let why='missing-ranks'

@@ -16,7 +16,7 @@ export function uniqueWire(items){
  try{const u=new URL(x.url);for(const p of [...u.searchParams.keys()])if(/^utm_|^(gclid|fbclid|ref)$/i.test(p))u.searchParams.delete(p)
  k=u.host+u.pathname+u.search}catch{continue}
  const tokens=new Set(x.title.toLowerCase().replace(/\s*[-|–]\s*[^-–|]+$/,'').match(/[a-z0-9]{3,}/g)||[])
- if(urls.has(k)||bags.some(t=>tokens.size>=6&&t.size>=6&&[...tokens].filter(w=>t.has(w)).length>=.84*Math.max(tokens.size,t.size)))continue
+ if(urls.has(k)||bags.some(t=>(tokens.size>=4&&t.size>=4&&[...tokens].filter(w=>t.has(w)).length>=.78*Math.max(tokens.size,t.size))||(tokens.size===t.size&&tokens.size>0&&[...tokens].every(w=>t.has(w)))))continue
  urls.add(k);bags.push(tokens);out.push(x)
  }
  return out

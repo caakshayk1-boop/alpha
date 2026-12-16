@@ -15,7 +15,7 @@ test('signal, fill, first target and exit stay separate and voided records disap
 test('weekly log uses actual fills and ignores voids',()=>{
  const p={symbol:'A',fills:[{side:'buy',price:20,date:'a'},{side:'sell',price:23,date:'b'}]}
  const events=weeklyEvents([p,{...p,voided:true}],['a','b'])
- assert.equal(events.length,2);assert.equal(events[1].entry,20);assert.equal(events[1].exit,23)
+ assert.equal(events.length,2);assert.deepEqual(events.map(e=>e.kind),["Entries","Exits"]);assert.ok(events.every(e=>!("entry" in e||"exit" in e)))
 })
 test('no jumps on replay, opening, gaps, or noise',()=>{
  const prev=new Map([['A',{price:100,ts:200}]])

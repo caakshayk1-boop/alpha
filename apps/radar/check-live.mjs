@@ -37,10 +37,10 @@ for(const f of ['stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','qu
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
 const html=await (await fetch('https://radar.askakshay.com/?v=prism')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=p4')).text()
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=paper2')).text()
 if(!html.includes('prism.css?v=p1')||!script.includes('function discoverPanel(')||!script.includes('function screenReady('))throw Error('Prism not deployed')
 console.log('Radar check Prism ready')
-const [daily,weekly,research]=await Promise.all(['feed/daily','feed/weekly','research?s=INFY&q=peers'].map(read))
+const [daily,weekly,research]=await Promise.all(['feed/daily?schema=paper2','feed/weekly?schema=paper2','research?s=INFY&q=peers'].map(read))
 if(!daily.events||!weekly.events||!research.lines?.length)throw Error('Missing journal or research data')
 console.log('Radar terminal',daily.date,weekly.date,research.source,research.date,research.lines.length)
 
@@ -59,3 +59,13 @@ for(const k of ['coil','turn','drive']){
 const refreshed=await read('synopsis?focus=prices&day='+encodeURIComponent(s.date))
 console.log('Radar check price brief',refreshed.date,refreshed.source,refreshed.text)
 if(refreshed.date!==s.date||!refreshed.text||/sector median/i.test(refreshed.text))throw Error('Missing updated price brief')
+
+import {recap,sessionLog,ledgerDate} from './dist/journal.mjs'
+import {breadth} from './dist/feed.mjs'
+const release=await (await fetch('https://radar.askakshay.com/edition.json?edition=paper2')).json()
+for(const f of [release.daily,release.weekly,daily,weekly]){
+ if(!f.paperOnly||/"(?:entry|stop|exit|ref|targets?|stopPct|targetPct|t1R|t2R|horizon|checks)":/i.test(JSON.stringify(f)))throw Error('Trading levels in published paper record')
+}
+const map=await (await fetch('https://radar.askakshay.com/sitemap.xml')).text()
+if(!map.includes('<loc>https://radar.askakshay.com/</loc>'))throw Error('Missing sitemap')
+console.log('Radar paper verified',JSON.stringify(breadth(s.rows)),JSON.stringify(recap(sessionLog(daily,weekly,ledgerDate(daily,weekly)))),release.gate.on)

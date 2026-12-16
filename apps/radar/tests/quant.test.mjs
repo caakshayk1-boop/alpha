@@ -52,7 +52,7 @@ test('only uses completed prices through the requested date, ignores future quot
 test('AI can only return ranked facts, unavailable inference falls back and invalid match is rejected',async t=>{
  const old=globalThis.caches
  t.after(()=>{globalThis.caches=old})
- globalThis.caches={default:{match:async req=>req.url.includes('feed-prism/screen')?Response.json({rows:[base],date:'2026-12-14'}):null,put:async()=>{}}}
+ globalThis.caches={default:{match:async req=>req.url.includes('feed-paper-v2/screen')?Response.json({rows:[base],date:'2026-12-14'}):null,put:async()=>{}}}
  const call=(k,AI)=>worker.fetch(new Request('https://radar.askakshay.com/api/research?s=ABC&q='+k),{AI})
  const mock={run:async(model,{query,contexts})=>{
  assert.match(query,/compression/);assert.ok(contexts.length>=2)

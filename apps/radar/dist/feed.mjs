@@ -26,11 +26,20 @@ export const methods=[
 const pick=(obj,keys)=>Object.fromEntries(keys.split(' ').map(k=>[k,obj[k]??null]))
 const last=(a,k)=>[...a].sort((a,b)=>String(a[k]).localeCompare(String(b[k]))).at(-1)
 const clean=t=>String(t||'').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim()
+function skipLabel(value){
+ const t=String(value||'')
+ if(/already open|duplicate/i.test(t))return 'Already recorded'
+ if(/threshold|score/i.test(t))return 'Outside the score threshold'
+ if(/cap|allocation|limit/i.test(t))return 'Capacity limit'
+ if(/cooldown/i.test(t))return 'Waiting period'
+ if(/stop|risk/i.test(t))return 'Risk filter'
+ return 'Excluded by the remaining rules'
+}
 export function normal(k,v){
  if(k==='book'){if(!v.days?.length)throw Error(k);return v.days.slice(-28)}
  if(k==='screen'){
   if(!v.ok||!v.rows?.length||!v.price_date)throw Error(k)
-  return {date:v.price_date,summary:v.breadth,comparison:v.changes?.compared_with,rows:v.rows.filter(x=>x.sym&&x.last_date===v.price_date).map(x=>({...pick(x,'sym name sector ind price r1d r1w r1m r1y mcap_cr roce pe rsi sma200 low52 high52 isin sma20 sma50 atr_pct macd_h vol_spike liquid turnover_cr'),rsiChange:x.delta?.rsi??null}))}
+  return {date:v.price_date,generated:v.generated_at||v.built_at||'',comparison:v.changes?.compared_with,rows:v.rows.filter(x=>x.sym&&x.last_date===v.price_date).map(x=>({...pick(x,'sym name sector ind price r1d r1w r1m r1y mcap_cr roce pe rsi sma200 low52 high52 isin sma20 sma50 atr_pct macd_h vol_spike liquid turnover_cr'),rsiChange:x.delta?.rsi??null}))}
  }
  if(k==='bar'){
   if(!v.today?.nifty_date||!v.history?.length)throw Error(k)
@@ -38,26 +47,29 @@ export function normal(k,v){
   return {...v.today,history:[...h.values()].sort((a,b)=>a.nifty_date.localeCompare(b.nifty_date)).slice(-44).map(a=>pick(a,'nifty_date nifty vix score above_200dma_pct'))}
  }
  if(k==='flows'){if(!v.rows?.length)throw Error(k);return v.rows.slice(-35).map(a=>({date:a.date,fii:a.fii.net,dii:a.dii.net}))}
- if(k==='gate'){if(!v.gate?.date)throw Error(k);return v.gate}
+ if(k==='gate'){if(!v.gate?.date)throw Error(k);return {...v.gate,checks:v.gate.checks.map(c=>{
+ if(!c.ok&&/^At least 50%/i.test(c.rule)&&/^50% above$/i.test(c.value))return {...c,value:'Below 50% · source rounded to 50%'}
+ return c
+ })}}
  if(k==='daily'){
   const d=last(v.days,'asOf')
   const picks=v.picks.filter(p=>codes.includes(p.engine)&&!Object.hasOwn(v.voided||{},p.id))
   const engines=codes.filter(c=>d.engines[c]).map(c=>{
-   const names=picks.filter(x=>x.asOf===d.asOf&&x.engine===c).map(x=>({sym:x.sym,score:x.score,reason:x.agreement?.reason||'',checks:x.agreement?.models?.map(m=>m.rationale)||[],state:v.outcomes[x.id]?.status||'Observed'}))
-   const skips=(d.funnel?.[c]||[]).filter(x=>x.kind==='not-picked').map(x=>[x.sym,x.detail])
+   const names=picks.filter(x=>x.asOf===d.asOf&&x.engine===c).map(x=>({sym:x.sym,score:x.score,state:v.outcomes[x.id]?.status||'Observed'}))
+   const skips=(d.funnel?.[c]||[]).filter(x=>x.kind==='not-picked').map(x=>[x.sym,skipLabel(x.detail)])
    return {id:c,date:d.asOf,eligible:d.engines[c].eligible,passed:d.engines[c].passed,selected:d.engines[c].picked,names,skips}
   })
   if(!engines.length)throw Error(k)
-  return {date:d.asOf,events:dailyEvents(picks,v.outcomes,v.days.map(x=>x.asOf)),engines,history:v.days.slice(-28).map(d=>({date:d.asOf,n:codes.every(c=>Number.isFinite(d.engines[c]?.picked))?codes.reduce((s,c)=>s+d.engines[c].picked,0):null}))}
+  return {date:d.asOf,paperOnly:true,events:dailyEvents(picks,v.outcomes,v.days.map(x=>x.asOf)),engines,history:v.days.slice(-28).map(d=>({date:d.asOf,n:codes.every(c=>Number.isFinite(d.engines[c]?.picked))?codes.reduce((s,c)=>s+d.engines[c].picked,0):null}))}
  }
  if(k==='weekly'){
   const engines=v.screens.map(s=>{
    const d=last(v.runs.filter(x=>x.screen_id===s.id),'run_date');if(!d)return null
-   return {id:s.id,date:d.run_date,eligible:d.judged_n,passed:d.passed.length,selected:d.listed.length,names:d.listed.map(sym=>({sym,state:d.taken.includes(sym)?'New entry':'Listed'})),skips:d.skipped.map(o=>[o.symbol,o.why])}
+   return {id:s.id,date:d.run_date,eligible:d.judged_n,passed:d.passed.length,selected:d.listed.length,names:d.listed.map(sym=>({sym,state:d.taken.includes(sym)?'New entry':'Listed'})),skips:d.skipped.map(o=>[o.symbol,skipLabel(o.why)])}
   }).filter(Boolean)
   const days=v.book_days.filter(x=>x.screen_id==='all').sort((a,b)=>a.date.localeCompare(b.date)).slice(-60)
   if(!days.length||!engines.length)throw Error(k)
-  return {date:days.at(-1).date,events:weeklyEvents(v.picks,days.map(x=>x.date)),days,engines,open:v.picks.filter(x=>x.status==='open'&&!x.voided).map(x=>({sym:x.symbol,engine:x.screen_id,entry:x.fills[0]?.price,entryDay:x.fills[0]?.date}))}
+  return {date:days.at(-1).date,paperOnly:true,events:weeklyEvents(v.picks,days.map(x=>x.date)),days,engines,open:v.picks.filter(x=>x.status==='open'&&!x.voided).map(x=>({sym:x.symbol,engine:x.screen_id,entryDay:x.fills[0]?.date}))}
  }
  if(k==='wire'||k==='news'){
   let a=k==='news'?v:v.events
