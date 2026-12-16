@@ -1,4 +1,4 @@
-const version='radar-20261216-m3c';
+const version='radar-20261216-m3d';
 const resources=['./','./paths.mjs','./kinetics.mjs','./manifest.webmanifest','./app.mjs','./icons.mjs','./motion.mjs','./lens.mjs','./studio.css','./stack.css','./terminal.css','./prism.css','./atlas.mjs','./quant.mjs','./quant-worker.mjs','./assets/fold.svg','./assets/grain.svg','./assets/clash.woff2','./assets/satoshi.woff2','./edition.css','./research.mjs','./journal.mjs','./snapshot.mjs','./stacks.mjs','./assets/bricolage-grotesque.woff2','./assets/instrument-sans.woff2','./feed.mjs','./desk.css','./session.mjs','./desk.mjs','./calendar.mjs','./style.css','./edition.json','./assets/it.woff2','./assets/si.woff2','./assets/jb.woff2','./assets/news.webp','./assets/radar.svg','./assets/icon-512.png','./assets/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(resources)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('radar-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

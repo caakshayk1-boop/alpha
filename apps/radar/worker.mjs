@@ -6,12 +6,22 @@ import {sources,normal,loadRaw,sectors,breadth} from './dist/feed.mjs'
 
 const pending=new Map()
 function json(obj,ttl=0,status=200){return Response.json(obj,{status,headers:{'cache-control':ttl?'public, max-age='+ttl:'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})}
-async function cache(key,task){
+async function cache(key,task,buffered=false){
  const req=new Request('https://radar.askakshay.com/cache/v1/'+key)
  let hit=await caches.default.match(req)
  if(hit)return hit
- if(!pending.has(key))pending.set(key,task().then(async r=>{if(r.ok)await caches.default.put(req,r.clone()).catch(()=>{});return r}).finally(()=>pending.delete(key)))
- return (await pending.get(key)).clone()
+ if(!pending.has(key))pending.set(key,task().then(async r=>{
+  if(r.ok)await caches.default.put(req,r.clone()).catch(()=>{})
+  // Concurrent tape and session requests must not share a Worker's body stream.
+  if(buffered)return {body:await r.text(),headers:[...r.headers],status:r.status}
+  return r
+ }).finally(()=>pending.delete(key)))
+ const result=await pending.get(key)
+ return buffered?new Response(result.body,{headers:result.headers,status:result.status}):result.clone()
+}
+function priceCache(kind,load){
+ const {day,active}=clock()
+ return cache('price-v3/'+kind+'/'+day+'/'+(active?'open':'closed'),()=>load(active),true)
 }
 function feed(k){
  return cache('feed-paper-v2/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
@@ -105,13 +115,15 @@ async function call(env,svc,path){
 const settled=ps=>Promise.all(ps.map(p=>p.catch(()=>null)))
 
 const core=['RELIANCE','HDFCBANK','ICICIBANK','INFY','BHARTIARTL','TCS','LT','SBIN','ITC','TITAN','AXISBANK','BAJFINANCE','HINDUNILVR','KOTAKBANK','HCLTECH','SUNPHARMA','MARUTI','NTPC','ADANIPORTS','JPL','M&M','JSWSTEEL','POWERGRID','HAL','BEL','ADANIENT','ONGC','TATASTEEL','ULTRACEMCO','BAJAJFINSV','WIPRO','INDUSINDBK','COALINDIA','HINDALCO','ASIANPAINT','NESTLEIND','TATACONSUM','TECHM','CIPLA','TRENT']
+// Complete the current large-cap heatmap within Tripwire's 60-symbol budget.
+core.push('LICI','ETERNAL','ADANIPOWER','DIVISLAB','BAJAJ-AUTO','EICHERMOT','DMART','HINDZINC','INDIGO','GRASIM','SHRIRAMFIN','DLF','TORNTPHARM','ADANIGREEN','SBILIFE','MOTHERSON','SOLARINDS')
 async function stream(env){
- return cache('prices-edition2',async()=>{
- const market=clock().active
- const [t,m,eq]=await settled([call(env,'ALPHA','ticker'),call(env,'TRIPWIRE','tick?i=1&m=1'),market?call(env,'TRIPWIRE','tick?s='+encodeURIComponent(core.join(','))):Promise.resolve(null)])
+ return priceCache('tape',async market=>{
+ const path='tick?i=1&m=1'+(market?'&s='+encodeURIComponent(core.join(',')):'')
+ const [t,m]=await settled([call(env,'ALPHA','ticker'),call(env,'TRIPWIRE',path)])
  const now=Date.now(),quotes={},tape={},lines={}
  for(const sym of core){
- const x=eq?.quotes?.[sym],q=[x?.px,x?.prev,x?.pt]
+ const x=m?.quotes?.[sym],q=[x?.px,x?.prev,x?.pt]
  if(validTick(q,now))quotes[sym]=q
  }
  for(const key in instruments){
@@ -134,19 +146,19 @@ async function stream(env){
  })
  reference.MYRINR=await ref.json()
  }catch{}
- return json({quotes,tape,lines,reference,checked:now},6)
+ return json({quotes,tape,lines,reference,checked:now},market?3:6)
  })
 }
 function quotes(env){
- return cache('market-edition2',async()=>{
+ return priceCache('session',async market=>{
  const [a,b,fast]=await settled([call(env,'ALPHA','live?part=0'),call(env,'ALPHA','live?part=1'),stream(env).then(r=>r.json())])
  const now=Date.now(),quotes={}
  for(const part of [a,b,fast])for(const [sym,q] of Object.entries(part?.quotes||{})){
- if(symbol.test(sym)&&validTick(q,now)&&(!quotes[sym]||quotes[sym][2]<q[2]))quotes[sym]=q
+ if(symbol.test(sym)&&validTick(q,now)&&(!quotes[sym]||quotes[sym][2]<=q[2]))quotes[sym]=q
  }
  const count=Object.keys(quotes).length
  if(!count&&!fast)throw Error()
- return json({count,quotes,reference:fast?.reference||{},tape:fast?.tape||{},lines:fast?.lines||{},checked:now,parts:[a?.count||0,b?.count||0]},clock(now).active?7:45)
+ return json({count,quotes,reference:fast?.reference||{},tape:fast?.tape||{},lines:fast?.lines||{},checked:now,parts:[a?.count||0,b?.count||0]},market?3:45)
  })
 }
 

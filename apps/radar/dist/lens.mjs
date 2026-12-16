@@ -9,7 +9,10 @@ export function reconcile(before,payload,full,now=Date.now()){
  const b=prev[k],q=inc[k]
  if(!validTick(q,now)){
  if(validTick(b,now)&&(!full||name==='tape'||now/1000-b[2]<120))dest[k]=b
- }else dest[k]=validTick(b,now)&&b[2]>q[2]?b:q
+ }else{
+ const older=q[2]<b?.[2]||q[2]===b?.[2]&&payload.checked<before?.checked
+ dest[k]=validTick(b,now)&&older?b:q
+ }
  if(name==='tape'&&dest[k]){
  let line=dest[k]===q?payload.lines?.[k]:null
  if(!line?.length)line=before?.lines?.[k]||[]
@@ -25,6 +28,14 @@ export function sessionLine(line,q){
  const vals=(line||[]).filter(([ts,px])=>ts<q[2]&&px>0&&istClock(ts*1000).day===day)
  vals.push([q[2],q[0]])
  return vals
+}
+// Preserve the first observation, then one point per five-minute bucket and the current price.
+export function appendTrade(day,x){
+ if(!x?.ts||!Number.isFinite(x.price)||x.price<=0||day.at(-1)?.[0]>x.ts)return day
+ const points=sessionLine(day,[x.price,x.prev,x.ts])
+ const bucket=t=>Math.floor(t/300)
+ if(points.length>2&&bucket(points.at(-2)[0])===bucket(x.ts))points.splice(-2,1)
+ return points
 }
 export function dailyLine(history,key,q){
  const data=history.map(row=>[Date.parse(row.nifty_date+'T10:00:00Z')/1000,row[key]]).filter(([t,v])=>v>0&&Number.isFinite(t))

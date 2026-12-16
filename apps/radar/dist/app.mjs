@@ -6,18 +6,24 @@ import {family,blendMatches,filters,screenRows,presets,trace,holdings,linkNames}
 import icons from './icons.mjs'
 import {breadth,sectors,matches,newsList,rankNews,methods,sources,loadRaw,codes} from './feed.mjs'
 import {nextCue,rollDiff,CUE_MS} from './motion.mjs'
-import {reconcile,combine,distribution,bin,sessionLine,dailyLine,trailing} from './lens.mjs'
+import {reconcile,combine,distribution,bin,sessionLine,appendTrade,dailyLine,trailing} from './lens.mjs'
 
 const $=s=>document.querySelector(s),app=$('#app'),panel=$('#panel'),finite=Number.isFinite
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const ic=(s,size=18)=>`<svg class="icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[s]||icons.CircleDot}</svg>`
 const btn=(a,l,c='',title='')=>`<button class="${c}" data-act="${esc(a)}" ${title?'aria-label="'+esc(title)+'" title="'+esc(title)+'"':''}>${l}</button>`
-const fmt=(n,d=2)=>finite(n)?n.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
+const numberFormats=new Map()
+function fmt(n,d=2){
+ if(!finite(n))return '—'
+ if(!numberFormats.has(d))numberFormats.set(d,new Intl.NumberFormat('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}))
+ return numberFormats.get(d).format(n)
+}
 const sign=(n,d=2)=>finite(n)?(n>0?'+':n<0?'−':'')+fmt(Math.abs(n),d):'—',ru=n=>finite(n)?'₹'+fmt(n):'—',pnl=n=>finite(n)?(n<0?'−':n>0?'+':'')+ru(Math.abs(n)):'—'
 const color=n=>n>0?'pos':n<0?'neg':'',pct=n=>finite(n)?sign(n)+'%':'—',price=n=>`<span class="num ${color(n)}">${pct(n)}</span>`
 const val=(a,b)=>`<div class="kv"><span>${a}</span><strong>${b}</strong></div>`
-const date=(s,year=false)=>s?new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'Asia/Kolkata'}):'—'
-const stamp=s=>date(s)+' · '+new Date(s).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST'
+const dayFormats=[false,true].map(year=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'Asia/Kolkata'}))
+const date=(s,year=false)=>{const ms=+new Date(s);return s&&finite(ms)?dayFormats[year?1:0].format(ms):'—'}
+const stamp=s=>date(s)+' · '+timeOf(+new Date(s)/1000)+' IST'
 const nav=[['home','Today','LayoutDashboard'],['markets','Markets','ChartNoAxesCombined'],['strategies','Books','Layers'],['news','News','Newspaper'],['watch','Watchlist','Bookmark']]
 const method=k=>methods.find(m=>m[0]===k)||[k,k,'See published screen.']
 const read=(k,def)=>{try{return JSON.parse(localStorage.getItem('rd:'+k))??def}catch{return def}}
@@ -140,7 +146,7 @@ function editionLink(k,v){
  return pathFor(k,v)
 }
 function editionTitle(k,v){
- return ({quant:models[v]?.name+' · Rule scan',stock:by.get(v)?.name||v,brief:'Market brief · '+date(v,true),book:v==='w'?'Rulebook':'Tripwire'})[k]||'Radar'
+ return ({quant:models[v]?.name+' · Rule scan',stock:by.get(v)?.name||v,brief:k==='brief'?'Market brief · '+date(v,true):'',book:v==='w'?'Rulebook':'Tripwire'})[k]||'Radar'
 }
 function setIdentity(){
  const entry=[...focusList].reverse().find(([k,v])=>editionLink(k,v))
@@ -486,7 +492,7 @@ async function start(){
  }
  if(production){
  poll();freshNews();sync(false)
- setInterval(rapid,8000)
+ setInterval(rapid,5000)
  document.addEventListener('visibilitychange',()=>{fxCold=true;if(!document.hidden){poll();freshNews()}})
   window.addEventListener('online',()=>{poll();freshNews();sync(false)})
  setInterval(()=>freshNews(),60000)
@@ -525,8 +531,9 @@ function newsDigest(){
  for(const x of Object.values(archive))if(bookmarks.has(x.url)&&/^https:\/\//.test(x.url)&&!events.some(e=>e.url===x.url))events.push({...x,archived:true})
  if(bookmarks.size)save('archive',archive)
 }
+const timeFormats=[false,true].map(seconds=>new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',...(seconds?{second:'2-digit'}:{}),timeZone:'Asia/Kolkata'}))
 function timeOf(ts,seconds=false){
- return new Date(ts*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',...(seconds?{second:'2-digit'}:{}),timeZone:'Asia/Kolkata'})
+ return finite(ts)?timeFormats[seconds?1:0].format(ts*1000):'—'
 }
 const age=ts=>{let a=Math.max(0,Math.floor(Date.now()/1e3-ts));return a<60?a+'s':a<3600?Math.floor(a/60)+'m':a<86400?Math.floor(a/3600)+'h':Math.floor(a/86400)+'d'}
 function asOf(x){
@@ -539,9 +546,9 @@ function quoteDetails(){
  ${tabs(['Latest','Close'],'basis',closeOnly?'Close':'Latest')}
  <p>${quoteError?'The quote service did not respond. ':''}${live?'Breadth and daily movers use the priced subset below.':`Showing the published screen for ${date(D.screen.date)}.`}</p>
  ${live?val('Eligible quotes',trades.length+' / '+D.screen.rows.length):val('Published companies',D.screen.rows.length)}
- ${live?val('Newest trade',stamp(newest*1000))+val('Oldest included',stamp(oldest*1000)):val('Prices as of',date(D.screen.date,true)+' close')}
+ ${live?val('Newest trade',timeOf(newest,true)+' IST · '+age(newest)+' ago')+val('Oldest included',timeOf(oldest,true)+' IST · '+age(oldest)+' ago'):val('Prices as of',date(D.screen.date,true)+' close')}
  ${val('Quotes checked',fastFail?'Interrupted':lastMarket?lastMarket+' IST':'—')}${val('Market check',lastPoll||'—')}${val('Screen & fundamentals',date(D.screen.date,true))}${val('Top headline',stamp(events[0].date))}
- <p>Yahoo Finance via Alpha and Tripwire. Delayed, unofficial prices. Radar checks global prices every 8 seconds while visible, and the broader screen every 8 seconds during trading or every minute after hours. Providers may update less frequently. Each symbol has its own trade time. Quotes older than 30 minutes are excluded during trading. After hours, only late-session trades can extend an older close.</p>
+ <p>Yahoo Finance via Alpha and Tripwire. Delayed, unofficial prices. Radar checks every 5 seconds while visible during trading. After hours it checks global quotes every 10 seconds and shares every minute. The broad feed can be cached for a minute. The large-cap feed and global quotes may also lag. Each symbol has its own trade time. Quotes older than 30 minutes are excluded during trading. After hours, only late-session trades can extend an older close.</p>
  <p>Multi-day returns and technical indicators use the dated screen. Open a company to see its timestamp. Global quotes update independently of the closing screen.</p>
  ${btn('refresh',ic('RefreshCw')+'Refresh all','primary')} ${btn('settings','Sources','soft')}`
 }
@@ -568,14 +575,65 @@ function aiCopy(v){return '<p class="lead">'+esc(v.text)+'</p><small>Selected by
 
 
 const capOrder=(a,b)=>(b.mcap_cr||0)-(a.mcap_cr||0)
+function heatRows(n,key,mini){
+ return (key==='r1d'?stocks:D.screen.rows).slice().sort(capOrder).filter(x=>mini||heatSector==='All'||heatSector===x.sector).slice(0,n)
+}
+function tileColor(v){
+ const h=v>.05?'102,151,40':v<-.05?'201,76,66':'72,94,72'
+ return 'rgba('+h+','+Math.min(.96,.25+Math.abs(v||0)*.19)+')'
+}
 function heatTiles(n,mini=false){
  const key=mini?'r'+wallPeriod.toLowerCase():heatPeriod
- const rows=(key==='r1d'?stocks:D.screen.rows).slice().sort(capOrder).filter(x=>mini||heatSector==='All'||heatSector===x.sector).slice(0,n)
+ const rows=heatRows(n,key,mini)
  const items=rows.map((x,i)=>{
- const v=x[key],h=v>.05?'102,151,40':v<-.05?'201,76,66':'72,94,72',strength=Math.min(.96,.25+Math.abs(v||0)*.19)
- return `<button data-act="stock:${esc(x.sym)}" class="${i<2?'anchor':''}" style="--tile:rgba(${h},${strength})" title="${esc(x.name)} · ${pct(v)}"><b>${esc(x.sym)}</b><span>${key==='r1d'?move(x):pct(v)}</span></button>`
+ const v=x[key]
+ return `<button data-act="stock:${esc(x.sym)}" class="${i<2?'anchor':''}" style="--tile:${tileColor(v)}" title="${esc(x.name)} · ${pct(v)}"><b>${esc(x.sym)}</b><span>${key==='r1d'?move(x):pct(v)}</span></button>`
  })
  return `<div class="mosaic ${mini?'mini':''}">${items.join('')}</div>`
+}
+// Keep tile nodes and sector controls mounted. Paint the viewport first on large maps.
+let heatFrame
+function refreshHeat(){
+ cancelAnimationFrame(heatFrame)
+ if(heatPeriod!=='r1d')return
+ const map=$('.inside .mosaic'),n=heatN==='All'?Infinity:+heatN
+ const rows=heatRows(n,'r1d',false),buttons=[...map.children]
+ $('.inside small').textContent='Largest companies by market cap · '+briefDate()
+ const basis=live?'session-'+view.c.session:'recorded'
+ if(buttons.length!==rows.length||buttons.some((b,i)=>b.dataset.act!=='stock:'+rows[i].sym)||
+  buttons.length&&map.querySelector('.figure')?.dataset.basis!==basis){
+  map.outerHTML=heatTiles(n)
+  return
+ }
+ function paint(i){
+  const x=rows[i],button=buttons[i],el=button.querySelector('.figure')
+  if(!el)return
+  const d=el.dataset
+  if(+d.ts!==(x.ts||0))d.ts=x.ts||0
+  if(+d.v===x.r1d)return
+  const value=pct(x.r1d)
+  d.v=x.r1d;d.visible=value
+  el.textContent=value
+  el.parentNode.className='num '+color(x.r1d)
+  button.title=x.name+' · '+value
+  button.style.setProperty('--tile',tileColor(x.r1d))
+ }
+ if(buttons.length<=150){buttons.forEach((_,i)=>paint(i));return}
+ const visible=[],waiting=[]
+ buttons.forEach((button,i)=>{
+  const box=button.getBoundingClientRect()
+  if(box.bottom>=-160&&box.top<=innerHeight+160)visible.push(i)
+  else waiting.push(i)
+ })
+ visible.forEach(paint)
+ let start=0
+ function batch(){
+  if(!map.isConnected||!panel.open)return
+  const end=Math.min(waiting.length,start+64)
+  while(start<end)paint(waiting[start++])
+  if(start<waiting.length)heatFrame=requestAnimationFrame(batch)
+ }
+ heatFrame=requestAnimationFrame(batch)
 }
 function mapView(){
  return `<h2>Market heatmap</h2><small>Largest companies by market cap · ${heatPeriod==='r1d'?briefDate():date(D.screen.date)+' close'}</small>
@@ -586,7 +644,7 @@ function sectorSelect(id,s){
  return `<select class="sel" id="${id}" aria-label="Filter sector">${['All',...new Set(D.screen.rows.map(x=>x.sector).filter(Boolean).sort())].map(x=>`<option ${s===x?'selected':''} value="${esc(x)}">${x==='All'?'All sectors':esc(x)}</option>`).join('')}</select>`
 }
 function scanView(){
- return `<div class="hd"><h2>Screener</h2>${btn('report:@',snapIcon+'Share list','primary')}</div><small>1D · ${briefDate()} &nbsp; / &nbsp; Fundamentals · ${date(D.screen.date)}</small>
+ return `<div class="hd"><h2>Screener</h2>${btn('report:@',snapIcon+'Share list','primary')}</div><small id="scanStamp">1D · ${briefDate()} &nbsp; / &nbsp; Fundamentals · ${date(D.screen.date)}</small>
  ${scanSet?'<div class="subset">'+esc(scanSet.label)+' · '+scanSet.syms.length+' captured '+btn('universeAll','Clear group ×','link')+'</div>':''}
  <div class="chips presets">${Object.keys(presets).map(k=>btn('preset:'+k,k,JSON.stringify(presets[k])===JSON.stringify(rules)?'active':'')).join('')}</div>
  ${sectorSelect('scanSelect',scanSector)}
@@ -660,16 +718,32 @@ async function loadChart(s){
  charts.set(s,data)
  }
  if(!el.isConnected)return
- drawChart(s,data.day.length>=2?'1D':'1M')
+ drawChart(s,data.day.length>=2||by.get(s)?.ts?'1D':'1M')
  }catch{el.innerHTML=`<small>History unavailable. ${btn('retryChart:'+s,'Retry','link')}</small>`}
 }
-function drawChart(s,range){
- const {daily,day,forming}=charts.get(s)
+function chartDay(s){
+ const data=charts.get(s)
+ data.day=appendTrade(data.day,by.get(s))
+ return data.day
+}
+function followChart(s){
+ const box=$('#history'),slider=$('#scrub')
+ if(!box||box.dataset.range!=='1D'||!charts.has(s)||box.contains(document.activeElement)||
+  slider&&slider.value!==slider.max)return
+ const latest=chartDay(s).at(-1)
+ if(box.dataset.last!==String(latest))drawChart(s,'1D',false)
+}
+function drawChart(s,range,intro=true){
+ const {daily,forming}=charts.get(s)
  const intraday=range==='1D'
- const points=intraday?day:trailing(daily,range)
+ const points=intraday?chartDay(s):trailing(daily,range)
  const z=trace(points),box=$('#history')
+ box.dataset.range=range;box.dataset.last=String(points.at(-1))
  const head=tabs(['1D','1M','3M','6M'],'chart',range)
- if(!z){box.innerHTML=head+'<p>No prices available for this range.</p>';return}
+ if(!z){
+ box.innerHTML=head+(intraday&&points.length?'<p>'+timeOf(points[0][0],true)+' IST · '+ru(points[0][1])+' · Waiting for a second quote.</p>':'<p>No prices available for this range.</p>')
+ return
+ }
  const last=points.length-1,dir=points[last][1]>=points[0][1]?'pos':'neg'
  const when=t=>intraday?timeOf(t):date(t*1000)
  box.innerHTML=`<div class="hd">${head}<b>${price((points[last][1]/points[0][1]-1)*100)}</b></div>
@@ -683,23 +757,23 @@ function drawChart(s,range){
  track.setAttribute('aria-valuetext',$('#point').textContent)
  $('#cursor').style.left=$('#dot').style.left=x/10+'%';$('#dot').style.top=y/3.2+'%'
  }
- track.oninput=cursor;cursor();motion.draw(box)
+ track.oninput=cursor;cursor();if(intro)motion.draw(box)
 }
 function updateBody(){
  if(panel.open){
  const [k,v]=focusList.at(-1)||[]
  const sym=$('#companyQuote')?.dataset.sym
- if(sym&&by.has(sym)){$('#companyQuote').innerHTML=quoteDOM(by.get(sym));if($('#mixdetail'))$('#mixdetail').innerHTML=mixDetail(sym)}
- if(['leaderList','heat','clock','compare','portfolio','alerts','scan','bin','blend','instrument'].includes(k)&&!panel.querySelector('input:focus,textarea:focus,select:focus')&&!panel.querySelector('#options:not(:empty)')&&!$('#feedback')?.textContent){
+ if(sym&&by.has(sym)){$('#companyQuote').innerHTML=quoteDOM(by.get(sym));if($('#mixdetail'))$('#mixdetail').innerHTML=mixDetail(sym);followChart(sym)}
+ const partial=['scan','search','heat'].includes(k)
+ const refresh=['leaderList','clock','compare','portfolio','alerts','bin','blend','instrument','quotes','breadth','pulse','since'].includes(k)||k==='brief'&&v===sessionDay()&&!panel.querySelector('details[open]')
+ if(partial||refresh&&!panel.querySelector('input:focus,textarea:focus,select:focus')&&!panel.querySelector('#options:not(:empty)')&&!$('#feedback')?.textContent){
  const scroll=panel.scrollTop,offset=panel.querySelector('.matrix')?.scrollLeft||0
  const active=document.activeElement.dataset.act
- if(k==='heat'&&$('.inside .mosaic')){
- const holder=document.createElement('div')
- holder.innerHTML=heatTiles(heatN==='All'?Infinity:+heatN)
- const old=$('.inside .mosaic')
- if(!patchMap(old,holder.firstElementChild))old.replaceWith(holder.firstElementChild)
- $('.inside small').textContent='Largest companies by market cap · '+(heatPeriod==='r1d'?briefDate():date(D.screen.date)+' close')
- }else if(k==='scan'&&$('#screened'))$('#screened').innerHTML=scanResults()
+ if(k==='heat'&&$('.inside .mosaic'))refreshHeat()
+ else if(k==='scan'&&$('#screened')){
+  $('#screened').innerHTML=scanResults()
+  $('#scanStamp').textContent='1D · '+briefDate()+' / Fundamentals · '+date(D.screen.date)
+ }else if(k==='search'&&$('#lookup'))$('#results').innerHTML=searchhits($('#lookup').value)
  else $('.inside').innerHTML=detail(k,v)
  panel.scrollTop=scroll
  if($('.matrix'))$('.matrix').scrollLeft=offset
@@ -707,7 +781,10 @@ function updateBody(){
  }
  delayedDraw=true;return
  }
- if(gesture||dragCard||dragging||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){delayedDraw=true;return}
+ if(gesture||dragCard||dragging||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+ if(page==='markets'&&document.activeElement.id==='find')reloadList()
+ delayedDraw=true;return
+ }
  delayedDraw=false
  const at=window.scrollY
  const root=$('main'),wrap=document.createElement('div')
@@ -738,24 +815,35 @@ function bodyContent(){
  const pages={home:nextHome,markets,strategies,news:newsPage,watch}
  return pages[page]()
 }
-async function poll(manual=false){
- if(!production||pendingQuotes||document.hidden)return
- pendingQuotes=true
+// A slow breadth request must not hold up index, FX and large-cap changes.
+async function priceRequest(channel){
+ const read=()=>fetch('/api/'+channel,{cache:'no-store',signal:AbortSignal.timeout(12000)})
+ let r=await read()
+ if([502,503,504].includes(r.status)&&!document.hidden){
+ await new Promise(done=>setTimeout(done,450))
+ if(!document.hidden)r=await read()
+ }
+ if(!r.ok)throw Error('Quote service unavailable')
+ const q=await r.json()
+ if(!q.quotes||!q.tape)throw Error('Incomplete price packet')
+ return q
+}
+function acceptPrices(q,full,manual=false){
  const oldStatus=quoteError,previous=by,prior=pack
- if(manual)toast('Checking prices…')
- try{
- const res=await fetch('/api/session',{cache:'no-store',signal:AbortSignal.timeout(18000)})
- if(!res.ok)throw Error()
- const q=await res.json()
- if(!q.quotes||!q.tape)throw Error()
- pack=reconcile(pack,q,true)
- lastFull=Date.now();lastMarket=timeOf(Date.now()/1000,true);lastPoll=lastMarket+' IST'
- fastFail=!Object.keys(q.tape).length;quoteError=!(q.count>0)
+ if(q){
+ pack=reconcile(pack,q,full)
+ const time=Date.now()
+ lastMarket=timeOf(time/1000,true)
+ fastFail=!Object.keys(q.tape).length
+ if(full){
+ lastFull=lastTapeCheck=time;lastPoll=lastMarket+' IST'
+ quoteError=!(q.count>0)
+ }
+ if(!full&&!clock().active){refreshSurface(false);fxCold=fastFail;return}
  const next=checkTargets(alerts,pack.quotes)
  const hits=next.filter((a,i)=>!alerts[i].hit&&a.hit)
  if(hits.length){alerts=next;save('alerts',alerts);toast(hits.map(z=>z.sym+' reached '+ru(z.px)).join(' · '))}
- }catch{quoteError=true}
- pendingQuotes=false
+ }else quoteError=true
  if(!manual&&prior&&oldStatus===quoteError&&!view.c.active&&!clock().active&&view.c.session===D.screen.date){refreshSurface(false);return}
  mergeQuotes()
  if(!manual&&!oldStatus&&!quoteError&&!alerts.some(a=>a.hit&&Date.now()/1000-a.hit<12))notifyMoves(previous)
@@ -763,6 +851,17 @@ async function poll(manual=false){
  refreshSurface()
  fxCold=quoteError
  if(manual)toast(quoteError?'Quote feed unavailable':live?`${bre.n} quotes · latest ${timeOf(view.newest,true)} IST`:`Showing ${date(D.screen.date)} close`)
+}
+async function poll(manual=false){
+ if(!production||pendingQuotes||document.hidden)return
+ pendingQuotes=true
+ if(manual)toast('Checking prices…')
+ const fallback=clock().active?setTimeout(pollTape,2000):null
+ let q
+ try{q=await priceRequest('session')}catch{}
+ finally{clearTimeout(fallback);pendingQuotes=false}
+ acceptPrices(q,true,manual)
+ if(!q||fastFail)pollTape()
 }
 async function freshNews(manual=false){
  if(!production||checkingNews||document.hidden)return
@@ -863,7 +962,7 @@ panel.addEventListener('close',()=>{if(!panel.open){focusList=[];resume()}})
 
 
 
-let focusKey='NIFTY',zoom='1D',mix=[],heroPoints=[],fxCold=false,lastMarket='',fastBusy=false,fastFail=false,dragging=false,lastFull=0
+let focusKey='NIFTY',zoom='1D',mix=[],heroPoints=[],fxCold=false,lastMarket='',lastTapeCheck=0,fastBusy=false,fastFail=false,dragging=false,lastFull=0
 const scaleKeys=['NIFTY','INDIAVIX']
 function quote(key,v,text,basis,ts=0){
  if(!finite(v))return '—'
@@ -876,16 +975,26 @@ function move(x){
 }
 function collect(root=document){
  const previous=new Map()
- for(const el of root.querySelectorAll('[data-quote]'))previous.set(el.dataset.quote,el.dataset)
+ for(const el of root.querySelectorAll('[data-quote]')){
+ const {quote,v,visible,basis,ts}=el.dataset
+ previous.set(quote,{v,visible,basis,ts})
+ }
  return previous
 }
 function light(previous,root=document){
  if(reduced()||fxCold||document.hidden||!previous)return
+ // Read layout once before starting any digit rolls or tile glows.
+ const visible=[]
  for(const el of root.querySelectorAll('[data-quote]')){
  const d=el.dataset,p=previous.get(d.quote)
  if(!p||p.visible===d.visible||+p.ts>+d.ts||d.basis==='recorded')continue
  const cue=nextCue({v:+p.v,basis:p.basis,text:p.visible},{v:+d.v,basis:d.basis,text:d.visible})
- if(!['up','down'].includes(cue)||el.getBoundingClientRect().top>innerHeight+100)continue
+ if(!['up','down'].includes(cue))continue
+ const rect=el.getBoundingClientRect()
+ if(!rect.width||rect.top>innerHeight+40||rect.bottom<0)continue
+ visible.push({el,d,p,cue})
+ }
+ for(const {el,d,p,cue} of visible){
  const step=new Map(rollDiff(p.visible,d.visible).map(x=>[x.fromEnd,x]))
  const chars=[...d.visible]
  if((mode!=='calm'||el.closest('.folio,#companyQuote'))&&step.size){
@@ -895,10 +1004,12 @@ function light(previous,root=document){
  }).join('')
  }
  el.setAttribute('role','img');el.setAttribute('aria-label',d.visible+', '+cue)
+ const value=d.visible
+ el.classList.remove('up','down')
  el.classList.add('glint',cue)
  const tile=el.closest('.mosaic button')
  if(tile&&mode!=='calm')tile.animate([{boxShadow:'inset 0 0 0 2px '+(cue==='up'?'#c0f655':'#ff8a7c')+',inset 0 0 25px #ffffff40'},{boxShadow:'inset 0 0 0 0 transparent'}],{duration:770,easing:'ease-out'})
- setTimeout(()=>{if(el.isConnected&&el.dataset.visible===d.visible){
+ setTimeout(()=>{if(el.isConnected&&el.dataset.visible===value&&el.classList.contains(cue)){
  el.textContent=d.visible;el.classList.remove('glint',cue);el.removeAttribute('role');el.removeAttribute('aria-label')
  }},CUE_MS+90)
  }
@@ -906,7 +1017,7 @@ function light(previous,root=document){
 function currencyDigits(k){return ['USDINR','MYRINR','USDMYR'].includes(k)&&pack?.tape?.[k]?.[0]!==+pack?.tape?.[k]?.[0]?.toFixed(2)?4:2}
 function newStatus(){
  const {c,newest}=view
- const label=quoteError?'Feed paused':live?'Delayed · '+timeOf(newest)+' IST':date(D.screen.date)+' close'
+ const label=quoteError?'Feed paused':live?'Delayed · '+timeOf(newest)+' IST':c.active&&!closeOnly?'Awaiting trades':date(D.screen.date)+' close'
  return `<div class="sessionbar"><div class="wrap statusrow"><button data-act="clock"><i class="led ${live&&c.active&&!quoteError?'good':'cool'}"></i><strong>${label}</strong></button><span class="freq">${lastMarket?'Checked '+lastMarket+' IST':'Delayed market data'}</span>${btn('quotes',ic('Globe2',17)+'Quotes','quotesBtn')}${btn('check',ic('RefreshCw',16),'ib','Refresh prices and headlines')}${page==='home'?btn('contents',ic('List',17)+'Contents','mobileIndex'):''}${btn('tools',ic('Grid2x2',16)+'Tools','edstack')}</div></div>`
 }
 function pickSeries(){
@@ -998,7 +1109,8 @@ function syncWidget(selector,html){
  if(out.innerHTML!==fresh.innerHTML)out.replaceWith(fresh)
 }
 function refreshSurface(full=true){
- const before=collect()
+ const surface=panel.open?panel:document
+ const before=reduced()||fxCold?null:collect(surface)
  syncWidget('.sessionbar',newStatus())
  if(page==='home'&&!panel.open&&!full)syncWidget('.folio',folio())
  if(full)updateBody()
@@ -1013,24 +1125,27 @@ function refreshSurface(full=true){
  if(k==='clock'&&$('.inside')){$('.inside').innerHTML=quoteDetails()}
  if(page==='home')delayedDraw=true
  }
- light(before)
+ light(before,surface)
 }
 async function rapid(){
- if(!production||document.hidden||fastBusy||pendingQuotes)return
+ if(!production||document.hidden)return
  const c=clock()
- if(!pack||c.active||Date.now()-lastFull>=60000||c.active!==view.c.active)return poll()
- fastBusy=true
+ if(pendingQuotes)return c.active?pollTape():undefined
+ if(!pack||c.active||quoteError||Date.now()-lastFull>=60000||c.active!==view.c.active)return poll()
+ if(fastFail||Date.now()-lastTapeCheck>=9000)return pollTape()
+}
+async function pollTape(){
+ if(fastBusy||document.hidden)return
+ fastBusy=true;lastTapeCheck=Date.now()
+ let q
  try{
- const r=await fetch('/api/tape',{cache:'no-store',signal:AbortSignal.timeout(14000)})
- if(!r.ok)throw Error()
- const data=await r.json()
- if(!data.tape||!Object.keys(data.tape).length)throw Error()
- pack=reconcile(pack,data,false)
- lastMarket=timeOf(Date.now()/1000,true);fastFail=false
- }catch{fastFail=true}
- fastBusy=false
- refreshSurface(false)
- fxCold=fastFail
+ q=await priceRequest('tape')
+ if(!Object.keys(q.tape).length)throw Error()
+ }catch{fastFail=true;fxCold=true;return}
+ finally{fastBusy=false}
+ // The primary request may already have finished while this one was in flight.
+ if(pack?.checked>=q.checked&&clock().active&&!fastFail)return
+ acceptPrices(q,false)
 }
 function switchFocus(k,z='1D'){
  focusKey=k;zoom=z
@@ -1415,7 +1530,7 @@ function since(){
  <p>${base?stamp(base.at):'No saved prices'} · ${date(base?.day,true)} prices compared with ${briefDate()}. Raw price changes may include splits and other adjustments.</p>
  <div class="scanbuttons">${btn('mark','Mark current prices','primary')}${fixedBase?btn('unmark','Use last visit','soft'):''}</div>
  ${watched.length?`<h3>Watchlist · ${watched.length}</h3>${watched.slice(0,10).map(diffRow).join('')}`:''}
- <h3>Changed prices · ${rows.length}</h3>${rows.length?btn('changesScan','Screen all changed stocks '+arrow(-45),'link')+rows.filter(o=>!saved.has(o.r.sym)).slice(0,24).map(diffRow).join(''):'<p>No changes in matching prices yet. Reopen this panel when new quotes arrive. Your reference stays on this device.</p>'}`
+ <h3>Changed prices · ${rows.length}</h3>${rows.length?btn('changesScan','Screen all changed stocks '+arrow(-45),'link')+rows.filter(o=>!saved.has(o.r.sym)).slice(0,24).map(diffRow).join(''):'<p>No changes in matching prices yet. This list updates as quotes arrive. Your reference stays on this device.</p>'}`
 }
 function startCheckpoints(){
  if(!base){fixedBase=false;remember()}
@@ -1489,7 +1604,7 @@ function contents(){
 }
 function folio(){
  const g=D.gate,f=D.flows.at(-1),b=D.bar,q=pack?.tape?.NIFTY
- const session=live&&usable(q,Date.now(),view.c),v=session?q[0]:b.nifty,prev=session?q[1]:b.history.at(-2)?.nifty,day=session?view.c.session:b.nifty_date
+ const session=!closeOnly&&(live||view.c.active)&&usable(q,Date.now(),view.c),v=session?q[0]:b.nifty,prev=session?q[1]:b.history.at(-2)?.nifty,day=session?view.c.session:b.nifty_date
  const diff=prev>0?(v/prev-1)*100:null
  const tick=(k,n,t,stamp,ts=0)=>quote('folio-'+k,n,t,'folio-'+stamp,ts)
  const row=(action,name,number,when,cls='')=>btn(action,`<small>${name} <span>${when}</span></small><strong>${number}</strong>`,cls)
@@ -1505,7 +1620,7 @@ function marketQuotes(){
  const fx=pack?.reference?.[k]
  if(!pack?.tape?.[k]&&fx)return btn('instrument:'+k,`<span><b>${esc(name)}</b><small>ECB reference · ${date(fx.day,true)}</small></span><span>${fmt(fx.value,4)}</span>`,'keyrow')
  const [v,b,t]=pack.tape[k]
- return btn('instrument:'+k,`<span><b>${esc(name)}</b><small>${stamp(t*1000)}</small></span><span>${fmt(v,currencyDigits(k))} ${price((v/b-1)*100)}</span>`,'keyrow')
+ return btn('instrument:'+k,`<span><b>${esc(name)}</b><small>${stamp(t*1000)}</small></span><span>${quote('I'+k,v,fmt(v,currencyDigits(k)),'tape-'+date(t*1000,true),t)} ${price((v/b-1)*100)}</span>`,'keyrow')
  }).join('')||'<p>Waiting for quotes.</p>'}${btn('check','Refresh prices','soft')}`
 }
 function departments(){
