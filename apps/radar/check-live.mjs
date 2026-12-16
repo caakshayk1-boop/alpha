@@ -48,8 +48,8 @@ for(const f of ['stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','qu
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
 const html=await (await fetch('https://radar.askakshay.com/?v=master2')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=m3')).text()
-if(!html.includes('edition.css?v=m3')||!script.includes('function discoverPanel(')||!script.includes('function screenReady('))throw Error('Edition not deployed')
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=m3b')).text()
+if(!html.includes('edition.css?v=m3b')||!script.includes('function discoverPanel(')||!script.includes('function screenReady('))throw Error('Edition not deployed')
 console.log('Radar check Edition ready')
 const [daily,weekly,research]=await Promise.all(['feed/daily?schema=paper2','feed/weekly?schema=paper2','research?s=INFY&q=peers'].map(read))
 if(!daily.events||!weekly.events||!research.lines?.length)throw Error('Missing journal or research data')

@@ -18,7 +18,7 @@ export function motionBridge(panel,setting){
  origin=anchor?{key,box:rect(anchor),at:performance.now()}:null
  },true)
  function draw(root){
- const line=local(root,'.spark polyline')
+ const line=local(root,'.spark polyline,.plot polyline')
  if(!line||off())return
  const length=line.getTotalLength()
  line.animate([{strokeDasharray:length,strokeDashoffset:length},{strokeDasharray:length,strokeDashoffset:0}],{duration:calm()?490:800,easing:glide})
@@ -28,7 +28,7 @@ export function motionBridge(panel,setting){
  if(!box||off())return
  const items=[...box.querySelectorAll('button')].slice(0,calm()?12:30)
  for(const [i,el] of items.entries()){
- el.animate([{opacity:.52,transform:calm()?'translateY(3px)':'translateY(9px) scale(.968)'},{opacity:1,transform:'none'}],{duration:calm()?175:260,delay:calm()?i*9:Math.min(i,14)*30,fill:'backwards',easing:glide})
+ el.animate([{opacity:.96,transform:calm()?'translateY(3px)':'translateY(9px) scale(.968)'},{opacity:1,transform:'none'}],{duration:calm()?175:260,delay:calm()?i*9:Math.min(i,14)*30,fill:'backwards',easing:glide})
  }
  }
  function panelIn(k,v,fresh,forward){
@@ -58,7 +58,7 @@ export function motionBridge(panel,setting){
  }
  const sheet=shared||!fresh?body:panel
  const dist=calm()?10:fresh?60:24
- drawer=sheet.animate([{opacity:calm()?.78:.45,transform:`translate3d(${forward||fresh?dist:-dist}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:ms,easing:calm()?glide:travel})
+ drawer=sheet.animate([{opacity:1,transform:`translate3d(${forward||fresh?dist:-dist}px,0,0)`},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:ms,easing:calm()?glide:travel})
  if(k==='book'||k==='brief'||k==='instrument')draw(body)
  if(k==='heat')tiles(local(body,'.mosaic'))
  }
@@ -68,7 +68,7 @@ export function motionBridge(panel,setting){
  played.add(key)
  if(el.classList.contains('deptCard'))draw(el)
  else if(key==='wall')tiles(el)
- else el.animate([{opacity:.7,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:calm()?195:350,easing:glide})
+ else el.animate([{opacity:.94,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:calm()?195:350,easing:glide})
  }
  const observer='IntersectionObserver'in window?new IntersectionObserver(entries=>{
  for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);reveal(e.target)}

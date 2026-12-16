@@ -203,3 +203,18 @@ body.calm .glint .digit span{animation-duration:.2s}
 body:not(.still,.calm) main.enter .terminalBox{animation:none}
 .flight{max-width:none!important}
 @media(max-width:400px){.modalhead{padding-inline:14px}.modalhead .shareLink{padding:0 12px}}
+.explainSwitch{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:12px 0;min-height:55px;margin:8px 0 16px;border-block:1px solid var(--stroke);color:var(--ivory);font:550 1rem var(--body)}
+.explainSwitch i{position:relative;width:42px;height:26px;flex:none;border-radius:16px;background:#414940}
+.explainSwitch i:after{content:'';border-radius:50%;position:absolute;inset:4px auto 4px 4px;width:18px;background:#f7f3ea;transition:transform .21s var(--ease)}
+.explainSwitch[aria-checked=true] i{background:var(--lime)}.explainSwitch[aria-checked=true] i:after{transform:translateX(16px);background:var(--ink)}
+.guideLine,.inside p.guideLine{font:500 1rem/1.45 var(--body);letter-spacing:0;max-width:65ch;padding:2px 0 2px 13px;border-left:2px solid var(--lime);color:var(--ivory);margin:16px 0}
+.inside h3,.inside .big{letter-spacing:-.02em}.inside .big{font-variant-numeric:tabular-nums}
+.modalhead .shareLink{gap:8px;padding-inline:14px}
+#companyQuote .num{white-space:nowrap}
+.inside .plot svg{overflow:visible}
+dialog :focus-visible,body :focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.coverStory :focus-visible{outline-color:var(--ink)}
+.inside .kv .pos,.inside .val .pos,.inside .plot.pos{color:var(--pos)}
+.inside .kv .neg,.inside .val .neg,.inside .plot.neg{color:var(--neg)}
+.inside .plot{touch-action:pan-y}
+@media(max-width:380px){.modalhead .shareLink{font-size:.85rem}.inside .big{font-size:1.9rem}.inside #history .tabs button{padding-inline:7px}}
