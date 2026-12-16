@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-15",
- "built_on": "2026-12-15T11:12:11.521Z",
+ "as_of": "2026-12-16",
+ "built_on": "2026-12-16T11:46:13.239Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -4918,7 +4918,7 @@
    "screen_id": "magic-formula",
    "symbol": "WAAREERTL",
    "first_listed_run": "2026-11-27",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-27",
@@ -4951,11 +4951,43 @@
        "amount": 49.4181
       }
      ]
+    },
+    {
+     "date": "2026-12-16",
+     "side": "sell",
+     "qty": 399,
+     "price": 701.85,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 280.0382
+      },
+      {
+       "kind": "exchange",
+       "amount": 8.3171
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.28
+      },
+      {
+       "kind": "gst",
+       "amount": 1.5475
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 701.85,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "stop",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -9110,12 +9142,62 @@
    "unrealised": 163618.14,
    "open_n": 24,
    "benchmark_close": 24200.5
+  },
+  {
+   "date": "2026-12-16",
+   "screen_id": "conservative-quality",
+   "equity": 783.37,
+   "committed": 2956200.6,
+   "realised": -8446.82,
+   "unrealised": 9230.19,
+   "open_n": 6,
+   "benchmark_close": 24001.4
+  },
+  {
+   "date": "2026-12-16",
+   "screen_id": "magic-formula",
+   "equity": -151583.61,
+   "committed": 1977611.2,
+   "realised": -100260.5,
+   "unrealised": -51323.11,
+   "open_n": 4,
+   "benchmark_close": 24001.4
+  },
+  {
+   "date": "2026-12-16",
+   "screen_id": "piotroski",
+   "equity": 64278.46,
+   "committed": 2300388.65,
+   "realised": -11069.16,
+   "unrealised": 75347.62,
+   "open_n": 6,
+   "benchmark_close": 24001.4
+  },
+  {
+   "date": "2026-12-16",
+   "screen_id": "quality-momentum",
+   "equity": 83508.49,
+   "committed": 2956859.2,
+   "realised": -74357.06,
+   "unrealised": 157865.55,
+   "open_n": 7,
+   "benchmark_close": 24001.4
+  },
+  {
+   "date": "2026-12-16",
+   "screen_id": "all",
+   "equity": -3013.29,
+   "committed": 10191059.65,
+   "realised": -194133.54,
+   "unrealised": 191120.25,
+   "open_n": 23,
+   "benchmark_close": 24001.4
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-15",
+   "as_of": "2026-12-16",
    "n_picks": 9,
    "n_open": 6,
    "n_closed": 3,
@@ -9130,22 +9212,22 @@
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-15",
+   "as_of": "2026-12-16",
    "n_picks": 6,
-   "n_open": 5,
-   "n_closed": 1,
+   "n_open": 4,
+   "n_closed": 2,
    "n_void": 0,
    "win_rate": 0,
    "expectancy_r": -1.01,
    "avg_win": null,
-   "avg_loss": -50148.02,
-   "max_drawdown": -126444.44,
-   "longest_losing_streak": 1,
-   "honesty": "n = 1 — too few to conclude anything"
+   "avg_loss": -50130.25,
+   "max_drawdown": -151583.61,
+   "longest_losing_streak": 2,
+   "honesty": "n = 2 — too few to conclude anything"
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-15",
+   "as_of": "2026-12-16",
    "n_picks": 7,
    "n_open": 6,
    "n_closed": 1,
@@ -9160,7 +9242,7 @@
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-15",
+   "as_of": "2026-12-16",
    "n_picks": 9,
    "n_open": 7,
    "n_closed": 2,
@@ -9175,18 +9257,18 @@
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-15",
+   "as_of": "2026-12-16",
    "n_picks": 31,
-   "n_open": 24,
-   "n_closed": 7,
+   "n_open": 23,
+   "n_closed": 8,
    "n_void": 0,
-   "win_rate": 0.14,
-   "expectancy_r": -0.32,
+   "win_rate": 0.13,
+   "expectancy_r": -0.41,
    "avg_win": 86.1,
-   "avg_loss": -24017.86,
-   "max_drawdown": -234041.55,
-   "longest_losing_streak": 6,
-   "honesty": "n = 7 — too few to conclude anything"
+   "avg_loss": -27745.66,
+   "max_drawdown": -256651.92,
+   "longest_losing_streak": 7,
+   "honesty": "n = 8 — too few to conclude anything"
   }
  ],
  "benchmark_start": {
