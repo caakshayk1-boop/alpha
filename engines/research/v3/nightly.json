@@ -1,9 +1,9 @@
 {
  "last_attempt": {
-  "watermark": "2026-12-10",
-  "universe": 891,
-  "with_bar": 489,
-  "ran": "2026-12-11T06:48:50Z",
-  "status": "incomplete: 489 of 891 symbols have a 2026-12-10 bar; nothing recorded"
+  "watermark": "2026-12-14",
+  "universe": 893,
+  "with_bar": 430,
+  "ran": "2026-12-16T06:48:23Z",
+  "status": "incomplete: 430 of 893 symbols have a 2026-12-14 bar; nothing recorded"
  }
 }
