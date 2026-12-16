@@ -99,11 +99,10 @@ dialog::backdrop{background:#0009}.inside h2,.inside .storytitle,.inside .prHead
 body.calm *{scroll-behavior:auto}
 @media(prefers-reduced-motion:no-preference){
  body:not(.still) button:active{transform:scale(.96);transition:transform .09s}
- body:not(.still) dialog[open]{animation:drawerIn .34s cubic-bezier(.18,.91,.21,1.03)}
- body.calm dialog[open]{animation:drawerIn .21s cubic-bezier(.24,.78,.27,1)}
+ html body:not(.still) dialog[open]{animation:none}
  body:not(.still) main.enter .coverStory{animation:editionIn .37s var(--ease)}
  body:not(.still,.calm) main.enter .coverStory img{animation:pressIn .7s var(--ease)}
- body:not(.still,.calm) .deptCard .spark polyline{stroke-dasharray:1200;animation:drawInk .8s var(--ease)}
+
 }
 @keyframes drawerIn{from{transform:translateX(18%);opacity:.4}to{transform:none;opacity:1}}
 @keyframes editionIn{from{transform:translateY(6px);opacity:.8}to{transform:none;opacity:1}}
@@ -183,3 +182,24 @@ html body.still *,html body.still *:before,html body.still *:after{animation:non
 .logbody h2,.logbody h3{font-weight:550;letter-spacing:-.018em;word-spacing:.035em}
 .logbody>section>p{margin:8px 0 12px}.logbody .eventitem,.counts button{border-color:var(--stroke)}
 .counts button.picked,.activity .counts button:first-child{background:#283720;color:var(--lime);border-color:#627c46;box-shadow:none}
+
+.modalhead{gap:9px;z-index:4}
+.modalhead .shareLink{display:flex;align-items:center;gap:7px;font:650 .93rem var(--body);color:var(--lime);border-radius:25px;background:#1d291b;padding:0 16px;min-height:44px;margin-left:auto}
+.modalhead .shareLink:hover{background:#324122}
+.legacyRef,.past summary{display:inline-flex;gap:8px;align-items:center;min-height:44px;font:600 .95rem var(--body);color:var(--lime);cursor:pointer}
+.past{border-top:1px solid var(--stroke);margin-top:26px;padding-top:10px}
+.past summary{display:list-item;padding:12px 0}
+.past .keyrow b{font:500 .86rem var(--mono)}
+.keyrow svg,.legacyRef svg{vertical-align:middle}
+.editionLoad{max-width:600px;margin:15vh auto;padding:1.5rem}
+.editionLoad h1{font:550 2.25rem/1.12 var(--title)}
+.editionLoad a{color:var(--lime)}
+.tabTrail{position:fixed;z-index:120;background:var(--lime);pointer-events:none;height:2px;transform-origin:left center}
+body:has(.tabTrail) :is(.dock,nav) [aria-current]::after{opacity:0}
+.glint.up{--tone:#c0f655}.glint.down{--tone:#ff8a7c}
+body:not(.still) .glint .digit span{animation-duration:.31s}
+body.calm .glint .digit span{animation-duration:.2s}
+#feedback input{color:var(--ivory);background:var(--ink);width:100%;font-size:16px}
+body:not(.still,.calm) main.enter .terminalBox{animation:none}
+.flight{max-width:none!important}
+@media(max-width:400px){.modalhead{padding-inline:14px}.modalhead .shareLink{padding:0 12px}}

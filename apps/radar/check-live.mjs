@@ -48,8 +48,8 @@ for(const f of ['stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','qu
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
 const html=await (await fetch('https://radar.askakshay.com/?v=master2')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=m2')).text()
-if(!html.includes('edition.css?v=m2')||!script.includes('function discoverPanel(')||!script.includes('function screenReady('))throw Error('Edition not deployed')
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=m3')).text()
+if(!html.includes('edition.css?v=m3')||!script.includes('function discoverPanel(')||!script.includes('function screenReady('))throw Error('Edition not deployed')
 console.log('Radar check Edition ready')
 const [daily,weekly,research]=await Promise.all(['feed/daily?schema=paper2','feed/weekly?schema=paper2','research?s=INFY&q=peers'].map(read))
 if(!daily.events||!weekly.events||!research.lines?.length)throw Error('Missing journal or research data')
@@ -80,3 +80,14 @@ for(const f of [release.daily,release.weekly,daily,weekly]){
 const map=await (await fetch('https://radar.askakshay.com/sitemap.xml')).text()
 if(!map.includes('<loc>https://radar.askakshay.com/</loc>'))throw Error('Missing sitemap')
 console.log('Radar paper verified',JSON.stringify(breadth(s.rows)),JSON.stringify(recap(sessionLog(daily,weekly,ledgerDate(daily,weekly)))),release.gate.on)
+
+for(const path of ['/company/HDFCBANK','/scans/coil','/brief/'+s.date,'/books/tripwire','/books/rulebook']){
+ const url='https://radar.askakshay.com'+path
+ const html=await (await fetch(url)).text()
+ if(!map.includes('<loc>'+url+'</loc>')||!html.includes('rel="canonical" href="'+url+'"')||!html.includes('property="og:image"'))throw Error('Missing public page '+path)
+ const link=html.match(/<meta property="og:image" content="([^"]+)"/)[1]
+ const image=await fetch(link)
+ const bytes=new DataView(await image.arrayBuffer())
+ if(image.headers.get('content-type')!=='image/png'||bytes.getUint32(0)!==0x89504e47||bytes.getUint32(16)!==1200||bytes.getUint32(20)!==630)throw Error('Invalid social preview '+path)
+ console.log('Radar check public page and PNG',path,bytes.byteLength)
+}

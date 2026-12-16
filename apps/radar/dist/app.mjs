@@ -61,7 +61,7 @@ function spark(a,large=false,signed=false){
 }
 function metric(i){
  let [name,a,day]=metrics[i],v=a.at(-1),flow=i===2||i===3,diff=flow?v:i===4?v-a.at(-2):(v/a.at(-2)-1)*100
- return btn('metric:'+i,`<div><small>${name}</small><div class="tickval ${flow?color(diff):''}">${flow?(diff<0?'−':'+')+'₹'+fmt(Math.abs(v),0)+' Cr':fmt(v,i===4?1:2)+(i===4?'%':'')} ${flow?'':`<em class="${color(diff)}">${i===4?sign(diff,1)+'pp':pct(diff)}</em>`}</div></div>${spark(a).replace(/spark (neg|pos)/,'spark '+color(diff))}`,'metric',name+' · '+date(day,true))
+ return btn('metric:'+i,`<div><small>${name}</small><div class="tickval ${flow?color(diff):''}">${flow?(diff<0?'−':'+')+'₹'+fmt(Math.abs(v),2)+' Cr':fmt(v,i===4?1:2)+(i===4?'%':'')} ${flow?'':`<em class="${color(diff)}">${i===4?sign(diff,1)+'pp':pct(diff)}</em>`}</div></div>${spark(a).replace(/spark (neg|pos)/,'spark '+color(diff))}`,'metric',name+' · '+date(day,true))
 }
 const navlinks=()=>nav.map(([key,name,icon])=>`<a href="#${key}" ${page===key?'aria-current="page"':''}>${ic(icon,18)}${name}</a>`).join('')
 function shell(){
@@ -128,6 +128,132 @@ function watch(){
  return pageHead('Watchlist','Your saved companies and research notes on this device.',btn('search',ic('Plus')+'Add company','primary'))+
  `<div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(holdings(lots,by).value)+'</h2><span>View positions</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?names.map(x=>stockRow(x,'r1d')+(notes[x.sym]?`<p class="memo">${esc(notes[x.sym])}</p>`:'')).join(''):empty('Build your watchlist','Star a company to keep its price and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
 }
+
+import {host,pathFor,parsePath,pastBrief} from './paths.mjs'
+import {motionBridge} from './kinetics.mjs'
+const motion=motionBridge(panel,()=>reduced()?'off':mode)
+const direct=parsePath(location.pathname)
+let restoring=false
+const record=JSON.parse(document.querySelector('meta[name="radar-record"]')?.content||'null')
+function editionLink(k,v){
+ if(k==='stock'&&!by.has(v))return ''
+ return pathFor(k,v)
+}
+function editionTitle(k,v){
+ return ({quant:models[v]?.name+' · Rule scan',stock:by.get(v)?.name||v,brief:'Market brief · '+date(v,true),book:v==='w'?'Rulebook':'Tripwire'})[k]||'Radar'
+}
+function setIdentity(){
+ const entry=[...focusList].reverse().find(([k,v])=>editionLink(k,v))
+ document.title=entry?editionTitle(...entry)+' · Radar':'Radar · '+nav.find(x=>x[0]===page)[1]
+ document.querySelector('link[rel=canonical]').href=host+(entry?editionLink(...entry):'/')
+}
+const rootURL=()=>page==='home'?'/':'/#'+page
+const here=()=>location.pathname+location.search+location.hash
+const stacks=new Map()
+let serial=0
+function markRoute(replace){
+ if(!restoring){
+ const row=focusList.at(-1),path=editionLink(...row)
+ if(path&&path!==location.pathname){
+ const old=history.state
+ const entry={radar:true,section:page,depth:(old?.depth||0)+(replace?0:1),id:++serial}
+ if(!replace&&old?.radar)stacks.set(old.id,focusList.slice(0,-1))
+ history[replace?'replaceState':'pushState'](entry,'',path)
+ }
+ if(history.state?.radar){
+ stacks.set(history.state.id,[...focusList])
+ if(stacks.size>40)stacks.delete(stacks.keys().next().value)
+ }
+ }
+ setIdentity()
+}
+function restoreRoute(){
+ if(!D)return
+ restoring=true
+ try{
+ const info=parsePath(location.pathname)
+ const state=history.state
+ if(info){
+ const section=nav.some(x=>x[0]===state?.section)?state.section:'home'
+ if(page!==section){page=section;render()}
+ if(!state?.radar)history.replaceState({radar:true,section,depth:0,id:++serial},'',location.href)
+ serial=Math.max(serial,history.state.id)
+ const chain=stacks.get(history.state.id)
+ focusList=chain?[...chain]:[[info.k,info.v,0]]
+ const [k,v]=focusList.at(-1)
+ show(k,v,true)
+ }else{
+ if(panel.open)closePanel()
+ if((location.hash.slice(1)||'home')!==page)navigate()
+ }
+ }finally{restoring=false}
+}
+function leavePanel(){
+ const n=history.state?.radar?history.state.depth:0
+ if(n>0){history.go(-n);return}
+ closePanel()
+}
+function popPanel(){
+ const [k,v,y,q]=focusList.at(-1)
+ if(editionLink(k,v)&&history.state?.depth>0){history.back();return}
+ focusList.pop()
+ const prev=focusList.at(-1)
+ if(!prev)return closePanel()
+ show(prev[0],prev[1],true)
+ if(q&&$('#lookup')){$('#lookup').value=q;$('#results').innerHTML=searchhits(q)}
+ panel.scrollTop=y
+}
+async function shareRoute(){
+ const [k,v]=focusList.at(-1)
+ const path=editionLink(k,v)
+ if(!path)return
+ const url=host+path,title=editionTitle(k,v)+' · Radar'
+ if(navigator.share)try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);feedback('Link copied')}catch{
+ const input=document.createElement('input')
+ input.value=url;input.readOnly=true;input.setAttribute('aria-label','Link to copy')
+ $('#feedback').replaceChildren(input);input.focus();input.select()
+ }
+}
+function archiveLinks(day){
+ const dates=D.bar.history.filter(x=>x.nifty_date!==day&&finite(x.nifty)).slice(-8).reverse()
+ return `<details class="past"><summary>More closing briefs</summary>${dates.map(a=>btn('brief:'+a.nifty_date,`<span>${date(a.nifty_date,true)}</span><b>${fmt(a.nifty)} ${arrow(-45,15)}</b>`,'keyrow')).join('')}</details>`
+}
+function publishedBrief(day){
+ if(day===sessionDay())return brief()+archiveLinks(day)
+ const a=pastBrief(D.bar,day)||(record?.archive?.day===day?record.archive:null)
+ if(!a)return `<h2>Market brief</h2><p>No closing figures available for ${date(day,true)}.</p>`+btn('brief:'+sessionDay(),'Latest brief','primary')
+ const history=D.bar.history.filter(r=>r.nifty_date<=day).map(r=>r.nifty)
+ return `<div class="eyebrow">Closing archive · ${date(day,true)}</div><h2 class="storytitle">Nifty 50</h2><div class="big">${fmt(a.close)} ${price(a.change)}</div>
+ ${history.length>1&&D.bar.history.some(x=>x.nifty_date===day)?spark(history,true):''}
+ <p>${finite(a.change)?'The index '+(a.change>0?'rose':a.change<0?'fell':'moved')+' '+fmt(Math.abs(a.change))+'% from the preceding available close. ':''}${finite(a.above)?fmt(a.above)+'% of shares were above their 200-day average.':''}</p>
+ ${val('India VIX',fmt(a.vix))}${val('Market barometer',finite(a.score)?a.score+' / 100':'—')}
+ <p>Archived closing figures from Alpha. Company quotes and news appear in the latest edition.</p>
+ ${btn('brief:'+sessionDay(),'Latest brief '+arrow(-45,16),'primary')}${archiveLinks(day)}`
+}
+async function openInitial(){
+ if(!direct)return
+ if(production){
+ const tasks=direct.k==='book'?[direct.v==='w'?'weekly':'book']:direct.k==='brief'?['screen','bar']:['screen']
+ const next={}
+ await Promise.all(tasks.map(async key=>{
+ try{
+ const response=await fetch('/api/feed/'+key+'?schema=paper2',{signal:AbortSignal.timeout(4500)})
+ if(!response.ok)return
+ const fresh=await response.json()
+ if(key==='screen'&&!screenReady(fresh)||key==='weekly'&&!fresh.paperOnly)return
+ if(newest(key,fresh)>=newest(key,D[key]))next[key]=fresh
+ }catch{}
+ }))
+ if(!parsePath(location.pathname)||panel.open)return
+ Object.assign(D,next)
+ if(record?.company&&record.day>D.screen.date&&record.company.sym===direct.v&&!D.screen.rows.some(x=>x.sym===direct.v))D.screen.rows.push(record.company)
+ if(direct.k==='brief'&&direct.v>D.screen.date)await poll()
+ digest();render()
+ }
+ if(!panel.open)restoreRoute()
+}
+
 function render(){
  
  document.body.classList.toggle('still',reduced());document.body.classList.toggle('calm',mode==='calm')
@@ -136,6 +262,7 @@ function render(){
  document.title='Radar · '+nav.find(x=>x[0]===page)[1]
  app.innerHTML=shell()+`<main class="wrap">${bodyContent()}</main><footer class="wrap"><span>Radar · Published close ${date(D.screen.date,true)} · Research and paper records only</span>${btn('settings',ic('Clock3',15)+'Data & sources','link')}</footer>`
 
+ motion.mount();setIdentity()
  const stage=$('main'),changedPage=render.previous!==page;render.previous=page
  if(!reduced()&&changedPage){
  stage.classList.add('enter');setTimeout(()=>stage.classList.remove('enter'),900)
@@ -185,10 +312,10 @@ function detail(type,arg){
  case 'quotes':return marketQuotes()
  case 'leaderList':return `<h2>${movers}</h2><p>Top 30 · ${briefDate()}</p>`+moversList(30)
  case 'since':return since()
- case 'book':return paper+book(arg)
+ case 'book':return paper+book(arg)+`<a class="legacyRef" href="https://${arg==='w'?'lockedfree':'tripwire'}.askakshay.com/?classic=1">Open original ${arg==='w'?'Rulebook':'Tripwire'} ${arrow(-45,16)}</a>`
  case 'engine':return engine(arg)
  case 'stackEdit':return stackEditor()
- case 'brief':return brief()
+ case 'brief':return publishedBrief(arg)
  case 'bin':return binView(+arg)
  case 'blend':return blending()
  case 'lab':return paper+ruleLab()
@@ -216,25 +343,36 @@ function detail(type,arg){
 
 
 function show(k,v,replace=false){
+ if(k==='brief'&&!v)v=sessionDay()
+ const fresh=!panel.open
+ motion.clear()
  const entering=panel.open&&!replace
- if(!replace)focusList.push([k,v,panel.scrollTop,$('#lookup')?.value])
- panel.innerHTML=`<div class="modalhead">${focusList.length>1?btn('back','Back','link'):'<b>Radar</b>'}${btn('close',ic('X'),'ib','Close')}</div><div class="inside">${detail(k,v)}</div><div id="feedback" role="status"></div>`
+ if(!replace||!focusList.length)focusList.push([k,v,panel.scrollTop,$('#lookup')?.value])
+ else {focusList.at(-1)[0]=k;focusList.at(-1)[1]=v}
+ markRoute(replace)
+ const share=editionLink(k,v)?btn('shareLink',ic('Link',16)+'Share','shareLink','Share link'):''
+ panel.innerHTML=`<div class="modalhead">${focusList.length>1?btn('back','Back','link'):'<b>Radar</b>'}${share}${btn('close',ic('X'),'ib','Close')}</div><div class="inside">${detail(k,v)}</div><div id="feedback" role="status"></div>`
  if(!panel.open)panel.showModal()
- else if(!reduced()&&mode!=='calm'&&(entering||focusList.at(-1)?.[0]===k&&v===undefined))$('.inside').animate([{opacity:.25,transform:'translateX('+(entering?38:-38)+'px)'},{opacity:1,transform:'none'}],{duration:270,easing:'cubic-bezier(.2,.75,.25,1)'})
  panel.scrollTop=0
+ if(fresh||entering||restoring)motion.panelIn(k,v,fresh,entering)
  if($('#lookup'))$('#lookup').focus()
  if(k==='stock'&&by.has(v))loadChart(v)
  if(k==='report')makeReport(v)
  if(k==='candidate')loadCandidate(v)
  if(k==='research')answer(...v.split(','))
- if(k==='brief'&&production){
+ if(k==='brief'&&production&&v===sessionDay()){
  const session=live,day=live?view.c.session:D.screen.date,slot=$('#ai')
  fetch('/api/synopsis?focus=prices&day='+encodeURIComponent(day)+(session?'&mode=session':''),{cache:'no-store',signal:AbortSignal.timeout(18000)}).then(r=>r.json()).then(v=>{
  if(v?.date===day&&v.text&&session===!!v.asOf&&(!session||Math.abs(view.newest-v.asOf)<600)){ai=v;if(slot?.isConnected)slot.innerHTML=aiCopy(v)}
  }).catch(()=>{})
  }
 }
-function closePanel(){panel.close();focusList=[]}
+function closePanel(){
+ motion.clear()
+ panel.close();focusList=[]
+ if(!restoring&&parsePath(location.pathname))history.replaceState(null,'',rootURL())
+ setIdentity()
+}
 function voiceIcon(){document.querySelectorAll('.voice').forEach(el=>el.innerHTML=activeVoice?ic('CircleStop')+'Stop':ic('Headphones')+'Listen')}
 function audio(){
  if(activeVoice){speechSynthesis.cancel();activeVoice=false;voiceIcon();return}
@@ -243,22 +381,23 @@ function audio(){
  u.onend=()=>{activeVoice=false;voiceIcon()};u.onerror=e=>{u.onend();if(!['interrupted','canceled'].includes(e.error)){toast('Audio unavailable. Opening the brief.');if(!panel.open)show('brief')}}
  speechSynthesis.speak(u)
 }
-function go(k){if(page===k)render();else location.hash=k}
+function go(k){if(panel.open)closePanel();if(page===k)render();else location.hash=k}
 function reloadList(){if($('#list'))$('#list').innerHTML=page==='news'?newsMatches():stockRows()}
 document.addEventListener('input',e=>{
  if(e.target.id==='find'){needle=e.target.value;limit=30;if($('.pressgrid'))$('.pressgrid').hidden=!!needle||group!=='All';reloadList()}
  if(e.target.id==='lookup')$('#results').innerHTML=searchhits(e.target.value)
 })
 document.addEventListener('click',e=>{
- if(e.target===panel&&e.clientX<panel.getBoundingClientRect().left){closePanel();return}
+ if(e.target===panel&&e.clientX<panel.getBoundingClientRect().left){leavePanel();return}
  if(e.target.closest('a[href^="#"]')){if(panel.open)closePanel();if(e.target.closest('a').hash===location.hash)window.scrollTo(0,0)}
  let el=e.target.closest('[data-act]');if(!el)return
  const [k,v]=el.dataset.act.split(/:(.*)/)
  if(k==='quant')scanOrder='Best fit'
  if(editDesk(k,v))return
  switch(k){
- case 'close':closePanel();break
- case 'back':{let [,,y,q]=focusList.pop();show(...focusList.at(-1).slice(0,2),true);if(q&&$('#lookup')){$('#lookup').value=q;$('#results').innerHTML=searchhits(q)}panel.scrollTop=y;break}
+ case 'close':leavePanel();break
+ case 'shareLink':shareRoute();break
+ case 'back':popPanel();break
  case 'sector':sector=v;needle='';limit=30;go('markets');if(page==='markets')$('#universe').scrollIntoView({block:'start'});break
  case 'period':period={ '1D':'r1d','1W':'r1w','1M':'r1m'}[v];render();break
  case 'tab':tab=v;render();break
@@ -284,9 +423,10 @@ document.addEventListener('click',e=>{
  default:show(k,v)
  }
 })
-panel.addEventListener('cancel',()=>focusList=[])
+panel.addEventListener('cancel',e=>{e.preventDefault();leavePanel()})
 document.addEventListener('keydown',e=>{if(D&&((e.key.toLowerCase()==='k'&&(e.metaKey||e.ctrlKey))||(e.key==='/'&&!/INPUT|TEXTAREA/.test(e.target.tagName)))){e.preventDefault();show('search')}})
-addEventListener('hashchange',()=>{if(D)navigate()})
+addEventListener('popstate',restoreRoute)
+addEventListener('hashchange',()=>{if(D&&!parsePath(location.pathname)&&page!==(location.hash.slice(1)||'home'))navigate()})
 function newest(k,v){return ({screen:()=>v.date,bar:()=>v.nifty_date,news:()=>v[0].date,wire:()=>v[0].date,book:()=>v.at(-1).day,flows:()=>v.at(-1).date})[k]?.()||v.date}
 async function sync(manual){
  if(syncing)return toast('Refresh in progress')
@@ -315,10 +455,10 @@ async function start(){
  try{
  try{localStorage.removeItem('rd:feed')}catch{}
  let past=read('paperFeed',null),r
- try{r=await (await fetch('./edition.json')).json()}catch{if(!past)throw Error();r=past}
+ try{r=await (await fetch('/edition.json')).json()}catch{if(!past)throw Error();r=past}
  D=r
  if(past)for(let k in sources){try{if((k!=='screen'||screenReady(past[k]))&&Date.parse(newest(k,past[k]))>Date.parse(newest(k,D[k])))D[k]=past[k]}catch{}}
- digest();selected=stackDefaults();startCheckpoints();render();enableGestures()
+ digest();selected=stackDefaults();startCheckpoints();render();enableGestures();await openInitial()
  if(production){
  poll();freshNews();sync(false)
  setInterval(rapid,8000)
@@ -327,7 +467,7 @@ async function start(){
  setInterval(()=>freshNews(),60000)
  }
  setInterval(()=>{if(production&&!document.hidden&&!panel.open)sync(false)},180000)
- if('serviceWorker' in navigator&&location.hostname==='radar.askakshay.com')navigator.serviceWorker.register('./sw.js').catch(()=>{})
+ if('serviceWorker' in navigator&&location.hostname==='radar.askakshay.com')navigator.serviceWorker.register('/sw.js').catch(()=>{})
  }catch(err){console.error(err);app.innerHTML='<div class="loading">Edition unavailable. <a href="./">Retry</a></div>'}
 }
 
@@ -567,7 +707,7 @@ function updateBody(){
  })
  if(focused)[...root.querySelectorAll('button')].find(o=>o.dataset.act===focused)?.focus({preventScroll:true})
  window.scrollTo(0,at)
- voiceIcon()
+ motion.mount();voiceIcon()
 }
 function bodyContent(){
  const pages={home:nextHome,markets,strategies,news:newsPage,watch}
@@ -723,7 +863,7 @@ function light(previous,root=document){
  if(!['up','down'].includes(cue)||el.getBoundingClientRect().top>innerHeight+100)continue
  const step=new Map(rollDiff(p.visible,d.visible).map(x=>[x.fromEnd,x]))
  const chars=[...d.visible]
- if((mode!=='calm'||el.closest('.folio'))&&step.size){
+ if((mode!=='calm'||el.closest('.folio,#companyQuote'))&&step.size){
  el.innerHTML=chars.map((c,i)=>{
  const n=step.get(chars.length-i-1)
  return n?`<span aria-hidden="true" class="digit"><span>${n.from}</span><span>${n.to}</span></span>`:esc(c)
@@ -732,7 +872,7 @@ function light(previous,root=document){
  el.setAttribute('role','img');el.setAttribute('aria-label',d.visible+', '+cue)
  el.classList.add('glint',cue)
  const tile=el.closest('.mosaic button')
- if(tile&&mode!=='calm')tile.animate([{boxShadow:'inset 0 0 0 2px '+(cue==='up'?'#7bffdf':'#ff999f')+',inset 0 0 25px #ffffff40'},{boxShadow:'inset 0 0 0 0 transparent'}],{duration:770,easing:'ease-out'})
+ if(tile&&mode!=='calm')tile.animate([{boxShadow:'inset 0 0 0 2px '+(cue==='up'?'#c0f655':'#ff8a7c')+',inset 0 0 25px #ffffff40'},{boxShadow:'inset 0 0 0 0 transparent'}],{duration:770,easing:'ease-out'})
  setTimeout(()=>{if(el.isConnected&&el.dataset.visible===d.visible){
  el.textContent=d.visible;el.classList.remove('glint',cue);el.removeAttribute('role');el.removeAttribute('aria-label')
  }},CUE_MS+90)
@@ -881,6 +1021,7 @@ function switchFocus(k,z='1D'){
  }
 }
 function navigate(){
+ motion.beforeNav()
  const was=nav.findIndex(o=>o[0]===page)
  const newPage=location.hash.slice(1)||'home',newIndex=nav.findIndex(o=>o[0]===newPage)
  const fwd=newIndex>was
@@ -893,10 +1034,8 @@ function navigate(){
  if(sector!=='All'&&$('#universe'))$('#universe').scrollIntoView()
  else if(revealChart&&page==='home'){revealChart=false;$('.pack')?.scrollIntoView({block:'center'})}else window.scrollTo(0,0)
  }
- if(reduced()||newIndex===was||mode==='calm'){change();return}
- document.documentElement.dataset.dir=fwd?'right':'left'
  change()
- $('main').animate([{transform:`translateX(${fwd?12:-12}px)`},{transform:'none'}],{duration:230,easing:'cubic-bezier(.2,.7,.25,1)'})
+ if(newIndex!==was)motion.slide(fwd)
 }
 function enableGestures(){
  matchMedia('(max-width:760px)').addEventListener('change',()=>{if(page==='news')reloadList()})
@@ -1297,7 +1436,7 @@ function buildResearch(){
  if(panel.open&&['quant','journalQ'].includes(k))show(k,v,true)
  }
  try{
- const w=workerRef=new Worker('./quant-worker.mjs',{type:'module'})
+ const w=workerRef=new Worker('/quant-worker.mjs',{type:'module'})
  w.onmessage=e=>finish(e.data)
  w.onerror=()=>{if(screen===latestScreen&&!finished)finish(discover(screen.rows))}
  w.postMessage(screen.rows)
@@ -1359,7 +1498,7 @@ function departments(){
 }
 function publisher(){
  return `<section class="publisher"><div><h2>Three systems, one ledger</h2><p>See the market, decide by rules, prove it on paper.</p></div>
- <div><b>01 / Alpha</b><p>The data platform behind prices, fundamentals and market breadth.</p></div>
+ <div><b>01 / Alpha</b><p>The data platform behind prices, fundamentals and market breadth.</p><a class="legacyRef" href="https://alpha.askakshay.com/?classic=1">Original Alpha ${arrow(-45,15)}</a></div>
  <div><b>02 / Tripwire</b><p>Daily rules with results measured in units of initial risk, or R.</p></div>
  <div><b>03 / Rulebook</b><p>Weekly quality screens tracked in rupees. The two books share a log and keep separate results.</p></div></section>`
 }
