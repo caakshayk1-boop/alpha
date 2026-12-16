@@ -7,7 +7,12 @@ async function read(path){
  const r=await fetch('https://radar.askakshay.com/api/'+path,{signal:AbortSignal.timeout(25000)})
  if(r.ok){
  const data=await r.json()
- if(!path.startsWith('feed/screen')||data.rows?.some(row=>measures(row)))return data
+ if(path==='tape'){
+ // During a rollout, a previous edge response can outlive the new assets.
+ if(hasGlobalQuotes(data))return data
+ console.log('Radar check waiting for current quote set',Object.keys(data.tape||{}))
+}else if(!path.startsWith('feed/screen')||data.rows?.some(row=>measures(row)))return data
+else
  console.log('Radar check waiting for complete closing screen',data.date,data.rows?.length,Object.keys(data.rows?.[0]||{}).join(','))
  }
  else console.log('Radar check',path,r.status)
@@ -29,9 +34,15 @@ if(!p.count||!p.tape?.NIFTY||!b.daily?.length||!h.length||!s.rows?.length)throw 
 if(c.active&&trades.length<s.rows.length*.5)throw Error('Session coverage under 50%')
 
 
+function hasGlobalQuotes(stream){
+ const ref=stream?.reference?.MYRINR
+ const age=Date.now()-Date.parse(ref?.day)
+ const fallback=Number.isFinite(ref?.value)&&ref.value>0&&age>=0&&age<8*86400000
+ return ['USDINR','MYRINR','SILVER','GOLD'].every(k=>stream?.tape?.[k]?.[0]>0||(k==='MYRINR'&&fallback))
+}
 const stream=await read('tape')
-console.log('Radar tape check',new Date(stream.checked).toISOString(),Object.keys(stream.tape).join(' '),'points',stream.lines.NIFTY?.length)
-if(!['USDINR','MYRINR','SILVER','GOLD'].every(k=>stream.tape[k]||(k==='MYRINR'&&stream.reference?.MYRINR?.value>0&&stream.reference.MYRINR.day)))throw Error('Missing FX or precious metals')
+if(!hasGlobalQuotes(stream))throw Error('Missing FX or precious metals')
+console.log('Radar tape check',new Date(stream.checked).toISOString(),Object.keys(stream.tape).join(' '),'points',stream.lines.NIFTY?.length,'MYR/INR',stream.tape.MYRINR?'tick':'ECB reference '+stream.reference.MYRINR.day)
 for(const f of ['stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/fold.svg','assets/grain.svg','edition.css','assets/clash.woff2','assets/satoshi.woff2','terminal.css','journal.mjs','snapshot.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)

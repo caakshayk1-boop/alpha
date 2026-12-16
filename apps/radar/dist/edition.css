@@ -180,3 +180,6 @@ html body.still *,html body.still *:before,html body.still *:after{animation:non
  .terminalBox .hd h2{font-size:1.15rem}.terminalBox .tabs button{padding:3px 6px}
  .prNote .pLink{font-size:.76rem}
 }
+.logbody h2,.logbody h3{font-weight:550;letter-spacing:-.018em;word-spacing:.035em}
+.logbody>section>p{margin:8px 0 12px}.logbody .eventitem,.counts button{border-color:var(--stroke)}
+.counts button.picked,.activity .counts button:first-child{background:#283720;color:var(--lime);border-color:#627c46;box-shadow:none}
