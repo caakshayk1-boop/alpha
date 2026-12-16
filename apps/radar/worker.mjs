@@ -101,7 +101,7 @@ const settled=ps=>Promise.all(ps.map(p=>p.catch(()=>null)))
 
 const core=['RELIANCE','HDFCBANK','ICICIBANK','INFY','BHARTIARTL','TCS','LT','SBIN','ITC','TITAN','AXISBANK','BAJFINANCE','HINDUNILVR','KOTAKBANK','HCLTECH','SUNPHARMA','MARUTI','NTPC','ADANIPORTS','JPL','M&M','JSWSTEEL','POWERGRID','HAL','BEL','ADANIENT','ONGC','TATASTEEL','ULTRACEMCO','BAJAJFINSV','WIPRO','INDUSINDBK','COALINDIA','HINDALCO','ASIANPAINT','NESTLEIND','TATACONSUM','TECHM','CIPLA','TRENT']
 async function stream(env){
- return cache('prices-v6',async()=>{
+ return cache('prices-edition2',async()=>{
  const market=clock().active
  const [t,m,eq]=await settled([call(env,'ALPHA','ticker'),call(env,'TRIPWIRE','tick?i=1&m=1'),market?call(env,'TRIPWIRE','tick?s='+encodeURIComponent(core.join(','))):Promise.resolve(null)])
  const now=Date.now(),quotes={},tape={},lines={}
@@ -117,11 +117,23 @@ async function stream(env){
  if(spark?.t&&Math.abs(spark.pt-latest[2])<1800)lines[key]=series(spark).slice(-310)
  }
  if(!Object.keys(tape).length)throw Error()
- return json({quotes,tape,lines,checked:now},6)
+ const reference={}
+ // Keep reference data separate so it can never be presented as a tick.
+ if(!tape.MYRINR)try{
+ const ref=await cache('ref-myr-v2',async()=>{
+ const data=await call(env,'ALPHA','market-ticker')
+ const r=data?.quotes?.find(q=>q.id==='myrinr'&&q.source==='ECB')
+ const age=now-Date.parse(r?.asOf)
+ if(!Number.isFinite(r?.value)||r.value<=0||!(age>=0&&age<8*86400000))throw Error('No dated reference')
+ return json({day:r.asOf,value:r.value},1800)
+ })
+ reference.MYRINR=await ref.json()
+ }catch{}
+ return json({quotes,tape,lines,reference,checked:now},6)
  })
 }
 function quotes(env){
- return cache('market-v6',async()=>{
+ return cache('market-edition2',async()=>{
  const [a,b,fast]=await settled([call(env,'ALPHA','live?part=0'),call(env,'ALPHA','live?part=1'),stream(env).then(r=>r.json())])
  const now=Date.now(),quotes={}
  for(const part of [a,b,fast])for(const [sym,q] of Object.entries(part?.quotes||{})){
@@ -129,7 +141,7 @@ function quotes(env){
  }
  const count=Object.keys(quotes).length
  if(!count&&!fast)throw Error()
- return json({count,quotes,tape:fast?.tape||{},lines:fast?.lines||{},checked:now,parts:[a?.count||0,b?.count||0]},clock(now).active?7:45)
+ return json({count,quotes,reference:fast?.reference||{},tape:fast?.tape||{},lines:fast?.lines||{},checked:now,parts:[a?.count||0,b?.count||0]},clock(now).active?7:45)
  })
 }
 

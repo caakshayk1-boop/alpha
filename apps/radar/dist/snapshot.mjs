@@ -1,16 +1,16 @@
 
 export function paintReport(c,model){
- const g=c.getContext('2d'),ice='#84c6ff',dim='#98aec3',white='#f2f6fc',line='#263649'
+ const g=c.getContext('2d'),ice='#c0f655',dim='#98aec3',white='#f2f6fc',line='#263649'
  c.width=1080;c.height=1440
  const bg=g.createLinearGradient(0,0,1020,1440)
- bg.addColorStop(0,'#13263c');bg.addColorStop(.4,'#0c1624');bg.addColorStop(1,'#080f19')
+ bg.addColorStop(0,'#202d25');bg.addColorStop(.4,'#111c15');bg.addColorStop(1,'#0c1210')
  g.fillStyle=bg;g.fillRect(0,0,1080,1440)
  function write(str,x,y,size,color=white,width=955,bold=550,mono=false){
- g.fillStyle=color;g.font=`${bold} ${size}px ${mono?'Jet,monospace':'Grotesque,Tight,sans-serif'}`
+ g.fillStyle=color;g.font=`${bold} ${size}px ${mono?'Jet,monospace':'Clash Display,Tight,sans-serif'}`
  g.fillText(str,x,y,width)
  }
  const rule=y=>{g.fillStyle=line;g.fillRect(60,y,960,2)}
- const tone=n=>n>0?'#55e1c3':n<0?'#ff8586':white
+ const tone=n=>n>0?'#c0f655':n<0?'#ff8586':white
  for(let i=0;i<3;i++){g.fillStyle=ice;g.beginPath();g.moveTo(60,76+12*i);g.lineTo(89,59+12*i);g.lineTo(110,67+12*i);g.lineTo(81,84+12*i);g.fill()}
  write('Radar',130,99,47,white,300,720);write(model.tag,632,94,24,ice,380,500,true)
  rule(142)
@@ -42,5 +42,5 @@ export function paintReport(c,model){
  }
  rule(1240);write(model.time,60,1294,26,dim)
  write('radar.askakshay.com',60,1374,32,ice)
- write('Delayed data  /  Research only',565,1374,24,dim,450,500,true)
+ write('Paper. Not a recommendation.',565,1374,24,dim,450,500,true)
 }

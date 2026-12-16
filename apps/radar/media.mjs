@@ -22,3 +22,13 @@ try{
  }
  console.log('Radar fonts and installation icons built')
 }finally{rmSync(temp,{recursive:true,force:true})}
+
+// The two variable webfonts come directly from Fontshare.
+async function webfont(file,url){
+ const r=await fetch(url,{signal:AbortSignal.timeout(18000)})
+ const data=Buffer.from(await r.arrayBuffer())
+ if(!r.ok||data.subarray(0,4).toString()!=='wOF2')throw Error('Invalid WOFF2 '+file)
+ writeFileSync(join(output,file+'.woff2'),data)
+}
+await webfont('clash','https://cdn.fontshare.com/wf/DK2FOA46SRWJ5HXWWU5TK4N4CMHYD236/FPEAXZZSH5L2K5MTJFRIWD2MC32IJMN3/THOOS4VOCKT7H2XEB27NQDYM2NYS4AAR.woff2')
+await webfont('satoshi','https://cdn.fontshare.com/wf/NWBQYJIM7GCZ5XWD7D26ARB3VDY55ZRT/K63EV2KZIGKLE7RANQ2U42S6SVHU5RJ7/X6XYTKIVDUW7GZTZPZNN4EUM5KH54KHF.woff2')
