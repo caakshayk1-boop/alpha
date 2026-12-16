@@ -65,7 +65,7 @@ function metric(i){
 }
 const navlinks=()=>nav.map(([key,name,icon])=>`<a href="#${key}" ${page===key?'aria-current="page"':''}>${ic(icon,18)}${name}</a>`).join('')
 function shell(){
- return `<header><div class="wrap top"><a class="brand" href="#home"><img alt="" src="./assets/radar.svg">Radar</a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd aria-hidden="true">⌘ K</kbd>','searchbar','Search ⌘ K · Companies')}${btn('settings',ic('SlidersHorizontal',19),'ib','Display and data settings')}</div></div></header><nav class="dock">${navlinks()}</nav>${newStatus()}`
+ return `<header><div class="wrap top"><a class="brand" href="#home"><img alt="" src="/assets/radar.svg">Radar</a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd aria-hidden="true">⌘ K</kbd>','searchbar','Search ⌘ K · Companies')}${btn('settings',ic('SlidersHorizontal',19),'ib','Display and data settings')}</div></div></header><nav class="dock">${navlinks()}</nav>${newStatus()}`
 }
 const hd=(title,icon,more='')=>`<div class="hd"><h2>${ic(icon,20)}${title}</h2>${more}</div>`
 const tabs=(list,key,s)=>`<div class="tabs">${list.map(v=>btn(key+':'+v,v,s===v?'active':'').replace('<button ','<button aria-pressed="'+(s===v)+'" ')).join('')}</div>`
@@ -349,7 +349,7 @@ function detail(type,arg){
  case 'gate':return `${paper}<h2>Market gate</h2>${explain('gate')}${policy}<p>${date(D.gate.date,true)} · Tripwire · ${D.gate.on?'Open':'Off'}</p>`+D.gate.checks.map(x=>`<h3>${x.ok?'Pass':'Fail'} · ${esc(x.rule)}</h3><p>${esc(x.value)}</p>`).join('')+btn('aboutRules','How selections work','legacyRef')
  case 'aboutRules':return `<h2>How selections work</h2><p>Tripwire runs three daily engines. Rulebook runs four weekly screens. Radar groups identical symbols for the same run date. The lab starts with two optional filters, a price above the 200-day average and return on capital of at least 20%. All selected filters must pass. Both requires one listing from each family on that date. An overlap means at least two rules listed a name.</p><p>A listing is a research observation. The paper book records entries separately. Radar excludes the experimental trailing variant and voided observations. More matches do not establish higher returns.</p>`
  case 'search':return `<label class="query">${ic('Search')}<input id="lookup" autocomplete="off" placeholder="Company or symbol" aria-label="Search companies"></label><div id="results">${searchhits()}</div>`
- case 'settings':return `<h2>Display & data</h2>${guideToggle()}${btn('clock',ic('Clock3')+'Session monitor','soft')}<h3>Motion</h3>${tabs(['Lively','Calm','Off'],'motion',mode==='off'?'Off':mode==='calm'?'Calm':'Lively')}<h3>${esc(feedStatus)}</h3><p>${lastFetch?'Last check '+lastFetch:'Using the published edition.'}</p>${btn('refresh',ic('RefreshCw')+'Refresh data','soft')}${val('Market screen',date(s.date,true))}${val('Market pulse',date(b.nifty_date,true))}${val('Latest headline',stamp(events[0].date))}${val('Tripwire selections',date(D.daily.date,true))}${val('Rulebook ledger',date(D.weekly.date,true))}<p>These are published snapshots. Quotes can lag. Research and simulation only. All times are in India.</p><details><summary>Source files</summary>${Object.entries(sources).filter(([k])=>!['daily','weekly','gate'].includes(k)).map(([k,path])=>`<a target="_blank" rel="noopener" class="keyrow" href="https://raw.githubusercontent.com/caakshayk1-boop/${path}">${k} ${ic('ExternalLink',16)}</a>`).join('')}</details><h3>Install Radar</h3><p>On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and select Install app or Add to Home screen.</p><p>Your notes, saved companies and articles stay in this browser. Clearing site data removes them.</p><a target="_blank" href="./assets/credits.txt" class="link">Asset credits</a>`
+ case 'settings':return `<h2>Display & data</h2>${guideToggle()}${btn('clock',ic('Clock3')+'Session monitor','soft')}<h3>Motion</h3>${tabs(['Lively','Calm','Off'],'motion',mode==='off'?'Off':mode==='calm'?'Calm':'Lively')}<h3>${esc(feedStatus)}</h3><p>${lastFetch?'Last check '+lastFetch:'Using the published edition.'}</p>${btn('refresh',ic('RefreshCw')+'Refresh data','soft')}${val('Market screen',date(s.date,true))}${val('Market pulse',date(b.nifty_date,true))}${val('Latest headline',stamp(events[0].date))}${val('Tripwire selections',date(D.daily.date,true))}${val('Rulebook ledger',date(D.weekly.date,true))}<p>These are published snapshots. Quotes can lag. Research and simulation only. All times are in India.</p><details><summary>Source files</summary>${Object.entries(sources).filter(([k])=>!['daily','weekly','gate'].includes(k)).map(([k,path])=>`<a target="_blank" rel="noopener" class="keyrow" href="https://raw.githubusercontent.com/caakshayk1-boop/${path}">${k} ${ic('ExternalLink',16)}</a>`).join('')}</details><h3>Install Radar</h3><p>On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and select Install app or Add to Home screen.</p><p>Your notes, saved companies and articles stay in this browser. Clearing site data removes them.</p><a target="_blank" href="/assets/credits.txt" class="link">Asset credits</a>`
  }
 }
 
@@ -493,7 +493,7 @@ async function start(){
  }
  setInterval(()=>{if(production&&!document.hidden&&!panel.open)sync(false)},180000)
  if('serviceWorker' in navigator&&location.hostname==='radar.askakshay.com')navigator.serviceWorker.register('/sw.js').catch(()=>{})
- }catch(err){console.error(err);app.innerHTML='<div class="loading">Edition unavailable. <a href="./">Retry</a></div>'}
+ }catch(err){console.error(err);app.innerHTML='<div class="loading">Edition unavailable. <a href="/">Retry</a></div>'}
 }
 
 function mergeQuotes(){
@@ -1477,7 +1477,7 @@ function cover(){
  const weekday=dt.toLocaleDateString('en-GB',{weekday:'long',timeZone:'Asia/Kolkata'})
  const idx=current.sub.lastIndexOf(' ')
  const mood=quoteError?'Feed paused':view.c.active?live?'NSE delayed':'Last close':sessionDay()!==view.c.day?'NSE closed':'NSE '+view.c.phase.toLowerCase()
- return `<section class="coverStory"><img src="./assets/fold.svg" alt="" fetchpriority="high">
+ return `<section class="coverStory"><img src="/assets/fold.svg" alt="" fetchpriority="high">
  <div class="editionLine">${weekday} ${date(day)} <i></i> ${mood} <i></i> Issue ${issue}</div>
  <h1>${esc(current.title)}<br>${esc(current.sub.slice(0,idx))} <em>${esc(current.sub.slice(idx+1))}</em></h1>
  <div class="briefLinks">${btn('brief','Read brief '+arrow(-45,18),'snow')}${'speechSynthesis'in window?btn('voice',ic('Headphones')+'Listen','voice'):''}</div>

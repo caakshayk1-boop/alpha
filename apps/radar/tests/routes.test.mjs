@@ -26,7 +26,12 @@ test('public pages carry unique canonical metadata and genuine PNG share cards',
  assert.equal(html.match(/rel="canonical"/g)?.length,1)
  assert.equal(html.match(/property="og:image"/g)?.length,1)
  assert.ok(html.includes('rel="canonical" href="'+host+path+'"'))
- assert.ok(html.includes('<base href="/">'))
+ assert.doesNotMatch(html,/<base |(?:src|href)="\.\//)
+ for(const [,asset] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
+ const resolved=new URL(asset,host+path)
+ assert.ok(!resolved.pathname.startsWith(path.split('/').slice(0,2).join('/')+'/')||resolved.pathname===path)
+ }
+ assert.match(html,/<script type="module" src="\/app\.mjs/)
  const r=await visit('/og'+path+'.png'),b=new DataView(await r.arrayBuffer())
  assert.equal(r.headers.get('content-type'),'image/png')
  assert.ok(b.byteLength>6000)
