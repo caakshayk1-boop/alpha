@@ -594,6 +594,15 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Only redirect browser visits to the front page. Keep data, original links, and member routes on this service.
+    if (url.hostname === 'tripwire.askakshay.com' && (url.pathname === '/' || url.pathname === '/index.html') &&
+        (request.method === 'GET' || request.method === 'HEAD') && url.searchParams.get('classic') !== '1' &&
+        (request.headers.get('sec-fetch-mode') === 'navigate' || (request.headers.get('accept') || '').includes('text/html'))) {
+      return new Response(null, { status: 302, headers: {
+        location: 'https://radar.askakshay.com/books/tripwire',
+        'cache-control': 'private, no-store', vary: 'Accept, Sec-Fetch-Mode'
+      } });
+    }
     if (url.pathname.startsWith('/api/')) {
       if (url.search.length > MAX_SEARCH) return json({ ok: false, error: 'request too long' }, 414, { 'cache-control': 'no-store' });
       const cls = request.method === 'GET' ? ROUTE_CLASS[url.pathname.length > 5 ? url.pathname.replace(/\/$/, '') : url.pathname] : null;
