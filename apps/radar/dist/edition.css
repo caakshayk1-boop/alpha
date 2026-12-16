@@ -253,3 +253,23 @@ html body:not(.still) .memoCanvas button:active{transform:none}
  .memoTools button svg{display:none}
  .memoStamp,.memoStamp .link{font-size:.76rem}
 }
+
+.primer,.attention,.investigate,.local-tools,.guideTools,.primer>div:last-child{display:flex;align-items:center;gap:9px 15px;flex-wrap:wrap;min-width:0}
+.primer,.attention,.investigate{grid-column:1/-1}
+.primer,.attention,.local-tools{justify-content:space-between;padding:13px 0;margin-bottom:18px;border-bottom:1px solid var(--stroke)}
+.primer>div:first-child,.attention>div{flex:1 1 310px}
+.primer strong,.attention strong,.investigate strong{font:600 1.22rem/1.2 var(--title);display:block}
+.primer span,.attention span,.investigate span,.local-tools span,.deptCard .basis{display:block;font:500 .94rem/1.45 var(--body);color:#c2cdc4;margin-top:4px}
+.attention{background:#1d2924;border-left:4px solid var(--lime);border-bottom:0;padding:17px 18px;border-radius:10px;margin:0 0 20px}
+.attention strong,.plain dt{color:var(--lime)}
+.investigate{margin:18px 0 4px}
+.plain dt{font-weight:700;margin-top:16px}.plain dd{margin:5px 0 12px;color:var(--text)}
+.guideTools button,.primer button,.attention button,.local-tools button{min-height:44px}
+#checkRows>div{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--stroke)}
+#checkRows span,#restorePreview{color:#d9e2db;overflow-wrap:anywhere}
+#researchFile{width:100%;min-height:44px;display:block;color:inherit;margin-top:10px}
+#researchFile::file-selector-button{border-radius:12px;padding:12px;background:var(--lime);border:0}
+body :is(button,a,select,textarea,input):focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+body .coverStory :focus-visible{outline-color:var(--ink)}
+.folio button:nth-child(3),.folio button:nth-child(4){background:#19221e}
+@media(max-width:760px){.primer,.attention{gap:10px}.primer>div:last-child{gap:8px}.primer button,.attention button{font-size:.9rem}.attention{padding:14px}.attention .soft{flex:auto}.primer span,.attention span{font-size:.92rem}}

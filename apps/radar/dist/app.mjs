@@ -131,8 +131,8 @@ function newsMatches(){
 function watch(){
  const names=[...saved].map(s=>by.get(s)).filter(Boolean)
  let news=events.filter(x=>!x.archived&&x.syms.some(s=>saved.has(s)))
- return pageHead('Watchlist','Your saved companies and research notes on this device.',btn('search',ic('Plus')+'Add company','primary'))+
- `<div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(holdings(lots,by).value)+'</h2><span>View positions</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?names.map(x=>stockRow(x,'r1d')+(notes[x.sym]?`<p class="memo">${esc(notes[x.sym])}</p>`:'')).join(''):empty('Build your watchlist','Star a company to keep its price and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
+ return pageHead('Watchlist','Watchlist and notes stay in this browser. Clearing site data erases them.',btn('search',ic('Plus')+'Add company','primary'))+
+ `<div class="local-tools">${btn('researchBackup','Backup & restore','soft')}<span>Private · No cloud sync</span></div><div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(holdings(lots,by).value)+'</h2><span>Open value · Before costs · Radar marks · ${briefDate()}</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?names.map(x=>stockRow(x,'r1d')+(notes[x.sym]?`<p class="memo">${esc(notes[x.sym])}</p>`:'')).join(''):empty('Build your watchlist','Star a company to keep its price and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
 }
 
 import {host,pathFor,parsePath,pastBrief} from './paths.mjs'
@@ -156,6 +156,7 @@ function setIdentity(){
 const rootURL=()=>page==='home'?'/':'/#'+page
 const here=()=>location.pathname+location.search+location.hash
 const stacks=new Map()
+let returningToGuide=false,lastGuideBook
 let serial=0
 function markRoute(replace){
  if(!restoring){
@@ -179,6 +180,14 @@ function restoreRoute(){
  try{
  const info=parsePath(location.pathname)
  const state=history.state
+ if(returningToGuide&&!info&&panel.open){
+ returningToGuide=false
+ focusList=[]
+ show('guide','',true)
+ panel.querySelector('[data-act="book:'+lastGuideBook+'"]')?.focus()
+ return
+ }
+ returningToGuide=false
  if(info){
  const section=nav.some(x=>x[0]===state?.section)?state.section:'home'
  if(page!==section){page=section;render()}
@@ -202,7 +211,11 @@ function leavePanel(){
 }
 function popPanel(){
  const [k,v,y,q]=focusList.at(-1)
- if(editionLink(k,v)&&history.state?.depth>0){history.back();return}
+ if(editionLink(k,v)&&history.state?.depth>0){
+ returningToGuide=focusList.at(-2)?.[0]==='guide'
+ if(returningToGuide)lastGuideBook=v
+ history.back();return
+ }
  focusList.pop()
  const prev=focusList.at(-1)
  if(!prev)return closePanel()
@@ -300,7 +313,7 @@ function company(s){
  <h3>52-week range</h3>${range?`<div class="range"><i style="left:${(x.price-x.low52)/(x.high52-x.low52)*100}%"></i></div>`:''}<div class="hd">${ru(x.low52)}<span>${ru(x.high52)}</span></div>
  ${val('200-day average',ru(x.sma200))}${val('One month',price(x.r1m))}${val('One year',price(x.r1y))}${val('P/E',fmt(x.pe))}${val('Return on capital',finite(x.roce)?fmt(x.roce,1)+'%':'—')}${val('RSI',fmt(x.rsi,1))}`:'<p>Price unavailable in this screen.</p>'}
  <h3>Quality × Momentum</h3><div id="mixdetail">${mixDetail(s)}</div><h3>Strategy matches</h3>${data.flatMap(z=>z.engines.map(y=>btn('engine:'+y.id,`<span>${esc(method(y.id)[1])}<small>${date(z.date)} · ${esc(y.state)}${finite(y.score)?' · '+y.score+'/100':''}</small></span>${ic('Layers')}`,'keyrow')+(y.checks||[]).map(c=>`<p>${esc(c)}</p>`).join('')||'')).join('')||'<p>No current paper records.</p>'}
- ${eng.flatMap(e=>e.skips.filter(z=>z[0]===s).map(z=>'<h3>'+esc(method(e.id)[1])+' · skipped</h3><p>'+esc(z[1])+'</p>')).join('')}<h3>My research note</h3><textarea maxlength="1500" placeholder="What would change my mind?" aria-label="Research note">${esc(notes[s])}</textarea>${btn('note:'+s,'Save to Watchlist','soft')}
+ ${eng.flatMap(e=>e.skips.filter(z=>z[0]===s).map(z=>'<h3>'+esc(method(e.id)[1])+' · skipped</h3><p>'+esc(z[1])+'</p>')).join('')}<h3>My research note</h3><small>Saved in this browser. Export a copy from Watchlist.</small><textarea maxlength="1500" placeholder="What would change my mind?" aria-label="Research note">${esc(notes[s])}</textarea>${btn('note:'+s,'Save to Watchlist','soft')}
  ${news.length?'<h3>Company news</h3>'+news.slice(0,5).map(v=>newsRow(v)).join(''):''}`
 }
 function engine(k){
@@ -311,8 +324,8 @@ function engine(k){
 }
 function book(k){
  let a=D.weekly.days,f=a.at(-1),o=f.restated?.was,b=D.book.at(-1)
- return k==='w'?`<small>Rulebook · ${date(f.date,true)} · Paper ledger</small><div class="big">${pnl(f.equity)}</div><p>Cumulative result across four screens</p>${explain('rulebook')}${spark(a.map(x=>x.equity),true,true)}${val('Open entries',f.open_n)}${val('Realised',pnl(f.realised))}${val('Unrealised',pnl(f.unrealised))}${a.length>1?val('Since '+date(a.at(-2).date),pnl(f.equity-a.at(-2).equity)):''}${o?`<h3>Revised ${date(f.restated.on,true)}</h3><p>${esc(f.restated.reason)}</p>${val('First filed · '+o.open_n+' open',pnl(o.equity))}${val('Correction to '+date(f.date),pnl(f.equity-o.equity))}`:''}<h3>Open entries</h3>${D.weekly.open.map(x=>btn('stock:'+x.sym,`<span>${esc(x.sym)}<small>${date(x.entryDay)} · ${esc(method(x.engine)[1])}</small></span><span>Paper</span>`,'keyrow')).join('')}`:
- `<small>Tripwire · ${date(b.day,true)} · Paper snapshot</small><div class="big">${sign(b.closedR+b.openR)} R</div><p>Price result in units of initial risk, before costs. Kept separate from Rulebook’s rupee ledger.</p>${explain('tripwire')}${spark(D.book.map(x=>x.openR+x.closedR),true,true)}${val(b.open+' open',sign(b.openR)+' R')}${val(b.closed+' closed',sign(b.closedR)+' R')}${val('Missing marks',b.unmarked)}<h3>By strategy</h3>${Object.entries(b.engines).map(([k,z])=>val(esc(method(k)[1]),sign(z.openR+z.closedR)+' R')).join('')}<p>Raw results cover different numbers of entries and holding periods. They do not establish a winning strategy.</p>`
+ return k==='w'?`<small>Rulebook · ${date(f.date,true)} · Paper ledger</small><div class="big">${pnl(f.equity)}</div><p>Rulebook paper ledger · Realised exits plus open marks after recorded charges. Open marks include allocated buy costs. Future exit costs are unknown.</p>${explain('rulebook')}${spark(a.map(x=>x.equity),true,true)}${val('Open entries',f.open_n)}${val('Realised · exits after charges',pnl(f.realised))}${val('Open · after entry charges',pnl(f.unrealised))}${a.length>1?val('Since '+date(a.at(-2).date),pnl(f.equity-a.at(-2).equity)):''}${o?`<h3>Revised ${date(f.restated.on,true)}</h3><p>${esc(f.restated.reason)}</p>${val('First filed · '+o.open_n+' open',pnl(o.equity))}${val('Correction to '+date(f.date),pnl(f.equity-o.equity))}`:''}<h3>Open entries</h3>${D.weekly.open.map(x=>btn('stock:'+x.sym,`<span>${esc(x.sym)}<small>${date(x.entryDay)} · ${esc(method(x.engine)[1])}</small></span><span>Paper</span>`,'keyrow')).join('')}`:
+ `<small>Tripwire · ${date(b.day,true)} · Paper snapshot</small><div class="big">${sign(b.closedR+b.openR)} R</div><p>Open and closed paper positions in units of initial risk, before costs. Kept separate from Rulebook’s rupee ledger.</p>${explain('tripwire')}${spark(D.book.map(x=>x.openR+x.closedR),true,true)}${val(b.open+' open',sign(b.openR)+' R')}${val(b.closed+' closed',sign(b.closedR)+' R')}${val('Missing marks',b.unmarked)}<h3>By strategy</h3><small>Tripwire paper · Open + closed · Before costs · ${date(b.day,true)}</small>${Object.entries(b.engines).map(([k,z])=>val(esc(method(k)[1]),sign(z.openR+z.closedR)+' R')).join('')}<p>Raw results cover different numbers of entries and holding periods. They do not establish a winning strategy.</p>`
 }
 function searchhits(q=''){let rows=filtered([...by.values()],q).sort((a,b)=>Number(b.sym===q.toUpperCase())-Number(a.sym===q.toUpperCase())||b.mcap_cr-a.mcap_cr).slice(0,20);return rows.map(o=>stockRow(o,'r1d')).join('')||empty('No company found','Check the name or symbol.')}
 function detail(type,arg){
@@ -345,6 +358,9 @@ function detail(type,arg){
  case 'alerts':return alertView()
  case 'portfolio':return paper+portfolio()
  case 'clock':return quoteDetails()
+ case 'guide':return quickGuide()
+ case 'health':return healthPage()
+ case 'researchBackup':return backupView()
  case 'target':return target(arg)
  case 'lot':return lot(arg)
  case 'instrument':return instrument(arg)
@@ -356,7 +372,7 @@ function detail(type,arg){
  case 'gate':return `${paper}<h2>Market gate</h2>${explain('gate')}${policy}<p>${date(D.gate.date,true)} · Tripwire · ${D.gate.on?'Open':'Off'}</p>`+D.gate.checks.map(x=>`<h3>${x.ok?'Pass':'Fail'} · ${esc(x.rule)}</h3><p>${esc(x.value)}</p>`).join('')+btn('aboutRules','How selections work','legacyRef')
  case 'aboutRules':return `<h2>How selections work</h2><p>Tripwire runs three daily engines. Rulebook runs four weekly screens. Radar groups identical symbols for the same run date. The lab starts with two optional filters, a price above the 200-day average and return on capital of at least 20%. All selected filters must pass. Both requires one listing from each family on that date. An overlap means at least two rules listed a name.</p><p>A listing is a research observation. The paper book records entries separately. Radar excludes the experimental trailing variant and voided observations. More matches do not establish higher returns.</p>`
  case 'search':return `<label class="query">${ic('Search')}<input id="lookup" autocomplete="off" placeholder="Company or symbol" aria-label="Search companies"></label><div id="results">${searchhits()}</div>`
- case 'settings':return `<h2>Display & data</h2>${guideToggle()}${btn('clock',ic('Clock3')+'Session monitor','soft')}<h3>Motion</h3>${tabs(['Lively','Calm','Off'],'motion',mode==='off'?'Off':mode==='calm'?'Calm':'Lively')}<h3>${esc(feedStatus)}</h3><p>${lastFetch?'Last check '+lastFetch:'Using the published edition.'}</p>${btn('refresh',ic('RefreshCw')+'Refresh data','soft')}${val('Market screen',date(s.date,true))}${val('Market pulse',date(b.nifty_date,true))}${val('Latest headline',stamp(events[0].date))}${val('Tripwire selections',date(D.daily.date,true))}${val('Rulebook ledger',date(D.weekly.date,true))}<p>These are published snapshots. Quotes can lag. Research and simulation only. All times are in India.</p><details><summary>Source files</summary>${Object.entries(sources).filter(([k])=>!['daily','weekly','gate'].includes(k)).map(([k,path])=>`<a target="_blank" rel="noopener" class="keyrow" href="https://raw.githubusercontent.com/caakshayk1-boop/${path}">${k} ${ic('ExternalLink',16)}</a>`).join('')}</details><h3>Install Radar</h3><p>On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and select Install app or Add to Home screen.</p><p>Your notes, saved companies and articles stay in this browser. Clearing site data removes them.</p><a target="_blank" href="/assets/credits.txt" class="link">Asset credits</a>`
+ case 'settings':return `<h2>Display & data</h2><div class="guideTools">${btn('guide','Glossary','soft')}${btn('health','Feed status','soft')}${btn('researchBackup','Backup & restore','soft')}</div>${guideToggle()}${btn('clock',ic('Clock3')+'Session monitor','soft')}<h3>Motion</h3>${tabs(['Lively','Calm','Off'],'motion',mode==='off'?'Off':mode==='calm'?'Calm':'Lively')}<h3>${esc(feedStatus)}</h3><p>${lastFetch?'Last check '+lastFetch:'Using the published edition.'}</p>${btn('refresh',ic('RefreshCw')+'Refresh data','soft')}${val('Market screen',date(s.date,true))}${val('Market pulse',date(b.nifty_date,true))}${val('Latest headline',stamp(events[0].date))}${val('Tripwire selections',date(D.daily.date,true))}${val('Rulebook ledger',date(D.weekly.date,true))}<p>These are published snapshots. Quotes can lag. Research and simulation only. All times are in India.</p><details><summary>Source files</summary>${Object.entries(sources).filter(([k])=>!['daily','weekly','gate'].includes(k)).map(([k,path])=>`<a target="_blank" rel="noopener" class="keyrow" href="https://raw.githubusercontent.com/caakshayk1-boop/${path}">${k} ${ic('ExternalLink',16)}</a>`).join('')}</details><h3>Install Radar</h3><p>On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and select Install app or Add to Home screen.</p><p>Your notes, saved companies and articles stay in this browser. Clearing site data removes them.</p><a target="_blank" href="/assets/credits.txt" class="link">Asset credits</a>`
  }
 }
 
@@ -415,6 +431,10 @@ document.addEventListener('click',e=>{
  if(k==='quant')scanOrder='Best fit'
  if(editDesk(k,v))return
  switch(k){
+ case 'dismissIntro':guided=true;save('introduced',true);render();$('button[data-act="guide"]')?.focus();break
+ case 'downloadResearch':exportResearch();break
+ case 'restoreResearch':restoreResearch();break
+ case 'cancelRestore':pendingRestore=null;show('researchBackup','',true);break
  case 'close':leavePanel();break
  case 'learn':{
  learn=!learn;save('learn',learn)
@@ -431,9 +451,10 @@ document.addEventListener('click',e=>{
  case 'more':limit+=30;reloadList();break
  case 'voice':if('SpeechSynthesisUtterance'in window)audio();else show('brief');break
  case 'save':case 'note':{
- if(k==='note'){notes[v]=$('textarea').value.trim();save('notes',notes);saved.add(v)}
+ let retained=true
+ if(k==='note'){notes[v]=$('textarea').value.trim();retained=save('notes',notes);saved.add(v)}
  else if(saved.has(v))saved.delete(v);else saved.add(v)
- if(save('saved',[...saved]))toast(saved.has(v)?'Saved to Watchlist':'Removed from Watchlist')
+ if(save('saved',[...saved])&&retained)toast(saved.has(v)?'Saved to Watchlist':'Removed from Watchlist')
  document.querySelectorAll('.star').forEach(z=>{if(z.dataset.act==='save:'+v)z.outerHTML=star(v)})
  if(live)current=sessionBrief()
  if(page==='watch'||!panel.open)render();else delayedDraw=true
@@ -444,7 +465,7 @@ document.addEventListener('click',e=>{
  if(bookmarks.has(u))bookmarks.delete(u);else bookmarks.add(u)
  if(bookmarks.has(u))archive[u]=events[v];else delete archive[u];save('archive',archive);save('stories',[...bookmarks]);show('article',v,true);if(page==='news')reloadList();break}
  case 'motion':mode=v.toLowerCase();save('motion',mode);render();show('settings','',true);break
- case 'refresh':closePanel();poll(true);freshNews();sync(!production);break
+ case 'refresh':closePanel();poll(true);freshNews();sync(true);break
  default:show(k,v)
  }
 })
@@ -455,7 +476,10 @@ addEventListener('hashchange',()=>{if(D&&!parsePath(location.pathname)&&page!==(
 function newest(k,v){return ({screen:()=>v.date,bar:()=>v.nifty_date,news:()=>v[0].date,wire:()=>v[0].date,book:()=>v.at(-1).day,flows:()=>v.at(-1).date})[k]?.()||v.date}
 async function sync(manual){
  if(syncing)return toast('Refresh in progress')
- syncing=true;if(manual)toast('Checking published feeds…')
+ syncing=true
+ for(const key in sources)feedState[key]='loading'
+ refreshHealth()
+ if(manual)toast('Checking published feeds…')
  const data={...D},before=JSON.stringify(D);let ok=0
  await Promise.all(Object.keys(sources).map(async k=>{
  try{
@@ -465,8 +489,9 @@ async function sync(manual){
  }else obj=await loadRaw(k)
  if(['weekly','daily'].includes(k)&&!obj.paperOnly)throw Error('Outdated publication')
  if(k==='screen'&&!screenReady(obj))throw Error('Incomplete closing feed')
- if((k!=='screen'||obj.date!==D.screen.date||!D.screen.generated||obj.generated>=D.screen.generated)&&Date.parse(newest(k,obj))>=Date.parse(newest(k,D[k]))&&(!['bar','screen'].includes(k)||(k==='bar'?obj.history.length>1:sectors(obj.rows).length>0))){data[k]=obj;ok++}
- }catch{}
+ if((k!=='screen'||obj.date!==D.screen.date||!D.screen.generated||obj.generated>=D.screen.generated)&&Date.parse(newest(k,obj))>=Date.parse(newest(k,D[k]))&&(!['bar','screen'].includes(k)||(k==='bar'?obj.history.length>1:sectors(obj.rows).length>0))){data[k]=obj;ok++;feedState[k]='ok'}
+ else feedState[k]='error'
+ }catch{feedState[k]='error'}
  }))
  lastFetch=stamp(new Date());syncing=false
  feedStatus=ok===Object.keys(sources).length?'9 published files loaded':ok?`${ok} of ${Object.keys(sources).length} feeds checked`:'Using saved edition'
@@ -474,6 +499,8 @@ async function sync(manual){
  const prior=D
  try{D=data;digest();render();try{localStorage.setItem('rd:paperFeed',JSON.stringify(D))}catch{}}catch{D=prior;digest();render()}
  }
+ for(const key in sources)if(data[key]!==D[key]&&newest(key,data[key])!==newest(key,D[key]))feedState[key]='saved'
+ refreshHealth()
  if(manual)toast(feedStatus)
 }
 async function start(){
@@ -689,7 +716,7 @@ function target(s){
 }
 function portfolio(){
  const a=holdings(lots,by)
- return `<small>On this device · Paper positions</small><h2>My portfolio</h2>
+ return `<small>Paper · Open holdings · Before costs · Local entries and Radar marks · ${briefDate()}</small><h2>My portfolio</h2>
  ${a.list.length?`<div class="big">${ru(a.value)} ${price(a.percent)}</div>${val('Cost',ru(a.cost))}${val('Unrealised P&L',pnl(a.profit))}<small>${a.n} of ${a.list.length} included · ${briefDate()}</small>
  ${a.list.sort((a,b)=>b.mark-a.mark).map(p=>`<div class="position">${btn('lot:'+p.sym,`<span>${esc(p.sym)}<small>${p.qty} × ${ru(p.avg)} · ${p.x?asOf(p.x):'No quote'}</small></span><span>${ru(p.mark)}<small class="${color(p.change)}">${pnl(p.change)}</small></span>`,'keyrow')}<i style="width:${a.value?100*p.mark/a.value:0}%"></i></div>`).join('')}`:'<p>Track your own positions with quantity and average cost. No broker connection.</p>'}
  ${picker('pickLot','Add or edit a holding')}<p>Tap a position to edit it. Totals exclude missing prices, dividends, taxes and fees. Blue bars show portfolio weight.</p>`
@@ -868,18 +895,19 @@ async function poll(manual=false){
 }
 async function freshNews(manual=false){
  if(!production||checkingNews||document.hidden)return
- checkingNews=true
+ checkingNews=true;newsStatus='loading';refreshHealth()
  try{
  const r=await fetch('/api/headlines',{cache:'no-store',signal:AbortSignal.timeout(17000)})
  const items=await r.json()
  if(!r.ok||!items.length)throw Error()
+ newsStatus='ok'
  if(!manual&&JSON.stringify(items)===JSON.stringify(moreNews))return
  moreNews=items
  if(panel.open)pendingNews=true
  else{newsDigest();updateBody()}
  save('newsCache',items)
  if(manual)toast('Latest headline · '+stamp(items[0].date))
- }catch{if(manual)toast('Using saved headlines')}finally{checkingNews=false}
+ }catch{newsStatus='error';if(manual)toast('Using saved headlines')}finally{checkingNews=false;refreshHealth()}
 }
 function resume(){
  if(panel.open)return
@@ -1020,7 +1048,7 @@ function light(previous,root=document){
 function currencyDigits(k){return ['USDINR','MYRINR','USDMYR'].includes(k)&&pack?.tape?.[k]?.[0]!==+pack?.tape?.[k]?.[0]?.toFixed(2)?4:2}
 function newStatus(){
  const {c,newest}=view
- const label=quoteError?'Feed paused':live?'Delayed · '+timeOf(newest)+' IST':c.active&&!closeOnly?'Awaiting trades':date(D.screen.date)+' close'
+ const label=quoteError?'Feed paused':live?(c.active&&Date.now()/1000-newest>60?'Stale':'Delayed')+' · '+timeOf(newest)+' IST':c.active&&!closeOnly?'Awaiting trades':date(D.screen.date)+' close'
  return `<div class="sessionbar"><div class="wrap statusrow"><button data-act="clock"><i class="led ${live&&c.active&&!quoteError?'good':'cool'}"></i><strong>${label}</strong></button><span class="freq">${lastMarket?'Checked '+lastMarket+' IST':'Delayed market data'}</span>${btn('quotes',ic('Globe2',17)+'Quotes','quotesBtn')}${btn('check',ic('RefreshCw',16),'ib','Refresh prices and headlines')}${page==='home'?btn('contents',ic('List',17)+'Contents','mobileIndex'):''}${btn('tools',ic('Grid2x2',16)+'Tools','edstack')}</div></div>`
 }
 function pickSeries(){
@@ -1112,6 +1140,7 @@ function syncWidget(selector,html){
  if(out.innerHTML!==fresh.innerHTML)out.replaceWith(fresh)
 }
 function refreshSurface(full=true){
+ refreshHealth()
  const surface=panel.open?panel:document
  const before=reduced()||fxCold?null:collect(surface)
  syncWidget('.sessionbar',newStatus())
@@ -1144,7 +1173,7 @@ async function pollTape(){
  try{
  q=await priceRequest('tape')
  if(!Object.keys(q.tape).length)throw Error()
- }catch{fastFail=true;fxCold=true;return}
+ }catch{fastFail=true;fxCold=true;refreshHealth();return}
  finally{fastBusy=false}
  // The primary request may already have finished while this one was in flight.
  if(pack?.checked>=q.checked&&clock().active&&!fastFail)return
@@ -1268,7 +1297,7 @@ function contentFor(id){
  <div class="spacebar"><a href="#watch" class="txt">Watchlist ${arrow(-45)}</a>${btn('alerts','Alerts','link')}</div>`
  }
  const a=holdings(lots,by)
- return `${badge('Wallet','Paper portfolio')}<h2>${a.n?ru(a.value):'Track a position'}</h2><div class="shortlist">${a.n?val('Invested',ru(a.cost))+val('Open P&L',pnl(a.profit))+val('Return',price(a.percent)):`<p>Track what you paid, what changed and how much each position contributes.</p>`}</div>${btn('portfolio',(a.list.length?'Manage holdings':'Add a holding')+arrow(-45),'txt')}`
+ return `${badge('Wallet','Paper portfolio')}<small>Open · Before costs · Local entries and Radar marks · ${briefDate()}</small><h2>${a.n?ru(a.value):'Track a position'}</h2><div class="shortlist">${a.n?val('Invested',ru(a.cost))+val('Open P&L',pnl(a.profit))+val('Return',price(a.percent)):`<p>Track what you paid, what changed and how much each position contributes.</p>`}</div>${btn('portfolio',(a.list.length?'Manage holdings':'Add a holding')+arrow(-45),'txt')}`
 }
 function stackEditor(){
  return `<h2>Edit stacks</h2><p>Choose what each widget shows first. Turn widgets on or off in Tools. Swipe a card or use its tabs to see the other widgets.</p>
@@ -1733,9 +1762,9 @@ function folio(){
  const tick=(k,n,t,stamp,ts=0)=>quote('folio-'+k,n,t,'folio-'+stamp,ts)
  const row=(action,name,number,when,cls='')=>btn(action,`<small>${name} <span>${when}</span></small><strong>${number}</strong>`,cls)
  return `<section class="folio" aria-label="Market figures">
- ${row(session?'instrument:NIFTY':'metric:0','Nifty 50',tick('nifty',v,fmt(v),day,session?q[2]:0)+` <em class="${color(diff)}">${pct(diff)}</em>`,session?timeOf(q[2])+' IST':date(day))}
+ ${row(session?'instrument:NIFTY':'metric:0','Nifty 50',tick('nifty',v,fmt(v),day,session?q[2]:0)+` <em class="${color(diff)}">${pct(diff)}</em>`,session?'Delayed · '+timeOf(q[2])+' IST':'Close · '+date(day))}
  ${row('breadth','Breadth',`<span class="pos">↑ ${tick('up',bre.up,fmt(bre.up,0),sessionDay())}</span> <span class="neg">↓ ${tick('down',bre.down,fmt(bre.down,0),sessionDay())}</span>`,date(sessionDay()))}
- ${['fii','dii'].map((key,i)=>row('metric:'+(2+i),key.toUpperCase()+' net',`<span class="${color(f[key])}">${tick(key,f[key],pnl(f[key]),f.date)}</span> <em>Cr</em>`,date(f.date))).join('')}
+ ${['fii','dii'].map((key,i)=>row('metric:'+(2+i),key.toUpperCase()+' net',`<span class="${color(f[key])}">${tick(key,f[key],pnl(f[key]),f.date)}</span> <em>Cr</em>`,'Flows · '+date(f.date))).join('')}
  ${row('gate','Market gate',`<span class="${g.on?'pos':'warn'}">${g.on?'On':'Off'}</span> <em>${g.passed}/${g.checks.length} passed</em>`,date(g.date),'gateCell')}
  </section>`
 }
@@ -1752,7 +1781,7 @@ function departments(){
  const card=(key,label,when,total,history,summary)=>{
  const weekly=key==='w',v=weekly?pnl(total):sign(total)+' R'
  const stats=recap(logRows(when),label)
- return btn('book:'+key,`<div class="deptMeta">${weekly?'Weekly quality':'Daily rules'} · ${date(when,true)} ${arrow(-45,19)}</div><h3>${label}</h3><strong class="${color(total)}">${v}</strong>${spark(history,true,true)}
+ return btn('book:'+key,`<div class="deptMeta">${weekly?'Weekly quality':'Daily rules'} · ${date(when,true)} ${arrow(-45,19)}</div><h3>${label}</h3><strong class="${color(total)}">${v}</strong><small class="basis">Paper · ${weekly?'Realised + open · After recorded charges':'Open + closed · Before costs'}</small>${spark(history,true,true)}
  <div class="deptFooter"><span>${summary}</span><span>${stats.Entries} entries · ${stats.Exits} exits</span></div>`,'deptCard')
  }
  return `<section class="department"><div class="prHead"><h2>The books</h2>${btn('bookList','All strategies '+arrow(-45,16),'pLink')}</div>${paper}
@@ -1761,13 +1790,14 @@ function departments(){
  ${btn('blend',`<div><h3>Quality × Momentum</h3><small>Combined screen · No tested return</small></div><div class="weightBar"><i></i><span>70% Momentum</span><span>30% Near 52W high</span></div>${arrow(-45,22)}`,'combineLink')}</section>`
 }
 function publisher(){
- return `<section class="publisher"><div><h2>Three systems, one ledger</h2><p>See the market, decide by rules, prove it on paper.</p></div>
+ return `<section class="publisher"><div><h2>Three systems, one ledger</h2><p>Compare the rules and their paper records. Simulations cannot predict future results.</p></div>
  <div><b>01 / Alpha</b><p>The data platform behind prices, fundamentals and market breadth.</p><a class="legacyRef" href="https://alpha.askakshay.com/?classic=1">Original Alpha ${arrow(-45,15)}</a></div>
  <div><b>02 / Tripwire</b><p>Daily rules with results measured in units of initial risk, or R.</p></div>
  <div><b>03 / Rulebook</b><p>Weekly quality screens tracked in rupees. The two books share a log and keep separate results.</p></div></section>`
 }
 function deskHome(){
- return `${cover()}${contents()}${folio()}${discoverPanel()}${moverPanel()}
+ return `${orientation()}${cover()}${contents()}${folio()}${attention()}${moverPanel()}${discoverPanel()}
+ <div class="investigate"><strong>Investigate</strong> <span>Daily quotes can move. Scans use the ${date(D.screen.date,true)} close.</span></div>
  <div class="editionTools">${btn('heat',ic('Grid2x2')+'Heatmap')}${btn('scan',ic('ListFilter')+'Screener')}${btn('since',ic('History')+'Changes')}</div>
  ${widgetsOn?`<div class="stackgrid">${stageCard('market')}${stageCard('desk')}</div>`:''}
  <div class="termgrid">${marketPanel()}${sessionPanel()}</div>
@@ -1867,7 +1897,7 @@ async function loadCandidate(v){
  if(el.isConnected)el.innerHTML=`<small>${r.source==='workers-ai'?'Workers AI · Ranked evidence':'AI unavailable · Raw comparisons'}</small>`+r.lines.filter(t=>t!==entry.risk).slice(0,2).map(t=>`<p>${esc(t)}</p>`).join('')
 }
 function trackedPage(){
- return `${paper}<h2>Tracked setups</h2><p>From the original close to ${date(D.screen.date,true)}. Price change excludes dividends, costs and corporate action adjustments. Saved on this device.</p>`+
+ return `${paper}<h2>Tracked setups</h2><p>Open paper observations · Alpha screen · Original close to ${date(D.screen.date,true)}. Price change excludes dividends, costs and corporate action adjustments. Saved on this device.</p>`+
  (tracks.map(({k,sym,day,price:ref,fit},i)=>{
  const available=D.screen.rows.find(x=>x.sym===sym),status=!pool?'Checking':!measures(available)||k==='turn'&&!finite(available.rsiChange)?'No data':pool[k].some(o=>o.x.sym===sym)?'Matches':'Expired'
  return `<div class="tracking">${btn((status==='Matches'?'candidate:'+k+',':'stock:')+sym,`<div><b>${esc(sym)}</b> · ${models[k].name}<small>${date(day,true)} · Fit ${fit} · ${ru(ref)}</small></div><div>${day<D.screen.date&&available?.price?price((available.price/ref-1)*100):'—'}<small>${status}</small></div>`)}${btn('qRemove:'+i,ic('Trash2'),'ib','Remove '+sym+' '+models[k].name)}</div>`
@@ -1917,6 +1947,108 @@ function prismAction(k,v){
  default:return false
  }
  return true
+}
+
+
+import {feeds,freshness,parseBackup,replaceResearch,schema} from './trust.mjs'
+const feedState=Object.create(null)
+let guided=read('introduced',false),newsStatus='',pendingRestore=null
+function orientation(){
+ return `<section class="primer" aria-label="Getting started">
+ <div>${guided?'<strong>Research desk</strong>':'<strong>Start with the market brief</strong><span>Check what moved, review what needs attention, then investigate a company. The books are paper simulations.</span>'}</div>
+ <div>${btn('guide','Quick guide','soft')}${btn('health','Feed status','soft')}${guided?'':btn('dismissIntro','Got it','link')}</div></section>`
+}
+function quickGuide(){
+ return `<h2>Reading Radar</h2><p>Start with the brief. Compare the index with how many stocks rose and fell. Open a mover to check its quote time and the evidence behind a scan.</p>
+ <p>One-day prices are delayed. Scans use the dated close. Institutional flows and paper books have their own publication dates.</p>
+ <h3>Five terms</h3><dl class="plain">
+ <dt>Market gate</dt><dd>${guides.gate}</dd>
+ <dt>R</dt><dd>One unit of initial risk in a paper position. If the initial risk is ₹100, a gain of ₹50 equals +0.5 R before costs.</dd>
+ <dt>Coil</dt><dd>${guides.coil}</dd>
+ <dt>Tripwire</dt><dd>Daily paper rules. Results combine open and closed positions in R before costs.</dd>
+ <dt>Rulebook</dt><dd>Weekly paper screens. Results combine realised exits and open positions in rupees after recorded charges.</dd></dl>
+ ${paper}<p>Past simulated results cannot establish future performance. Open marks can change.</p>
+ <div class="guideTools">${btn('gate','Gate checks','soft')}${btn('explainQ','Scan methods','soft')}${btn('book:d','Tripwire','soft')}${btn('book:w','Rulebook','soft')}${btn('health','Feed status','soft')}</div>`
+}
+function dataHealth(){
+ const ageState=(ticks,empty)=>{
+  const latest=Math.max(0,...ticks)
+  if(!latest)return empty
+  const older=clock().active?ticks.filter(ts=>Date.now()/1000-ts>60).length:0
+  return (older===ticks.length?'Stale':'Delayed')+' · '+stamp(latest*1000)+' · '+age(latest)+' ago'+(older?' · '+older+' of '+ticks.length+' over 1 min':'')
+ }
+ const quotes=quoteError?'Unavailable · last prices may remain':!pack?'Checking…':ageState(view.trades.map(x=>x.ts),view.c.active?'Awaiting session trades':'Closing edition')
+ const tape=!pack&&!quoteError?'Checking…':fastFail?'Unavailable':ageState(Object.values(pack?.tape||{}).map(x=>x[2]),'Unavailable')
+ const item=(name,status,asOf='')=>`<div><b>${esc(name)}</b><span>${esc(status)}${asOf?' · '+esc(asOf):''}</span></div>`
+ return `<div id="checkRows">
+ ${item('Shares · newest eligible trade',quotes)}
+ ${item('Global tape · newest tick',tape)}
+ ${Object.entries(feeds).map(([k,label])=>{
+  const at=newest(k,D[k])
+  return item(label,freshness(k,feedState[k],at),['news','wire'].includes(k)?stamp(at):date(at,true))
+ }).join('')}
+ ${item('Additional headlines',freshness('news',newsStatus,moreNews[0]?.date),moreNews[0]?.date?stamp(moreNews[0].date):'')}
+ </div>`
+}
+function healthPage(){
+ return `<h2>Feed status</h2><p>Yahoo Finance via Alpha and Tripwire. Quote ages vary by instrument. A successful check can still return an older quote.</p>${dataHealth()}
+ <p>During trading, a newest trade over one minute old is flagged. Saved publications are compared with the last completed NSE session. Headlines older than 24 hours are flagged. Publication schedules can vary.</p>
+ ${btn('clock','Session details','soft')} ${btn('refresh','Refresh data','primary')}`
+}
+function refreshHealth(){
+ const root=$('#checkRows')
+ if(root)root.outerHTML=dataHealth()
+}
+function attention(){
+ const hit=alerts.filter(a=>a.hit).length
+ const missing=D.screen.rows.length-view.trades.length
+ const status=quoteError?'Quotes unavailable. Check the dates before using saved data.':!pack&&production?'Checking prices…':
+ live?(view.c.active&&Date.now()/1000-view.newest>60?'Stale':'Delayed')+' · Latest '+timeOf(view.newest,true)+' IST · '+bre.n+' priced'+(missing>0?' · '+missing+' without current quotes':''):
+ closeOnly?'Viewing the published close.':view.c.active?'Waiting for eligible trades. Showing the dated close.':'Showing the published close.'
+ return `<section class="attention"><div><strong>What needs attention</strong><span>${esc(status)}</span></div>
+ ${btn('alerts',hit?hit+' reached alerts':'Price alerts','soft')}
+ ${btn('gate','Tripwire gate '+(D.gate.on?'on':'off')+' · '+date(D.gate.date),'soft')}</section>`
+}
+function backupView(){
+ return `<h2>Watchlist & notes</h2><p>Only this browser stores them. Clearing site data or switching browsers can leave you without your research. There is no cloud sync.</p>
+ <p>${saved.size} saved companies · ${Object.keys(notes).length} notes. This readable JSON file excludes holdings, alerts and other settings. Keep it private.</p>
+ ${btn('downloadResearch','Export backup','primary')}
+ <h3>Restore from a file</h3><p>Review the counts before replacing your watchlist and notes. Export the current version first if you want to keep a copy.</p>
+ <label for="researchFile">Radar backup (.json)</label><input type="file" id="researchFile" accept=".json,application/json"><div id="restorePreview" role="status"></div>`
+}
+function exportResearch(){
+ try{
+ const text=JSON.stringify({schema,created:new Date().toISOString(),watch:[...saved],notes},null,2)
+ parseBackup(text)
+ if(new Blob([text]).size>3000000)throw Error('Backup too large')
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='Radar-research-'+clock().day+'.json'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }catch{feedback('Could not prepare this backup. No data was changed.')}
+}
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='researchFile')return
+ const file=e.target.files[0],out=$('#restorePreview')
+ pendingRestore=null;out.textContent=''
+ if(!file)return
+ try{
+ if(file.size>3000000)throw Error()
+ const expected=['rd:saved','rd:notes'].map(k=>localStorage.getItem(k))
+ if(JSON.stringify(JSON.parse(expected[0]||'[]'))!==JSON.stringify([...saved])||JSON.stringify(JSON.parse(expected[1]||'{}'))!==JSON.stringify(notes))throw Error()
+ const value=parseBackup(await file.text())
+ if(!out.isConnected||file!==e.target.files[0])return
+ pendingRestore={value,expected,out}
+ out.innerHTML=`<p>Replace with ${value.watch.length} companies and ${Object.keys(value.notes).length} notes? This overwrites both lists in this browser.</p>${btn('restoreResearch','Replace watchlist & notes','primary')} ${btn('cancelRestore','Cancel','soft')}`
+ }catch{if(file===e.target.files[0])out.textContent='Cannot validate this backup or local data changed. Nothing imported. Check the file and reload.'}
+})
+function restoreResearch(){
+ if(!pendingRestore||pendingRestore.out!==$('#restorePreview'))return
+ const {value,expected,out}=pendingRestore
+ pendingRestore=null
+ try{replaceResearch(localStorage,value,expected)}catch{out.textContent='Restore failed. Check available space or changes in another tab, then reload.';return}
+ saved=new Set(value.watch);notes=value.notes
+ if(live)current=sessionBrief()
+ closePanel();render();toast('Watchlist and notes restored in this browser.')
 }
 
 start()
