@@ -1,5 +1,6 @@
 // The public Radar model ranks dated evidence. No free-form input or account
 // state is sent upstream. Never pass through cookies, headers or raw errors.
+export const RESEARCH_PATH = '/api/research-brief';
 const topics = new Set(['trend','peers','risk']);
 const output = (value, status = 200) => Response.json(value, { status, headers: {
   'cache-control': status === 200 ? 'public, max-age=180' : 'no-store',
@@ -14,7 +15,8 @@ export async function researchBrief(request, get = fetch) {
   const url = new URL('https://radar.askakshay.com/api/research');
   url.search = new URLSearchParams({s, q}).toString();
   try {
-    const result = await get(url.href, { signal:AbortSignal.timeout(9500), redirect:'error' });
+    // The deployed Workers runtime accepts manual and follow. Treat all redirects as an unavailable source.
+    const result = await get(url.href, { signal:AbortSignal.timeout(9500), redirect:'manual' });
     if (result.status === 404) return output({error:'No coverage in this edition'},404);
     if (!result.ok) throw new Error();
     const {source, date, lines} = await result.json();

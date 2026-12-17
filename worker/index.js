@@ -1,4 +1,4 @@
-import { researchBrief } from './research-brief.mjs';
+import { RESEARCH_PATH, researchBrief } from './research-brief.mjs';
 // alpha.askakshay.com — one Worker:
 //   /data/<feed>.json  cached read-through to the same feeds the old Signal, Vision and Gems read
 //   /api/quotes        live prices from Yahoo, cached 5 minutes
@@ -832,7 +832,7 @@ async function rum(request, env, url, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/research-brief') return researchBrief(request);
+    if (url.pathname === RESEARCH_PATH) return researchBrief(request);
     const host = (request.headers.get('host') || url.hostname).toLowerCase();
     if (env.FAMILY_MIRROR) useMirror(env.FAMILY_MIRROR);   // local previews only (worker/family.js)
 

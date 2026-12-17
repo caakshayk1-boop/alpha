@@ -1,4 +1,4 @@
-import { researchBrief } from '../../worker/research-brief.mjs';
+import { RESEARCH_PATH, researchBrief } from '../../worker/research-brief.mjs';
 // Tripwire Worker: static assets plus read-only routes: /api/bars and /api/intraday (paper tracker, live P&L, list quotes), /api/tick (everything on screen in one request, every 8 s), /api/breadth (live trend map), /api/pulse (index strip), /api/macro (gold, silver, oil, FX, Bitcoin), /api/news and /api/news/version (the published news snapshot, and live queries for one name, through one pipeline), /api/chart (price history), /api/ledger (forward record), /api/factors (nightly factor sheet).
 //   GET /api/bars?s=TCS,INFY   (up to 30 NSE symbols)
 //   -> { ok, fetched_at, bars: { TCS: { t:[epoch s], o:[], h:[], l:[], c:[], forming: bool, live: { px, t } | null } }, missing: [] }
@@ -595,7 +595,7 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/research-brief') return researchBrief(request);
+    if (url.pathname === RESEARCH_PATH) return researchBrief(request);
     if (url.pathname.startsWith('/api/')) {
       if (url.search.length > MAX_SEARCH) return json({ ok: false, error: 'request too long' }, 414, { 'cache-control': 'no-store' });
       const cls = request.method === 'GET' ? ROUTE_CLASS[url.pathname.length > 5 ? url.pathname.replace(/\/$/, '') : url.pathname] : null;
