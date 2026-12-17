@@ -3,11 +3,10 @@
 // ignored a token's not-before time.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mod } from './load-worker.ts';
 // @ts-expect-error plain JS module
 import { verifyAccess } from '../members.js';
-const src=readFileSync(new URL('../worker.js',import.meta.url),'utf8').replace("from '../../worker/research-brief.mjs'", `from '${new URL('../../../worker/research-brief.mjs', import.meta.url).href}'`).replace("from '../../worker/market-ticker.mjs'", `from '${new URL('../../../worker/market-ticker.mjs', import.meta.url).href}'`).replace("from './members.js'", `from '${new URL('../members.js', import.meta.url).href}'`).replace("import { DurableObject } from 'cloudflare:workers';",'class DurableObject {}');
-const mod=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+
 const worker=mod.default;
 
 test('sameHost: only a parseable Origin naming this host passes', () => {

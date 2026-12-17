@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-const src=readFileSync(new URL('../worker.js',import.meta.url),'utf8').replace("from '../../worker/market-ticker.mjs'", `from '${new URL('../../../worker/market-ticker.mjs', import.meta.url).href}'`).replace("from './members.js'", `from '${new URL('../members.js', import.meta.url).href}'`).replace("import { DurableObject } from 'cloudflare:workers';",'class DurableObject {}');
-const worker=(await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))).default;
+import { mod } from './load-worker.ts';
+
+const worker = mod.default;
 test('only explicit delivery consent with configured provider can request double opt-in',async t=>{
   let requests=0;const mock=t.mock.method(globalThis,'fetch',async(_url:string,init:RequestInit)=>{requests++;assert.deepEqual(JSON.parse(String(init.body)).includeListIds,[7]);return new Response(null,{status:201})});
   const env={SUBSCRIBERS:{idFromName:()=>1,get:()=>({add:async()=>true,reserveConfirm:async()=>({ok:true,prev:null}),markSent:async()=>true,releaseConfirm:async()=>true})}};
@@ -32,7 +32,7 @@ test('a failed confirmation request is not recorded, so the visitor can try agai
 
 const realStore=async()=>{
   const { DatabaseSync } = await import('node:sqlite');
-  const Subscribers=(await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'))).Subscribers;
+  const Subscribers = mod.Subscribers;
   const db=new DatabaseSync(':memory:');const sql={exec:(q:string,...a:unknown[])=>{const st=db.prepare(q);const rows=/^\s*SELECT/i.test(q)?st.all(...(a as never[])):(st.run(...(a as never[])),[]);return{toArray:()=>rows}}};
   const ctx={storage:{sql}};const store=new Subscribers(ctx,{});store.ctx=ctx;   // the test stands in for cloudflare:workers, whose base class sets ctx
   return {store,db};
