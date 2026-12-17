@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-16",
- "built_on": "2026-12-16T11:46:13.239Z",
+ "as_of": "2026-12-17",
+ "built_on": "2026-12-17T11:39:23.960Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -3478,7 +3478,7 @@
    "screen_id": "conservative-quality",
    "symbol": "CAMS",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -3511,11 +3511,43 @@
        "amount": 49.4388
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 443,
+     "price": 746.6,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 330.7438
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.8231
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3307
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8277
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 610.08,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 18,
@@ -3614,7 +3646,7 @@
    "screen_id": "conservative-quality",
    "symbol": "HYUNDAI",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -3647,11 +3679,43 @@
        "amount": 49.3202
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 155,
+     "price": 1900,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 294.5
+      },
+      {
+       "kind": "exchange",
+       "amount": 8.7466
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.2945
+      },
+      {
+       "kind": "gst",
+       "amount": 1.6274
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 1739.47,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 18,
@@ -3666,7 +3730,7 @@
    "screen_id": "conservative-quality",
    "symbol": "TENNIND",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -3699,11 +3763,43 @@
        "amount": 49.497
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 748,
+     "price": 493.1,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 368.8388
+      },
+      {
+       "kind": "exchange",
+       "amount": 10.9545
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3688
+      },
+      {
+       "kind": "gst",
+       "amount": 2.0382
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 361.74,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 18,
@@ -3802,7 +3898,7 @@
    "screen_id": "magic-formula",
    "symbol": "COALINDIA",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -3835,11 +3931,43 @@
        "amount": 49.4528
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 842,
+     "price": 387.3,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 326.1066
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.6854
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3261
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8021
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 332.82,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -3854,7 +3982,7 @@
    "screen_id": "magic-formula",
    "symbol": "INFY",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -3887,11 +4015,43 @@
        "amount": 49.494
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 292,
+     "price": 1095.2,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 319.7984
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.498
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3198
+      },
+      {
+       "kind": "gst",
+       "amount": 1.7672
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 960.5,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -3906,7 +4066,7 @@
    "screen_id": "magic-formula",
    "symbol": "NATIONALUM",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -3939,11 +4099,43 @@
        "amount": 49.4828
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 1028,
+     "price": 295.05,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 303.3114
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.0083
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3033
+      },
+      {
+       "kind": "gst",
+       "amount": 1.6761
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 272.77,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -3958,7 +4150,7 @@
    "screen_id": "piotroski",
    "symbol": "ASTRAMICRO",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -3991,11 +4183,43 @@
        "amount": 49.4505
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 198,
+     "price": 1766.9,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 349.8462
+      },
+      {
+       "kind": "exchange",
+       "amount": 10.3904
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3498
+      },
+      {
+       "kind": "gst",
+       "amount": 1.9332
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 1332,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 20,
@@ -4010,7 +4234,7 @@
    "screen_id": "piotroski",
    "symbol": "GLAND",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -4043,11 +4267,43 @@
        "amount": 49.0557
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 101,
+     "price": 3353.1,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 338.6631
+      },
+      {
+       "kind": "exchange",
+       "amount": 10.0583
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3387
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8715
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 2590.4,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 20,
@@ -4062,7 +4318,7 @@
    "screen_id": "piotroski",
    "symbol": "PVRINOX",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -4095,11 +4351,43 @@
        "amount": 49.3067
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 196,
+     "price": 1740.1,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 341.0596
+      },
+      {
+       "kind": "exchange",
+       "amount": 10.1295
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3411
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8847
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 1341.68,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 20,
@@ -4114,7 +4402,7 @@
    "screen_id": "piotroski",
    "symbol": "SHAILY",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -4147,11 +4435,43 @@
        "amount": 49.0738
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 106,
+     "price": 3553.8,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 376.7028
+      },
+      {
+       "kind": "exchange",
+       "amount": 11.1881
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3767
+      },
+      {
+       "kind": "gst",
+       "amount": 2.0817
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 2469.12,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 20,
@@ -4166,7 +4486,7 @@
    "screen_id": "quality-momentum",
    "symbol": "ACUTAAS",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -4199,11 +4519,43 @@
        "amount": 49.053
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 83,
+     "price": 4208,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 349.264
+      },
+      {
+       "kind": "exchange",
+       "amount": 10.3731
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3493
+      },
+      {
+       "kind": "gst",
+       "amount": 1.93
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 2955,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 25,
@@ -4218,7 +4570,7 @@
    "screen_id": "quality-momentum",
    "symbol": "CPPLUS",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -4251,11 +4603,43 @@
        "amount": 49.0672
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 82,
+     "price": 4414.7,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 362.0054
+      },
+      {
+       "kind": "exchange",
+       "amount": 10.7516
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.362
+      },
+      {
+       "kind": "gst",
+       "amount": 2.0004
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 2991.9,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 25,
@@ -4270,7 +4654,7 @@
    "screen_id": "quality-momentum",
    "symbol": "CUPID",
    "first_listed_run": "2026-11-17",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-17",
@@ -4303,11 +4687,43 @@
        "amount": 49.4995
       }
      ]
+    },
+    {
+     "date": "2026-12-17",
+     "side": "sell",
+     "qty": 902,
+     "price": 430.95,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 388.7169
+      },
+      {
+       "kind": "exchange",
+       "amount": 11.5449
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3887
+      },
+      {
+       "kind": "gst",
+       "amount": 2.148
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 274.39,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 25,
@@ -9192,83 +9608,133 @@
    "unrealised": 191120.25,
    "open_n": 23,
    "benchmark_close": 24001.4
+  },
+  {
+   "date": "2026-12-17",
+   "screen_id": "conservative-quality",
+   "equity": -19188.6,
+   "committed": 2956200.6,
+   "realised": -4986.47,
+   "unrealised": -14202.13,
+   "open_n": 3,
+   "benchmark_close": 24029.6
+  },
+  {
+   "date": "2026-12-17",
+   "screen_id": "magic-formula",
+   "equity": -151708.03,
+   "committed": 1977611.2,
+   "realised": -142777.83,
+   "unrealised": -8930.2,
+   "open_n": 1,
+   "benchmark_close": 24029.6
+  },
+  {
+   "date": "2026-12-17",
+   "screen_id": "piotroski",
+   "equity": 99328.09,
+   "committed": 2300388.65,
+   "realised": 79548.96,
+   "unrealised": 19779.13,
+   "open_n": 2,
+   "benchmark_close": 24029.6
+  },
+  {
+   "date": "2026-12-17",
+   "screen_id": "quality-momentum",
+   "equity": 112031.58,
+   "committed": 2956859.2,
+   "realised": 39144.88,
+   "unrealised": 72886.7,
+   "open_n": 4,
+   "benchmark_close": 24029.6
+  },
+  {
+   "date": "2026-12-17",
+   "screen_id": "all",
+   "equity": 40463.04,
+   "committed": 10191059.65,
+   "realised": -29070.46,
+   "unrealised": 69533.5,
+   "open_n": 10,
+   "benchmark_close": 24029.6
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-16",
+   "as_of": "2026-12-17",
    "n_picks": 9,
-   "n_open": 6,
-   "n_closed": 3,
+   "n_open": 3,
+   "n_closed": 6,
    "n_void": 0,
-   "win_rate": 0.33,
-   "expectancy_r": -0.05,
-   "avg_win": 86.1,
-   "avg_loss": -4266.46,
+   "win_rate": 0.5,
+   "expectancy_r": -0.01,
+   "avg_win": 12852.83,
+   "avg_loss": -14514.99,
    "max_drawdown": -58097.23,
    "longest_losing_streak": 2,
-   "honesty": "n = 3 — too few to conclude anything"
+   "honesty": "n = 6 — too few to conclude anything"
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-16",
+   "as_of": "2026-12-17",
    "n_picks": 6,
-   "n_open": 4,
-   "n_closed": 2,
+   "n_open": 1,
+   "n_closed": 5,
    "n_void": 0,
    "win_rate": 0,
-   "expectancy_r": -1.01,
+   "expectancy_r": -0.58,
    "avg_win": null,
-   "avg_loss": -50130.25,
-   "max_drawdown": -151583.61,
-   "longest_losing_streak": 2,
-   "honesty": "n = 2 — too few to conclude anything"
+   "avg_loss": -28555.57,
+   "max_drawdown": -151708.03,
+   "longest_losing_streak": 5,
+   "honesty": "n = 5 — too few to conclude anything"
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-16",
+   "as_of": "2026-12-17",
    "n_picks": 7,
-   "n_open": 6,
-   "n_closed": 1,
+   "n_open": 2,
+   "n_closed": 5,
    "n_void": 0,
-   "win_rate": 0,
-   "expectancy_r": -0.17,
-   "avg_win": null,
+   "win_rate": 0.8,
+   "expectancy_r": 0.24,
+   "avg_win": 22654.53,
    "avg_loss": -11069.16,
    "max_drawdown": -28207.3,
    "longest_losing_streak": 1,
-   "honesty": "n = 1 — too few to conclude anything"
+   "honesty": "n = 5 — too few to conclude anything"
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-16",
+   "as_of": "2026-12-17",
    "n_picks": 9,
-   "n_open": 7,
-   "n_closed": 2,
+   "n_open": 4,
+   "n_closed": 5,
    "n_void": 0,
-   "win_rate": 0,
-   "expectancy_r": -0.45,
-   "avg_win": null,
+   "win_rate": 0.6,
+   "expectancy_r": 0.09,
+   "avg_win": 37833.98,
    "avg_loss": -37178.53,
    "max_drawdown": -137595.61,
    "longest_losing_streak": 2,
-   "honesty": "n = 2 — too few to conclude anything"
+   "honesty": "n = 5 — too few to conclude anything"
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-16",
+   "as_of": "2026-12-17",
    "n_picks": 31,
-   "n_open": 23,
-   "n_closed": 8,
+   "n_open": 10,
+   "n_closed": 21,
    "n_void": 0,
-   "win_rate": 0.13,
-   "expectancy_r": -0.41,
-   "avg_win": 86.1,
-   "avg_loss": -27745.66,
+   "win_rate": 0.48,
+   "expectancy_r": -0.06,
+   "avg_win": 24267.86,
+   "avg_loss": -24704.46,
    "max_drawdown": -256651.92,
    "longest_losing_streak": 7,
-   "honesty": "n = 8 — too few to conclude anything"
+   "honesty": "n = 21 — too few to conclude anything"
   }
  ],
  "benchmark_start": {
