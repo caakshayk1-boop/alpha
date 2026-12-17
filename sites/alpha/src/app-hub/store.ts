@@ -115,7 +115,7 @@ export function useStored<T>(key: string, parse: (v: unknown) => T, fallback: T)
   }, [key]);
   return [v, save, ready];
 }
-export const parseWatch = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && /^[A-Z0-9&-]{1,20}$/.test(x)).slice(0, 100) : []);
+export const parseWatch = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && /^[A-Z0-9&-]{1,20}$/.test(x)))].slice(0, 100) : []);
 export const useWatch = () => useStored<string[]>(WATCH_KEY, parseWatch, []);
 export const useTrips = () => useStored<Trip[]>(TRIPS_KEY, parseTrips, []);
 export const useSeen = () => useStored<string>(SEEN_KEY, (v) => (typeof v === 'string' ? v : ''), '');

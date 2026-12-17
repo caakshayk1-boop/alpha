@@ -1,3 +1,4 @@
+@import './desk.css';
 /* The app look (9 Dec 2026), after the owner's WishVolt (wishvolt.askakshay.com/app): its best parts, on every page of
    Alpha, Tripwire and Rulebook, homes and inner pages alike, over each site's own light/dark theme and data.
    - a floating dock for the phone tab bar, with a glowing dot under the current tab;
@@ -81,7 +82,7 @@ html:root .tabbar-m[data-dock][data-dock] .tab-fab:focus-visible b { outline: 2p
 
 /* ── the same action under the rail's tabs (wide screens) ── */
 html:root :is(.hub-go, .app-go) { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; padding: 11px 14px; border: 0; border-radius: 14px;
-  background: linear-gradient(118deg, var(--go-2), #93f4c3); color: var(--go-ink); font: 650 14px/1.2 var(--text, var(--font-sans)); text-decoration: none; cursor: pointer;
+  background: linear-gradient(118deg, var(--go-2), var(--go-1)); color: var(--go-ink); font: 650 14px/1.2 var(--text, var(--font-sans)); text-decoration: none; cursor: pointer;
   box-shadow: 0 10px 24px -14px var(--go-glow), inset 0 1px 0 rgb(255 255 255 / .5); transition: transform 160ms var(--look-ease); }
 html:root .hub-find-rail.hub-go { margin: auto 0 0; }
 html:root :is(.hub-go, .app-go) .ico { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }

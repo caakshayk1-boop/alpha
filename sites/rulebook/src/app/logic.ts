@@ -100,8 +100,14 @@ export function feed(d: RbData, marks: EntryMarks): Card[] {
     if (e.isNew) out.push({ key: 'w' + e.id, kind: 'new', score: 50, sym: e.sym, screen: e.screen, title: `${e.sym} entered the book`, detail: `₹${n2(e.entryPx)} on ${dmy(e.entry)} · ${e.qty ?? '—'} shares` });
   }
   for (const w of d.waiting) out.push({ key: 'p' + w.sym + w.screen, kind: 'waiting', score: 45, sym: w.sym, screen: w.screen, title: `${w.sym} enters at the next session open`, detail: 'Listed by the latest run; waiting for its first fill' });
-  for (const c of d.closed.filter((c) => c.exit === d.asOf)) out.push({ key: 'c' + c.sym + c.exit, kind: 'closed', score: 60, sym: c.sym, screen: c.screen, title: `${c.sym} closed · ${rs(c.pnl, true)}`, detail: c.reason });
-  return out.sort((a, b) => b.score - a.score);
+  for (const c of d.closed.filter((c) => c.exit === d.asOf)) out.push({ key: 'c' + c.sym + c.exit + c.screen, kind: 'closed', score: 60, sym: c.sym, screen: c.screen, title: `${c.sym} closed · ${rs(c.pnl, true)}`, detail: c.reason });
+  // Drop mirrored feed events, keeping separate entries, screens and outcomes.
+  const unique = new Map<string, Card>();
+  for (const c of out) {
+    const key = JSON.stringify([c.key, c.title, c.detail]);
+    if (!unique.has(key)) unique.set(key, c);
+  }
+  return [...unique.values()].sort((a, b) => b.score - a.score);
 }
 
 const n2 = (v: number | null | undefined) => (v == null ? '—' : v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));

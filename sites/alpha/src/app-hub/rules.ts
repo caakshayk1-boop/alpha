@@ -25,10 +25,12 @@ export function parseLite(j: unknown): { asOf: string | null; stocks: Stock[] } 
   const c = { sym: ix('sym'), name: ix('name'), sector: ix('sector'), price: ix('price'), r1d: ix('r1d'), r1m: ix('r1m'), pe: ix('pe'), roce: ix('roce'), comp: ix('comp'), mcap: ix('mcap'), asOf: ix('price_as_of'), priceStale: ix('price_flagged_stale'), q: ix('q'), g: ix('g'), v: ix('v'), tech: ix('tech'), rsi: ix('rsi'), next: ix('next_earnings') };
   const at = (r: unknown[], i: number) => (i < 0 ? null : r[i]);
   const stocks: Stock[] = [];
+  const symbols = new Set<string>();
   for (const r of o.rows as unknown[][]) {
     if (!Array.isArray(r) || r.length < (o.cols as unknown[]).length) continue; // a short row is a broken row
-    const sym = str(at(r, c.sym));
-    if (!sym) continue;
+    const sym = str(at(r, c.sym))?.trim().toUpperCase();
+    if (!sym || symbols.has(sym)) continue;
+    symbols.add(sym);
     stocks.push({ sym, name: str(at(r, c.name)) ?? sym, sector: str(at(r, c.sector)), mcap: nz(at(r, c.mcap)), price: nz(at(r, c.price)), r1d: nz(at(r, c.r1d)), r1m: nz(at(r, c.r1m)), pe: nz(at(r, c.pe)), roce: nz(at(r, c.roce)), comp: nz(at(r, c.comp)), q: nz(at(r, c.q)), g: nz(at(r, c.g)), v: nz(at(r, c.v)), tech: nz(at(r, c.tech)), rsi: nz(at(r, c.rsi)), next: str(at(r, c.next)), asOf: str(at(r, c.asOf)), priceStale: at(r, c.priceStale) === true });
   }
   return { asOf: str(o.as_of), stocks };
@@ -42,7 +44,20 @@ export function parseNews(j: unknown): News[] {
     if (!title || !link || !/^https:\/\//.test(link) || !Number.isFinite(at)) continue;
     out.push({ title: title.trim(), summary: (str(x.summary) ?? '').trim(), source: str(x.source) ?? 'Source', link, at });
   }
-  return out.sort((a, b) => b.at - a.at);
+  const titles = new Set<string>(), links = new Set<string>();
+  return out.sort((a, b) => b.at - a.at).filter(item => {
+    const title = item.title.replace(/\s+/g, ' ').toLowerCase();
+    if (!title || titles.has(title)) return false;
+    let url: URL;
+    try { url = new URL(item.link); } catch { return false; }
+    url.hash = '';
+    for (const key of Array.from(url.searchParams.keys())) if (/^(utm_|fbclid$|gclid$)/i.test(key)) url.searchParams.delete(key);
+    url.searchParams.sort();
+    if (links.has(url.href)) return false;
+    links.add(url.href);
+    titles.add(title);
+    return true;
+  });
 }
 
 /** The price to show: the live trade when there is one, else the screen's close. `live` says which. */
@@ -111,7 +126,13 @@ export function tripState(t: Trip, px: number | null, pct: number | null) {
 export const tripLabel = (t: Trip) => t.kind === 'move' ? `moves ${t.level}% in a day` : `${t.kind === 'above' ? 'rises above' : 'falls below'} ₹${t.level.toLocaleString('en-IN')}`;
 export function parseTrips(v: unknown): Trip[] {
   if (!Array.isArray(v)) return [];
-  return v.filter((t): t is Trip => !!t && typeof t.id === 'string' && typeof t.sym === 'string' && ['above', 'below', 'move'].includes(t.kind) && fin(t.level) && t.level > 0).slice(0, 50);
+  const ids = new Set<string>(), levels = new Set<string>();
+  return v.filter((t): t is Trip => !!t && typeof t.id === 'string' && typeof t.sym === 'string' && ['above', 'below', 'move'].includes(t.kind) && fin(t.level) && t.level > 0).filter(t => {
+    const condition = JSON.stringify([t.sym, t.kind, t.level]);
+    if (ids.has(t.id) || levels.has(condition)) return false;
+    ids.add(t.id); levels.add(condition);
+    return true;
+  }).slice(0, 50);
 }
 
 /* ── market session (IST) ── */

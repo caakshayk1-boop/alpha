@@ -1,8 +1,8 @@
-/* The askakshay app kit (from the Alpha app, Dec 2026): the small parts every screen shares: rolling digits, sparklines, the scrubbable chart,
+/* The askakshay app kit (from the Alpha app, Dec 2026): the small parts every screen shares: tabular figures, sparklines, the scrubbable chart,
    icons, the bottom sheet with drag-to-dismiss. Motion is transform and opacity only, and every part
    respects prefers-reduced-motion through the CSS (kit.css). One copy, used by Alpha, Tripwire and LockedFree. */
 import { ICONS } from './icons.ts';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
+import { useId, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 const fin = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 export const fmt = {
   px: (v: number | null | undefined, dp = 2) => (fin(v) ? v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : '—'),
@@ -19,32 +19,19 @@ export function useHydrated() {
   return h;
 }
 
-/** A number whose digits roll to their new value, and whose row flashes green or red when it changes. */
+/** One text node per value. Keep the change flash without rendering ten copies of each digit. */
 export function Roll({ value, dp = 2, prefix = '', className = '' }: { value: number | null | undefined; dp?: number; prefix?: string; className?: string }) {
   const text = value == null || !Number.isFinite(value) ? '—' : prefix + fmt.px(value, dp);
   const prev = useRef<number | null | undefined>(value);
   const [flash, setFlash] = useState<'' | 'up' | 'down'>('');
   useEffect(() => {
     const p = prev.current; prev.current = value;
-    if (p == null || value == null || p === value) return;
+    if (!fin(p) || !fin(value) || p === value) { setFlash(''); return; }
     setFlash(value > p ? 'up' : 'down');
     const id = window.setTimeout(() => setFlash(''), 900);
     return () => window.clearTimeout(id);
   }, [value]);
-  const chars = [...text];
-  const hyd = useHydrated();
-  if (!hyd) return <span className={`roll ${className}`}>{text}</span>;
-  return (
-    <span className={`roll ${className}`} data-flash={flash || undefined}>
-      <span className="sr">{text}</span>
-      {chars.map((ch, i) => {
-        const key = chars.length - i; // keyed from the right, so units stay units when the number grows
-        return /\d/.test(ch)
-          ? <span className="roll-col" key={key} aria-hidden="true"><span className="roll-stack" style={{ transform: `translateY(${-Number(ch) * 10}%)` }}>{'0123456789'.split('').map((d) => <span key={d}>{d}</span>)}</span></span>
-          : <span className="roll-sym" key={key} aria-hidden="true">{ch}</span>;
-      })}
-    </span>
-  );
+  return <span className={`roll ${className}`} data-flash={flash || undefined}>{text}</span>;
 }
 
 export function Chg({ v, dp = 2, solid = false }: { v: number | null | undefined; dp?: number; solid?: boolean }) {
@@ -56,7 +43,7 @@ const pathOf = (vals: number[], w: number, h: number, pad = 2) => {
   return vals.map((v, i) => [(i / (vals.length - 1)) * w, pad + (1 - (v - lo) / span) * (h - pad * 2)] as const);
 };
 export function Spark({ vals, w = 96, h = 32, toneOf }: { vals: number[] | undefined; w?: number; h?: number; toneOf?: number | null }) {
-  if (!vals || vals.length < 2) return <svg className="spark" width={w} height={h} aria-hidden="true" />;
+  if (!vals || vals.length < 2 || !vals.every(fin)) return <svg className="spark" width={w} height={h} aria-hidden="true" />;
   const pts = pathOf(vals, w, h);
   const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
   const t = tone(toneOf ?? vals[vals.length - 1] - vals[0]);
@@ -75,6 +62,11 @@ export function Chart({ t, c, base, intraday, label, value }: { t: number[]; c: 
   const W = 640, H = 220;
   const ref = useRef<SVGSVGElement>(null);
   const [i, setI] = useState<number | null>(null);
+  const fill = 'chart-' + useId().replace(/[^a-zA-Z0-9_-]/g, '_');
+  if (t.length !== c.length || c.length < 2 || !c.every(fin) || !t.every(v => fin(v) && Math.abs(v) < 8.64e12)) {
+    return <p className="muted">Chart unavailable for this period.</p>;
+  }
+  if (!fin(base)) base = null;
   const vals = base != null ? [...c, base] : c;
   const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
   const y = (v: number) => 8 + (1 - (v - lo) / span) * (H - 16);
@@ -84,21 +76,21 @@ export function Chart({ t, c, base, intraday, label, value }: { t: number[]; c: 
   const t0 = tone(last - first);
   const at = (e: { clientX: number }) => { const r = ref.current?.getBoundingClientRect(); if (!r) return; setI(Math.max(0, Math.min(c.length - 1, Math.round(((e.clientX - r.left) / r.width) * (c.length - 1))))); };
   const when = (sec: number) => new Intl.DateTimeFormat('en-IN', intraday ? { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: '2-digit' }).format(sec * 1000);
-  const k = i ?? c.length - 1;
+  const k = Math.min(i ?? c.length - 1, c.length - 1);
   return (
     <figure className="chart" data-tone={t0}>
       <div className="chart-read" aria-live="off">
         <strong>{value ? value(c[k]) : `₹${fmt.px(c[k])}`}</strong>
-        {!value && <Chg v={(c[k] / first - 1) * 100} />}
+        {!value && first !== 0 && <Chg v={(c[k] / first - 1) * 100} />}
         <span>{i == null ? label : when(t[k])}</span>
       </div>
       <svg ref={ref} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={value ? `${label}: from ${value(first)} to ${value(last)}` : `${label}: from ₹${fmt.px(first)} to ₹${fmt.px(last)}`}
         onPointerMove={at} onPointerDown={at} onPointerLeave={() => setI(null)}>
-        <defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".22" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
+        <defs><linearGradient id={fill} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".22" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
         {base != null && <line className="chart-base" x1="0" x2={W} y1={y(base)} y2={y(base)} />}
-        <path className="chart-area" d={`${d}L${W},${H}L0,${H}Z`} fill="url(#chart-fill)" />
+        <path className="chart-area" d={`${d}L${W},${H}L0,${H}Z`} fill={'url(#' + fill + ')'} />
         <path className="chart-line" d={d} pathLength={1} />
-        {i != null && <><line className="chart-cross" x1={x(i)} x2={x(i)} y1="0" y2={H} /><circle className="chart-dot" cx={x(i)} cy={y(c[i])} r="5" /></>}
+        {i != null && <><line className="chart-cross" x1={x(k)} x2={x(k)} y1="0" y2={H} /><circle className="chart-dot" cx={x(k)} cy={y(c[k])} r="5" /></>}
       </svg>
     </figure>
   );
@@ -128,26 +120,43 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   const back = useRef<HTMLElement | null>(null);
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
   const [shown, setShown] = useState(open);
+  const close = useRef(onClose);
+  useLayoutEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
     if (open) { setShown(true); return; }
     /* The close normally unmounts on transitionend; a transition that never runs (closed before it opened, a
        browser that skips it) must not leave an invisible dialog behind, so a timer finishes the job. */
-    const id = window.setTimeout(() => setShown(false), 700);
+    const id = window.setTimeout(() => setShown(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450);
     return () => window.clearTimeout(id);
   }, [open]);
   useLayoutEffect(() => {
     if (!open) return;
     back.current = document.activeElement as HTMLElement | null;
-    const id = requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const id = requestAnimationFrame(() => {
+      if (!panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true });
+    });
+    const key = (e: KeyboardEvent) => {
+      const el = panel.current;
+      if (!el) return;
+      if (e.key === 'Escape') { e.preventDefault(); close.current(); return; }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(el.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex]'))
+        .filter(item => item.tabIndex >= 0 && !item.matches(':disabled') && item.getClientRects().length > 0);
+      const first = items[0] || el, last = items[items.length - 1] || el;
+      const active = document.activeElement;
+      if (!el.contains(active) || active === el || active === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
     document.addEventListener('keydown', key);
     document.documentElement.classList.add('hub-locked');
     return () => { cancelAnimationFrame(id); document.removeEventListener('keydown', key); document.documentElement.classList.remove('hub-locked'); back.current?.focus?.({ preventScroll: true }); };
-  }, [open, onClose]);
+  }, [open]);
   const down = (e: RPointerEvent) => {
     if (e.pointerType === 'mouse' || drag.current) return; // multi-touch: the first finger owns the drag
-    const scroller = panel.current?.querySelector('.sheet-body');
-    if (scroller && scroller.scrollTop > 0 && !(e.target as HTMLElement).closest('.sheet-grab')) return;
+    if (!(e.target as HTMLElement).closest('.sheet-grab')) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { y: e.clientY, t: performance.now(), dy: 0 };
   };
   const move = (e: RPointerEvent) => {
@@ -164,12 +173,12 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
     panel.current.style.transform = '';
     if (d.dy > 140 || v > 0.5) onClose();
   };
-  if (!shown) return null;
+  if (!shown && !open) return null;
   return (
-    <div className="sheet-wrap" data-open={open || undefined} onTransitionEnd={(e) => { if (!open && e.target === panel.current) setShown(false); }}>
+    <div className="sheet-wrap" inert={!open} data-open={open || undefined} onTransitionEnd={(e) => { if (!open && e.target === panel.current) setShown(false); }}>
       <div className="sheet-scrim" onClick={onClose} />
       <div ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { if (drag.current) drag.current.dy = 0; up(); }}>
         <div className="sheet-grab" aria-hidden="true"><span /></div>
         <button className="sheet-x" type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
         <div className="sheet-body">{children}</div>

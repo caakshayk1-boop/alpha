@@ -1,8 +1,9 @@
+import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Tripwire, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed that ranks what needs a look,
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
    build (data.ts); the read-only gate and quote feeds add separately dated context, not new ledger results. Paper only: nothing here is an order or advice. */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, Spark, fmt, useMedia, useHydrated, GoCard, TabFab } from '@askakshay/ui/app-kit/ui';
+import { Roll, Chart, Icon, Sheet, Spark, fmt, useMedia, useHydrated, TabFab } from '@askakshay/ui/app-kit/ui';
 import { liveR, track, near, bookLive, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
 import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@askakshay/ui/nse-quotes';
 import { parseGateFeed } from '../lib/gate-live.ts';
@@ -102,6 +103,7 @@ function useConnection() {
 
 export default function TwApp({ d }: { d: TwData }) {
   const [tab, setTab] = useState<Tab>('today');
+  const [entry, setEntry] = useState<string | undefined>();
   const [sym, setSym] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [finding, setFinding] = useState(false);
@@ -111,8 +113,8 @@ export default function TwApp({ d }: { d: TwData }) {
     read(); window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
-  const go = useCallback((t: Tab) => { setTab(t); history.replaceState(null, '', t === 'today' ? location.pathname : `#t=${t}`); window.scrollTo({ top: 0 }); }, []);
-  const open = useCallback((s: string) => { setSym(s); pushed.current = true; history.pushState(null, '', `#t=${tab}&s=${encodeURIComponent(s)}`); }, [tab]);
+  const go = useCallback((t: Tab) => { setTab(t); history.replaceState(null, '', t === 'today' ? location.pathname : `#t=${t}`); document.querySelector('.hub-main')?.scrollTo({ top: 0 }); }, []);
+  const open = useCallback((s: string, id?: string) => { setEntry(id); setSym(s); pushed.current = true; history.pushState(null, '', `#t=${tab}&s=${encodeURIComponent(s)}`); }, [tab]);
   const close = useCallback(() => { setSym(null); if (pushed.current) { pushed.current = false; history.back(); } else history.replaceState(null, '', tab === 'today' ? location.pathname : `#t=${tab}`); }, [tab]);
 
   const syms = useMemo(() => [...new Set(d.open.map((p) => p.sym))].sort(), [d.open]);
@@ -122,11 +124,11 @@ export default function TwApp({ d }: { d: TwData }) {
   const phase = state?.phase;
   const ticks = useMemo(() => offline || phase === 'auction' ? {} : Object.fromEntries(state?.quotes ?? []), [state, offline, phase]);
   const active = TABS.find((t) => t.id === tab)!;
-  const p = { d, ticks, open, go, phase };
+  const p = { d, entry, ticks, open, go, phase };
 
 
   return (
-    <div className="hub tw" data-tab={tab}>
+    <div className="hub tw" data-desk="tripwire" data-tab={tab}>
       <nav className="hub-rail" aria-label="Tripwire app">
         <a className="hub-mark" href="/"><span aria-hidden="true">T</span>Tripwire</a>
         {TABS.map((t) => (
@@ -136,14 +138,15 @@ export default function TwApp({ d }: { d: TwData }) {
         ))}
         <a className="hub-go" href={ACTION.href}><Icon name={ACTION.icon} size={18} /><span>{ACTION.title}</span></a>
         <p className="hub-rail-label">More of Tripwire</p>
-        <ul className="hub-more-rail">{MORE.slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
+        <ul className="hub-more-rail">{MORE.filter(m => m.href !== ACTION.href).slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
         <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search names in the record</span></button>
       </nav>
 
-      <main className="hub-main" id="main">
+      <main className="hub-main" id="main" tabIndex={-1}>
         <header className="hub-top">
+          <span className="desk-icon" aria-hidden="true">T</span>
           <div>
-            <p className="hub-kicker">Paper trading journal · Indian equities</p>
+            <p className="hub-kicker">Tripwire · Paper journal</p>
             <h1 className="hub-title">{active.title}</h1>
           </div>
           <div className="hub-actions">
@@ -193,7 +196,7 @@ export default function TwApp({ d }: { d: TwData }) {
   );
 }
 
-type P = { d: TwData; ticks: Record<string, Tick>; open: (s: string) => void; go: (t: Tab) => void; phase?: string };
+type P = { d: TwData; ticks: Record<string, Tick>; entry?: string; open: (s: string, id?: string) => void; go: (t: Tab) => void; phase?: string };
 
 function R({ r, big = false }: { r: number | null | undefined; big?: boolean }) {
   return <span className={big ? 'r-big' : 'r-chip'} data-tone={toneR(r)}>{fmtR(r)}</span>;
@@ -204,6 +207,7 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   const { d, published } = p;
   const points = d.curve.map((x) => x.r);
   const count = (id: string) => d.queue.find((g) => g.id === id)?.items.length ?? 0;
+  const [showAll, setShowAll] = useState(false);
   const cards = useMemo(() => feed(d, p.ticks), [d, p.ticks]);
   const altered = published.ledger && d.asOf && published.ledger > d.asOf;
   const quoteCount = d.open.filter((row) => positionTick(row, p.ticks[row.sym])).length;
@@ -215,23 +219,26 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
       <section className="card today-lead" aria-labelledby="h-run">
         <p className="tw-eyebrow">Latest rule run · published snapshot</p>
         <h2 id="h-run">{d.asOf ? longDate(d.asOf) + ' close' : 'No recorded rule run'}</h2>
-        <p className="lede">Three rules screen Indian stocks at the close. The results are tracked on paper; no orders are placed.</p>
+        <p className="lede">Three Indian equity screens · Paper trades only</p>
         <ul className="tw-run-counts" aria-label="What the recorded rules changed">
           <li><b>{count('taken')}</b> entered</li><li><b>{count('closed')}</b> closed</li><li><b>{count('skipped')}</b> skipped</li><li><b>{count('due')}</b> pending</li>
         </ul>
         <p className="muted">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}</p>
         {stamp(d.ledgerUpdated) && <p className="muted">Ledger file updated {stamp(d.ledgerUpdated)}.</p>}
-        <a className="link" href="/edition/">Read the published edition</a>
       </section>
+
+      <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
+        summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />
 
       <section aria-labelledby="h-feed" className="feed">
         <div className="sec-head"><h2 id="h-feed">What needs a look</h2>{d.nextDay && <span className="muted">Scheduled session {longDate(d.nextDay)}</span>}</div>
         {!cards.length && <div className="card quiet"><p>No pending actions, recorded changes or price warnings in this view.</p></div>}
-        {cards.slice(0, 6).map((c) => {
+        {(showAll ? cards : cards.slice(0, 3)).map((c) => {
           const row = d.open.find((x) => 'a:' + x.id === c.key);
           const tick = row && positionTick(row, p.ticks[c.sym]);
           return <FeedCard key={c.key} c={c} open={p.open} basis={row ? (tick ? tickBasis(tick, p.phase) : closeBasis(row.markDay)) + ' · observation only, not a recorded exit' : undefined} />;
         })}
+        {cards.length > 3 && <button type="button" className="link desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button>}
         <a className="link" href="/overview/">Full queue and rule-by-rule breakdown</a>
       </section>
 
@@ -261,14 +268,14 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         {n && <p className="muted">Nifty 50: {fmt.px(n.px, 0)} ({fmt.pct(nPct)}) · {tickBasis(n, p.phase)}.</p>}
         <a className="link" href="/status/">Check all data sources</a>
       </section>
-      <GoCard title={ACTION.title} note={ACTION.note} icon={ACTION.icon} href={ACTION.href} />
+
     </>
   );
 }
 const KIND_TAG: Record<Card['kind'], string> = { alert: 'Needs a look', due: 'Pending in this edition', closed: 'Recorded close', taken: 'New in the book' };
-function FeedCard({ c, open, basis }: { c: Card; open: (s: string) => void; basis?: string }) {
+function FeedCard({ c, open, basis }: { c: Card; open: (s: string, id?: string) => void; basis?: string }) {
   return (
-    <button type="button" className={`card fc fc-${c.kind}`} data-attention={c.attention || undefined} onClick={() => open(c.sym)}>
+    <button type="button" className={`card fc fc-${c.kind}`} data-attention={c.attention || undefined} onClick={() => open(c.sym, c.kind === 'alert' ? c.key.slice(2) : undefined)}>
       <span className="fc-tag"><span className="engine-code" data-eng={c.engine}>{c.engine}</span>{c.attention === 'stop' ? 'Stop watch' : c.attention === 'target' ? 'Target watch' : KIND_TAG[c.kind]}</span>
       <strong>{c.title}</strong>
       <span className="fc-detail">{c.detail}</span>
@@ -319,7 +326,7 @@ function PosRow({ x, ticks, open, compact, phase }: P & { x: OpenPos; compact?: 
   const hyd = useHydrated();
   return (
     <li>
-      <button type="button" onClick={() => open(x.sym)} data-near={n || undefined}>
+      <button type="button" onClick={() => open(x.sym, x.id)} data-near={n || undefined}>
         <span className="pos-id"><b>{x.sym}</b>{!compact && <small>{x.name}</small>}<span className="engine-code" data-eng={x.engine}>{x.engine}</span></span>
         <span className="pos-px"><Roll value={px} prefix="₹" /><R r={r} /></span>
         {!compact && (
@@ -353,8 +360,10 @@ function Book(p: P) {
   );
 }
 
-function PosSheet({ sym, d, ticks, phase }: P & { sym: string }) {
-  const x = d.open.find((o) => o.sym === sym);
+function PosSheet({ sym, entry, d, ticks, phase }: P & { sym: string }) {
+  const matches = d.open.filter(o => o.sym === sym);
+  const [selected, setSelected] = useState(entry);
+  const x = matches.find(o => o.id === selected) ?? matches[0];
   const closed = d.closed.filter((c) => c.sym === sym);
   const [series, setSeries] = useState<{ t: number[]; c: number[] } | null | 'loading'>('loading');
   useEffect(() => {
@@ -374,6 +383,10 @@ function PosSheet({ sym, d, ticks, phase }: P & { sym: string }) {
     <div className="ss">
       <p className="ss-kicker">{x ? <><span className="engine-code" data-eng={x.engine}>{x.engine}</span>{ENG_NAME[x.engine] ?? x.engine} · taken on the close of {longDate(x.asOf)}</> : 'Not in the open book'}</p>
       <h2 className="ss-name">{x?.name ?? sym}</h2>
+      {matches.length > 1 && <label className="desk-entry">Paper entry <select value={x?.id} onChange={ev => setSelected(ev.target.value)}>
+        {matches.map((row, i) => <option key={row.id} value={row.id}>{i + 1} · {row.engine} · {longDate(row.asOf)}</option>)}
+      </select></label>}
+      <Research sym={sym} key={sym} />
       {x && <><div className="ss-price"><Roll value={px} prefix="₹" className="ss-px" /><R r={r} big /></div><p className="muted">{tk ? tickBasis(tk, phase) + ' · before costs' : closeBasis(x.markDay)}</p></>}
       <div className="ss-chart">
         {series === 'loading' ? <div className="skel" style={{ height: 220 }} /> : series ? <Chart t={series.t} c={series.c} base={x?.entry ?? null} label="Daily closes, about six months" /> : <p className="muted chart-empty">No chart for this name just now.</p>}

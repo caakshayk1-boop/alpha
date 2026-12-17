@@ -73,7 +73,13 @@ export function feed(d: TwData, ticks: Record<string, Tick | undefined>): Card[]
   g('due').forEach((it, i) => out.push({ key: 'd:' + it.sym + it.engine, kind: 'due', score: 60 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} was queued for the next session`, detail: it.detail, r: null }));
   g('closed').forEach((it, i) => out.push({ key: 'c:' + it.sym + it.engine, kind: 'closed', score: 50 + Math.abs(it.r ?? 0) - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} closed ${fmtR(it.r ?? null)}`, detail: it.detail, r: it.r ?? null }));
   g('taken').forEach((it, i) => out.push({ key: 't:' + it.sym + it.engine, kind: 'taken', score: 40 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} went into the book`, detail: it.detail, r: null }));
-  return out.sort((a, b) => b.score - a.score);
+  // Drop mirrored feed events, keeping separate entries, screens and outcomes.
+  const unique = new Map<string, Card>();
+  for (const c of out) {
+    const key = JSON.stringify([c.key, c.title, c.detail]);
+    if (!unique.has(key)) unique.set(key, c);
+  }
+  return [...unique.values()].sort((a, b) => b.score - a.score);
 }
 
 export function fmtR(r: number | null | undefined): string {

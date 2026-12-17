@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 // @ts-expect-error plain JS module
 import { verifyAccess } from '../members.js';
-const src=readFileSync(new URL('../worker.js',import.meta.url),'utf8').replace("from '../../worker/market-ticker.mjs'", `from '${new URL('../../../worker/market-ticker.mjs', import.meta.url).href}'`).replace("from './members.js'", `from '${new URL('../members.js', import.meta.url).href}'`).replace("import { DurableObject } from 'cloudflare:workers';",'class DurableObject {}');
+const src=readFileSync(new URL('../worker.js',import.meta.url),'utf8').replace("from '../../worker/research-brief.mjs'", `from '${new URL('../../../worker/research-brief.mjs', import.meta.url).href}'`).replace("from '../../worker/market-ticker.mjs'", `from '${new URL('../../../worker/market-ticker.mjs', import.meta.url).href}'`).replace("from './members.js'", `from '${new URL('../members.js', import.meta.url).href}'`).replace("import { DurableObject } from 'cloudflare:workers';",'class DurableObject {}');
 const mod=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
 const worker=mod.default;
 
@@ -53,4 +53,13 @@ test('members: a token whose not-before time is in the future is refused; a minu
   assert.equal(await verifyAccess(await sign({ ...base, nbf: now + 3600 }), { team: TEAM, aud: AUD, fetcher }), null);
   assert.equal((await verifyAccess(await sign({ ...base, nbf: now + 30 }), { team: TEAM, aud: AUD, fetcher }))?.email, 'm@example.com');
   assert.equal((await verifyAccess(await sign({ ...base, nbf: now - 10 }), { team: TEAM, aud: AUD, fetcher }))?.email, 'm@example.com');
+});
+
+test('a browser visit opens the standalone home and keeps private research behind the gate', async () => {
+  let seen = 0;
+  const env = {ASSETS:{fetch:async () => { seen++; return new Response('Rulebook'); }}};
+  const visit = (path: string) => worker.fetch(new Request('https://lockedfree.askakshay.com'+path,{headers:{'sec-fetch-mode':'navigate',accept:'text/html'}}),env);
+  for (const path of ['/', '/index.html', '/?classic=1']) assert.equal(await (await visit(path)).text(), 'Rulebook');
+  assert.equal((await visit('/terminal/')).status,403);
+  assert.equal(seen,3);
 });

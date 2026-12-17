@@ -1,12 +1,13 @@
+import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Alpha app (/app/): one place for the market, your names, your trips and the Rulebook.
    Five tabs: Today (a feed about you), Markets, Watch, Trips, Rules. A company opens as a sheet; the
    morning / evening brief plays as a story. Every figure is from this site's own feeds; nothing is guessed. */
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useSeen, useTrips, useWatch, loadSeries, type Quote, type Range, type Series } from './store.ts';
 import { breadth, editionOf, feedCards, fmt, makeMatcher, movers, quoteOf, search, sectors, storySlides, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Slide, type Stock, type Trip, type TripKind } from './rules.ts';
-import { Chart, Chg, GoCard, Icon, Meter, Roll, Sheet, Spark, Split, TabFab, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
+import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
 import { closeBasis, quoteBasis, TRIP_LIMIT } from './trust.ts';
-import { TABS, MORE, ACTION, type Tab } from './nav.ts';
+import { TABS, MORE, type Tab } from './nav.ts';
 
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
 const EMPTY = new Map<string, LiveQ>();
@@ -59,7 +60,7 @@ export default function HubApp() {
     read(); window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
-  const go = useCallback((t: Tab) => { setTab(t); history.replaceState(null, '', t === 'today' ? location.pathname : '#' + t); window.scrollTo({ top: 0 }); }, []);
+  const go = useCallback((t: Tab) => { setTab(t); history.replaceState(null, '', t === 'today' ? location.pathname : '#' + t); document.querySelector('.hub-main')?.scrollTo({ top: 0 }); }, []);
   const pushed = useRef(false);
   const open = useCallback((s: string) => { setFinding(false); if (/^#s=/.test(location.hash)) { history.replaceState(null, '', '#s=' + encodeURIComponent(s)); setSym(s); } else { pushed.current = true; location.hash = 's=' + encodeURIComponent(s); } }, []);
   const close = useCallback(() => { if (pushed.current) { pushed.current = false; history.back(); } else { history.replaceState(null, '', location.pathname); setSym(null); } }, []);
@@ -67,6 +68,7 @@ export default function HubApp() {
   /* keyboard: / or ⌘K finds a company (no animation: it is used many times a day) */
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (document.documentElement.classList.contains('hub-locked')) return;
       const typing = (e.target as HTMLElement)?.closest?.('input,textarea,[contenteditable]');
       if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) { e.preventDefault(); setFinding(true); }
     };
@@ -108,13 +110,18 @@ export default function HubApp() {
   }, [trips, live, bySym, liveState]);
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 5200); return () => window.clearTimeout(id); }, [toast]);
 
-  const toggleWatch = useCallback((s: string) => setWatch((w) => (w.includes(s) ? w.filter((x) => x !== s) : [s, ...w])), [setWatch]);
+  const toggleWatch = useCallback((s: string) => {
+    if (!watch.includes(s) && watch.length >= 100) { setToast('Your list has 100 names. Remove one before following another.'); return; }
+    setWatch(w => w.includes(s) ? w.filter(x => x !== s) : [s, ...w]);
+  }, [setWatch, watch]);
   const addTrip = (t: Omit<Trip, 'id' | 'made'>) => {
+    if (trips.some(x => x.sym === t.sym && x.kind === t.kind && x.level === t.level)) { setToast('This trip is already set for ' + t.sym + '.'); return; }
+    if (trips.length >= 50) { setToast('Remove a trip before adding another. You have 50 saved.'); return; }
     const trip: Trip = { ...t, id: `${t.sym}-${Date.now().toString(36)}`, made: Date.now() };
     const s = bySym.get(t.sym), qq = s ? quoteOf(s, live.get(t.sym)) : null;
     const now = qq ? tripState(trip, qq.px, qq.pct).hit : false;
     fired.current?.set(trip.id, now);
-    setTrips((all) => [trip, ...all]);
+    setTrips((all) => all.length >= 50 || all.some(x => x.sym === t.sym && x.kind === t.kind && x.level === t.level) ? all : [trip, ...all]);
     setToast(now ? `Trip set: ${t.sym} ${tripLabel(trip)}. The displayed price of ₹${fmt.px(qq?.px)} already meets it.` : `Trip set: ${t.sym} ${tripLabel(trip)}`);
   };
   const dropTrip = (id: string) => setTrips((all) => all.filter((t) => t.id !== id));
@@ -132,7 +139,7 @@ export default function HubApp() {
   const active = TABS.find((t) => t.id === tab)!;
 
   return (
-    <div className="hub" data-tab={tab}>
+    <div className="hub" data-desk="alpha" data-tab={tab}>
       <nav className="hub-rail" aria-label="Alpha app">
         <a className="hub-mark" href="/"><span aria-hidden="true">α</span>Alpha</a>
         {TABS.map((t) => (
@@ -148,8 +155,9 @@ export default function HubApp() {
 
       <main className="hub-main" id="main" tabIndex={-1}>
         <header className="hub-top" ref={header}>
+          <span className="desk-icon" aria-hidden="true">α</span>
           <div>
-            <p className="hub-kicker"><span className="hub-live" data-on={liveState?.phase === 'continuous' || undefined} />{status}</p>
+            <p className="hub-kicker">Alpha · <span className="hub-live" data-on={liveState?.phase === 'continuous' || undefined} />{status}</p>
             <h1 className="hub-title">{tab === 'today' ? 'Market Today' : active.title}</h1>
           </div>
           <div className="hub-actions">
@@ -175,13 +183,10 @@ export default function HubApp() {
       </aside>
 
       <nav className="tabbar-m" data-dock="" aria-label="Alpha app tabs">
-        {TABS.map((t, i) => (
-          <Fragment key={t.id}>
-            {i === Math.floor(TABS.length / 2) && <TabFab label={ACTION.label} icon={ACTION.icon} onClick={() => setFinding(true)} />}
-            <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+        {TABS.map((t) => (
+            <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
               <Icon name={t.id} /><span>{t.label}</span>
             </button>
-          </Fragment>
         ))}
       </nav>
 
@@ -221,17 +226,20 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
         {nifty?.price != null && <p className="hero-cap">{quoteBasis(nifty.at, p.markSession)}</p>}
         {!p.offline && p.quoteHealth === 'failed' && <p className="alpha-data-notice" role="status">Quote refresh failed.{nifty?.price != null ? ' Showing the last available quote.' : ' No Nifty quote is available.'}</p>}
         {nifty?.series && nifty.series.length >= 2 && <><Spark vals={nifty.series} w={640} h={96} toneOf={nifty.pct} /><p className="hero-cap">Last {nifty.series.length} sessions</p></>}
-        <div className="chips" role="list">
+        <div className="chips" role="list" tabIndex={0} aria-label="Market quotes">
           {['sensex', 'banknifty', 'vix', 'usdinr', 'gold', 'brent'].map((id) => { const x = p.q.get(id); if (!x) return null; return (
             <span className="chip" role="listitem" key={id}><span>{x.name.replace(' (futures)', '')}</span><Roll value={x.price} dp={id === 'usdinr' || id === 'vix' ? 2 : 0} /><Chg v={x.pct} /><small className="alpha-chip-basis">{x.price != null ? quoteBasis(x.at, x.group === 'India' ? p.markSession : undefined).replace(' · Yahoo Finance', '') : 'Quote unavailable'}</small></span>
           ); })}
         </div>
       </section>
 
+      <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...mv.up.map(r => r.s.sym), ...mv.down.map(r => r.s.sym), ...p.stocks.map(s => s.sym)]}
+        summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />
+
       <section className="rings" aria-label={`${p.edition} brief`}>
         {rings.map((r) => { const i = p.slides.findIndex((s) => s.kind === r.kind); if (i < 0) return null; return (
           <button key={r.kind} type="button" className="ring" data-seen={p.seen || undefined} onClick={() => p.play(i)}>
-            <span className="ring-face">{r.kind === 'open' ? <Icon name="play" size={20} /> : r.label.slice(0, 1)}</span>
+            <span className="ring-face">{r.kind === 'open' ? <Icon name="play" size={20} /> : <Icon name={({ sectors: 'grid', movers: 'record', yours: 'watch', world: 'markets', news: 'rules' } as Record<string,string>)[r.kind] ?? 'book'} size={20} />}</span>
             <span className="ring-label">{r.label}</span>
           </button>
         ); })}
@@ -258,10 +266,7 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
         {cards.map((c, i) => <FeedCard key={cardKey(c)} c={c} {...p} i={i} />)}
       </section>
 
-      <section aria-labelledby="h-explore" className="alpha-explore">
-        <div className="sec-head"><h2 id="h-explore">What to research next</h2><a className="link" href="/research/">Explore</a></div>
-        <GoCard title={ACTION.title} note={ACTION.note} icon={ACTION.icon} onClick={p.find} />
-      </section>
+      <div className="sec-head"><h2>Tools and studies</h2><a className="link" href="/research/">Explore</a></div>
 
       {sec.length > 0 && (
         <section className="card" aria-labelledby="h-sec">
@@ -570,6 +575,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
     <div className="ss">
       <p className="ss-kicker">{sym} · {s.sector ?? 'Sector not published'}</p>
       <h2 className="ss-name">{s.name}</h2>
+      <Research sym={sym} key={sym} />
       <div className="ss-price"><Roll value={qq?.px} prefix="₹" /><Chg v={qq?.pct} solid /></div>
       <p className="muted">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</p>
 

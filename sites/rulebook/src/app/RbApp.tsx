@@ -1,9 +1,10 @@
+import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Rulebook, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed of what needs attention,
    rolling figures, a sheet for each entry — over the Rulebook's paper ledger, baked in at build (data.ts). The only
    live part is the delayed price from this site's /api/quotes, which re-marks each open entry's price move between
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, Spark, fmt, useHydrated, GoCard, TabFab } from '@askakshay/ui/app-kit/ui';
+import { Roll, Chart, Icon, Sheet, Spark, fmt, useHydrated, TabFab } from '@askakshay/ui/app-kit/ui';
 import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, estimatedOpenMove, type RbData, type Entry, type EntryMarks, type QuoteState, type Card } from './logic.ts';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
@@ -38,6 +39,7 @@ function useQuotes(syms: string[]) {
 
 export default function RbApp({ d }: { d: RbData }) {
   const [tab, setTab] = useState<Tab>('today');
+  const [entry, setEntry] = useState<string | undefined>();
   const [sym, setSym] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [finding, setFinding] = useState(false);
@@ -47,18 +49,18 @@ export default function RbApp({ d }: { d: RbData }) {
     read(); window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
-  const go = useCallback((t: Tab) => { setTab(t); history.replaceState(null, '', t === 'today' ? location.pathname : `#t=${t}`); window.scrollTo({ top: 0 }); }, []);
-  const open = useCallback((s: string) => { setSym(s); pushed.current = true; history.pushState(null, '', `#t=${tab}&s=${encodeURIComponent(s)}`); }, [tab]);
+  const go = useCallback((t: Tab) => { setTab(t); history.replaceState(null, '', t === 'today' ? location.pathname : `#t=${t}`); document.querySelector('.hub-main')?.scrollTo({ top: 0 }); }, []);
+  const open = useCallback((s: string, id?: string) => { setEntry(id); setSym(s); pushed.current = true; history.pushState(null, '', `#t=${tab}&s=${encodeURIComponent(s)}`); }, [tab]);
   const close = useCallback(() => { setSym(null); if (pushed.current) { pushed.current = false; history.back(); } else history.replaceState(null, '', tab === 'today' ? location.pathname : `#t=${tab}`); }, [tab]);
 
   const syms = useMemo(() => [...new Set(d.open.map((e) => e.sym))].sort(), [d.open]);
   const { state, checked, offline } = useQuotes(syms);
   const marks = useMemo<EntryMarks>(() => Object.fromEntries(d.open.map((e) => [e.id, entryMark(e, state, Date.now())])), [d.open, state]);
   const active = TABS.find((t) => t.id === tab)!;
-  const p: P = { d, marks, open, go, checked, offline };
+  const p: P = { d, entry, marks, open, go, checked, offline };
 
   return (
-    <div className="hub rb" data-tab={tab}>
+    <div className="hub rb" data-desk="rulebook" data-tab={tab}>
       <nav className="hub-rail" aria-label="Rulebook app">
         <a className="hub-mark" href="/"><span aria-hidden="true">R</span>Rulebook</a>
         {TABS.map((t) => (
@@ -68,12 +70,13 @@ export default function RbApp({ d }: { d: RbData }) {
         ))}
         <a className="hub-go" href={ACTION.href}><Icon name={ACTION.icon} size={18} /><span>{ACTION.title}</span></a>
         <p className="hub-rail-label">More of the Rulebook</p>
-        <ul className="hub-more-rail">{MORE.slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
+        <ul className="hub-more-rail">{MORE.filter(m => m.href !== ACTION.href).slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
         <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search names in the book</span></button>
       </nav>
 
-      <main className="hub-main" id="main">
+      <main className="hub-main" id="main" tabIndex={-1}>
         <header className="hub-top">
+          <span className="desk-icon" aria-hidden="true">R</span>
           <div>
             <p className="hub-kicker">Rulebook · public paper portfolio</p>
             <h1 className="hub-title">{active.title}</h1>
@@ -91,6 +94,7 @@ export default function RbApp({ d }: { d: RbData }) {
           {tab === 'record' && <Record {...p} />}
         </div>
         <p className="hub-foot">A public paper record of four written screens: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the book works</a> · <a href="/privacy/">Privacy</a></p>
+        <footer className="app-notice"><aside className="notice site-disclosure" role="note" aria-label="Important disclosure"><p>Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works.</p></aside></footer>
       </main>
 
       <aside className="hub-aside" aria-label="Open paper entries">
@@ -124,7 +128,7 @@ export default function RbApp({ d }: { d: RbData }) {
   );
 }
 
-type P = { d: RbData; marks: EntryMarks; open: (s: string) => void; go: (t: Tab) => void; checked: boolean; offline: boolean };
+type P = { d: RbData; marks: EntryMarks; entry?: string; open: (s: string, id?: string) => void; go: (t: Tab) => void; checked: boolean; offline: boolean };
 const screenName = (d: RbData, id: string) => d.screens.find((s) => s.id === id)?.name ?? id;
 function Tag({ d, id }: { d: RbData; id: string }) { return <span className="scr-tag" data-scr={id}>{screenName(d, id)}</span>; }
 function Money({ v, signed = true }: { v: number | null | undefined; signed?: boolean }) { return <b className="money" data-tone={tone(v)}>{rs(v, signed)}</b>; }
@@ -133,10 +137,11 @@ function Money({ v, signed = true }: { v: number | null | undefined; signed?: bo
 function Today(p: P) {
   const { d } = p;
   const cards = useMemo(() => feed(d, p.marks), [d, p.marks]);
+  const [showAll, setShowAll] = useState(false);
   const warnings = cards.filter((c) => c.kind === 'alert' || c.kind === 'due');
   const activity = cards.filter((c) => c.kind !== 'alert' && c.kind !== 'due');
   const estimate = useMemo(() => estimatedOpenMove(d.open, p.marks), [d.open, p.marks]);
-  const curve = d.curve.map((x) => x.ret ?? 0);
+  const curve = d.curve.flatMap(x => x.ret == null ? [] : [x.ret]);
   return (
     <>
       <section className="hero card" aria-label="The published paper account">
@@ -154,12 +159,15 @@ function Today(p: P) {
         </div>
       </section>
 
+      <Desk names={[...warnings.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
+        summary={warnings.length ? 'Review ' + new Set(warnings.map(c => c.sym)).size + ' flagged companies' : 'Review the paper portfolio'} open={p.open} />
+
       <section aria-labelledby="h-feed" className="feed">
         <div className="sec-head"><h2 id="h-feed">Needs attention</h2><span className="muted">{warnings.length} flagged</span></div>
         <p className="hub-note rb-basis">Price warnings use the dated source shown on each card. A warning does not record an exit.</p>
         {!warnings.length && <div className="card quiet"><p>No stop or time-limit warnings on the prices shown.</p></div>}
-        {warnings.slice(0, 12).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
-        {warnings.length > 12 && <button type="button" className="link" onClick={() => p.go('book')}>See all open entries</button>}
+        {(showAll ? warnings : warnings.slice(0, 3)).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
+        {warnings.length > 3 && <button type="button" className="link desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + warnings.length + ' warnings'}</button>}
       </section>
 
       <section aria-labelledby="h-scr">
@@ -185,14 +193,14 @@ function Today(p: P) {
         <div className="sec-head"><h2 id="h-activity">Ledger activity</h2></div>
         {activity.slice(0, 5).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
       </section>}
-      <GoCard title={ACTION.title} note={ACTION.note} icon={ACTION.icon} href={ACTION.href} />
+
     </>
   );
 }
 const KIND_TAG: Record<Card['kind'], string> = { alert: 'Near the stop', due: 'One-month limit', new: 'New entry', closed: 'Closed at this close', waiting: 'Next session' };
-function FeedCard({ c, d, open }: { c: Card; d: RbData; open: (s: string) => void }) {
+function FeedCard({ c, d, open }: { c: Card; d: RbData; open: (s: string, id?: string) => void }) {
   return (
-    <button type="button" className={`card fc fc-${c.kind}`} onClick={() => open(c.sym)}>
+    <button type="button" className={`card fc fc-${c.kind}`} onClick={() => open(c.sym, ['alert','due','new'].includes(c.kind) ? c.key.slice(1) : undefined)}>
       <span className="fc-tag"><Tag d={d} id={c.screen} />{c.flag === 'below-stop' ? 'At or below stop' : KIND_TAG[c.kind]}</span>
       <strong>{c.title}</strong>
       <span className="fc-detail">{c.detail}</span>
@@ -215,7 +223,7 @@ function EntryRow({ e, d, marks, open, compact }: P & { e: Entry; compact?: bool
   const hyd = useHydrated();
   return (
     <li>
-      <button type="button" onClick={() => open(e.sym)} data-flag={f || undefined}>
+      <button type="button" onClick={() => open(e.sym, e.id)} data-flag={f || undefined}>
         <span className="pos-id"><b>{e.sym}</b>{!compact && <Tag d={d} id={e.screen} />}</span>
         <span className="pos-px"><Roll value={px} prefix="₹" /><span className="r-chip" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></span>
         <small className="pos-left">{markLabel(mark)}{f === 'below-stop' ? ' · At or below stop' : f === 'near-stop' ? ' · Near stop' : ''}</small>
@@ -250,8 +258,10 @@ function Book(p: P) {
   );
 }
 
-function EntrySheet({ sym, d, marks }: P & { sym: string }) {
-  const e = d.open.find((o) => o.sym === sym);
+function EntrySheet({ sym, entry, d, marks }: P & { sym: string }) {
+  const matches = d.open.filter(o => o.sym === sym);
+  const [selected, setSelected] = useState(entry);
+  const e = matches.find(o => o.id === selected) ?? matches[0];
   const past = d.closed.filter((c) => c.sym === sym);
   const [series, setSeries] = useState<{ t: number[]; c: number[] } | null | 'loading'>('loading');
   useEffect(() => {
@@ -271,6 +281,10 @@ function EntrySheet({ sym, d, marks }: P & { sym: string }) {
     <div className="ss">
       <p className="ss-kicker">{e ? <><Tag d={d} id={e.screen} /> entered {dmy(e.entry)}</> : 'Not in the open book'}</p>
       <h2 className="ss-name">{sym}</h2>
+      {matches.length > 1 && <label className="desk-entry">Paper entry <select value={e?.id} onChange={ev => setSelected(ev.target.value)}>
+        {matches.map((row, i) => <option key={row.id} value={row.id}>{i + 1} · {screenName(d, row.screen)} · {dmy(row.entry)}</option>)}
+      </select></label>}
+      <Research sym={sym} key={sym} />
       {e && mark && <><div className="ss-price"><Roll value={px} prefix="₹" /><span className="r-big" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></div><p className="rb-basis">{markLabel(mark)}{mark.source === 'delayed' ? ' · Yahoo Finance, unofficial' : ''}</p></>}
       <div className="ss-chart">
         {series === 'loading' ? <div className="skel" style={{ height: 220 }} /> : series ? <Chart t={series.t} c={series.c} base={e?.entryPx ?? null} label="Daily closes, about six months" /> : <p className="muted chart-empty">No chart for this name just now.</p>}

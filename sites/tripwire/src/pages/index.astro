@@ -9,7 +9,6 @@ import '@askakshay/ui/app-kit/look.css';
 import TwApp from '../app/TwApp.tsx';
 import { appData } from '../app/data.ts';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import textFace from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 import displayFace from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url';
 const d = appData();
@@ -23,8 +22,8 @@ const description = "Tripwire's three written rules, every close: tonight's queu
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead {title} {description} canonical={new URL('/', Astro.site)} siteName="Tripwire"
       image={{ path: '/og.png', alt: 'Tripwire, a paper-only record of rules at the close', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#f3f3ef" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0c0d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f5f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1017" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Tripwire" />
@@ -36,7 +35,6 @@ const description = "Tripwire's three written rules, every close: tonight's queu
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <TwApp client:load d={d} />
-    <ScrollProgress />
     <script src="../scripts/oldlinks.ts"></script>
     <script src="../scripts/app-boot.ts"></script>
   </body>

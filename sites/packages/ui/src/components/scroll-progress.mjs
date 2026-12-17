@@ -16,7 +16,10 @@ function focusStart(doc) {
 
 export function connectScrollProgress(button, view = window, doc = document) {
   if (!button) return;
-  const root = doc.scrollingElement ?? doc.documentElement;
+  const scroller = () => {
+    const stage = doc.querySelector?.('.app > .stage');
+    return stage && stage.scrollHeight > stage.clientHeight ? stage : null;
+  };
   const value = button.querySelector('[data-scroll-progress-value]');
   const description = button.querySelector('[data-scroll-progress-description]');
   const meter = button.querySelector('[data-scroll-progress-meter]');
@@ -25,6 +28,7 @@ export function connectScrollProgress(button, view = window, doc = document) {
   let shownPercent = -1;
   function render() {
     framePending = false;
+    const root = scroller() ?? doc.scrollingElement ?? doc.documentElement;
     const { percent, visible } = readingProgress(root.scrollTop, root.scrollHeight, root.clientHeight);
     if (percent !== shownPercent) {
       shownPercent = percent;
@@ -48,15 +52,16 @@ export function connectScrollProgress(button, view = window, doc = document) {
   }
   button.addEventListener('click', () => {
     focusStart(doc);
-    view.scrollTo({ top: 0, behavior: view.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    (scroller() ?? view).scrollTo({ top: 0, behavior: view.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   });
-  view.addEventListener('scroll', schedule, { passive: true });
+  view.addEventListener('scroll', schedule, { passive: true, capture: true });
+  doc.addEventListener?.('astro:page-load', schedule);
   view.addEventListener('resize', schedule, { passive: true });
   view.addEventListener('pageshow', schedule);
   view.addEventListener('load', schedule, { once: true });
   if (typeof view.ResizeObserver === 'function') {
     const changes = new view.ResizeObserver(schedule);
-    for (const region of new Set([root, doc.documentElement, doc.body, doc.querySelector('main')])) {
+    for (const region of new Set([scroller(), doc.documentElement, doc.body, doc.querySelector('main')])) {
       if (region) changes.observe(region);
     }
   }

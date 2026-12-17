@@ -113,3 +113,14 @@ test('price basis distinguishes delayed quotes, prior session and distinct publi
   assert.match(closeBasis('2026-12-09', '2026-12-09', true), /^Older screen close/);
   assert.match(closeBasis(null), /date not reported/);
 });
+
+test('repeat symbols, syndicated headlines, tracking links and alerts appear once', () => {
+  const stocks = parseLite({cols, rows: [lite.rows[0], [...lite.rows[0]], lite.rows[1]]}).stocks;
+  assert.deepEqual(stocks.map(s => s.sym), ['TCS', 'INFY']);
+  const event = (title, url, day) => ({title, link: 'https://example.org/' + url, published: '2026-12-' + day + 'T12:00:00Z'});
+  const news = parseNews([event('First', 'x?id=1', 12), event('Latest', 'x?id=1&utm_campaign=test#headline', 17),
+    event(' latest  ', 'other', 16), event('Different', 'x?id=2', 14)]);
+  assert.deepEqual(news.map(n => n.title), ['Latest', 'Different']);
+  const trip = {id:'a',sym:'TCS',kind:'above',level:20,made:123};
+  assert.equal(parseTrips([trip,{...trip,id:'b'},{...trip,id:'c',level:21}]).length, 2);
+});

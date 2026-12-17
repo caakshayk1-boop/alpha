@@ -7,21 +7,20 @@ import '@askakshay/ui/app-kit/look.css';
 import '../styles/app-trust.css';
 import HubApp from '../app-hub/HubApp.tsx';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import textFace from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
 import displayFace from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url';
 const title = 'Alpha · Today';
 const description = 'A daily Indian market overview, followed companies and research tools. Delayed prices, rules-based research, no advice.';
 ---
 <!doctype html>
-<html lang="en-IN">
+<html lang="en-IN" data-site="alpha">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead {title} {description} canonical={new URL('/', Astro.site)} siteName="Alpha"
       image={{ path: '/og/alpha.png', alt: 'Alpha, research on Indian stocks', width: 1200, height: 630 }} />
-    <meta name="theme-color" content="#f3f3ef" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0c0d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f5f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1017" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -33,7 +32,6 @@ const description = 'A daily Indian market overview, followed companies and rese
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <HubApp client:load />
-    <ScrollProgress />
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { /* no worker: no offline shell, no harm */ }));</script>
   </body>
 </html>
