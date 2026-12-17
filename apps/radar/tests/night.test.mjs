@@ -54,3 +54,23 @@ test('the worker handles internal links with the same app shell and refuses writ
   assert.equal((await worker.fetch(new Request(req,{method:'POST'}),env)).status,405)
  }
 })
+
+import {readFileSync} from 'node:fs'
+import {gzipSync} from 'node:zlib'
+test('Today static JS and CSS stay below the compressed launch budgets',()=>{
+ const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8')
+ const modules=new Set()
+ function visit(file){
+  if(modules.has(file))return
+  modules.add(file)
+  for(const match of read(file).matchAll(/^import\s+.*?from\s+['"]\.\/([^'"]+)['"]/gm))visit(match[1])
+ }
+ visit('app.mjs')
+ const html=read('index.html')
+ const css=[...html.matchAll(/rel="stylesheet" href="\/([^"?]+\.css)/g)].map(m=>m[1])
+ const bytes=files=>[...files].reduce((n,f)=>n+gzipSync(read(f),{level:9}).length,0)
+ console.log('Today gzip bytes',bytes(modules),'JS',bytes(css),'CSS')
+ assert.ok(modules.size>10&&css.includes('tokens.css'))
+ assert.ok(bytes(modules)<=90*1024)
+ assert.ok(bytes(css)<=25*1024)
+})

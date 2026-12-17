@@ -301,7 +301,16 @@ const guides={
  brief:'Breadth counts how many shares rose or fell. The index can rise even when most shares fall because larger companies carry more weight.'
 }
 const explain=key=>learn&&guides[key]?`<p class="guideLine">${guides[key]}</p>`:''
+// Keep the first Today paint independent of the sheets and secondary tabs.
+function extraStyles(){
+ for(const link of document.querySelectorAll('link[data-extra]')){
+  link.href=link.dataset.extra
+  link.removeAttribute('data-extra')
+ }
+}
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,extraStyles,{once:true,passive:true})
 function render(){
+ if(page!=='home')extraStyles()
  
  applyTheme();document.body.dataset.page=page;document.body.classList.toggle('still',reduced());document.body.classList.toggle('calm',mode==='calm')
  let pages={home:nextHome,markets,strategies,news:newsPage,watch}
@@ -350,7 +359,7 @@ function book(k){
 function newStatus(){
  const c=clock(),latest=live?view.newest:0
  const lag=latest&&c.active?Date.now()/1000-latest>1200:freshness('screen','ok',sessionDay())==='Stale'
- const status=!navigator.onLine?'Offline':quoteError?'Feed paused':lag?'Stale':c.active?'Open':c.phase
+ const status=!navigator.onLine?'Offline':quoteError?'Feed paused':lag?'Stale':c.active?(latest?'Open':'Awaiting trades'):c.phase
  const info=latest?(c.active&&!lag?'Delayed · ':date(sessionDay())+' · ')+timeOf(latest)+' IST':date(D.screen.date)+' close'
  return `<div class="sessionbar"><div class="wrap nightStatus"><button data-act="clock" class="marketTime ${lag||quoteError?'late':''}"><i class="pin ${c.active&&!lag&&!quoteError&&latest?'active':''}"></i><strong>NSE · ${status}</strong> · ${info}</button>
  ${page==='home'?btn('shareToday',ic('SquareArrowOutUpRight',18)+'<span>Share today</span>','miniControl','Share today as an image'):''}${btn('check',ic('RefreshCw',17),'miniControl','Refresh prices and headlines')}${btn('tools',ic('Grid2x2',18)+'<span>Tools</span>','miniControl','Tools')}</div></div>`
@@ -484,6 +493,7 @@ function detail(type,arg){
 
 
 function show(k,v,replace=false){
+ extraStyles()
  if(k==='brief'&&!v)v=sessionDay()
  const fresh=!panel.open
  motion.clear()
@@ -727,9 +737,6 @@ function instrument(k){
  ${btn('focus:'+k,'Open interactive chart '+arrow(-45,16),'soft')}${val('Previous close',fmt(p,currencyDigits(k)))}${val('Change',sign(v-p,currencyDigits(k)))}${val('Last quote',age(t)+' ago')}
  <p>Source · Yahoo Finance via Alpha and Tripwire. Commodity quotes are futures. Feed times may vary.</p>
  ${['NIFTY','INDIAVIX'].includes(k)?btn('metric:'+(k==='NIFTY'?0:1),'Daily history','link'):''}`
-}
-function shortcuts(){
- return `<div class="launch">${[['quotes','Globe2','Global quotes'],['settings','SlidersHorizontal','Display & data'],['blend','Combine','Rankings'],['compare','Scale','Compare'],['alerts','Bell','Alerts'],['portfolio','Wallet','Portfolio']].map(([key,icon,label])=>btn(key,ic(icon,18)+label+(key==='alerts'&&alerts.some(a=>a.hit)?'<i></i>':''),'tool')).join('')}</div>`
 }
 function brief(){
  const d=live?view.c.session:D.screen.date,showAI=ai?.date===d&&!!ai?.asOf===live&&(!live||Math.abs(view.newest-ai.asOf)<600)
@@ -1532,7 +1539,6 @@ let revealChart=false
 
 import {sessionLog,jumps} from './journal.mjs'
 import {questions,evidence} from './research.mjs'
-import {paintReport} from './snapshot.mjs'
 import {stockBrief,listBrief} from './briefing.mjs'
 let reportFile,reportUrl,reportId=0,logFilter='Plans',logDay='',showArchive=false,wallPeriod='1D',flashes=read('flashes',true),lastFlash=0
 const snapIcon='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>'
@@ -1639,6 +1645,8 @@ async function drawReport(){
  try{
  await Promise.allSettled(['600 52px "Clash Display"','550 33px Satoshi','500 28px Jet'].map(f=>document.fonts.load(f)))
  if(!canvas.isConnected||id!==reportId)return
+ const {paintReport}=await import('./snapshot.mjs')
+ if(!canvas.isConnected||id!==reportId)return
  paintReport(canvas,model)
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
  if(!canvas.isConnected||id!==reportId)return
@@ -1743,7 +1751,7 @@ function journal(){
  <p>Rulebook records confirmed weekly fills. The same company may appear under independent rules.</p>${btn('archive','All strategies & results '+arrow(0),'soft')}</aside></div>`
 }
 function strategies(){return showArchive?btn('archive','← Session log','link')+libraryView():
- `<div class="lineTop bookIntro"><h1>Paper books</h1>${term('risk')} ${term('pnl')}</div>`+departments()+journal()}
+ `<div class="lineTop bookIntro"><h1>Paper books</h1>${term('risk')} ${term('pnl')}</div>`+departments()+journal()+publisher()}
 function sessionPanel(){
  const day=ledgerDate(D.daily,D.weekly),g=logRows(day)
  const key=['Plans','Entries','Exits','Targets'].find(k=>g[k].length)||'Plans'
@@ -1880,17 +1888,6 @@ function syncResearch(){
  if(el)el.outerHTML=discoverPanel()
 }
 
-function cover(){
- const day=sessionDay(),dt=new Date(day+'T12:00:00+05:30'),issue=day.replaceAll('-','').slice(2)
- const weekday=dt.toLocaleDateString('en-GB',{weekday:'long',timeZone:'Asia/Kolkata'})
- const idx=current.sub.lastIndexOf(' ')
- const mood=quoteError?'Feed paused':view.c.active?live?'NSE delayed':'Last close':sessionDay()!==view.c.day?'NSE closed':'NSE '+view.c.phase.toLowerCase()
- return `<section class="coverStory"><img src="/assets/fold.svg" alt="" fetchpriority="high">
- <div class="editionLine">${weekday} ${date(day)} <i></i> ${mood} <i></i> Issue ${issue}</div>
- <h1>${esc(current.title)}<br>${esc(current.sub.slice(0,idx))} <em>${esc(current.sub.slice(idx+1))}</em></h1>
- <div class="briefLinks">${btn('brief','Read brief '+arrow(-45,18),'snow')}${'speechSynthesis'in window?btn('voice',ic('Headphones')+'Listen','voice'):''}</div>
- </section>`
-}
 function contents(){
  const info=[['brief','Brief',live?'Session update':'Closing edition'],['scans','Scans','Three rules'],['heat','Heatmap','Large caps'],['books','Books','Daily & weekly'],['scan','Screener',fmt(D.screen.rows.length,0)+' stocks'],['news','News',events.length?date(events[0].date):'News desk'],['watch','Watchlist',saved.size+' saved']]
  return `<section class="contents"><div class="contentsTitle"><h2>Contents</h2>${ic('List',21)}</div>${info.map(([k,name,detail],i)=>btn('section:'+k,`<span>0${i+1}</span><b>${name}</b><small>${esc(detail)}</small>${arrow(-45,15)}`)).join('')}</section>`
@@ -2041,9 +2038,6 @@ function discoverPanel(){
  ${explain('scans')}<div class="scanCards">${Object.entries(models).map(([k,m])=>btn('quant:'+k,`<div class="inkArt">${engraving(k)}${arrow(-45,16)}</div><b>${m.name}</b><span>${m.short}</span><strong>${pool?.count?pool[k].length:pool?'—':'…'} <small>matches</small></strong>`,'q-'+k)).join('')}</div>
  <div class="prNote">${pool?pool.count?pool.count+' eligible':'No eligible data':'Scanning'} · ${date(D.screen.date)} close ${btn('explainQ','How it works '+ic('Info',14),'pLink')}</div></section>`
 }
-function quickLaunch(){
- return `<div class="quickLaunch">${[['heat','Grid2x2','Heatmap'],['scan','ListFilter','Screener'],['since','History','Changes']].map(([k,i,title])=>btn(k,ic(i,18)+title)).join('')}</div>`
-}
 function dailyMovers(d){
  return stocks.filter(x=>finite(x.r1d)&&x.r1d*d>0).sort((a,b)=>d*(b.r1d-a.r1d))
 }
@@ -2057,7 +2051,7 @@ function moverPanel(){
  <small>${live?'Delayed quotes':'Closing prices'} · ${briefDate()}</small></section>`
 }
 function toolsPage(){
- return `<h2>Tools</h2><div class="prTools">${[['quotes','Globe2','Global quotes'],['settings','SlidersHorizontal','Display & data'],['blend','Combine','Rankings'],['compare','Scale','Compare'],['alerts','Bell','Alerts'+(alerts.some(a=>a.hit)?' •':'')],['portfolio','Wallet','Portfolio'],['pulse','Activity','Market pulse'],['journalQ','Bookmark','Tracked scans'],['widgetToggle','Layers',widgetsOn?'Hide widgets':'Show widgets'],['stackEdit','Settings2','Edit widgets']].map(([k,i,name])=>btn(k,ic(i,20)+name)).join('')}</div>
+ return `<h2>Tools</h2>${orientation()}<div class="prTools">${[['quotes','Globe2','Global quotes'],['settings','SlidersHorizontal','Display & data'],['blend','Combine','Rankings'],['compare','Scale','Compare'],['alerts','Bell','Alerts'+(alerts.some(a=>a.hit)?' •':'')],['portfolio','Wallet','Portfolio'],['pulse','Activity','Market pulse'],['journalQ','Bookmark','Tracked scans'],['widgetToggle','Layers',widgetsOn?'Hide widgets':'Show widgets'],['stackEdit','Settings2','Edit widgets']].map(([k,i,name])=>btn(k,ic(i,20)+name)).join('')}</div>
  <h3>Institutional flows</h3><p>${date(D.flows.at(-1).date,true)} · Provisional net flows</p>${metric(2)}${metric(3)}`
 }
 function explainQ(){
@@ -2220,16 +2214,6 @@ function healthPage(){
 function refreshHealth(){
  const root=$('#checkRows')
  if(root)root.outerHTML=dataHealth()
-}
-function attention(){
- const hit=alerts.filter(a=>a.hit).length
- const missing=D.screen.rows.length-view.trades.length
- const status=quoteError?'Quotes unavailable. Check the dates before using saved data.':!pack&&production?'Checking prices…':
- live?(view.c.active&&Date.now()/1000-view.newest>60?'Stale':'Delayed')+' · Latest '+timeOf(view.newest,true)+' IST · '+bre.n+' priced'+(missing>0?' · '+missing+' without current quotes':''):
- closeOnly?'Viewing the published close.':view.c.active?'Waiting for eligible trades. Showing the dated close.':'Showing the published close.'
- return `<section class="attention"><div><strong>What needs attention</strong><span>${esc(status)}</span></div>
- ${btn('alerts',hit?hit+' reached alerts':'Price alerts','soft')}
- ${btn('gate','New paper entries '+(D.gate.on?'open':'paused')+' · '+date(D.gate.date),'soft')}</section>`
 }
 function backupView(){
  return `<h2>Watchlist & notes</h2><p>Only this browser stores them. Clearing site data or switching browsers can leave you without your research. There is no cloud sync.</p>

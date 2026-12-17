@@ -63,7 +63,7 @@ export const terms={
  cap:['Market cap','The quoted price multiplied by the number of shares outstanding.','One crore shares at ₹50 each give a market value of ₹50 crore.'],
  pe:['P/E','How much the market pays for each rupee of earnings per share.','At ₹200 per share and ₹10 in earnings per share, P/E is 20.'],
  range:['52-week range','The lowest and highest prices reported over the past year.','A ₹90 to ₹150 range puts ₹120 at the midpoint.'],
- volume:['Relative volume','Trading volume divided by the usual volume in the reference period.','A reading of 1.5× means 50% more shares traded than usual.'],
+ volume:['Volume vs 20 days','Trading volume divided by the average volume of the past 20 trading days.','A reading of 1.5× means 50% more shares traded than usual.'],
  average:['200-day average','The mean closing price over 200 trading sessions.','An average of ₹90 means a ₹99 close is 10% above it.'],
  roce:['Return on capital','Operating profit as a percentage of capital employed.','₹15 in operating profit on ₹100 of capital gives 15%.'],
  rsi:['RSI','A momentum measure from 0 to 100 that compares recent gains and losses.','Equal average gains and losses give a reading of 50.'],
