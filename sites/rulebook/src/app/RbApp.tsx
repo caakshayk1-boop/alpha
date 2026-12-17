@@ -74,7 +74,7 @@ export default function RbApp({ d }: { d: RbData }) {
         <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search names in the book</span></button>
       </nav>
 
-      <main className="hub-main" id="main" tabIndex={-1}>
+      <div className="hub-main">
         <header className="hub-top">
           <span className="desk-icon" aria-hidden="true">R</span>
           <div>
@@ -87,6 +87,7 @@ export default function RbApp({ d }: { d: RbData }) {
           </div>
         </header>
 
+        <main id="main" tabIndex={-1}>
         <div className="hub-view" key={tab}>
           {tab === 'today' && <Today {...p} />}
           {tab === 'book' && <Book {...p} />}
@@ -94,8 +95,9 @@ export default function RbApp({ d }: { d: RbData }) {
           {tab === 'record' && <Record {...p} />}
         </div>
         <p className="hub-foot">A public paper record of four written screens: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the book works</a> · <a href="/privacy/">Privacy</a></p>
+        </main>
         <footer className="app-notice"><aside className="notice site-disclosure" role="note" aria-label="Important disclosure"><p>Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works.</p></aside></footer>
-      </main>
+      </div>
 
       <aside className="hub-aside" aria-label="Open paper entries">
         <section className="card"><div className="card-head"><h2>Open entries</h2><span className="muted">{d.open.length}</span></div>
