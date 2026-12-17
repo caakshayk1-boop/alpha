@@ -1,3 +1,4 @@
+import { researchBrief } from './research-brief.mjs';
 // alpha.askakshay.com — one Worker:
 //   /data/<feed>.json  cached read-through to the same feeds the old Signal, Vision and Gems read
 //   /api/quotes        live prices from Yahoo, cached 5 minutes
@@ -831,15 +832,7 @@ async function rum(request, env, url, ctx) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // Only redirect browser visits to the front page. Keep data, original links, and member routes on this service.
-    if (url.protocol === 'https:' && request.headers.has('cf-ray') && url.hostname === 'alpha.askakshay.com' && (url.pathname === '/' || url.pathname === '/index.html') &&
-        (request.method === 'GET' || request.method === 'HEAD') && url.searchParams.get('classic') !== '1' &&
-        (request.headers.get('sec-fetch-mode') === 'navigate' || (request.headers.get('accept') || '').includes('text/html'))) {
-      return new Response(null, { status: 302, headers: {
-        location: 'https://radar.askakshay.com/',
-        'cache-control': 'private, no-store', vary: 'Accept, Sec-Fetch-Mode'
-      } });
-    }
+    if (url.pathname === '/api/research-brief') return researchBrief(request);
     const host = (request.headers.get('host') || url.hostname).toLowerCase();
     if (env.FAMILY_MIRROR) useMirror(env.FAMILY_MIRROR);   // local previews only (worker/family.js)
 

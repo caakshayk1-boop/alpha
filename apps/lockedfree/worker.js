@@ -1,3 +1,4 @@
+import { researchBrief } from '../../worker/research-brief.mjs';
 // Rulebook Worker: static assets plus two routes. POST /api/subscribe stores an email and consent in a SQLite Durable Object; GET /api/health.
 // No prices, no accounts, no tracking. Nothing is sent by email from here. Admin export needs the ADMIN_TOKEN secret and is off without it.
 import { DurableObject } from 'cloudflare:workers';
@@ -66,15 +67,7 @@ import { isMembersPath, membersGate } from './members.js';
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    // Only redirect browser visits to the front page. Keep data, original links, and member routes on this service.
-    if (url.hostname === 'lockedfree.askakshay.com' && (url.pathname === '/' || url.pathname === '/index.html') &&
-        (req.method === 'GET' || req.method === 'HEAD') && url.searchParams.get('classic') !== '1' &&
-        (req.headers.get('sec-fetch-mode') === 'navigate' || (req.headers.get('accept') || '').includes('text/html'))) {
-      return new Response(null, { status: 302, headers: {
-        location: 'https://radar.askakshay.com/books/rulebook',
-        'cache-control': 'private, no-store', vary: 'Accept, Sec-Fetch-Mode'
-      } });
-    }
+    if (url.pathname === '/api/research-brief') return researchBrief(req);
     if (isMembersPath(url.pathname)) { const shut = await membersGate(req, env); if (shut) return shut; const r = await env.ASSETS.fetch(req); const h = new Headers(r.headers); h.set('cache-control', 'private, no-store'); h.set('x-robots-tag', 'noindex'); return new Response(r.body, { status: r.status, headers: h }); }
     // Alpha owns the screener and the company page for the askakshay family (owner's decision, 30 Nov 2026, docs/family/PLAN.md):
     // Rulebook's old addresses go there permanently, so bookmarks and shared links keep working.
