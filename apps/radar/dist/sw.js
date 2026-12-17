@@ -1,9 +1,24 @@
-const version='radar-20261216-m3e-trust';
-const resources=['./','./paths.mjs','./kinetics.mjs','./manifest.webmanifest','./app.mjs','./trust.mjs','./icons.mjs','./motion.mjs','./lens.mjs','./studio.css','./stack.css','./terminal.css','./prism.css','./atlas.mjs','./quant.mjs','./quant-worker.mjs','./assets/fold.svg','./assets/grain.svg','./assets/clash.woff2','./assets/satoshi.woff2','./edition.css','./research.mjs','./journal.mjs','./snapshot.mjs','./briefing.mjs','./stacks.mjs','./assets/bricolage-grotesque.woff2','./assets/instrument-sans.woff2','./feed.mjs','./desk.css','./session.mjs','./desk.mjs','./calendar.mjs','./style.css','./edition.json','./assets/it.woff2','./assets/si.woff2','./assets/jb.woff2','./assets/news.webp','./assets/radar.svg','./assets/icon-512.png','./assets/icon-192.png'];
+const version='radar-20261217-night1';
+const resources=['./','./paths.mjs','./night.mjs','./card.mjs','./tokens.css','./assets/maskable.png','./kinetics.mjs','./manifest.webmanifest','./app.mjs','./trust.mjs','./icons.mjs','./motion.mjs','./lens.mjs','./studio.css','./stack.css','./terminal.css','./prism.css','./atlas.mjs','./quant.mjs','./quant-worker.mjs','./assets/fold.svg','./assets/grain.svg','./assets/clash.woff2','./assets/satoshi.woff2','./edition.css','./research.mjs','./journal.mjs','./snapshot.mjs','./briefing.mjs','./stacks.mjs','./feed.mjs','./desk.css','./session.mjs','./desk.mjs','./calendar.mjs','./style.css','./edition.json','./assets/jb.woff2','./assets/news.webp','./assets/radar.svg','./assets/icon-512.png','./assets/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(resources)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('radar-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
- let u=new URL(e.request.url)
- if(e.request.method!=='GET'||u.origin!==location.origin||!resources.includes('.'+u.pathname))return
- e.respondWith(fetch(e.request).then(res=>{if(res.ok){let copy=res.clone();caches.open(version).then(c=>c.put(e.request,copy)).catch(()=>{})}return res}).catch(()=>caches.match(e.request,{ignoreSearch:true})))
+ const req=e.request,u=new URL(req.url)
+ if(req.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/'))return
+ const known=resources.includes('.'+u.pathname)
+ if(!known&&req.mode!=='navigate')return
+ e.respondWith((async()=>{
+  const cache=await caches.open(version)
+  const key=known?u.pathname:'/'
+  try{
+   const response=await fetch(req)
+   if(response.ok&&known){
+    try{await cache.put(key,response.clone())}catch{}
+   }
+   if(response.status<500)return response
+   return await cache.match(key)||response
+  }catch{
+   return await cache.match(key)||new Response('Offline. Open Radar once online to save the edition.',{status:503})
+  }
+ })())
 })

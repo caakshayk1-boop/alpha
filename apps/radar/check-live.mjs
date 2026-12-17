@@ -43,14 +43,18 @@ function hasGlobalQuotes(stream){
 const stream=await read('tape')
 if(!hasGlobalQuotes(stream))throw Error('Missing FX or precious metals')
 console.log('Radar tape check',new Date(stream.checked).toISOString(),Object.keys(stream.tape).join(' '),'points',stream.lines.NIFTY?.length,'MYR/INR',stream.tape.MYRINR?'tick':'ECB reference '+stream.reference.MYRINR.day)
-for(const f of ['stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/fold.svg','assets/grain.svg','edition.css','assets/clash.woff2','assets/satoshi.woff2','terminal.css','journal.mjs','snapshot.mjs','briefing.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
+for(const f of ['tokens.css','night.mjs','card.mjs','assets/maskable.png','stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/fold.svg','assets/grain.svg','edition.css','assets/clash.woff2','assets/satoshi.woff2','terminal.css','journal.mjs','snapshot.mjs','briefing.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
-const html=await (await fetch('https://radar.askakshay.com/?v=master2')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=m3e')).text()
-if(!html.includes('edition.css?v=m3e')||!script.includes('function discoverPanel(')||!script.includes('function screenReady(')||!script.includes('setInterval(rapid,5000)')||!script.includes('function freezeReport('))throw Error('Edition not deployed')
-console.log('Radar check Edition ready')
+const html=await (await fetch('https://radar.askakshay.com/?v=night17')).text()
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=night17')).text()
+if(!html.includes('tokens.css?v=night17')||!script.includes('function indexTile(')||!html.includes('edition.css?v=night17')||!script.includes('function discoverPanel(')||!script.includes('function screenReady(')||!script.includes('setInterval(rapid,5000)')||!script.includes('function freezeReport('))throw Error('Edition not deployed')
+for(const path of ['/markets','/watch','/news','/books','/settings','/search','/learn/cap','/company/HDFCBANK/alert']){
+ const res=await fetch('https://radar.askakshay.com'+path)
+ if(!res.ok||!(await res.text()).includes('src="/app.mjs?v=night17"'))throw Error('Missing app route '+path)
+}
+console.log('Radar check Edition and tab links ready')
 const [daily,weekly,research]=await Promise.all(['feed/daily?schema=paper2','feed/weekly?schema=paper2','research?s=INFY&q=peers'].map(read))
 if(!daily.events||!weekly.events||!research.lines?.length)throw Error('Missing journal or research data')
 console.log('Radar terminal',daily.date,weekly.date,research.source,research.date,research.lines.length)
@@ -85,7 +89,7 @@ for(const path of ['/company/HDFCBANK','/scans/coil','/brief/'+s.date,'/books/tr
  const url='https://radar.askakshay.com'+path
  const html=await (await fetch(url)).text()
  if(!map.includes('<loc>'+url+'</loc>')||!html.includes('rel="canonical" href="'+url+'"')||!html.includes('property="og:image"'))throw Error('Missing public page '+path)
- if(html.includes('<base ')||html.includes('="./')||!html.includes('src="/app.mjs?v=m3e"'))throw Error('Nested route assets '+path)
+ if(html.includes('<base ')||html.includes('="./')||!html.includes('src="/app.mjs?v=night17"'))throw Error('Nested route assets '+path)
  const link=html.match(/<meta property="og:image" content="([^"]+)"/)[1]
  const image=await fetch(link)
  const bytes=new DataView(await image.arrayBuffer())

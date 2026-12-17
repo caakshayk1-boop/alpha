@@ -1,3 +1,4 @@
+import {leaders,search,dayChange,reorder,terms,clusters,sections,sectionAt} from './night.mjs'
 import {recap,ledgerDate} from './journal.mjs'
 import {decks,names,firstCards,ring,uniqueWire,covers,movement,medianOf} from './stacks.mjs'
 
@@ -24,10 +25,10 @@ const val=(a,b)=>`<div class="kv"><span>${a}</span><strong>${b}</strong></div>`
 const dayFormats=[false,true].map(year=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:year?'numeric':undefined,timeZone:'Asia/Kolkata'}))
 const date=(s,year=false)=>{const ms=+new Date(s);return s&&finite(ms)?dayFormats[year?1:0].format(ms):'—'}
 const stamp=s=>date(s)+' · '+timeOf(+new Date(s)/1000)+' IST'
-const nav=[['home','Today','LayoutDashboard'],['markets','Markets','ChartNoAxesCombined'],['strategies','Books','Layers'],['news','News','Newspaper'],['watch','Watchlist','Bookmark']]
+const nav=[['home','Today','LayoutDashboard'],['markets','Markets','ChartNoAxesCombined'],['watch','Watchlist','Bookmark'],['news','News','Newspaper'],['strategies','Books','Layers']]
 const method=k=>methods.find(m=>m[0]===k)||[k,k,'See published screen.']
 const read=(k,def)=>{try{return JSON.parse(localStorage.getItem('rd:'+k))??def}catch{return def}}
-let saved=new Set(read('saved',[])),bookmarks=new Set(read('stories',[])),notes=read('notes',{}),mode=read('motion','calm'),D,stocks,by,bre,all,events,eng,sect,metrics,stories,current,notice,activeVoice=false,focusList=[],page=location.hash.slice(1)||'home',tab='All',group='All',sector='All',period='r1d',sort='Cap',limit=30,needle='',lastFetch='',feedStatus='Published snapshot',syncing=false,ai=null
+let saved=new Set(read('saved',[])),bookmarks=new Set(read('stories',[])),notes=read('notes',{}),mode=read('motion','calm'),D,stocks,by,bre,all,events,eng,sect,metrics,stories,current,notice,activeVoice=false,focusList=[],page=sectionAt(location.pathname,location.hash),tab='All',group='All',sector='All',period='r1d',sort='Cap',limit=30,needle='',lastFetch='',feedStatus='Published snapshot',syncing=false,ai=null
 const production=location.hostname==='radar.askakshay.com'
 const charts=new Map()
 let pack,view,live=false,closeOnly=false,pendingQuotes=false,quoteError=false,lastPoll='',pendingNews=false,checkingNews=false,delayedDraw=false
@@ -37,8 +38,8 @@ let heatN='50',heatSector='All',heatPeriod='r1d',side='Above',movers='Gainers',s
 const reduced=()=>mode==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches
 function toast(s){if(panel.open&&$('#feedback'))return feedback(s);clearTimeout(notice);$('#toast').textContent=s;$('#toast').className='show';notice=setTimeout(()=>$('#toast').className='',3100)}
 function save(k,v){try{localStorage.setItem('rd:'+k,JSON.stringify(v));return true}catch{toast('Storage unavailable. Changes last for this tab.');return false}}
-const paper='<div class="paperMark">Paper. Not a recommendation.</div>'
-const policy='<p class="policy">Paper records only. Entry, stop and target levels are withheld pending review. The market gate does not change this policy.</p>'
+const paper='<div class="paperMark">Paper research only. Not advice.</div>'
+const policy='<p class="policy">Paper records only. Trade levels are withheld for all market conditions.</p>'
 function digest(){
  eng=[...D.daily.engines,...D.weekly.engines];all=matches(eng)
  newsDigest()
@@ -69,9 +70,9 @@ function metric(i){
  let [name,a,day]=metrics[i],v=a.at(-1),flow=i===2||i===3,diff=flow?v:i===4?v-a.at(-2):(v/a.at(-2)-1)*100
  return btn('metric:'+i,`<div><small>${name}</small><div class="tickval ${flow?color(diff):''}">${flow?(diff<0?'−':'+')+'₹'+fmt(Math.abs(v),2)+' Cr':fmt(v,i===4?1:2)+(i===4?'%':'')} ${flow?'':`<em class="${color(diff)}">${i===4?sign(diff,1)+'pp':pct(diff)}</em>`}</div></div>${spark(a).replace(/spark (neg|pos)/,'spark '+color(diff))}`,'metric',name+' · '+date(day,true))
 }
-const navlinks=()=>nav.map(([key,name,icon])=>`<a href="#${key}" ${page===key?'aria-current="page"':''}>${ic(icon,18)}${name}</a>`).join('')
+const navlinks=()=>nav.map(([key,name,icon])=>`<a href="${sections[key]}" data-page="${key}" ${page===key?'aria-current="page"':''}>${ic(icon,18)}${name}</a>`).join('')
 function shell(){
- return `<header><div class="wrap top"><a class="brand" href="#home"><img alt="" src="/assets/radar.svg">Radar</a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd aria-hidden="true">⌘ K</kbd>','searchbar','Search ⌘ K · Companies')}${btn('settings',ic('SlidersHorizontal',19),'ib','Display and data settings')}</div></div></header><nav class="dock">${navlinks()}</nav>${newStatus()}`
+ return `<header><div class="wrap top"><a class="brand" href="/" data-page="home"><img alt="" src="/assets/radar.svg"><span>Radar<small>by askakshay</small></span></a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd aria-hidden="true">⌘ K</kbd>','searchbar','Search ⌘ K · Companies')}${btn('settings',ic('SlidersHorizontal',19),'ib','Display and data settings')}</div></div></header><nav class="dock">${navlinks()}</nav>${newStatus()}`
 }
 const hd=(title,icon,more='')=>`<div class="hd"><h2>${ic(icon,20)}${title}</h2>${more}</div>`
 const tabs=(list,key,s)=>`<div class="tabs">${list.map(v=>btn(key+':'+v,v,s===v?'active':'').replace('<button ','<button aria-pressed="'+(s===v)+'" ')).join('')}</div>`
@@ -89,7 +90,12 @@ function art(x){return `<span aria-hidden="true" class="photo img${x.art}"></spa
 function newsRow(x,featured=false){let i=events.indexOf(x);return `<button class="article ${featured?'featured':''}" data-act="article:${i}">${art(x)}<span><small>${esc(x.source)} · ${stamp(x.date)}</small><b>${esc(x.title)}</b></span></button>`}
 function pageHead(title,desc,right=''){return `<div class="pagehead"><div><h1>${title}</h1><p>${desc}</p></div>${right}</div>`}
 function markets(){
- return pageHead('Markets','Prices · '+(period==='r1d'?briefDate():date(D.screen.date,true)+' close'),tabs(['1D','1W','1M'],'period',{r1d:'1D',r1w:'1W',r1m:'1M'}[period]))+quickLaunch()+`<section class="card section space" id="universe">${hd(esc(sector==='All'?'All companies':sector),'ChartCandlestick',sector==='All'?'':btn('sector:All','Clear filter','link'))}
+ return pageHead('Markets','Prices · '+(period==='r1d'?briefDate():date(D.screen.date,true)+' close'),tabs(['1D','1W','1M'],'period',{r1d:'1D',r1w:'1W',r1m:'1M'}[period]))+
+ `<div class="marketTabs">${tabs(['Indices','Sectors','Heatmap','Screener','Global'],'marketTab',marketTab)}</div>`+
+ (marketTab==='Sectors'?`<section class="slab sectorTab"><div class="lineTop"><h2>Sector moves</h2>${term('median')}</div><small>One day · ${briefDate()}</small>${sectorSwipe()}</section>`:
+ folio()+`<div class="marketLinks">${btn('metric:1','India VIX','soft')}${btn('pulse','Market pulse','soft')}${btn('blend','Rankings','soft')}${btn('since','Changes','soft')}${btn('compare','Compare','soft')}${btn('widgetToggle',widgetsOn?'Hide widgets':'Show widgets','soft')}</div>`+
+ (widgetsOn?`<div class="stackgrid">${stageCard('market')}${stageCard('desk')}</div>`:'')+
+ discoverPanel()+moverPanel())+`<section class="card section space" id="universe">${hd(esc(sector==='All'?'All companies':sector),'ChartCandlestick',sector==='All'?'':btn('sector:All','Clear filter','link'))}
  <div class="filters">${querybar('Filter by company or symbol')}${tabs(['Cap','Gainers','Losers'],'sort',sort)}</div><div id="list">${stockRows()}</div></section>`
 }
 function querybar(label){return `<label class="query">${ic('Search')}<input id="find" autocomplete="off" aria-label="${label}" placeholder="${label}" value="${esc(needle)}"></label>`}
@@ -115,15 +121,16 @@ function ruleLab(){
 
 function libraryView(){
  const d=D.daily,w=D.weekly,b=D.book.at(-1),f=w.days.at(-1)
- return pageHead('Strategies','Paper. Not a recommendation.',btn('gate','Market gate · '+(D.gate.on?'On':'Off'),'soft'))+
+ return pageHead('Paper books','Paper research only. Not advice.',btn('gate','New paper entries · '+(D.gate.on?'open':'paused'),'soft'))+
  `${departments().replace(btn('bookList','All strategies '+arrow(-45,16),'pLink'),'')}
  <div class="labtoggle">${btn('blend',ic('Combine')+'Combined screen','soft')}${btn('lab',ic('SlidersHorizontal')+'Strategy lab','soft')}</div><div class="duo lower"><section class="card tablebox">${hd('Latest selections','Radio',btn('aboutRules',ic('Info'),'ib','How overlaps work'))}${tabs(['All','Daily','Weekly','Overlap'],'tab',tab)}${signals()}</section>
  <section class="card section fit">${hd('Rule library','Layers')}${[d,w].map((x,i)=>`<h3>${['Daily','Weekly'][i]} · ${date(x.engines[0].date)}</h3>${x.engines.map(o=>btn('engine:'+o.id,`<span>${esc(method(o.id)[1])}</span><b>${o.selected} listed</b>`,'keyrow')).join('')}`).join('')}<p>Open any rule to check passes, selections and recorded exclusions.</p></section></div>`
 }
 function newsPage(){
- return pageHead('News desk','Latest headline · '+stamp(events[0].date),'<div class="actions">'+btn('freshNews',ic('RefreshCw'),'ib','Refresh news')+btn('brief',ic('Sparkles')+'Market brief','primary')+'</div>')+`<div class="pressgrid" ${group!=='All'||needle?'hidden':''}>${covers(events).map(x=>newsRow(x,true)).join('')}</div><section class="section card space">${tabs(['All','Markets','Watchlist','Saved','Companies','Currencies','Energy','Policy'],'group',group)}<div class="filters">${querybar('Search headlines and sources')}</div><div class="newslist" id="list">${newsMatches()}</div></section>`
+ return pageHead('News desk','Latest headline · '+stamp(events[0].date),'<div class="actions">'+btn('freshNews',ic('RefreshCw'),'ib','Refresh news')+btn('brief',ic('Sparkles')+'Market brief','primary')+'</div>')+`<div class="pressgrid" ${group!=='All'||needle?'hidden':''}>${covers(events).map(x=>newsRow(x,true)).join('')}</div><section class="section card space">${tabs(['All','Clusters','Markets','Watchlist','Saved','Companies','Currencies','Energy','Policy'],'group',group)}<div class="filters">${querybar('Search headlines and sources')}</div><div class="newslist" id="list">${newsMatches()}</div></section>`
 }
 function newsMatches(){
+ if(group==='Clusters')return '<small>Last 24 hours · Grouped by company or topic · Latest headline and sources</small>'+clusterView()
  const featured=covers(events).slice(0,matchMedia('(max-width:760px)').matches?1:3)
  let a=events.filter((x,i)=>(group!=='All'||needle||!featured.includes(x))&&(!x.archived||group==='Saved')&&(group==='Watchlist'&&x.syms.some(s=>saved.has(s))||group==='All'||group===x.category||group==='Saved'&&bookmarks.has(x.url))&&(x.title+' '+x.source).toLowerCase().includes(needle.toLowerCase()))
  return a.length?a.slice(0,limit).map(x=>newsRow(x)).join('')+(a.length>limit?btn('more','Load more','soft centered'):''):empty('No stories here',group==='Saved'?'Bookmark an article to read it here.':'Change the topic or search phrase.')
@@ -131,29 +138,41 @@ function newsMatches(){
 function watch(){
  const names=[...saved].map(s=>by.get(s)).filter(Boolean)
  let news=events.filter(x=>!x.archived&&x.syms.some(s=>saved.has(s)))
- return pageHead('Watchlist','Watchlist and notes stay in this browser. Clearing site data erases them.',btn('search',ic('Plus')+'Add company','primary'))+
- `<div class="local-tools">${btn('researchBackup','Backup & restore','soft')}<span>Private · No cloud sync</span></div><div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(holdings(lots,by).value)+'</h2><span>Open value · Before costs · Radar marks · ${briefDate()}</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?names.map(x=>stockRow(x,'r1d')+(notes[x.sym]?`<p class="memo">${esc(notes[x.sym])}</p>`:'')).join(''):empty('Build your watchlist','Star a company to keep its price and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
+ const wallet=holdings(lots,by),delta=dayChange(wallet.list)
+ return pageHead('Watchlist',saved.size+' starred · Notes and stars stay in this browser.',btn('search',ic('Plus')+'Add company','primary'))+
+ `<div class="local-tools">${btn('researchBackup','Backup & restore','soft')}<span>Private · No cloud sync</span></div><div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(wallet.value)+'</h2><span>'+(finite(delta)?'Day change '+pnl(delta)+' · ':'')+'Open value · Before costs · Radar marks · '+briefDate()+'</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?'<small>Drag to reorder. Swipe right for an alert or left to remove.</small>'+names.map(watchItem).join(''):empty('Build your watchlist','Star a company to keep its price and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
 }
 
 import {host,pathFor,parsePath,pastBrief} from './paths.mjs'
 import {motionBridge} from './kinetics.mjs'
 const motion=motionBridge(panel,()=>reduced()?'off':mode)
-const direct=parsePath(location.pathname)
+const sheetPath=(k,v)=>['settings','search'].includes(k)?'/'+k:k==='term'&&Object.hasOwn(terms,v)?'/learn/'+v:k==='target'&&by?.has(v)&&pathFor('stock',v)?pathFor('stock',v)+'/alert':''
+function routeFor(path){
+ const opt=path.replace(/\/$/,'')
+ if(['/settings','/search'].includes(opt))return {k:opt.slice(1),v:''}
+ if(opt.startsWith('/learn/')&&Object.hasOwn(terms,opt.slice(7)))return {k:'term',v:opt.slice(7)}
+ if(opt.endsWith('/alert')){
+  const company=parsePath(opt.slice(0,-6))
+  if(company?.k==='stock')return {k:'target',v:company.v}
+ }
+ return parsePath(path)
+}
+const direct=routeFor(location.pathname)
 let restoring=false
 const record=JSON.parse(document.querySelector('meta[name="radar-record"]')?.content||'null')
 function editionLink(k,v){
  if(k==='stock'&&!by.has(v))return ''
- return pathFor(k,v)
+ return sheetPath(k,v)||pathFor(k,v)
 }
 function editionTitle(k,v){
- return ({quant:models[v]?.name+' · Rule scan',stock:by.get(v)?.name||v,brief:k==='brief'?'Market brief · '+date(v,true):'',book:v==='w'?'Rulebook':'Tripwire'})[k]||'Radar'
+ return ({search:'Search',settings:'Settings',target:'Price alert',term:terms[v]?.[0],quant:models[v]?.name+' · Rule scan',stock:by.get(v)?.name||v,brief:k==='brief'?'Market brief · '+date(v,true):'',book:v==='w'?'Rulebook':'Tripwire'})[k]||'Radar'
 }
 function setIdentity(){
  const entry=[...focusList].reverse().find(([k,v])=>editionLink(k,v))
  document.title=entry?editionTitle(...entry)+' · Radar':'Radar · '+nav.find(x=>x[0]===page)[1]
- document.querySelector('link[rel=canonical]').href=host+(entry?editionLink(...entry):'/')
+ document.querySelector('link[rel=canonical]').href=host+(entry?editionLink(...entry):rootURL())
 }
-const rootURL=()=>page==='home'?'/':'/#'+page
+const rootURL=()=>sections[page]||'/'
 const here=()=>location.pathname+location.search+location.hash
 const stacks=new Map()
 let returningToGuide=false,lastGuideBook
@@ -178,7 +197,7 @@ function restoreRoute(){
  if(!D)return
  restoring=true
  try{
- const info=parsePath(location.pathname)
+ const info=routeFor(location.pathname)
  const state=history.state
  if(returningToGuide&&!info&&panel.open){
  returningToGuide=false
@@ -200,7 +219,7 @@ function restoreRoute(){
  show(k,v,true)
  }else{
  if(panel.open)closePanel()
- if((location.hash.slice(1)||'home')!==page)navigate()
+ if((sectionAt(location.pathname,location.hash))!==page)navigate()
  }
  }finally{restoring=false}
 }
@@ -284,11 +303,11 @@ const guides={
 const explain=key=>learn&&guides[key]?`<p class="guideLine">${guides[key]}</p>`:''
 function render(){
  
- document.body.classList.toggle('still',reduced());document.body.classList.toggle('calm',mode==='calm')
+ applyTheme();document.body.dataset.page=page;document.body.classList.toggle('still',reduced());document.body.classList.toggle('calm',mode==='calm')
  let pages={home:nextHome,markets,strategies,news:newsPage,watch}
  if(!Object.hasOwn(pages,page))page='home'
  document.title='Radar · '+nav.find(x=>x[0]===page)[1]
- app.innerHTML=shell()+`<main class="wrap">${bodyContent()}</main><footer class="wrap"><span>Radar · Published close ${date(D.screen.date,true)} · Research and paper records only</span>${btn('settings',ic('Clock3',15)+'Data & sources','link')}</footer>`
+ app.innerHTML=shell()+`<main class="wrap">${bodyContent()}</main><footer class="wrap"><span>Paper research only. Not advice. · Alpha close ${date(D.screen.date,true)}</span>${btn('settings',ic('Clock3',15)+'Data & sources','link')}</footer>`
 
  motion.mount();setIdentity()
  const stage=$('main'),changedPage=render.previous!==page;render.previous=page
@@ -305,16 +324,17 @@ function storedCompany(){
  return paper+`<h2>${esc(x.sym)}</h2><p>${esc(x.name)}</p><div class="big">${ru(x.price)} ${price(x.r1d)}</div><p>Published close · ${date(day,true)}. This company is unavailable in the current screen.</p>${btn('refresh','Check feeds','soft')}`
 }
 function company(s){
- let x=by.get(s),data=all.filter(z=>z.sym===s),news=events.filter(v=>v.syms.includes(s))
+ let x=by.get(s),data=all.filter(z=>z.sym===s),news=events.filter(v=>!v.archived&&v.syms.includes(s)&&new Date(v.date).getTime()>=Date.now()-86400000)
  let range=x&&[x.price,x.low52,x.high52].every(finite)&&x.low52<x.high52&&x.price<=x.high52&&x.price>=x.low52
  return `${paper}<div class="hd">${symTitle(s)}${star(s)}</div>${x?`<div id="companyQuote" data-sym="${esc(s)}">${quoteDOM(x)}</div><div class="scanbuttons">${btn('report:'+s,snapIcon+'One-pager','primary')}${btn('research:'+s,ic('Sparkles',16)+'Research desk','soft')}</div>${toolsFor(s)}
  ${explain('stock')}<div id="history"><small>Loading price history…</small></div>
  <small>Reference data · ${date(D.screen.date,true)}</small>
- <h3>52-week range</h3>${range?`<div class="range"><i style="left:${(x.price-x.low52)/(x.high52-x.low52)*100}%"></i></div>`:''}<div class="hd">${ru(x.low52)}<span>${ru(x.high52)}</span></div>
- ${val('200-day average',ru(x.sma200))}${val('One month',price(x.r1m))}${val('One year',price(x.r1y))}${val('P/E',fmt(x.pe))}${val('Return on capital',finite(x.roce)?fmt(x.roce,1)+'%':'—')}${val('RSI',fmt(x.rsi,1))}`:'<p>Price unavailable in this screen.</p>'}
+ <h3>${term('range')}</h3>${range?`<div class="range"><i style="left:${(x.price-x.low52)/(x.high52-x.low52)*100}%"></i></div>`:''}<div class="hd">${ru(x.low52)}<span>${ru(x.high52)}</span></div>
+ ${val(term('average'),ru(x.sma200))}${val('One month',price(x.r1m))}${val('One year',price(x.r1y))}${val(term('cap'),finite(x.mcap_cr)?ru(x.mcap_cr)+' Cr':'—')}${val(term('pe'),fmt(x.pe))}${val(term('volume'),finite(x.vol_spike)?fmt(x.vol_spike)+'×':'—')}${val(term('roce'),finite(x.roce)?fmt(x.roce,1)+'%':'—')}${val(term('rsi'),fmt(x.rsi,1))}`:'<p>Price unavailable in this screen.</p>'}
+ <h3>What might explain the move?</h3>${news.length?'<p>Matched coverage from the last 24 hours. Headlines alone cannot establish the cause.</p>'+news.slice(0,5).map(v=>newsRow(v)).join(''):'<p>No matching headlines in the last 24 hours.</p>'}
  <h3>Quality × Momentum</h3><div id="mixdetail">${mixDetail(s)}</div><h3>Strategy matches</h3>${data.flatMap(z=>z.engines.map(y=>btn('engine:'+y.id,`<span>${esc(method(y.id)[1])}<small>${date(z.date)} · ${esc(y.state)}${finite(y.score)?' · '+y.score+'/100':''}</small></span>${ic('Layers')}`,'keyrow')+(y.checks||[]).map(c=>`<p>${esc(c)}</p>`).join('')||'')).join('')||'<p>No current paper records.</p>'}
  ${eng.flatMap(e=>e.skips.filter(z=>z[0]===s).map(z=>'<h3>'+esc(method(e.id)[1])+' · skipped</h3><p>'+esc(z[1])+'</p>')).join('')}<h3>My research note</h3><small>Saved in this browser. Export a copy from Watchlist.</small><textarea maxlength="1500" placeholder="What would change my mind?" aria-label="Research note">${esc(notes[s])}</textarea>${btn('note:'+s,'Save to Watchlist','soft')}
- ${news.length?'<h3>Company news</h3>'+news.slice(0,5).map(v=>newsRow(v)).join(''):''}`
+ `
 }
 function engine(k){
  let e=eng.find(o=>o.id===k)
@@ -327,10 +347,96 @@ function book(k){
  return k==='w'?`<small>Rulebook · ${date(f.date,true)} · Paper ledger</small><div class="big">${pnl(f.equity)}</div><p>Rulebook paper ledger · Realised exits plus open marks after recorded charges. Open marks include allocated buy costs. Future exit costs are unknown.</p>${explain('rulebook')}${spark(a.map(x=>x.equity),true,true)}${val('Open entries',f.open_n)}${val('Realised · exits after charges',pnl(f.realised))}${val('Open · after entry charges',pnl(f.unrealised))}${a.length>1?val('Since '+date(a.at(-2).date),pnl(f.equity-a.at(-2).equity)):''}${o?`<h3>Revised ${date(f.restated.on,true)}</h3><p>${esc(f.restated.reason)}</p>${val('First filed · '+o.open_n+' open',pnl(o.equity))}${val('Correction to '+date(f.date),pnl(f.equity-o.equity))}`:''}<h3>Open entries</h3>${D.weekly.open.map(x=>btn('stock:'+x.sym,`<span>${esc(x.sym)}<small>${date(x.entryDay)} · ${esc(method(x.engine)[1])}</small></span><span>Paper</span>`,'keyrow')).join('')}`:
  `<small>Tripwire · ${date(b.day,true)} · Paper snapshot</small><div class="big">${sign(b.closedR+b.openR)} R</div><p>Open and closed paper positions in units of initial risk, before costs. Kept separate from Rulebook’s rupee ledger.</p>${explain('tripwire')}${spark(D.book.map(x=>x.openR+x.closedR),true,true)}${val(b.open+' open',sign(b.openR)+' R')}${val(b.closed+' closed',sign(b.closedR)+' R')}${val('Missing marks',b.unmarked)}<h3>By strategy</h3><small>Tripwire paper · Open + closed · Before costs · ${date(b.day,true)}</small>${Object.entries(b.engines).map(([k,z])=>val(esc(method(k)[1]),sign(z.openR+z.closedR)+' R')).join('')}<p>Raw results cover different numbers of entries and holding periods. They do not establish a winning strategy.</p>`
 }
-function searchhits(q=''){let rows=filtered([...by.values()],q).sort((a,b)=>Number(b.sym===q.toUpperCase())-Number(a.sym===q.toUpperCase())||b.mcap_cr-a.mcap_cr).slice(0,20);return rows.map(o=>stockRow(o,'r1d')).join('')||empty('No company found','Check the name or symbol.')}
+function newStatus(){
+ const c=clock(),latest=live?view.newest:0
+ const lag=latest&&c.active?Date.now()/1000-latest>1200:freshness('screen','ok',sessionDay())==='Stale'
+ const status=!navigator.onLine?'Offline':quoteError?'Feed paused':lag?'Stale':c.active?'Open':c.phase
+ const info=latest?(c.active&&!lag?'Delayed · ':date(sessionDay())+' · ')+timeOf(latest)+' IST':date(D.screen.date)+' close'
+ return `<div class="sessionbar"><div class="wrap nightStatus"><button data-act="clock" class="marketTime ${lag||quoteError?'late':''}"><i class="pin ${c.active&&!lag&&!quoteError&&latest?'active':''}"></i><strong>NSE · ${status}</strong> · ${info}</button>
+ ${page==='home'?btn('shareToday',ic('SquareArrowOutUpRight',18)+'<span>Share today</span>','miniControl','Share today as an image'):''}${btn('check',ic('RefreshCw',17),'miniControl','Refresh prices and headlines')}${btn('tools',ic('Grid2x2',18)+'<span>Tools</span>','miniControl','Tools')}</div></div>`
+}
+function applyTheme(){
+ const light=themeChoice==='Light'||themeChoice==='Auto'&&matchMedia('(prefers-color-scheme: light)').matches
+ document.documentElement.dataset.theme=light?'light':'dark'
+ document.querySelector('meta[name="theme-color"]').content=light?'#F6F8F7':'#0C1210'
+}
+function searchhits(q=''){
+ const results=search(by.values(),q,saved,recent)
+ let label=''
+ return results.map(x=>{
+  const group=q.trim()?'Results':saved.has(x.sym)?'Starred':recent.includes(x.sym)?'Recent':'Popular'
+  const heading=label!==group?'<h3>'+group+'</h3>':''
+  label=group
+  return heading+stockRow(x,'r1d')
+ }).join('')||empty('No company found','Check the name or symbol.')
+}
+function clusterView(){
+ const data=clusters(events.filter(x=>(x.title+' '+x.source+' '+x.syms.join(' ')).toLowerCase().includes(needle.toLowerCase())))
+ return data.map(([label,stories])=>`<article class="cluster"><div class="lineTop"><h3>${esc(label)}</h3><small>${stories.length} · ${stamp(stories[0].date)}</small></div><p>${esc(stories[0].title)}</p><div class="outlets">${stories.map((s,i)=>btn('article:'+events.indexOf(s),'['+(i+1)+'] '+esc(s.source),'nightLink')).join('')}</div></article>`).join('')||empty('No recent coverage','No matched stories in the last 24 hours.')
+}
+function watchItem(x,i,list){
+ const move=(id,l,title)=>btn(id+':'+x.sym,arrow(id==='raise'?-90:90,16),'miniControl',title+' '+x.sym)
+ return `<div class="watchItem" draggable="true" data-symbol="${esc(x.sym)}">${stockRow(x,'r1d')}
+ ${notes[x.sym]?`<p class="memo">${esc(notes[x.sym])}</p>`:''}
+ <div class="watchTools">${btn('target:'+x.sym,ic('Bell',15)+' Alert','nightLink')}${i?move('raise','ArrowUp','Move up'):''}${i<list.length-1?move('lower','ArrowDown','Move down'):''}</div></div>`
+}
+function moveWatch(s,to){
+ if(!to||s===to)return
+ saved=new Set(reorder(saved,s,to))
+ save('saved',[...saved]);render()
+ const row=[...document.querySelectorAll('.watchItem')].find(el=>el.dataset.symbol===s)
+ row?.querySelector('button')?.focus({preventScroll:true})
+ toast(s+' moved to position '+([...saved].indexOf(s)+1))
+}
+function bindControls(){
+ matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme)
+ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>document.body.classList.toggle('still',reduced()))
+ addEventListener('offline',()=>syncWidget('.sessionbar',newStatus()))
+ document.addEventListener('keydown',e=>{
+  const input=$('#lookup')
+  if(!input||!panel.open||e.altKey||e.ctrlKey||e.metaKey)return
+  const results=[...panel.querySelectorAll('#results button[data-act^="stock:"]')]
+  if(e.key==='Enter'&&e.target===input){e.preventDefault();results[0]?.click();return}
+  const i=results.indexOf(e.target)
+  if(!['ArrowUp','ArrowDown'].includes(e.key)||(e.target!==input&&i<0))return
+  e.preventDefault()
+  if(e.key==='ArrowDown')(results[i+1]||input).focus()
+  else (i<0?results.at(-1):results[i-1]||input)?.focus()
+ })
+ let moving,start
+ document.addEventListener('dragstart',e=>{
+  moving=e.target.closest('.watchItem')?.dataset.symbol
+  if(moving)e.dataTransfer.setData('text/plain',moving)
+ })
+ document.addEventListener('dragover',e=>{if(moving&&e.target.closest('.watchItem'))e.preventDefault()})
+ document.addEventListener('drop',e=>{
+  const row=e.target.closest('.watchItem')
+  if(row&&moving){e.preventDefault();moveWatch(moving,row.dataset.symbol)}
+  moving=null
+ })
+ document.addEventListener('dragend',()=>moving=null)
+ document.addEventListener('touchstart',e=>{
+  const el=e.target.closest('.watchItem,.hitsTile')
+  start=el&&e.touches.length===1?{el,x:e.touches[0].clientX,y:e.touches[0].clientY}:null
+ },{passive:true})
+ document.addEventListener('touchend',e=>{
+  const a=start;start=null
+  if(!a||panel.open||!a.el.isConnected||!e.changedTouches.length)return
+  const d=e.changedTouches[0],dx=d.clientX-a.x
+  if(Math.abs(dx)<88||Math.abs(dx)<Math.abs(d.clientY-a.y)*2.5)return
+  if(a.el.matches('.hitsTile'))a.el.querySelector('[data-act="clearHits"]')?.click()
+  else if(dx>0)show('target',a.el.dataset.symbol)
+  else a.el.querySelector('.star')?.click()
+ },{passive:true})
+}
+
 function detail(type,arg){
  let b=D.bar,m=metrics[arg],s=D.screen
  switch(type){
+ case 'term':{
+ const item=Object.hasOwn(terms,arg)&&terms[arg]
+ return item?`<h2>${item[0]}</h2><p>${item[1]}</p><h3>Example</h3><p>${item[2]}</p>${arg==='gate'?btn('gate','See the latest checks','soft'):''}`:'<p>Term unavailable.</p>'
+ }
  case 'article':return newsDetail(events[arg])
  case 'report':return reportView(arg)
  case 'research':return researchView(...arg.split(','))
@@ -361,7 +467,7 @@ function detail(type,arg){
  case 'guide':return quickGuide()
  case 'health':return healthPage()
  case 'researchBackup':return backupView()
- case 'target':return target(arg)
+ case 'target':return by.has(arg)?target(arg):'<p>Company unavailable.</p>'
  case 'lot':return lot(arg)
  case 'instrument':return instrument(arg)
  case 'metric':{let [name,a,day,sub]=m,flows=arg==2||arg==3
@@ -369,10 +475,10 @@ function detail(type,arg){
  case 'pulse':if(live)return '<h2>Participation</h2><p>Percentage of priced stocks above +0.05% today, rounded to a whole number.</p>'+val('Advancing',bre.up+' / '+bre.n)+val('Quote time',briefDate())+btn('breadth','Breadth details','link')+'<h3>Published market pulse</h3>'+val(date(b.nifty_date),b.score+' / 100')+btn('barometer','View the close report','link')
  case 'barometer':return `<h2>Market pulse</h2><p>${esc(b.band.t)} · ${b.score} / 100 · ${date(b.nifty_date,true)}</p>${b.parts.map(x=>val(esc(x.label),fmt(x.score,1))+`<p>${esc(x.detail)} · ${x.weight}% weight</p>`).join('')}<p>The published barometer uses its own snapshot. Its participation count may differ from Radar’s screen.</p>`
  case 'breadth':return `<h2>Market breadth</h2><p>${briefDate()} · ${bre.n} daily changes. The screen counts moves above +0.05% as up and below −0.05% as down. Both endpoints count as flat.</p>${btn('barometer','Dated barometer','link')}${distributionView()}${val('Up',bre.up)}${val('Flat',bre.flat)}${val('Down',bre.down)}<p>Alpha and Radar use the same dated screen and ±0.05% threshold. ${live?'The session view counts only available quotes. Select Close in the session monitor to compare published figures.':'Counts use only companies priced on the published date.'}</p>${btn('clock','Session monitor','link')}<a href="#markets" class="soft">Explore the screen</a>`
- case 'gate':return `${paper}<h2>Market gate</h2>${explain('gate')}${policy}<p>${date(D.gate.date,true)} · Tripwire · ${D.gate.on?'Open':'Off'}</p>`+D.gate.checks.map(x=>`<h3>${x.ok?'Pass':'Fail'} · ${esc(x.rule)}</h3><p>${esc(x.value)}</p>`).join('')+btn('aboutRules','How selections work','legacyRef')
+ case 'gate':return `${paper}<h2>New paper entries</h2><p>${guides.gate}</p>${term('gate')}${policy}<p>${date(D.gate.date,true)} · Tripwire · ${D.gate.on?'Open':'Paused'}</p>`+D.gate.checks.map(x=>`<h3>${x.ok?'Pass':'Fail'} · ${esc(x.rule)}</h3><p>${esc(x.value)}</p>`).join('')+btn('aboutRules','How selections work','legacyRef')
  case 'aboutRules':return `<h2>How selections work</h2><p>Tripwire runs three daily engines. Rulebook runs four weekly screens. Radar groups identical symbols for the same run date. The lab starts with two optional filters, a price above the 200-day average and return on capital of at least 20%. All selected filters must pass. Both requires one listing from each family on that date. An overlap means at least two rules listed a name.</p><p>A listing is a research observation. The paper book records entries separately. Radar excludes the experimental trailing variant and voided observations. More matches do not establish higher returns.</p>`
  case 'search':return `<label class="query">${ic('Search')}<input id="lookup" autocomplete="off" placeholder="Company or symbol" aria-label="Search companies"></label><div id="results">${searchhits()}</div>`
- case 'settings':return `<h2>Display & data</h2><div class="guideTools">${btn('guide','Glossary','soft')}${btn('health','Feed status','soft')}${btn('researchBackup','Backup & restore','soft')}</div>${guideToggle()}${btn('clock',ic('Clock3')+'Session monitor','soft')}<h3>Motion</h3>${tabs(['Lively','Calm','Off'],'motion',mode==='off'?'Off':mode==='calm'?'Calm':'Lively')}<h3>${esc(feedStatus)}</h3><p>${lastFetch?'Last check '+lastFetch:'Using the published edition.'}</p>${btn('refresh',ic('RefreshCw')+'Refresh data','soft')}${val('Market screen',date(s.date,true))}${val('Market pulse',date(b.nifty_date,true))}${val('Latest headline',stamp(events[0].date))}${val('Tripwire selections',date(D.daily.date,true))}${val('Rulebook ledger',date(D.weekly.date,true))}<p>These are published snapshots. Quotes can lag. Research and simulation only. All times are in India.</p><details><summary>Source files</summary>${Object.entries(sources).filter(([k])=>!['daily','weekly','gate'].includes(k)).map(([k,path])=>`<a target="_blank" rel="noopener" class="keyrow" href="https://raw.githubusercontent.com/caakshayk1-boop/${path}">${k} ${ic('ExternalLink',16)}</a>`).join('')}</details><h3>Install Radar</h3><p>On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and select Install app or Add to Home screen.</p><p>Your notes, saved companies and articles stay in this browser. Clearing site data removes them.</p><a target="_blank" href="/assets/credits.txt" class="link">Asset credits</a>`
+ case 'settings':return `<h2>Display & data</h2><h3>Theme</h3>${tabs(['Auto','Dark','Light'],'theme',themeChoice)}<h3>Alerts</h3>${btn('alerts','Manage price alerts','soft')}<p>Checks run while Radar is visible. Delayed quotes can miss moves.</p><div class="guideTools">${btn('guide','Glossary','soft')}${btn('health','Feed status','soft')}${btn('researchBackup','Backup & restore','soft')}</div>${guideToggle()}${btn('clock',ic('Clock3')+'Session monitor','soft')}<h3>Motion</h3>${tabs(['Lively','Calm','Off'],'motion',mode==='off'?'Off':mode==='calm'?'Calm':'Lively')}<h3>${esc(feedStatus)}</h3><p>${lastFetch?'Last check '+lastFetch:'Using the published edition.'}</p>${btn('refresh',ic('RefreshCw')+'Refresh data','soft')}${val('Market screen',date(s.date,true))}${val('Market pulse',date(b.nifty_date,true))}${val('Latest headline',stamp(events[0].date))}${val('Tripwire selections',date(D.daily.date,true))}${val('Rulebook ledger',date(D.weekly.date,true))}<p>These are published snapshots. Quotes can lag. Research and simulation only. All times are in India.</p><details><summary>Source files</summary>${Object.entries(sources).filter(([k])=>!['daily','weekly','gate'].includes(k)).map(([k,path])=>`<a target="_blank" rel="noopener" class="keyrow" href="https://raw.githubusercontent.com/caakshayk1-boop/${path}">${k} ${ic('ExternalLink',16)}</a>`).join('')}</details><h3>Install Radar</h3><p>On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and select Install app or Add to Home screen.</p><p>Your notes, saved companies and articles stay in this browser. Clearing site data removes them.</p><a target="_blank" href="/assets/credits.txt" class="link">Asset credits</a>`
  }
 }
 
@@ -406,7 +512,7 @@ function show(k,v,replace=false){
 function closePanel(){
  motion.clear()
  panel.close();focusList=[]
- if(!restoring&&parsePath(location.pathname))history.replaceState(null,'',rootURL())
+ if(!restoring&&routeFor(location.pathname))history.replaceState(null,'',rootURL())
  setIdentity()
 }
 function voiceIcon(){document.querySelectorAll('.voice').forEach(el=>el.innerHTML=activeVoice?ic('CircleStop')+'Stop':ic('Headphones')+'Listen')}
@@ -417,7 +523,12 @@ function audio(){
  u.onend=()=>{activeVoice=false;voiceIcon()};u.onerror=e=>{u.onend();if(!['interrupted','canceled'].includes(e.error)){toast('Audio unavailable. Opening the brief.');if(!panel.open)show('brief')}}
  speechSynthesis.speak(u)
 }
-function go(k){if(panel.open)closePanel();if(page===k)render();else location.hash=k}
+function go(k){
+ if(!Object.hasOwn(sections,k))return
+ if(panel.open)closePanel()
+ if(page===k){render();window.scrollTo(0,0);return}
+ history.pushState(null,'',sections[k]);navigate()
+}
 function reloadList(){if($('#list'))$('#list').innerHTML=page==='news'?newsMatches():stockRows()}
 document.addEventListener('input',e=>{
  if(e.target.id==='find'){needle=e.target.value;limit=30;if($('.pressgrid'))$('.pressgrid').hidden=!!needle||group!=='All';reloadList()}
@@ -425,12 +536,28 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('click',e=>{
  if(e.target===panel&&e.clientX<panel.getBoundingClientRect().left){leavePanel();return}
- if(e.target.closest('a[href^="#"]')){if(panel.open)closePanel();if(e.target.closest('a').hash===location.hash)window.scrollTo(0,0)}
+ const anchor=e.target.closest('a[data-page],a[href^="#"]')
+ const dest=anchor?.dataset.page||anchor?.hash.slice(1)
+ if(dest&&Object.hasOwn(sections,dest)&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();go(dest);return}
  let el=e.target.closest('[data-act]');if(!el)return
  const [k,v]=el.dataset.act.split(/:(.*)/)
  if(k==='quant')scanOrder='Best fit'
+ if(k==='stock'&&panel.open&&$('#lookup')){recent=[v,...recent.filter(s=>s!==v)].slice(0,8);save('recent',recent)}
  if(editDesk(k,v))return
  switch(k){
+ case 'why':whyOpen=!whyOpen;updateBody();break
+ case 'shareToday':shareToday();break
+ case 'clearHits':dismissed=new Set(alerts.filter(a=>a.hit).map(a=>a.id));save('seen-alerts',[...dismissed]);updateBody();break
+ case 'moreCompanies':go(v);if(v==='markets')$('#universe')?.scrollIntoView();break
+ case 'theme':themeChoice=v;save('theme',v);applyTheme();show('settings','',true);break
+ case 'raise':case 'lower':{
+ const visible=[...saved].filter(s=>by.has(s))
+ moveWatch(v,visible[visible.indexOf(v)+(k==='raise'?-1:1)]);break}
+ case 'marketTab':{
+ const sheet={Heatmap:'heat',Screener:'scan',Global:'quotes'}[v]
+ if(sheet)show(sheet)
+ else{marketTab=v;sector='All';render();document.querySelector('.marketTabs .active')?.focus({preventScroll:true})}
+ break}
  case 'dismissIntro':guided=true;save('introduced',true);render();$('button[data-act="guide"]')?.focus();break
  case 'downloadResearch':exportResearch();break
  case 'restoreResearch':restoreResearch();break
@@ -443,7 +570,7 @@ document.addEventListener('click',e=>{
  break}
  case 'shareLink':shareRoute();break
  case 'back':popPanel();break
- case 'sector':sector=v;needle='';limit=30;go('markets');if(page==='markets')$('#universe').scrollIntoView({block:'start'});break
+ case 'sector':marketTab='Sectors';sector=v;needle='';limit=30;go('markets');if(page==='markets')$('#universe')?.scrollIntoView({block:'start'});break
  case 'period':period={ '1D':'r1d','1W':'r1w','1M':'r1m'}[v];render();break
  case 'tab':tab=v;render();break
  case 'group':group=v;limit=30;render();break
@@ -454,11 +581,19 @@ document.addEventListener('click',e=>{
  let retained=true
  if(k==='note'){notes[v]=$('textarea').value.trim();retained=save('notes',notes);saved.add(v)}
  else if(saved.has(v))saved.delete(v);else saved.add(v)
+ if(!reduced()&&k==='save')navigator.vibrate?.(8)
  if(save('saved',[...saved])&&retained)toast(saved.has(v)?'Saved to Watchlist':'Removed from Watchlist')
  document.querySelectorAll('.star').forEach(z=>{if(z.dataset.act==='save:'+v)z.outerHTML=star(v)})
  if(live)current=sessionBrief()
  if(page==='watch'||!panel.open)render();else delayedDraw=true
  if($('#screened'))$('#screened').innerHTML=scanResults()
+ if($('#lookup'))$('#results').innerHTML=searchhits($('#lookup').value)
+ const scopeEl=panel.open?panel:app
+ const chosen=[...scopeEl.querySelectorAll('.star')].find(el=>el.dataset.act==='save:'+v)
+ if(k==='save'&&chosen){
+ chosen.focus({preventScroll:true})
+ if(!reduced()&&saved.has(v))chosen.animate?.([{transform:'scale(1)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:240})
+ }
  break}
  case 'bookmark':{
  let u=events[v].url
@@ -472,7 +607,7 @@ document.addEventListener('click',e=>{
 panel.addEventListener('cancel',e=>{e.preventDefault();leavePanel()})
 document.addEventListener('keydown',e=>{if(D&&((e.key.toLowerCase()==='k'&&(e.metaKey||e.ctrlKey))||(e.key==='/'&&!/INPUT|TEXTAREA/.test(e.target.tagName)))){e.preventDefault();show('search')}})
 addEventListener('popstate',restoreRoute)
-addEventListener('hashchange',()=>{if(D&&!parsePath(location.pathname)&&page!==(location.hash.slice(1)||'home'))navigate()})
+addEventListener('hashchange',()=>{if(D&&!routeFor(location.pathname)&&page!==(sectionAt(location.pathname,location.hash)))navigate()})
 function newest(k,v){return ({screen:()=>v.date,bar:()=>v.nifty_date,news:()=>v[0].date,wire:()=>v[0].date,book:()=>v.at(-1).day,flows:()=>v.at(-1).date})[k]?.()||v.date}
 async function sync(manual){
  if(syncing)return toast('Refresh in progress')
@@ -513,7 +648,7 @@ async function start(){
  if(past)for(let k in sources){try{if((k!=='screen'||screenReady(past[k]))&&Date.parse(newest(k,past[k]))>Date.parse(newest(k,D[k])))D[k]=past[k]}catch{}}
  const next=await initial
  for(const [k,fresh] of Object.entries(next))if(newest(k,fresh)>=newest(k,D[k]))D[k]=fresh
- digest();selected=stackDefaults();startCheckpoints();render();enableGestures()
+ digest();selected=stackDefaults();startCheckpoints();render();enableGestures();bindControls()
  if(direct){
  if(direct.k==='brief'&&direct.v>D.screen.date||direct.k==='stock'&&clock().active&&new URLSearchParams(location.search).get('view')==='brief')await poll()
  if(!panel.open)restoreRoute()
@@ -711,8 +846,8 @@ function alertView(){
 function target(s){
  let x=by.get(s)
  return `${symTitle(s)}<h2>Price alert</h2><p>${ru(x.price)} · ${asOf(x)}</p>${tabs(['Above','Below'],'direction',side)}
- <label class="field">Target in ₹<input type="number" min="0.01" step="0.01" id="target" inputmode="decimal" placeholder="${fmt(x.price).replaceAll(',','')}"></label>
- ${btn('arm:'+s,'Set alert','primary')}<p>Checks the next reported trades at or ${side.toLowerCase()} your target while Radar is open. Delayed prices can miss moves. No background notifications.</p>`
+ <label class="field">Price level in ₹<input type="number" min="0.01" step="0.01" id="target" inputmode="decimal" placeholder="${fmt(x.price).replaceAll(',','')}"></label>
+ ${btn('arm:'+s,'Set alert','primary')}<p>Checks the next reported trades at or ${side.toLowerCase()} your level while Radar is open. Delayed prices can miss moves. No background notifications.</p>`
 }
 function portfolio(){
  const a=holdings(lots,by)
@@ -768,13 +903,17 @@ function drawChart(s,range,intro=true){
  const points=intraday?chartDay(s):trailing(daily,range)
  const z=trace(points),box=$('#history')
  box.dataset.range=range;box.dataset.last=String(points.at(-1))
- const head=tabs(['1D','1M','3M','6M'],'chart',range)
+ const head=tabs(['1D','1W','1M','3M','6M','1Y','5Y'],'chart',range)
+ const minDays=range==='5Y'?1800:range==='1Y'?350:0
+ if(minDays&&!(points.length>1&&points.at(-1)[0]-points[0][0]>=minDays*86400)){
+ box.innerHTML=head+'<p>Insufficient history for this period. Choose a shorter range.</p>';return
+ }
  if(!z){
  box.innerHTML=head+(intraday&&points.length?'<p>'+timeOf(points[0][0],true)+' IST · '+ru(points[0][1])+' · Waiting for a second quote.</p>':'<p>No prices available for this range.</p>')
  return
  }
  const last=points.length-1,dir=points[last][1]>=points[0][1]?'pos':'neg'
- const when=t=>intraday?timeOf(t):date(t*1000)
+ const when=t=>intraday?timeOf(t):date(t*1000,!!minDays)
  box.innerHTML=`<div class="hd">${head}<b>${price((points[last][1]/points[0][1]-1)*100)}</b></div>
  <div class="plot ${dir}"><svg viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="0,320 ${z.line} 1000,320" fill="url(#shade)"/><polyline points="${z.line}" stroke="currentColor" stroke-linejoin="round" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg><i id="cursor"></i><b id="dot"></b><input aria-label="Inspect a chart point" min="0" max="${last}" value="${last}" type="range" id="scrub"></div>
  <div class="hd"><small>${when(points[0][0])}</small><strong id="point"></strong><small>${when(points[last][0])}</small></div>
@@ -786,7 +925,7 @@ function drawChart(s,range,intro=true){
  track.setAttribute('aria-valuetext',$('#point').textContent)
  $('#cursor').style.left=$('#dot').style.left=x/10+'%';$('#dot').style.top=y/3.2+'%'
  }
- track.oninput=cursor;cursor();if(intro)motion.draw(box)
+ track.oninput=()=>{cursor();if(!reduced()&&mode==='lively')navigator.vibrate?.(5)};cursor();if(intro)motion.draw(box)
 }
 function updateBody(){
  if(panel.open){
@@ -816,6 +955,7 @@ function updateBody(){
  delayedDraw=true;return
  }
  delayedDraw=false
+ const stripScroll=$('.sectorSwipe')?.scrollLeft||0
  const at=window.scrollY
  const root=$('main'),wrap=document.createElement('div')
  const focused=document.activeElement.dataset.act
@@ -838,6 +978,7 @@ function updateBody(){
  }
  })
  if(focused)[...root.querySelectorAll('button')].find(o=>o.dataset.act===focused)?.focus({preventScroll:true})
+ if(stripScroll&&$('.sectorSwipe'))$('.sectorSwipe').scrollLeft=stripScroll
  window.scrollTo(0,at)
  motion.mount();voiceIcon()
 }
@@ -872,7 +1013,7 @@ function acceptPrices(q,full,manual=false){
  if(!full&&!clock().active){refreshSurface(false);fxCold=fastFail;return}
  const next=checkTargets(alerts,pack.quotes)
  const hits=next.filter((a,i)=>!alerts[i].hit&&a.hit)
- if(hits.length){alerts=next;save('alerts',alerts);toast(hits.map(z=>z.sym+' reached '+ru(z.px)).join(' · '))}
+ if(hits.length){if(!reduced())navigator.vibrate?.([22,40,22]);alerts=next;save('alerts',alerts);toast(hits.map(z=>z.sym+' reached '+ru(z.px)).join(' · '))}
  }else quoteError=true
  if(!manual&&prior&&oldStatus===quoteError&&!view.c.active&&!clock().active&&view.c.session===D.screen.date){refreshSurface(false);return}
  mergeQuotes()
@@ -940,7 +1081,7 @@ function editDesk(k,v){
  else scope=v
  save('guards',guards);save('scope',scope);$('.fusion').outerHTML=ruleLab();break
  case 'range':switchFocus(focusKey,v);break
- case 'focus':if(panel.open)closePanel();widgetsOn=true;if(page==='home'&&!$('.pack'))render();switchFocus(v);if(page==='home')$('.pack')?.scrollIntoView({block:'center'});else revealChart=true;break
+ case 'focus':if(panel.open)closePanel();widgetsOn=true;marketTab='Indices';selected.market='chart';focusKey=v;go('markets');$('.pack')?.scrollIntoView({block:'center'});break
  case 'check':poll(true);freshNews();sync(true);break
  case 'freshNews':if(production)freshNews(true);else sync(true);break
  case 'basis':closeOnly=v==='Close';mergeQuotes();render();show('clock','',true);break
@@ -962,8 +1103,9 @@ function editDesk(k,v){
  case 'direction':{side=v;const value=$('#target').value;redraw('target',focusList.at(-1)[1]);$('#target').value=value;break}
  case 'arm':{
  const target=Number($('#target').value)
- if(!finite(target)||target<.01||target>1e10){feedback('Enter a valid target in rupees');break}
+ if(!finite(target)||target<.01||target>1e10){feedback('Enter a valid price in rupees');break}
  if(alerts.some(a=>!a.hit&&a.sym===v&&a.side===side&&a.target===target)){feedback('This level is already set');break}
+ if(alerts.filter(a=>!a.hit).length>=20){feedback('Remove an active alert before adding another. The limit is 20.');break}
  alerts.unshift({id:Date.now(),sym:v,target,side,since:Date.now()})
  saved.add(v);save('saved',[...saved]);save('alerts',alerts);render();show('alerts','',true);break}
  case 'removeAlert':alerts=alerts.filter(a=>a.id!==+v);save('alerts',alerts);redraw('alerts');render();break
@@ -1028,7 +1170,7 @@ function light(previous,root=document){
  for(const {el,d,p,cue} of visible){
  const step=new Map(rollDiff(p.visible,d.visible).map(x=>[x.fromEnd,x]))
  const chars=[...d.visible]
- if((mode!=='calm'||el.closest('.folio,#companyQuote'))&&step.size){
+ if((mode!=='calm'||el.closest('.indexTile,.folio,#companyQuote'))&&step.size){
  el.innerHTML=chars.map((c,i)=>{
  const n=step.get(chars.length-i-1)
  return n?`<span aria-hidden="true" class="digit"><span>${n.from}</span><span>${n.to}</span></span>`:esc(c)
@@ -1046,11 +1188,7 @@ function light(previous,root=document){
  }
 }
 function currencyDigits(k){return ['USDINR','MYRINR','USDMYR'].includes(k)&&pack?.tape?.[k]?.[0]!==+pack?.tape?.[k]?.[0]?.toFixed(2)?4:2}
-function newStatus(){
- const {c,newest}=view
- const label=quoteError?'Feed paused':live?(c.active&&Date.now()/1000-newest>60?'Stale':'Delayed')+' · '+timeOf(newest)+' IST':c.active&&!closeOnly?'Awaiting trades':date(D.screen.date)+' close'
- return `<div class="sessionbar"><div class="wrap statusrow"><button data-act="clock"><i class="led ${live&&c.active&&!quoteError?'good':'cool'}"></i><strong>${label}</strong></button><span class="freq">${lastMarket?'Checked '+lastMarket+' IST':'Delayed market data'}</span>${btn('quotes',ic('Globe2',17)+'Quotes','quotesBtn')}${btn('check',ic('RefreshCw',16),'ib','Refresh prices and headlines')}${page==='home'?btn('contents',ic('List',17)+'Contents','mobileIndex'):''}${btn('tools',ic('Grid2x2',16)+'Tools','edstack')}</div></div>`
-}
+
 function pickSeries(){
  let k=focusKey,q=pack?.tape?.[k]
  if(!q&&!scaleKeys.includes(k)){k=focusKey='NIFTY';q=pack?.tape?.[k]}
@@ -1144,9 +1282,9 @@ function refreshSurface(full=true){
  const surface=panel.open?panel:document
  const before=reduced()||fxCold?null:collect(surface)
  syncWidget('.sessionbar',newStatus())
- if(page==='home'&&!panel.open&&!full)syncWidget('.folio',folio())
+ if(page==='home'&&!panel.open&&!full)syncWidget('.indexTile',indexTile())
  if(full)updateBody()
- else if(page==='home'&&!panel.open){
+ else if(page==='markets'&&!panel.open){
  if(dragging||$('.vista')?.contains(document.activeElement)&&document.activeElement.matches('input,select'))delayedDraw=true
  else if(widgetsOn&&selected.market==='chart')syncWidget('.vista',chartMain())
  }
@@ -1155,7 +1293,7 @@ function refreshSurface(full=true){
  if(k==='instrument'&&pack?.tape?.[v])$('.inside').innerHTML=instrument(v)
  if(k==='quotes'&&$('.inside'))$('.inside').innerHTML=marketQuotes()
  if(k==='clock'&&$('.inside')){$('.inside').innerHTML=quoteDetails()}
- if(page==='home')delayedDraw=true
+ if(['home','markets'].includes(page))delayedDraw=true
  }
  light(before,surface)
 }
@@ -1181,7 +1319,7 @@ async function pollTape(){
 }
 function switchFocus(k,z='1D'){
  focusKey=k;zoom=z
- if(page!=='home'){selected.market='chart';go('home');return}
+ if(page!=='markets'||marketTab!=='Indices'){selected.market='chart';marketTab='Indices';go('markets');return}
  if(selected.market!=='chart'){stackSet('market','chart');return}
  const box=$('.vista')
  if(!box)return
@@ -1195,7 +1333,7 @@ function switchFocus(k,z='1D'){
 function navigate(){
  motion.beforeNav()
  const was=nav.findIndex(o=>o[0]===page)
- const newPage=location.hash.slice(1)||'home',newIndex=nav.findIndex(o=>o[0]===newPage)
+ const newPage=sectionAt(location.pathname,location.hash),newIndex=nav.findIndex(o=>o[0]===newPage)
  const fwd=newIndex>was
  const change=()=>{
  if(panel.open)closePanel()
@@ -1214,7 +1352,7 @@ function enableGestures(){
  let start=null
  document.addEventListener('touchstart',e=>{
  const a=e.touches[0]
- start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix,.pack')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
+ start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix,.pack,.sectorSwipe,.watchItem,.hitsTile,.marketTabs')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
  },{passive:true})
  document.addEventListener('touchend',e=>{
  if(!start||!e.changedTouches[0]||panel.open)return
@@ -1584,8 +1722,9 @@ function eventCard(o,small=false){
 function logDays(){
  return [...new Set([D.daily.date,D.weekly.date,...D.daily.history.map(v=>v.date),...D.weekly.days.map(v=>v.date)])].sort().reverse().slice(0,10)
 }
+const logLabel=k=>k==='Targets'?'Milestones':k
 function logSummary(groups){
- return Object.entries(groups).map(([k,a])=>btn('log:'+k,`<b>${a.length}</b><span>${k}</span>`,logFilter===k?'picked':'')).join('')
+ return Object.entries(groups).map(([k,a])=>btn('log:'+k,`<b>${a.length}</b><span>${logLabel(k)}</span>`,logFilter===k?'picked':'')).join('')
 }
 function journal(){
  const day=ledgerDay(),groups=logRows(day),rows=groups[logFilter]
@@ -1594,16 +1733,17 @@ function journal(){
  <small>Paper ledger · Tripwire through ${date(D.daily.date)} · Rulebook through ${date(D.weekly.date)}</small>
  ${late.length?`<p>Awaiting ${late.join(' and ')} for ${date(day)}. Earlier sessions are in the date menu.</p>`:''}
  <div class="counts">${logSummary(groups)}</div>
- <div class="logbody"><section><div class="hd"><h2>${logFilter==='Plans'?'Plan records':logFilter}</h2><small>${date(day,true)}</small></div>
- <p>${({Plans:'Entry, stop and target levels remain hidden pending review.',Entries:'Recorded paper fills. A position can also exit during the same session.',Exits:'Closed paper positions.',Targets:'First target hits recorded by Tripwire.'})[logFilter]}</p>
- <div class="eventlist">${rows.map(x=>eventCard(x)).join('')||empty('No '+logFilter.toLowerCase()+' recorded','Choose another session or category.')}</div></section>
+ <div class="logbody"><section><div class="hd"><h2>${logFilter==='Plans'?'Plan records':logLabel(logFilter)}</h2><small>${date(day,true)}</small></div>
+ <p>${({Plans:'Trade levels are withheld in these simulations.',Entries:'Recorded paper fills. A position can also exit during the same session.',Exits:'Closed paper positions.',Targets:'First milestones recorded by Tripwire.'})[logFilter]}</p>
+ <div class="eventlist">${rows.map(x=>eventCard(x)).join('')||empty('No '+logLabel(logFilter).toLowerCase()+' recorded','Choose another session or category.')}</div></section>
  <aside><h2>Session recap</h2><small>${date(day,true)} · Both books</small>
- ${Object.entries(recap(groups)).map(([k,count])=>val(k,count)).join('')}
+ ${Object.entries(recap(groups)).map(([k,count])=>val(logLabel(k),count)).join('')}
  ${['Tripwire','Rulebook'].map(t=>{const a=Object.entries(recap(groups,t)).filter(([,n])=>n>0)
  return '<h3>'+t+'</h3>'+(late.includes(t)?'<p>Awaiting publication.</p>':a.length?a.map(([k,n])=>val(k,n)).join(''):'<p>No events for this session.</p>')}).join('')}
  <p>Rulebook records confirmed weekly fills. The same company may appear under independent rules.</p>${btn('archive','All strategies & results '+arrow(0),'soft')}</aside></div>`
 }
-function strategies(){return showArchive?btn('archive','← Session log','link')+libraryView():journal()}
+function strategies(){return showArchive?btn('archive','← Session log','link')+libraryView():
+ `<div class="lineTop bookIntro"><h1>Paper books</h1>${term('risk')} ${term('pnl')}</div>`+departments()+journal()}
 function sessionPanel(){
  const day=ledgerDate(D.daily,D.weekly),g=logRows(day)
  const key=['Plans','Entries','Exits','Targets'].find(k=>g[k].length)||'Plans'
@@ -1765,7 +1905,7 @@ function folio(){
  ${row(session?'instrument:NIFTY':'metric:0','Nifty 50',tick('nifty',v,fmt(v),day,session?q[2]:0)+` <em class="${color(diff)}">${pct(diff)}</em>`,session?'Delayed · '+timeOf(q[2])+' IST':'Close · '+date(day))}
  ${row('breadth','Breadth',`<span class="pos">↑ ${tick('up',bre.up,fmt(bre.up,0),sessionDay())}</span> <span class="neg">↓ ${tick('down',bre.down,fmt(bre.down,0),sessionDay())}</span>`,date(sessionDay()))}
  ${['fii','dii'].map((key,i)=>row('metric:'+(2+i),key.toUpperCase()+' net',`<span class="${color(f[key])}">${tick(key,f[key],pnl(f[key]),f.date)}</span> <em>Cr</em>`,'Flows · '+date(f.date))).join('')}
- ${row('gate','Market gate',`<span class="${g.on?'pos':'warn'}">${g.on?'On':'Off'}</span> <em>${g.passed}/${g.checks.length} passed</em>`,date(g.date),'gateCell')}
+ ${row('gate','New paper entries',`<span class="${g.on?'pos':'warn'}">${g.on?'Open':'Paused'}</span> <em>${g.passed}/${g.checks.length} passed</em>`,date(g.date),'gateCell')}
  </section>`
 }
 function marketQuotes(){
@@ -1784,9 +1924,9 @@ function departments(){
  return btn('book:'+key,`<div class="deptMeta">${weekly?'Weekly quality':'Daily rules'} · ${date(when,true)} ${arrow(-45,19)}</div><h3>${label}</h3><strong class="${color(total)}">${v}</strong><small class="basis">Paper · ${weekly?'Realised + open · After recorded charges':'Open + closed · Before costs'}</small>${spark(history,true,true)}
  <div class="deptFooter"><span>${summary}</span><span>${stats.Entries} entries · ${stats.Exits} exits</span></div>`,'deptCard')
  }
- return `<section class="department"><div class="prHead"><h2>The books</h2>${btn('bookList','All strategies '+arrow(-45,16),'pLink')}</div>${paper}
+ return `<section class="department"><div class="prHead"><h2>Paper results</h2>${btn('bookList','All strategies '+arrow(-45,16),'pLink')}</div>${paper}
  <div class="deptGrid">${card('d','Tripwire',b.day,b.closedR+b.openR,D.book.map(x=>x.openR+x.closedR),b.open+' open · '+b.closed+' closed')}${card('w','Rulebook',w.date,w.equity,D.weekly.days.map(x=>x.equity),w.open_n+' open')}</div>
- <div class="departmentGate">${btn('gate','Tripwire gate <b class="'+(D.gate.on?'pos':'warn')+'">'+(D.gate.on?'On':'Off')+'</b> · '+date(D.gate.date)+arrow(-45,15))} <span>Rulebook follows separate weekly rules.</span></div>
+ <div class="departmentGate">${btn('gate','New paper entries <b class="'+(D.gate.on?'pos':'warn')+'">'+(D.gate.on?'open':'paused')+'</b> · '+date(D.gate.date)+arrow(-45,15))} <span>Rulebook follows separate weekly rules.</span></div>
  ${btn('blend',`<div><h3>Quality × Momentum</h3><small>Combined screen · No tested return</small></div><div class="weightBar"><i></i><span>70% Momentum</span><span>30% Near 52W high</span></div>${arrow(-45,22)}`,'combineLink')}</section>`
 }
 function publisher(){
@@ -1795,15 +1935,97 @@ function publisher(){
  <div><b>02 / Tripwire</b><p>Daily rules with results measured in units of initial risk, or R.</p></div>
  <div><b>03 / Rulebook</b><p>Weekly quality screens tracked in rupees. The two books share a log and keep separate results.</p></div></section>`
 }
-function deskHome(){
- return `${orientation()}${cover()}${contents()}${folio()}${attention()}${moverPanel()}${discoverPanel()}
- <div class="investigate"><strong>Investigate</strong> <span>Daily quotes can move. Scans use the ${date(D.screen.date,true)} close.</span></div>
- <div class="editionTools">${btn('heat',ic('Grid2x2')+'Heatmap')}${btn('scan',ic('ListFilter')+'Screener')}${btn('since',ic('History')+'Changes')}</div>
- ${widgetsOn?`<div class="stackgrid">${stageCard('market')}${stageCard('desk')}</div>`:''}
- <div class="termgrid">${marketPanel()}${sessionPanel()}</div>
- ${departments()}
- <section class="editions">${hd('The wire','Newspaper','<a href="#news" class="link">All news '+arrow(-45,16)+'</a>')}<div class="leadstories">${covers(events).map(x=>newsRow(x,true)).join('')}</div></section>${publisher()}`
+let whyOpen=false,marketTab='Indices',dismissed=new Set(read('seen-alerts',[]))
+let recent=read('recent',[]),themeChoice=read('theme','Dark')
+const pendingLines=new Map()
+const direction=n=>n>0?'↗ ':n<0?'↘ ':''
+const term=id=>btn('term:'+id,terms[id][0],'learnTerm')
+function indexData(){
+ const b=D.bar,q=pack?.tape?.NIFTY
+ const session=!closeOnly&&(live||view.c.active)&&usable(q,Date.now(),view.c)&&view.c.session>=b.nifty_date
+ const level=session?q[0]:b.nifty,prev=session?q[1]:b.history.at(-2)?.nifty,day=session?view.c.session:b.nifty_date
+ const diff=prev>0&&finite(level)?(level/prev-1)*100:null
+ const intraday=session?sessionLine(pack?.lines?.NIFTY,q).map(p=>p[1]):[]
+ const line=intraday.length>1?intraday:b.history.map(x=>x.nifty).filter(finite).slice(-20)
+ const caption=intraday.length>1?'Intraday':line.length>1?line.length+' closes · '+date(b.nifty_date):'History unavailable'
+ const when=session?'Delayed · '+date(day)+' · '+timeOf(q[2])+' IST':'Close · '+date(day,true)
+ return {level,diff,prev,day,session,ts:session?q[2]:0,line,caption,when}
 }
+function indexTile(){
+ const {level,diff,day,session,ts,line,caption,when}=indexData()
+ return btn(session?'instrument:NIFTY':'metric:0',`<span class="lineTop">NIFTY 50 ${arrow(-45,17)}</span>
+ <span class="indexNumber">${quote('NIFTY50',level,fmt(level),day,ts)}</span>
+ <span class="nightMove ${color(diff)}">${direction(diff)}${pct(diff)} <small>1 day</small></span>
+ <span class="indexLine">${spark(line,true)}</span>
+ <span class="indexLegend"><small>${when}</small><small>${caption}</small></span>`,'indexTile slab')
+}
+function dayText(){
+ const {up,down,flat,n}=bre,first=sect[0],last=sect.at(-1)
+ let lead=up===down?'Gains and declines were evenly split.':up>down?'More shares gained than fell.':'More shares fell than gained.'
+ const line=first&&last!==first?`The median move was highest in ${first.name} (${pct(first.median)}) and lowest in ${last.name} (${pct(last.median)}).`:''
+ return {text:n?lead+' '+fmt(up,0)+' rose and '+fmt(down,0)+' fell. '+line:'No usable company prices for this session.',
+ facts:[`${fmt(n,0)} companies with a one-day change. ${fmt(flat,0)} were flat.`,
+ first?`${first.name} includes ${first.n} companies. ${last.name} includes ${last.n}. Groups with fewer than five are excluded.`:'',
+ live?'Only eligible delayed prices from this session are included.':'Computed from the published Alpha closing screen.'].filter(Boolean)}
+}
+function sparkFor(symbol){
+ const data=charts.get(symbol)
+ const values=(data?.daily||[]).slice(-20).map(p=>p[1])
+ if(values.length>1)return spark(values)
+ return ''
+}
+function queueLine(s){
+ if(!production||navigator.connection?.saveData||charts.has(s)||(pendingLines.get(s)||0)>Date.now()-600000)return
+ pendingLines.set(s,Date.now())
+ setTimeout(async()=>{
+  if(page!=='home'||document.hidden){pendingLines.delete(s);return}
+  try{
+   const r=await fetch('/api/history?s='+encodeURIComponent(s),{signal:AbortSignal.timeout(12000)})
+   if(!r.ok)return
+   const data=await r.json()
+   if(data.symbol!==s||!Array.isArray(data.daily)||!Array.isArray(data.day)||!data.daily.length)return
+   if(!charts.has(s))charts.set(s,{...data,loaded:Date.now()})
+   const el=document.querySelector('[data-mini="'+CSS.escape(s)+'"]')
+   if(el)el.innerHTML=sparkFor(s)
+  }catch{}
+ },400)
+}
+function todayRow(x){
+ queueLine(x.sym)
+ return `<div class="nightRow">${btn('stock:'+x.sym,`<span class="companyName"><b>${esc(x.sym)}</b><small>${esc(x.name)}</small></span><span class="miniLine" data-mini="${esc(x.sym)}" aria-hidden="true">${sparkFor(x.sym)}</span><span class="nightPrice">${money(x)}<span class="${color(x.r1d)}">${direction(x.r1d)}${move(x)}</span></span>`,'openMove')}${star(x.sym)}</div>`
+}
+function sectorSwipe(){
+ return `<div class="sectorSwipe">${sect.map(x=>btn('sector:'+x.name,`<span>${esc(x.name)}</span><b class="${color(x.median)}">${direction(x.median)}${pct(x.median)}</b>`)).join('')||'<small>No sector data available.</small>'}</div>`
+}
+function deskHome(){
+ const {personal,list}=leaders(stocks,saved),brief=dayText()
+ const reached=alerts.filter(a=>a.hit&&!dismissed.has(a.id)),total=saved.size
+ const basis=(live?'Tripwire':'Alpha')+' · '+briefDate()
+ return `<div class="todayGrid"><h1 class="srOnly">Radar today</h1>${indexTile()}
+ <section class="slab summaryTile"><div class="lineTop"><h2>Market brief</h2>${btn('why',whyOpen?'Hide facts':'Why?','nightLink').replace('<button ','<button aria-expanded="'+whyOpen+'" ')}</div>
+ <p>${esc(brief.text)}</p>${whyOpen?'<div class="proof">'+brief.facts.map(s=>'<p>'+esc(s)+'</p>').join('')+term('breadth')+term('median')+'</div>':''}
+ <div class="lineTop"><small>${basis}</small>${btn('brief','Full brief '+arrow(-45,14),'nightLink')}</div></section>
+ <section class="slab todayList"><div class="lineTop"><h2>${personal?'Your movers':'Market movers'}</h2>${btn('search',ic('Plus',17)+' Add','nightLink')}</div>
+ <small>${personal?'Largest moves · '+total+' starred':'Star '+(3-total)+' '+(total===2?'more company':total?'more companies':'companies')+' to make this yours'}</small>
+ <div class="moveRows">${list.map(todayRow).join('')||'<p>No fresh prices for these companies yet.</p>'}</div>
+ <div class="lineTop"><small>1 day · ${briefDate()}</small>${btn('moreCompanies:'+(personal?'watch':'markets'),personal?'Watchlist '+arrow(0,16):'All companies '+arrow(0,16),'nightLink')}</div></section>
+ ${reached.length?`<section class="slab hitsTile"><div class="lineTop"><h2>Alerts reached</h2>${btn('clearHits','Clear','nightLink')}</div>${reached.map(a=>btn('stock:'+a.sym,esc(a.sym)+' · '+ru(a.px)+' · '+stamp(a.hit*1000),'keyrow')).join('')}</section>`:''}
+ <section class="slab sectorTile"><div class="lineTop"><h2>Sectors</h2>${term('median')}</div>${sectorSwipe()}<small>${basis}</small></section>
+ </div>`
+}
+async function shareToday(){
+ try{
+ const {list,personal}=leaders(stocks,saved),i=indexData()
+ const {makeCard}=await import('./card.mjs')
+ const file=await makeCard({day:briefDate(),level:fmt(i.level),when:i.when,diff:pct(i.diff),line:i.line,caption:i.caption,brief:dayText().text,personal,
+ rows:list.map(x=>[x.sym,ru(x.price),pct(x.r1d)]),source:live?'Tripwire · Delayed':'Alpha · Close'})
+ if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Radar · Today'});return}
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(file);a.download=file.name;a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }catch(err){if(err.name!=='AbortError')toast('Unable to make the image. Try again online.')}
+}
+
 function engraving(k){
  let art=''
  for(let i=0;i<17;i++){
@@ -1923,7 +2145,7 @@ function prismAction(k,v){
  if(['brief','heat','scan'].includes(v)){show(v);break}
  if(panel.open)closePanel()
  if(v==='books'||v==='scans'){
- const el=$(v==='books'?'.department':'.discover')
+ if(v==='scans')marketTab='Indices';go(v==='books'?'strategies':'markets');const el=$(v==='books'?'.department':'.discover')
  el?.scrollIntoView({block:'start',behavior:reduced()||mode==='calm'?'instant':'smooth'})
  }else go(v)
  break}
@@ -1943,7 +2165,7 @@ function prismAction(k,v){
  }
  break}
  case 'qRemove':tracks.splice(+v,1);save('tracked',tracks);syncResearch();show('journalQ','',true);break
- case 'widgetToggle':widgetsOn=!widgetsOn;save('widgets-on',widgetsOn);closePanel();render();if(widgetsOn)$('.pack')?.scrollIntoView({block:'center'});break
+ case 'widgetToggle':widgetsOn=!widgetsOn;save('widgets-on',widgetsOn);closePanel();marketTab='Indices';go('markets');if(widgetsOn)$('.pack')?.scrollIntoView({block:'center'});break
  default:return false
  }
  return true
@@ -1961,7 +2183,7 @@ function orientation(){
 function quickGuide(){
  return `<h2>Reading Radar</h2><p>Start with the brief. Compare the index with how many stocks rose and fell. Open a mover to check its quote time and the evidence behind a scan.</p>
  <p>One-day prices are delayed. Scans use the dated close. Institutional flows and paper books have their own publication dates.</p>
- <h3>Five terms</h3><dl class="plain">
+ <h3>Glossary</h3><div class="termList">${Object.keys(terms).map(term).join('')}</div><h3>Reading the paper books</h3><dl class="plain">
  <dt>Market gate</dt><dd>${guides.gate}</dd>
  <dt>R</dt><dd>One unit of initial risk in a paper position. If the initial risk is ₹100, a gain of ₹50 equals +0.5 R before costs.</dd>
  <dt>Coil</dt><dd>${guides.coil}</dd>
@@ -2007,7 +2229,7 @@ function attention(){
  closeOnly?'Viewing the published close.':view.c.active?'Waiting for eligible trades. Showing the dated close.':'Showing the published close.'
  return `<section class="attention"><div><strong>What needs attention</strong><span>${esc(status)}</span></div>
  ${btn('alerts',hit?hit+' reached alerts':'Price alerts','soft')}
- ${btn('gate','Tripwire gate '+(D.gate.on?'on':'off')+' · '+date(D.gate.date),'soft')}</section>`
+ ${btn('gate','New paper entries '+(D.gate.on?'open':'paused')+' · '+date(D.gate.date),'soft')}</section>`
 }
 function backupView(){
  return `<h2>Watchlist & notes</h2><p>Only this browser stores them. Clearing site data or switching browsers can leave you without your research. There is no cloud sync.</p>

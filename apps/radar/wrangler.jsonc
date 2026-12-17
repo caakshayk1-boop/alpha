@@ -2,7 +2,7 @@
  "name":"radar-askakshay",
  "main":"worker.mjs",
  "compatibility_date":"2026-05-01",
- "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":["/api/*","/company/*","/scans/*","/books/*","/brief/*","/og/*","/sitemap.xml"]},
+ "assets":{"directory":"./dist","binding":"ASSETS","run_worker_first":["/markets","/watch","/books","/news","/settings","/search","/learn/*","/api/*","/company/*","/scans/*","/books/*","/brief/*","/og/*","/sitemap.xml"]},
  "routes":[{"pattern":"radar.askakshay.com","custom_domain":true}],
  "services":[{"binding":"ALPHA","service":"alpha"},{"binding":"TRIPWIRE","service":"tripwire"}],
  "ai":{"binding":"AI"},

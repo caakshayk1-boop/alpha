@@ -21,8 +21,8 @@ export function motionBridge(panel,setting){
  const line=local(root,'.spark polyline,.plot polyline')
  if(!line||off())return
  const length=line.getTotalLength()
- line.animate([{strokeDasharray:length,strokeDashoffset:length},{strokeDasharray:length,strokeDashoffset:0}],{duration:calm()?490:800,easing:glide})
- local(root,'.spark polygon')?.animate([{opacity:0},{opacity:.1}],{duration:450,easing:'ease-out'})
+ line.animate([{strokeDasharray:length,strokeDashoffset:length},{strokeDasharray:length,strokeDashoffset:0}],{duration:calm()?235:410,easing:glide})
+ local(root,'.spark polygon')?.animate([{opacity:0},{opacity:.1}],{duration:330,easing:'ease-out'})
  }
  function tiles(box){
  if(!box||off())return
@@ -96,7 +96,7 @@ export function motionBridge(panel,setting){
  document.body.append(bar)
  bar.animate([{transform:`translateX(${priorTab.left-dest.left}px) scaleX(${priorTab.width/dest.width})`},{transform:'none'}],{duration:calm()?230:370,easing:glide}).finished.catch(()=>{}).finally(()=>bar.remove())
  }
- document.querySelector('main')?.animate([{transform:`translateX(${(forward?1:-1)*(calm()?7:22)}px)`},{transform:'none'}],{duration:calm()?195:325,easing:glide})
+ document.querySelector('main')?.animate([{transform:`translateX(${(forward?1:-1)*(calm()?6:12)}px)`},{transform:'none'}],{duration:calm()?180:240,easing:glide})
  }
  function clear(){
  drawer?.cancel()

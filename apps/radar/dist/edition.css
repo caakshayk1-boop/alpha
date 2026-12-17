@@ -1,7 +1,7 @@
 
 @font-face{font-family:'Clash Display';src:url(assets/clash.woff2) format('woff2');font-weight:200 700;font-display:swap}
 @font-face{font-family:Satoshi;src:url(assets/satoshi.woff2) format('woff2');font-weight:300 900;font-display:swap}
-:root{--ink:#0c1210;--ivory:#f7f3ea;--lime:#c0f655;--bg:var(--ink);--text:var(--ivory);--blue:var(--lime);--fire:var(--lime);--pos:var(--lime);--neg:#ff8a7c;--card:#131c17;--stroke:#2d3931;--shade:#1d2822;--dim:#abb6ac;--title:'Clash Display',Tight,sans-serif;--body:Satoshi,Tight,sans-serif;--glass:var(--card);--rim:none;font-family:var(--body)}
+:root{--ink:#0c1210;--ivory:#f7f3ea;--lime:#c0f655;--bg:var(--ink);--text:var(--ivory);--blue:var(--lime);--fire:var(--lime);--pos:var(--lime);--neg:#ff8a7c;--card:#131c17;--stroke:#2d3931;--shade:#1d2822;--dim:#abb6ac;--title:'Clash Display',Arial,sans-serif;--body:Satoshi,Arial,sans-serif;--glass:var(--card);--rim:none;font-family:var(--body)}
 html{scroll-padding-top:86px}
 body{background:var(--ink);color:var(--ivory);font:500 16px/1.45 var(--body);font-variant-numeric:tabular-nums}
 body,header,.dock{background:var(--ink)}
@@ -29,7 +29,7 @@ main.wrap:has(.coverStory)>*{min-width:0}
 .editionLine{color:var(--ink);display:flex;align-items:center;gap:12px;letter-spacing:.065em;font-weight:650}
 .editionLine i{width:4px;height:4px;border-radius:50%;background:currentColor}
 .coverStory h1{font:580 clamp(45px,5.3vw,78px)/.98 var(--title);color:var(--ink);letter-spacing:-.048em;margin:0;text-wrap:balance}
-.coverStory h1 em{font:italic 1.12em/.85 SerifR,Georgia,serif;letter-spacing:-.045em}
+.coverStory h1 em{font:italic 1.12em/.85 'Clash Display',Georgia,serif;letter-spacing:-.045em}
 .coverStory .snow,.coverStory .voice,.primary,.qActions .snow,.primary:hover{color:var(--ink);background:var(--lime);border:none;box-shadow:none;border-radius:32px;font:700 .98rem var(--body);padding:0 19px;min-height:46px;gap:11px}
 .coverStory .snow{background:var(--ink);color:var(--ivory)}.coverStory .snow svg{color:var(--lime)}.coverStory .voice{background:transparent;border:1px solid #a6aca0}
 .prHead h2,.contents h2,.terminalBox .hd h2,.editions .hd h2,.publisher h2,.loghead h1{color:var(--text);font:560 1.92rem/1.14 var(--title);letter-spacing:-.025em;margin:0}

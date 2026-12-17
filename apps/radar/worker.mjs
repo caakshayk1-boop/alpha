@@ -83,6 +83,10 @@ async function rank(env,statements,date,asOf){
 }
 async function handle(request,env){
  const {pathname:path}=new URL(request.url)
+ if(/^\/(?:markets|news|watch|books|search|settings|learn\/[a-z]+|company\/[A-Z0-9%&-]{1,60}\/alert)\/?$/.test(path)){
+ if(!['GET','HEAD'].includes(request.method))return new Response('Read only',{status:405})
+ return env.ASSETS.fetch(new Request(new URL('/',request.url),{method:request.method}))
+ }
  if(path==='/sitemap.xml'||/^\/(company|scans|books|brief|og)\//.test(path)){
  if(!['GET','HEAD'].includes(request.method))return new Response('Read only',{status:405})
  try{return await publication(request,env,feed,cache,quotes)}catch(err){console.error('Publication failed',err.message);return new Response('Edition temporarily unavailable',{status:503,headers:{'retry-after':'30'}})}

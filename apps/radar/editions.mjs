@@ -51,7 +51,7 @@ export function pageHTML(base,path,card,record){
  <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:image" content="${png}">
  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png"><meta property="og:image:alt" content="${title} · ${esc(card.figure)} · ${card.day}">
  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${png}">`+(record?`<meta name="radar-record" content="${esc(JSON.stringify(record))}">`:'')
- return base.replace(/<meta (?:property="og:|name="twitter:)[^>]*>/g,'').replace(/<title>.*?<\/title>|<meta name="description"[^>]*>|<link rel="canonical"[^>]*>/g,'').replace('</head>',()=>tags+'</head>').replace('<div class="loading">Loading Radar…</div>',()=>`<article class="editionLoad"><small>${card.day} · RADAR</small><h1>${esc(card.title)}</h1><p>${desc}</p><a href="/">Today on Radar</a></article>`)
+ return base.replace(/<meta (?:property="og:|name="twitter:)[^>]*>/g,'').replace(/<title>.*?<\/title>|<meta name="description"[^>]*>|<link rel="canonical"[^>]*>/g,'').replace('</head>',()=>tags+'</head>').replace('<section class="skeleton" role="status" aria-label="Loading market data"><i></i><i></i><i></i><i></i></section>',()=>`<article class="editionLoad"><small>${card.day} · RADAR</small><h1>${esc(card.title)}</h1><p>${desc}</p><a href="/">Today on Radar</a></article>`)
 }
 let pixels
 export async function publication(request,env,feed,cache,quotes){
@@ -64,7 +64,7 @@ export async function publication(request,env,feed,cache,quotes){
  const missing=()=>new Response('<!doctype html><meta name="viewport" content="width=device-width"><title>Unavailable · Radar</title><body style="background:#0c1210;color:#f7f3ea;font:18px system-ui;margin:10vw"><h1>Edition unavailable</h1><p>This link is outside the published records.</p><a style="color:#c0f655" href="/">Open today’s Radar</a>',{status:404,headers:{'content-type':'text/html;charset=utf-8','x-robots-tag':'noindex'}})
  if(!map&&!route&&!today)return missing()
  if(route&&route.canonical!==target)return Response.redirect(host+(png?'/og':'')+route.canonical+(png?'.png':''),308)
- const key='print-3e/'+(map?'map':today?'cover':(png?'png':'html')+route.canonical)
+ const key='print-night17/'+(map?'map':today?'cover':(png?'png':'html')+route.canonical)
  const response=await cache(key,async()=>{
  const {k,v}=route||{}
  const keys=map||today||k==='brief'?['screen','bar']:k==='book'?[v==='w'?'weekly':'book']:['screen']

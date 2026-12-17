@@ -23,6 +23,9 @@ try{
  const logo=new Resvg(readFileSync(join(output,'radar.svg')),{fitTo:{mode:'width',value:w}})
  writeFileSync(join(output,'icon-'+w+'.png'),logo.render().asPng())
  }
+ const art=readFileSync(join(output,'radar.svg'),'utf8').replace('<svg ','<svg x="80" y="80" width="352" height="352" ')
+ const badge=new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#0c1210"/>'+art+'</svg>')
+ writeFileSync(join(output,'maskable.png'),badge.render().asPng())
  console.log('Radar fonts and installation icons built')
 }finally{rmSync(temp,{recursive:true,force:true})}
 
