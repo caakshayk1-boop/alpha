@@ -6,12 +6,12 @@ import { FAMILY, HUB_USE, familyLine } from '../src/lib/family.ts';
 const SAT = new Date('2026-11-28T06:00:00Z');      // Saturday: the expected session is Friday 27 Nov
 const d = (label: string, asOf: string | null, cadence: 'daily' | 'weekly' = 'daily') => ({ label, asOf, cadence });
 
-test('four products, Alpha first, every outside link on its own askakshay.com host', () => {
-  assert.deepEqual(FAMILY.map((m) => m.id), ['alpha', 'rulebook', 'tripwire', 'apexpro']);
+test('three products, Alpha first, every outside link on its own askakshay.com host', () => {
+  assert.deepEqual(FAMILY.map((m) => m.id), ['alpha', 'rulebook', 'tripwire']);
   for (const m of FAMILY.slice(1)) assert.equal(m.href, `https://${m.host}/`);
   for (const m of FAMILY) assert.doesNotMatch(m.what, /return|profit|beat|guarantee|outperform|%/i, `${m.name} copy makes no return claim`);
   for (const [id, use] of Object.entries(HUB_USE)) assert.doesNotMatch(use, /return|profit|beat|guarantee|outperform|%/i, `${id} hub copy makes no return claim`);
-  assert.deepEqual(Object.keys(HUB_USE).sort(), ['apexpro', 'rulebook', 'tripwire'], 'the hub band names every tool and only the tools');
+  assert.deepEqual(Object.keys(HUB_USE).sort(), ['rulebook', 'tripwire'], 'the hub band names every tool and only the tools');
 });
 
 test('current when every dataset describes the expected session', () => {
@@ -28,8 +28,8 @@ test('the least current dataset sets the state, and is named', () => {
 });
 
 test('not reached, no published date, a missing date and not yet read are each said as such', () => {
-  assert.equal(familyLine({ id: 'apexpro', reached: false, datasets: [] }, SAT).state, 'not-reached');
-  assert.equal(familyLine({ id: 'apexpro', reached: true, datasets: [] }, SAT).text, 'Data date not published');
+  assert.equal(familyLine({ id: 'tripwire', reached: false, datasets: [] }, SAT).state, 'not-reached');
+  assert.equal(familyLine({ id: 'tripwire', reached: true, datasets: [] }, SAT).text, 'Data date not published');
   const missing = familyLine({ id: 'alpha', reached: true, datasets: [d('Daily screen', null)] }, SAT);
   assert.equal(missing.state, 'unavailable'); assert.match(missing.detail, /no date/);
   assert.equal(familyLine(undefined, SAT).state, 'checking');

@@ -1,4 +1,4 @@
-/** The askakshay family (28 Nov 2026): the four products, in one list the Today block and the footer both read, and the rule that
+/** The askakshay family (28 Nov 2026): the three products, in one list the Today block and the footer both read, and the rule that
  *  turns each product's own published data dates (/api/family, worker/family.js) into one line. Current / behind is decided by the
  *  hub's status contract (lib/status.ts), so this block, /status/ and every data stamp use the same calendar. No return figures,
  *  no rankings between products: each line says what the product is and how current its own data is. */
@@ -37,7 +37,6 @@ export function familyLine(p: FamilyProduct | undefined, now: Date): FamilyLine 
 export const HUB_USE: Record<Exclude<FamilyId, 'alpha'>, string> = {
   rulebook: 'you want a rule written down before the result is known, and every outcome it produced on paper, losses included.',
   tripwire: 'you want to know which published rules fired at the last close, and the case against each one.',
-  apexpro: 'you are reading one company in depth and want to keep your own sourced research trail.',
 };
 
 /** /api/hub (worker/family.js): what Rulebook and Tripwire published at their last run. */

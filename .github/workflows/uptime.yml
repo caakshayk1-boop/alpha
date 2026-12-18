@@ -1,5 +1,5 @@
 name: uptime
-# Every 30 minutes: Tripwire, ApexPro and the hub must answer and serve data. Rulebook has its own probe (lockedfree-uptime).
+# Every 30 minutes: Tripwire and the hub must answer and serve data. Rulebook has its own probe (lockedfree-uptime).
 # One issue per failing site is opened, and a later failure comments on the same issue. GitHub emails the repository owner for new issues.
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        site: [tripwire, apexpro, hub]
+        site: [tripwire, hub]
     steps:
       - name: Probe ${{ matrix.site }}
         run: |
@@ -22,7 +22,6 @@ jobs:
           ok() { curl -fsS --max-time 20 "$1" -o /tmp/body && grep -q "$2" /tmp/body; }
           case "${{ matrix.site }}" in
             tripwire) B=https://tripwire.askakshay.com; ok "$B/" "Tripwire"; ok "$B/data/screen.json" '"as_of"'; ok "$B/api/pulse" '"ok":true' ;;
-            apexpro)  B=https://apexpro.askakshay.com;  r=$(curl -sS -o /dev/null --max-time 20 -w '%{http_code} %{redirect_url}' "$B/"); echo "$r"; [ "$r" = "301 https://alpha.askakshay.com/" ] ;;   # retired 1 Dec 2026: it must keep redirecting to Alpha
             hub)      B=https://alpha.askakshay.com;    ok "$B/" "alpha"; ok "$B/build.json" '"commit"'; ok "$B/v1/manifest.json" 'askakshay-hub/1'; ok "$B/data/screen.json" '"built_on"' ;;
           esac
           curl -fsSI --max-time 20 "$B/" | grep -qi "strict-transport-security"
