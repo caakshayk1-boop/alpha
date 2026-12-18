@@ -1,7 +1,7 @@
 {
  "schema": "alpha-brief/1",
  "version": "swing-2.0.1",
- "generated": "2026-12-18T17:52:16Z",
+ "generated": "2026-12-18T19:06:21Z",
  "data_through": "2026-12-18",
  "stale_sessions_behind": null,
  "paper_only": true,
@@ -16,7 +16,7 @@
   "failing": [
    {
     "rule": "At least 50% of stocks above their own 50-day average",
-    "value": "49% above"
+    "value": "48% above"
    }
   ]
  },
@@ -27,7 +27,7 @@
    "status": "open",
    "entry": 1437.0,
    "stop": 1342.21,
-   "r_open": -0.54
+   "r_open": -0.58
   }
  ],
  "changes": [],
@@ -35,5 +35,5 @@
   "closed": 0,
   "avg_r": null
  },
- "text": "Alpha signal brief · data through 18 Dec · paper only, not advice\nAlerts are off. Alerts off: the holdout month-clustered t is -0.62, needs +2.0.\n\nMarket gate: OFF (3 of 4 rules pass).\n  not met: At least 50% of stocks above their own 50-day average (49% above)\n\nNew paper setups: none. The gate is off, so the rules file nothing.\n\nOpen or waiting (1): DRREDDY open −0.54R\n\nPaper record: 0 closed. No average until a trade closes.\n\nWaiting for your approval: nothing. This brief sends no order and connects no account."
+ "text": "Alpha signal brief · data through 18 Dec · paper only, not advice\nAlerts are off. Alerts off: the holdout month-clustered t is -0.62, needs +2.0.\n\nMarket gate: OFF (3 of 4 rules pass).\n  not met: At least 50% of stocks above their own 50-day average (48% above)\n\nNew paper setups: none. The gate is off, so the rules file nothing.\n\nOpen or waiting (1): DRREDDY open −0.58R\n\nPaper record: 0 closed. No average until a trade closes.\n\nWaiting for your approval: nothing. This brief sends no order and connects no account."
 }
