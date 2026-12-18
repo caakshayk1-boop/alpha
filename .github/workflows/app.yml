@@ -5,7 +5,7 @@ name: app-preview
 on:
   push:
     branches: ['app/**']
-    paths: ['sites/app/**', 'configs/app.json', 'wrangler.app.jsonc', '.github/workflows/app.yml']
+    paths: ['sites/app/**', 'configs/app.json', 'wrangler.app.jsonc', 'wrangler.writbook.jsonc', '.github/workflows/app.yml']
   workflow_dispatch:
 concurrency:
   group: app-preview-${{ github.ref }}
@@ -67,8 +67,31 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: app-shots, path: sites/app/shots/, retention-days: 14, if-no-files-found: warn }
+      - name: Deploy Writbook (private, locked until the owner sets WRITBOOK_PASSWORD)
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/app/sitout-shell'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::Cloudflare secrets missing; nothing deployed."; exit 1; fi
+          set -o pipefail
+          npx wrangler deploy -c wrangler.writbook.jsonc 2>&1 | tee deploy.log
+          echo 'Writbook deployed to https://writbook.askakshay.com (locked page only until WRITBOOK_PASSWORD is set).' >> "$GITHUB_STEP_SUMMARY"
+      - name: Live check (signed out, every path must show only the locked page)
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/app/sitout-shell'
+        shell: bash
+        run: |
+          set -u; fail=0
+          for i in $(seq 1 20); do code=$(curl -s -o /dev/null -w '%{http_code}' https://writbook.askakshay.com/ || true); [ "$code" = 401 ] || [ "$code" = 403 ] && break; sleep 15; done
+          for p in / /decide/ /prove/ /sw.js /manifest.webmanifest /api/t /welcome/; do
+            body=$(curl -s -D h.txt "https://writbook.askakshay.com$p"); code=$(head -1 h.txt | awk '{print $2}')
+            if { [ "$code" = 401 ] || [ "$code" = 403 ]; } && grep -qi 'x-robots-tag: noindex' h.txt && echo "$body" | grep -q 'Writbook · Private'; then echo "ok $p $code"; else echo "::error::$p answered $code without the locked page"; fail=1; fi
+          done
+          echo "Signed-out live check: $([ $fail = 0 ] && echo passed || echo FAILED)" >> "$GITHUB_STEP_SUMMARY"
+          exit $fail
       - name: Deploy the private preview Worker
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: false # replaced by the Writbook deploy above (18 Dec); sitout-preview stays as it is, 403 to everything
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
