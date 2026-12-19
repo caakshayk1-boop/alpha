@@ -29,7 +29,7 @@ const nav=[['home','Today','LayoutDashboard'],['markets','Markets','ChartNoAxesC
 const method=k=>methods.find(m=>m[0]===k)||[k,k,'See published screen.']
 const read=(k,def)=>{try{return JSON.parse(localStorage.getItem('rd:'+k))??def}catch{return def}}
 let saved=new Set(read('saved',[])),bookmarks=new Set(read('stories',[])),notes=read('notes',{}),mode=read('motion','calm'),D,stocks,by,bre,all,events,eng,sect,metrics,stories,current,notice,activeVoice=false,focusList=[],page=sectionAt(location.pathname,location.hash),tab='All',group='All',sector='All',period='r1d',sort='Cap',limit=30,needle='',lastFetch='',feedStatus='Published snapshot',syncing=false,ai=null
-const production=location.hostname==='radar.askakshay.com'
+const production=location.hostname==='radar.askakshay.com'||location.hostname.startsWith('radar-preview.')
 const charts=new Map()
 let pack,view,live=false,closeOnly=false,pendingQuotes=false,quoteError=false,lastPoll='',pendingNews=false,checkingNews=false,delayedDraw=false
 let moreNews=read('newsCache',[]),archive=read('archive',{}),alerts=read('alerts',[]),basket=read('compare',[]),lots=read('lots',{})
@@ -72,7 +72,8 @@ function metric(i){
 }
 const navlinks=()=>nav.map(([key,name,icon])=>`<a href="${sections[key]}" data-page="${key}" ${page===key?'aria-current="page"':''}>${ic(icon,18)}${name}</a>`).join('')
 function shell(){
- return `<header><div class="wrap top"><a class="brand" href="/" data-page="home"><img alt="" src="/assets/radar.svg"><span>Radar<small>by askakshay</small></span></a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd aria-hidden="true">⌘ K</kbd>','searchbar','Search ⌘ K · Companies')}${btn('settings',ic('SlidersHorizontal',19),'ib','Display and data settings')}</div></div></header><nav class="dock">${navlinks()}</nav>${newStatus()}`
+ const light=document.documentElement.dataset.theme==='light',title=nav.find(x=>x[0]===page)?.[1]||'Today'
+ return `<header data-pro-header><div class="wrap top"><a class="brand" href="/" data-page="home" aria-label="Radar home"><span class="pro-mark"><img alt="" src="/assets/radar.svg"></span><span class="proHead"><span class="pro-eyebrow">Radar · Indian markets</span><span class="pro-title" aria-hidden="true">${title}</span><span class="pro-title brandName">Radar</span></span></a><nav>${navlinks()}</nav><div class="right">${btn('search',ic('Search',18)+'<span>Search</span><kbd aria-hidden="true">⌘ K</kbd>','searchbar pro-icon','Search ⌘ K · Companies')}${btn('flipTheme',ic(light?'Moon':'Sun',18),'pro-icon themeFlip',light?'Switch to dark theme':'Switch to light theme')}${btn('tools',ic('Grid2x2',18),'pro-icon','Everything in Radar')}</div></div></header><nav class="dock" data-pro-tabs aria-label="Radar tabs">${navlinks()}</nav>${newStatus()}`
 }
 const hd=(title,icon,more='')=>`<div class="hd"><h2>${ic(icon,20)}${title}</h2>${more}</div>`
 const tabs=(list,key,s)=>`<div class="tabs">${list.map(v=>btn(key+':'+v,v,s===v?'active':'').replace('<button ','<button aria-pressed="'+(s===v)+'" ')).join('')}</div>`
@@ -319,6 +320,7 @@ function render(){
  app.innerHTML=shell()+`<main class="wrap">${bodyContent()}</main><footer class="wrap"><span>Paper research only. Not advice. · Alpha close ${date(D.screen.date,true)}</span>${btn('settings',ic('Clock3',15)+'Data & sources','link')}</footer>`
 
  motion.mount();setIdentity()
+ if(!render.pro)render.pro=import('./pro-shell.mjs').then(m=>m.proShell({tabs:'.dock',active:'[aria-current]',main:'#app > main',cards:'main :is(.slab,.card,.section,.pagehead+*,.marketTabs+section)',figures:'.indexTile .indexNumber .figure',watch:app,page:()=>page})).catch(()=>{})
  const stage=$('main'),changedPage=render.previous!==page;render.previous=page
  if(!reduced()&&changedPage){
  stage.classList.add('enter');setTimeout(()=>stage.classList.remove('enter'),900)
@@ -361,8 +363,8 @@ function newStatus(){
  const lag=latest&&c.active?Date.now()/1000-latest>1200:freshness('screen','ok',sessionDay())==='Stale'
  const status=!navigator.onLine?'Offline':quoteError?'Feed paused':lag?'Stale':c.active?(latest?'Open':'Awaiting trades'):c.phase
  const info=latest?(c.active&&!lag?'Delayed · ':date(sessionDay())+' · ')+timeOf(latest)+' IST':date(D.screen.date)+' close'
- return `<div class="sessionbar"><div class="wrap nightStatus"><button data-act="clock" class="marketTime ${lag||quoteError?'late':''}"><i class="pin ${c.active&&!lag&&!quoteError&&latest?'active':''}"></i><strong>NSE · ${status}</strong> · ${info}</button>
- ${page==='home'?btn('shareToday',ic('SquareArrowOutUpRight',18)+'<span>Share today</span>','miniControl','Share today as an image'):''}${btn('check',ic('RefreshCw',17),'miniControl','Refresh prices and headlines')}${btn('tools',ic('Grid2x2',18)+'<span>Tools</span>','miniControl','Tools')}</div></div>`
+ return `<div class="sessionbar"><div class="wrap nightStatus"><button data-act="clock" class="marketTime pro-status ${lag||quoteError?'late':''}"><i class="pin pro-dot ${c.active&&!lag&&!quoteError&&latest?'active live':''} ${lag||quoteError?'late':''}"></i><strong>NSE · ${status}</strong> · ${info}</button>
+ ${page==='home'?btn('shareToday',ic('SquareArrowOutUpRight',18)+'<span>Share today</span>','miniControl pro-icon','Share today as an image'):''}${btn('check',ic('RefreshCw',17),'miniControl pro-icon','Refresh prices and headlines')}</div></div>`
 }
 function applyTheme(){
  const light=themeChoice==='Light'||themeChoice==='Auto'&&matchMedia('(prefers-color-scheme: light)').matches
@@ -560,6 +562,7 @@ document.addEventListener('click',e=>{
  case 'clearHits':dismissed=new Set(alerts.filter(a=>a.hit).map(a=>a.id));save('seen-alerts',[...dismissed]);updateBody();break
  case 'moreCompanies':go(v);if(v==='markets')$('#universe')?.scrollIntoView();break
  case 'theme':themeChoice=v;save('theme',v);applyTheme();show('settings','',true);break
+ case 'flipTheme':themeChoice=document.documentElement.dataset.theme==='light'?'Dark':'Light';save('theme',themeChoice);applyTheme();render();break
  case 'raise':case 'lower':{
  const visible=[...saved].filter(s=>by.has(s))
  moveWatch(v,visible[visible.indexOf(v)+(k==='raise'?-1:1)]);break}
@@ -629,7 +632,7 @@ async function sync(manual){
  await Promise.all(Object.keys(sources).map(async k=>{
  try{
  let obj
- if(location.hostname==='radar.askakshay.com'){
+ if(production){
  const r=await fetch('/api/feed/'+k+('?schema=paper2'),{cache:'no-store',signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error(k);obj=await r.json()
  }else obj=await loadRaw(k)
  if(['weekly','daily'].includes(k)&&!obj.paperOnly)throw Error('Outdated publication')
@@ -1954,7 +1957,7 @@ function indexTile(){
  <span class="indexNumber">${quote('NIFTY50',level,fmt(level),day,ts)}</span>
  <span class="nightMove ${color(diff)}">${direction(diff)}${pct(diff)} <small>1 day</small></span>
  <span class="indexLine">${spark(line,true)}</span>
- <span class="indexLegend"><small>${when}</small><small>${caption}</small></span>`,'indexTile slab')
+ <span class="indexLegend"><small>${when}</small><small>${caption}</small></span>`,'indexTile slab').replace('<button ','<button data-pro-hero ')
 }
 function dayText(){
  const {up,down,flat,n}=bre,first=sect[0],last=sect.at(-1)
@@ -1994,6 +1997,20 @@ function todayRow(x){
 function sectorSwipe(){
  return `<div class="sectorSwipe">${sect.map(x=>btn('sector:'+x.name,`<span>${esc(x.name)}</span><b class="${color(x.median)}">${direction(x.median)}${pct(x.median)}</b>`)).join('')||'<small>No sector data available.</small>'}</div>`
 }
+// Since your last visit: read once per load; saved only when the page is hidden, so a refresh never counts.
+const visit=(()=>{let before=null,latest=null;try{before=JSON.parse(localStorage.getItem('rd:visit'))}catch{}
+ const keep=()=>{if(latest)try{localStorage.setItem('rd:visit',JSON.stringify(latest))}catch{}}
+ addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>document.hidden&&keep())
+ return {before,note(now){latest=now}}})()
+function sinceTile(){
+ const {level}=indexData(),now={date:D.screen.date,nifty:level,up:bre.up,down:bre.down,stars:saved.size}
+ if(finite(level))visit.note(now)
+ const was=visit.before
+ if(!was||!finite(was.nifty)||!finite(level)||!was.date||was.date>=now.date)return ''
+ const p=(level/was.nifty-1)*100,stars=saved.size-(was.stars||0)
+ const cell=(k,v,c='')=>`<span><small>${k}</small><b class="${c}">${v}</b></span>`
+ return `<section class="slab sinceTile"><div class="lineTop"><h2>Since your last visit</h2><small>${date(was.date)} → ${date(now.date)}</small></div><div class="sinceRow">${cell('Nifty 50',direction(p)+pct(p),color(p))}${cell('Breadth then',was.up+' up · '+was.down+' down')}${cell('Breadth now',bre.up+' up · '+bre.down+' down')}${stars?cell('Watchlist',(stars>0?'+':'')+stars+' starred'):''}</div><small>Kept only on this device. Nothing is sent.</small></section>`
+}
 function deskHome(){
  const {personal,list}=leaders(stocks,saved),brief=dayText()
  const reached=alerts.filter(a=>a.hit&&!dismissed.has(a.id)),total=saved.size
@@ -2001,7 +2018,7 @@ function deskHome(){
  return `<div class="todayGrid"><h1 class="srOnly">Radar today</h1>${indexTile()}
  <section class="slab summaryTile"><div class="lineTop"><h2>Market brief</h2>${btn('why',whyOpen?'Hide facts':'Why?','nightLink').replace('<button ','<button aria-expanded="'+whyOpen+'" ')}</div>
  <p>${esc(brief.text)}</p>${whyOpen?'<div class="proof">'+brief.facts.map(s=>'<p>'+esc(s)+'</p>').join('')+term('breadth')+term('median')+'</div>':''}
- <div class="lineTop"><small>${basis}</small>${btn('brief','Full brief '+arrow(-45,14),'nightLink')}</div></section>
+ <div class="lineTop"><small>${basis}</small>${btn('brief','Full brief '+arrow(-45,14),'nightLink')}</div></section>${sinceTile()}
  <section class="slab todayList"><div class="lineTop"><h2>${personal?'Your movers':'Market movers'}</h2>${btn('search',ic('Plus',17)+' Add','nightLink')}</div>
  <small>${personal?'Largest moves · '+total+' starred':'Star '+(3-total)+' '+(total===2?'more company':total?'more companies':'companies')+' to make this yours'}</small>
  <div class="moveRows">${list.map(todayRow).join('')||'<p>No fresh prices for these companies yet.</p>'}</div>
@@ -2035,7 +2052,7 @@ function engraving(k){
 }
 function discoverPanel(){
  return `<section class="discover"><div class="prHead"><h2>Rule scans</h2>${btn('journalQ',ic('Bookmark',16)+'Tracked'+(tracks.length?' · '+tracks.length:''),'pLink')}</div>
- ${explain('scans')}<div class="scanCards">${Object.entries(models).map(([k,m])=>btn('quant:'+k,`<div class="inkArt">${engraving(k)}${arrow(-45,16)}</div><b>${m.name}</b><span>${m.short}</span><strong>${pool?.count?pool[k].length:pool?'—':'…'} <small>matches</small></strong>`,'q-'+k)).join('')}</div>
+ ${explain('scans')}<div class="scanCards">${Object.entries(models).map(([k,m])=>btn('quant:'+k,`<div class="inkArt">${engraving(k)}${arrow(-45,16)}</div><b>${m.name}</b><span>${m.short}</span><strong>${pool?.count?pool[k].length:pool?'—':'<span class="pro-skel" aria-label="Counting">00</span>'} <small>matches</small></strong>`,'q-'+k)).join('')}</div>
  <div class="prNote">${pool?pool.count?pool.count+' eligible':'No eligible data':'Scanning'} · ${date(D.screen.date)} close ${btn('explainQ','How it works '+ic('Info',14),'pLink')}</div></section>`
 }
 function dailyMovers(d){

@@ -1,0 +1,7 @@
+/* Radar Pro shell, rules that are not needed for the first paint of Today. */
+@media(hover:hover){html.pro main :is(.slab,.card):hover{border-color:color-mix(in oklab,var(--accent) 26%,var(--line));box-shadow:inset 0 1px 0 #ffffff14,0 16px 34px -24px #000}}
+@media(max-width:760px){dialog[open][data-pro-sheet]{animation:pro-sheet .42s var(--pro-spring)}}
+@keyframes pro-sheet{from{transform:translateY(40px);opacity:.2}}
+.pro-skel{display:inline-block;min-width:2.4em;height:.9em;border-radius:7px;vertical-align:-.08em;color:transparent!important;background:linear-gradient(100deg,var(--surface-2) 30%,color-mix(in oklab,var(--surface-2) 80%,var(--ink-1)) 50%,var(--surface-2) 70%) 0 0/300% 100%;animation:pro-shimmer 1.3s linear infinite}
+@keyframes pro-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
+html[data-theme=light] .indexTile[data-pro-hero]{background:radial-gradient(130% 120% at 100% 0,color-mix(in oklab,var(--accent) 14%,transparent),transparent 58%),#fff}
