@@ -103,6 +103,7 @@ async function route(page, site, dist) {
         });
         await page.waitForFunction(sel => document.querySelector(sel).textContent === '100%', percent);
         await page.evaluate(() => { document.getElementById('qa-scroll-spacer').style.height = '2600px'; });
+        console.log('scroll progress check:', site, width, await page.evaluate(() => { const r = window.qaRoot(); const m = document.querySelector('main'); return [r.className || r.tagName, r.scrollTop, r.scrollHeight, r.clientHeight, m?.closest('.stage') ? 'main in stage' : 'main outside stage'].join(' '); }));
         await page.waitForFunction(sel => document.querySelector(sel).textContent !== '100%', percent);
         if (width === 390) {
           box = await widget.boundingBox();
