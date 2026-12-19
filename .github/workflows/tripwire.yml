@@ -110,6 +110,12 @@ jobs:
           path: ${{ runner.temp }}/tripwire-shots
           if-no-files-found: ignore
           retention-days: 14
+      - name: Review copy for Pro shell pull requests (tripwire-preview on workers.dev; never the live site)
+        if: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'tripwire-pro') }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy --config wrangler.tripwire-preview.jsonc
       - name: Is this data day already on the site? (the retry slot only)
         id: already
         if: ${{ github.event_name == 'schedule' && github.event.schedule == '45 3 * * 2-6' }}

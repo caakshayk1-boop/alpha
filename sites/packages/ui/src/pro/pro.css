@@ -13,6 +13,8 @@ html[data-pro] .tabbar-m>.pro-pop .ico{animation:pro-pop .5s var(--pro-spring)}
 html[data-pro] .tabbar-m .pro-pill{position:absolute;z-index:0;left:0;top:5px;bottom:5px;width:0;border-radius:16px;background:color-mix(in srgb,var(--aura) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aura) 32%,transparent);transition:transform .5s var(--pro-spring),width .5s var(--pro-spring),opacity var(--pro-base);pointer-events:none}
 
 /* Header: glass and a hairline once the page scrolls; the title tightens. */
+html[data-pro] .app-top.cmd{transition:background-color var(--pro-base),border-color var(--pro-base);border-bottom:1px solid transparent}
+html[data-pro].pro-scrolled .app-top.cmd{background:color-mix(in oklab,var(--paper,var(--bg,#f4f5f9)) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-bottom-color:color-mix(in oklab,var(--line) 90%,transparent)}
 html[data-pro] .hub-top{position:sticky;top:0;z-index:30;transition:background-color var(--pro-base),box-shadow var(--pro-base),border-color var(--pro-base);border-bottom:1px solid transparent}
 html[data-pro].pro-scrolled .hub-top{background:color-mix(in oklab,var(--bg,#f4f5f9) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-bottom-color:color-mix(in oklab,var(--line) 90%,transparent)}
 html[data-pro] .hub-top .hub-title{transition:font-size var(--pro-base) var(--pro-out)}
