@@ -6,7 +6,7 @@ const sites = (process.env.SITES || '').split(/\s+/).filter(Boolean);
   fs.mkdirSync('shots', { recursive: true });
   const out = [];
   for (const u of sites) {
-    for (const scheme of ['webkit', 'chromium']) {
+    for (const scheme of ['webkit']) {
       const { defaultBrowserType, ...dev } = devices['iPhone 15 Pro'];
       const c = await engines[scheme].newContext({ ...dev, colorScheme: 'dark', serviceWorkers: 'block' });
       const pg = await c.newPage();
@@ -28,11 +28,6 @@ const sites = (process.env.SITES || '').split(/\s+/).filter(Boolean);
       await pg.screenshot({ path: `shots/${name}.png` });
       await c.close();
     }
-  }
-  for (const w of [786, 840]) {
-    const c = await engines.webkit.newContext({ viewport: { width: w, height: Math.round(w * 2.17) }, deviceScaleFactor: 1179 / w, colorScheme: 'dark', serviceWorkers: 'block' });
-    const pg = await c.newPage(); await pg.goto('https://tripwire.askakshay.com/', { waitUntil: 'networkidle' }); await pg.waitForTimeout(3000);
-    await pg.screenshot({ path: `shots/tripwire-at-${w}.png` }); await c.close();
   }
   fs.writeFileSync('shots/report.txt', out.join('\n\n'));
   console.log(out.join('\n\n'));
