@@ -1,0 +1,55 @@
+/* Radar's look on the other askakshay apps (19 Dec 2026, owner: "Radar is the best version … fonts look odd … same app feel as
+   Radar"). Opt in with data-look="radar" on <html>. It takes Radar's own type (Clash Display for titles and big figures,
+   Satoshi for text, JetBrains Mono for symbols and prices), Radar's neutrals in dark and light, its card radius and its
+   glow background. Each site keeps its own accent colour. The tokens are marked !important on purpose: they replace
+   every older site token (tokens.css, desk.css, pro.css) whatever that rule's selector weight. */
+@font-face{font-family:'Clash Display';src:url(/fonts/clash.woff2) format('woff2');font-weight:200 700;font-display:swap}
+@font-face{font-family:Satoshi;src:url(/fonts/satoshi.woff2) format('woff2');font-weight:300 900;font-display:swap}
+@font-face{font-family:Jet;src:url(./fonts/jb.woff2) format('woff2');font-weight:100 800;font-display:swap}
+
+html[data-look=radar]{
+  --display:'Clash Display',Satoshi,Arial,sans-serif !important;
+  --text:Satoshi,Arial,sans-serif !important;
+  --title:var(--display) !important;--body:var(--text) !important;
+  --font-display:var(--display) !important;--font-sans:var(--text) !important;--font-ui:var(--text) !important;
+  --font-cond:var(--text) !important;--font-editorial:var(--text) !important;--f-ui:var(--text) !important;--f-display:var(--display) !important;
+  --font-mono:Jet,ui-monospace,Menlo,monospace !important;--font-data:Jet,ui-monospace,Menlo,monospace !important;
+  --radius-card:20px !important;--radius-control:12px !important;--r-panel:20px !important;--r-l:20px !important;
+  /* Radar's light theme */
+  --pro-page:#f6f8f7 !important;--paper:#f6f8f7 !important;--bg:#f6f8f7 !important;
+  --surface:#fff !important;--card:#fff !important;--paper-2:#eef2f0 !important;--surface-2:#eef2f0 !important;--tile:#eef2f0 !important;
+  --ink:#0e1a15 !important;--ink-2:#4c5c55 !important;--ink-3:#596960 !important;--line:#d8e0dc !important;--rule:#d8e0dc !important;
+  --elev-1:none !important;--shadow:none !important;color-scheme:light;
+}
+/* Radar's dark theme, its default */
+html[data-look=radar][data-theme=dark]{
+  --pro-page:#0c1210 !important;--paper:#0c1210 !important;--bg:#0c1210 !important;
+  --surface:#121a17 !important;--card:#121a17 !important;--paper-2:#18221e !important;--surface-2:#18221e !important;--tile:#18221e !important;
+  --ink:#eef5f1 !important;--ink-2:#a7b6ae !important;--ink-3:#93a69c !important;--line:#25312c !important;--rule:#25312c !important;
+  color-scheme:dark;
+}
+html[data-look=radar] body{font-family:var(--text);background:radial-gradient(120% 60% at 110% -10%,color-mix(in oklab,var(--aura) 14%,transparent),transparent 60%) fixed no-repeat,var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+html[data-look=radar] :is(.app,.stage,.hub,.hub-main,.app-col){background:transparent}
+
+/* Titles, section heads and big figures in Clash Display, as on Radar */
+/* Clash Display is drawn tight already: the older pages' negative tracking and heavier weights made it look squeezed,
+   so its weight and spacing are set here outright. */
+html[data-look=radar] :is(h1,h2,h3,.pro-h,.pro-title,.hub-title,.t-page,.t-section,.t-heading,.page-head h1,.kit-ph-title){font-family:var(--display);font-weight:600 !important;letter-spacing:-.005em !important}
+html[data-look=radar] :is(.hs-figure,.roll,.hero-num,.big-num,.kpi-value,.pg-value){font-family:var(--display);font-weight:600 !important;letter-spacing:0 !important}
+html[data-look=radar] :is(.hub,.app-col) :is(strong,b){letter-spacing:0}
+html[data-look=radar] :is(p,li,td,dd,small,label,.t-standfirst,.kit-ph-lede){font-family:var(--text)}
+/* Symbols and prices in JetBrains Mono */
+html[data-look=radar] :is(.sym,.ticker-sym,.t-sym,code,kbd,.mono,[data-sym]){font-family:var(--font-mono)}
+
+/* Cards: Radar's card is a flat surface with a hairline edge and a 20px corner */
+html[data-look=radar] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card,.app-col main .panel){border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:none}
+html[data-look=radar][data-theme=dark] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card){background:linear-gradient(180deg,color-mix(in oklab,var(--card) 92%,#fff 2%),var(--card))}
+
+/* The header, status pill and ticker on Radar's surfaces */
+html[data-look=radar] .pro-status{background:color-mix(in oklab,var(--card) 80%,transparent);border:1px solid var(--line);color:var(--ink-2)}
+html[data-look=radar] :is(.ticker-strip,.tape){background:var(--card);border:1px solid var(--line);box-shadow:none}
+html[data-look=radar] :is(.ticker-strip,.tape) :is(b,strong,.ts-v,.tape-v){font-family:var(--font-mono)}
+
+/* The floating tab bar as on Radar: dark glass, the current tab in an accent-tinted square */
+html[data-look=radar] .tabbar-m{background:color-mix(in oklab,var(--card) 86%,transparent);border:1px solid var(--line);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 18px 40px -18px #000c}
+html[data-look=radar] .tabbar-m :is(a,button) span{font-family:var(--text);font-weight:600}

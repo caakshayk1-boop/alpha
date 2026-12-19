@@ -16,3 +16,6 @@
 /data/*
   ! Cache-Control
   Cache-Control: no-cache
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000

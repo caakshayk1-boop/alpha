@@ -179,7 +179,8 @@ export function proShell(options = {}) {
   })
   // Pages that swap documents in place (Astro's client router) copy the new page's <html> attributes: put the choice back.
   if (cfg.theme) document.addEventListener('astro:after-swap', () => {
-    try { const t = localStorage.getItem('pro:theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t } catch {}
+    const d = document.documentElement
+    try { const t = localStorage.getItem('pro:theme'); if (t === 'dark' || t === 'light') d.dataset.theme = t; else if (d.dataset.defaultTheme) d.dataset.theme = d.dataset.defaultTheme } catch {}
   })
   function markTheme() {
     const now = themeNow()

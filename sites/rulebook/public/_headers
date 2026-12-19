@@ -12,3 +12,6 @@
 /sw.js
   ! Cache-Control
   Cache-Control: no-store
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
