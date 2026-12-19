@@ -2,8 +2,8 @@
 // One motion and app-shell layer shared by Radar, Tripwire, Rulebook (LockedFree) and Alpha, so all four
 // move and feel the same while each keeps its own colours. It only reads the site's markup through
 // selectors and adds classes; it never touches data, figures or storage that the site owns.
-const doc = document.documentElement
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || doc.dataset.motion === 'off' || document.body?.classList.contains('still')
+// Nothing touches the page at import time, so the module is safe to import while a page renders on the server.
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'off' || document.body?.classList.contains('still')
 
 // Parse a displayed figure ("₹1,00,57,251", "+0.24%", "25,728.55") into parts we can re-draw while counting.
 export function parseFigure(text) {
@@ -39,6 +39,7 @@ export function proShell(options = {}) {
     haptics: true,
     ...options,
   }
+  const doc = document.documentElement
   doc.classList.add('pro')
 
   // Header state: a hairline and glass once the page scrolls, and a 0..1 progress for the large title.
