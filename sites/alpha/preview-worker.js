@@ -1,0 +1,13 @@
+// The Alpha review copy's only code (wrangler.alpha-preview.jsonc): pages come from the built site; read-only data requests go to
+// the live Alpha so figures are real. Nothing is written: any method other than GET or HEAD on a data path is refused.
+const LIVE = 'https://alpha.askakshay.com';
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (/^\/(api|data|c|v1)\//.test(url.pathname)) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('The review copy is read-only.', { status: 405 });
+      return fetch(LIVE + url.pathname + url.search, { method: request.method, headers: { accept: request.headers.get('accept') || '*/*' } });
+    }
+    return env.ASSETS.fetch(request);
+  },
+};

@@ -1,0 +1,11 @@
+{
+  // Review copy of Alpha for Pro shell pull requests (19 Dec 2026): the built site's pages on workers.dev only, no custom domain,
+  // no cron, no Durable Objects, no secrets. Read-only market data (GET /api, /data, /c, /v1) is passed through to the live Alpha
+  // so the review copy shows real figures; anything else that writes is refused. Deployed only by ci.yml on an alpha-pro pull request.
+  "name": "alpha-preview",
+  "main": "sites/alpha/preview-worker.js",
+  "compatibility_date": "2026-05-01",
+  "assets": { "directory": "./sites/alpha/dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/data/*", "/c/*", "/v1/*"] },
+  "workers_dev": true,
+  "preview_urls": false
+}
