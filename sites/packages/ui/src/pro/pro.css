@@ -51,9 +51,9 @@ html[data-pro] .pro-in{animation:pro-rise .52s var(--pro-out) both;animation-del
 /* ── Pro pages (19 Dec 2026): inner pages built like the app home, the way Radar's screens are. Opt-in per site with
    data-pro-pages on <html>, so each site moves over in its own change. ── */
 /* One palette with the home: the inner pages wear the home's cool paper, white cards and ink, in light and dark. */
-html[data-pro-pages]:root[data-site]{--paper:#f4f5f9;--paper-2:#eceef4;--surface:#fff;--surface-2:#eceef4;--bg:#f4f5f9;--card:#fff;--tile:#eceef4;--ink:#141726;--ink-2:#565d70;--ink-3:#6f7588;--rule:#17274b16;--line:#17274b16;--elev-1:0 3px 12px #18234a08,0 1px 2px #18234a0a}
-@media (prefers-color-scheme:dark){html[data-pro-pages]:root[data-site]:where(:not([data-theme=light])){--paper:#0d1017;--paper-2:#191e2b;--surface:#191e2b;--surface-2:#252b3b;--bg:#0d1017;--card:#191e2b;--tile:#252b3b;--ink:#f6f7fe;--ink-2:#b0b6cd;--ink-3:#8d93aa;--rule:#bbc8ff21;--line:#bbc8ff21;--elev-1:none;color-scheme:dark}}
-html[data-pro-pages]:root[data-site]:where([data-theme=dark]){--paper:#0d1017;--paper-2:#191e2b;--surface:#191e2b;--surface-2:#252b3b;--bg:#0d1017;--card:#191e2b;--tile:#252b3b;--ink:#f6f7fe;--ink-2:#b0b6cd;--ink-3:#8d93aa;--rule:#bbc8ff21;--line:#bbc8ff21;--elev-1:none;color-scheme:dark}
+html[data-pro-pages]:root[data-site]{--pro-page:#f4f5f9;--paper:#f4f5f9;--paper-2:#eceef4;--surface:#fff;--surface-2:#eceef4;--bg:#f4f5f9;--card:#fff;--tile:#eceef4;--ink:#141726;--ink-2:#565d70;--ink-3:#6f7588;--rule:#17274b16;--line:#17274b16;--elev-1:0 3px 12px #18234a08,0 1px 2px #18234a0a}
+@media (prefers-color-scheme:dark){html[data-pro-pages]:root[data-site]:where(:not([data-theme=light])){--pro-page:#0d1017;--paper:#0d1017;--paper-2:#191e2b;--surface:#191e2b;--surface-2:#252b3b;--bg:#0d1017;--card:#191e2b;--tile:#252b3b;--ink:#f6f7fe;--ink-2:#b0b6cd;--ink-3:#8d93aa;--rule:#bbc8ff21;--line:#bbc8ff21;--elev-1:none;color-scheme:dark}}
+html[data-pro-pages]:root[data-site]:where([data-theme=dark]){--pro-page:#0d1017;--paper:#0d1017;--paper-2:#191e2b;--surface:#191e2b;--surface-2:#252b3b;--bg:#0d1017;--card:#191e2b;--tile:#252b3b;--ink:#f6f7fe;--ink-2:#b0b6cd;--ink-3:#8d93aa;--rule:#bbc8ff21;--line:#bbc8ff21;--elev-1:none;color-scheme:dark}
 html[data-pro-pages]:root[data-site]:where([data-theme=light]){color-scheme:light}
 html[data-pro-pages] body{background:var(--paper)}
 
@@ -67,7 +67,8 @@ html[data-pro-pages] .pro-head .pro-kicker{margin:0;font:500 12px/1.25 var(--fon
 html[data-pro-pages] .pro-head .pro-h{margin:1px 0 0;font:720 25px/1.1 var(--font-display);letter-spacing:-.03em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:font-size var(--pro-base) var(--pro-out)}
 html[data-pro-pages].pro-scrolled .pro-head .pro-h{font-size:21px}
 html[data-pro-pages]:root[data-site] .pro-head :is(.search-open,.app-round){width:40px;height:40px;min-width:0;padding:0;margin:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:var(--elev-1)}
-html[data-pro-pages]:root[data-site] .pro-head .search-open :is(.search-open-label,kbd){display:none}
+html[data-pro-pages]:root[data-site] .pro-head .search-open kbd{display:none}
+html[data-pro-pages]:root[data-site] .pro-head .search-open .search-open-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-pro-pages] .pro-head :is(.search-open,.app-round):active{transform:scale(.92)}
 html[data-pro] .pro-theme .ico{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 html[data-pro] .pro-theme .pro-sun{display:none}
@@ -109,3 +110,14 @@ html[data-pro-pages]:root[data-site] .toc-sticky.toc-sticky{top:var(--pro-head-h
 /* The raised Edition button reads as current on the Edition pages; the sliding pill stays off it. */
 html[data-pro-pages] .tabbar-m:has(>.tab-fab[aria-current]) .pro-pill{opacity:0!important}
 html[data-pro-pages] .tabbar-m>.tab-fab[aria-current] b{box-shadow:0 0 0 4px color-mix(in srgb,var(--aura) 40%,transparent),0 10px 24px -10px var(--accent)}
+html[data-pro-pages]:root[data-site] .app-col>.hero-strip .hs-item{display:block;min-width:0}
+html[data-pro-pages]:root[data-site] .app-col>.hero-strip .hs-link{display:flex;width:100%;height:100%;box-sizing:border-box}
+/* Every edition: a row of date chips under the title, today's edition in full right after it. */
+html[data-pro-pages]:root[data-site] .eds{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:8px calc(-1 * var(--gutter,16px)) 4px;padding:2px var(--gutter,16px) 6px;list-style:none}
+html[data-pro-pages]:root[data-site] .eds::-webkit-scrollbar{display:none}
+html[data-pro-pages]:root[data-site] .eds>li{flex:none;scroll-snap-align:start;margin:0;border:0}
+html[data-pro-pages]:root[data-site] .eds>li>a{display:grid;gap:2px;min-width:112px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1);color:var(--ink);font:650 14px/1.2 var(--font-sans);text-decoration:none}
+html[data-pro-pages]:root[data-site] .eds>li>a small{font:500 12px/1.2 var(--font-sans);color:var(--ink-2)}
+html[data-pro-pages]:root[data-site] .eds>li:first-child>a{background:color-mix(in srgb,var(--aura) 22%,var(--surface));border-color:color-mix(in srgb,var(--aura) 45%,transparent)}
+html[data-pro-pages]:root[data-site] .clamp-more{background:linear-gradient(90deg,transparent,var(--clamp-bg,var(--pro-page)) 42%)}
+html[data-pro-pages]:root[data-site] [data-clamp-open="1"]>.clamp-more{background:none}
