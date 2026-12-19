@@ -67,6 +67,12 @@ export function connectScrollProgress(button, view = window, doc = document) {
       if (region) changes.observe(region);
     }
   }
+  // Content that grows inside the stage (Show more, an opened panel) changes the scroll range without resizing any box the
+  // observer above watches on every page (Alpha's main, for one), so changes inside the stage also ask for a fresh reading.
+  const stageBox = doc.querySelector?.('.app > .stage');
+  if (stageBox && typeof view.MutationObserver === 'function') {
+    new view.MutationObserver(schedule).observe(stageBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'open'] });
+  }
   doc.fonts?.ready.then(schedule);
   schedule();
 }
