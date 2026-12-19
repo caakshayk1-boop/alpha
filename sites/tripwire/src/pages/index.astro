@@ -7,19 +7,18 @@ import '@askakshay/ui/app-kit/kit.css';
 import '../app/app.css';
 import '@askakshay/ui/app-kit/look.css';
 import '@askakshay/ui/pro/pro.css';
+import '@askakshay/ui/pro/radar-look.css';
 import TwApp from '../app/TwApp.tsx';
 import { appData } from '../app/data.ts';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import textFace from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
-import displayFace from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url';
 const d = appData();
 const title = 'Tripwire: rules that fire at the close, on paper';
 const description = "Tripwire's three written rules, every close: tonight's queue, the open book re-marked on delayed prices, and the whole paper record in R. Paper only, not advice.";
 ---
 <!doctype html>
-<html lang="en-IN" data-site="tripwire" data-pro>
+<html lang="en-IN" data-site="tripwire" data-look="radar" data-default-theme="dark" data-pro>
   <head>
-    <script is:inline>try{var t=localStorage.getItem('pro:theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+    <script is:inline>try{var d=document.documentElement,t=localStorage.getItem('pro:theme');d.dataset.theme=t==='dark'||t==='light'?t:d.dataset.defaultTheme||'dark'}catch(e){}</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead {title} {description} canonical={new URL('/', Astro.site)} siteName="Tripwire"
@@ -31,8 +30,8 @@ const description = "Tripwire's three written rules, every close: tonight's queu
     <meta name="apple-mobile-web-app-title" content="Tripwire" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preload" as="font" type="font/woff2" href={textFace} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={displayFace} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/satoshi.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/clash.woff2" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

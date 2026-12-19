@@ -35,7 +35,8 @@
     "./app-kit/look.css": "./src/app-kit/look.css",
     "./app-kit/pages.css": "./src/app-kit/pages.css",
     "./pro/shell": "./src/pro/pro-shell.mjs",
-    "./pro/pro.css": "./src/pro/pro.css"
+    "./pro/pro.css": "./src/pro/pro.css",
+    "./pro/radar-look.css": "./src/pro/radar-look.css"
   },
   "description": "The askakshay family design system (light paper, night covers, IBM Plex, saffron for the one action): tokens, base styles and shared components for Alpha, Tripwire and Rulebook."
 }
