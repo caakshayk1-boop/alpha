@@ -26,7 +26,7 @@ const PATHS: Record<Own, string> = {
 };
 ---
 <nav class="tabbar-m" aria-label={`${name} sections`} data-dock={action ? '' : undefined}>
-  {tabs.map((t, i) => <Fragment>{action && i === mid && <a class="tab-fab" href={action.href}><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[action.icon]} /></svg></b><span>{action.label}</span></a>}<a href={t.href} aria-current={t.href === current ? 'page' : undefined}>
+  {tabs.map((t, i) => <Fragment>{action && i === mid && <a class="tab-fab" href={action.href} aria-current={action.href === current ? 'page' : undefined}><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[action.icon]} /></svg></b><span>{action.label}</span></a>}<a href={t.href} aria-current={t.href === current ? 'page' : undefined}>
     {t.icon.startsWith('app-')
       ? <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[t.icon.slice(4)]} /></svg>
       : <svg viewBox="0 0 24 24" aria-hidden="true" set:html={PATHS[t.icon as Own]} />}<span>{t.label}</span>

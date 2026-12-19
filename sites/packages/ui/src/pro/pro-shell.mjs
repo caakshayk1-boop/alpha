@@ -26,6 +26,8 @@ export function drawFigure(p, v) {
   return p.prefix + p.sign + int + (dec ? '.' + dec : '') + p.suffix
 }
 
+export const themeNow = () => document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+
 export function proShell(options = {}) {
   const cfg = {
     tabs: '[data-pro-tabs]',
@@ -37,6 +39,7 @@ export function proShell(options = {}) {
     scroller: null,
     page: () => location.pathname,
     haptics: true,
+    theme: false,
     ...options,
   }
   const doc = document.documentElement
@@ -144,6 +147,9 @@ export function proShell(options = {}) {
   let lastPage = null
   function refresh() {
     if (cfg.scroller) bindScroll()
+    const head = document.querySelector('.app-top, .hub-top')
+    if (head?.offsetHeight) doc.style.setProperty('--pro-head-h', head.offsetHeight + 'px')
+    if (cfg.theme) markTheme()
     placePill()
     const page = cfg.page()
     if (page !== lastPage) {
@@ -161,6 +167,26 @@ export function proShell(options = {}) {
     pending = true
     requestAnimationFrame(() => { pending = false; refresh() })
   }).observe(cfg.watch, { childList: true, subtree: true })
+
+  // Light and dark by hand, the way Radar has it: the choice is kept on this device and wins over the phone's own setting.
+  if (cfg.theme) document.addEventListener('click', e => {
+    const b = e.target.closest?.('[data-pro-theme]')
+    if (!b) return
+    const next = themeNow() === 'dark' ? 'light' : 'dark'
+    doc.dataset.theme = next
+    try { localStorage.setItem('pro:theme', next) } catch {}
+    markTheme()
+  })
+  // Pages that swap documents in place (Astro's client router) copy the new page's <html> attributes: put the choice back.
+  if (cfg.theme) document.addEventListener('astro:after-swap', () => {
+    try { const t = localStorage.getItem('pro:theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t } catch {}
+  })
+  function markTheme() {
+    const now = themeNow()
+    for (const b of document.querySelectorAll('[data-pro-theme]')) b.setAttribute('aria-label', now === 'dark' ? 'Switch to light theme' : 'Switch to dark theme')
+    const bg = getComputedStyle(document.body).backgroundColor
+    if (bg) for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.setAttribute('content', bg)
+  }
 
   // A light tick on tab taps where the phone supports it.
   document.addEventListener('click', e => {
