@@ -25,7 +25,7 @@ const sites = (process.env.SITES || '').split(/\s+/).filter(Boolean);
       });
       out.push(u + ' ' + scheme + ' ' + JSON.stringify(r, null, 1));
       const name = u.replace(/^https?:\/\//, '').replace(/[^a-z0-9]+/gi, '_') + '-' + scheme;
-      await pg.screenshot({ path: `shots/${name}.png` });
+      await pg.screenshot({ path: `shots/${name}.png` }); await pg.screenshot({ path: `shots/${name}-full.png`, fullPage: true });
       await c.close();
     }
   }
