@@ -3,8 +3,8 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
    build (data.ts); the read-only gate and quote feeds add separately dated context, not new ledger results. Paper only: nothing here is an order or advice. */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, Spark, fmt, useMedia, useHydrated, TabFab } from '@askakshay/ui/app-kit/ui';
-import { liveR, track, near, bookLive, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
+import { Roll, Chart, Icon, Sheet, Spark, fmt, useMedia, TabFab } from '@askakshay/ui/app-kit/ui';
+import { liveR, near, bookLive, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
 import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@askakshay/ui/nse-quotes';
 import { parseGateFeed } from '../lib/gate-live.ts';
 import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFreshness } from './freshness.ts';
@@ -267,16 +267,18 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
       <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
         summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />
 
-      <section aria-labelledby="h-feed" className="feed">
-        <div className="sec-head"><h2 id="h-feed">What needs a look</h2>{d.nextDay && <span className="muted">Scheduled session {longDate(d.nextDay)}</span>}</div>
-        {!cards.length && <div className="card quiet"><p>No pending actions, recorded changes or price warnings in this view.</p></div>}
-        {(showAll ? cards : cards.slice(0, 3)).map((c) => {
+      <section aria-labelledby="h-feed" className="card feed">
+        <div className="sec-head"><h2 id="h-feed">What needs a look</h2>{d.nextDay && <span className="muted">Next session {longDate(d.nextDay)}</span>}</div>
+        {!cards.length && <p className="muted">No pending actions, recorded changes or price warnings in this view.</p>}
+        {!!cards.length && <ul className="rr">{(showAll ? cards : cards.slice(0, 4)).map((c) => {
           const row = d.open.find((x) => 'a:' + x.id === c.key);
           const tick = row && positionTick(row, p.ticks[c.sym]);
-          return <FeedCard key={c.key} c={c} open={p.open} basis={row ? (tick ? tickBasis(tick, p.phase) : closeBasis(row.markDay)) + ' · observation only, not a recorded exit' : undefined} />;
-        })}
-        {cards.length > 3 && <button type="button" className="link desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button>}
-        <a className="link" href="/overview/">Full queue and rule-by-rule breakdown</a>
+          return <li key={c.key}><FeedCard c={c} open={p.open} basis={row ? (tick ? tickBasis(tick, p.phase) : closeBasis(row.markDay)) + ' · observation only, not a recorded exit' : undefined} /></li>;
+        })}</ul>}
+        <div className="rr-foot">
+          {cards.length > 4 ? <button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button> : <span />}
+          <a href="/overview/">Full queue and rule breakdown</a>
+        </div>
       </section>
 
       <section className="card" aria-labelledby="h-open-preview">
@@ -310,13 +312,15 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   );
 }
 const KIND_TAG: Record<Card['kind'], string> = { alert: 'Needs a look', due: 'Pending in this edition', closed: 'Recorded close', taken: 'New in the book' };
+const KIND_SHORT: Record<Card['kind'], string> = { alert: 'Watch', due: 'Queued', closed: 'Closed', taken: 'Entered' };
 function FeedCard({ c, open, basis }: { c: Card; open: (s: string, id?: string) => void; basis?: string }) {
+  const tag = c.attention === 'stop' ? 'Stop watch' : c.attention === 'target' ? 'Target watch' : KIND_TAG[c.kind];
+  const tone = c.r != null ? toneR(c.r) : c.attention === 'stop' ? 'down' : c.attention === 'target' ? 'up' : undefined;
   return (
-    <button type="button" className={`card fc fc-${c.kind}`} data-attention={c.attention || undefined} onClick={() => open(c.sym, c.kind === 'alert' ? c.key.slice(2) : undefined)}>
-      <span className="fc-tag"><span className="engine-code" data-eng={c.engine}>{c.engine}</span>{c.attention === 'stop' ? 'Stop watch' : c.attention === 'target' ? 'Target watch' : KIND_TAG[c.kind]}</span>
-      <strong>{c.title}</strong>
-      <span className="fc-detail">{c.detail}</span>
-      {basis && <small className="fc-detail">{basis}</small>}
+    <button type="button" className="rr-row" data-kind={c.kind} data-attention={c.attention || undefined} onClick={() => open(c.sym, c.kind === 'alert' ? c.key.slice(2) : undefined)} aria-label={`${c.title}. ${tag}. ${c.detail}`}>
+      <span className="rr-name"><b>{c.sym}</b><small className="rr-wrap">{tag} · {c.detail}</small></span>
+      <span className="rr-val"><b data-tone={tone}>{c.r != null ? fmtR(c.r) : KIND_SHORT[c.kind]}</b><small><span className="eng-dot" data-eng={c.engine} aria-hidden="true" />{c.engine}</small></span>
+      {basis && <small className="rr-note">{basis}</small>}
     </button>
   );
 }
@@ -349,7 +353,7 @@ function Finder({ d, onPick }: { d: TwData; onPick: (s: string) => void }) {
 function PosList(p: P & { compact?: boolean; limit?: number }) {
   if (!p.d.open.length) return <p className="muted">The book is empty tonight.</p>;
   return (
-    <ul className="pos">
+    <ul className="pos rr">
       {p.d.open.slice(0, p.limit).map((x) => <PosRow key={x.id} x={x} {...p} />)}
     </ul>
   );
@@ -358,19 +362,14 @@ function PosRow({ x, ticks, open, compact, phase }: P & { x: OpenPos; compact?: 
   const tk = positionTick(x, ticks[x.sym]);
   const px = tk?.px ?? x.mark;
   const r = liveR(x, px) ?? x.r;
-  const pos = track(x, px);
   const n = near(r, x);
-  const hyd = useHydrated();
+  const left = x.left != null ? (x.left > 0 ? `${x.left} of ${x.horizon} sessions left` : 'Time stop at the next close') : '';
   return (
     <li>
-      <button type="button" onClick={() => open(x.sym, x.id)} data-near={n || undefined}>
-        <span className="pos-id"><b>{x.sym}</b>{!compact && <small>{x.name}</small>}<span className="engine-code" data-eng={x.engine}>{x.engine}</span></span>
-        <span className="pos-px"><Roll value={px} prefix="₹" /><R r={r} /></span>
-        {!compact && (
-          <span className="pos-bar" aria-hidden="true"><i style={hyd ? { transform: `scaleX(${pos ?? 0})` } : undefined} /></span>
-        )}
-        <small className="pos-left">{tk ? tickBasis(tk, phase) : closeBasis(x.markDay)}</small>
-        {!compact && <small className="pos-left">{x.left != null ? (x.left > 0 ? `${x.left} of ${x.horizon} sessions left` : 'Time stop at the next close') : ''}{x.t1Hit ? ' · first target filled' : ''}</small>}
+      <button type="button" className="rr-row" onClick={() => open(x.sym, x.id)} data-near={n || undefined}>
+        <span className="rr-name pos-id"><b>{x.sym}</b><small><span className="eng-dot" data-eng={x.engine} aria-hidden="true" />{x.engine}{compact ? '' : ' · ' + x.name}</small></span>
+        <span className="rr-val pos-px"><Roll value={px} prefix="₹" /><small data-tone={toneR(r)}>{fmtR(r)}</small></span>
+        {!compact && <small className="rr-note pos-left">{tk ? tickBasis(tk, phase) : closeBasis(x.markDay)}{left ? ' · ' + left : ''}{x.t1Hit ? ' · first target filled' : ''}{n === 'stop' ? ' · near its stop' : n === 'target' ? ' · near its first target' : ''}</small>}
       </button>
     </li>
   );

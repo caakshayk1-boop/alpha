@@ -13,7 +13,7 @@ html[data-look=radar]{
   --title:var(--display) !important;--body:var(--text) !important;
   --font-display:var(--display) !important;--font-sans:var(--text) !important;--font-ui:var(--text) !important;
   --font-cond:var(--text) !important;--font-editorial:var(--text) !important;--f-ui:var(--text) !important;--f-display:var(--display) !important;
-  --font-mono:Jet,ui-monospace,Menlo,monospace !important;--font-data:Jet,ui-monospace,Menlo,monospace !important;
+  --font-mono:Jet,ui-monospace,Menlo,monospace !important;--font-data:Jet,ui-monospace,Menlo,monospace !important;--font-numeric:Jet,ui-monospace,Menlo,monospace !important;--font-serif:var(--text) !important;
   --radius-card:20px !important;--radius-control:12px !important;--r-panel:20px !important;--r-l:20px !important;
   /* Radar's light theme */
   --pro-page:#f6f8f7 !important;--paper:#f6f8f7 !important;--bg:#f6f8f7 !important;
@@ -53,3 +53,39 @@ html[data-look=radar] :is(.ticker-strip,.tape) :is(b,strong,.ts-v,.tape-v){font-
 /* The floating tab bar as on Radar: dark glass, the current tab in an accent-tinted square */
 html[data-look=radar] .tabbar-m{background:color-mix(in oklab,var(--card) 86%,transparent);border:1px solid var(--line);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:0 18px 40px -18px #000c}
 html[data-look=radar] .tabbar-m :is(a,button) span{font-family:var(--text);font-weight:600}
+
+/* Header proportions as on Radar (19 Dec 2026, second round): a 44px app mark, a 32px page title, a 14px kicker. */
+html[data-look=radar] .hub .hub-title{font-size:32px !important;line-height:1.05 !important;margin-top:2px}
+html[data-look=radar] .hub .hub-kicker{font-size:14px !important;font-weight:500}
+html[data-look=radar] .hub .desk-icon{width:46px;height:46px;border-radius:14px}
+@media (max-width:360px){html[data-look=radar] .hub .hub-title{font-size:28px !important}}
+/* Section titles at Radar's 21px on a phone, 24px wider; small text never below 13px */
+html[data-look=radar] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:21px !important;line-height:1.24}
+@media (min-width:700px){html[data-look=radar] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:24px !important}}
+html[data-look=radar] .hub .muted{font-size:max(13px,1em)}
+
+/* Radar's tab bar: five equal tabs and one sliding pill. The raised centre button becomes a tab like the others. */
+html[data-look=radar]:root[data-site] .tabbar-m[data-dock][data-dock]>.tab-fab{align-content:center;padding:0;gap:3px;color:var(--ink-2);font-weight:600}
+html[data-look=radar]:root[data-site] .tabbar-m[data-dock][data-dock] .tab-fab b{position:static;width:auto;height:auto;margin:0;padding:0;display:grid;place-items:center;border-radius:0;background:none;box-shadow:none !important;color:inherit;outline-offset:2px}
+html[data-look=radar]:root[data-site] .tabbar-m[data-dock][data-dock] .tab-fab .ico{width:22px;height:22px;stroke-width:1.9}
+html[data-look=radar]:root[data-site] .tabbar-m[data-dock][data-dock] :is(a,button) .ico{width:22px;height:22px}
+html[data-look=radar]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]{color:var(--accent)}
+html[data-look=radar] .tabbar-m:has(>.tab-fab[aria-current]) .pro-pill{opacity:1 !important}
+
+/* Radar's list rows: symbol in mono over a one-line name, price and change in mono on the right, a hairline between rows */
+html[data-look=radar] .rr{list-style:none;margin:6px 0 0;padding:0;display:grid}
+html[data-look=radar] .rr>li+li{border-top:1px solid var(--line)}
+html[data-look=radar] .rr-row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;min-height:66px;padding:11px 0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:transform 160ms var(--pro-out,ease)}
+html[data-look=radar] .rr-row:active{transform:scale(.985)}
+html[data-look=radar] :is(.rr-name,.rr-val){display:flex;flex-direction:column;gap:3px;min-width:0}
+html[data-look=radar] .rr-val{align-items:flex-end;text-align:right;white-space:nowrap}
+html[data-look=radar] :is(.rr-name>b,.rr-val>b,.rr-val>.roll){font:550 15px/1.35 var(--font-mono) !important;letter-spacing:.01em !important;color:var(--ink)}
+html[data-look=radar] .rr-name>small{font:500 13px/1.35 var(--text);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-look=radar] .rr-name>small.rr-wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+html[data-look=radar] .rr-val>small{font:550 13px/1.35 var(--font-mono);color:var(--ink-2)}
+html[data-look=radar] .rr-val [data-tone=up]{color:var(--up)}
+html[data-look=radar] .rr-val [data-tone=down]{color:var(--down)}
+html[data-look=radar] .rr-note{grid-column:1/-1;font:500 12.5px/1.35 var(--text);color:var(--ink-3)}
+html[data-look=radar] .rr-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding-top:12px;border-top:1px solid var(--line);margin-top:2px}
+html[data-look=radar] .rr-foot :is(a,button){font:650 14px/20px var(--text);color:var(--accent);background:none;border:0;padding:12px 0;margin:-12px 0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){html[data-look=radar] .rr-row{transition:none}html[data-look=radar] .rr-row:active{transform:none}}

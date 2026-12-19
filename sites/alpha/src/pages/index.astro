@@ -6,17 +6,16 @@ import '@askakshay/ui/app-kit/kit.css';
 import '@askakshay/ui/app-kit/look.css';
 import '../styles/app-trust.css';
 import '@askakshay/ui/pro/pro.css';
+import '@askakshay/ui/pro/radar-look.css';
 import HubApp from '../app-hub/HubApp.tsx';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import textFace from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
-import displayFace from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url';
 const title = 'Alpha · Today';
 const description = 'A daily Indian market overview, followed companies and research tools. Delayed prices, rules-based research, no advice.';
 ---
 <!doctype html>
-<html lang="en-IN" data-site="alpha" data-pro>
+<html lang="en-IN" data-site="alpha" data-look="radar" data-default-theme="dark" data-pro>
   <head>
-    <script is:inline>try{var t=localStorage.getItem('pro:theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+    <script is:inline>try{var d=document.documentElement,t=localStorage.getItem('pro:theme');d.dataset.theme=t==='dark'||t==='light'?t:d.dataset.defaultTheme||'dark'}catch(e){}</script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <SiteHead {title} {description} canonical={new URL('/', Astro.site)} siteName="Alpha"
@@ -28,8 +27,8 @@ const description = 'A daily Indian market overview, followed companies and rese
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <link rel="preload" as="font" type="font/woff2" href={textFace} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={displayFace} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/satoshi.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/clash.woff2" crossorigin />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
