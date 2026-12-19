@@ -63,7 +63,7 @@ export function connectScrollProgress(button, view = window, doc = document) {
     const changes = new view.ResizeObserver(schedule);
     // The stage's own box never changes size when its content grows, so its children are watched too (19 Dec 2026).
     const stage = doc.querySelector?.('.app > .stage');
-    for (const region of new Set([stage, ...(stage ? stage.children : []), doc.documentElement, doc.body, doc.querySelector('main')])) {
+    for (const region of new Set([stage, ...Array.from(stage?.children ?? []), doc.documentElement, doc.body, doc.querySelector('main')])) {
       if (region) changes.observe(region);
     }
   }
