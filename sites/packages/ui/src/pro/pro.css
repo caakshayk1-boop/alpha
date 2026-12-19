@@ -113,10 +113,10 @@ html[data-pro-pages] .tabbar-m>.tab-fab[aria-current] b{box-shadow:0 0 0 4px col
 html[data-pro-pages]:root[data-site] .app-col>.hero-strip .hs-item{display:block;min-width:0}
 html[data-pro-pages]:root[data-site] .app-col>.hero-strip .hs-link{display:flex;width:100%;height:100%;box-sizing:border-box}
 /* Every edition: a row of date chips under the title, today's edition in full right after it. */
-html[data-pro-pages]:root[data-site] .eds{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:8px calc(-1 * var(--gutter,16px)) 4px;padding:2px var(--gutter,16px) 6px;list-style:none}
+html[data-pro-pages]:root[data-site] .eds{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:8px calc(-1 * var(--gutter,16px)) 4px;padding:2px var(--gutter,16px) 6px;list-style:none}
 html[data-pro-pages]:root[data-site] .eds::-webkit-scrollbar{display:none}
 html[data-pro-pages]:root[data-site] .eds>li{flex:none;scroll-snap-align:start;margin:0;border:0}
-html[data-pro-pages]:root[data-site] .eds>li>a{display:grid;gap:2px;min-width:112px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1);color:var(--ink);font:650 14px/1.2 var(--font-sans);text-decoration:none}
+html[data-pro-pages]:root[data-site] .eds>li>a{display:grid;width:auto;justify-content:start;gap:2px;min-width:112px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1);color:var(--ink);font:650 14px/1.2 var(--font-sans);text-decoration:none}
 html[data-pro-pages]:root[data-site] .eds>li>a small{font:500 12px/1.2 var(--font-sans);color:var(--ink-2)}
 html[data-pro-pages]:root[data-site] .eds>li:first-child>a{background:color-mix(in srgb,var(--aura) 22%,var(--surface));border-color:color-mix(in srgb,var(--aura) 45%,transparent)}
 html[data-pro-pages]:root[data-site] .clamp-more{background:linear-gradient(90deg,transparent,var(--clamp-bg,var(--pro-page)) 42%)}
