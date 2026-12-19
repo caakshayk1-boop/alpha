@@ -70,9 +70,15 @@ async function route(page, site, dist) {
           tower.id = 'qa-scroll-spacer';
           tower.style.height = '1400px';
           main.append(tower);
-          const real = window.scrollTo.bind(window);
-          window.scrollTo = (...args) => { window.qaScrollMode = args[0]?.behavior; real(...args); };
-          real(0, (document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight) / 2);
+          // 17 Dec 2026: the stationary app frame scrolls the page inside .app > .stage, not the window. The control follows whichever
+          // one scrolls (scroll-progress.mjs), so the check drives the same one: qaRoot() is the stage when it scrolls, else the document.
+          window.qaRoot = () => { const s = document.querySelector('.app > .stage'); return s && s.scrollHeight > s.clientHeight ? s : document.scrollingElement; };
+          for (const target of [window, document.querySelector('.app > .stage')].filter(Boolean)) {
+            const real = target.scrollTo.bind(target);
+            target.scrollTo = (...args) => { window.qaScrollMode = args[0]?.behavior; real(...args); };
+          }
+          const root = window.qaRoot();
+          root.scrollTop = (root.scrollHeight - root.clientHeight) / 2;
         });
         await widget.waitFor();
         await page.waitForFunction(sel => Number(document.querySelector(sel).textContent.replace('%', '')) >= 40, percent);
@@ -93,10 +99,11 @@ async function route(page, site, dist) {
         await page.evaluate(() => {
           document.getElementById('qa-dock').remove();
           document.documentElement.style.removeProperty('--scroll-progress-dock');
-          window.scrollTo({ top: document.scrollingElement.scrollHeight });
+          const root = window.qaRoot(); root.scrollTop = root.scrollHeight;
         });
         await page.waitForFunction(sel => document.querySelector(sel).textContent === '100%', percent);
         await page.evaluate(() => { document.getElementById('qa-scroll-spacer').style.height = '2600px'; });
+        console.log('scroll progress check:', site, width, await page.evaluate(() => { const r = window.qaRoot(); const m = document.querySelector('main'); return [r.className || r.tagName, r.scrollTop, r.scrollHeight, r.clientHeight, m?.closest('.stage') ? 'main in stage' : 'main outside stage'].join(' '); }));
         await page.waitForFunction(sel => document.querySelector(sel).textContent !== '100%', percent);
         if (width === 390) {
           box = await widget.boundingBox();
@@ -117,7 +124,7 @@ async function route(page, site, dist) {
           assert.equal(reached, true, site + ' back-to-top control is keyboard-reachable after the footer');
           await page.keyboard.press('Enter');
         }
-        await page.waitForFunction(() => document.scrollingElement.scrollTop <= 1);
+        await page.waitForFunction(() => window.qaRoot().scrollTop <= 1);
         await widget.waitFor({ state: 'hidden' });
         assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('main h1')), true);
         assert.equal(await page.evaluate(() => window.qaScrollMode), reduced ? 'instant' : 'smooth');

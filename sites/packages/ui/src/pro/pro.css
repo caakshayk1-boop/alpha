@@ -1,0 +1,49 @@
+/* askakshay Pro shell v1 on the app-kit sites (Tripwire, Rulebook, Alpha). Opt-in: only pages whose <html> carries
+   data-pro get it, so each site moves over in its own change. Radar carries the same shell in apps/radar/dist/pro.css.
+   Colours come from each site's --aura / --accent / --card / --tile / --ink tokens (desk.css). */
+html[data-pro]{--pro-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 20.5%,1.043 24.4%,1.035 28.6%,1.007 38.6%,.997 47.9%,1);--pro-out:cubic-bezier(.2,.8,.25,1);--pro-base:260ms}
+
+/* Floating glass tab bar with one sliding pill (the bar's own current-tab tile gives way to the pill). */
+html[data-pro]:root[data-site] .tabbar-m[data-dock][data-dock]{background:color-mix(in oklab,var(--card,#fff) 74%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:1px solid color-mix(in oklab,var(--line) 90%,transparent);box-shadow:0 18px 40px -20px #0b1a3f55,inset 0 1px 0 #ffffff26}
+html[data-pro]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button){position:relative;z-index:1;transition:color var(--pro-base) var(--pro-out)}
+html[data-pro]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]{background:transparent}
+html[data-pro] .tabbar-m .ico{transition:transform var(--pro-base) var(--pro-spring)}
+html[data-pro] .tabbar-m>:active .ico{transform:scale(.86)}
+html[data-pro] .tabbar-m>.pro-pop .ico{animation:pro-pop .5s var(--pro-spring)}
+html[data-pro] .tabbar-m .pro-pill{position:absolute;z-index:0;left:0;top:5px;bottom:5px;width:0;border-radius:16px;background:color-mix(in srgb,var(--aura) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aura) 32%,transparent);transition:transform .5s var(--pro-spring),width .5s var(--pro-spring),opacity var(--pro-base);pointer-events:none}
+
+/* Header: glass and a hairline once the page scrolls; the title tightens. */
+html[data-pro] .app-top.cmd{transition:background-color var(--pro-base),border-color var(--pro-base);border-bottom:1px solid transparent}
+html[data-pro].pro-scrolled .app-top.cmd{background:color-mix(in oklab,var(--paper,var(--bg,#f4f5f9)) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-bottom-color:color-mix(in oklab,var(--line) 90%,transparent)}
+html[data-pro] .hub-top{position:sticky;top:0;z-index:30;transition:background-color var(--pro-base),box-shadow var(--pro-base),border-color var(--pro-base);border-bottom:1px solid transparent}
+html[data-pro].pro-scrolled .hub-top{background:color-mix(in oklab,var(--bg,#f4f5f9) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-bottom-color:color-mix(in oklab,var(--line) 90%,transparent)}
+html[data-pro] .hub-top .hub-title{transition:font-size var(--pro-base) var(--pro-out)}
+html[data-pro].pro-scrolled .hub-top .hub-title{font-size:24px}
+html[data-pro] .hub-top .desk-icon{background:linear-gradient(145deg,color-mix(in oklab,var(--aura) 85%,#fff),var(--accent));color:#fff;box-shadow:inset 0 1px 0 #fff6,0 8px 22px -10px var(--accent)}
+html[data-pro] .hub-actions :is(.hub-find){transition:transform 140ms var(--pro-out)}
+html[data-pro] .hub-actions .hub-find:active{transform:scale(.92)}
+
+/* Cards: a lift on hover, a press on touch. */
+@media (hover:hover){html[data-pro] .hub-view :is(.card,.fc):hover{box-shadow:0 16px 34px -24px #0b1a3f66;transform:translateY(-1px)}}
+html[data-pro] .hub-view :is(.card,.fc){transition:transform var(--pro-base) var(--pro-out),box-shadow var(--pro-base) var(--pro-out)}
+html[data-pro] .hub-view :is(button.fc,a.card):active{transform:scale(.985)}
+
+/* Since your last visit (device only). */
+html[data-pro] .pro-since .pro-since-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:12px 0 8px;padding:0;list-style:none}
+html[data-pro] .pro-since .pro-since-row li{display:grid;gap:3px;padding:11px 12px;border-radius:14px;background:var(--tile)}
+html[data-pro] .pro-since .pro-since-row small{color:var(--ink-2);font-size:12px}
+html[data-pro] .pro-since .pro-since-row b{font:600 16px/1.2 var(--font-mono,ui-monospace);font-variant-numeric:tabular-nums}
+
+/* Loading: shimmer instead of dashes. */
+html[data-pro] .pro-skel{display:inline-block;min-width:3em;height:.9em;border-radius:7px;vertical-align:-.08em;color:transparent!important;background:linear-gradient(100deg,var(--tile) 30%,color-mix(in oklab,var(--tile) 80%,var(--ink)) 50%,var(--tile) 70%) 0 0/300% 100%;animation:pro-shimmer 1.3s linear infinite}
+
+/* Entrances. */
+html[data-pro] .pro-enter{animation:pro-page .42s var(--pro-out) both}
+/* Waiting cards are only transparent: a transform here would widen the page's scroll range before they rise. */
+html[data-pro] .pro-wait{opacity:0}
+html[data-pro] .pro-in{animation:pro-rise .52s var(--pro-out) both;animation-delay:calc(var(--pro-i,0)*45ms)}
+@keyframes pro-page{from{opacity:.001;transform:translateY(8px)}}
+@keyframes pro-rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
+@keyframes pro-pop{40%{transform:translateY(-3px) scale(1.12)}}
+@keyframes pro-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){html[data-pro] *{animation:none!important;transition:none!important}html[data-pro] .pro-wait{opacity:1}}

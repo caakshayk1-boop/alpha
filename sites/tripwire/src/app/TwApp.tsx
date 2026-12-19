@@ -9,6 +9,7 @@ import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@as
 import { parseGateFeed } from '../lib/gate-live.ts';
 import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFreshness } from './freshness.ts';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
+import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
@@ -108,6 +109,12 @@ export default function TwApp({ d }: { d: TwData }) {
   const [more, setMore] = useState(false);
   const [finding, setFinding] = useState(false);
   const pushed = useRef(false);
+  // The askakshay Pro shell (19 Dec 2026): sliding tab pill, glass header on scroll, cards rising in on each tab, the run counts
+  // counting up once. Started after hydration, so nothing it adds can differ from the server's markup. The home scrolls in .hub-main.
+  useEffect(() => {
+    proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.hub-view', cards: '.hub-view > :is(section, .card, div, button)',
+      figures: '.tw-run-counts b', scroller: '.hub-main', page: () => document.querySelector('.hub-title')?.textContent });
+  }, []);
   useEffect(() => {
     const read = () => { const h = readHash(); setTab(h.tab); setSym(h.sym); };
     read(); window.addEventListener('hashchange', read);
@@ -203,6 +210,32 @@ function R({ r, big = false }: { r: number | null | undefined; big?: boolean }) 
 }
 
 /* ─────────────── Today ─────────────── */
+type Visit = { asOf: string | null; open: number; closes: number; r: number | null };
+// Since your last visit (19 Dec 2026, Pro shell): what this device saw on its last visit against tonight's book. Read once
+// per load and saved only when the page is hidden, so it stays on the device and a refresh never counts as a visit.
+function SinceVisit({ d }: { d: TwData }) {
+  const [was, setWas] = useState<Visit | null>(null);
+  useEffect(() => {
+    const v = lastVisit<Visit>('tw:visit');
+    v.note({ asOf: d.asOf, open: d.open.length, closes: d.book.closes, r: d.book.totalR ?? null });
+    if (v.before?.asOf && d.asOf && v.before.asOf < d.asOf) setWas(v.before);
+  }, [d]);
+  if (!was) return null;
+  const dr = d.book.totalR != null && was.r != null ? d.book.totalR - was.r : null;
+  const closed = d.book.closes - was.closes;
+  return (
+    <section className="card pro-since" aria-labelledby="h-since">
+      <div className="card-head"><h2 id="h-since">Since your last visit</h2><span className="muted">{longDate(was.asOf)} to {longDate(d.asOf)}</span></div>
+      <ul className="pro-since-row">
+        <li><small>Closed result</small><b data-tone={toneR(dr)}>{dr == null ? 'No change' : fmtR(dr)}</b></li>
+        <li><small>New closes</small><b>{closed > 0 ? '+' + closed : closed}</b></li>
+        <li><small>Open positions</small><b>{was.open} to {d.open.length}</b></li>
+      </ul>
+      <p className="muted">Kept only on this device. Nothing is sent.</p>
+    </section>
+  );
+}
+
 function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck: Check; published: ReturnType<typeof usePublished> }) {
   const { d, published } = p;
   const points = d.curve.map((x) => x.r);
@@ -226,6 +259,8 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         <p className="muted">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}</p>
         {stamp(d.ledgerUpdated) && <p className="muted">Ledger file updated {stamp(d.ledgerUpdated)}.</p>}
       </section>
+
+      <SinceVisit d={d} />
 
       <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
         summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />

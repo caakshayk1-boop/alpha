@@ -1,0 +1,11 @@
+{
+  // Review copy of Tripwire for Pro shell pull requests (19 Dec 2026): same code and assets, workers.dev only, no custom domain and no cron.
+  // Deployed only by tripwire.yml on a pull request from a tripwire-pro branch. tripwire.askakshay.com is untouched.
+  "name": "tripwire-preview",
+  "main": "apps/tripwire/worker.js",
+  "compatibility_date": "2026-05-01",
+  "assets": { "directory": "./sites/tripwire/dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/", "/index.html", "/api/*", "/data", "/data/*"] },
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [{ "binding": "MARKET_TICKER_UPSTREAM", "service": "alpha" }]
+}
