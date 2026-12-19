@@ -104,7 +104,6 @@ html[data-pro-pages]:root[data-site] .app-col>.hero-strip :is(.fresh-badge,.fres
 
 /* Page heads and cards in the home's form. */
 html[data-pro-pages]:root[data-site] .app-col main :is(.panel,.card){border-radius:20px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1)}
-html[data-pro-pages]:root[data-site] .app-col main .page-head h1{font-size:clamp(26px,7.4vw,34px);letter-spacing:-.035em}
 /* In-page section chips stick under the header, with no gap for content to show through. */
 html[data-pro-pages]:root[data-site] .toc-sticky.toc-sticky{top:var(--pro-head-h,68px);margin-inline:calc(-1 * var(--gutter,16px));padding-inline:var(--gutter,16px);background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* The raised Edition button reads as current on the Edition pages; the sliding pill stays off it. */
