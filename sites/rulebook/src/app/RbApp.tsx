@@ -8,6 +8,7 @@ import { Roll, Chart, Icon, Sheet, Spark, fmt, useHydrated, TabFab } from '@aska
 import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, estimatedOpenMove, type RbData, type Entry, type EntryMarks, type QuoteState, type Card } from './logic.ts';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
+import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 
 function readHash(): { tab: Tab; sym: string | null } {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -44,6 +45,12 @@ export default function RbApp({ d }: { d: RbData }) {
   const [more, setMore] = useState(false);
   const [finding, setFinding] = useState(false);
   const pushed = useRef(false);
+  // The askakshay Pro shell (19 Dec 2026), as on Tripwire: sliding tab pill, glass header on scroll, cards rising in on each tab.
+  // Started after hydration so nothing it adds differs from the server's markup. The home scrolls inside .hub-main.
+  useEffect(() => {
+    proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.hub-view', cards: '.hub-view > :is(section, .card, div, button)',
+      scroller: '.hub-main', page: () => document.querySelector('.hub-title')?.textContent });
+  }, []);
   useEffect(() => {
     const read = () => { const h = readHash(); setTab(h.tab); setSym(h.sym); };
     read(); window.addEventListener('hashchange', read);
@@ -136,6 +143,31 @@ function Tag({ d, id }: { d: RbData; id: string }) { return <span className="scr
 function Money({ v, signed = true }: { v: number | null | undefined; signed?: boolean }) { return <b className="money" data-tone={tone(v)}>{rs(v, signed)}</b>; }
 
 /* ─────────────── Ledger (today) ─────────────── */
+type Visit = { asOf: string | null; equity: number | null; open: number; since: number | null };
+// Since your last visit (19 Dec 2026, Pro shell): this device's last view of the published account against tonight's. Read once per
+// load, saved only when the page is hidden, never sent anywhere.
+function SinceVisit({ d }: { d: RbData }) {
+  const [was, setWas] = useState<Visit | null>(null);
+  useEffect(() => {
+    const v = lastVisit<Visit>('rb:visit');
+    v.note({ asOf: d.asOf, equity: d.account.equity, open: d.open.length, since: d.account.sinceStart });
+    if (v.before?.asOf && d.asOf && v.before.asOf < d.asOf) setWas(v.before);
+  }, [d]);
+  if (!was) return null;
+  const moved = d.account.equity != null && was.equity != null ? d.account.equity - was.equity : null;
+  return (
+    <section className="card pro-since" aria-labelledby="h-since">
+      <div className="card-head"><h2 id="h-since">Since your last visit</h2><span className="muted">{was.asOf ? dmy(was.asOf) : ''} to {d.asOf ? dmy(d.asOf) : ''}</span></div>
+      <ul className="pro-since-row">
+        <li><small>Paper equity</small><Money v={moved} /></li>
+        <li><small>Since the record began</small><b>{was.since != null ? fmt.pct(was.since) : '–'} to {d.account.sinceStart != null ? fmt.pct(d.account.sinceStart) : '–'}</b></li>
+        <li><small>Open entries</small><b>{was.open} to {d.open.length}</b></li>
+      </ul>
+      <p className="muted">Kept only on this device. Nothing is sent.</p>
+    </section>
+  );
+}
+
 function Today(p: P) {
   const { d } = p;
   const cards = useMemo(() => feed(d, p.marks), [d, p.marks]);
@@ -160,6 +192,8 @@ function Today(p: P) {
           <span className="chip" role="listitem"><span>Open P&amp;L at ledger close</span><Money v={d.account.openNet} /><small>After charges</small></span>
         </div>
       </section>
+
+      <SinceVisit d={d} />
 
       <Desk names={[...warnings.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
         summary={warnings.length ? 'Review ' + new Set(warnings.map(c => c.sym)).size + ' flagged companies' : 'Review the paper portfolio'} open={p.open} />
@@ -187,7 +221,7 @@ function Today(p: P) {
 
       <section className="card rb-open-summary" aria-labelledby="h-marks">
         <div className="card-head"><h2 id="h-marks">Open entries</h2><a className="link" href="/calls/">View entries</a></div>
-        <p className="rb-basis">Later price move since entry · before charges <Money v={estimate.value} /></p>
+        <p className="rb-basis">Later price move since entry · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.value} />}</p>
         <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
       </section>
 

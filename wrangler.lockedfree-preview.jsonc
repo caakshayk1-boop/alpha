@@ -1,0 +1,10 @@
+{
+  // Review copy of the Rulebook (LockedFree) pages for Pro shell pull requests (19 Dec 2026): the built pages only, on workers.dev.
+  // No Worker code, so no subscriber store, rate limits or quote routes; live quotes show their offline states here.
+  // Deployed only by lockedfree.yml on a pull request from a lockedfree-pro branch. lockedfree.askakshay.com is untouched.
+  "name": "lockedfree-preview",
+  "compatibility_date": "2026-05-01",
+  "assets": { "directory": "./sites/rulebook/dist", "not_found_handling": "404-page" },
+  "workers_dev": true,
+  "preview_urls": false
+}
