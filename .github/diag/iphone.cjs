@@ -8,7 +8,7 @@ const sites = (process.env.SITES || '').split(/\s+/).filter(Boolean);
   for (const u of sites) {
     for (const scheme of ['webkit']) {
       const { defaultBrowserType, ...dev } = devices['iPhone 15 Pro'];
-      const c = await engines[scheme].newContext({ ...dev, colorScheme: 'dark', serviceWorkers: 'block' });
+      const c = await engines[scheme].newContext({ ...dev, viewport: { width: 393, height: process.env.TALL ? 2600 : 852 }, colorScheme: 'dark', serviceWorkers: 'block' });
       const pg = await c.newPage();
       try { await pg.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch (e) { out.push(u + ' goto: ' + e.message.split('\n')[0]); }
       await pg.waitForTimeout(3000);
