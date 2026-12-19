@@ -1,14 +1,20 @@
 /* Rulebook app: what the Rulebook adds to the shared app kit (@askakshay/ui/app-kit/kit.css). Same tokens, same motion
    rules: transform and opacity only, ease-out entering, all of it collapsed under prefers-reduced-motion by the kit. */
 .rb { --tabs: 4; --s-pio: #1d4ed8; --s-mf: #b45309; --s-qm: #6d28d9; --s-cq: #0f766e; }
-@media (prefers-color-scheme: dark) { .rb { --s-pio: #7aa7ff; --s-mf: #f5b14c; --s-qm: #b79bff; --s-cq: #4fd1c5; } }
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme=light])) .rb { --s-pio: #7aa7ff; --s-mf: #f5b14c; --s-qm: #b79bff; --s-cq: #4fd1c5; }
+}
+html:where([data-theme=dark]) .rb { --s-pio: #7aa7ff; --s-mf: #f5b14c; --s-qm: #b79bff; --s-cq: #4fd1c5; }
 
 .engine-code { display: inline-grid; place-items: center; min-width: 34px; height: 20px; padding: 0 6px; border-radius: 6px; font: 700 11px/1 var(--text); letter-spacing: .04em; color: #fff; background: var(--flat); margin-right: 8px; vertical-align: 2px; }
 .engine-code[data-eng="ST"] { background: var(--eng-st); }
 .engine-code[data-eng="MOM"] { background: var(--eng-mom); }
 .engine-code[data-eng="QLT"] { background: var(--eng-qlt); }
 .engine-code[data-eng="LVT"] { background: var(--eng-lvt); }
-@media (prefers-color-scheme: dark) { .engine-code { color: #111214; } }
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme=light])) .engine-code { color: #111214; }
+}
+html:where([data-theme=dark]) .engine-code { color: #111214; }
 
 .tw-hero-num { display: flex; align-items: baseline; gap: 6px; }
 .tw-hero-num .hero-num, .hero-sign { color: inherit; }
@@ -97,7 +103,10 @@ astro-island, astro-slot, astro-static-slot { display: contents; }
 .scr-tag[data-scr="magic-formula"], .scr-dot[data-scr="magic-formula"] { background: var(--s-mf); }
 .scr-tag[data-scr="quality-momentum"], .scr-dot[data-scr="quality-momentum"] { background: var(--s-qm); }
 .scr-tag[data-scr="conservative-quality"], .scr-dot[data-scr="conservative-quality"] { background: var(--s-cq); }
-@media (prefers-color-scheme: dark) { .scr-tag { color: #111214; } }
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme=light])) .scr-tag { color: #111214; }
+}
+html:where([data-theme=dark]) .scr-tag { color: #111214; }
 .scr-dot { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 10px; background: var(--flat); }
 .scr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .scr { display: grid; gap: 2px; padding: 16px 14px; text-align: left; transition: transform 160ms var(--ease); border-top: 4px solid var(--flat); }

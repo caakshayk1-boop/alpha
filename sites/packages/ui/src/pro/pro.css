@@ -86,8 +86,8 @@ html[data-pro] .pro-status b{color:var(--ink);font-weight:650}
 html[data-pro] .pro-status .pro-dot{width:8px;height:8px;border-radius:50%;background:var(--aura);box-shadow:0 0 0 3px color-mix(in srgb,var(--aura) 28%,transparent)}
 
 /* The market tape sits in a rounded card inside the column instead of a full-width band. */
-html[data-pro-pages]:root[data-site] .ticker-strip{margin:0 var(--gutter,16px) 4px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1);overflow:hidden}
-html[data-pro-pages]:root[data-site] .ticker-strip::before,html[data-pro-pages]:root[data-site] .ticker-strip::after{display:none}
+html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape){margin:0 var(--gutter,16px) 4px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1);overflow:hidden}
+html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape)::before,html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape)::after{display:none}
 
 /* The core state becomes the home's hero card: deep night, the site's bloom and rings, large figures. */
 html[data-pro-pages]:root[data-site] .app-col>.hero-strip{isolation:isolate;overflow:hidden;margin:12px 0 10px;padding:16px 18px 14px;border-radius:24px;color:#fff;--ink:#fff;--ink-2:#e3e5f4;--ink-3:#cfd2e6;--up:#75f3be;--down:#ffaca9;--pass:#75f3be;--block:#ffaca9;--line:#ffffff2c;--rule:#ffffff2c;background:radial-gradient(ellipse 85% 110% at 104% 4%,var(--bloom),transparent),var(--core);box-shadow:0 7px 16px -10px var(--core)}
