@@ -142,7 +142,7 @@ html[data-site="tripwire"] .hub .sec-head h2 { font-size: 23px; }
 .tw .rr-row[data-attention="target"] .rr-name > b, .tw .rr-row[data-near="target"] .rr-name > b { color: var(--up); }
 .tw .hub-aside .rr-row { min-height: 54px; }
 /* The lead card in Radar's proportions: a mono label, a 34px title, figures in a quiet row */
-html[data-look=radar] .hub[data-desk].tw .today-lead .tw-eyebrow { font: 600 12.5px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+html[data-look=radar] .hub[data-desk].tw .today-lead .tw-eyebrow { font: 600 12.5px/1.3 var(--font-mono); letter-spacing: .03em; }
 html[data-look=radar] .hub[data-desk].tw .today-lead h2 { font-size: clamp(28px, 8.6vw, 40px); line-height: 1.08; }
 html[data-look=radar] .hub[data-desk].tw .today-lead .lede { font-size: 15px; }
 html[data-look=radar] .hub[data-desk].tw .today-lead .muted { font-size: 13px; }
