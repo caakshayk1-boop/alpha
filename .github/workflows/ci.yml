@@ -28,7 +28,7 @@ jobs:
       - run: npm run build -w alpha
       - run: npm run check -w alpha
       - name: Review copy for Pro shell pull requests (alpha-preview on workers.dev; never the live site)
-        if: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'alpha-pro') }}
+        if: ${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'alpha-pro') || startsWith(github.head_ref, 'pro-radar')) }}
         working-directory: .
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

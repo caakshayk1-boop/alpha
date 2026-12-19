@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev --port 4321",
-    "build": "astro build && node scripts/postbuild.mjs",
+    "build": "node ../scripts/radar-fonts.mjs . && astro build && node scripts/postbuild.mjs",
     "preview": "astro preview",
     "check": "node --experimental-strip-types --test scripts/rotation.test.mjs scripts/flows.test.mjs scripts/app-hub.test.mjs && node scripts/check.mjs && node ../scripts/route-matrix.mjs alpha && node ../scripts/a11y-audit.cjs alpha"
   },
