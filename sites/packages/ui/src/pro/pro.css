@@ -39,10 +39,11 @@ html[data-pro] .pro-skel{display:inline-block;min-width:3em;height:.9em;border-r
 
 /* Entrances. */
 html[data-pro] .pro-enter{animation:pro-page .42s var(--pro-out) both}
-html[data-pro] .pro-wait{opacity:0;transform:translateY(14px)}
+/* Waiting cards are only transparent: a transform here would widen the page's scroll range before they rise. */
+html[data-pro] .pro-wait{opacity:0}
 html[data-pro] .pro-in{animation:pro-rise .52s var(--pro-out) both;animation-delay:calc(var(--pro-i,0)*45ms)}
 @keyframes pro-page{from{opacity:.001;transform:translateY(8px)}}
 @keyframes pro-rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
 @keyframes pro-pop{40%{transform:translateY(-3px) scale(1.12)}}
 @keyframes pro-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
-@media (prefers-reduced-motion:reduce){html[data-pro] *{animation:none!important;transition:none!important}html[data-pro] .pro-wait{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html[data-pro] *{animation:none!important;transition:none!important}html[data-pro] .pro-wait{opacity:1}}

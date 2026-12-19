@@ -9,7 +9,7 @@ import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@as
 import { parseGateFeed } from '../lib/gate-live.ts';
 import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFreshness } from './freshness.ts';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
-import { lastVisit } from '@askakshay/ui/pro/shell';
+import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
@@ -109,6 +109,12 @@ export default function TwApp({ d }: { d: TwData }) {
   const [more, setMore] = useState(false);
   const [finding, setFinding] = useState(false);
   const pushed = useRef(false);
+  // The askakshay Pro shell (19 Dec 2026): sliding tab pill, glass header on scroll, cards rising in on each tab, the run counts
+  // counting up once. Started after hydration, so nothing it adds can differ from the server's markup. The home scrolls in .hub-main.
+  useEffect(() => {
+    proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.hub-view', cards: '.hub-view > :is(section, .card, div, button)',
+      figures: '.tw-run-counts b', scroller: '.hub-main', page: () => document.querySelector('.hub-title')?.textContent });
+  }, []);
   useEffect(() => {
     const read = () => { const h = readHash(); setTab(h.tab); setSym(h.sym); };
     read(); window.addEventListener('hashchange', read);
