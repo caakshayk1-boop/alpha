@@ -86,8 +86,8 @@ html[data-pro] .pro-status b{color:var(--ink);font-weight:650}
 html[data-pro] .pro-status .pro-dot{width:8px;height:8px;border-radius:50%;background:var(--aura);box-shadow:0 0 0 3px color-mix(in srgb,var(--aura) 28%,transparent)}
 
 /* The market tape sits in a rounded card inside the column instead of a full-width band. */
-html[data-pro-pages]:root[data-site] .ticker-strip{margin:0 var(--gutter,16px) 4px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1);overflow:hidden}
-html[data-pro-pages]:root[data-site] .ticker-strip::before,html[data-pro-pages]:root[data-site] .ticker-strip::after{display:none}
+html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape){margin:0 var(--gutter,16px) 4px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1);overflow:hidden}
+html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape)::before,html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape)::after{display:none}
 
 /* The core state becomes the home's hero card: deep night, the site's bloom and rings, large figures. */
 html[data-pro-pages]:root[data-site] .app-col>.hero-strip{isolation:isolate;overflow:hidden;margin:12px 0 10px;padding:16px 18px 14px;border-radius:24px;color:#fff;--ink:#fff;--ink-2:#e3e5f4;--ink-3:#cfd2e6;--up:#75f3be;--down:#ffaca9;--pass:#75f3be;--block:#ffaca9;--line:#ffffff2c;--rule:#ffffff2c;background:radial-gradient(ellipse 85% 110% at 104% 4%,var(--bloom),transparent),var(--core);box-shadow:0 7px 16px -10px var(--core)}
@@ -104,7 +104,6 @@ html[data-pro-pages]:root[data-site] .app-col>.hero-strip :is(.fresh-badge,.fres
 
 /* Page heads and cards in the home's form. */
 html[data-pro-pages]:root[data-site] .app-col main :is(.panel,.card){border-radius:20px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1)}
-html[data-pro-pages]:root[data-site] .app-col main .page-head h1{font-size:clamp(26px,7.4vw,34px);letter-spacing:-.035em}
 /* In-page section chips stick under the header, with no gap for content to show through. */
 html[data-pro-pages]:root[data-site] .toc-sticky.toc-sticky{top:var(--pro-head-h,68px);margin-inline:calc(-1 * var(--gutter,16px));padding-inline:var(--gutter,16px);background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* The raised Edition button reads as current on the Edition pages; the sliding pill stays off it. */
@@ -121,3 +120,7 @@ html[data-pro-pages]:root[data-site] .eds>li>a small{font:500 12px/1.2 var(--fon
 html[data-pro-pages]:root[data-site] .eds>li:first-child>a{background:color-mix(in srgb,var(--aura) 22%,var(--surface));border-color:color-mix(in srgb,var(--aura) 45%,transparent)}
 html[data-pro-pages]:root[data-site] .clamp-more{background:linear-gradient(90deg,transparent,var(--clamp-bg,var(--pro-page)) 42%)}
 html[data-pro-pages]:root[data-site] [data-clamp-open="1"]>.clamp-more{background:none}
+/* The stage is a column flex box taller than the screen: without this the tape card (overflow hidden) shrinks to nothing. */
+html[data-pro-pages]:root[data-site] .stage>:is(.ticker-strip,.tape,.pro-statusrow,.cmd){flex:none}
+html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape) *{scrollbar-width:none}
+html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape) *::-webkit-scrollbar{display:none}
