@@ -19,7 +19,11 @@ const NAV_FOR = (p: string): string | null =>
   : p === '/practice/' || p === '/gate/' || p === '/plan/' ? '/practice/'
   : null;
 /* The tab bar carries the home's tabs (app/nav.ts, 9 Dec 2026); a page lights the tab it belongs to. */
-const TAB_FOR = (p: string): string | null => { const t = tabOf(p); return t ? TAB_HREF(t) : null; };
+/* The not-found page is served at whatever address was asked for, so it lights no tab (19 Dec 2026). */
+const TAB_FOR = (p: string): string | null => {
+  if (document.documentElement.hasAttribute('data-not-found')) return null;
+  const t = tabOf(p); return t ? TAB_HREF(t) : null;
+};
 const OLD_ANCHORS: Record<string, string> = { '#screens': '/screens/', '#tab-screens': '/screens/', '#record': '/record/', '#tab-record': '/record/', '#run-history': '/screens/#runs' };
 
 function refreshChrome() {

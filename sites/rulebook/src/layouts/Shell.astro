@@ -65,7 +65,7 @@ const full = title === 'Rulebook' ? 'Rulebook: rules first, on paper' : `${title
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
-<html lang="en-IN" data-site="rulebook" data-hub data-pro data-pro-pages>
+<html lang="en-IN" data-site="rulebook" data-hub data-pro data-pro-pages data-not-found={/^\/404(\.html)?\/?$/.test(here) ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
