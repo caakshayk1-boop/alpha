@@ -124,3 +124,10 @@ html[data-pro-pages]:root[data-site] [data-clamp-open="1"]>.clamp-more{backgroun
 html[data-pro-pages]:root[data-site] .stage>:is(.ticker-strip,.tape,.pro-statusrow,.cmd){flex:none}
 html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape) *{scrollbar-width:none}
 html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape) *::-webkit-scrollbar{display:none}
+html[data-pro] .pro-since b[data-tone=up]{color:var(--up)}
+html[data-pro] .pro-since b[data-tone=down]{color:var(--down)}
+html[data-pro] .pro-skel.pro-skel-line{display:block;width:100%;height:14px;margin:12px 0}
+html[data-pro] .pro-skel.pro-skel-line:nth-child(2){width:86%}
+html[data-pro] .pro-skel.pro-skel-line:nth-child(3){width:64%}
+html[data-pro] .hero-num.pro-skel{min-width:5.5em}
+html[data-pro-pages]:root[data-site] .stage>.market-ticker{flex:none;margin:0 var(--gutter,16px) 4px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--elev-1);overflow:hidden}

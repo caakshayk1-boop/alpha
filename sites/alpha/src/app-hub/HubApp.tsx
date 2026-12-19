@@ -8,6 +8,7 @@ import { breadth, editionOf, feedCards, fmt, makeMatcher, movers, quoteOf, searc
 import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
 import { closeBasis, quoteBasis, TRIP_LIMIT } from './trust.ts';
 import { TABS, MORE, type Tab } from './nav.ts';
+import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
 const EMPTY = new Map<string, LiveQ>();
@@ -138,6 +139,13 @@ export default function HubApp() {
   const ctx = { stocks, bySym, live, q, news: news.data ?? [], hub: hub.data, watch, trips, match, now: now ?? 0, open, toggleWatch, dropTrip, go, asOf, markSession, quoteHealth: quotes.health, offline, screenFailed: screen.failed };
   const active = TABS.find((t) => t.id === tab)!;
 
+  // The askakshay Pro shell (19 Dec 2026), as on Tripwire and the Rulebook: sliding tab pill, glass header on scroll, cards
+  // rising in on each tab, light and dark by hand. Started after hydration; the home scrolls inside .hub-main.
+  useEffect(() => {
+    proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.hub-view', cards: '.hub-view > :is(section, .card, div, button)',
+      scroller: '.hub-main', theme: true, page: () => document.querySelector('.hub-title')?.textContent });
+  }, []);
+
   return (
     <div className="hub" data-desk="alpha" data-tab={tab}>
       <nav className="hub-rail" aria-label="Alpha app">
@@ -157,14 +165,16 @@ export default function HubApp() {
         <header className="hub-top" ref={header}>
           <span className="desk-icon" aria-hidden="true">α</span>
           <div>
-            <p className="hub-kicker">Alpha · <span className="hub-live" data-on={liveState?.phase === 'continuous' || undefined} />{status}</p>
+            <p className="hub-kicker">Alpha · Indian markets</p>
             <h1 className="hub-title">{tab === 'today' ? 'Market Today' : active.title}</h1>
           </div>
           <div className="hub-actions">
             <button type="button" className="hub-find" onClick={() => setFinding(true)} aria-label="Search companies"><Icon name="search" /></button>
+            <button type="button" className="hub-find pro-theme" data-pro-theme aria-label="Switch between light and dark"><svg className="ico pro-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg><svg className="ico pro-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg></button>
             <button type="button" className="hub-find hub-more-btn" onClick={() => setMore(true)} aria-label="Explore Alpha"><Icon name="grid" /></button>
           </div>
         </header>
+        <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot hub-live" data-on={liveState?.phase === 'continuous' || undefined} aria-hidden="true" /><b>{status}</b></a></div>
 
         {offline && <p className="alpha-data-notice" role="status">Quotes cannot update while offline. Any saved figures keep their original dates.</p>}
         <div className="hub-view" key={tab}>
@@ -207,6 +217,30 @@ export default function HubApp() {
 
 type Ctx = { stocks: Stock[]; bySym: Map<string, Stock>; live: Map<string, LiveQ>; q: Map<string, Quote>; news: News[]; hub: ReturnType<typeof useHub>['data']; watch: string[]; trips: Trip[]; match: (n: News) => string[]; now: number; asOf: string | null; markSession?: string; quoteHealth: ReturnType<typeof useQuotes>['health']; offline: boolean; screenFailed: boolean; open: (s: string) => void; toggleWatch: (s: string) => void; dropTrip: (id: string) => void; go: (t: Tab) => void };
 
+/* ─────────────── Since your last visit ─────────────── */
+// (19 Dec 2026, Pro shell) The Nifty 50 against what this device saw on its last visit. Read once per load and saved only
+// when the page is hidden, so it stays on the device and a refresh never counts as a visit.
+type Visit = { price: number | null };
+function SinceVisit({ price }: { price: number | null }) {
+  const [was, setWas] = useState<(Visit & { at?: number }) | null>(null);
+  const v = useRef<ReturnType<typeof lastVisit<Visit>> | null>(null);
+  useEffect(() => { v.current = lastVisit<Visit>('al:visit'); const b = v.current.before; if (b?.price != null && b.at && Date.now() - b.at > 30 * 60e3) setWas(b); }, []);
+  useEffect(() => { if (price != null) v.current?.note({ price }); }, [price]);
+  if (!was || was.price == null || price == null) return null;
+  const d = price - was.price, pct = (d / was.price) * 100;
+  return (
+    <section className="card pro-since" aria-labelledby="h-since">
+      <div className="card-head"><h2 id="h-since">Since your last visit</h2><span className="muted">{new Date(was.at!).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></div>
+      <ul className="pro-since-row">
+        <li><small>Nifty 50 then</small><b>{fmt.px(was.price, 2)}</b></li>
+        <li><small>Now</small><b>{fmt.px(price, 2)}</b></li>
+        <li><small>Change</small><b data-tone={d > 0 ? 'up' : d < 0 ? 'down' : undefined}>{(d >= 0 ? '+' : '−') + fmt.px(Math.abs(d), 2)} ({(pct >= 0 ? '+' : '−') + Math.abs(pct).toFixed(2)}%)</b></li>
+      </ul>
+      <p className="muted">Kept only on this device. Nothing is sent.</p>
+    </section>
+  );
+}
+
 /* ─────────────── Today ─────────────── */
 function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]; seen: boolean; edition: string; play: (i?: number) => void; watchReady: boolean; setWatch: (v: string[]) => void; find: () => void }) {
   const nifty = p.q.get('nifty');
@@ -221,7 +255,7 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
     <>
       <section className="hero card" aria-label="Nifty 50">
         <div className="hero-head"><span>Nifty 50</span><Chg v={nifty?.pct} solid /></div>
-        <Roll className="hero-num" value={nifty?.price} dp={2} />
+        {nifty?.price == null && !p.offline && p.quoteHealth !== 'failed' ? <span className="hero-num pro-skel" role="status" aria-label="Loading the Nifty 50 quote">25,000.00</span> : <Roll className="hero-num" value={nifty?.price} dp={2} />}
         <p className="hero-sub">{nifty?.prev != null && nifty.price != null ? <>{nifty.price >= nifty.prev ? 'Up' : 'Down'} {fmt.px(Math.abs(nifty.price - nifty.prev))} points vs previous close{nifty.dayLo != null && nifty.dayHi != null && <> · quoted session range {fmt.px(nifty.dayLo)} – {fmt.px(nifty.dayHi)}</>}</> : p.offline ? 'Quote unavailable while offline.' : p.quoteHealth === 'loading' ? 'Waiting for the first quote…' : 'Nifty quote unavailable.'}</p>
         {nifty?.price != null && <p className="hero-cap">{quoteBasis(nifty.at, p.markSession)}</p>}
         {!p.offline && p.quoteHealth === 'failed' && <p className="alpha-data-notice" role="status">Quote refresh failed.{nifty?.price != null ? ' Showing the last available quote.' : ' No Nifty quote is available.'}</p>}
@@ -232,6 +266,7 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
           ); })}
         </div>
       </section>
+      <SinceVisit price={nifty?.price ?? null} />
 
       <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...mv.up.map(r => r.s.sym), ...mv.down.map(r => r.s.sym), ...p.stocks.map(s => s.sym)]}
         summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />
@@ -288,7 +323,8 @@ function Today(p: Ctx & { leadNews: News[]; newsFailed: boolean; slides: Slide[]
       <section className="card" aria-labelledby="h-news">
         <div className="card-head"><h2 id="h-news">India market news</h2><a className="link" href="/news/">News Desk</a></div>
         {p.leadNews.length > 0 ? <ul className="news">{p.leadNews.slice(0, 6).map((n) => <NewsRow key={n.link} n={n} {...p} />)}</ul>
-          : <p className="muted">{p.newsFailed ? 'News feed unavailable.' : p.news.length ? 'No recent India-market headlines in the feed.' : 'Loading headlines…'}</p>}
+          : !p.newsFailed && !p.news.length ? <div role="status" aria-label="Loading headlines"><span className="pro-skel pro-skel-line" /><span className="pro-skel pro-skel-line" /><span className="pro-skel pro-skel-line" /></div>
+          : <p className="muted">{p.newsFailed ? 'News feed unavailable.' : 'No recent India-market headlines in the feed.'}</p>}
         {p.newsFailed && p.leadNews.length > 0 && <p className="muted">Refresh failed. The headlines above keep their original publication times.</p>}
       </section>
     </>
