@@ -2,12 +2,12 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Alpha app (/app/): one place for the market, your names, your trips and the Rulebook.
    Five tabs: Today (a feed about you), Markets, Watch, Trips, Rules. A company opens as a sheet; the
    morning / evening brief plays as a story. Every figure is from this site's own feeds; nothing is guessed. */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useSeen, useTrips, useWatch, loadSeries, type Quote, type Range, type Series } from './store.ts';
 import { breadth, editionOf, feedCards, fmt, makeMatcher, movers, quoteOf, search, sectors, storySlides, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Slide, type Stock, type Trip, type TripKind } from './rules.ts';
-import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
+import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, TabFab, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
 import { closeBasis, quoteBasis, TRIP_LIMIT } from './trust.ts';
-import { TABS, MORE, type Tab } from './nav.ts';
+import { ACTION, TABS, MORE, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
@@ -193,10 +193,14 @@ export default function HubApp() {
       </aside>
 
       <nav className="tabbar-m" data-dock="" aria-label="Alpha app tabs">
-        {TABS.map((t) => (
-            <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+        {/* The raised Find button sits in the middle, as on every inner page (19 Dec 2026): here it opens the finder in place. */}
+        {TABS.map((t, i) => (
+          <Fragment key={t.id}>
+            {i === Math.floor(TABS.length / 2) && <TabFab label={ACTION.label} icon={ACTION.icon} onClick={() => setFinding(true)} />}
+            <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
               <Icon name={t.id} /><span>{t.label}</span>
             </button>
+          </Fragment>
         ))}
       </nav>
 
