@@ -122,3 +122,5 @@ html[data-pro-pages]:root[data-site] .clamp-more{background:linear-gradient(90de
 html[data-pro-pages]:root[data-site] [data-clamp-open="1"]>.clamp-more{background:none}
 /* The stage is a column flex box taller than the screen: without this the tape card (overflow hidden) shrinks to nothing. */
 html[data-pro-pages]:root[data-site] .stage>:is(.ticker-strip,.tape,.pro-statusrow,.cmd){flex:none}
+html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape) *{scrollbar-width:none}
+html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape) *::-webkit-scrollbar{display:none}
