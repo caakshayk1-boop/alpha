@@ -1,13 +1,14 @@
 // Temporary diagnostic (19 Dec 2026): open each site the way an iPhone does and report scale, overflow and sizes.
-const { chromium, devices } = require('playwright'); const fs = require('fs');
+const { chromium, webkit, devices } = require('playwright'); const fs = require('fs');
 const sites = (process.env.SITES || '').split(/\s+/).filter(Boolean);
 (async () => {
-  const b = await chromium.launch();
+  const engines = { webkit: await webkit.launch(), chromium: await chromium.launch() };
   fs.mkdirSync('shots', { recursive: true });
   const out = [];
   for (const u of sites) {
-    for (const scheme of ['dark']) {
-      const c = await b.newContext({ ...devices['iPhone 13'], colorScheme: scheme, serviceWorkers: 'block' });
+    for (const scheme of ['webkit', 'chromium']) {
+      const { defaultBrowserType, ...dev } = devices['iPhone 15 Pro'];
+      const c = await engines[scheme].newContext({ ...dev, colorScheme: 'dark', serviceWorkers: 'block' });
       const pg = await c.newPage();
       try { await pg.goto(u, { waitUntil: 'networkidle', timeout: 30000 }); } catch (e) { out.push(u + ' goto: ' + e.message.split('\n')[0]); }
       await pg.waitForTimeout(3000);
@@ -30,5 +31,5 @@ const sites = (process.env.SITES || '').split(/\s+/).filter(Boolean);
   }
   fs.writeFileSync('shots/report.txt', out.join('\n\n'));
   console.log(out.join('\n\n'));
-  await b.close();
+  for (const e of Object.values(engines)) await e.close();
 })();
