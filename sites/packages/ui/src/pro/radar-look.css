@@ -91,5 +91,5 @@ html[data-look=radar] .rr-val [data-tone=up]{color:var(--up)}
 html[data-look=radar] .rr-val [data-tone=down]{color:var(--down)}
 html[data-look=radar] .rr-note{grid-column:1/-1;font:500 12.5px/1.35 var(--text);color:var(--ink-3)}
 html[data-look=radar] .rr-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding-top:12px;border-top:1px solid var(--line);margin-top:2px}
-html[data-look=radar] .rr-foot :is(a,button){font:650 14px/20px var(--text);color:var(--accent);background:none;border:0;padding:12px 0;margin:-12px 0;cursor:pointer}
+html[data-look=radar] .rr-foot :is(a,button){font:650 14px/20px var(--text);text-decoration:none;color:var(--accent);background:none;border:0;padding:12px 0;margin:-12px 0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){html[data-look=radar] .rr-row{transition:none}html[data-look=radar] .rr-row:active{transform:none}}
