@@ -55,10 +55,14 @@ html[data-look=radar] .tabbar-m{background:color-mix(in oklab,var(--card) 86%,tr
 html[data-look=radar] .tabbar-m :is(a,button) span{font-family:var(--text);font-weight:600}
 
 /* Header proportions as on Radar (19 Dec 2026, second round): a 44px app mark, a 32px page title, a 14px kicker. */
-html[data-look=radar] .hub .hub-title{font-size:32px !important;line-height:1.05 !important;margin-top:2px}
-html[data-look=radar] .hub .hub-kicker{font-size:14px !important;font-weight:500}
+html[data-look=radar]:not(.pro-scrolled) .hub .hub-title{font-size:clamp(24px,7.4vw,32px) !important}
+html[data-look=radar] .hub .hub-title{line-height:1.08 !important;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-look=radar] .hub .hub-kicker{display:block;font-size:14px !important;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-look=radar] .hub .hub-top>div:not(.hub-actions){flex:1;min-width:0}
+html[data-look=radar] .hub .hub-top .hub-actions{flex:none}
 html[data-look=radar] .hub .desk-icon{width:46px;height:46px;border-radius:14px}
-@media (max-width:360px){html[data-look=radar] .hub .hub-title{font-size:28px !important}}
+/* Alpha's Find tab opens the same search as the header's search button, so on a phone the header keeps two buttons, as on Radar */
+@media (max-width:899px){html[data-look=radar][data-site=alpha] .hub .hub-top .hub-actions .hub-find:first-child{display:none}}
 /* Section titles at Radar's 21px on a phone, 24px wider; small text never below 13px */
 html[data-look=radar] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:21px !important;line-height:1.24}
 @media (min-width:700px){html[data-look=radar] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:24px !important}}

@@ -146,3 +146,4 @@ html[data-look=radar] .hub[data-desk].tw .today-lead .tw-eyebrow { font: 600 12.
 html[data-look=radar] .hub[data-desk].tw .today-lead h2 { font-size: clamp(28px, 8.6vw, 40px); line-height: 1.08; }
 html[data-look=radar] .hub[data-desk].tw .today-lead .lede { font-size: 15px; }
 html[data-look=radar] .hub[data-desk].tw .today-lead .muted { font-size: 13px; }
+.tw .feed.card .sec-head { margin: 0 0 2px; }
