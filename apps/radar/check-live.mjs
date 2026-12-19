@@ -47,12 +47,15 @@ for(const f of ['tokens.css','night.mjs','card.mjs','assets/maskable.png','stack
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
+// The app script's cache version is read from the deployed index.html in the repo, so a release that bumps it
+// (19 Dec 2026: pro1, the Pro shell) does not trip this check.
+const appV=(await import('node:fs')).readFileSync(new URL('./dist/index.html',import.meta.url),'utf8').match(/\/app\.mjs\?v=([\w-]+)/)[1]
 const html=await (await fetch('https://radar.askakshay.com/?v=night17')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v=night17')).text()
+const script=await (await fetch('https://radar.askakshay.com/app.mjs?v='+appV)).text()
 if(!html.includes('tokens.css?v=night17')||!script.includes('function indexTile(')||!html.includes('edition.css?v=night17')||!script.includes('function discoverPanel(')||!script.includes('function screenReady(')||!script.includes('setInterval(rapid,5000)')||!script.includes('function freezeReport('))throw Error('Edition not deployed')
 for(const path of ['/markets','/watch','/news','/books','/settings','/search','/learn/cap','/company/HDFCBANK/alert']){
  const res=await fetch('https://radar.askakshay.com'+path)
- if(!res.ok||!(await res.text()).includes('src="/app.mjs?v=night17"'))throw Error('Missing app route '+path)
+ if(!res.ok||!(await res.text()).includes('src="/app.mjs?v='+appV+'"'))throw Error('Missing app route '+path)
 }
 console.log('Radar check Edition and tab links ready')
 const [daily,weekly,research]=await Promise.all(['feed/daily?schema=paper2','feed/weekly?schema=paper2','research?s=INFY&q=peers'].map(read))
@@ -89,7 +92,7 @@ for(const path of ['/company/HDFCBANK','/scans/coil','/brief/'+s.date,'/books/tr
  const url='https://radar.askakshay.com'+path
  const html=await (await fetch(url)).text()
  if(!map.includes('<loc>'+url+'</loc>')||!html.includes('rel="canonical" href="'+url+'"')||!html.includes('property="og:image"'))throw Error('Missing public page '+path)
- if(html.includes('<base ')||html.includes('="./')||!html.includes('src="/app.mjs?v=night17"'))throw Error('Nested route assets '+path)
+ if(html.includes('<base ')||html.includes('="./')||!html.includes('src="/app.mjs?v='+appV+'"'))throw Error('Nested route assets '+path)
  const link=html.match(/<meta property="og:image" content="([^"]+)"/)[1]
  const image=await fetch(link)
  const bytes=new DataView(await image.arrayBuffer())
