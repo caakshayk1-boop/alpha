@@ -113,7 +113,7 @@ export default function TwApp({ d }: { d: TwData }) {
   // counting up once. Started after hydration, so nothing it adds can differ from the server's markup. The home scrolls in .hub-main.
   useEffect(() => {
     proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.hub-view', cards: '.hub-view > :is(section, .card, div, button)',
-      figures: '.tw-run-counts b', scroller: '.hub-main', page: () => document.querySelector('.hub-title')?.textContent });
+      figures: '.tw-run-counts b', scroller: '.hub-main', theme: true, page: () => document.querySelector('.hub-title')?.textContent });
   }, []);
   useEffect(() => {
     const read = () => { const h = readHash(); setTab(h.tab); setSym(h.sym); };
@@ -158,9 +158,11 @@ export default function TwApp({ d }: { d: TwData }) {
           </div>
           <div className="hub-actions">
             <button type="button" className="hub-find" onClick={() => setFinding(true)} aria-label="Search names in the record"><Icon name="search" /></button>
+            <button type="button" className="hub-find pro-theme" data-pro-theme aria-label="Switch between light and dark"><svg className="ico pro-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg><svg className="ico pro-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg></button>
             <button type="button" className="hub-find hub-more-btn" onClick={() => setMore(true)} aria-label="More of Tripwire"><Icon name="grid" /></button>
           </div>
         </header>
+        <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot" aria-hidden="true" /><b>Rules ran</b><span>{d.asOf ? ` · ${longDate(d.asOf)} close` : ' · no night yet'}</span></a></div>
 
         <div className="hub-view" key={tab}>
           {offline && <p className="hub-note" role="status">Offline. Showing the saved paper snapshot only.</p>}

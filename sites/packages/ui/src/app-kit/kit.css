@@ -23,9 +23,11 @@
   --bar-h: 64px;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0b0c0d; --card: #151617; --tile: #202123; --ink: #f2f2ee; --ink-2: #a2a29c; --line: rgb(255 255 255 / .08);
+  :root:where(:not([data-theme=light])) { --bg: #0b0c0d; --card: #151617; --tile: #202123; --ink: #f2f2ee; --ink-2: #a2a29c; --line: rgb(255 255 255 / .08);
     --up: #3fd98a; --down: #ff6b6b; --flat: #6f6f6a; --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 12px 32px -16px rgb(0 0 0 / .6); }
 }
+:root:where([data-theme=dark]) { --bg: #0b0c0d; --card: #151617; --tile: #202123; --ink: #f2f2ee; --ink-2: #a2a29c; --line: rgb(255 255 255 / .08);
+    --up: #3fd98a; --down: #ff6b6b; --flat: #6f6f6a; --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 12px 32px -16px rgb(0 0 0 / .6); }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }

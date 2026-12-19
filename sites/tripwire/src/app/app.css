@@ -1,14 +1,20 @@
 /* Tripwire app: what Tripwire adds to the shared app kit (@askakshay/ui/app-kit/kit.css). Same tokens, same motion
    rules: transform and opacity only, ease-out entering, all of it collapsed under prefers-reduced-motion by the kit. */
 .tw { --tabs: 4; --eng-st: #b45309; --eng-mom: #1d4ed8; --eng-qlt: #6d28d9; --eng-lvt: #0f766e; }
-@media (prefers-color-scheme: dark) { .tw { --eng-st: #f5b14c; --eng-mom: #7aa7ff; --eng-qlt: #b79bff; --eng-lvt: #4fd1c5; } }
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme=light])) .tw { --eng-st: #f5b14c; --eng-mom: #7aa7ff; --eng-qlt: #b79bff; --eng-lvt: #4fd1c5; }
+}
+html:where([data-theme=dark]) .tw { --eng-st: #f5b14c; --eng-mom: #7aa7ff; --eng-qlt: #b79bff; --eng-lvt: #4fd1c5; }
 
 .engine-code { display: inline-grid; place-items: center; min-width: 34px; height: 20px; padding: 0 6px; border-radius: 6px; font: 700 11px/1 var(--text); letter-spacing: .04em; color: #fff; background: var(--flat); margin-right: 8px; vertical-align: 2px; }
 .engine-code[data-eng="ST"] { background: var(--eng-st); }
 .engine-code[data-eng="MOM"] { background: var(--eng-mom); }
 .engine-code[data-eng="QLT"] { background: var(--eng-qlt); }
 .engine-code[data-eng="LVT"] { background: var(--eng-lvt); }
-@media (prefers-color-scheme: dark) { .engine-code { color: #111214; } }
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme=light])) .engine-code { color: #111214; }
+}
+html:where([data-theme=dark]) .engine-code { color: #111214; }
 
 .tw-hero-num { display: flex; align-items: baseline; gap: 6px; }
 .tw-hero-num .hero-num, .hero-sign { color: inherit; }
@@ -114,7 +120,10 @@ astro-island, astro-slot, astro-static-slot { display: contents; }
 html:root[data-site="tripwire"] .tw .tabbar-m[data-dock][data-dock] .tab-fab:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; border-radius: 10px; }
 .tw .fc.fc-alert[data-attention="stop"] { background: var(--card); color: var(--ink); border-inline-start: 3px solid var(--down); --ink-2: var(--muted-text, #595959); }
 .tw .fc.fc-alert[data-attention="stop"] .fc-tag { color: var(--down); }
-@media (prefers-color-scheme: dark) { .tw .fc.fc-alert[data-attention="stop"] { --ink-2: var(--muted-text, #b9b9b9); } }
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme=light])) .tw .fc.fc-alert[data-attention="stop"] { --ink-2: var(--muted-text, #b9b9b9); }
+}
+html:where([data-theme=dark]) .tw .fc.fc-alert[data-attention="stop"] { --ink-2: var(--muted-text, #b9b9b9); }
 
 /* 12 Dec 2026 (owner: "fonts slightly can be reduced for even crisper look"): the home one step smaller, matching the
    inner pages (app-kit/pages.css). */

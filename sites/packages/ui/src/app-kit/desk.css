@@ -11,10 +11,12 @@ html:root[data-site]:has(.hub[data-desk]) {
   --bg:#f4f5f9; --card:#fff; --tile:#eceef4; --ink:#141726; --ink-2:#565d70;
   --mint:var(--aura); --mint-ink:var(--core); --line:#17274b16; --shadow:0 3px 12px #18234a06,0 1px 2px #18234a08;
 }
-@media (prefers-color-scheme:dark) {
-  html:root[data-site] { --accent:var(--aura); }
-  html:root[data-site]:has(.hub[data-desk]) { --bg:#0d1017; --ink:#f6f7fe; --ink-2:#b0b6cd; --tile:#252b3b; --card:#191e2b; --line:#bbc8ff21; --shadow:none; }
+@media (prefers-color-scheme: dark) {
+  html:where(:not([data-theme=light])):root[data-site] { --accent:var(--aura); }
+  html:where(:not([data-theme=light])):root[data-site]:has(.hub[data-desk]) { --bg:#0d1017; --ink:#f6f7fe; --ink-2:#b0b6cd; --tile:#252b3b; --card:#191e2b; --line:#bbc8ff21; --shadow:none; }
 }
+html:where([data-theme=dark]):root[data-site] { --accent:var(--aura); }
+html:where([data-theme=dark]):root[data-site]:has(.hub[data-desk]) { --bg:#0d1017; --ink:#f6f7fe; --ink-2:#b0b6cd; --tile:#252b3b; --card:#191e2b; --line:#bbc8ff21; --shadow:none; }
 @media screen {
   html:root[data-site]:has(:is(.hub[data-desk], .app > .stage)),
   html:root[data-site][data-site]:has(:is(.hub[data-desk], .app > .stage)) body {
