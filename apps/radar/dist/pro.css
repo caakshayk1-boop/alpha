@@ -1,0 +1,57 @@
+/* Radar on the askakshay Pro shell v1 (shared with Tripwire, Rulebook and Alpha): header, status pill, floating tab bar, cards, motion. Rarely used rules are in pro-extra.css. */
+:root{--pro-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 20.5%,1.043 24.4%,1.035 28.6%,1.007 38.6%,.997 47.9%,1);--pro-out:cubic-bezier(.2,.8,.25,1);--pro-base:260ms;--pro-r:22px;--pro-bar:64px;--glass:color-mix(in oklab,var(--surface-1) 74%,transparent);--edge:color-mix(in oklab,var(--line) 88%,transparent)}
+html.pro body{background:radial-gradient(120% 60% at 110% -10%,color-mix(in oklab,var(--accent) 15%,transparent),transparent 60%) fixed no-repeat,radial-gradient(90% 50% at -20% 0,color-mix(in oklab,#6f9dff 10%,transparent),transparent 55%) fixed no-repeat var(--bg)}
+html.pro body header[data-pro-header]{background:transparent;backdrop-filter:none;border-bottom:1px solid transparent;transition:background-color var(--pro-base),border-color var(--pro-base)}
+html.pro.pro-scrolled body header[data-pro-header]{background:color-mix(in oklab,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-bottom-color:var(--edge)}
+html.pro .top{height:72px;gap:12px}
+html.pro .top .brand{display:flex;align-items:center;gap:12px;min-width:0;font:inherit;letter-spacing:0}
+.pro-mark{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:13px;background:linear-gradient(145deg,color-mix(in oklab,var(--accent) 90%,#fff),color-mix(in oklab,var(--accent) 60%,#000));box-shadow:inset 0 1px 0 #fff6,0 8px 22px -10px var(--accent)}
+.pro-mark{color:#04120d}html[data-theme=light] .pro-mark{color:#fff}
+html.pro .paperMark{color:var(--ink-2)}
+.proHead{display:grid;min-width:0}
+.pro-eyebrow{font:600 12px/16px var(--body);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pro-title{font:600 calc(28px - 6px*var(--pro-collapse,0))/1.08 var(--title);letter-spacing:-.03em;color:var(--ink-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brandName{display:none}
+html.pro .top .right{display:flex;gap:8px;align-items:center}
+.pro-icon{display:inline-grid;place-items:center;border-radius:14px;background:var(--glass);border:1px solid var(--edge);color:var(--ink-1);transition:transform 140ms var(--pro-out)}
+html.pro .top .pro-icon{width:44px;height:44px;padding:0}
+.pro-icon:active{transform:scale(.92)}
+html.pro .top .searchbar :is(span,kbd){display:none}
+.pro-status{display:inline-flex;align-items:center;border-radius:999px;padding:0 14px 0 12px;background:var(--glass);border:1px solid var(--edge)}
+html.pro .nightStatus{min-height:52px;gap:8px}
+html.pro .nightStatus .marketTime.pro-status{min-height:36px;font-size:13px;gap:8px}
+html.pro .nightStatus .pro-dot{position:relative;width:8px;height:8px;box-shadow:none;animation:none}
+.pro-dot.live:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--up);opacity:0;animation:pro-ping 2.2s var(--pro-out) infinite}
+.pro-dot.late{background:var(--warn)}
+html.pro .nightStatus .miniControl.pro-icon{width:40px;height:40px;min-width:40px;min-height:40px;border-radius:13px}
+html.pro .nightStatus .miniControl span{display:none}
+@media(max-width:760px){
+html.pro body{padding-bottom:calc(var(--pro-bar) + 24px + env(safe-area-inset-bottom))}
+html.pro .pagehead h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html.pro .pagehead{margin:6px 0 14px}
+html.pro .dock[data-pro-tabs]{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;height:var(--pro-bar);padding:6px;gap:2px;border-radius:26px;border:1px solid var(--edge);background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 18px 40px -18px #000c,inset 0 1px 0 #ffffff14}
+html.pro .dock[data-pro-tabs] a{position:relative;z-index:1;min-height:0;gap:3px;border-radius:20px;font:600 11px/1.1 var(--body);transition:color var(--pro-base)}
+html.pro .dock a:after{display:none}
+html.pro .dock a svg{width:22px;height:22px;transition:transform var(--pro-base) var(--pro-spring)}
+html.pro .dock a:active svg{transform:scale(.86)}
+html.pro .dock .pro-pop svg{animation:pro-pop .5s var(--pro-spring)}
+}
+@media(min-width:1000px){html.pro .top:before{content:attr(data-title)}html.pro .top .pro-eyebrow{display:none}}
+@media(min-width:761px){.brandName{display:block}.proHead .pro-title:not(.brandName){display:none}html.pro .top .searchbar{width:auto;padding:0 14px;gap:8px;display:inline-flex;align-items:center}html.pro .top .searchbar :is(span,kbd){display:inline}}
+.pro-pill{position:absolute;z-index:0;left:0;top:6px;bottom:6px;width:0;border-radius:20px;background:color-mix(in oklab,var(--accent) 17%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 24%,transparent);transition:transform .5s var(--pro-spring),width .5s var(--pro-spring),opacity var(--pro-base);pointer-events:none}
+html.pro main :is(.slab,.card){border-radius:var(--pro-r);box-shadow:inset 0 1px 0 #ffffff0d;transition:transform var(--pro-base) var(--pro-out),border-color var(--pro-base)}
+html.pro main button.slab:active{transform:scale(.985)}
+html.pro .indexTile[data-pro-hero]{background:radial-gradient(130% 120% at 100% 0,color-mix(in oklab,var(--accent) 20%,transparent),transparent 58%),var(--surface-1);border-color:color-mix(in oklab,var(--accent) 28%,var(--line))}
+.sinceRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0 10px}
+.sinceRow span{display:grid;gap:4px;padding:12px;border-radius:14px;background:var(--surface-2)}
+.sinceRow small{color:var(--ink-2);font-size:12px}
+.sinceRow b{font:600 15px/1.2 var(--mono);font-variant-numeric:tabular-nums}
+main.pro-enter{animation:pro-page .42s var(--pro-out) both}
+.pro-wait{opacity:0;transform:translateY(14px)}
+.pro-in{animation:pro-rise .52s var(--pro-out) both;animation-delay:calc(var(--pro-i,0)*45ms)}
+@keyframes pro-page{from{opacity:.001;transform:translateY(8px)}}
+@keyframes pro-rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
+@keyframes pro-pop{40%{transform:translateY(-3px) scale(1.12)}}
+@keyframes pro-ping{0%{transform:scale(.6);opacity:.7}80%,to{transform:scale(1.9);opacity:0}}
+@media(prefers-reduced-motion:reduce){html.pro *{animation:none!important;transition:none!important}.pro-wait{opacity:1;transform:none}}
+body.still .pro-wait{opacity:1;transform:none}body.still :is(.pro-in,.pro-enter,.pro-pop svg,.pro-dot:after){animation:none}
