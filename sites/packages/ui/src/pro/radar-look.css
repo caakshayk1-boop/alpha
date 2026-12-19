@@ -32,8 +32,11 @@ html[data-look=radar] body{font-family:var(--text);background:radial-gradient(12
 html[data-look=radar] :is(.app,.stage,.hub,.hub-main,.app-col){background:transparent}
 
 /* Titles, section heads and big figures in Clash Display, as on Radar */
-html[data-look=radar] :is(h1,h2,h3,.pro-h,.pro-title,.hub-title,.t-page,.t-section,.t-heading,.page-head h1,.kit-ph-title){font-family:var(--display);font-weight:600;letter-spacing:-.02em}
-html[data-look=radar] :is(.hs-figure,.roll,.hero-num,.big-num,.kpi-value,.pg-value){font-family:var(--display);font-weight:600;letter-spacing:-.02em}
+/* Clash Display is drawn tight already: the older pages' negative tracking and heavier weights made it look squeezed,
+   so its weight and spacing are set here outright. */
+html[data-look=radar] :is(h1,h2,h3,.pro-h,.pro-title,.hub-title,.t-page,.t-section,.t-heading,.page-head h1,.kit-ph-title){font-family:var(--display);font-weight:600 !important;letter-spacing:-.005em !important}
+html[data-look=radar] :is(.hs-figure,.roll,.hero-num,.big-num,.kpi-value,.pg-value){font-family:var(--display);font-weight:600 !important;letter-spacing:0 !important}
+html[data-look=radar] :is(.hub,.app-col) :is(strong,b){letter-spacing:0}
 html[data-look=radar] :is(p,li,td,dd,small,label,.t-standfirst,.kit-ph-lede){font-family:var(--text)}
 /* Symbols and prices in JetBrains Mono */
 html[data-look=radar] :is(.sym,.ticker-sym,.t-sym,code,kbd,.mono,[data-sym]){font-family:var(--font-mono)}
