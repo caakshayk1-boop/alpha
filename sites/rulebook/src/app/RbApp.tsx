@@ -180,8 +180,8 @@ function LedgerCurve({ pts }: { pts: RbData['curve'] }) {
   return (
     <svg className="rb-curve" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="The book's return against the Nifty 500's, close by close">
       <line x1="0" x2={W} y1={zero} y2={zero} className="rb-zero" />
-      <polyline points={line((x) => x.bench)} className="rb-bench" />
-      <polyline points={line((x) => x.ret)} className="rb-ret" />
+      <polyline points={line((x) => x.bench)} className="rb-bench" pathLength={1} />
+      <polyline points={line((x) => x.ret)} className="rb-ret" pathLength={1} />
     </svg>
   );
 }

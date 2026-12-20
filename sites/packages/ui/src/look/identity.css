@@ -135,3 +135,71 @@ html[data-id=notebook] .nb-glance-row{display:grid;grid-template-columns:1fr 1fr
 html[data-id=notebook] .nb-glance-row span{display:grid;gap:3px}
 html[data-id=notebook] .nb-glance-row small{font-size:12px;color:var(--ink-2)}
 html[data-id=notebook] .nb-glance-row b{font:560 21px/1.1 var(--display)}
+
+/* ═════════ Motion and depth, every page (20 Dec 2026, owner: "more smarter effects … better design … colour fonts ui motions") ═════════
+   Motion says something: a page arrives from below, a figure draws or counts into place, a press gives under the finger.
+   Each identity has one signature move: the night console's wire draws left to right, the ledger's line writes itself
+   across the page, the notebook's study card catches the light. All of it stops under reduced motion. */
+@keyframes id-rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes id-fade{from{opacity:0}}
+@keyframes id-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes id-grow{from{transform:scaleY(0)}}
+@keyframes id-wire{from{transform:scaleX(0)}}
+@keyframes id-pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.18)}100%{transform:scale(1);opacity:1}}
+@keyframes id-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in oklab,var(--accent) 55%,transparent)}60%{box-shadow:0 0 0 7px transparent}}
+@keyframes id-sheen{from{transform:translateX(-120%)}to{transform:translateX(220%)}}
+@keyframes id-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-18%,10%)}}
+/* Every inner page: the page's own head arrives first, then its content */
+html[data-id] main :is(.kit-ph-title,.t-page,.page-head h1){animation:id-rise .55s cubic-bezier(.2,.8,.2,1) both}
+html[data-id] main :is(.kit-ph-lede,.t-standfirst,.kit-ph-eyebrow,.t-kicker){animation:id-fade .7s .12s ease-out both}
+/* Presses give a little under the finger, everywhere */
+html[data-id] :is(.card,.panel,.kit-tile,.scr,.rr-row,.more-grid a,.nb-quick a,.tabbar-m>*){transition:transform .18s cubic-bezier(.2,.8,.2,1),border-color .2s,background-color .2s}
+html[data-id] :is(a.card,button.card,.scr,.rr-row,.more-grid a,.nb-quick a,.kit-ph-statlink):active{transform:scale(.975)}
+@media (hover:hover){html[data-id] :is(a.card,button.card,.scr,.more-grid a):hover{transform:translateY(-2px);border-color:color-mix(in oklab,var(--accent) 35%,var(--line)) !important}}
+/* Tables read as instruments: tabular figures, hairlines, a sticky head */
+html[data-id] :is(.tbl) :is(td,th){font-variant-numeric:tabular-nums}
+html[data-id] .tbl thead th{font:600 11.5px/1.2 var(--text);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+html[data-id] .tbl tbody tr{transition:background-color .2s}
+@media (hover:hover){html[data-id] .tbl tbody tr:hover{background:color-mix(in oklab,var(--accent) 6%,transparent)}}
+
+/* Tripwire: a horizon glow over the grid; the wire draws, its nodes pop, the spread grows, the live dot breathes */
+html[data-id=tripwire][data-theme=dark] body{background:radial-gradient(70% 34% at 85% -6%,#ffa62b24,transparent 70%),radial-gradient(60% 30% at 0% 0%,#3b5bff14,transparent 70%),linear-gradient(var(--tw-grid) 1px,transparent 1px) 0 0/100% 24px,var(--bg) !important;background-attachment:fixed !important}
+html[data-id=tripwire] .tw .tw-night{position:relative;overflow:hidden;background:linear-gradient(180deg,color-mix(in oklab,var(--accent) 9%,var(--card)),var(--card) 55%) !important;border-color:color-mix(in oklab,var(--accent) 28%,var(--line)) !important}
+html[data-id=tripwire] .tw .tw-night::after{content:'';position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--accent) 12%,transparent),transparent);animation:id-sheen 1.6s .3s ease-out both;pointer-events:none}
+html[data-id=tripwire] .tw .tw-wire::before{transform-origin:left;animation:id-wire .9s .15s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=tripwire] .tw .tw-wire li i{animation:id-pop .45s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=tripwire] .tw .tw-wire li:nth-child(1) i{animation-delay:.25s}html[data-id=tripwire] .tw .tw-wire li:nth-child(2) i{animation-delay:.4s}html[data-id=tripwire] .tw .tw-wire li:nth-child(3) i{animation-delay:.55s}html[data-id=tripwire] .tw .tw-wire li:nth-child(4) i{animation-delay:.7s}html[data-id=tripwire] .tw .tw-wire li:nth-child(5) i{animation-delay:.85s}
+html[data-id=tripwire] .tw .tw-wire li[data-k=taken] i,html[data-id=tripwire] .tw .tw-wire li[data-k=closed] i{background:currentColor;box-shadow:0 0 12px currentColor}
+html[data-id=tripwire] .tw .tw-spread rect{transform-box:fill-box;transform-origin:bottom;animation:id-grow .7s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=tripwire] .tw .tw-spread rect:nth-child(2){animation-delay:.05s}html[data-id=tripwire] .tw .tw-spread rect:nth-child(3){animation-delay:.1s}html[data-id=tripwire] .tw .tw-spread rect:nth-child(4){animation-delay:.15s}html[data-id=tripwire] .tw .tw-spread rect:nth-child(5){animation-delay:.2s}html[data-id=tripwire] .tw .tw-spread rect:nth-child(6){animation-delay:.25s}html[data-id=tripwire] .tw .tw-spread rect:nth-child(7){animation-delay:.3s}html[data-id=tripwire] .tw .tw-spread rect:nth-child(8){animation-delay:.35s}
+html[data-id=tripwire] :is(.tw-night-head b i,.pro-dot){animation:id-pulse 2.4s ease-out infinite;border-radius:50%}
+html[data-id=tripwire] .tw .tw-rec .tw-hero-num{text-shadow:0 0 28px color-mix(in oklab,currentColor 35%,transparent)}
+html[data-id=tripwire] main :is(.kit-ph-title,.t-page){text-transform:uppercase;letter-spacing:.03em !important;font-weight:700 !important}
+html[data-id=tripwire] main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){font-family:var(--font-mono) !important;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+
+/* Rulebook: warm paper with a soft vignette; the book's line writes itself, the double rule draws, the due count breathes */
+html[data-id=ledger] body{background:radial-gradient(120% 70% at 50% -10%,transparent 55%,color-mix(in oklab,var(--brass) 10%,transparent)),repeating-linear-gradient(var(--bg) 0 31px,var(--lg-rule) 31px 32px) !important;background-attachment:fixed !important}
+html[data-id=ledger] .rb .rb-curve polyline{stroke-dasharray:1;animation:id-draw 1.4s .2s cubic-bezier(.45,.05,.2,1) both}
+html[data-id=ledger] .rb .rb-curve .rb-bench{stroke-dasharray:none;animation:id-fade 1s .9s ease-out both}
+html[data-id=ledger] .rb .rb-split{animation:id-fade .6s .6s ease-out both}
+html[data-id=ledger] .rb .rb-book .rb-num{animation:id-rise .6s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=ledger] .rb .feed .fc-due{animation:id-rise .5s .3s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=ledger] main :is(.kit-ph-title,.t-page){font-size:clamp(34px,10vw,46px) !important;line-height:1.02 !important}
+html[data-id=ledger] main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){color:var(--brass);letter-spacing:.08em;text-transform:uppercase;font-size:11.5px}
+html[data-id=ledger] .tbl tbody td{border-bottom:1px solid var(--line)}
+html[data-id=ledger] .tbl tfoot td{border-top:3px double var(--ink)}
+
+/* Alpha: an indigo aura; the study card catches the light; the search pill and its shortcuts arrive in order */
+html[data-id=notebook] body{background:radial-gradient(60% 34% at 0% -4%,color-mix(in oklab,var(--accent) 16%,transparent),transparent 70%),radial-gradient(50% 30% at 100% 0%,color-mix(in oklab,#e0a458 12%,transparent),transparent 70%),var(--bg) !important;background-attachment:fixed !important}
+html[data-id=notebook] .nb-study{position:relative;overflow:hidden;isolation:isolate}
+html[data-id=notebook] .nb-study::before{content:'';position:absolute;inset:-40%;z-index:-1;background:radial-gradient(40% 40% at 70% 30%,color-mix(in oklab,var(--accent) 55%,transparent),transparent 70%),radial-gradient(30% 30% at 20% 80%,#e0a45855,transparent 70%);animation:id-drift 14s ease-in-out infinite}
+html[data-id=notebook] .nb-study::after{content:'';position:absolute;inset:0 auto 0 0;width:35%;z-index:-1;background:linear-gradient(90deg,transparent,#ffffff22,transparent);animation:id-sheen 1.8s .5s ease-out both}
+html[data-id=notebook] .nb-search{animation:id-rise .5s cubic-bezier(.2,.8,.2,1) both;transition:box-shadow .25s,border-color .25s}
+html[data-id=notebook] .nb-search:hover,html[data-id=notebook] .nb-search:focus-visible{border-color:color-mix(in oklab,var(--accent) 45%,var(--line));box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 14%,transparent),0 12px 30px -22px #1c1f5a88}
+html[data-id=notebook] .nb-quick a{animation:id-rise .45s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=notebook] .nb-quick a:nth-child(2){animation-delay:.05s}html[data-id=notebook] .nb-quick a:nth-child(3){animation-delay:.1s}html[data-id=notebook] .nb-quick a:nth-child(4){animation-delay:.15s}html[data-id=notebook] .nb-quick a:nth-child(5){animation-delay:.2s}
+html[data-id=notebook] main :is(.kit-ph-title,.t-page){font-size:clamp(30px,8.6vw,40px) !important;line-height:1.08 !important;font-variation-settings:'opsz' 96}
+html[data-id=notebook] main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){font-family:var(--font-mono) !important;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+
+/* Calm: no motion at all for anyone who asks the phone for less */
+@media (prefers-reduced-motion:reduce){html[data-id] *,html[data-id] *::before,html[data-id] *::after{animation:none !important;transition:none !important}}

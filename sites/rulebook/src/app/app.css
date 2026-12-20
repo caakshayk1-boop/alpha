@@ -179,7 +179,7 @@ html[data-site="rulebook"] .hub .sec-head h2 { font-size: 23px; }
 .rb .rb-split b{font:400 clamp(16px,4.6vw,20px)/1.1 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rb .rb-split span{font-size:11.5px;color:var(--ink-2)}
 .rb .rb-next{font-size:13px;margin:10px 2px 0}
-.rb .feed .card[data-kind=due],.rb .feed [data-kind=due]{background:color-mix(in oklab,var(--brass) 12%,var(--card)) !important;border-color:color-mix(in oklab,var(--brass) 40%,var(--line)) !important}
+.rb .feed .fc-due{background:color-mix(in oklab,var(--brass) 12%,var(--card)) !important;border-color:color-mix(in oklab,var(--brass) 40%,var(--line)) !important}
 .rb .rb-practice{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .rb .rb-practice a{display:grid;gap:3px;padding:14px 16px;text-decoration:none;color:var(--ink)}
 .rb .rb-practice b{font:400 22px/1.15 var(--display)}.rb .rb-practice small{color:var(--ink-2);font-size:13px}
