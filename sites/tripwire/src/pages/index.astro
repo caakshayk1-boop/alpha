@@ -8,6 +8,15 @@ import '../app/app.css';
 import '@askakshay/ui/app-kit/look.css';
 import '@askakshay/ui/pro/pro.css';
 import '@askakshay/ui/pro/radar-look.css';
+import '@fontsource/ibm-plex-sans-condensed/500.css';
+import '@fontsource/ibm-plex-sans-condensed/600.css';
+import '@fontsource/ibm-plex-sans-condensed/700.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@askakshay/ui/look/identity.css';
 import TwApp from '../app/TwApp.tsx';
 import { appData } from '../app/data.ts';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
@@ -16,7 +25,7 @@ const title = 'Tripwire: rules that fire at the close, on paper';
 const description = "Tripwire's three written rules, every close: tonight's queue, the open book re-marked on delayed prices, and the whole paper record in R. Paper only, not advice.";
 ---
 <!doctype html>
-<html lang="en-IN" data-site="tripwire" data-look="radar" data-default-theme="dark" data-pro>
+<html lang="en-IN" data-site="tripwire" data-look="radar" data-id="tripwire" data-default-theme="dark" data-pro>
   <head>
     <script is:inline>try{var d=document.documentElement,t=localStorage.getItem('pro:theme');d.dataset.theme=t==='dark'||t==='light'?t:d.dataset.defaultTheme||'dark'}catch(e){}</script>
     <meta charset="utf-8" />
@@ -30,8 +39,6 @@ const description = "Tripwire's three written rules, every close: tonight's queu
     <meta name="apple-mobile-web-app-title" content="Tripwire" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/satoshi.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/clash.woff2" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

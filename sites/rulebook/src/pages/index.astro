@@ -8,6 +8,10 @@ import '../app/app.css';
 import '@askakshay/ui/app-kit/look.css';
 import '@askakshay/ui/pro/pro.css';
 import '@askakshay/ui/pro/radar-look.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/instrument-sans';
+import '@askakshay/ui/look/identity.css';
 import RbApp from '../app/RbApp.tsx';
 import { appData } from '../app/data.ts';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
@@ -16,7 +20,7 @@ const title = 'Rulebook: rules first, on paper';
 const description = 'Rulebook on LockedFree is a paper portfolio with a public record that keeps every loss: four published screens, a fixed book, re-marked on delayed prices. Paper only, not advice.';
 ---
 <!doctype html>
-<html lang="en-IN" data-site="rulebook" data-look="radar" data-default-theme="dark" data-pro>
+<html lang="en-IN" data-site="rulebook" data-look="radar" data-id="ledger" data-default-theme="light" data-pro>
   <head>
     <script is:inline>try{var d=document.documentElement,t=localStorage.getItem('pro:theme');d.dataset.theme=t==='dark'||t==='light'?t:d.dataset.defaultTheme||'dark'}catch(e){}</script>
     <meta charset="utf-8" />
@@ -30,8 +34,6 @@ const description = 'Rulebook on LockedFree is a paper portfolio with a public r
     <meta name="apple-mobile-web-app-title" content="Rulebook" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/icon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/satoshi.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/clash.woff2" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

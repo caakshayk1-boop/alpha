@@ -41,10 +41,11 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.goto(base + '/');
     await pg.locator('nav.tabbar-m button').first().waitFor();
     await pg.waitForFunction(() => !document.querySelector('astro-island')?.hasAttribute('ssr'));
-    assert.equal(await pg.locator('nav.tabbar-m button').count(), 4);
-    assert.match(await pg.locator('.hub-view > section').first().innerText(), /Latest rule run/);
-    assert.match(await pg.locator('.hero').first().innerText(), /Closed paper results[\s\S]*recorded closes[\s\S]*R/);
-    assert.match(await pg.getByText('Some or all delayed quotes could not be checked', { exact: false }).innerText(), /published closes/);
+    // 20 Dec 2026, the night console: five tabs, the night's line and wire first, then the closed record in R.
+    assert.equal(await pg.locator('nav.tabbar-m button').count(), 5);
+    assert.match(await pg.locator('.hub-view > section').first().innerText(), /Rules ran[\s\S]*skipped[\s\S]*open/i);
+    assert.match(await pg.locator('.tw-rec').first().innerText(), /Closed record[\s\S]*closes[\s\S]*R/i);
+    assert.match(await pg.getByText('Some delayed quotes could not be checked', { exact: false }).innerText(), /published closes/);
     await pg.locator('nav.tabbar-m button', { hasText: 'Record' }).click();
     await pg.getByRole('combobox', { name: /Result/ }).selectOption('loss');
     const lossRows = pg.locator('.hub-view .closed .r-chip');
@@ -58,7 +59,7 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
       assert.match(fs.readFileSync(await saved.path(), 'utf8'), /^symbol,rule,exit_date,modelled_net_R,record_type/);
     }
     await pg.locator('nav.tabbar-m button', { hasText: 'Book' }).click();
-    assert.match(await pg.locator('h1').innerText(), /The book/);
+    assert.match(await pg.locator('h1').innerText(), /The book/i);
     const row = pg.locator('.pos button').first();
     if (await row.count()) { await row.click(); await pg.locator('.sheet[role="dialog"]').waitFor(); await pg.keyboard.press('Escape'); await pg.locator('.sheet[role="dialog"]').waitFor({ state: 'detached' }); }
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'the app links to no other askakshay site');
@@ -72,14 +73,14 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.goto(base + '/');
     await pg.getByText('Newer edition published', { exact: false }).waitFor();
     await pg.getByText('Gate on', { exact: true }).waitFor();
-    assert.match(await pg.locator('.today-lead').innerText(), /this page’s figures still use/);
+    assert.match(await pg.locator('.tw-night').innerText(), /this page’s figures still use/);
     appFixture = null;
     // the control room (4 Dec 2026, replacing the retired cover checks; at /overview/ since 7 Dec 2026): the status line states the gate, the wall holds the
     // three engines with their chips, the queue hero carries the ring, and the book strip keeps the closed book's historical net
     await pg.setViewportSize({ width: 1280, height: 800 });
     await pg.goto(base + '/overview/');
     // 12 Dec 2026: the night-band cover gave way to the app's page head; the page is named for what it holds.
-    assert.match(await pg.locator('h1').innerText(), /Tonight's queue/);
+    assert.match(await pg.locator('h1').innerText(), /Tonight's queue/i);
     assert.match(await pg.locator('.tw-eyebrow').innerText(), /control room/i);
     assert.equal(await pg.locator('[data-wall-card]').count(), 3);
     assert.deepEqual(await pg.locator('[data-wall-card]').evaluateAll((els) => els.map((el) => el.dataset.wallCard).sort()), ['MOM', 'QLT', 'ST']);
@@ -90,11 +91,11 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     // the Barometer as its evidence — the same hooks, the same sentence, a new place on the
     // page; the gate's state word rides the persistent strip under the cover.
     assert.equal(await pg.locator('.hero-gate .chip').count(), 1);
-    assert.match(await pg.locator('.hero-gate').innerText(), /Market gate (on|off)/);
+    assert.match(await pg.locator('.hero-gate').innerText(), /Market gate (on|off)/i);
     assert.match(await pg.locator('.ring-num').innerText(), /of|—/);
     assert.equal(await pg.locator('.queue .q-group').count(), 4);
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'Tripwire links to no other askakshay site');
-    assert.match(await pg.locator('main').innerText(), /Closed book · historical net/);
+    assert.match(await pg.locator('main').innerText(), /Closed book · historical net/i);
     // Guard the reported overlap at medium desktop and narrow touch layouts,
     // including a representative long delayed timestamp even when the feed is offline.
     for (const w of [320, 390, 1024, 1280, 1440]) {

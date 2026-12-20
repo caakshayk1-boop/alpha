@@ -7,13 +7,24 @@ import '@askakshay/ui/app-kit/look.css';
 import '../styles/app-trust.css';
 import '@askakshay/ui/pro/pro.css';
 import '@askakshay/ui/pro/radar-look.css';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/fraunces/wght-italic.css';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '@askakshay/ui/look/identity.css';
 import HubApp from '../app-hub/HubApp.tsx';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-const title = 'Alpha · Today';
-const description = 'A daily Indian market overview, followed companies and research tools. Delayed prices, rules-based research, no advice.';
+import { NHPC_SPOTLIGHT, readSpotlights, spotlightHref } from '../lib/weekly-spotlights.ts';
+import { feed } from '../lib/load.ts';
+const title = 'Alpha · Research on 1,000 Indian companies';
+/* The week's study leads the home (20 Dec 2026): its title, company and page, read from the published weekly reads at build. */
+const reads = await feed<unknown>('weekly_reads');
+const lead = readSpotlights(reads)[0] ?? NHPC_SPOTLIGHT;
+const study = { title: lead.title, name: lead.name, date: lead.published_at, href: spotlightHref(lead) };
+const description = 'Research on 1,000 Indian companies: search, scores, studies and your own desk. Delayed prices, rules-based research, no advice.';
 ---
 <!doctype html>
-<html lang="en-IN" data-site="alpha" data-look="radar" data-default-theme="dark" data-pro>
+<html lang="en-IN" data-site="alpha" data-look="radar" data-id="notebook" data-default-theme="light" data-pro>
   <head>
     <script is:inline>try{var d=document.documentElement,t=localStorage.getItem('pro:theme');d.dataset.theme=t==='dark'||t==='light'?t:d.dataset.defaultTheme||'dark'}catch(e){}</script>
     <meta charset="utf-8" />
@@ -27,12 +38,10 @@ const description = 'A daily Indian market overview, followed companies and rese
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/satoshi.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/clash.woff2" crossorigin />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <HubApp client:load />
+    <HubApp client:load study={study} />
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { /* no worker: no offline shell, no harm */ }));</script>
   </body>
 </html>

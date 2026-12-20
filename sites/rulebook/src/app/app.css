@@ -162,3 +162,24 @@ html[data-site="rulebook"] .hub-title { font-size: clamp(27px, 7vw, 35px); }
 html[data-site="rulebook"] .hub .muted { font-size: 13px; }
 html[data-site="rulebook"] .hub .card-head h2 { font-size: 19px; }
 html[data-site="rulebook"] .hub .sec-head h2 { font-size: 23px; }
+
+/* ───────── The ledger book (20 Dec 2026) ───────── */
+.rb .rb-book{padding:18px 18px 14px}
+.rb .rb-book .rb-num{display:block;margin:6px 0 4px;font-size:clamp(40px,12.5vw,54px) !important;line-height:1}
+.rb .rb-cmp{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:13.5px}
+.rb .rb-cmp b{font-weight:600}
+.rb .rb-curve{display:block;width:100%;height:92px;margin:14px 0 6px;overflow:visible}
+.rb .rb-curve polyline{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.rb .rb-curve .rb-ret{stroke:var(--accent);stroke-width:2.2}
+.rb .rb-curve .rb-bench{stroke:var(--ink-2);stroke-width:1.4;stroke-dasharray:4 4}
+.rb .rb-curve .rb-zero{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.rb .rb-book .hero-cap{font-size:12px;margin:0}
+.rb .rb-split{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:3px double var(--ink);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rb .rb-split li{display:grid;gap:2px;min-width:0}
+.rb .rb-split b{font:400 clamp(16px,4.6vw,20px)/1.1 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb .rb-split span{font-size:11.5px;color:var(--ink-2)}
+.rb .rb-next{font-size:13px;margin:10px 2px 0}
+.rb .feed .fc-due{background:color-mix(in oklab,var(--brass) 12%,var(--card)) !important;border-color:color-mix(in oklab,var(--brass) 40%,var(--line)) !important}
+.rb .rb-practice{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rb .rb-practice a{display:grid;gap:3px;padding:14px 16px;text-decoration:none;color:var(--ink)}
+.rb .rb-practice b{font:400 22px/1.15 var(--display)}.rb .rb-practice small{color:var(--ink-2);font-size:13px}
