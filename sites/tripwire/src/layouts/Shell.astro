@@ -92,8 +92,6 @@ const url = new URL(Astro.url.pathname, Astro.site);
     {/* The first-paint face, preloaded so the optional face in styles/fonts.css is usually the real
         one: Inter 400 carries body and display alike since the C2 migration (6 Dec 2026); the
         editorial serif is never preloaded — it serves long-form pages only. DESIGN.md §2. */}
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/satoshi.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="/fonts/clash.woff2" />
     {/* The chosen theme (light, dark, or the phone's own when unset) is applied before the first paint, so a page never flashes the other one. */}
     <script is:inline>try{var d=document.documentElement,t=localStorage.getItem('pro:theme');d.dataset.theme=t==='dark'||t==='light'?t:d.dataset.defaultTheme||'dark'}catch(e){}</script>
     <ClientRouter />

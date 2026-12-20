@@ -119,3 +119,19 @@ html[data-id=notebook] :is(.hub-find,.app-round,.search-open){border-radius:999p
 html[data-id=notebook] .tabbar-m{border-radius:999px !important}
 html[data-id=notebook] .tabbar-m .pro-pill{border-radius:999px !important}
 html[data-id=notebook] :is(.hs-figure,.roll,.hero-num,.big-num,.kpi-value,.pg-value){font-family:var(--display) !important;font-weight:560 !important}
+/* The notebook's home: search first, quick screens, the week's study as an ink card */
+html[data-id=notebook] .nb-search{display:flex;align-items:center;gap:10px;width:100%;height:54px;padding:0 18px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px -22px #1c1f5a66;color:var(--ink-2);font:400 15px/1 var(--text);text-align:left;cursor:pointer}
+html[data-id=notebook] .nb-search span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-id=notebook] .nb-search kbd{font:500 11px var(--font-mono);border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+html[data-id=notebook] .nb-quick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;margin:10px 0 4px}
+html[data-id=notebook] .nb-quick::-webkit-scrollbar{display:none}
+html[data-id=notebook] .nb-quick a{flex:none;white-space:nowrap;font:500 13px/1 var(--text);padding:10px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+html[data-id=notebook] .nb-study{display:grid;gap:10px;padding:20px !important;text-decoration:none;background:var(--ink) !important;color:var(--bg) !important;border:0 !important}
+html[data-id=notebook][data-theme=dark] .nb-study{background:var(--tint) !important;color:var(--ink) !important}
+html[data-id=notebook] .nb-study-k{font:500 11px/1.2 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+html[data-id=notebook] .nb-study-t{font:560 clamp(21px,6vw,25px)/1.18 var(--display)}
+html[data-id=notebook] .nb-study-n{font-size:13px;opacity:.85}
+html[data-id=notebook] .nb-glance-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+html[data-id=notebook] .nb-glance-row span{display:grid;gap:3px}
+html[data-id=notebook] .nb-glance-row small{font-size:12px;color:var(--ink-2)}
+html[data-id=notebook] .nb-glance-row b{font:560 21px/1.1 var(--display)}

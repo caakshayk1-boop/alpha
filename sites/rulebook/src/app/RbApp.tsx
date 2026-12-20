@@ -3,8 +3,8 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
    rolling figures, a sheet for each entry — over the Rulebook's paper ledger, baked in at build (data.ts). The only
    live part is the delayed price from this site's /api/quotes, which re-marks each open entry's price move between
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, Spark, fmt, useHydrated, TabFab } from '@askakshay/ui/app-kit/ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Roll, Chart, Icon, Sheet, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
 import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, estimatedOpenMove, type RbData, type Entry, type EntryMarks, type QuoteState, type Card } from './logic.ts';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
@@ -85,7 +85,7 @@ export default function RbApp({ d }: { d: RbData }) {
         <header className="hub-top">
           <span className="desk-icon" aria-hidden="true">R</span>
           <div>
-            <p className="hub-kicker">Rulebook · public paper portfolio</p>
+            <p className="hub-kicker">Rulebook · a ₹1 crore paper portfolio</p>
             <h1 className="hub-title">{active.title}</h1>
           </div>
           <div className="hub-actions">
@@ -102,6 +102,7 @@ export default function RbApp({ d }: { d: RbData }) {
           {tab === 'book' && <Book {...p} />}
           {tab === 'screens' && <Screens {...p} />}
           {tab === 'record' && <Record {...p} />}
+          {tab === 'practice' && <Practice />}
         </div>
         <p className="hub-foot">A public paper record of four written screens: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the book works</a> · <a href="/privacy/">Privacy</a></p>
         </main>
@@ -114,13 +115,10 @@ export default function RbApp({ d }: { d: RbData }) {
       </aside>
 
       <nav className="tabbar-m" data-dock="" aria-label="Rulebook app tabs">
-        {TABS.map((t, i) => (
-          <Fragment key={t.id}>
-            {i === Math.floor(TABS.length / 2) && <TabFab label={ACTION.label} icon={ACTION.icon} href={ACTION.href} />}
-            <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
-              <Icon name={t.icon} /><span>{t.label}</span>
-            </button>
-          </Fragment>
+        {TABS.map((t) => (
+          <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+            <Icon name={t.icon} /><span>{t.label}</span>
+          </button>
         ))}
       </nav>
 
@@ -170,6 +168,45 @@ function SinceVisit({ d }: { d: RbData }) {
   );
 }
 
+/* The book against the Nifty 500 on one scale (20 Dec 2026): the ledger's own curve solid, the benchmark dashed. */
+function LedgerCurve({ pts }: { pts: RbData['curve'] }) {
+  const xs = pts.filter((x) => x.ret != null);
+  if (xs.length < 2) return null;
+  const vals = xs.flatMap((x) => [x.ret!, ...(x.bench != null ? [x.bench] : [])]);
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1, W = 640, H = 110;
+  const at = (i: number, v: number) => `${((i / (xs.length - 1)) * W).toFixed(1)},${(H - 6 - ((v - lo) / span) * (H - 12)).toFixed(1)}`;
+  const line = (f: (x: (typeof xs)[number]) => number | null) => xs.map(f).map((v, i) => (v == null ? null : at(i, v))).filter(Boolean).join(' ');
+  const zero = (H - 6 - ((0 - lo) / span) * (H - 12)).toFixed(1);
+  return (
+    <svg className="rb-curve" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="The book's return against the Nifty 500's, close by close">
+      <line x1="0" x2={W} y1={zero} y2={zero} className="rb-zero" />
+      <polyline points={line((x) => x.bench)} className="rb-bench" />
+      <polyline points={line((x) => x.ret)} className="rb-ret" />
+    </svg>
+  );
+}
+/* The weekly screens use Friday's close and are normally published on the Saturday after it. */
+function nextRun(asOf: string | null): string | null {
+  if (!asOf) return null;
+  const t = new Date(asOf + 'T00:00:00Z'); const add = (6 - t.getUTCDay() + 7) % 7 || 7;
+  t.setUTCDate(t.getUTCDate() + add);
+  return t.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+/* Practice (20 Dec 2026): the Gate and the Plan as a tab, the visitor's own space, kept on this device. */
+function Practice() {
+  const links: [string, string, string][] = [
+    ['/gate/', 'The Gate', 'Check one paper entry: set a stop, a size and a loss limit before you record it'],
+    ['/plan/', 'The Plan', 'Write a monthly plan in six short steps'],
+    ['/practice/', 'Practice your own rules', 'How the Gate and the Plan work, and what they never do'],
+  ];
+  return (
+    <>
+      <p className="lede">Your own paper practice beside the public book. It stays in this browser and never changes the public record.</p>
+      <ul className="rb-practice">{links.map(([href, t, note]) => <li key={href}><a className="card" href={href}><b>{t}</b><small>{note}</small></a></li>)}</ul>
+    </>
+  );
+}
+
 function Today(p: P) {
   const { d } = p;
   const cards = useMemo(() => feed(d, p.marks), [d, p.marks]);
@@ -180,19 +217,18 @@ function Today(p: P) {
   const curve = d.curve.flatMap(x => x.ret == null ? [] : [x.ret]);
   return (
     <>
-      <section className="hero card" aria-label="The published paper account">
-        <div className="hero-head"><span>Paper equity, the book value</span><span className="muted">{d.account.exact ? 'Reconciled' : 'As filed'}</span></div>
-        <p className="rb-basis">Published ledger close · {d.asOf ? dmy(d.asOf) : 'date unavailable'} · after charges</p>
+      <section className="hero card rb-book" aria-label="The published paper account">
+        <p className="rb-basis">Book value at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges · {d.account.exact ? 'reconciled' : 'as filed'}</p>
         <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />
-        <p className="hero-sub">{d.account.sinceStart != null ? <><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</> : 'The record has just begun'}{d.account.bench != null ? <> · Nifty 500 <b data-tone={tone(d.account.bench)}>{fmt.pct(d.account.bench)}</b></> : ''}</p>
-        <Spark vals={curve} w={640} h={96} toneOf={d.account.sinceStart} />
-        <p className="hero-cap">Return on the starting capital{d.capital ? ` of ${rs(d.capital)}` : ''}, close by close, after charges</p>
-        <div className="chips" role="list">
-          <span className="chip" role="listitem"><span>Open entries</span><b>{d.open.length}</b>{d.waiting.length > 0 && <small>{d.waiting.length} waiting</small>}</span>
-          <span className="chip" role="listitem"><span>In shares</span><b>{rs(d.account.shares)}</b></span>
-          <span className="chip" role="listitem"><span>Cash</span><b>{rs(d.account.cash)}</b></span>
-          <span className="chip" role="listitem"><span>Open P&amp;L at ledger close</span><Money v={d.account.openNet} /><small>After charges</small></span>
-        </div>
+        <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
+        <LedgerCurve pts={d.curve} />
+        <p className="hero-cap">The book (solid) and the Nifty 500 (dashed), return on the starting capital{d.capital ? ` of ${rs(d.capital)}` : ''}, close by close, after charges</p>
+        <ul className="rb-split" aria-label="Where the book stands">
+          <li><b>{d.open.length}</b><span>holdings{d.waiting.length > 0 ? ` · ${d.waiting.length} waiting` : ''}</span></li>
+          <li><b>{rs(d.account.shares)}</b><span>in shares</span></li>
+          <li><b>{rs(d.account.cash)}</b><span>cash</span></li>
+          <li><Money v={d.account.openNet} /><span>open P&amp;L</span></li>
+        </ul>
       </section>
 
       <SinceVisit d={d} />
@@ -201,7 +237,7 @@ function Today(p: P) {
         summary={warnings.length ? 'Review ' + new Set(warnings.map(c => c.sym)).size + ' flagged companies' : 'Review the paper portfolio'} open={p.open} />
 
       <section aria-labelledby="h-feed" className="feed">
-        <div className="sec-head"><h2 id="h-feed">Needs attention</h2><span className="muted">{warnings.length} flagged</span></div>
+        <div className="sec-head"><h2 id="h-feed">Due this week</h2><span className="muted">{warnings.length} flagged</span></div>
         <p className="hub-note rb-basis">Price warnings use the dated source shown on each card. A warning does not record an exit.</p>
         {!warnings.length && <div className="card quiet"><p>No stop or time-limit warnings on the prices shown.</p></div>}
         {(showAll ? warnings : warnings.slice(0, 3)).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
@@ -209,7 +245,7 @@ function Today(p: P) {
       </section>
 
       <section aria-labelledby="h-scr">
-        <div className="sec-head"><h2 id="h-scr">The four screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>All</button></div>
+        <div className="sec-head"><h2 id="h-scr">Four screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>Compare</button></div>
         <div className="scr-grid">
           {d.screens.map((s) => (
             <button key={s.id} type="button" className="card scr" data-scr={s.id} onClick={() => p.go('screens')}>
@@ -219,6 +255,7 @@ function Today(p: P) {
             </button>
           ))}
         </div>
+        {nextRun(d.asOf) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(d.asOf)}, from Friday's close.</p>}
       </section>
 
       <section className="card rb-open-summary" aria-labelledby="h-marks">
@@ -228,7 +265,7 @@ function Today(p: P) {
       </section>
 
       {activity.length > 0 && <section aria-labelledby="h-activity" className="feed">
-        <div className="sec-head"><h2 id="h-activity">Ledger activity</h2></div>
+        <div className="sec-head"><h2 id="h-activity">Ledger entries</h2></div>
         {activity.slice(0, 5).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
       </section>}
 
