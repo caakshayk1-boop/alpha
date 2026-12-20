@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const topics = { trend: 'Trend', peers: 'Peers', risk: 'Risk' };
 type Topic = keyof typeof topics;
-type Answer = { source: 'workers-ai' | 'metrics'; date: string; lines: string[] };
+type Answer = { source: 'workers-ai' | 'metrics'; kind?: 'written'; date: string; lines: string[] };
 
 function Star() {
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -47,8 +47,8 @@ export function Research({ sym, compact = false }: { sym: string; compact?: bool
     </div>
     <div className="research-result" aria-live="polite" aria-atomic="true">
       {topic && (typeof answer === 'string' ? <p>{answer}</p> : !answer ? <p>Checking {sym}…</p> : <>
-        <p><b>{sym}</b> · {answer.source === 'workers-ai' ? 'AI-ranked facts' : 'Published metrics'} · Radar · <time dateTime={answer.date}>{answer.date}</time></p>
-        <ul>{answer.lines.map(line => <li key={line}>{line}</li>)}</ul>
+        <p><b>{sym}</b> · {answer.kind === 'written' ? 'Written by AI from these figures, every number checked' : answer.source === 'workers-ai' ? 'AI-ranked facts' : 'Published metrics'} · Radar · <time dateTime={answer.date}>{answer.date}</time></p>
+        {answer.kind === 'written' ? <p className="research-note">{answer.lines[0]}</p> : <ul>{answer.lines.map(line => <li key={line}>{line}</li>)}</ul>}
       </>)}
     </div>
   </div>;

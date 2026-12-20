@@ -19,12 +19,13 @@ export async function researchBrief(request, get = fetch) {
     const result = await get(url.href, { signal:AbortSignal.timeout(9500), redirect:'manual' });
     if (result.status === 404) return output({error:'No coverage in this edition'},404);
     if (!result.ok) throw new Error();
-    const {source, date, lines} = await result.json();
+    const {source, date, lines, kind} = await result.json();
     if (!['workers-ai','metrics'].includes(source) || !/^\d{4}-\d\d-\d\d$/.test(date) ||
         !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10)!==date ||
         !Array.isArray(lines)) throw new Error();
     const facts = [...new Set(lines.filter(line=>typeof line==='string' && line.trim() && line.length<=420).map(line=>line.trim()))].slice(0,3);
     if (!facts.length) throw new Error();
-    return output({s,q,source,date,lines:facts});
+    // A written answer (20 Dec 2026) is one checked paragraph from the same facts; it is labelled as written, not ranked.
+    return output({s,q,source,date,lines:facts,...(kind==='written'&&source==='workers-ai'&&facts.length===1?{kind:'written'}:{})});
   } catch { return output({error:'Research temporarily unavailable'},503); }
 }
