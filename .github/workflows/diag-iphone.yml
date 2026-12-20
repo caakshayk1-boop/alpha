@@ -23,7 +23,7 @@ jobs:
           curl -sfo .github/diag/mock/fonts/clash.woff2 https://radar.askakshay.com/assets/clash.woff2 || true
           curl -sfo .github/diag/mock/fonts/satoshi.woff2 https://radar.askakshay.com/assets/satoshi.woff2 || true
           ls -la .github/diag/mock/fonts
-          NODE_PATH=/tmp/pw/node_modules node .github/diag/${{ vars.DIAG_SCRIPT || 'preview' }}.cjs
+          NODE_PATH=/tmp/pw/node_modules node .github/diag/${{ vars.DIAG_SCRIPT || 'card' }}.cjs
       - run: |
           mkdir -p diag-out && mv shots/* diag-out/ && git config user.name diag && git config user.email diag@users.noreply.github.com
           git add diag-out && git commit -qm "diag: iPhone shots" && git push -q -f origin HEAD:${{ github.ref_name }}-out
