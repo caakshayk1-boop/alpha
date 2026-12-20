@@ -12,3 +12,8 @@ test('a note that gives a cause, a forecast or advice is dropped',()=>{
  assert.equal(checkNote('Up.',facts),'length')
  assert.equal(checkNote(undefined,facts),'empty')
 })
+test('a note that grades a figure is dropped',()=>{
+ const f=['P/E valuation was 18.60×, below the Information Technology peer median of 27.00× (40 peers).','RSI momentum was 83.10, above the Information Technology peer median of 50.00 (40 peers).']
+ assert.equal(checkNote('Valuation risk is relatively low at 18.60×, below the peer median of 27.00×, and RSI was 83.10.',f),'judgement')
+ assert.equal(checkNote('The P/E of 18.60× was below the peer median of 27.00×, and RSI of 83.10 was above the median of 50.00.',f),'')
+})

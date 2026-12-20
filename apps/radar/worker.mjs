@@ -85,12 +85,15 @@ async function synopsis(env,intraday=false){
 const WRITER='@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const numbers=t=>(t.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>x.replace(/,/g,'').replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1'))
 const ADVICE=/\b(buy|sell|should|recommend|target|expect|will|likely|because of|due to|investors|traders|news|rbi|fed|budget|earnings|policy|outlook)\b/gi
+// Words that grade a figure (cheap, risky, strong) are the model's opinion, not the facts' comparison: a note that uses one is dropped.
+const JUDGE=/\b(relatively|moderate(ly)?|cheap|expensive|overbought|oversold|attractive|undervalued|overvalued|safe|risky|strong(ly)?|weak|solid|healthy|concern(ing)?|impressive|poor|good|bad)\b|\brisks? (is|are|was|were) (low|high)\b/i
 export function checkNote(text,facts,max=520){
  if(typeof text!=='string')return 'empty'
  const t=text.trim().replace(/\s+/g,' ')
  if(t.length<60||t.length>max)return 'length'
  const said=facts.join(' ').toLowerCase()
  if((t.match(ADVICE)||[]).some(w=>!said.includes(w.toLowerCase())))return 'words'
+ if(JUDGE.test(t))return 'judgement'
  const known=new Set(numbers(facts.join(' ')))
  const stray=numbers(t).filter(n=>!known.has(n))
  return stray.length?'number:'+stray[0]:''
@@ -271,7 +274,7 @@ async function research(env,url){
   // Step 3 (20 Dec 2026): the research card's answer is written in plain words from the same facts, checked like the close note.
   const ask=models[topic]?.query??questions[topic]
   const out=await env.AI.run(WRITER,{max_tokens:150,temperature:0.2,messages:[
-   {role:'system',content:'You answer a question about one Indian listed company for a reader who is not an expert. Write two or three short plain sentences, under 380 characters in all. Use only the facts given, and copy every number exactly as written there. Do not give causes, news, forecasts or advice, and do not mention dates.'},
+   {role:'system',content:'You answer a question about one Indian listed company for a reader who is not an expert. Write two or three short plain sentences, under 380 characters in all. Use only the facts given, and copy every number exactly as written there. Do not give causes, news, forecasts or advice, do not mention dates, and do not grade anything as high, low, good, bad, cheap or risky: say only how each figure compares with the peer median, as the facts do.'},
    {role:'user',content:'Question: '+ask+'\nCompany: '+x.sym+(x.name?' ('+x.name+')':'')+'\nFacts:\n- '+facts.join('\n- ')}]})
   const text=String(out?.response??'').trim().replace(/\s+/g,' ')
   const why=checkNote(text,[...facts,x.sym,x.name||''],400)
