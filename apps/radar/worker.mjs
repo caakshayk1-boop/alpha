@@ -84,12 +84,13 @@ async function synopsis(env,intraday=false){
 // fails is dropped and the ranked statements stand, so nothing unchecked reaches the page.
 const WRITER='@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const numbers=t=>(t.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>x.replace(/,/g,'').replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1'))
-const ADVICE=/\b(buy|sell|should|recommend|target|expect|will|likely|because of|due to|investors|traders|news|rbi|fed|budget|earnings|policy|outlook)\b/i
-export function checkNote(text,facts){
+const ADVICE=/\b(buy|sell|should|recommend|target|expect|will|likely|because of|due to|investors|traders|news|rbi|fed|budget|earnings|policy|outlook)\b/gi
+export function checkNote(text,facts,max=520){
  if(typeof text!=='string')return 'empty'
  const t=text.trim().replace(/\s+/g,' ')
- if(t.length<60||t.length>520)return 'length'
- if(ADVICE.test(t)&&!facts.some(f=>ADVICE.test(f)))return 'words'
+ if(t.length<60||t.length>max)return 'length'
+ const said=facts.join(' ').toLowerCase()
+ if((t.match(ADVICE)||[]).some(w=>!said.includes(w.toLowerCase())))return 'words'
  const known=new Set(numbers(facts.join(' ')))
  const stray=numbers(t).filter(n=>!known.has(n))
  return stray.length?'number:'+stray[0]:''
@@ -257,7 +258,7 @@ async function research(env,url){
  const screen=await (await feed('screen')).json()
  const x=screen.rows.find(x=>x.sym===sym)
  if(!x)return json({error:'No coverage'},0,404)
- return cache('research/2/'+screen.date+'/'+sym+'/'+topic,async()=>{
+ return cache('research/3/'+screen.date+'/'+sym+'/'+topic,async()=>{
  const facts=evidence(x,screen.rows)
  if(Object.hasOwn(models,topic)){
  const scan=setup(x,topic)
@@ -266,6 +267,17 @@ async function research(env,url){
  facts.push('Volume was '+x.vol_spike.toFixed(2)+'× the 20-day reference. Average true range was '+x.atr_pct.toFixed(2)+'% of price.',
  'The close was '+(100*(x.price/x.sma20-1)).toFixed(2)+'% relative to its 20-day average. The MACD histogram was '+x.macd_h.toFixed(2)+'.')
  }
+ if(facts.length>=3&&env.AI)try{
+  // Step 3 (20 Dec 2026): the research card's answer is written in plain words from the same facts, checked like the close note.
+  const ask=models[topic]?.query??questions[topic]
+  const out=await env.AI.run(WRITER,{max_tokens:150,temperature:0.2,messages:[
+   {role:'system',content:'You answer a question about one Indian listed company for a reader who is not an expert. Write two or three short plain sentences, under 380 characters in all. Use only the facts given, and copy every number exactly as written there. Do not give causes, news, forecasts or advice, and do not mention dates.'},
+   {role:'user',content:'Question: '+ask+'\nCompany: '+x.sym+(x.name?' ('+x.name+')':'')+'\nFacts:\n- '+facts.join('\n- ')}]})
+  const text=String(out?.response??'').trim().replace(/\s+/g,' ')
+  const why=checkNote(text,[...facts,x.sym,x.name||''],400)
+  if(!why)return json({source:'workers-ai',kind:'written',date:screen.date,lines:[text]},3600)
+  console.log('research note dropped',why)
+ }catch(err){console.log('research note failed',String(err?.message||'').slice(0,80))}
  if(facts.length>=2)try{
  const result=await env.AI.run('@cf/baai/bge-reranker-base',{query:models[topic]?.query??questions[topic],contexts:facts.map(text=>({text})),top_k:facts.length})
  const ranks=result?.response??result?.data??result
