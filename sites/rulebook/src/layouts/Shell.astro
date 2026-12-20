@@ -21,6 +21,10 @@ import '@askakshay/ui/app-kit/look.css';
 import '@askakshay/ui/app-kit/pages.css';
 import '@askakshay/ui/pro/pro.css';
 import '@askakshay/ui/pro/radar-look.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/instrument-sans';
+import '@askakshay/ui/look/identity.css';
 import ribbonBoot from '../scripts/ribbon-boot.js?url&no-inline';
 import { ClientRouter } from 'astro:transitions';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
@@ -41,7 +45,7 @@ import { CONTACT } from '@rb/site.ts';
 /* The new Rulebook's shell (2 Dec 2026). Rulebook stands alone: no links to the other askakshay sites (owner, 1 Dec 2026). The strip above
    the header carries the one date every page depends on, the ledger close. Strict CSP: no inline script or style anywhere in the markup. */
 interface Props { title: string; description: string; current?: string; image?: string; noindex?: boolean; strip?: boolean }
-const { title, description, current, image = '/og/default.png', noindex = false, strip = true } = Astro.props;
+const { title, description, current, image = '/og/default.png', noindex = false, strip = false } = Astro.props;
 const L = ledger();
 /* The app frame (9 Dec 2026): every page wears the home's tabs and its "More" list (app/nav.ts), so the whole site
    reads as one app. A tab opens on the home; a page that belongs to a tab lights it (tabOf). Pages still pass
@@ -65,7 +69,7 @@ const full = title === 'Rulebook' ? 'Rulebook: rules first, on paper' : `${title
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
-<html lang="en-IN" data-site="rulebook" data-look="radar" data-default-theme="dark" data-hub data-pro data-pro-pages data-not-found={/^\/404(\.html)?\/?$/.test(here) ? '' : undefined}>
+<html lang="en-IN" data-site="rulebook" data-look="radar" data-id="ledger" data-default-theme="light" data-hub data-pro data-pro-pages data-not-found={/^\/404(\.html)?\/?$/.test(here) ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

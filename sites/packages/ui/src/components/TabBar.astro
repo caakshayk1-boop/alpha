@@ -25,7 +25,7 @@ const PATHS: Record<Own, string> = {
   pro: '<path d="M7 4h10l4 5-9 11L3 9Z"/><path d="M3 9h18M12 20 8.5 9l2-5M12 20l3.5-11-2-5"/>',
 };
 ---
-<nav class="tabbar-m" aria-label={`${name} sections`} data-dock={action ? '' : undefined}>
+<nav class="tabbar-m" aria-label={`${name} sections`} data-dock="">
   {tabs.map((t, i) => <Fragment>{action && i === mid && <a class="tab-fab" href={action.href} aria-current={action.href === current ? 'page' : undefined}><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[action.icon]} /></svg></b><span>{action.label}</span></a>}<a href={t.href} aria-current={t.href === current ? 'page' : undefined}>
     {t.icon.startsWith('app-')
       ? <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[t.icon.slice(4)]} /></svg>

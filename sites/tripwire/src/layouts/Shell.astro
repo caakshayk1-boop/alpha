@@ -23,6 +23,15 @@ import '@askakshay/ui/app-kit/look.css';
 import '@askakshay/ui/app-kit/pages.css';
 import '@askakshay/ui/pro/pro.css';
 import '@askakshay/ui/pro/radar-look.css';
+import '@fontsource/ibm-plex-sans-condensed/500.css';
+import '@fontsource/ibm-plex-sans-condensed/600.css';
+import '@fontsource/ibm-plex-sans-condensed/700.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@askakshay/ui/look/identity.css';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
@@ -41,7 +50,7 @@ import { longDate } from '../lib/fmt.ts';
    the one date every page depends on, the last close the rules ran on. The CSP allows no inline script; every script is a file,
    and scripts/shell-boot.ts re-initialises the shell's widgets after each client-side navigation (astro:page-load). */
 interface Props { title: string; description: string; current?: string; noindex?: boolean; strip?: boolean }
-const { title, description, current, noindex = false, strip = true } = Astro.props;
+const { title, description, current, noindex = false, strip = false } = Astro.props;
 const d = lastDay();
 /* The app frame (9 Dec 2026): every page wears the home's tabs and its "More" list (app/nav.ts), so the whole site
    reads as one app. A tab opens on the home; a page that belongs to a tab lights it (tabOf). Pages still pass
@@ -50,9 +59,9 @@ const here = Astro.url.pathname;
 /* Long-form documents read in full; every other page clamps its lead and notes behind "More" (app-clamp.mjs). */
 const isDoc = /^\/(about|privacy|terms|method|reads|pro)(\/|\.|$)/.test(here);
 const appTabs = TABS.map((t) => ({ href: TAB_HREF(t.id), label: t.label, icon: t.icon }));
-const lit = here.startsWith(ACTION.href) ? undefined : tabOf(here);
+const lit = tabOf(here);
 /* The Edition pages light the raised Edition button, not Today (19 Dec 2026). */
-const litHref = here.startsWith(ACTION.href) ? ACTION.href : lit ? TAB_HREF(lit) : undefined;
+const litHref = lit ? TAB_HREF(lit) : undefined;
 /* The app screen header (12 Dec 2026, owner: "all the pages ... core app flow type, not only the first four"): every inner
    page opens like a screen pushed from the app, with a back pill to the tab it belongs to (Today when it belongs to none),
    search and More; the page's own head names it. The slim market tape stays under the header; the command bar's freshness pill left
@@ -64,7 +73,7 @@ const full = title === 'Tripwire' ? 'Tripwire: rules that fire at the close, on 
 const url = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
-<html lang="en-IN" data-site="tripwire" data-look="radar" data-default-theme="dark" data-hub data-pro data-pro-pages>
+<html lang="en-IN" data-site="tripwire" data-look="radar" data-id="tripwire" data-default-theme="dark" data-hub data-pro data-pro-pages>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -108,7 +117,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <header class="cmd app-top pro-head">
       <a class="app-back" href={backHref} aria-label={`Back to ${backTab.label}`}><svg class="ico" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg><span>{backTab.label}</span></a>
       <span class="pro-tile" aria-hidden="true">T</span>
-      <div class="pro-titles"><p class="pro-kicker">Tripwire · {lit === undefined && here.startsWith(ACTION.href) ? 'Edition' : backTab.label}</p><p class="pro-h">{title}</p></div>
+      <div class="pro-titles"><p class="pro-kicker">Tripwire · {backTab.label}</p><p class="pro-h">{title}</p></div>
       <CommandPalette id="tripwire-palette" label="Search Tripwire" items={[
         { title: 'Today', hint: 'The latest published night', href: '/', group: 'Sections' },
         { title: 'Book', hint: 'Open paper positions', href: '/book/', group: 'Sections' },
@@ -134,7 +143,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <AppMore name="Tripwire" more={MORE} path={here} />
     </header>
     <div class="pro-statusrow"><a class="pro-status" href="/status/"><i class="pro-dot" aria-hidden="true"></i><b>Rules ran</b><span>{d ? ` · ${longDate(d.asOf)} close` : ' · no night yet'}</span></a></div>
-    <TickerStrip />
+    {strip && <TickerStrip />}
     <div class="app-col">
     {strip && <CoreStrip />}
     <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>
@@ -146,7 +155,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     </div>
     </div>
     </div>
-    <TabBar name="Tripwire" current={litHref} action={ACTION} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
+    <TabBar name="Tripwire" current={litHref} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
     <script src="../scripts/oldlinks.ts"></script>
     <script src="../scripts/strip-driver.ts"></script>
     <script src="../scripts/shell-boot.ts"></script>

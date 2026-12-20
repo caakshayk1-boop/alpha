@@ -17,4 +17,11 @@ export const ICONS: Record<string, string> = {
   ledger: 'M6 4h12v16H6zM9 8h6M9 12h6M9 16h3',
   screens: 'M4 6h16M7 12h10M10 18h4',
   shield: 'M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+  user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 20a8 8 0 0 1 16 0',
+  filter: 'M4 5h16l-6 7v6l-4 2v-8z',
+  read: 'M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14',
+  desk: 'M3 7h18v11H3zM3 11h18',
+  company: 'M5 21V5l7-2v18M12 9h7v12M8 8h1M8 12h1M8 16h1M15 13h1M15 17h1',
+  target: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
 };

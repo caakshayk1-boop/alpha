@@ -7,13 +7,18 @@ import '@askakshay/ui/app-kit/look.css';
 import '../styles/app-trust.css';
 import '@askakshay/ui/pro/pro.css';
 import '@askakshay/ui/pro/radar-look.css';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/fraunces/wght-italic.css';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '@askakshay/ui/look/identity.css';
 import HubApp from '../app-hub/HubApp.tsx';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 const title = 'Alpha · Today';
 const description = 'A daily Indian market overview, followed companies and research tools. Delayed prices, rules-based research, no advice.';
 ---
 <!doctype html>
-<html lang="en-IN" data-site="alpha" data-look="radar" data-default-theme="dark" data-pro>
+<html lang="en-IN" data-site="alpha" data-look="radar" data-id="notebook" data-default-theme="light" data-pro>
   <head>
     <script is:inline>try{var d=document.documentElement,t=localStorage.getItem('pro:theme');d.dataset.theme=t==='dark'||t==='light'?t:d.dataset.defaultTheme||'dark'}catch(e){}</script>
     <meta charset="utf-8" />

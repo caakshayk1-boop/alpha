@@ -1,0 +1,121 @@
+/* One family, four faces (20 Dec 2026, owner: "all 4 are very common, not very different … one theme basis, but each very
+   different … purpose clear"). Each app sets data-id on <html>; the family keeps one skeleton (spacing, header, tab bar,
+   motion) and each app brings its own type, colour, corners and signature. Layered over radar-look.css, whose structural
+   rules (tab bar, header sizes) still apply; the tokens here win by selector weight and !important, as radar-look's did.
+
+   Tripwire (data-id=tripwire): the night console. Rules fire at the close, so the app lives at night: navy and amber,
+     IBM Plex Sans Condensed capitals for heads and figures, Plex Mono for symbols, sharp 10px corners, a faint 24px grid.
+   Rulebook / LockedFree (data-id=ledger): the ledger book. A slow ₹1 crore paper portfolio: cream paper and bottle green,
+     Instrument Serif for heads and rupee figures, Instrument Sans for text, ruled lines and a double rule under totals.
+   Alpha (data-id=notebook): the research notebook. 1,000 companies to study: warm paper and indigo ink, Fraunces for
+     heads, Geist for text, Geist Mono for figures, soft 22px cards and round controls. */
+
+/* ───────── The family skeleton ───────── */
+html[data-id]{--fam-gap:20px;font-variant-numeric:tabular-nums}
+html[data-id] body{font-family:var(--text);color:var(--ink)}
+/* Inner pages: one slim header. The page's own heading names the page, so the header carries only the way back, the app and
+   the section, and its buttons. No more titles cut to "The en…", no title said twice. */
+html[data-id][data-pro-pages]:root[data-site] .cmd.app-top.pro-head{grid-template-columns:auto minmax(0,1fr) auto auto auto;min-height:56px;padding-block:8px}
+html[data-id][data-pro-pages] .pro-head .pro-tile{display:none}
+html[data-id][data-pro-pages] .pro-head .pro-h{display:none}
+html[data-id][data-pro-pages] .pro-head .pro-kicker{font:600 13px/1.2 var(--text);color:var(--ink-2);letter-spacing:.01em}
+html[data-id][data-pro-pages] .stage>.pro-statusrow{display:none}
+/* The inner page's own head: the title it always had, now the one title on the screen, never cut */
+html[data-id][data-pro-pages] .app-col main :is(h1,.kit-ph-title,.t-page){white-space:normal;overflow:visible;text-overflow:clip}
+/* Cards rise once, never on every scroll; motion respects the phone's setting */
+@media (prefers-reduced-motion:reduce){html[data-id] *{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+
+/* ═════════ Tripwire: the night console ═════════ */
+html[data-id=tripwire][data-look]{
+  --display:'IBM Plex Sans Condensed','IBM Plex Sans',Arial,sans-serif !important;
+  --text:'IBM Plex Sans',Arial,sans-serif !important;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,monospace !important;--font-data:var(--font-mono) !important;--font-numeric:var(--font-mono) !important;
+  --radius-card:10px !important;--radius-control:8px !important;--r-panel:10px !important;--r-l:10px !important;
+  --pro-page:#f2f1ed !important;--paper:#f2f1ed !important;--bg:#f2f1ed !important;
+  --surface:#fff !important;--card:#fff !important;--paper-2:#ecebe6 !important;--surface-2:#ecebe6 !important;--tile:#ecebe6 !important;
+  --ink:#121620 !important;--ink-2:#5b6270 !important;--ink-3:#5b6270 !important;--line:#d9d7cf !important;--rule:#d9d7cf !important;
+  --aura:#d9730d !important;--accent:#b45d06 !important;--tint:#fbe3c4 !important;--core:#121a2b !important;--bloom:#3a2a14 !important;
+  --up:#0f8a5f !important;--down:#c8382e !important;--pass:#0f8a5f !important;--block:#c8382e !important;--tw-grid:#00000009;
+}
+html[data-id=tripwire][data-look][data-theme=dark]{
+  --pro-page:#070a12 !important;--paper:#070a12 !important;--bg:#070a12 !important;
+  --surface:#0d121d !important;--card:#0d121d !important;--paper-2:#131a28 !important;--surface-2:#131a28 !important;--tile:#131a28 !important;
+  --ink:#e8ebf1 !important;--ink-2:#8f98ab !important;--ink-3:#8f98ab !important;--line:#1d2534 !important;--rule:#1d2534 !important;
+  --aura:#ffa62b !important;--accent:#ffa62b !important;--tint:#3a2a12 !important;--core:#0b1220 !important;--bloom:#2a1d0c !important;
+  --up:#39d98a !important;--down:#ff6159 !important;--pass:#39d98a !important;--block:#ff6159 !important;--tw-grid:#ffffff07;
+}
+html[data-id=tripwire] body{background:linear-gradient(var(--tw-grid) 1px,transparent 1px) 0 0/100% 24px,var(--bg) !important}
+html[data-id=tripwire] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:10px !important;background:var(--card) !important;box-shadow:none !important}
+html[data-id=tripwire] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:600 !important;letter-spacing:.005em !important}
+html[data-id=tripwire] .hub-title{text-transform:uppercase;letter-spacing:.04em !important;font-weight:700 !important}
+html[data-id=tripwire] .hub :is(.card-head,.sec-head,.hero-head) h2{text-transform:uppercase;letter-spacing:.03em !important;font-size:18px !important}
+html[data-id=tripwire] :is(.hub-kicker,.pro-kicker,.tw-eyebrow){font-family:var(--font-mono) !important;text-transform:uppercase;letter-spacing:.1em !important;font-size:11px !important}
+/* The mark: a tripwire, a line with a node on it, in place of the letter tile */
+html[data-id=tripwire] .hub .desk-icon{position:relative;overflow:hidden;font-size:0 !important;color:transparent !important;background:transparent !important;border:1.5px solid var(--accent);border-radius:8px !important;box-shadow:none !important}
+html[data-id=tripwire] .hub .desk-icon::before{content:'';position:absolute;left:5px;right:5px;top:50%;height:1.5px;background:var(--accent)}
+html[data-id=tripwire] .hub .desk-icon::after{content:'';position:absolute;left:58%;top:calc(50% - 4.5px);width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+html[data-id=tripwire] :is(.hub-find,.app-round,.search-open){border-radius:8px !important;border:1px solid var(--line) !important;background:var(--card) !important}
+html[data-id=tripwire] .tabbar-m{border-radius:12px !important}
+html[data-id=tripwire] .tabbar-m .pro-pill{border-radius:8px !important}
+html[data-id=tripwire] .pro-status{border-radius:6px !important;font-family:var(--font-mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+html[data-id=tripwire] :is(.r-chip,.r-big,.rr-val b,.tw-hero-num){font-family:var(--display) !important}
+
+/* ═════════ Rulebook: the ledger book ═════════ */
+html[data-id=ledger][data-look]{
+  --display:'Instrument Serif',Georgia,serif !important;
+  --text:'Instrument Sans Variable','Instrument Sans',Arial,sans-serif !important;
+  --font-mono:'Instrument Sans Variable','Instrument Sans',Arial,sans-serif !important;--font-data:var(--font-mono) !important;--font-numeric:var(--font-mono) !important;
+  --radius-card:16px !important;--radius-control:12px !important;--r-panel:16px !important;--r-l:16px !important;
+  --pro-page:#f4efe4 !important;--paper:#f4efe4 !important;--bg:#f4efe4 !important;
+  --surface:#fbf8f1 !important;--card:#fbf8f1 !important;--paper-2:#ece5d6 !important;--surface-2:#ece5d6 !important;--tile:#ece5d6 !important;
+  --ink:#17231c !important;--ink-2:#5c675d !important;--ink-3:#5c675d !important;--line:#ddd3bf !important;--rule:#ddd3bf !important;
+  --aura:#1d6b48 !important;--accent:#1d6b48 !important;--tint:#dcebdf !important;--core:#173326 !important;--bloom:#2c4a37 !important;--brass:#9a7419;
+  --up:#1d6b48 !important;--down:#a8392b !important;--pass:#1d6b48 !important;--block:#a8392b !important;--lg-rule:#e2d8c2;
+}
+html[data-id=ledger][data-look][data-theme=dark]{
+  --pro-page:#0d1511 !important;--paper:#0d1511 !important;--bg:#0d1511 !important;
+  --surface:#121d17 !important;--card:#121d17 !important;--paper-2:#18251e !important;--surface-2:#18251e !important;--tile:#18251e !important;
+  --ink:#ece6d6 !important;--ink-2:#a2ab9d !important;--ink-3:#a2ab9d !important;--line:#26352c !important;--rule:#26352c !important;
+  --aura:#6fcf9b !important;--accent:#6fcf9b !important;--tint:#1b3326 !important;--core:#10241a !important;--bloom:#1f3a2b !important;--brass:#d9b25a;
+  --up:#6fcf9b !important;--down:#ef8a78 !important;--pass:#6fcf9b !important;--block:#ef8a78 !important;--lg-rule:#17221c;
+}
+html[data-id=ledger] body{background:repeating-linear-gradient(var(--bg) 0 31px,var(--lg-rule) 31px 32px) !important}
+html[data-id=ledger] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:16px !important;background:var(--card) !important;box-shadow:0 1px 0 var(--line),0 10px 26px -22px #3a2a0a55 !important}
+html[data-id=ledger] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:400 !important;letter-spacing:0 !important}
+html[data-id=ledger] .hub-title{font-size:clamp(30px,9vw,36px) !important}
+html[data-id=ledger] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:25px !important;line-height:1.1}
+html[data-id=ledger] :is(.hs-figure,.roll,.hero-num,.big-num,.kpi-value,.pg-value){font-family:var(--display) !important;font-weight:400 !important;letter-spacing:-.005em !important}
+html[data-id=ledger] .hub .desk-icon{font:italic 400 25px/1 var(--display) !important;color:var(--ink) !important;background:transparent !important;border:1.5px solid var(--ink);border-radius:50% !important;box-shadow:none !important}
+html[data-id=ledger] :is(.hub-find,.app-round,.search-open){border-radius:12px !important;border:1px solid var(--line) !important;background:var(--card) !important}
+html[data-id=ledger] .tabbar-m{border-radius:20px !important}
+/* A total sits on a double rule, as in a ledger */
+html[data-id=ledger] :is(.hs-split,.hero-split,.rb-split){border-top:3px double var(--ink);padding-top:10px}
+
+/* ═════════ Alpha: the research notebook ═════════ */
+html[data-id=notebook][data-look]{
+  --display:'Fraunces Variable',Georgia,serif !important;
+  --text:'Geist Variable',Arial,sans-serif !important;
+  --font-mono:'Geist Mono Variable',ui-monospace,Menlo,monospace !important;--font-data:var(--font-mono) !important;--font-numeric:var(--font-mono) !important;
+  --radius-card:22px !important;--radius-control:999px !important;--r-panel:22px !important;--r-l:22px !important;
+  --pro-page:#f7f4ee !important;--paper:#f7f4ee !important;--bg:#f7f4ee !important;
+  --surface:#fffdf9 !important;--card:#fffdf9 !important;--paper-2:#efeae0 !important;--surface-2:#efeae0 !important;--tile:#efeae0 !important;
+  --ink:#191b33 !important;--ink-2:#5b5e77 !important;--ink-3:#5b5e77 !important;--line:#e2ddd2 !important;--rule:#e2ddd2 !important;
+  --aura:#4338ca !important;--accent:#4338ca !important;--tint:#e4e3fb !important;--core:#191b33 !important;--bloom:#2b2d5c !important;
+  --up:#13795b !important;--down:#b42f3a !important;--pass:#13795b !important;--block:#b42f3a !important;
+}
+html[data-id=notebook][data-look][data-theme=dark]{
+  --pro-page:#0c0d18 !important;--paper:#0c0d18 !important;--bg:#0c0d18 !important;
+  --surface:#13152a !important;--card:#13152a !important;--paper-2:#1b1e38 !important;--surface-2:#1b1e38 !important;--tile:#1b1e38 !important;
+  --ink:#ecebf5 !important;--ink-2:#9fa1bc !important;--ink-3:#9fa1bc !important;--line:#262946 !important;--rule:#262946 !important;
+  --aura:#a5b4fc !important;--accent:#a5b4fc !important;--tint:#23264a !important;--core:#191c3a !important;--bloom:#2c3070 !important;
+  --up:#5ad19e !important;--down:#ff8595 !important;--pass:#5ad19e !important;--block:#ff8595 !important;
+}
+html[data-id=notebook] body{background:var(--bg) !important}
+html[data-id=notebook] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:22px !important;background:var(--card) !important;box-shadow:0 12px 30px -26px #1c1f5a55 !important}
+html[data-id=notebook] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:560 !important;letter-spacing:-.01em !important;font-variation-settings:'opsz' 72}
+html[data-id=notebook] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:22px !important}
+html[data-id=notebook] .hub .desk-icon{font:italic 600 32px/1 var(--display) !important;color:var(--accent) !important;background:transparent !important;border:0 !important;box-shadow:none !important}
+html[data-id=notebook] :is(.hub-find,.app-round,.search-open){border-radius:999px !important;border:1px solid var(--line) !important;background:var(--card) !important}
+html[data-id=notebook] .tabbar-m{border-radius:999px !important}
+html[data-id=notebook] .tabbar-m .pro-pill{border-radius:999px !important}
+html[data-id=notebook] :is(.hs-figure,.roll,.hero-num,.big-num,.kpi-value,.pg-value){font-family:var(--display) !important;font-weight:560 !important}

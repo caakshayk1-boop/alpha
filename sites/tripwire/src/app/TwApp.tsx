@@ -2,8 +2,8 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Tripwire, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed that ranks what needs a look,
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
    build (data.ts); the read-only gate and quote feeds add separately dated context, not new ledger results. Paper only: nothing here is an order or advice. */
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, Spark, fmt, useMedia, TabFab } from '@askakshay/ui/app-kit/ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Roll, Chart, Icon, Sheet, fmt, useMedia } from '@askakshay/ui/app-kit/ui';
 import { liveR, near, bookLive, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
 import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@askakshay/ui/nse-quotes';
 import { parseGateFeed } from '../lib/gate-live.ts';
@@ -153,8 +153,8 @@ export default function TwApp({ d }: { d: TwData }) {
         <header className="hub-top">
           <span className="desk-icon" aria-hidden="true">T</span>
           <div>
-            <p className="hub-kicker">Tripwire · Paper journal</p>
-            <h1 className="hub-title">{active.title}</h1>
+            <p className="hub-kicker">Paper record · rules at the close</p>
+            <h1 className="hub-title">{tab === 'today' ? 'Tripwire' : active.title}</h1>
           </div>
           <div className="hub-actions">
             <button type="button" className="hub-find" onClick={() => setFinding(true)} aria-label="Search names in the record"><Icon name="search" /></button>
@@ -170,6 +170,7 @@ export default function TwApp({ d }: { d: TwData }) {
           {tab === 'book' && <Book {...p} />}
           {tab === 'record' && <Record {...p} />}
           {tab === 'rules' && <Rules {...p} />}
+          {tab === 'you' && <You {...p} />}
         </div>
         <p className="hub-foot">A paper record of three written rules: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the record is kept</a> · <a href="/privacy/">Privacy</a></p>
       </main>
@@ -180,13 +181,10 @@ export default function TwApp({ d }: { d: TwData }) {
       </aside>
 
       <nav className="tabbar-m" data-dock="" aria-label="Tripwire app tabs">
-        {TABS.map((t, i) => (
-          <Fragment key={t.id}>
-            {i === Math.floor(TABS.length / 2) && <TabFab label={ACTION.label} icon={ACTION.icon} href={ACTION.href} />}
-            <button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
-              <Icon name={t.icon} /><span>{t.label}</span>
-            </button>
-          </Fragment>
+        {TABS.map((t) => (
+          <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
+            <Icon name={t.icon} /><span>{t.label}</span>
+          </button>
         ))}
       </nav>
 
@@ -238,9 +236,31 @@ function SinceVisit({ d }: { d: TwData }) {
   );
 }
 
+/* The night in one line (20 Dec 2026): what the three rules did at this close, as counts on a wire, read left to right. */
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+function nightLine(c: { closed: number; taken: number; due: number }, next: string | null): string {
+  const parts: string[] = [];
+  if (c.closed) parts.push(`${plural(c.closed, 'trade', 'trades')} closed`);
+  if (c.taken) parts.push(`${plural(c.taken, 'name', 'names')} entered the book`);
+  if (c.due) parts.push(`${c.due} wait${c.due === 1 ? 's' : ''} for the ${next ?? 'next'} open`);
+  if (!parts.length) return 'A quiet night: no entries and no closes.';
+  const t = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
+  return t.charAt(0).toUpperCase() + t.slice(1) + '.';
+}
+/* The spread of closed results, counted into eight R bands, so the record's shape shows beside its total. */
+const BANDS = [-Infinity, -1, -0.5, 0, 0.5, 1, 1.5, 2, Infinity];
+function Spread({ rs }: { rs: number[] }) {
+  const n = BANDS.slice(0, -1).map((lo, i) => rs.filter((r) => r >= lo && r < BANDS[i + 1]).length);
+  const max = Math.max(1, ...n);
+  return (
+    <div className="tw-spread" role="img" aria-label={`Closed results by band: ${n.map((v, i) => `${v} ${i < 3 ? 'losses' : i === 3 ? 'small' : 'gains'}`).join(', ')}`}>
+      {n.map((v, i) => <i key={i} data-tone={i < 3 ? 'down' : 'up'} style={{ height: `${Math.max(6, (v / max) * 100)}%` }} title={`${v}`} />)}
+    </div>
+  );
+}
+
 function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck: Check; published: ReturnType<typeof usePublished> }) {
   const { d, published } = p;
-  const points = d.curve.map((x) => x.r);
   const count = (id: string) => d.queue.find((g) => g.id === id)?.items.length ?? 0;
   const [showAll, setShowAll] = useState(false);
   const cards = useMemo(() => feed(d, p.ticks), [d, p.ticks]);
@@ -249,65 +269,81 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   const gate = published.gate;
   const n = p.ticks.$NIFTY;
   const nPct = n?.prev ? (n.px / n.prev - 1) * 100 : null;
+  const c = { skipped: count('skipped'), taken: count('taken'), closed: count('closed'), due: count('due') };
+  const nextShort = d.nextDay ? new Date(d.nextDay + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;
+  const night = d.asOf ? new Date(d.asOf + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;
   return (
     <>
-      <section className="card today-lead" aria-labelledby="h-run">
-        <p className="tw-eyebrow">Latest rule run · published snapshot</p>
-        <h2 id="h-run">{d.asOf ? longDate(d.asOf) + ' close' : 'No recorded rule run'}</h2>
-        <p className="lede">Three Indian equity screens · Paper trades only</p>
-        <ul className="tw-run-counts" aria-label="What the recorded rules changed">
-          <li><b>{count('taken')}</b> entered</li><li><b>{count('closed')}</b> closed</li><li><b>{count('skipped')}</b> skipped</li><li><b>{count('due')}</b> pending</li>
-        </ul>
-        <p className="muted">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}</p>
-        {stamp(d.ledgerUpdated) && <p className="muted">Ledger file updated {stamp(d.ledgerUpdated)}.</p>}
+      <section className="card tw-night" aria-labelledby="h-run">
+        <p className="tw-night-head"><span>{night ? `Night of ${night}` : 'No recorded rule run'}</span><b><i aria-hidden="true" />Rules ran</b></p>
+        <h2 id="h-run" className="tw-night-line">{nightLine(c, nextShort)}</h2>
+        <ol className="tw-wire tw-run-counts" aria-label="What the recorded rules changed at this close">
+          <li data-k="skipped"><i aria-hidden="true" /><b>{c.skipped}</b><span>skipped</span></li>
+          <li data-k="taken"><i aria-hidden="true" /><b>{c.taken}</b><span>entered</span></li>
+          <li data-k="closed"><i aria-hidden="true" /><b>{c.closed}</b><span>closed</span></li>
+          <li data-k="due"><i aria-hidden="true" /><b>{c.due}</b><span>pending</span></li>
+          <li data-k="open"><i aria-hidden="true" /><b>{d.open.length}</b><span>open</span></li>
+        </ol>
+        <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}{stamp(d.ledgerUpdated) ? ` · Ledger file updated ${stamp(d.ledgerUpdated)}.` : ''}</p>
+      </section>
+
+      <section className="card tw-rec" aria-labelledby="h-results">
+        <div className="tw-rec-main">
+          <h2 id="h-results" className="tw-label">Closed record</h2>
+          <div className="tw-hero-num" data-tone={toneR(d.book.totalR)}>{(d.book.totalR ?? 0) > 0 && <span className="hero-sign">+</span>}<Roll className="hero-num" value={d.book.totalR} dp={2} /><span className="hero-unit">R</span></div>
+          <p className="tw-rec-facts"><span><b>{d.book.closes}</b> closes</span>{d.book.winRate != null && <span><b>{Math.round(d.book.winRate)}%</b> wins</span>}{d.book.expectancy != null && <span><b>{fmtR(d.book.expectancy)}</b> avg</span>}</p>
+        </div>
+        <Spread rs={d.closed.map((x) => x.r)} />
+        <p className="muted tw-rec-note">{d.book.closes < d.book.needed ? `Short record: ${d.book.closes} of ${d.book.needed} closes needed for the planned test.` : 'A paper result is not proof of future performance.'} R is the result divided by the risk taken.</p>
+        <button className="link tw-link-button" type="button" onClick={() => p.go('record')}>Every close</button>
       </section>
 
       <SinceVisit d={d} />
 
-      <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
-        summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />
-
       <section aria-labelledby="h-feed" className="card feed">
-        <div className="sec-head"><h2 id="h-feed">What needs a look</h2>{d.nextDay && <span className="muted">Next session {longDate(d.nextDay)}</span>}</div>
-        {!cards.length && <p className="muted">No pending actions, recorded changes or price warnings in this view.</p>}
+        <div className="sec-head"><h2 id="h-feed">{nextShort ? `Queue for ${nextShort}` : 'What needs a look'}</h2><a className="link" href="/overview/">Full night</a></div>
+        {!cards.length && <p className="muted">No pending actions, recorded changes or price warnings tonight.</p>}
         {!!cards.length && <ul className="rr">{(showAll ? cards : cards.slice(0, 4)).map((c) => {
           const row = d.open.find((x) => 'a:' + x.id === c.key);
           const tick = row && positionTick(row, p.ticks[c.sym]);
           return <li key={c.key}><FeedCard c={c} open={p.open} basis={row ? (tick ? tickBasis(tick, p.phase) : closeBasis(row.markDay)) + ' · observation only, not a recorded exit' : undefined} /></li>;
         })}</ul>}
-        <div className="rr-foot">
-          {cards.length > 4 ? <button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button> : <span />}
-          <a href="/overview/">Full queue and rule breakdown</a>
-        </div>
+        {cards.length > 4 && <div className="rr-foot"><button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button><a href={`/edition/${d.asOf ?? ''}`}>Tonight's edition</a></div>}
       </section>
 
       <section className="card" aria-labelledby="h-open-preview">
-        <div className="card-head"><h2 id="h-open-preview">Open paper positions</h2><span className="muted">{d.open.length} recorded</span></div>
-        <p className="muted">{p.phase === 'auction' ? 'Closing auction: using published close marks until a later delayed print can be verified.' : p.quoteCheck === 'snapshot' ? 'Showing published close marks. Delayed prices are checked in the interactive app.' : p.quoteCheck === 'checking' ? 'Checking delayed Yahoo Finance quotes; the recorded close is shown meanwhile.' : p.quoteCheck === 'failed' ? 'Some or all delayed quotes could not be checked; dated published closes are used where needed.' : 'Yahoo Finance delayed prices only appear when newer than the recorded close.'}</p>
-        <p className="muted">{quoteCount} of {d.open.length} positions show a later delayed mark.{stamp(p.checkedAt) ? ` Last successful quote check ${stamp(p.checkedAt)}.` : ''}</p>
+        <div className="card-head"><h2 id="h-open-preview">Open book · {d.open.length}</h2><button className="link tw-link-button" type="button" onClick={() => p.go('book')}>Book</button></div>
         <PosList {...p} limit={3} />
-        <button className="link tw-link-button" type="button" onClick={() => p.go('book')}>Open the full book</button>
+        <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
       </section>
 
-      <section className="hero card" aria-labelledby="h-results">
-        <div className="hero-head"><h2 id="h-results">Closed paper results</h2><span className="muted">{d.book.closes} recorded closes</span></div>
-        <div className="tw-hero-num" data-tone={toneR(d.book.totalR)}>{(d.book.totalR ?? 0) > 0 && <span className="hero-sign">+</span>}<Roll className="hero-num" value={d.book.totalR} dp={2} /><span className="hero-unit">R</span></div>
-        <p className="hero-sub">{d.book.winRate != null ? `${Math.round(d.book.winRate)}% wins across ${d.book.closes} paper closes` : 'No closes yet'}{d.book.expectancy != null ? ` · ${fmtR(d.book.expectancy)} per close on average` : ''}.</p>
-        <p className="muted">{d.book.closes < d.book.needed ? `Short record: ${d.book.closes} of ${d.book.needed} closes needed for the planned test.` : 'A paper result is not proof of future performance.'} R measures profit or loss relative to initial risk.</p>
-        <Spark vals={points} w={640} h={96} toneOf={d.book.totalR} />
-        <button className="link tw-link-button" type="button" onClick={() => p.go('record')}>Explore the recorded closes</button>
+      <section className="card gate tw-gate" data-on={gate?.on || undefined} aria-labelledby="h-gate">
+        <div className="tw-gate-row"><h2 id="h-gate">Gate {gate ? (gate.on ? 'on' : 'off') : 'unknown'}</h2><span>{gate ? `${gate.passed} of ${gate.checks.length} market checks passed` : 'No market gate published'}</span>
+          {gate && <span className="tw-gate-dots" aria-hidden="true">{gate.checks.map((g) => <i key={g.rule} data-ok={g.ok || undefined} />)}</span>}</div>
+        <p className="muted">Swing feed · separate context, never a switch for Tripwire’s rules. {gate ? `${longDate(gate.date)} close. ` : ''}{sourceFreshness(gate?.date, p.now)}{published.gateCheck === 'failed' ? ' · Could not verify a newer gate.' : ''}</p>
+        {gate && <details className="tw-gate-details"><summary>Show gate checks</summary><ul className="gate-checks">{gate.checks.map((g) => <li key={g.rule} data-ok={g.ok || undefined}><span aria-hidden="true">{g.ok ? '✓' : '×'}</span>{g.rule}<small>{g.value}</small></li>)}</ul>{stamp(published.gateUpdated) && <p className="muted">Swing feed generated {stamp(published.gateUpdated)}.</p>}{n && <p className="muted">Nifty 50: {fmt.px(n.px, 0)} ({fmt.pct(nPct)}) · {tickBasis(n, p.phase)}.</p>}</details>}
       </section>
 
-      <section className="card gate" data-on={gate?.on || undefined} aria-labelledby="h-gate">
-        <div className="card-head"><h2 id="h-gate">Market gate</h2>{gate && <span className="gate-state">Gate {gate.on ? 'on' : 'off'}</span>}</div>
-        <p className="muted">Swing feed · separate context, never a switch for Tripwire’s rules.</p>
-        <p>{gate ? `${gate.passed} of ${gate.checks.length} checks passed at the ${longDate(gate.date)} close.` : 'No market gate published in this view.'} <span className="muted">{sourceFreshness(gate?.date, p.now)}{published.gateCheck === 'failed' ? ' · Could not verify a newer gate.' : ''}</span></p>
-        {stamp(published.gateUpdated) && <p className="muted">Swing feed generated {stamp(published.gateUpdated)}.</p>}
-        {gate && <details className="tw-gate-details"><summary>Show gate checks</summary><ul className="gate-checks">{gate.checks.map((c) => <li key={c.rule} data-ok={c.ok || undefined}><span aria-hidden="true">{c.ok ? '✓' : '×'}</span>{c.rule}<small>{c.value}</small></li>)}</ul></details>}
-        {n && <p className="muted">Nifty 50: {fmt.px(n.px, 0)} ({fmt.pct(nPct)}) · {tickBasis(n, p.phase)}.</p>}
-        <a className="link" href="/status/">Check all data sources</a>
-      </section>
+      <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
+        summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />
+    </>
+  );
+}
 
+/* ─────────────── You ─────────────── */
+/* Everything kept on this device, in one tab (20 Dec 2026): the Desk, the guardrails and the monthly review. */
+function You(p: P) {
+  const links: [string, string, string][] = [
+    ['/desk/', 'My Desk', 'Followed names, notes, plans and paper trades, on this device'],
+    ['/guardrails/', 'Guardrails', 'Your own limits, checked against the published book'],
+    ['/guardrails/start/', 'Set your limits', 'Five short questions, kept on this device'],
+    ['/guardrails/review/', 'This month, reviewed', 'The month of the paper book, read the way a review is'],
+  ];
+  return (
+    <>
+      <p className="lede">Your own layer over the public record. Nothing here leaves this device, and none of it changes the record.</p>
+      <SinceVisit d={p.d} />
+      <ul className="tw-you">{links.map(([href, t, note]) => <li key={href}><a className="card" href={href}><b>{t}</b><small>{note}</small></a></li>)}</ul>
     </>
   );
 }
