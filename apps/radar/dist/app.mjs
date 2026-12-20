@@ -1995,11 +1995,6 @@ function todayRow(x){
  return `<div class="nightRow">${btn('stock:'+x.sym,`<span class="companyName"><b>${esc(x.sym)}</b><small>${esc(x.name)}</small></span><span class="miniLine" data-mini="${esc(x.sym)}" aria-hidden="true">${sparkFor(x.sym)}</span><span class="nightPrice">${money(x)}<span class="${color(x.r1d)}">${direction(x.r1d)}${move(x)}</span></span>`,'openMove')}${star(x.sym)}</div>`
 }
 // The day in one line, and the breadth as a ring (20 Dec 2026): Radar's ten-second read. Words come from the counts, never a forecast.
-function dayRead(){
- const {up,down,n}=bre,first=sect[0],last=sect.at(-1),r=up/(up+down||1)
- if(!n)return 'No usable company prices for this session yet.'
- return (r>.6?'A broad rise':r>.52?'More shares rose than fell':r<.4?'A broad fall':r<.48?'More shares fell than rose':'Rises and falls were close to even')+(first&&last!==first?`. ${first.name} led and ${last.name} lagged.`:'.')
-}
 function breadthTile(){
  const {up,down,flat,n}=bre
  if(!n)return ''
@@ -2027,7 +2022,7 @@ function deskHome(){
  const {personal,list}=leaders(stocks,saved),brief=dayText()
  const reached=alerts.filter(a=>a.hit&&!dismissed.has(a.id)),total=saved.size
  const basis=(live?'Tripwire':'Alpha')+' · '+briefDate()
- return `<div class="todayGrid"><h1 class="srOnly">Radar today</h1><p class="dayRead">${esc(dayRead())}</p>${breadthTile()}${indexTile()}
+ return `<div class="todayGrid"><h1 class="srOnly">Radar today</h1>${breadthTile()}${indexTile()}
  <section class="slab summaryTile"><div class="lineTop"><h2>Market brief</h2>${btn('why',whyOpen?'Hide facts':'Why?','nightLink').replace('<button ','<button aria-expanded="'+whyOpen+'" ')}</div>
  <p>${esc(brief.text)}</p>${whyOpen?'<div class="proof">'+brief.facts.map(s=>'<p>'+esc(s)+'</p>').join('')+term('breadth')+term('median')+'</div>':''}
  <div class="lineTop"><small>${basis}</small>${btn('brief','Full brief '+arrow(-45,14),'nightLink')}</div></section>${sinceTile()}
