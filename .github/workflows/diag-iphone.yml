@@ -14,8 +14,8 @@ jobs:
       - run: |
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.56.1 >/dev/null && npx playwright install --with-deps chromium webkit >/dev/null
       - env:
-          SITES: ${{ vars.DIAG_SITES || 'https://tripwire.askakshay.com/ https://lockedfree.askakshay.com/ https://alpha.askakshay.com/' }}
-          TALL: '1'
+          SITES: ${{ vars.DIAG_SITES || 'https://tripwire-preview.askakshay.workers.dev/ https://lockedfree-preview.askakshay.workers.dev/ https://alpha-preview.askakshay.workers.dev/' }}
+          TALL: ''
         run: NODE_PATH=/tmp/pw/node_modules node .github/diag/iphone.cjs
       - run: |
           mkdir -p diag-out && mv shots/* diag-out/ && git config user.name diag && git config user.email diag@users.noreply.github.com
