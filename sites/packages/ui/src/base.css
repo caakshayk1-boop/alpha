@@ -413,6 +413,9 @@ span.glow, span[data-lp], span[data-heat-move], span[data-quote-figure], span[da
 .ct-card dt { color: var(--ink-3); }
 .ct-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .ct-card .ct-note { font-size: 0.8125rem; color: var(--ink-2); }
+:is(.ct-cards, [data-clip]) > [hidden] { display: none !important; }
+.clip-row { list-style: none; display: flex; justify-content: center; padding: var(--s2) 0; }
+.clip-more { font: inherit; font-weight: 600; min-height: 44px; padding: 0 var(--s5, 20px); border: 1px solid var(--line-strong, var(--line)); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
 @media (max-width: 760px) {
   .ct-bar { display: flex; gap: var(--s2); margin-bottom: var(--s3); }
   .ct-bar button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 var(--s4); border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-2); cursor: pointer; }

@@ -14,7 +14,6 @@ export const TABS: { id: Tab; label: string; title: string; icon: string }[] = [
 export const MORE: { href: string; label: string; note: string }[] = [
   { href: '/overview/', label: 'The full account', note: 'Every rupee, reconciled' },
   { href: '/models/', label: 'Models', note: 'How each screen thinks' },
-  { href: '/editions/', label: 'Editions', note: 'Week by week, for members' },
   { href: '/method/', label: 'How it works', note: 'The book, the charges, the rules' },
   { href: '/status/', label: 'Status', note: 'What is fresh, what is not' },
   { href: '/about/', label: 'About', note: 'Who keeps this record' },
