@@ -185,12 +185,14 @@ function LedgerCurve({ pts }: { pts: RbData['curve'] }) {
     </svg>
   );
 }
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /* The weekly screens use Friday's close and are normally published on the Saturday after it. */
 function nextRun(asOf: string | null): string | null {
   if (!asOf) return null;
   const t = new Date(asOf + 'T00:00:00Z'); const add = (6 - t.getUTCDay() + 7) % 7 || 7;
   t.setUTCDate(t.getUTCDate() + add);
-  return t.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  /* Written by hand, not with toLocaleDateString: the server's and the phone's date formats differ, and the page must match. */
+  return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
 }
 /* Practice (20 Dec 2026): the Gate and the Plan as a tab, the visitor's own space, kept on this device. */
 function Practice() {

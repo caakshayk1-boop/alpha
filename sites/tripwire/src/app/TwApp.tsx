@@ -270,8 +270,11 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   const n = p.ticks.$NIFTY;
   const nPct = n?.prev ? (n.px / n.prev - 1) * 100 : null;
   const c = { skipped: count('skipped'), taken: count('taken'), closed: count('closed'), due: count('due') };
-  const nextShort = d.nextDay ? new Date(d.nextDay + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;
-  const night = d.asOf ? new Date(d.asOf + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : null;
+  /* Dates written by hand, not with toLocaleDateString: the server's and the phone's formats differ, and the page must match. */
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dm = (iso: string) => { const t = new Date(iso + 'T00:00:00Z'); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
+  const nextShort = d.nextDay ? dm(d.nextDay) : null;
+  const night = d.asOf ? `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d.asOf + 'T00:00:00Z').getUTCDay()]} ${dm(d.asOf)}` : null;
   return (
     <>
       <section className="card tw-night" aria-labelledby="h-run">
