@@ -86,7 +86,7 @@ const WRITER='@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const numbers=t=>(t.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>x.replace(/,/g,'').replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1'))
 const ADVICE=/\b(buy|sell|should|recommend|target|expect|will|likely|because of|due to|investors|traders|news|rbi|fed|budget|earnings|policy|outlook)\b/gi
 // Words that grade a figure (cheap, risky, strong) are the model's opinion, not the facts' comparison: a note that uses one is dropped.
-const JUDGE=/\b(relatively|moderate(ly)?|cheap|expensive|overbought|oversold|attractive|undervalued|overvalued|safe|risky|strong(ly)?|weak|solid|healthy|concern(ing)?|impressive|poor|good|bad)\b|\brisks? (is|are|was|were) (low|high)\b/i
+const JUDGE=/\b(relatively|moderate(ly)?|cheap|expensive|overbought|oversold|attractive|undervalued|overvalued|safe|risky|strong(ly)?|weak|solid|healthy|concern(ing)?|impressive|poor|good|bad)\b|\brisks? (is|are|was|were) (low|high|lower|higher)\b|\b(lower|higher|low|high) risks?\b/i
 export function checkNote(text,facts,max=520){
  if(typeof text!=='string')return 'empty'
  const t=text.trim().replace(/\s+/g,' ')
