@@ -28,3 +28,11 @@ test('The brief rejects redirects and does not disclose the destination', async(
  assert.equal(r.headers.get('cache-control'),'no-store');
  assert.deepEqual(await r.json(),{error:'Research temporarily unavailable'});
 });
+
+test('a written answer keeps its label only as one checked paragraph from the model', async () => {
+  const body = (o) => async () => new Response(JSON.stringify(o), { status: 200 });
+  let r = await researchBrief(req(), body({ source: 'workers-ai', kind: 'written', date: '2026-12-18', lines: ['TCS moved +1.20% on the day while its sector median moved +0.40%, and it trades 8.00% below its 52-week high.'] }));
+  let j = await r.json(); assert.equal(j.kind, 'written'); assert.equal(j.lines.length, 1);
+  r = await researchBrief(req(), body({ source: 'metrics', kind: 'written', date: '2026-12-18', lines: ['A fact.', 'Another fact.'] }));
+  j = await r.json(); assert.equal(j.kind, undefined);
+});
