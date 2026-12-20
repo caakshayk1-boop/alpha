@@ -37,7 +37,7 @@ const istDay = (s: number) => new Date(s * 1000).toLocaleDateString('en-IN', { d
 const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}%`;
 const moveWord = (v: number) => (v > 0 ? 'up' : v < 0 ? 'down' : 'flat');
 
-function fromPulse(p: Pulse | undefined): Hero | null {
+export function fromPulse(p: Pulse | undefined): Hero | null {
   if (!p || !Array.isArray(p.t) || !Array.isArray(p.c) || !fin(p.px) || !fin(p.prev) || !fin(p.pt)) return null;
   const points = p.t.map((t, i) => ({ t, c: p.c[i] })).filter((x): x is { t: number; c: number } => fin(x.t) && fin(x.c))
     .sort((a, b) => a.t - b.t);
@@ -84,23 +84,17 @@ export default function BoardHero() {
     const timer = window.setTimeout(() => request.abort(), 12000);
     setHero(null); setLevel(null); setFailed(false);
     (async () => {
+      /* 20 Dec 2026: the five-minute print path (/api/tick) was never served by the Worker, so every
+         visit logged a 404 before falling back. The card now asks only for the delayed level, which
+         is what it could ever show; the print-path state stays for when a served path exists. */
       try {
-        const r = await fetch('/api/tick?i=1', { signal: request.signal, headers: { accept: 'application/json' } });
-        if (r.ok) {
-          const j = await r.json();
-          const h = fromPulse(j?.pulse?.NIFTY);
-          if (h) { if (!request.signal.aborted) setHero(h); return; }
-        }
-        throw new Error('no pulse');
-      } catch {
-        try {
-          const r = await fetch('/api/ticker', { signal: request.signal, headers: { accept: 'application/json' } });
-          if (!r.ok) throw new Error('no tape');
-          const q = (await r.json())?.quotes?.NIFTY;
-          if (!fin(q?.price) || !fin(q?.prevClose) || !fin(q?.ts)) throw new Error('no level');
-          if (!request.signal.aborted) setLevel({ px: q.price, prev: q.prevClose, pt: q.ts });
-        } catch { if (!request.signal.aborted) setFailed(true); }
-      } finally { window.clearTimeout(timer); }
+        const r = await fetch('/api/ticker', { signal: request.signal, headers: { accept: 'application/json' } });
+        if (!r.ok) throw new Error('no tape');
+        const q = (await r.json())?.quotes?.NIFTY;
+        if (!fin(q?.price) || !fin(q?.prevClose) || !fin(q?.ts)) throw new Error('no level');
+        if (!request.signal.aborted) setLevel({ px: q.price, prev: q.prevClose, pt: q.ts });
+      } catch { if (!request.signal.aborted) setFailed(true); }
+      finally { window.clearTimeout(timer); }
     })();
     return () => { window.clearTimeout(timer); request.abort(); };
   }, [retry]);

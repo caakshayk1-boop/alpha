@@ -16,4 +16,25 @@ export function initCardTables(scope = document) {
     for (const b of buttons) b.addEventListener('click', () => show(b.dataset.ctShow));
     wrap.dataset.ctReady = '';
   }
+  clipLists(scope);
 }
+
+/** Long phone lists (20 Dec 2026): a card list, or any list marked [data-clip="N"], shows its first N items
+ *  (10 for card lists) and a "Show all" button as its last row; the rest are in the page, hidden, and one tap
+ *  shows them. Short lists are left whole (within two of the limit), and with no JS everything shows. */
+export function clipLists(scope = document) {
+  for (const list of scope.querySelectorAll('.ct-cards:not([data-clip-ready]), [data-clip]:not([data-clip-ready])')) {
+    list.dataset.clipReady = '';
+    const keep = Number(list.dataset.clip) || 10;
+    const items = [...list.children];
+    if (items.length <= keep + 2) continue;
+    for (const li of items.slice(keep)) li.hidden = true;
+    const row = document.createElement(list.tagName === 'UL' || list.tagName === 'OL' ? 'li' : 'div');
+    row.className = 'clip-row';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'clip-more'; btn.textContent = `Show all ${items.length}`;
+    btn.addEventListener('click', () => { for (const li of items) li.hidden = false; row.remove(); items[keep]?.querySelector('a, button, summary')?.focus(); });
+    row.append(btn); list.append(row);
+  }
+}
+
