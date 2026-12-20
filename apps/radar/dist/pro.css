@@ -55,3 +55,4 @@ main.pro-enter{animation:pro-page .42s var(--pro-out) both}
 @keyframes pro-ping{0%{transform:scale(.6);opacity:.7}80%,to{transform:scale(1.9);opacity:0}}
 @media(prefers-reduced-motion:reduce){html.pro *{animation:none!important;transition:none!important}.pro-wait{opacity:1;transform:none}}
 body.still .pro-wait{opacity:1;transform:none}body.still :is(.pro-in,.pro-enter,.pro-pop svg,.pro-dot:after){animation:none}
+.dayRead{font:500 clamp(21px,6vw,26px)/1.25 var(--display,inherit);margin:4px 2px 2px}

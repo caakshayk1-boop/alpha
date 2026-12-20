@@ -1994,8 +1994,20 @@ function todayRow(x){
  queueLine(x.sym)
  return `<div class="nightRow">${btn('stock:'+x.sym,`<span class="companyName"><b>${esc(x.sym)}</b><small>${esc(x.name)}</small></span><span class="miniLine" data-mini="${esc(x.sym)}" aria-hidden="true">${sparkFor(x.sym)}</span><span class="nightPrice">${money(x)}<span class="${color(x.r1d)}">${direction(x.r1d)}${move(x)}</span></span>`,'openMove')}${star(x.sym)}</div>`
 }
+// The day in one line, and the breadth as a ring (20 Dec 2026): Radar's ten-second read. Words come from the counts, never a forecast.
+function dayRead(){
+ const {up,down,n}=bre,first=sect[0],last=sect.at(-1),r=up/(up+down||1)
+ if(!n)return 'No usable company prices for this session yet.'
+ return (r>.6?'A broad rise':r>.52?'More shares rose than fell':r<.4?'A broad fall':r<.48?'More shares fell than rose':'Rises and falls were close to even')+(first&&last!==first?`. ${first.name} led and ${last.name} lagged.`:'.')
+}
+function breadthTile(){
+ const {up,down,flat,n}=bre
+ if(!n)return ''
+ const u=up/n*100,ring=(c,a,o)=>`<circle r="15.9" cx="18" cy="18" class="${c}" stroke="currentColor" fill="none" stroke-width="3.4" stroke-dasharray="${a.toFixed(1)} 100" stroke-dashoffset="${o}" transform="rotate(-90 18 18)"/>`
+ return `<section class="slab breadthTile"><svg viewBox="0 0 36 36" width="76" height="76" aria-hidden="true">${ring('neg',down/n*100,(-u).toFixed(1))+ring('pos',u,0)}</svg><div><b>${fmt(u,0)}%</b><span>of ${fmt(n,0)} companies rose</span><small>${fmt(up,0)} up · ${fmt(down,0)} down · ${fmt(flat,0)} flat</small></div></section>`
+}
 function sectorSwipe(){
- return `<div class="sectorSwipe">${sect.map(x=>btn('sector:'+x.name,`<span>${esc(x.name)}</span><b class="${color(x.median)}">${direction(x.median)}${pct(x.median)}</b>`)).join('')||'<small>No sector data available.</small>'}</div>`
+ return `<div class="heatStrip" aria-hidden="true">${sect.map(x=>`<i class="${color(x.median)}" data-h="${Math.min(3,Math.round(Math.abs(x.median)/.3))}"></i>`).join('')}</div><div class="sectorSwipe">${sect.map(x=>btn('sector:'+x.name,`<span>${esc(x.name)}</span><b class="${color(x.median)}">${direction(x.median)}${pct(x.median)}</b>`)).join('')||'<small>No sector data available.</small>'}</div>`
 }
 // Since your last visit: read once per load; saved only when the page is hidden, so a refresh never counts.
 const visit=(()=>{let before=null,latest=null;try{before=JSON.parse(localStorage.getItem('rd:visit'))}catch{}
@@ -2015,7 +2027,7 @@ function deskHome(){
  const {personal,list}=leaders(stocks,saved),brief=dayText()
  const reached=alerts.filter(a=>a.hit&&!dismissed.has(a.id)),total=saved.size
  const basis=(live?'Tripwire':'Alpha')+' · '+briefDate()
- return `<div class="todayGrid"><h1 class="srOnly">Radar today</h1>${indexTile()}
+ return `<div class="todayGrid"><h1 class="srOnly">Radar today</h1><p class="dayRead">${esc(dayRead())}</p>${breadthTile()}${indexTile()}
  <section class="slab summaryTile"><div class="lineTop"><h2>Market brief</h2>${btn('why',whyOpen?'Hide facts':'Why?','nightLink').replace('<button ','<button aria-expanded="'+whyOpen+'" ')}</div>
  <p>${esc(brief.text)}</p>${whyOpen?'<div class="proof">'+brief.facts.map(s=>'<p>'+esc(s)+'</p>').join('')+term('breadth')+term('median')+'</div>':''}
  <div class="lineTop"><small>${basis}</small>${btn('brief','Full brief '+arrow(-45,14),'nightLink')}</div></section>${sinceTile()}
