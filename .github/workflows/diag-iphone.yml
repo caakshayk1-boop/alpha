@@ -16,7 +16,7 @@ jobs:
       - env:
           SITES: ${{ vars.DIAG_SITES || 'https://tripwire.askakshay.com/ https://lockedfree.askakshay.com/ https://alpha.askakshay.com/' }}
           TALL: ''
-          APPS: 'radar lockedfree alpha'
+          APPS: 'radar tripwire lockedfree alpha'
         run: |
           curl -sfo .github/diag/mock/fonts/clash.woff2 https://radar.askakshay.com/assets/clash.woff2 || true
           curl -sfo .github/diag/mock/fonts/satoshi.woff2 https://radar.askakshay.com/assets/satoshi.woff2 || true
