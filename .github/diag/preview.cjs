@@ -4,7 +4,7 @@ const APPS = {
   radar: ['https://radar-preview.askakshay.workers.dev', ['/', '/markets', '/books']],
   tripwire: ['https://tripwire-preview.askakshay.workers.dev', ['/', '/#t=record', '/#t=you', '/record/', '/rules/', '/book/']],
   lockedfree: ['https://lockedfree-preview.askakshay.workers.dev', ['/', '/#t=book', '/#t=practice', '/calls/', '/screens/', '/record/']],
-  alpha: ['https://alpha-preview.askakshay.workers.dev', ['/#markets', '/#reads']],
+  alpha: ['https://alpha.askakshay.com', ['/#markets', '/#reads']],
 };
 const only = (process.env.APPS || '').split(/\s+/).filter(Boolean);
 (async () => {
@@ -32,5 +32,6 @@ const only = (process.env.APPS || '').split(/\s+/).filter(Boolean);
       await c.close();
     }
   }
+  for (let k = 0; k < 2; k++) { try { const r = await fetch('https://radar-preview.askakshay.workers.dev/api/synopsis?focus=prices'); log.push('SYNOPSIS ' + r.status + ' ' + (await r.text()).slice(0, 900)); } catch (e) { log.push('SYNOPSIS err ' + e.message); } }
   fs.writeFileSync('shots/log.txt', log.join('\n')); console.log(log.join('\n')); await b.close();
 })();
