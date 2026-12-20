@@ -141,7 +141,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <AppMore name="Tripwire" more={MORE} path={here} />
     </header>
     <div class="pro-statusrow"><a class="pro-status" href="/status/"><i class="pro-dot" aria-hidden="true"></i><b>Rules ran</b><span>{d ? ` · ${longDate(d.asOf)} close` : ' · no night yet'}</span></a></div>
-    {strip && <TickerStrip />}
+    {(strip || /^\/(overview|record)\//.test(here)) && <TickerStrip />}
     <div class="app-col">
     {strip && <CoreStrip />}
     <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>

@@ -129,7 +129,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <AppMore name="Rulebook" more={MORE} path={here} />
     </header>
     <div class="pro-statusrow"><a class="pro-status" href="/status/"><i class="pro-dot" aria-hidden="true"></i><b>Ledger closed</b><span>{` · ${dmy(L.as_of)}`}</span></a></div>
-    <LedgerTicker />
+    {(strip || /^\/(overview|record)(\/|$)/.test(here)) && <LedgerTicker />}
     <div class="app-col">
     {strip && <CoreStrip />}
     <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>

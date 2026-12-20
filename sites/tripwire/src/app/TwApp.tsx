@@ -253,9 +253,9 @@ function Spread({ rs }: { rs: number[] }) {
   const n = BANDS.slice(0, -1).map((lo, i) => rs.filter((r) => r >= lo && r < BANDS[i + 1]).length);
   const max = Math.max(1, ...n);
   return (
-    <div className="tw-spread" role="img" aria-label={`Closed results by band: ${n.map((v, i) => `${v} ${i < 3 ? 'losses' : i === 3 ? 'small' : 'gains'}`).join(', ')}`}>
-      {n.map((v, i) => <i key={i} data-tone={i < 3 ? 'down' : 'up'} style={{ height: `${Math.max(6, (v / max) * 100)}%` }} title={`${v}`} />)}
-    </div>
+    <svg className="tw-spread" viewBox="0 0 80 64" preserveAspectRatio="none" role="img" aria-label={`Closed results by R band, from below −1R to above 2R: ${n.join(', ')}`}>
+      {n.map((v, i) => { const h = Math.max(4, (v / max) * 64); return <rect key={i} x={i * 10 + 1} y={64 - h} width="8" height={h} rx="1" data-tone={i < 3 ? 'down' : 'up'} />; })}
+    </svg>
   );
 }
 

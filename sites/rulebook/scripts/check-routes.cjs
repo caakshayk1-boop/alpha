@@ -23,15 +23,15 @@ const pg=await c.newPage();pg.setDefaultTimeout(6500);const errors=[];pg.on('pag
 await pg.setViewportSize({width:390,height:800});
 await pg.goto('https://lockedfree.test/');
 await pg.locator('nav.tabbar-m button').first().waitFor();
-assert.equal(await pg.locator('nav.tabbar-m button').count(),4);
-assert.match(await pg.locator('.hero').first().innerText(),/Paper equity, the book value/);
+// 20 Dec 2026, the ledger book: five tabs, the book value against the Nifty 500, the four screens, what is due this week.
+assert.equal(await pg.locator('nav.tabbar-m button').count(),5);
+assert.match(await pg.locator('.hero').first().innerText(),/Book value at the .* close, after charges/i);
 assert.equal(await pg.locator('.scr-grid .scr').count(),4);
-assert.match(await pg.locator('.hero').first().innerText(),/Published ledger close.*after charges/i);
 assert.match(await pg.locator('.rb-open-summary').innerText(),/Later price move since entry · before charges/);
 if(await pg.locator('.rb .pos').count()) await pg.getByText('No comparable later quotes available.',{exact:false}).waitFor();
-assert.ok(await pg.getByRole('heading',{name:'Needs attention'}).isVisible());
-await pg.locator('nav.tabbar-m button',{hasText:'Entries'}).click();
-assert.match(await pg.locator('h1').innerText(),/Open entries/);
+assert.ok(await pg.getByRole('heading',{name:'Due this week'}).isVisible());
+await pg.locator('nav.tabbar-m button',{hasText:'Holdings'}).click();
+assert.match(await pg.locator('h1').innerText(),/Holdings/);
 {const row=pg.locator('.pos button').first();if(await row.count()){await row.click();await pg.locator('.sheet[role="dialog"]').waitFor();await pg.keyboard.press('Escape');await pg.locator('.sheet[role="dialog"]').waitFor({state:'detached'});}}
 assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="tripwire.askakshay"]').count(),0);
 await pg.goto('https://lockedfree.test/overview/');

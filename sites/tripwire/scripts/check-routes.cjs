@@ -41,10 +41,11 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.goto(base + '/');
     await pg.locator('nav.tabbar-m button').first().waitFor();
     await pg.waitForFunction(() => !document.querySelector('astro-island')?.hasAttribute('ssr'));
-    assert.equal(await pg.locator('nav.tabbar-m button').count(), 4);
-    assert.match(await pg.locator('.hub-view > section').first().innerText(), /Latest rule run/);
-    assert.match(await pg.locator('.hero').first().innerText(), /Closed paper results[\s\S]*recorded closes[\s\S]*R/);
-    assert.match(await pg.getByText('Some or all delayed quotes could not be checked', { exact: false }).innerText(), /published closes/);
+    // 20 Dec 2026, the night console: five tabs, the night's line and wire first, then the closed record in R.
+    assert.equal(await pg.locator('nav.tabbar-m button').count(), 5);
+    assert.match(await pg.locator('.hub-view > section').first().innerText(), /Rules ran[\s\S]*skipped[\s\S]*open/i);
+    assert.match(await pg.locator('.tw-rec').first().innerText(), /Closed record[\s\S]*closes[\s\S]*R/i);
+    assert.match(await pg.getByText('Some delayed quotes could not be checked', { exact: false }).innerText(), /published closes/);
     await pg.locator('nav.tabbar-m button', { hasText: 'Record' }).click();
     await pg.getByRole('combobox', { name: /Result/ }).selectOption('loss');
     const lossRows = pg.locator('.hub-view .closed .r-chip');
