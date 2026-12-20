@@ -17,7 +17,7 @@ const only = (process.env.APPS || '').split(/\s+/).filter(Boolean);
       await c.addInitScript((t) => { try { localStorage.setItem('pro:theme', t); } catch {} }, theme);
       const pg = await c.newPage(); const errs = [];
       pg.on('pageerror', (e) => errs.push(String(e.message).slice(0, 140)));
-      pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 140)); });
+      pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 140)); }); pg.on('response', (r) => { if (r.status() >= 400) errs.unshift('HTTP ' + r.status() + ' ' + r.url().slice(0, 160)); });
       try { await pg.goto(base + p, { waitUntil: 'networkidle', timeout: 35000 }); } catch (e) { errs.push('goto ' + e.message.split('\n')[0]); }
       await pg.waitForTimeout(2600);
       const name = `${app}-${String(i).padStart(2, '0')}-${theme}`;
