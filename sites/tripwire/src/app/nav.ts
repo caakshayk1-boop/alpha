@@ -14,8 +14,6 @@ export const TABS: { id: Tab; label: string; title: string; icon: string }[] = [
 ];
 export const MORE: { href: string; label: string; note: string }[] = [
   { href: '/edition/', label: 'Editions', note: 'Every night, written up' },
-  { href: '/overview/', label: "Tonight's queue", note: 'Every name, settled or due' },
-  { href: '/engines/', label: 'Engines', note: 'Scorecards and funnels' },
   { href: '/method/', label: 'Method', note: 'How the record is kept' },
   { href: '/desk/', label: 'Desk', note: 'Your notes and follows' },
   { href: '/guardrails/', label: 'Guardrails', note: 'Your limits, on this device' },

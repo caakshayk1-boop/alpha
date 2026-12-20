@@ -328,14 +328,8 @@ function Reads(p: Ctx & { study?: Study; leadNews: News[]; newsFailed: boolean }
   return (
     <>
       <StudyCard study={p.study} />
-      <nav className="nb-quick" aria-label="Reads">{[['/reads/', 'Every study'], ['/brief/', 'The brief'], ['/news/', 'News desk']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
-      <section className="card" aria-labelledby="h-news">
-        <div className="card-head"><h2 id="h-news">India market news</h2><a className="link" href="/news/">News desk</a></div>
-        {p.leadNews.length > 0 ? <ul className="news">{p.leadNews.slice(0, 10).map((n) => <NewsRow key={n.link} n={n} {...p} />)}</ul>
-          : !p.newsFailed && !p.news.length ? <div role="status" aria-label="Loading headlines"><span className="pro-skel pro-skel-line" /><span className="pro-skel pro-skel-line" /><span className="pro-skel pro-skel-line" /></div>
-          : <p className="muted">{p.newsFailed ? 'News feed unavailable.' : 'No recent India-market headlines in the feed.'}</p>}
-        {p.newsFailed && p.leadNews.length > 0 && <p className="muted">Refresh failed. The headlines above keep their original publication times.</p>}
-      </section>
+      <nav className="nb-quick" aria-label="Reads">{[['/reads/', 'Every study'], ['/review/', 'What changed']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
+      <RadarCard />
     </>
   );
 }
@@ -386,7 +380,6 @@ function NewsRow({ n, ...p }: Ctx & { n: News }) {
 }
 
 /* ─────────────── Markets ─────────────── */
-const GROUPS = ['India', 'Sectors', 'World', 'Commodities', 'Currency', 'Rates', 'Crypto'];
 function Markets(p: Ctx) {
   const sec = useMemo(() => sectors(p.stocks, p.live), [p.stocks, p.live]);
   const mv = useMemo(() => movers(p.stocks, p.live, 10000, 5), [p.stocks, p.live]);
@@ -395,10 +388,10 @@ function Markets(p: Ctx) {
   const basis = [delayedCount ? `${delayedCount} delayed day moves${p.markSession ? ` for ${p.markSession}` : ''} (Yahoo Finance)` : '', b.n > delayedCount ? `${b.n - delayedCount} published day moves${p.asOf ? ` for ${p.asOf}` : ' (date not reported)'} (Alpha screen)` : ''].filter(Boolean).join(' · ');
   return (
     <>
-      <nav className="nb-quick" aria-label="Market pages">{[['/map/', 'Heat map'], ['/rotation/', 'Rotation'], ['/flows/', 'Flows'], ['/funds/', 'Funds'], ['/calendar/', 'Results ahead']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
+      <nav className="nb-quick" aria-label="Market pages">{[['/calendar/', 'Results ahead'], ['/funds/', 'Funds'], ['/screen/', 'Full screen']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
       {sec.length > 0 && (
         <section className="card" aria-labelledby="h-sec">
-          <div className="card-head"><h2 id="h-sec">Sector moves</h2><a className="link" href="/rotation/">Rotation</a></div>
+          <div className="card-head"><h2 id="h-sec">Sector moves</h2></div>
           <div className="sectors">{sec.map((s) => <div key={s.name} className="sector" style={{ '--heat': heat(s.median) } as CSSProperties}><span>{s.name}</span><Chg v={s.median} /></div>)}</div>
           <p className="muted">Middle (median) move within each sector. {basis}</p>
         </section>
@@ -411,7 +404,8 @@ function Markets(p: Ctx) {
           </div>
         </section>
       )}
-      <MarketsOverview {...p} />
+      <Largest {...p} />
+      <RadarCard />
     </>
   );
 }
@@ -465,41 +459,33 @@ function Screen(p: Ctx) {
   );
 }
 
-function MarketsOverview(p: Ctx) {
-  const [g, setG] = useState('India');
-  const rows = [...p.q.values()].filter((x) => x.group === g);
+/* Step 2 of the cleanup (20 Dec 2026, owner's pick): index quotes, world markets and the duplicate sector list left Alpha's
+   Markets tab; Radar is the family's market app. What stays here is about companies: sector medians from the 1,000,
+   the biggest moves, and the 100 largest companies, each a tap away from its research sheet. */
+function Largest(p: Ctx) {
   const big = useMemo(() => [...p.stocks].filter((s) => s.mcap != null).sort((a, b) => (b.mcap ?? 0) - (a.mcap ?? 0)).slice(0, 100), [p.stocks]);
-  const sec = useMemo(() => sectors(p.stocks, p.live), [p.stocks, p.live]);
+  if (!big.length) return null;
   return (
-    <>
-      <div className="seg" role="tablist" aria-label="Quote groups">
-        {GROUPS.map((x) => <button key={x} type="button" role="tab" aria-selected={g === x} onClick={() => setG(x)}>{x}</button>)}
+    <section className="card" aria-labelledby="h-heat">
+      <div className="card-head"><h2 id="h-heat">The 100 largest companies</h2><span className="muted">tap one to open it</span></div>
+      <div className="heat">
+        {big.map((s) => { const qq = quoteOf(s, p.live.get(s.sym)); return (
+          <button type="button" key={s.sym} className="tile" style={{ '--heat': heat(qq.pct ?? 0) } as CSSProperties} onClick={() => p.open(s.sym)}>
+            <b>{s.sym}</b><span>{fmt.pct(qq.pct, 1)}</span>
+          </button>
+        ); })}
       </div>
-      <section className="card list" aria-label={`${g} quotes`}>
-        {!rows.some(x => x.price != null) && <p className="muted">{p.offline ? 'Quotes unavailable while offline.' : p.quoteHealth === 'loading' ? 'Waiting for quotes…' : 'No quotes available for this group.'}</p>}
-        {rows.map((x) => (
-          <div className="qrow" key={x.id}>
-            <span className="qrow-name"><b>{x.name}</b><small>{x.price != null ? quoteBasis(x.at, x.group === 'India' ? p.markSession : undefined) : 'Quote unavailable'}</small></span>
-            <Spark vals={x.series} w={88} h={30} toneOf={x.pct} />
-            <span className="qrow-px"><Roll value={x.price} dp={x.dp > 0 ? x.dp : 2} prefix={x.prefix} /><Chg v={x.pct} /></span>
-          </div>
-        ))}
-      </section>
-      <section className="card" aria-labelledby="h-heat">
-        <div className="card-head"><h2 id="h-heat">The 100 largest companies</h2><span className="muted">tap one to open it</span></div>
-        <div className="heat">
-          {big.map((s) => { const qq = quoteOf(s, p.live.get(s.sym)); return (
-            <button type="button" key={s.sym} className="tile" style={{ '--heat': heat(qq.pct ?? 0) } as CSSProperties} onClick={() => p.open(s.sym)}>
-              <b>{s.sym}</b><span>{fmt.pct(qq.pct, 1)}</span>
-            </button>
-          ); })}
-        </div>
-      </section>
-      <section className="card" aria-labelledby="h-allsec">
-        <div className="card-head"><h2 id="h-allsec">Every sector</h2></div>
-        <ul className="bars">{sec.map((s) => <li key={s.name}><span>{s.name}<small>{s.n} companies</small></span><span className="bar"><span data-tone={tone(s.median)} style={{ transform: `scaleX(${Math.min(1, Math.abs(s.median) / 3)})` }} /></span><Chg v={s.median} /></li>)}</ul>
-      </section>
-    </>
+    </section>
+  );
+}
+const RADAR = 'https://radar.askakshay.com';
+function RadarCard() {
+  return (
+    <section className="card nb-radar" aria-labelledby="h-radar">
+      <div className="card-head"><h2 id="h-radar">The live market is in Radar</h2></div>
+      <p className="muted">Indices, the heat map, fund flows, the daily brief and market news live in Radar, the family's market app. Alpha keeps the research on each company.</p>
+      <nav className="nb-quick" aria-label="Radar">{[['/markets', 'Markets'], ['/news', 'News'], ['/', 'Daily brief']].map(([path, label]) => <a key={path} href={RADAR + path}>{label}</a>)}</nav>
+    </section>
   );
 }
 

@@ -12,7 +12,6 @@ export const TABS: { id: Tab; label: string; title: string; icon: string }[] = [
    Screens and Record in full open from their own tab's card ("View entries", "Every screen in full", "Full record"); the
    Gate is the raised Practice button. Every address still works. */
 export const MORE: { href: string; label: string; note: string }[] = [
-  { href: '/overview/', label: 'The full account', note: 'Every rupee, reconciled' },
   { href: '/models/', label: 'Models', note: 'How each screen thinks' },
   { href: '/method/', label: 'How it works', note: 'The book, the charges, the rules' },
   { href: '/status/', label: 'Status', note: 'What is fresh, what is not' },
