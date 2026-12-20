@@ -261,7 +261,7 @@ async function research(env,url){
  const screen=await (await feed('screen')).json()
  const x=screen.rows.find(x=>x.sym===sym)
  if(!x)return json({error:'No coverage'},0,404)
- return cache('research/5/'+screen.date+'/'+sym+'/'+topic,async()=>{
+ return cache('research/6/'+screen.date+'/'+sym+'/'+topic,async()=>{
  const facts=evidence(x,screen.rows)
  if(Object.hasOwn(models,topic)){
  const scan=setup(x,topic)
@@ -270,7 +270,8 @@ async function research(env,url){
  facts.push('Volume was '+x.vol_spike.toFixed(2)+'× the 20-day reference. Average true range was '+x.atr_pct.toFixed(2)+'% of price.',
  'The close was '+(100*(x.price/x.sma20-1)).toFixed(2)+'% relative to its 20-day average. The MACD histogram was '+x.macd_h.toFixed(2)+'.')
  }
- if(facts.length>=3&&env.AI)try{
+ // Risk answers stay ranked facts: in tests the model turned peer comparisons into risk levels the facts do not state.
+ if(facts.length>=3&&env.AI&&topic!=='risk')try{
   // Step 3 (20 Dec 2026): the research card's answer is written in plain words from the same facts, checked like the close note.
   const ask=models[topic]?.query??questions[topic]
   const out=await env.AI.run(WRITER,{max_tokens:150,temperature:0.2,messages:[
