@@ -2003,8 +2003,8 @@ function dayRead(){
 function breadthTile(){
  const {up,down,flat,n}=bre
  if(!n)return ''
- const u=up/n*100,ring=(c,a,o)=>`<circle r="15.9" cx="18" cy="18" class="${c}" stroke="currentColor" fill="none" stroke-width="3.4" stroke-dasharray="${a.toFixed(1)} 100" stroke-dashoffset="${o}" transform="rotate(-90 18 18)"/>`
- return `<section class="slab breadthTile"><svg viewBox="0 0 36 36" width="76" height="76" aria-hidden="true">${ring('neg',down/n*100,(-u).toFixed(1))+ring('pos',u,0)}</svg><div><b>${fmt(u,0)}%</b><span>of ${fmt(n,0)} companies rose</span><small>${fmt(up,0)} up · ${fmt(down,0)} down · ${fmt(flat,0)} flat</small></div></section>`
+ const u=up/n*100,ring=(c,a,o)=>`<circle r="15.9" cx="18" cy="18" class="${c}" stroke="currentColor" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="${a.toFixed(1)} 100" stroke-dashoffset="${o}" transform="rotate(-90 18 18)">${reduced()?'':`<animate attributeName="stroke-dasharray" from="0 100" to="${a.toFixed(1)} 100" dur=".9s" fill="freeze"/>`}</circle>`
+ return `<section class="slab breadthTile"><svg viewBox="0 0 36 36" width="76" height="76" aria-hidden="true">${ring('neg',down/n*100,(-u).toFixed(1))+ring('pos',u,0)}</svg><div><b>${fmt(u,0)}%</b>of ${fmt(n,0)} companies rose<br><small>${fmt(up,0)} up · ${fmt(down,0)} down · ${fmt(flat,0)} flat</small></div></section>`
 }
 function sectorSwipe(){
  return `<div class="heatStrip" aria-hidden="true">${sect.map(x=>`<i class="${color(x.median)}" data-h="${Math.min(3,Math.round(Math.abs(x.median)/.3))}"></i>`).join('')}</div><div class="sectorSwipe">${sect.map(x=>btn('sector:'+x.name,`<span>${esc(x.name)}</span><b class="${color(x.median)}">${direction(x.median)}${pct(x.median)}</b>`)).join('')||'<small>No sector data available.</small>'}</div>`

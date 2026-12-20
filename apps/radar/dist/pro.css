@@ -1,4 +1,4 @@
-/* Radar on the askakshay Pro shell v1 (shared with Tripwire, Rulebook and Alpha): header, status pill, floating tab bar, cards, motion. Rarely used rules are in pro-extra.css. */
+
 :root{--pro-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 20.5%,1.043 24.4%,1.035 28.6%,1.007 38.6%,.997 47.9%,1);--pro-out:cubic-bezier(.2,.8,.25,1);--pro-base:260ms;--pro-r:22px;--pro-bar:64px;--glass:color-mix(in oklab,var(--surface-1) 74%,transparent);--edge:color-mix(in oklab,var(--line) 88%,transparent)}
 html.pro body{background:radial-gradient(120% 60% at 110% -10%,color-mix(in oklab,var(--accent) 15%,transparent),transparent 60%) fixed no-repeat,radial-gradient(90% 50% at -20% 0,color-mix(in oklab,#6f9dff 10%,transparent),transparent 55%) fixed no-repeat var(--bg)}
 html.pro body header[data-pro-header]{background:transparent;backdrop-filter:none;border-bottom:1px solid transparent;transition:background-color var(--pro-base),border-color var(--pro-base)}
@@ -55,4 +55,4 @@ main.pro-enter{animation:pro-page .42s var(--pro-out) both}
 @keyframes pro-ping{0%{transform:scale(.6);opacity:.7}80%,to{transform:scale(1.9);opacity:0}}
 @media(prefers-reduced-motion:reduce){html.pro *{animation:none!important;transition:none!important}.pro-wait{opacity:1;transform:none}}
 body.still .pro-wait{opacity:1;transform:none}body.still :is(.pro-in,.pro-enter,.pro-pop svg,.pro-dot:after){animation:none}
-.dayRead{font:500 clamp(21px,6vw,26px)/1.25 var(--display,inherit);margin:4px 2px 2px}
+.dayRead{font:500 22px/1.25 'Clash Display',Satoshi,sans-serif;margin:4px 2px}.breadthTile{display:flex;align-items:center;gap:14px}.breadthTile b{display:block;font:600 28px 'Clash Display',sans-serif}.heatStrip{display:flex;gap:3px;height:30px;border-radius:9px;overflow:hidden;margin:6px 0 10px}.heatStrip i{flex:1;background:#2a3330}.heatStrip i.pos{background:#1f9a68}.heatStrip i.neg{background:#b0453f}.heatStrip i[data-h="0"]{opacity:.5}.heatStrip i[data-h="1"]{opacity:.7}
