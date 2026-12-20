@@ -22,7 +22,7 @@ const server = http.createServer((req,res) => {
       const context=await b.newContext({viewport:{width,height}, reducedMotion:'reduce',colorScheme:'light'});
       const page=await context.newPage();
       await page.goto(base+'/');
-      await page.locator('.today-lead').waitFor();
+      await page.locator('.tw-night').waitFor();
       await page.evaluate(()=>document.fonts.ready);
       await page.getByText('could not be checked', {exact:false}).waitFor();
       const manifest = await (await context.request.get(base+'/manifest.webmanifest')).json();
@@ -35,7 +35,7 @@ const server = http.createServer((req,res) => {
       const home = await page.reload();
       assert.equal(home.status(),200);
       await page.getByText('Offline. Showing the saved paper snapshot only.',{exact:true}).waitFor();
-      assert.match(await page.locator('.today-lead').innerText(), /Latest rule run/);
+      assert.match(await page.locator('.tw-night').innerText(), /Rules ran/i);
       const fallback = await page.goto(base+'/rules/');
       assert.equal(fallback.status(),200);
       assert.match(await page.locator('h1').innerText(), /no connection/i);

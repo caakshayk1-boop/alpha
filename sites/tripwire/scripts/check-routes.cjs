@@ -73,7 +73,7 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.goto(base + '/');
     await pg.getByText('Newer edition published', { exact: false }).waitFor();
     await pg.getByText('Gate on', { exact: true }).waitFor();
-    assert.match(await pg.locator('.today-lead').innerText(), /this page’s figures still use/);
+    assert.match(await pg.locator('.tw-night').innerText(), /this page’s figures still use/);
     appFixture = null;
     // the control room (4 Dec 2026, replacing the retired cover checks; at /overview/ since 7 Dec 2026): the status line states the gate, the wall holds the
     // three engines with their chips, the queue hero carries the ring, and the book strip keeps the closed book's historical net
