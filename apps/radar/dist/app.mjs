@@ -633,7 +633,7 @@ async function sync(manual){
  try{
  let obj
  if(production){
- const r=await fetch('/api/feed/'+k+('?schema=paper2'),{cache:'no-store',signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error(k);obj=await r.json()
+ const r=await fetch('/api/feed/'+k+('?schema=paper2'),{cache:'no-cache',signal:AbortSignal.timeout(18000)});if(!r.ok)throw Error(k);obj=await r.json()
  }else obj=await loadRaw(k)
  if(['weekly','daily'].includes(k)&&!obj.paperOnly)throw Error('Outdated publication')
  if(k==='screen'&&!screenReady(obj))throw Error('Incomplete closing feed')

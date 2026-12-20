@@ -23,9 +23,16 @@ function priceCache(kind,load){
  const {day,active}=clock()
  return cache('price-v3/'+kind+'/'+day+'/'+(active?'open':'closed'),()=>load(active),true)
 }
+// Feeds carry an ETag (20 Dec 2026): the app re-checks every feed every three minutes, and a feed
+// that has not changed now answers 304 with no body instead of sending the whole file again.
 function feed(k){
- return cache('feed-paper-v2/'+k,async()=>json(await loadRaw(k),['news','wire'].includes(k)?90:180))
+ return cache('feed-paper-v3/'+k,async()=>{
+  const body=JSON.stringify(await loadRaw(k))
+  const tag='"'+[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(body)))].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')+'"'
+  return new Response(body,{headers:{'content-type':'application/json','cache-control':'public, max-age='+(['news','wire'].includes(k)?90:180),etag:tag,'x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})
+ })
 }
+const bare=t=>(t||'').replace(/^W\//,'')
 // The model selects an editorial contrast from grounded statements only.
 
 function candidates(s,b,intraday=false){
@@ -102,7 +109,11 @@ async function handle(request,env){
  if(path==='/api/headlines')return await headlines(env)
  if(path==='/api/synopsis')return await synopsis(env,new URL(request.url).searchParams.get('mode')==='session')
  let field=path.match(/^\/api\/feed\/([a-z]+)$/)?.[1]
- if(field&&Object.hasOwn(sources,field))return await feed(field)
+ if(field&&Object.hasOwn(sources,field)){
+  const r=await feed(field),tag=r.headers.get('etag'),asked=request.headers.get('if-none-match')
+  if(tag&&asked&&asked.split(',').map(x=>bare(x.trim())).includes(bare(tag)))return new Response(null,{status:304,headers:{etag:tag,'cache-control':r.headers.get('cache-control')}})
+  return r
+ }
  return json({error:'Missing route'},0,404)
  }catch{return json({error:'Feed temporarily unavailable'},0,503)}
 }
