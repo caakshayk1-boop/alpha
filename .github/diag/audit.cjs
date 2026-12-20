@@ -9,8 +9,10 @@ const P = {
 (async () => {
   fs.mkdirSync('shots', { recursive: true });
   const b = await chromium.launch(); const out = [];
+  const only = (process.env.AUDIT_APPS || '').split(' ').filter(Boolean); const host = process.env.AUDIT_HOST || '.askakshay.com';
   for (const [app, paths] of Object.entries(P)) for (const p of paths) {
-    const url = `https://${app}.askakshay.com${p}`;
+    if (only.length && !only.includes(app)) continue;
+    const url = `https://${app}${host}${p}`;
     const c = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
     const pg = await c.newPage(); const cdp = await c.newCDPSession(pg);
     await cdp.send('Network.enable'); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -47,7 +49,7 @@ const P = {
     const sum = (f) => [...reqs.values()].filter(f).reduce((a, r) => a + r.bytes, 0);
     const kb = (x) => Math.round(x / 1024);
     const row = { app, path: p, gotoErr, tLoad, ...m, longTasks, reqs: reqs.size, kbTotal: kb(sum(() => true)), kbJS: kb(sum((r) => r.type === 'Script')), kbCSS: kb(sum((r) => r.type === 'Stylesheet')), kbFont: kb(sum((r) => r.type === 'Font')), kbImg: kb(sum((r) => r.type === 'Image')), kbData: kb(sum((r) => r.type === 'Fetch' || r.type === 'XHR')), kbDoc: kb(sum((r) => r.type === 'Document')), errs: errs.slice(0, 4), bad: bad.slice(0, 4),
-      top: [...reqs.values()].sort((a, z) => z.bytes - a.bytes).slice(0, 5).map((r) => kb(r.bytes) + 'k ' + r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 70)) };
+      fonts: [...reqs.values()].filter((r) => r.type === 'Font').map((r) => Math.round(r.bytes / 1024) + 'k ' + r.url.split('/').pop().slice(0, 60)), top: [...reqs.values()].sort((a, z) => z.bytes - a.bytes).slice(0, 5).map((r) => kb(r.bytes) + 'k ' + r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 70)) };
     out.push(row); console.log(JSON.stringify(row));
     await c.close();
   }
