@@ -85,7 +85,7 @@ export default function RbApp({ d }: { d: RbData }) {
         <header className="hub-top">
           <span className="desk-icon" aria-hidden="true">R</span>
           <div>
-            <p className="hub-kicker">Rulebook · a ₹1 crore paper portfolio</p>
+            <p className="hub-kicker">A ₹1 crore paper book</p>
             <h1 className="hub-title">{active.title}</h1>
           </div>
           <div className="hub-actions">
