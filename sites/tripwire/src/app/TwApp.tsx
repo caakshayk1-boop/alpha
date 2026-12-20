@@ -153,7 +153,7 @@ export default function TwApp({ d }: { d: TwData }) {
         <header className="hub-top">
           <span className="desk-icon" aria-hidden="true">T</span>
           <div>
-            <p className="hub-kicker">Rules at the close</p>
+            <p className="hub-kicker">Nightly record</p>
             <h1 className="hub-title">{tab === 'today' ? 'Tripwire' : active.title}</h1>
           </div>
           <div className="hub-actions">

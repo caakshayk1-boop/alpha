@@ -46,7 +46,7 @@ html[data-id=tripwire][data-look][data-theme=dark]{
 }
 html[data-id=tripwire] body{background:linear-gradient(var(--tw-grid) 1px,transparent 1px) 0 0/100% 24px,var(--bg) !important}
 html[data-id=tripwire] .hub :is(.card.hero,.card.today-lead){border-radius:10px !important}
-html[data-id=tripwire] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card):not(.hero):not(.today-lead){border-radius:10px !important;background:var(--card) !important;box-shadow:none !important}
+html[data-id=tripwire] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:10px !important;background:var(--card) !important;box-shadow:none !important}
 html[data-id=tripwire] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:600 !important;letter-spacing:.005em !important}
 html[data-id=tripwire] .hub-title{text-transform:uppercase;letter-spacing:.04em !important;font-weight:700 !important}
 html[data-id=tripwire] .hub :is(.card-head,.sec-head,.hero-head) h2{text-transform:uppercase;letter-spacing:.03em !important;font-size:18px !important}
@@ -82,7 +82,7 @@ html[data-id=ledger][data-look][data-theme=dark]{
 }
 html[data-id=ledger] body{background:repeating-linear-gradient(var(--bg) 0 31px,var(--lg-rule) 31px 32px) !important}
 html[data-id=ledger] .hub :is(.card.hero,.card.today-lead){border-radius:16px !important}
-html[data-id=ledger] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card):not(.hero):not(.today-lead){border-radius:16px !important;background:var(--card) !important;box-shadow:0 1px 0 var(--line),0 10px 26px -22px #3a2a0a55 !important}
+html[data-id=ledger] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:16px !important;background:var(--card) !important;box-shadow:0 1px 0 var(--line),0 10px 26px -22px #3a2a0a55 !important}
 html[data-id=ledger] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:400 !important;letter-spacing:0 !important}
 html[data-id=ledger] .hub-title{font-size:clamp(30px,9vw,36px) !important}
 html[data-id=ledger] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:25px !important;line-height:1.1}
@@ -114,7 +114,7 @@ html[data-id=notebook][data-look][data-theme=dark]{
 }
 html[data-id=notebook] body{background:var(--bg) !important}
 html[data-id=notebook] .hub :is(.card.hero,.card.today-lead){border-radius:22px !important}
-html[data-id=notebook] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card):not(.hero):not(.today-lead){border-radius:22px !important;background:var(--card) !important;box-shadow:0 12px 30px -26px #1c1f5a55 !important}
+html[data-id=notebook] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:22px !important;background:var(--card) !important;box-shadow:0 12px 30px -26px #1c1f5a55 !important}
 html[data-id=notebook] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:560 !important;letter-spacing:-.01em !important;font-variation-settings:'opsz' 72}
 html[data-id=notebook] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:22px !important}
 html[data-id=notebook] .hub .desk-icon{font:italic 600 32px/1 var(--display) !important;color:var(--accent) !important;background:transparent !important;border:0 !important;box-shadow:none !important}
@@ -212,3 +212,7 @@ html[data-id] .hub .hub-top{background:color-mix(in oklab,var(--bg) 90%,transpar
 html[data-id] .hub .hub-kicker{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 /* A stacked table's caption spans the full width on a phone, not a narrow column */
 @media (max-width:760px){html[data-id] table.tbl-stack>caption{display:block;width:auto;text-align:left;margin-bottom:8px}}
+/* Headline cards stay an ink card in both themes: the shared card colour above must not paint over them */
+html[data-id] .hub .card:is(.hero,.today-lead){background:radial-gradient(ellipse 85% 110% at 104% 4%,var(--bloom),transparent),var(--core) !important;color:#fff}
+html[data-id=ledger]:not([data-theme=dark]) .hub .card:is(.hero,.today-lead){--aura:#9fdcb9}
+html[data-id=notebook]:not([data-theme=dark]) .hub .card:is(.hero,.today-lead){--aura:#b9c2ff}
