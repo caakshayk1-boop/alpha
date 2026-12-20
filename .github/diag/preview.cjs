@@ -10,7 +10,7 @@ const only = (process.env.APPS || '').split(/\s+/).filter(Boolean);
 (async () => {
   const b = await webkit.launch(); fs.mkdirSync('shots', { recursive: true });
   const { defaultBrowserType, ...dev } = devices['iPhone 15 Pro']; const log = [];
-  for (const [app, [base, paths]] of Object.entries(APPS)) {
+  for (const [app, [base0, paths]] of Object.entries(APPS)) { const base = 'https://' + app + '.askakshay.com'; void base0;
     if (only.length && !only.includes(app)) continue;
     for (const [i, p] of paths.entries()) for (const theme of ['dark', 'light']) {
       const c = await b.newContext({ ...dev, viewport: { width: 393, height: 852 }, colorScheme: theme, serviceWorkers: 'block' });
