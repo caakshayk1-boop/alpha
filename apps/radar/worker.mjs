@@ -26,7 +26,7 @@ function priceCache(kind,load){
 // Feeds carry an ETag (20 Dec 2026): the app re-checks every feed every three minutes, and a feed
 // that has not changed now answers 304 with no body instead of sending the whole file again.
 function feed(k){
- return cache('feed-paper-v3/'+k,async()=>{
+ return cache('feed-paper-v2/'+k,async()=>{
   const body=JSON.stringify(await loadRaw(k))
   const tag='"'+[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(body)))].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')+'"'
   return new Response(body,{headers:{'content-type':'application/json','cache-control':'public, max-age='+(['news','wire'].includes(k)?90:180),etag:tag,'x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})
