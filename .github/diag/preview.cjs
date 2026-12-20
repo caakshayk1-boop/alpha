@@ -34,6 +34,6 @@ const only = (process.env.APPS || '').split(/\s+/).filter(Boolean);
   }
   const probe = async (u) => { try { const r = await fetch(u); log.push('PROBE ' + u.replace('https://', '') + ' ' + r.status + ' ' + (await r.text()).slice(0, 700)); } catch (e) { log.push('PROBE err ' + u + ' ' + e.message); } };
   await probe('https://radar.askakshay.com/api/synopsis?focus=prices');
-  for (const s of ['TCS', 'BLS', 'NHPC']) for (const q of ['trend', 'peers', 'risk']) await probe('https://radar-preview.askakshay.workers.dev/api/research?s=' + s + '&q=' + q);
+  for (const s of ['TCS', 'BLS', 'NHPC', 'RELIANCE', 'HDFCBANK']) for (const q of ['trend', 'peers', 'risk']) await probe('https://radar-preview.askakshay.workers.dev/api/research?s=' + s + '&q=' + q);
   fs.writeFileSync('shots/log.txt', log.join('\n')); console.log(log.join('\n')); await b.close();
 })();
