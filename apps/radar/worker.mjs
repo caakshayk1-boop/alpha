@@ -261,7 +261,7 @@ async function research(env,url){
  const screen=await (await feed('screen')).json()
  const x=screen.rows.find(x=>x.sym===sym)
  if(!x)return json({error:'No coverage'},0,404)
- return cache('research/4/'+screen.date+'/'+sym+'/'+topic,async()=>{
+ return cache('research/5/'+screen.date+'/'+sym+'/'+topic,async()=>{
  const facts=evidence(x,screen.rows)
  if(Object.hasOwn(models,topic)){
  const scan=setup(x,topic)

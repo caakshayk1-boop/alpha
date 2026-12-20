@@ -17,3 +17,7 @@ test('a note that grades a figure is dropped',()=>{
  assert.equal(checkNote('Valuation risk is relatively low at 18.60×, below the peer median of 27.00×, and RSI was 83.10.',f),'judgement')
  assert.equal(checkNote('The P/E of 18.60× was below the peer median of 27.00×, and RSI of 83.10 was above the median of 50.00.',f),'')
 })
+test('a note that turns a comparison into a risk level is dropped',()=>{
+ const f=['The close was 11.41% below the 52-week high of ₹90.00.','RSI momentum was 49.30, above the Power peer median of 45.55 (20 peers).']
+ assert.equal(checkNote('Drawdown risk is lower as the close is 11.41% below the 52-week high, and RSI of 49.30 is above the median of 45.55.',f),'judgement')
+})
