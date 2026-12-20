@@ -50,6 +50,7 @@ const P = {
     const kb = (x) => Math.round(x / 1024);
     const row = { app, path: p, gotoErr, tLoad, ...m, longTasks, reqs: reqs.size, kbTotal: kb(sum(() => true)), kbJS: kb(sum((r) => r.type === 'Script')), kbCSS: kb(sum((r) => r.type === 'Stylesheet')), kbFont: kb(sum((r) => r.type === 'Font')), kbImg: kb(sum((r) => r.type === 'Image')), kbData: kb(sum((r) => r.type === 'Fetch' || r.type === 'XHR')), kbDoc: kb(sum((r) => r.type === 'Document')), errs: errs.slice(0, 4), bad: bad.slice(0, 4),
       fonts: [...reqs.values()].filter((r) => r.type === 'Font').map((r) => Math.round(r.bytes / 1024) + 'k ' + r.url.split('/').pop().slice(0, 60)), top: [...reqs.values()].sort((a, z) => z.bytes - a.bytes).slice(0, 5).map((r) => kb(r.bytes) + 'k ' + r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 70)) };
+    if (app === 'tripwire' && p === '/record/') { try { await pg.evaluate(() => document.querySelector('#closed')?.scrollIntoView()); await pg.waitForTimeout(800); await pg.screenshot({ path: 'shots/tw-record-closed.jpg', type: 'jpeg', quality: 72 }); const btn = await pg.$('.clip-more'); if (btn) { await btn.scrollIntoViewIfNeeded(); await pg.screenshot({ path: 'shots/tw-record-showall.jpg', type: 'jpeg', quality: 72 }); } } catch {} }
     out.push(row); console.log(JSON.stringify(row));
     await c.close();
   }

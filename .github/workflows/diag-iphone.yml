@@ -18,7 +18,7 @@ jobs:
           TALL: ''
           APPS: 'radar tripwire lockedfree alpha'
           AUDIT_APPS: 'tripwire alpha lockedfree radar'
-          AUDIT_HOST: '.askakshay.com'
+          AUDIT_HOST: '-preview.askakshay.workers.dev'
         run: |
           curl -sfo .github/diag/mock/fonts/clash.woff2 https://radar.askakshay.com/assets/clash.woff2 || true
           curl -sfo .github/diag/mock/fonts/satoshi.woff2 https://radar.askakshay.com/assets/satoshi.woff2 || true
