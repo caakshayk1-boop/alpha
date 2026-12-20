@@ -48,6 +48,9 @@ function candidates(s,b,intraday=false){
  `The widest moves ranged from ${rows[0].sym} at ${show(rows[0].r1d)} to ${rows.at(-1).sym} at ${show(rows.at(-1).r1d)}.`
  ]
  if(!intraday){
+ list.push(`${a.up} shares rose, ${a.down} fell and ${a.flat} were flat.`)
+ const sec=sectors(rows)
+ if(sec.length>=2)list.push(`${sec[0].name} had the strongest median move at ${show(sec[0].median)} and ${sec.at(-1).name} the weakest at ${show(sec.at(-1).median)}.`)
  const heavy=rows.filter(x=>x.vol_spike>=2)
  if(heavy.length)list.push(`Among ${heavy.length} names with at least twice their 20-day volume reference, ${heavy.filter(x=>x.r1d>.05).length} advanced and ${heavy.filter(x=>x.r1d<-.05).length} declined.`)
  const wide=rows.filter(x=>x.atr_pct>0&&Math.abs(x.r1d)>=x.atr_pct)
@@ -73,7 +76,36 @@ async function synopsis(env,intraday=false){
  })
  const [s,b]=await Promise.all(['screen','bar'].map(async k=>(await feed(k)).json()))
  const statements=candidates(s,b)
- return cache('close-issue/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,()=>rank(env,statements,s.date))
+ return cache('close-note/'+s.date+'-'+breadth(s.rows).up+'-'+b.nifty_date,async()=>(await write(env,statements,s.date))||rank(env,statements,s.date))
+}
+// The close note (20 Dec 2026, step 3 of the owner's plan): a model writes two or three plain sentences from the
+// same dated statements the ranker uses, and the note is published only if it passes a check. Every number in it must
+// appear in the statements, it may not name a cause the statements do not give, and it may not advise. A note that
+// fails is dropped and the ranked statements stand, so nothing unchecked reaches the page.
+const WRITER='@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+const numbers=t=>(t.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(x=>x.replace(/,/g,'').replace(/\.0+$/,'').replace(/(\.\d*?)0+$/,'$1'))
+const ADVICE=/\b(buy|sell|should|recommend|target|expect|will|likely|because of|due to|investors|traders|news|rbi|fed|budget|earnings|policy|outlook)\b/i
+export function checkNote(text,facts){
+ if(typeof text!=='string')return 'empty'
+ const t=text.trim().replace(/\s+/g,' ')
+ if(t.length<60||t.length>520)return 'length'
+ if(ADVICE.test(t)&&!facts.some(f=>ADVICE.test(f)))return 'words'
+ const known=new Set(numbers(facts.join(' ')))
+ const stray=numbers(t).filter(n=>!known.has(n))
+ return stray.length?'number:'+stray[0]:''
+}
+async function write(env,facts,date){
+ if(!env.AI||facts.length<3)return null
+ try{
+  const out=await env.AI.run(WRITER,{max_tokens:180,temperature:0.2,messages:[
+   {role:'system',content:'You explain how the Indian stock market closed, for a reader who is not an expert. Write two or three short plain sentences. Use only the facts given, and copy every number exactly as written there. Do not give causes, news, forecasts or advice, and do not mention dates.'},
+   {role:'user',content:'Facts for the close:\n- '+facts.join('\n- ')}]})
+  const text=String(out?.response??'').trim().replace(/\s+/g,' ')
+  const why=checkNote(text,facts)
+  const usage=out?.usage?{in:out.usage.prompt_tokens,out:out.usage.completion_tokens}:undefined
+  if(why){console.log('close note dropped',why);return null}
+  return json({date,source:'workers-ai',model:WRITER.split('/').pop(),kind:'written',text,usage},21600)
+ }catch(err){console.log('close note failed',String(err?.message||'').slice(0,80));return null}
 }
 async function rank(env,statements,date,asOf){
  let why='missing-ranks'

@@ -745,7 +745,7 @@ function brief(){
  const d=live?view.c.session:D.screen.date,showAI=ai?.date===d&&!!ai?.asOf===live&&(!live||Math.abs(view.newest-ai.asOf)<600)
  return `<div class="eyebrow">${ic('Sparkles')} MARKET BRIEF · ${briefDate()}</div><h2 class="storytitle">${esc(current.title)} ${esc(current.sub)}</h2>${explain('brief')}<div id="ai">${showAI?aiCopy(ai):'<small>Based on the figures below</small>'}</div>${current.facts.map(t=>`<p>${esc(t)}</p>`).join('')}${btn('breadth','Check the figures','link')}<h3>Biggest moves</h3>${[dailyMovers(1)[0],dailyMovers(-1)[0]].filter(Boolean).map(x=>stockRow(x,'r1d')).join('')}<h3>In the news</h3>${stories.map(x=>newsRow(x)).join('')}<p>News is ranked by topic and recency. ${live?'Prices are delayed.':'Prices use the dated screen.'} Paper research only.</p>`
 }
-function aiCopy(v){return '<p class="lead">'+esc(v.text)+'</p><small>Selected by Workers AI · '+(v.asOf?stamp(v.asOf*1000):date(v.date))+'</small>'}
+function aiCopy(v){return '<p class="lead">'+esc(v.text)+'</p><small>'+(v.kind==='written'?'Written by AI from these figures, every number checked':'Selected by Workers AI')+' · '+(v.asOf?stamp(v.asOf*1000):date(v.date))+'</small>'}
 
 
 const capOrder=(a,b)=>(b.mcap_cr||0)-(a.mcap_cr||0)
