@@ -183,7 +183,9 @@ html[data-id=tripwire] main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){font-famil
 /* Rulebook: warm paper with a soft vignette; the book's line writes itself, the double rule draws, the due count breathes */
 html[data-id=ledger] body{background:radial-gradient(120% 70% at 50% -10%,transparent 55%,color-mix(in oklab,var(--brass) 10%,transparent)),repeating-linear-gradient(var(--bg) 0 31px,var(--lg-rule) 31px 32px) !important;background-attachment:fixed !important}
 html[data-id=ledger] .rb .rb-curve polyline{stroke-dasharray:1;animation:id-draw 1.4s .2s cubic-bezier(.45,.05,.2,1) both}
-html[data-id=ledger] .rb .rb-curve .rb-bench{stroke-dasharray:none;animation:id-fade 1s .9s ease-out both}
+html[data-id=ledger] .rb .rb-curve .rb-bench{stroke-dasharray:.012 .01;animation:id-fade 1s .9s ease-out both}
+html[data-id=ledger] .rb .hero .rb-curve .rb-ret{stroke:var(--aura);stroke-width:2.6}
+html[data-id=ledger] .rb .hero .rb-curve .rb-bench{stroke:#ffffffa6}
 html[data-id=ledger] .rb .rb-split{animation:id-fade .6s .6s ease-out both}
 html[data-id=ledger] .rb .rb-book .rb-num{animation:id-rise .6s cubic-bezier(.2,.8,.2,1) both}
 html[data-id=ledger] .rb .feed .fc-due{animation:id-rise .5s .3s cubic-bezier(.2,.8,.2,1) both}
