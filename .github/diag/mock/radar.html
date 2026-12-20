@@ -1,0 +1,49 @@
+<!doctype html><html data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=393">
+<link rel="stylesheet" href="fam.css"><style>
+@font-face{font-family:Clash;src:url(fonts/clash.woff2)}@font-face{font-family:Satoshi;src:url(fonts/satoshi.woff2)}@font-face{font-family:Jet;src:url(fonts/jb.woff2)}
+:root{--f-head:Clash,Satoshi,sans-serif;--f-text:Satoshi,system-ui,sans-serif;--f-mono:Jet,monospace;--w-head:600;--ls-head:0;--h2:20px;--gap:22px;--r-btn:14px;--r-bar:24px;
+--bg:#f3f6f4;--card:#fff;--card2:#e9efec;--ink:#0b1712;--ink-2:#55665d;--line:#d7e0db;--accent:#0c9d66;--up:#0c9d66;--dn:#d9443a;--glow:#19d38d}
+[data-theme=dark]{--bg:#060908;--card:#0e1512;--card2:#141d19;--ink:#ecf4ef;--ink-2:#8fa398;--line:#1f2a25;--accent:#3ee69a;--up:#3ee69a;--dn:#ff6b5e}
+body{background:radial-gradient(90% 40% at 100% 0,color-mix(in oklab,var(--glow) 13%,transparent),transparent 70%),var(--bg)}
+.mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:conic-gradient(from 210deg,var(--accent),transparent 60%,var(--accent));position:relative}
+.mark::after{content:'';position:absolute;inset:3px;border-radius:11px;background:var(--bg)}.mark i{position:relative;z-index:1;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+h1{font:600 30px/1.05 var(--f-head)}
+.live{display:inline-flex;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2);padding:6px 12px;border:1px solid var(--line);border-radius:99px;margin:0 18px}
+.live b{color:var(--ink)}.live i{width:7px;height:7px;border-radius:50%;background:var(--ink-2)}
+.read{margin:18px 18px 0;font:500 23px/1.28 var(--f-head);letter-spacing:.002em}
+.read em{font-style:normal;color:var(--accent)}
+.pulse{margin:18px 18px 0;padding:18px;border-radius:24px;background:var(--card);border:1px solid var(--line);display:grid;grid-template-columns:132px 1fr;gap:16px;align-items:center}
+.ring{width:132px;height:132px;border-radius:50%;position:relative;background:conic-gradient(var(--up) 0 53.4%,var(--dn) 53.4% 100%);display:grid;place-items:center}
+.ring::before{content:'';position:absolute;inset:9px;border-radius:50%;background:var(--card)}
+.ring::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 40deg,transparent 0 80%,color-mix(in oklab,var(--glow) 35%,transparent) 99%,transparent);mask:radial-gradient(circle,transparent 56%,#000 57%)}
+.ring div{position:relative;text-align:center}.ring b{display:block;font:600 30px/1 var(--f-head)}.ring small{font-size:11.5px;color:var(--ink-2)}
+.nf small{font-size:12px;color:var(--ink-2);letter-spacing:.08em}.nf b{display:block;font:600 30px/1.1 var(--f-head);margin:2px 0}
+.nf .sp{color:var(--up);margin-top:6px}
+.heat{display:flex;gap:3px;height:44px;border-radius:12px;overflow:hidden}
+.heat span{flex:1;display:grid;place-items:end center;font-size:9px;color:#fff9;padding-bottom:4px}
+.row{display:grid;grid-template-columns:1fr 70px 84px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row b{font:600 14px var(--f-mono)}.row small{display:block;font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .p{text-align:right;font:500 14px var(--f-mono)}.row .p small{color:inherit}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:4px 16px}
+.chips{display:flex;gap:8px;overflow:hidden}.chip{padding:9px 13px;border-radius:12px;background:var(--card2);font-size:13px;font-weight:600;white-space:nowrap}
+.sys{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sys div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.sys small{font-size:11.5px;color:var(--ink-2)}.sys b{display:block;font:600 20px var(--f-head);margin-top:6px}
+</style></head><body>
+<div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+<div class="top"><div class="mark"><i></i></div><div class="t"><p class="k">Radar · Indian markets</p><h1>Today</h1></div><span class="btn" data-i="search"></span><span class="btn" data-i="sun"></span></div>
+<span class="live"><i></i><b>Market closed</b> · Friday 18 Dec close · next open Mon 9:15</span>
+<p class="read">A quiet <em>green</em> day. Healthcare led, real estate lagged, and more shares rose than fell.</p>
+<div class="pulse"><div class="ring"><div><b>53%</b><small>519 up · 453 down</small></div></div>
+<div class="nf"><small>NIFTY 50</small><b>25,728.55</b><span class="up mono">+61.4 · +0.24%</span><div class="sp" data-spark="[25210,25300,25280,25390,25450,25420,25510,25480,25560,25620,25590,25660,25640,25700,25667,25729]" data-w="150" data-h="34"></div></div></div>
+<div class="wrap sec"><div class="sh"><h2>Sectors</h2><a>All 11</a></div>
+<div class="heat"><span style="background:#12a46a">HC</span><span style="background:#1a8f60">FIN</span><span style="background:#1a8f60">MAT</span><span style="background:#257a58">CD</span><span style="background:#2b6e52">IT</span><span style="background:#2b6e52">EN</span><span style="background:#2b6e52">UT</span><span style="background:#3b4a44">CC</span><span style="background:#7a3d39">IND</span><span style="background:#a3403a">COM</span><span style="background:#a3403a">RE</span></div>
+<p class="mut" style="font-size:12px;margin-top:8px">Healthcare +0.90% · Real estate −1.10% · sector median move</p></div>
+<div class="wrap sec"><div class="sh"><h2>Movers</h2><a>Markets</a></div><div class="card">
+<div class="row"><div><b>HTEL</b><small>Hy-Tech Engineers</small></div><div class="up" data-spark="[1,2,2,3,2,4,5,7,9]" data-w="70" data-h="24"></div><div class="p">₹78.17<small class="up">+10.10%</small></div></div>
+<div class="row"><div><b>PROTEAN</b><small>Protean eGov Technologies</small></div><div class="up" data-spark="[3,2,3,4,4,5,6,8,9]" data-w="70" data-h="24"></div><div class="p">₹738.25<small class="up">+9.90%</small></div></div>
+<div class="row" style="border:0"><div><b>GRMOVER</b><small>GRM Overseas</small></div><div class="dn" data-spark="[9,8,8,7,6,6,4,3,2]" data-w="70" data-h="24"></div><div class="p">₹80.01<small class="dn">−9.20%</small></div></div></div></div>
+<div class="wrap sec"><div class="sh"><h2>Your watchlist</h2><a>Add</a></div><div class="chips"><span class="chip">+ RELIANCE</span><span class="chip">+ HDFCBANK</span><span class="chip">+ TCS</span><span class="chip">+ INFY</span></div></div>
+<div class="wrap sec"><div class="sh"><h2>Paper systems</h2><a>Books</a></div><div class="sys"><div><small>Tripwire · swing rules</small><b class="up">+24.66R</b><small>47 closes · 31 open</small></div><div><small>Rulebook · ₹1 cr screens</small><b>₹1,00,52,591</b><small>+0.53% · 20 open</small></div></div></div>
+<p class="foot">Paper research, not advice. Prices are delayed and unofficial.</p>
+<nav class="tabs" data-tabs='[["Today","home"],["Markets","chart"],["Watchlist","star"],["News","news"],["Books","layers"]]'></nav>
+<script src="icons.js"></script></body></html>

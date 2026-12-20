@@ -1,0 +1,53 @@
+<!doctype html><html data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=393">
+<link rel="stylesheet" href="fam.css"><style>
+@font-face{font-family:PlexC;src:url(fonts/plexc-600.woff2);font-weight:600}@font-face{font-family:PlexC;src:url(fonts/plexc-700.woff2);font-weight:700}@font-face{font-family:PlexC;src:url(fonts/plexc-500.woff2);font-weight:500}
+@font-face{font-family:Plex;src:url(fonts/plex-400.woff2);font-weight:400}@font-face{font-family:Plex;src:url(fonts/plex-500.woff2);font-weight:500}@font-face{font-family:Plex;src:url(fonts/plex-600.woff2);font-weight:600}
+@font-face{font-family:PlexM;src:url(fonts/plexm-400.woff2);font-weight:400}@font-face{font-family:PlexM;src:url(fonts/plexm-500.woff2);font-weight:500}
+:root{--f-head:PlexC,sans-serif;--f-text:Plex,sans-serif;--f-mono:PlexM,monospace;--w-head:600;--ls-head:.01em;--h2:19px;--gap:20px;--r-btn:8px;--r-bar:12px;
+--bg:#f2f1ed;--card:#fff;--card2:#ecebe6;--ink:#121620;--ink-2:#5b6270;--line:#d9d7cf;--accent:#d9730d;--up:#0f8a5f;--dn:#c8382e;--grid:#0000000a}
+[data-theme=dark]{--bg:#070a12;--card:#0d121d;--card2:#131a28;--ink:#e8ebf1;--ink-2:#8a93a6;--line:#1c2433;--accent:#ffa62b;--up:#39d98a;--dn:#ff6159;--grid:#ffffff07}
+body{background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 24px,var(--bg)}
+.mark{width:42px;height:42px;border-radius:8px;border:1.5px solid var(--accent);display:grid;place-items:center;position:relative;overflow:hidden}
+.mark::before{content:'';position:absolute;left:4px;right:4px;top:50%;height:1.5px;background:var(--accent)}.mark::after{content:'';position:absolute;left:58%;top:30%;width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+h1{font:700 30px/1 var(--f-head);text-transform:uppercase;letter-spacing:.04em}
+.k{text-transform:uppercase;letter-spacing:.12em!important;font-size:11px!important;font-family:var(--f-mono)}
+.night{margin:4px 18px 0;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.night .h{display:flex;justify-content:space-between;font:500 11px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.night .h b{color:var(--accent);font-weight:500}
+.night p{font:600 26px/1.12 var(--f-head);margin:10px 0 16px}
+.wire{position:relative;height:56px;margin:0 4px}
+.wire::before{content:'';position:absolute;left:0;right:0;top:18px;height:1.5px;background:linear-gradient(90deg,var(--line),var(--accent) 30%,var(--accent) 70%,var(--line))}
+.wire span{position:absolute;top:10px;transform:translateX(-50%);text-align:center;font:500 11px var(--f-mono);color:var(--ink-2)}
+.wire span i{display:block;margin:0 auto 6px;width:17px;height:17px;border-radius:50%;background:var(--card);border:2px solid currentColor}
+.wire span b{display:block;font:700 18px var(--f-head);color:var(--ink)}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:end;margin:14px 18px 0;padding:16px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.rec b{font:700 52px/0.9 var(--f-head);color:var(--up)}.rec small{display:block;font:500 11px var(--f-mono);color:var(--ink-2);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.dist{display:flex;align-items:end;gap:3px;height:58px}.dist i{flex:1;border-radius:2px 2px 0 0}
+.facts{display:flex;gap:14px;margin-top:10px;font:500 12px var(--f-mono);color:var(--ink-2)}.facts b{color:var(--ink)}
+.q{border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.qr{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 14px;border-bottom:1px solid var(--line)}
+.qr:last-child{border:0}.tag{font:500 10.5px var(--f-mono);padding:4px 6px;border-radius:4px;border:1px solid currentColor;letter-spacing:.06em}
+.qr b{font:500 14px var(--f-mono)}.qr small{display:block;font-size:12px;color:var(--ink-2)}.qr .r{font:600 16px var(--f-head);text-align:right}
+.ticks{display:flex;gap:2px;margin-top:6px}.ticks i{width:7px;height:4px;border-radius:1px;background:var(--line)}.ticks i.u{background:var(--accent)}
+.gate{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;font-size:13px;color:var(--ink-2)}.gate b{color:var(--ink);font-family:var(--f-head);font-size:15px}
+.gate .dots{margin-left:auto;display:flex;gap:4px}.gate .dots i{width:8px;height:8px;border-radius:2px;background:var(--up)}.gate .dots i.x{background:var(--dn)}
+</style></head><body>
+<div class="sb"><span>9:41</span><span>●●● 5G</span></div>
+<div class="top"><div class="mark"></div><div class="t"><p class="k">Paper record · rules at the close</p><h1>Tripwire</h1></div><span class="btn" data-i="search"></span><span class="btn" data-i="sun"></span></div>
+<div class="night"><div class="h"><span>Night of Fri 18 Dec</span><b>● rules ran</b></div>
+<p>Two trades closed, two queue for Monday's open.</p>
+<div class="wire"><span style="left:8%;color:var(--ink-2)"><i></i><b>107</b>skipped</span><span style="left:36%;color:var(--accent)"><i></i><b>2</b>queued</span><span style="left:64%;color:var(--up)"><i></i><b>2</b>closed</span><span style="left:90%;color:var(--ink)"><i></i><b>31</b>open</span></div></div>
+<div class="rec"><div><small>Closed record</small><b>+24.66R</b><div class="facts"><span><b>47</b> closes</span><span><b>66%</b> wins</span><span><b>+0.52R</b> avg</span></div></div>
+<div class="dist"><i style="height:22%;background:var(--dn)"></i><i style="height:40%;background:var(--dn)"></i><i style="height:30%;background:var(--dn)"></i><i style="height:55%;background:var(--up)"></i><i style="height:100%;background:var(--up)"></i><i style="height:62%;background:var(--up)"></i><i style="height:35%;background:var(--up)"></i><i style="height:18%;background:var(--up)"></i></div></div>
+<div class="wrap sec"><div class="sh"><h2>MONDAY'S QUEUE</h2><a>Full night</a></div><div class="q">
+<div class="qr"><span class="tag" style="color:var(--accent)">MOM</span><div><b>AUROPHARMA</b><small>Enters at the 21 Dec open if the gap rule allows</small></div><span class="mut mono" style="font-size:12px">queued</span></div>
+<div class="qr"><span class="tag" style="color:var(--accent)">MOM</span><div><b>GROWW</b><small>Enters at the 21 Dec open if the gap rule allows</small></div><span class="mut mono" style="font-size:12px">queued</span></div>
+<div class="qr"><span class="tag" style="color:var(--ink-2)">ST</span><div><b>POLYMED</b><small>Closed at target 2</small></div><span class="r up">+1.45R</span></div>
+<div class="qr"><span class="tag" style="color:var(--ink-2)">ST</span><div><b>PHOENIXLTD</b><small>Closed at the stop</small></div><span class="r dn">−1.06R</span></div></div></div>
+<div class="wrap sec"><div class="sh"><h2>OPEN BOOK · 31</h2><a>Book</a></div><div class="q">
+<div class="qr"><span class="tag" style="color:var(--accent)">MOM</span><div><b>CRAFTSMAN</b><div class="ticks"><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i></i><i></i></div><small>2 of 20 sessions left · first target filled</small></div><span class="r up">+1.42R</span></div>
+<div class="qr"><span class="tag" style="color:var(--accent)">MOM</span><div><b>SANSERA</b><div class="ticks"><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i class="u"></i><i></i><i></i><i></i><i></i></div><small>4 of 20 sessions left · first target filled</small></div><span class="r up">+1.33R</span></div></div></div>
+<div class="wrap sec"><div class="gate"><b>Gate off</b> 3 of 4 market checks passed<span class="dots"><i></i><i></i><i></i><i class="x"></i></span></div></div>
+<p class="foot">A paper record of three written rules. No orders, no money, not advice.</p>
+<nav class="tabs" data-tabs='[["Tonight","moonr"],["Book","book"],["Record","record"],["Rules","rule"],["You","user"]]'></nav>
+<script src="icons.js"></script></body></html>
