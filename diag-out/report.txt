@@ -1,0 +1,169 @@
+https://tripwire.askakshay.com/ webkit {
+ "W": 393,
+ "vvW": 393,
+ "scale": 1,
+ "sw": 393,
+ "cw": 393,
+ "bodyFs": "15px",
+ "htmlFs": "16px",
+ "h1": "27.51px 600 \"Clash Display\" w163 h29",
+ "h2": "33.798px 600 \"Clash Display\" w325 h36",
+ "btn": "15px 400 Satoshi w0 h0",
+ "tab": "15px 400 Satoshi w0 h0",
+ "p": "12px 650 Satoshi w0 h0",
+ "wide": [
+  [
+   -999,
+   -872,
+   127,
+   "absolute",
+   "a.skip"
+  ]
+ ]
+}
+
+https://lockedfree.askakshay.com/ webkit {
+ "W": 393,
+ "vvW": 393,
+ "scale": 1,
+ "sw": 393,
+ "cw": 393,
+ "bodyFs": "15px",
+ "htmlFs": "16px",
+ "h1": "27.51px 600 \"Clash Display\" w163 h29",
+ "h2": "21px 600 \"Clash Display\" w162 h26",
+ "btn": "15px 400 Satoshi w0 h0",
+ "tab": "15px 400 Satoshi w0 h0",
+ "p": "12px 650 Satoshi w0 h0",
+ "wide": [
+  [
+   -999,
+   -872,
+   127,
+   "absolute",
+   "a.skip"
+  ]
+ ]
+}
+
+https://alpha.askakshay.com/ webkit {
+ "W": 393,
+ "vvW": 393,
+ "scale": 1,
+ "sw": 393,
+ "cw": 393,
+ "bodyFs": "16px",
+ "htmlFs": "16px",
+ "h1": "27.51px 600 \"Clash Display\" w209 h29",
+ "h2": "21px 600 \"Clash Display\" w164 h26",
+ "btn": "16px 400 Satoshi w0 h0",
+ "tab": "16px 400 Satoshi w0 h0",
+ "p": "12px 650 Satoshi w0 h0",
+ "wide": [
+  [
+   1282,
+   1524,
+   243,
+   "static",
+   "div.hub-view.pro-enter > section.hero.card > div.chips > span.chip"
+  ],
+  [
+   1438,
+   1511,
+   74,
+   "static",
+   "section.hero.card > div.chips > span.chip > span.chg"
+  ],
+  [
+   1295,
+   1511,
+   217,
+   "static",
+   "section.hero.card > div.chips > span.chip > small.alpha-chip-basis"
+  ],
+  [
+   1386,
+   1436,
+   49,
+   "static",
+   "section.hero.card > div.chips > span.chip > span.roll"
+  ],
+  [
+   1295,
+   1384,
+   90,
+   "static",
+   "section.hero.card > div.chips > span.chip > span"
+  ],
+  [
+   1031,
+   1274,
+   243,
+   "static",
+   "div.hub-view.pro-enter > section.hero.card > div.chips > span.chip"
+  ],
+  [
+   1184,
+   1261,
+   77,
+   "static",
+   "section.hero.card > div.chips > span.chip > span.chg"
+  ],
+  [
+   1044,
+   1261,
+   217,
+   "static",
+   "section.hero.card > div.chips > span.chip > small.alpha-chip-basis"
+  ],
+  [
+   1101,
+   1182,
+   81,
+   "static",
+   "section.hero.card > div.chips > span.chip > span.roll"
+  ],
+  [
+   1044,
+   1099,
+   55,
+   "static",
+   "section.hero.card > div.chips > span.chip > span"
+  ],
+  [
+   774,
+   1023,
+   249,
+   "static",
+   "div.hub-view.pro-enter > section.hero.card > div.chips > span.chip"
+  ],
+  [
+   937,
+   1010,
+   73,
+   "static",
+   "section.hero.card > div.chips > span.chip > span.chg"
+  ],
+  [
+   787,
+   1010,
+   223,
+   "static",
+   "section.hero.card > div.chips > span.chip > small.alpha-chip-basis"
+  ],
+  [
+   862,
+   935,
+   72,
+   "static",
+   "section.hero.card > div.chips > span.chip > span.roll"
+  ],
+  [
+   787,
+   860,
+   74,
+   "static",
+   "section.hero.card > div.chips > span.chip > span"
+  ]
+ ]
+}
