@@ -239,6 +239,19 @@ function nightLine(c: { closed: number; taken: number; due: number }, next: stri
   const t = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
   return t.charAt(0).toUpperCase() + t.slice(1) + '.';
 }
+/* The next close (21 Dec 2026): NSE's cash market closes at 15:30 IST (10:00 UTC) on the next session the ledger names.
+   Before it, a countdown; after it, a plain statement that its run is not in this snapshot yet. Nothing before hydration,
+   so the server's markup and the phone's agree. */
+function NextClose({ next, now }: { next: string | null; now: number | null }) {
+  if (!next || now == null) return null;
+  const at = Date.parse(next + 'T10:00:00Z');
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const t = new Date(at); const day = `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
+  const left = at - now;
+  if (left <= 0) return <p className="tw-next" data-state="passed"><span>Next run</span><b>The {day} close has passed; its run is not in this record yet</b></p>;
+  const h = Math.floor(left / 3_600_000), m = Math.floor((left % 3_600_000) / 60_000);
+  return <p className="tw-next"><span>Next close</span><b>{day}, 15:30 IST</b><time dateTime={new Date(at).toISOString()}>in {h ? `${h}h ` : ''}{m}m</time></p>;
+}
 /* The spread of closed results, counted into eight R bands, so the record's shape shows beside its total. */
 const BANDS = [-Infinity, -1, -0.5, 0, 0.5, 1, 1.5, 2, Infinity];
 function Spread({ rs }: { rs: number[] }) {
@@ -270,12 +283,11 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         <p className="tw-night-head"><span>{night ? `Night of ${night}` : 'No recorded rule run'}</span><b><i aria-hidden="true" />Rules ran</b></p>
         <h2 id="h-run" className="tw-night-line">{nightLine(c, nextShort)}</h2>
         <ol className="tw-wire tw-run-counts" aria-label="What the recorded rules changed at this close">
-          <li data-k="skipped"><i aria-hidden="true" /><b>{c.skipped}</b><span>skipped</span></li>
-          <li data-k="taken"><i aria-hidden="true" /><b>{c.taken}</b><span>entered</span></li>
-          <li data-k="closed"><i aria-hidden="true" /><b>{c.closed}</b><span>closed</span></li>
-          <li data-k="due"><i aria-hidden="true" /><b>{c.due}</b><span>pending</span></li>
-          <li data-k="open"><i aria-hidden="true" /><b>{d.open.length}</b><span>open</span></li>
+          {([['skipped', c.skipped, 'skipped'], ['taken', c.taken, 'entered'], ['closed', c.closed, 'closed'], ['due', c.due, 'pending'], ['open', d.open.length, 'open']] as const).map(([k, v, label]) => (
+            <li key={k} data-k={k}><i aria-hidden="true" /><b>{v}</b><span>{label}</span><svg className="tw-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width={Math.max(1.5, (v / Math.max(1, c.skipped, c.taken, c.closed, c.due, d.open.length)) * 100).toFixed(1)} height="6" /></svg></li>
+          ))}
         </ol>
+        <NextClose next={d.nextDay} now={p.now} />
         <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}{stamp(d.ledgerUpdated) ? ` · Ledger file updated ${stamp(d.ledgerUpdated)}.` : ''}</p>
       </section>
 
