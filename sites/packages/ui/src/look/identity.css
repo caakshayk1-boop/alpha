@@ -114,6 +114,8 @@ html[data-id=notebook][data-look][data-theme=dark]{
 }
 html[data-id=notebook] body{background:var(--bg) !important}
 html[data-id=notebook] .hub :is(.card.hero,.card.today-lead){border-radius:22px !important}
+/* 21 Dec 2026: Fraunces is wide; at 7vw "Good afternoon" ran out of room beside the two header buttons on a phone. */
+html[data-id=notebook][data-look=radar]:not(.pro-scrolled) .hub .hub-title{font-size:clamp(20px,5.9vw,32px) !important}
 html[data-id=notebook] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:22px !important;background:var(--card) !important;box-shadow:0 12px 30px -26px #1c1f5a55 !important}
 html[data-id=notebook] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:560 !important;letter-spacing:-.01em !important;font-variation-settings:'opsz' 72}
 html[data-id=notebook] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:22px !important}
