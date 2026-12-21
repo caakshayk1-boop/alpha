@@ -264,8 +264,8 @@ function Today(p: P) {
       </section>
 
       <section className="card rb-open-summary" aria-labelledby="h-marks">
-        <div className="card-head"><h2 id="h-marks">Open entries</h2><a className="link" href="/calls/">View entries</a></div>
-        <p className="rb-basis">Later price move since entry · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.value} />}</p>
+        <div className="card-head"><h2 id="h-marks">Since the {d.asOf ? dmy(d.asOf) : 'ledger'} close</h2><a className="link" href="/calls/">View entries</a></div>
+        <p className="rb-basis">Move on the open entries after the open P&amp;L above · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.sinceClose} />}</p>
         <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
       </section>
 

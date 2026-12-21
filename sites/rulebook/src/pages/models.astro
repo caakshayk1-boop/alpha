@@ -36,31 +36,15 @@ const MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 
   </section>
   </div>
 
-  <Chapter id="models-h" title="The four models" sub={`One card per screen in the published scoreboard, at the ledger close of ${dmy(L.as_of)}. Win rate and expectancy use closed entries only.`}>
-    <div class="wall">
-      {SCREENS.map((s) => { const a = agg(L, s.id); return (
-        <a class="agent-card model-card" href={`/screens/#${s.id}`}>
-          <div class="agent-top"><span class="model-mark" aria-hidden="true">{MARKS[s.id]}</span><span class="asof">Version {s.version}</span></div>
-          <h3 class="agent-name">{s.name}</h3>
-          {since.get(s.id) && <p class="asof model-since">Running since {dmy(since.get(s.id))}</p>}
-          <p class="model-desc">{s.short}</p>
-          <div class="agent-stats">
-            <span><span class="agent-fig">{a?.n_picks ?? 0}</span><span class="agent-lab">Entries</span></span>
-            <span><span class="agent-fig">{a?.n_open ?? 0}</span><span class="agent-lab">Open</span></span>
-            <span><span class="agent-fig">{a?.n_closed ?? 0}</span><span class="agent-lab">Closed</span></span>
-          </div>
-          <p class="agent-exp">{a?.win_rate == null ? <span class="cell-empty">No closed entries yet</span> : <>Win rate <b>{Math.round(a.win_rate * 100)}%</b> · Expectancy <b>{signed(a.expectancy_r, 2, ' R')}</b>{a.honesty && <small class="model-honesty">{a.honesty}</small>}</>}</p>
-          <span class="model-more">Its screen, in full</span>
-        </a>); })}
-    </div>
-    <p class="asof note">Source: the published ledger at the close of {dmy(L.as_of)}. How each model works, in full: <a href="/method/">Method</a>. Each screen's rules and every run: <a href="/screens/">Screens</a>. Every closed entry, kept: <a href="/record/">Record</a>.</p>
-  </Chapter>
-
-  <Chapter id="scorecards-h" title="The scorecards" sub={`Each model graded on its published record, at the same close. Win rate and expectancy are graded only at 30 closed calls — the family's minimum for a verdict; below it, the scorecard carries the withholding line in place of a grade.`}>
+  {/* 21 Dec 2026: one card per model. The old "four models" wall repeated these names and counts, and printed a win rate
+      below the 30 closes a verdict needs; the scorecard withholds it, so the scorecard is the card. */}
+  <Chapter id="models-h" title="The four models" sub={`Each model graded on its published record at the ledger close of ${dmy(L.as_of)}. Win rate and expectancy are graded only at 30 closed calls, the family's minimum for a verdict; below it, the card says so in place of a grade.`}>
     <div class="sc-wall">
       {SCREENS.map((s) => { const a = agg(L, s.id); const graded = (a?.n_closed ?? 0) >= 30; return (
         <section class="panel pad sc-card" aria-label={`${s.name} scorecard`}>
           <div class="sc-head"><span class="model-mark" aria-hidden="true">{MARKS[s.id]}</span><h3 class="sc-name">{s.name}</h3><span class="asof">Version {s.version}</span></div>
+          {since.get(s.id) && <p class="asof model-since">Running since {dmy(since.get(s.id))}</p>}
+          <p class="model-desc">{s.short}</p>
           <p class="sc-counts"><b>{a?.n_picks ?? 0}</b> calls made · <b>{a?.n_open ?? 0}</b> open · <b>{a?.n_closed ?? 0}</b> closed</p>
           <div class="sc-row">
             <span class="sc-lab">Record depth</span>
@@ -75,8 +59,9 @@ const MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 
             <span class="sc-lab">Expectancy</span>
             {graded && a?.expectancy_r != null ? <><span class="sc-track" role="img" aria-label={`Expectancy ${signed(a.expectancy_r, 2, ' R')}`}><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="8" class="sc-bg" /><rect width={Math.min(100, Math.abs(a.expectancy_r) * 50).toFixed(1)} height="8" class="sc-fg" /></svg></span><span class="sc-fig">{signed(a.expectancy_r, 2, ' R')}</span></> : <span class="sc-withheld">{a?.honesty}</span>}
           </div>
-          <p class="asof sc-foot">Source: the published ledger at the close of {dmy(L.as_of)} — the same aggregates the cards above print.</p>
+          <a class="model-more" href={`/screens/#${s.id}`}>Its screen, in full</a>
         </section>); })}
     </div>
+    <p class="asof note">Source: the published ledger at the close of {dmy(L.as_of)}. How each model works, in full: <a href="/method/">Method</a>. Each screen's rules and every run: <a href="/screens/">Screens</a>. Every closed entry, kept: <a href="/record/">Record</a>.</p>
   </Chapter>
 </Shell>

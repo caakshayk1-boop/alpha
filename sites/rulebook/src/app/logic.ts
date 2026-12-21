@@ -39,16 +39,21 @@ export function markLabel(m: EntryMark): string {
 }
 
 export function estimatedOpenMove(open: Entry[], marks: EntryMarks) {
-  let covered = 0, sum = 0, first = Infinity, last = 0;
+  let covered = 0, sum = 0, since = 0, first = Infinity, last = 0;
   for (const e of open) {
     const m = marks[e.id];
     if (m?.source !== 'delayed') continue;
     const move = liveMove(e, m.px);
     if (!move) continue;
-    covered++; sum += Math.round(move.rs * 100); first = Math.min(first, m.t); last = Math.max(last, m.t);
+    covered++; sum += Math.round(move.rs * 100);
+    if (e.last != null && e.qty != null) since += Math.round(e.qty * (m.px - e.last) * 100);
+    first = Math.min(first, m.t); last = Math.max(last, m.t);
   }
   return {
     covered, total: open.length, value: covered > 0 && covered === open.length ? sum / 100 : null,
+    /** 21 Dec 2026: the same full coverage, measured from each entry's ledger mark: how far the book has moved since the
+        published close whose open P&L the hero shows, so the two figures add up instead of competing. */
+    sinceClose: covered > 0 && covered === open.length ? since / 100 : null,
     stamp: covered === 0 ? null : first === last ? quoteStamp(last) : `${quoteStamp(first)} – ${quoteStamp(last)}`,
   };
 }

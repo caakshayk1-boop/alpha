@@ -103,9 +103,11 @@ test('later full-book estimate never mixes partial quotes with ledger values', (
   const mark = entryMark(chenn, print(1197, '2026-12-10T10:08:00Z'), after);
   let stat = estimatedOpenMove([chenn, other], { e1: mark });
   assert.equal(stat.value, null);
+  assert.equal(stat.sinceClose, null, 'partial coverage withholds the since-close move too');
   assert.equal(stat.covered, 1);
   assert.equal(stat.total, 2);
   stat = estimatedOpenMove([chenn], { e1: mark });
   assert.equal(stat.value, -49584.60);
+  assert.equal(stat.sinceClose, Math.round(chenn.qty! * (1197 - chenn.last!) * 100) / 100, 'the move since the ledger mark');
   assert.match(stat.stamp!, /10 Dec 2026/);
 });
