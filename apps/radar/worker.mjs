@@ -230,7 +230,8 @@ function history(env,s){
  const long=series(c),first=recent[0]?.[0]??Infinity,last=(recent.at(-1)??long.at(-1))?.[0]??0
  const daily=[...long.filter(([t])=>t<first-43200&&t>=last-(5*365+45)*86400),...recent]
  if(!daily.length&&!day.length)throw Error()
- return json({symbol:s,day,daily,forming:!!z?.forming},120)
+ // Without the long series (a slow first fetch) the answer is kept 20 s, not 2 min, so the next open has five years.
+ return json({symbol:s,day,daily,forming:!!z?.forming},long.length?120:20)
  })
 }
 const channels=[
