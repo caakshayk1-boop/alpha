@@ -13,9 +13,15 @@ async function get(path) {
   return { r, text: await r.text() };
 }
 
-for (const p of ['/', '/brief/', '/markets/', '/screen/', '/company/', '/map/', '/rotation/', '/reads/', '/funds/', '/news/', '/tools/', '/compare/', '/calendar/', '/watchlist/', '/about/']) {
+for (const p of ['/', '/screen/', '/company/', '/reads/', '/funds/', '/tools/', '/compare/', '/calendar/', '/watchlist/', '/about/']) {
   const { r, text } = await get(p);
   check(`page ${p}`, r.status === 200 && text.includes('<title>'), `HTTP ${r.status}`);
+}
+// 21 Dec 2026: the market is Radar's job. Alpha's old market addresses must answer with a permanent redirect there.
+for (const [p, to] of [['/brief/', 'https://radar.askakshay.com/'], ['/markets/', 'https://radar.askakshay.com/markets'], ['/map/', 'https://radar.askakshay.com/markets'], ['/rotation/', 'https://radar.askakshay.com/markets'], ['/news/', 'https://radar.askakshay.com/news'], ['/board/', '/screen/']]) {
+  const { r } = await get(p);
+  const loc = r.headers.get('location') ?? '';
+  check(`redirect ${p}`, r.status === 301 && (loc === to || loc === new URL(to, base).href), `HTTP ${r.status} → ${loc || 'nowhere'}`);
 }
 
 const feeds = {
