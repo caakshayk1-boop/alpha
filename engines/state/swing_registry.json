@@ -1,8 +1,9 @@
 {
- "last_scan": "2026-12-18",
+ "last_scan": "2026-12-21",
  "launched": "2026-10-21",
  "signals": {
   "swing:DRREDDY:2026-12-07": {
+   "closed_date": "2026-12-21",
    "date": "2026-12-07",
    "engine": "swing",
    "entry": 1437.0,
@@ -13,16 +14,23 @@
      "fraction": 1.0,
      "kind": "entry",
      "price": 1437.0
+    },
+    {
+     "date": "2026-12-21",
+     "fraction": 1.0,
+     "kind": "stop",
+     "price": 1339.8
     }
    ],
+   "exit_reason": "stop",
    "first_seen": "2026-12-10",
    "half": false,
    "id": "swing:DRREDDY:2026-12-07",
-   "last_close": 1381.7,
-   "last_close_date": "2026-12-18",
+   "last_close": 1325.0,
+   "last_close_date": "2026-12-21",
    "max_hold": 30,
    "name": "Dr. Reddy's Laboratories Ltd.",
-   "r_open": -0.58,
+   "r_net": -1.06,
    "ref_price": 1437.0,
    "remaining": 1.0,
    "risk": 94.79,
@@ -30,7 +38,7 @@
    "sector": "Healthcare",
    "setup": "Pullback",
    "sl": 1342.21,
-   "status": "open",
+   "status": "closed",
    "stop_now": 1342.21,
    "sym": "DRREDDY",
    "t1": 1626.58,
