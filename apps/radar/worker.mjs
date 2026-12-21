@@ -222,9 +222,13 @@ function series(z){
 }
 function history(env,s){
  if(!symbol.test(s||''))return json({error:'Invalid symbol'},0,400)
- return cache('series-v2/'+s,async()=>{
- const [a,b]=await settled(['bars','intraday'].map(p=>call(env,'TRIPWIRE',p+'?s='+encodeURIComponent(s))))
- const z=a?.bars?.[s],day=series(b?.quotes?.[s]),daily=series(z)
+ return cache('series-v3/'+s,async()=>{
+ const [a,b,c]=await settled(['bars','intraday','chart'].map(p=>call(env,'TRIPWIRE',p+'?s='+encodeURIComponent(s))))
+ const z=a?.bars?.[s],day=series(b?.quotes?.[s]),recent=series(z)
+ // 21 Dec 2026: /api/bars holds about six months, so 1Y and 5Y said "insufficient history" for every company. The older
+ // closes come from Tripwire's full daily chart, kept to five years and a margin; the recent bars stay as they were.
+ const long=series(c),first=recent[0]?.[0]??Infinity,last=(recent.at(-1)??long.at(-1))?.[0]??0
+ const daily=[...long.filter(([t])=>t<first-43200&&t>=last-(5*365+45)*86400),...recent]
  if(!daily.length&&!day.length)throw Error()
  return json({symbol:s,day,daily,forming:!!z?.forming},120)
  })

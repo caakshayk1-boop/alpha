@@ -881,7 +881,7 @@ function lot(s){
 
 function why(x){const m=x.r1d,a=x.atr_pct,s=sect?.find(o=>o.name===x.sector),p=[]
 if(finite(m)&&a>0)p.push(Math.abs(m)>=1.5*a?(Math.abs(m)/a).toFixed(1)+'× its usual daily range':Math.abs(m)<.5*a?'a quiet move':'a usual-sized move')
-if(finite(m)&&s)p.push(Math.abs(m-s.median)<=Math.max(.5,a*.4||0)?'in line with '+esc(s.name)+' ('+pct(s.median)+')':esc(s.name)+' '+pct(s.median)+', so the stock’s own move')
+if(finite(m)&&s)p.push(Math.abs(m-s.median)<=Math.max(.5,a*.4||0)?'in line with '+esc(s.name)+' ('+pct(s.median)+')':pct(m-s.median)+' against '+esc(s.name)+' ('+pct(s.median)+')')
 return p.length?'<p class="why">'+p.join(' · ')+'</p>':''}
 function quoteDOM(x){return `<div class="big">${money(x)} ${move(x)}</div>${why(x)}<small>${esc(x.sector)} · ${asOf(x)}</small>`}
 function toolsFor(s){
@@ -924,7 +924,7 @@ function drawChart(s,range,intro=true){
  const head=tabs(['1D','1W','1M','3M','6M','1Y','5Y'],'chart',range)
  const minDays=range==='5Y'?1800:range==='1Y'?350:0
  if(minDays&&!(points.length>1&&points.at(-1)[0]-points[0][0]>=minDays*86400)){
- box.innerHTML=head+'<p>Insufficient history for this period. Choose a shorter range.</p>';return
+ box.innerHTML=head+'<p>'+(points.length?'Prices on record start '+date(points[0][0]*1000,true)+', short of this period.':'No prices on record for this period.')+' Choose a shorter range.</p>';return
  }
  if(!z){
  box.innerHTML=head+(intraday&&points.length?'<p>'+timeOf(points[0][0],true)+' IST · '+ru(points[0][1])+' · Waiting for a second quote.</p>':'<p>No prices available for this range.</p>')
