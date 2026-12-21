@@ -65,144 +65,16 @@ const jump = async (page, ms) => {
   await page.clock.fastForward(ms);
   await settledAt(page, from + ms);
 };
-async function alphaSection(browser) {
-    for (const site of ['alpha']) {
-      const root=join(outputPath,site,'dist');
-      const record=site === 'alpha' ? '/markets/' : '/record/';
-      for (const path of ['/overview/',record]) {
-        const html = readFileSync(join(root,path,'index.html'),'utf8');
-        assert.equal((html.match(/<section[^>]*data-market-ticker(?:[\s=>])/g)||[]).length,1,site + path);
-        assert.ok(!html.includes('ticker-area'), 'old Alpha ticker is not rendered');
-      }
-      for (const width of [320,390,1280]) {
-        const page=await browser.newPage({viewport:{width,height:800},locale:'en-IN',reducedMotion:'reduce',hasTouch:width === 390,serviceWorkers:'block'});
-        page.setDefaultTimeout(8000);
-        const origin='https://'+site+'.test';
-        let calls=0, serve = width !== 1280, revision=0;
-        if (width===320) await page.clock.install({time:new Date('2026-12-03T04:00:00Z')});
-        const errors=[];
-        page.on('pageerror', e=>errors.push(e.message));
-        await page.route('**/*',route=>{
-          const u=new URL(route.request().url());
-          if (u.origin!==origin) return route.fulfill({status:404});
-          if (u.pathname==='/api/market-ticker') {
-            calls++;
-            if (!serve) return route.fulfill({status:503,body:'{}'});
-            const quotes = fixture.quotes.map(q=>q.id === 'nifty' ? {...q,value:15+revision} : q.id === 'gold' && revision === 3 ? {...q,sourceUrl:null} : q);
-            return route.fulfill({json:{...fixture,quotes}});
-          }
-          if (u.pathname.startsWith('/api/')) return route.fulfill({status:503,body:'{}'});
-          const p=join(root,u.pathname,u.pathname.endsWith('/') ? 'index.html':'');
-          return existsSync(p) && statSync(p).isFile() ? route.fulfill({path:p}) : route.fulfill({status:404});
-        });
-        await page.goto(origin+(width === 390 ? record : '/overview/'));
-        const ticker=page.locator('[data-market-ticker]');
-        const open=ticker.locator('summary');
-        assert.ok((await open.boundingBox()).height>=44);
-        assert.ok(await ticker.locator('[data-ticker-status]').isHidden());
-        if (width === 390) await open.tap();
-        else { await open.focus(); await page.keyboard.press('Enter'); }
-        await ticker.locator('details[open]').waitFor();
-        if (serve) {
-          // Scoped to the panel list: since the movers segment joined the strip
-          // (6 Dec 2026), the top mover's symbol also stands in the summary line.
-          await ticker.locator('[data-ticker-movers="up"]').getByText('GAIN6',{exact:true}).waitFor();
-          assert.deepEqual(await ticker.locator('[data-ticker-movers="up"] strong').allTextContents(),['GAIN6','GAIN5','GAIN4','GAIN3','GAIN2']);
-          assert.deepEqual(await ticker.locator('[data-ticker-movers="down"] strong').allTextContents(),['LOSS6','LOSS5','LOSS4','LOSS3','LOSS2']);
-          assert.match(await ticker.locator('[data-ticker-coverage]').textContent(),/970 of 981/);
-          // The tape's lean core (AK, 6 Dec 2026): the Currencies group is the one key FX
-          // line, USD/INR — the five cross rates the payload still carries are not taken up.
-          const fx = ticker.getByRole('list',{name:'Currencies',exact:true});
-          assert.equal(await fx.locator('li').count(),1,'one FX row on the slim tape');
-          const usd = fx.locator('li').filter({hasText:'USD/INR'});
-          assert.match(await usd.locator('.market-ticker-meta').innerText(),/Reference rate · Fixture source · 1 Dec 2025/);
-          assert.ok(!(await ticker.innerText()).includes('AED/INR'),'the dropped cross rates are nowhere on the tape');
-          // The strip's movers segment rides the summary line after Brent: the edition's
-          // largest rises and falls under their own dated labels (the movers' asOf).
-          const preview = ticker.locator('[data-ticker-preview]');
-          assert.match(await preview.innerText(),/LARGEST RISES · MON 1 DEC CLOSE/);
-          assert.match(await preview.innerText(),/LARGEST FALLS · MON 1 DEC CLOSE/);
-          assert.deepEqual(await preview.locator('[data-ticker-seg="item"] .market-ticker-direction').allTextContents(),
-            ['+6.00%','+5.00%','+4.00%','+3.00%','+2.00%','−6.00%','−5.00%','−4.00%','−3.00%','−2.00%']);
-          assert.match(await ticker.locator('[data-ticker-group="commodities"]').innerText(),/Silver\s+—\s+Unavailable.*Brent oil/s);
-          assert.match(await ticker.locator('[data-ticker-group="commodities"]').innerText(),/Stale quote/);
-          assert.equal(await ticker.getByRole('link',{name:/Silver price source/}).getAttribute('href'),'https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices');
-        } else if (await ticker.getAttribute('data-seed')) {
-          // The tape's contract since AK's live review (6 Dec 2026): a failed refresh never
-          // blanks the tape. A build that reached the endpoint server-rendered the last
-          // published snapshot (data-seed); with the endpoint down the values stay on screen
-          // and the status states the refresh failure over them.
-          await ticker.getByText('Refresh unavailable. Showing the last dated snapshot received.',{exact:true}).waitFor();
-          assert.ok((await ticker.locator('[data-ticker-movers] strong').count()) > 0);
-        } else {
-          await ticker.getByText('Market data is unavailable. No prices are shown.',{exact:true}).waitFor();
-          assert.equal(await ticker.locator('[data-ticker-movers] strong').count(),0);
-          assert.ok(!(await ticker.innerText()).includes('15.00'));
-        }
-        assert.equal(calls,1,'one shared fetch for each page');
-        if (width === 320) {
-          const gold = ticker.getByRole('link',{name:/Gold price source/});
-          const goldLink = await gold.elementHandle();
-          await gold.focus();
-          assert.equal(await goldLink.evaluate(el=>el===document.activeElement),true);
-          await pause(page);
-          revision=2;
-          await jump(page,120_000);
-          await ticker.getByRole('list',{name:'Indices and volatility',exact:true})
-            .getByRole('listitem').first().locator('.market-ticker-figure').filter({hasText:/^17\.00$/}).waitFor();
-          assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'successful refresh kept original source link and focus');
-          serve=false;
-          await jump(page,120_000);
-          await ticker.getByRole('status').filter({hasText:'Refresh unavailable. Showing the last dated snapshot received.'}).waitFor();
-          assert.equal(await goldLink.evaluate(el=>el.isConnected && el===document.activeElement),true,'unavailable refresh kept original source link and focus');
-          assert.equal(calls,3);
-          serve=true; revision=3;
-          await jump(page,120_000);
-          await gold.waitFor({state:'detached'});
-          assert.equal(await open.evaluate(el=>el===document.activeElement),true,'focus returns to the disclosure only when the link was removed');
-          assert.equal(calls,4);
-        }
-        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),site+' no overflow @'+width);
-        await open.focus(); await page.keyboard.press('Space');
-        assert.equal(await ticker.locator('details[open]').count(),0);
-        assert.deepEqual(errors,[]);
-        await page.close();
-      }
-      // A server paint with a source link (8 Dec 2026): the server writes "Unavailable · " as one
-      // text node before the link. The client once adopted that node as both the description
-      // and the separator, so a refresh dropped the " · " (Gold read "UnavailableView source")
-      // or, when the link went away, erased the description (Brent lost "Stale quote").
-      {
-        const page=await browser.newPage({viewport:{width:390,height:800},locale:'en-IN',reducedMotion:'reduce',serviceWorkers:'block'});
-        page.setDefaultTimeout(8000);
-        const errors=[]; page.on('pageerror',e=>errors.push(e.message));
-        const origin='https://'+site+'.test';
-        const linked=(id,label,source,url)=>html=>html.replace(new RegExp('(data-ticker-row="'+id+'"[\\s\\S]*?<small class="market-ticker-meta">)[\\s\\S]*?(</small>)'),
-          '$1Unavailable · <a class="market-ticker-source" href="'+url+'" target="_blank" rel="noopener noreferrer" aria-label="View '+label+' price source: '+source+' (new tab)">View source</a>$2');
-        const served=[linked('gold','Gold','LBMA','https://www.lbma.org.uk/prices-and-data/lbma-precious-metal-prices'),
-          linked('brent','Brent oil','EIA','https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=D')]
-          .reduce((html,f)=>f(html),readFileSync(join(root,'overview','index.html'),'utf8'));
-        assert.equal((served.match(/>Unavailable · <a class="market-ticker-source"/g)||[]).length,2,'both rows server-rendered with a source link');
-        await page.route('**/*',route=>{
-          const u=new URL(route.request().url());
-          if (u.origin!==origin) return route.fulfill({status:404});
-          if (u.pathname==='/overview/') return route.fulfill({contentType:'text/html',body:served});
-          if (u.pathname==='/api/market-ticker') return route.fulfill({json:fixture});
-          if (u.pathname.startsWith('/api/')) return route.fulfill({status:503,body:'{}'});
-          const p=join(root,u.pathname,u.pathname.endsWith('/') ? 'index.html':'');
-          return existsSync(p) && statSync(p).isFile() ? route.fulfill({path:p}) : route.fulfill({status:404});
-        });
-        await page.goto(origin+'/overview/');
-        const ticker=page.locator('[data-market-ticker]');
-        const meta=id=>ticker.locator('[data-ticker-row="'+id+'"] .market-ticker-meta');
-        await ticker.locator('[data-ticker-movers="up"]').getByText('GAIN6',{exact:true}).waitFor({state:'attached'});
-        assert.equal(await meta('gold').textContent(),'Unavailable · View source','the separator survives a repaint that keeps the link');
-        assert.equal(await meta('brent').textContent(),'Stale quote · Delayed quote · Fixture source · 1 Dec 2020','the description survives a repaint that drops the link');
-        assert.deepEqual(errors,[]);
-        await page.close();
-      }
-      console.log('market ticker:',site,'320/390/1280, fixture/unavailable, touch and keyboard passed');
-    }
+/* 21 Dec 2026: the market is Radar's job, so Alpha carries no ticker. Its market pages 301 to Radar and its inner
+   pages open on their own content: the check is now that no built Alpha page renders the tape. */
+async function alphaSection() {
+  const root=join(outputPath,'alpha','dist');
+  for (const path of ['/','/screen/','/company/TCS/','/compare/']) {
+    const html = readFileSync(join(root,path,'index.html'),'utf8');
+    assert.equal((html.match(/<section[^>]*data-market-ticker(?:[\s=>])/g)||[]).length,0,'alpha'+path+' renders no market ticker');
+    assert.ok(!html.includes('ticker-area'), 'old Alpha ticker is not rendered');
+  }
+  console.log('market ticker: Alpha renders none (the market is Radar\'s)');
 }
 
 async function tripwireSection(browser) {
@@ -369,7 +241,7 @@ async function rulebookSection(browser) {
 (async () => {
   const browser=await chromium.launch(process.env.CHROMIUM ? {executablePath:process.env.CHROMIUM} : {});
   try {
-    await alphaSection(browser);
+    await alphaSection();
     await tripwireSection(browser);
     await rulebookSection(browser);
   } finally { await browser.close(); }
