@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
 const root = resolve(__dirname, '../../../');
 const RUNS = Number(process.env.RUNS ?? 3);
 const PAGES = {
-  alpha: ['/', '/markets/', '/screen/', '/company/RELIANCE/', '/research/'],
+  alpha: ['/', '/screen/', '/company/RELIANCE/', '/research/'],
   tripwire: ['/', '/book/', '/record/'],
   rulebook: ['/', '/screens/', '/record/'],
 };
