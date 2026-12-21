@@ -43,7 +43,7 @@ function hasGlobalQuotes(stream){
 const stream=await read('tape')
 if(!hasGlobalQuotes(stream))throw Error('Missing FX or precious metals')
 console.log('Radar tape check',new Date(stream.checked).toISOString(),Object.keys(stream.tape).join(' '),'points',stream.lines.NIFTY?.length,'MYR/INR',stream.tape.MYRINR?'tick':'ECB reference '+stream.reference.MYRINR.day)
-for(const f of ['tokens.css','night.mjs','card.mjs','assets/maskable.png','stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/fold.svg','assets/grain.svg','edition.css','assets/clash.woff2','assets/satoshi.woff2','terminal.css','journal.mjs','snapshot.mjs','briefing.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
+for(const f of ['tokens.css','night.mjs','card.mjs','assets/maskable.png','stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/fold.svg','assets/grain.svg','edition.css','assets/it.woff2','terminal.css','journal.mjs','snapshot.mjs','briefing.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }

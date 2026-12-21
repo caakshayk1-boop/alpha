@@ -7,18 +7,18 @@ function paintBrief(c,m){
  g.fillStyle=bg;g.fillRect(0,0,1080,1440)
  const tone=n=>n>0?lime:n<0?neg:text
  function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
- function label(str,x,y,size,color=text,max=976,align='left',face='Satoshi',weight=580){
+ function label(str,x,y,size,color=text,max=976,align='left',face='Inter Tight',weight=580){
   g.textAlign=align;g.fillStyle=color;g.font=weight+' '+size+'px "'+face+'", sans-serif'
   g.fillText(String(str??'—'),x,y,max)
  }
  function mono(str,x,y,size=26,col=soft,max=966,align='left'){label(str,x,y,size,col,max,align,'Jet',500)}
- function title(str,x,y,size,max,align='left',color=text){label(str,x,y,size,color,max,align,'Clash Display',600)}
+ function title(str,x,y,size,max,align='left',color=text){label(str,x,y,size,color,max,align,'Bricolage Grotesque',600)}
  function paragraph(str,x,y,width){
-  g.font='550 33px Satoshi, sans-serif'
+  g.font='550 33px "Inter Tight", sans-serif'
   const words=str.split(' '),line=[]
   while(words.length&&g.measureText([...line,words[0]].join(' ')).width<=width)line.push(words.shift())
-  label(line.join(' '),x,words.length?y-16:y+4,33,text,width,'left','Satoshi',550)
-  if(words.length)label(words.join(' '),x,y+22,33,text,width,'left','Satoshi',550)
+  label(line.join(' '),x,words.length?y-16:y+4,33,text,width,'left','Inter Tight',550)
+  if(words.length)label(words.join(' '),x,y+22,33,text,width,'left','Inter Tight',550)
  }
  const rule=y=>rect(52,y,976,2,dim)
  for(let i=0;i<3;i++){g.fillStyle=lime;g.beginPath();g.moveTo(52,52+i*13);g.lineTo(81,35+13*i);g.lineTo(104,43+13*i);g.lineTo(75,60+13*i);g.fill()}
@@ -90,7 +90,7 @@ function paintBrief(c,m){
   m.list.forEach((r,i)=>{
    const y=646+68*i
    rule(y-45)
-   r.forEach(([v,n],j)=>label(v,x[j],y,j?30:31,tone(n),width[j],j?'right':'left',j?'Jet':'Satoshi',j?500:720))
+   r.forEach(([v,n],j)=>label(v,x[j],y,j?30:31,tone(n),width[j],j?'right':'left',j?'Jet':'Inter Tight',j?500:720))
   })
   if(!m.list.length)label('No matches for this screen.',52,702,39,soft)
   rule(1156)
@@ -111,7 +111,7 @@ export function paintReport(c,model){
  bg.addColorStop(0,'#202d25');bg.addColorStop(.4,'#111c15');bg.addColorStop(1,'#0c1210')
  g.fillStyle=bg;g.fillRect(0,0,1080,1440)
  function write(str,x,y,size,color=white,width=955,bold=550,mono=false){
- g.fillStyle=color;g.font=`${bold} ${size}px ${mono?'Jet,monospace':'Clash Display,Tight,sans-serif'}`
+ g.fillStyle=color;g.font=`${bold} ${size}px ${mono?'Jet,monospace':'"Bricolage Grotesque",sans-serif'}`
  g.fillText(str,x,y,width)
  }
  const rule=y=>{g.fillStyle=line;g.fillRect(60,y,960,2)}

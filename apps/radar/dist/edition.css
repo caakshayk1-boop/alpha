@@ -1,7 +1,7 @@
 
-@font-face{font-family:'Clash Display';src:url(assets/clash.woff2) format('woff2');font-weight:200 700;font-display:swap}
-@font-face{font-family:Satoshi;src:url(assets/satoshi.woff2) format('woff2');font-weight:300 900;font-display:swap}
-:root{--ink:#0c1210;--ivory:#f7f3ea;--lime:#c0f655;--bg:var(--ink);--text:var(--ivory);--blue:var(--lime);--fire:var(--lime);--pos:var(--lime);--neg:#ff8a7c;--card:#131c17;--stroke:#2d3931;--shade:#1d2822;--dim:#abb6ac;--title:'Clash Display',Arial,sans-serif;--body:Satoshi,Arial,sans-serif;--glass:var(--card);--rim:none;font-family:var(--body)}
+@font-face{font-family:'Bricolage Grotesque';src:url(assets/bricolage-grotesque.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Inter Tight';src:url(assets/it.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--ink:#0c1210;--ivory:#f7f3ea;--lime:#c0f655;--bg:var(--ink);--text:var(--ivory);--blue:var(--lime);--fire:var(--lime);--pos:var(--lime);--neg:#ff8a7c;--card:#131c17;--stroke:#2d3931;--shade:#1d2822;--dim:#abb6ac;--title:'Bricolage Grotesque',Arial,sans-serif;--body:'Inter Tight',Arial,sans-serif;--glass:var(--card);--rim:none;font-family:var(--body)}
 html{scroll-padding-top:86px}
 body{background:var(--ink);color:var(--ivory);font:500 16px/1.45 var(--body);font-variant-numeric:tabular-nums}
 body,header,.dock{background:var(--ink)}

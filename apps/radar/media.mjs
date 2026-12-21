@@ -10,7 +10,7 @@ import {createRequire} from 'node:module'
 const output=join(dirname(fileURLToPath(import.meta.url)),'dist/assets')
 const temp=mkdtempSync(join(tmpdir(),'radar-media-'))
 try{
- const fonts={'bricolage-grotesque':'standard','instrument-sans':'wght'}
+ const fonts={'bricolage-grotesque':'opsz','instrument-sans':'wght'}
  execFileSync('npm',['install','--ignore-scripts','--no-audit','--no-fund','--no-save','--prefix',temp,'@resvg/resvg-js@2.6.2',...Object.keys(fonts).map(f=>'@fontsource-variable/'+f+'@5.3.0')],{stdio:'inherit',cwd:temp,timeout:90000})
  const {Resvg}=createRequire(join(temp,'package.json'))('@resvg/resvg-js')
  pressArt(Resvg,output)
@@ -29,20 +29,6 @@ try{
  console.log('Radar fonts and installation icons built')
 }finally{rmSync(temp,{recursive:true,force:true})}
 
-// The two variable webfonts come from Fontshare, else from Radar's own live copy (21 Dec 2026: a Fontshare
-// outage used to crash this step before the edition data was written, so tests and the deploy failed).
-// If neither answers, the build goes on and the page uses the fonts' listed fallbacks.
-async function webfont(file,urls){
- for(const url of urls){
-  try{
-   const r=await fetch(url,{signal:AbortSignal.timeout(18000)})
-   const data=Buffer.from(await r.arrayBuffer())
-   if(!r.ok||data.subarray(0,4).toString()!=='wOF2')throw Error('HTTP '+r.status+', not a WOFF2 file')
-   writeFileSync(join(output,file+'.woff2'),data)
-   return
-  }catch(err){console.warn('Radar font '+file+': '+new URL(url).host+' failed ('+err.message+')')}
- }
- console.warn('Radar font '+file+': no source answered; the page uses the fallback font')
-}
-await webfont('clash',['https://cdn.fontshare.com/wf/DK2FOA46SRWJ5HXWWU5TK4N4CMHYD236/FPEAXZZSH5L2K5MTJFRIWD2MC32IJMN3/THOOS4VOCKT7H2XEB27NQDYM2NYS4AAR.woff2','https://radar.askakshay.com/assets/clash.woff2'])
-await webfont('satoshi',['https://cdn.fontshare.com/wf/NWBQYJIM7GCZ5XWD7D26ARB3VDY55ZRT/K63EV2KZIGKLE7RANQ2U42S6SVHU5RJ7/X6XYTKIVDUW7GZTZPZNN4EUM5KH54KHF.woff2','https://radar.askakshay.com/assets/satoshi.woff2'])
+// 21 Dec 2026: Radar's type is Bricolage Grotesque (display, bundled above) and Inter Tight (text, in the repo), both under
+// the SIL Open Font License. The Fontshare download for Clash Display and Satoshi is gone: it was a release-time dependency
+// on a third-party CDN, and the files could not be previewed or kept in this public repository.

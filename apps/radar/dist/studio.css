@@ -1,7 +1,7 @@
 
 
 
-:root{--bg:#0a0a0c;--card:#141416;--stroke:#2b2b30;--text:#f7f6f3;--dim:#a5a5ae;--blue:#ff9269;--pos:#65deb3;--neg:#ff787e;--fire:#ff7141;--title:'Clash Display',Arial,sans-serif;--body:Satoshi,Arial,sans-serif;--shade:#19191d;font-family:var(--body)}
+:root{--bg:#0a0a0c;--card:#141416;--stroke:#2b2b30;--text:#f7f6f3;--dim:#a5a5ae;--blue:#ff9269;--pos:#65deb3;--neg:#ff787e;--fire:#ff7141;--title:'Bricolage Grotesque',Arial,sans-serif;--body:'Inter Tight',Arial,sans-serif;--shade:#19191d;font-family:var(--body)}
 body{background:radial-gradient(800px 580px at 16% 4%,#381a112e,transparent),#0a0a0c;overflow-x:hidden}
 h1,h2,h3,.big,.brand,.readout,.tickval{font-family:var(--title)}
 h1,h2,h3,.tickval,.brand{font-weight:600}

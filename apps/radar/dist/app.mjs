@@ -1654,7 +1654,7 @@ async function drawReport(){
  canvas.setAttribute('aria-label',copy)
  noticeQuote()
  try{
- await Promise.allSettled(['600 52px "Clash Display"','550 33px Satoshi','500 28px Jet'].map(f=>document.fonts.load(f)))
+ await Promise.allSettled(['600 52px "Bricolage Grotesque"','550 33px "Inter Tight"','500 28px Jet'].map(f=>document.fonts.load(f)))
  if(!canvas.isConnected||id!==reportId)return
  const {paintReport}=await import('./snapshot.mjs')
  if(!canvas.isConnected||id!==reportId)return

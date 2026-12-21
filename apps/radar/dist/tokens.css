@@ -1,15 +1,15 @@
 :root{
- --bg:#0c1210;--surface-1:#121a17;--surface-2:#18221e;--line:#25312c;--ink-1:#eef5f1;
- --ink-2:#a7b6ae;--ink-3:#93a69c;--accent:#57e6c5;--up:#40dfac;--down:#ff7687;--warn:#f5c451;
+ --bg:#070c0b;--surface-1:#0e1614;--surface-2:#15201d;--line:#1f2d29;--ink-1:#eef7f3;
+ --ink-2:#a2b5ad;--ink-3:#91a69d;--accent:#3df0b8;--up:#3be3a3;--down:#ff6b81;--warn:#ffc65a;
  --ink:var(--bg);--ivory:var(--ink-1);--text:var(--ink-1);--lime:var(--accent);--card:var(--surface-1);--blue:var(--accent);
  --stroke:var(--line);--shade:var(--surface-2);--pos:var(--up);--neg:var(--down);--dim:var(--ink-2);
- --title:'Clash Display',sans-serif;--body:Satoshi,Arial,sans-serif;--mono:Jet,monospace;
+ --title:'Bricolage Grotesque',Arial,sans-serif;--body:'Inter Tight',Arial,sans-serif;--mono:Jet,monospace;
  --fast:120ms;--base:240ms;--slow:420ms;--ease-out:cubic-bezier(.2,.8,.25,1);
  --inset:clamp(16px,2.1vw,26px);color-scheme:dark
 }
 html[data-theme=light]{
- --bg:#f6f8f7;--surface-1:#fff;--surface-2:#eef2f0;--line:#d8e0dc;--ink-1:#0e1a15;--ink-2:#4c5c55;--ink-3:#596960;
- --accent:#00735c;--up:#087549;--down:#bd2442;--warn:#856000;color-scheme:light
+ --bg:#f2f4f0;--surface-1:#fff;--surface-2:#eaefeb;--line:#d6ded9;--ink-1:#08140f;--ink-2:#46564e;--ink-3:#55665d;
+ --accent:#00745b;--up:#067547;--down:#bd2442;--warn:#7f5c00;color-scheme:light
 }
 html[data-theme],html[data-theme] body{background:var(--bg);color:var(--text)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}

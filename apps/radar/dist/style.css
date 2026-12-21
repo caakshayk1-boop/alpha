@@ -1,5 +1,5 @@
 @font-face{font-family:Jet;src:url(assets/jb.woff2);font-weight:100 800;font-display:swap}
-:root{color-scheme:dark;--bg:#0c1210;--card:#10141d;--stroke:#242b38;--text:#f6f8ff;--dim:#a1aec3;--pos:#40dfac;--neg:#ff7687;--blue:#81aeff;--mono:Jet,monospace;--ease:cubic-bezier(.2,.8,.25,1);font:16px Satoshi,Arial,sans-serif}
+:root{color-scheme:dark;--bg:#0c1210;--card:#10141d;--stroke:#242b38;--text:#f6f8ff;--dim:#a1aec3;--pos:#40dfac;--neg:#ff7687;--blue:#81aeff;--mono:Jet,monospace;--ease:cubic-bezier(.2,.8,.25,1);font:16px 'Inter Tight',Arial,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(1100px 520px at 45% 0,#0c1627,transparent),var(--bg);color:var(--text);min-height:100vh;font-variant-numeric:tabular-nums}
 button,input,textarea{font:inherit;color:inherit;border:none;background:none;padding:0}
@@ -31,7 +31,7 @@ main.wrap{padding:26px 0 8px;animation:enter .3s var(--ease)}
 
 .eyebrow{font:550 .79rem var(--mono);letter-spacing:.07em;display:flex;align-items:center;gap:8px}.eyebrow span{width:4px;height:4px;background:#6580aa;border-radius:50%;margin:0 4px}
 time{font:500 .875rem Arial,sans-serif;letter-spacing:0;color:#bdcce4}.hero h1,.storytitle{margin:21px 0 17px;font-size:clamp(3.1rem,4.4vw,4.6rem);font-weight:560;line-height:.99;letter-spacing:-.046em}
-h1 i,.storytitle i{font-family:'Clash Display',serif;font-weight:400;color:#b4d1ff;font-size:1.08em;letter-spacing:-.018em}
+h1 i,.storytitle i{font-family:var(--title);font-weight:400;color:#b4d1ff;font-size:1.08em;letter-spacing:-.018em}
 .hero p{color:#c6d1e4;max-width:min(48%,380px);line-height:1.43;font-size:1.03rem}
 .line{gap:11px;flex-wrap:wrap;margin-top:24px}.primary,.soft{font-size:.94rem;height:44px;border-radius:12px;padding:0 19px;font-weight:610}
 .primary{background:#edf4ff;color:#101723}.primary:hover{background:#bad9ff}.soft{background:#192233ca;border:1px solid #354058}
