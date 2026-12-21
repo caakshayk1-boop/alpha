@@ -20,6 +20,8 @@ html[data-id][data-pro-pages] .pro-head .pro-tile{display:none}
 html[data-id][data-pro-pages] .pro-head .pro-h{display:none}
 html[data-id][data-pro-pages] .pro-head .pro-kicker{font:600 13px/1.2 var(--text);color:var(--ink-2);letter-spacing:.01em}
 html[data-id][data-pro-pages] .stage>.pro-statusrow{display:none}
+/* The stage is the scroll box on inner pages, so the base .app bottom padding (48px) was a dead strip under it */
+html[data-id][data-pro-pages]:root[data-site] .app:has(>.stage){padding-bottom:0}
 /* The inner page's own head: the title it always had, now the one title on the screen, never cut */
 html[data-id][data-pro-pages] .app-col main :is(h1,.kit-ph-title,.t-page){white-space:normal;overflow:visible;text-overflow:clip}
 /* Cards rise once, never on every scroll; motion respects the phone's setting */
@@ -220,3 +222,66 @@ html[data-id] .hub .hub-kicker{white-space:nowrap;overflow:hidden;text-overflow:
 html[data-id] .hub .card:is(.hero,.today-lead){background:radial-gradient(ellipse 85% 110% at 104% 4%,var(--bloom),transparent),var(--core) !important;color:#fff}
 html[data-id=ledger]:not([data-theme=dark]) .hub .card:is(.hero,.today-lead){--aura:#9fdcb9}
 html[data-id=notebook]:not([data-theme=dark]) .hub .card:is(.hero,.today-lead){--aura:#b9c2ff}
+
+/* ═════════ Inner pages wear the face too (21 Dec 2026, owner: "Finish all") ═════════
+   The home pages were rebuilt per app; the inner pages kept one shared skeleton (round buttons, floating capsule dock,
+   soft rounded cards). These rules give every inner page its app's own structure, not only its fonts. */
+
+/* ── Rulebook, the ledger: square ruled boxes, the page head on a double rule, a flat docked tab bar ── */
+html[data-id=ledger][data-pro-pages] .pro-head :is(.app-back,.app-round,.search-open){border-radius:3px !important;border:1px solid color-mix(in oklab,var(--ink) 55%,var(--line)) !important;background:transparent !important;box-shadow:none !important}
+html[data-id=ledger][data-pro-pages] .pro-status{border-radius:0 !important;background:transparent !important;border:0 !important;border-block:1px solid var(--line) !important;box-shadow:none !important}
+/* Rulebook's page head is display:contents (its parts are reordered), so the double rule sits under the title itself */
+html[data-id=ledger][data-pro-pages] main :is(h1.t-page,.kit-ph){border-bottom:3px double var(--ink);padding-bottom:12px;margin-bottom:18px}
+html[data-id=ledger][data-pro-pages] main :is(.t-section,.t-heading,.kit-sec-title){padding-bottom:6px;border-bottom:1px solid var(--ink)}
+html[data-id=ledger][data-pro-pages] main :is(.card,.panel,.table-box,.kit-sec,.kit-tile,.smart-card,.verdict,.pg-hero,.notice,.callout,.edition-line){border-radius:2px !important;box-shadow:none !important;border:1px solid color-mix(in oklab,var(--ink) 30%,var(--line)) !important}
+html[data-id=ledger][data-pro-pages] main :is(table,.tbl) thead :is(th,td){border-bottom:3px double var(--ink) !important}
+html[data-id=ledger][data-pro-pages] main :is(.toc a,.chip,.pill){border-radius:2px !important}
+html[data-id=ledger][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]{left:0 !important;right:0 !important;bottom:0 !important;width:auto !important;transform:none !important;height:calc(60px + env(safe-area-inset-bottom,0px)) !important;padding:0 4px env(safe-area-inset-bottom,0px) !important;border:0 !important;border-top:3px double var(--ink) !important;border-radius:0 !important;background:var(--bg) !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html[data-id=ledger][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button){border-radius:0 !important;background:transparent !important;color:var(--ink-2) !important}
+html[data-id=ledger][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button) span{font:600 10px/1 var(--text) !important;letter-spacing:.1em;text-transform:uppercase}
+html[data-id=ledger][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]{color:var(--ink) !important}
+html[data-id=ledger][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]::before{content:'';position:absolute;top:-3px;left:22%;right:22%;height:3px;background:var(--accent)}
+html[data-id=ledger][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]::after{display:none !important}
+html[data-id=ledger][data-pro-pages] .tabbar-m :is(.tab-pill,.pro-pill){display:none !important}
+/* The flat dock is 60px tall, not the floating dock's 82px reserve; without this a band of empty paper sat above it */
+@media (max-width:820px){html[data-id=ledger][data-pro-pages]:root[data-site]{--dock-gap:calc(60px + env(safe-area-inset-bottom,0px))}}
+
+/* ── Tripwire, the night console: square panels with title strips, a prompt on the page title, a flat command bar ── */
+html[data-id=tripwire][data-pro-pages] .pro-head :is(.app-back,.app-round,.search-open){border-radius:4px !important}
+html[data-id=tripwire][data-pro-pages] main :is(h1.t-page,.kit-ph-title)::before{content:'> ';color:var(--accent);font-family:var(--font-mono)}
+html[data-id=tripwire][data-pro-pages] main :is(.page-head,.kit-ph){border-bottom:1px solid color-mix(in oklab,var(--accent) 40%,var(--line));padding-bottom:16px;margin-bottom:20px}
+html[data-id=tripwire][data-pro-pages] main :is(.t-section,.t-heading,.kit-sec-title){font:600 12px/1.3 var(--font-mono) !important;text-transform:uppercase;letter-spacing:.1em !important;color:var(--ink-2) !important;padding:8px 0 8px;border-bottom:1px solid var(--line)}
+html[data-id=tripwire][data-pro-pages] main :is(.t-section,.t-heading,.kit-sec-title)::before{content:'▸ ';color:var(--accent)}
+html[data-id=tripwire][data-pro-pages] main :is(.card,.panel,.table-box,.kit-sec,.kit-tile,.smart-card,.notice,.callout){border-radius:4px !important;border:1px solid var(--line) !important}
+html[data-id=tripwire][data-pro-pages] main .ev{border-left:2px solid color-mix(in oklab,var(--accent) 55%,var(--line));padding-left:14px}
+html[data-id=tripwire][data-pro-pages] main .toc a{border-radius:3px !important;font:500 11.5px/1 var(--font-mono) !important;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--line) !important;background:transparent !important}
+html[data-id=tripwire][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]{left:0 !important;right:0 !important;bottom:0 !important;width:auto !important;transform:none !important;height:calc(58px + env(safe-area-inset-bottom,0px)) !important;padding:0 0 env(safe-area-inset-bottom,0px) !important;border:0 !important;border-top:1px solid color-mix(in oklab,var(--accent) 45%,var(--line)) !important;border-radius:0 !important;background:var(--bg) !important;box-shadow:0 -12px 30px -18px #000 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html[data-id=tripwire][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button){border-radius:0 !important;background:transparent !important;color:var(--ink-2) !important;border-right:1px solid var(--line)}
+html[data-id=tripwire][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>:last-child{border-right:0}
+html[data-id=tripwire][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button) span{font:500 10px/1 var(--font-mono) !important;letter-spacing:.1em;text-transform:uppercase}
+html[data-id=tripwire][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]{background:var(--accent) !important;color:var(--bg) !important}
+html[data-id=tripwire][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current] .ico{stroke:var(--bg)}
+html[data-id=tripwire][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]::after{display:none !important}
+html[data-id=tripwire][data-pro-pages] .tabbar-m :is(.tab-pill,.pro-pill){display:none !important}
+@media (max-width:820px){html[data-id=tripwire][data-pro-pages]:root[data-site]{--dock-gap:calc(58px + env(safe-area-inset-bottom,0px))}}
+
+/* ── Alpha, the research notebook: dot-grid paper, a red margin line on the page head, index-card tiles, the ink capsule dock ── */
+html[data-id=notebook][data-pro-pages] .app-col{background-image:radial-gradient(color-mix(in oklab,var(--ink) 11%,transparent) 1px,transparent 1.3px);background-size:22px 22px}
+html[data-id=notebook][data-pro-pages] main :is(.page-head,.kit-ph){border-left:2px solid #e3a3a3;padding-left:14px}
+html[data-id=notebook][data-pro-pages][data-theme=dark] main :is(.page-head,.kit-ph){border-left-color:#8e4b55}
+html[data-id=notebook][data-pro-pages] main .kit-tile{background:var(--card) !important;border:1px solid var(--line) !important;border-radius:14px !important;box-shadow:inset 0 3px 0 color-mix(in oklab,var(--accent) 55%,transparent),0 10px 24px -22px #1c1f5a88 !important}
+html[data-id=notebook][data-pro-pages] main :is(.t-section,.t-heading,.kit-sec-title){font-style:italic}
+@media (max-width:899px){
+  html[data-id=notebook][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]{left:50% !important;right:auto !important;width:min(330px,calc(100% - 40px)) !important;transform:translateX(-50%);height:58px !important;padding:0 6px !important;border:0 !important;border-radius:999px !important;background:var(--ink) !important;box-shadow:0 18px 36px -16px #0c0d2a99 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  html[data-id=notebook][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button){color:color-mix(in oklab,var(--bg) 62%,transparent) !important;background:transparent !important}
+  html[data-id=notebook][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button) span{font:500 10px/1 var(--text) !important;letter-spacing:.02em}
+  html[data-id=notebook][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]{color:var(--bg) !important}
+  html[data-id=notebook][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current] .ico{stroke:var(--bg)}
+  html[data-id=notebook][data-pro-pages]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]::after{display:block !important;content:'' !important;position:absolute;bottom:6px !important;left:50%;width:16px !important;height:2.5px !important;margin-left:-8px !important;border-radius:2px !important;background:#a5b4fc !important;box-shadow:none !important}
+  html[data-id=notebook][data-pro-pages] .tabbar-m :is(.tab-pill,.pro-pill){display:none !important}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]{background:#e8e7f5 !important}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button){color:#5b5e77 !important}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]{color:#191b33 !important}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current] .ico{stroke:#191b33}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]::after{background:#4338ca !important}
+}
