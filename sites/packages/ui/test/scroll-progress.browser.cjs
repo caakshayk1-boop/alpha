@@ -8,8 +8,10 @@ const { chromium } = require('playwright');
 /* Each site's home (/) became a tabbed app on 7 Dec 2026, with no long scroll and no back-to-top control; the page that was the
    home stands at /overview/ with the shell and its control, so the checks follow it there and leave the app home out. */
 const HOME = '/overview/';
+// 21 Dec 2026: Alpha's /overview/, /markets/ and /map/ went to Radar; its long page with the control is the screen.
+const homeOf = (site) => (site === 'alpha' ? '/screen/' : HOME);
 const cases = {
-  alpha: [HOME, '/markets/', '/screen/', '/map/', '/research/', '/reads/', '/desk/', '/tools/', '/404.html', '@company', '@reads/study', '@reads/spotlight'],
+  alpha: ['/screen/', '/compare/', '/research/', '/reads/', '/desk/', '/tools/', '/404.html', '@company', '@reads/study', '@reads/spotlight'],
   tripwire: [HOME, '/rules/', '/record/', '/book/', '/desk/', '/edition/', '/status/', '/privacy/', '/404.html', '@edition'],
   rulebook: [HOME, '/calls/', '/screens/', '/record/', '/practice/', '/plan/', '/terminal/', '/editions/', '/gate/', '/404.html', '@call', '@editions/week'],
 };
@@ -58,12 +60,12 @@ async function route(page, site, dist) {
         page.on('pageerror', e => errors.push(e.message));
         const origin = await route(page, site, dist);
         const widget = page.locator('[data-scroll-progress]');
-        for (const path of (width === 320 ? paths : [HOME])) {
+        for (const path of (width === 320 ? paths : [homeOf(site)])) {
           assert.equal((await page.goto(origin + path)).status(), 200, site + path);
           assert.equal(await widget.count(), 1, site + path);
           assert.equal(await widget.isVisible(), false, site + path + ' top hidden');
         }
-        await page.goto(origin + HOME);
+        await page.goto(origin + homeOf(site));
         await page.evaluate(() => {
           const main = document.querySelector('main');
           const tower = document.createElement('div');

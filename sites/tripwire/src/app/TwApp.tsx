@@ -339,7 +339,9 @@ function FeedCard({ c, open, basis }: { c: Card; open: (s: string, id?: string) 
   const tag = c.attention === 'stop' ? 'Stop watch' : c.attention === 'target' ? 'Target watch' : KIND_TAG[c.kind];
   const tone = c.r != null ? toneR(c.r) : c.attention === 'stop' ? 'down' : c.attention === 'target' ? 'up' : undefined;
   return (
-    <button type="button" className="rr-row" data-kind={c.kind} data-attention={c.attention || undefined} onClick={() => open(c.sym, c.kind === 'alert' ? c.key.slice(2) : undefined)} aria-label={`${c.title}. ${tag}. ${c.detail}`}>
+    <button type="button" className="rr-row" data-kind={c.kind} data-attention={c.attention || undefined} onClick={() => open(c.sym, c.kind === 'alert' ? c.key.slice(2) : undefined)}>
+      {/* 21 Dec 2026: no aria-label over the row: its visible words (value, engine, basis) are its accessible name, with the title said first. */}
+      <span className="sr">{c.title}. </span>
       <span className="rr-name"><b>{c.sym}</b><small className="rr-wrap">{tag} · {c.detail}</small></span>
       <span className="rr-val"><b data-tone={tone}>{c.r != null ? fmtR(c.r) : KIND_SHORT[c.kind]}</b><small><span className="eng-dot" data-eng={c.engine} aria-hidden="true" />{c.engine}</small></span>
       {basis && <small className="rr-note">{basis}</small>}
