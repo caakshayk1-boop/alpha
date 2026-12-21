@@ -14,13 +14,22 @@ import '@askakshay/ui/look/identity.css';
 import '../app-hub/notebook.css';
 import HubApp from '../app-hub/HubApp.tsx';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import { NHPC_SPOTLIGHT, readSpotlights, spotlightHref } from '../lib/weekly-spotlights.ts';
+import { NHPC_SPOTLIGHT, readSpotlights, spotlightHref, isStudyHeld } from '../lib/weekly-spotlights.ts';
+import { readWeeklyEditions, studyName } from '../lib/study-brief.ts';
 import { feed } from '../lib/load.ts';
 const title = 'Alpha · Research on 1,000 Indian companies';
 /* The week's study leads the home (20 Dec 2026): its title, company and page, read from the published weekly reads at build. */
 const reads = await feed<unknown>('weekly_reads');
 const lead = readSpotlights(reads)[0] ?? NHPC_SPOTLIGHT;
-const study = { title: lead.title, name: lead.name, date: lead.published_at, href: spotlightHref(lead) };
+/* 21 Dec 2026: no new spotlight has been published since the NHPC note of 3 Dec, so the home kept leading with it while
+   weekly editions (19 Dec: six studies) went unseen. The newer of the two now leads: a spotlight, or the latest edition. */
+const ed = readWeeklyEditions(reads)[0];
+const fresh = ed ? ed.studies.filter(s => !isStudyHeld(s)) : [];
+const names = fresh.map(s => studyName(s.name));
+const study = ed && fresh.length && ed.week > lead.published_at.slice(0, 10)
+  ? { kicker: "This week's reads", title: names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', '),
+      name: `${fresh.length} company ${fresh.length === 1 ? 'study' : 'studies'}`, date: ed.written_at ?? ed.week + 'T00:00:00Z', href: '/reads/#this-edition', cta: 'open the edition' }
+  : { title: lead.title, name: lead.name, date: lead.published_at, href: spotlightHref(lead) };
 const description = 'Research on 1,000 Indian companies: search, scores, studies and your own desk. Delayed prices, rules-based research, no advice.';
 ---
 <!doctype html>
