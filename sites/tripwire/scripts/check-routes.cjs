@@ -45,7 +45,8 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     assert.equal(await pg.locator('nav.tabbar-m button').count(), 5);
     assert.match(await pg.locator('.hub-view > section').first().innerText(), /Rules ran[\s\S]*skipped[\s\S]*open/i);
     assert.match(await pg.locator('.tw-rec').first().innerText(), /Closed record[\s\S]*closes[\s\S]*R/i);
-    assert.match(await pg.getByText('Some delayed quotes could not be checked', { exact: false }).innerText(), /published closes/);
+    // During the closing auction the same strip reads "Closing auction: published close marks…" instead; accept either.
+    assert.match(await pg.getByText(/Some delayed quotes could not be checked|Closing auction: published close marks/).first().innerText(), /published close/);
     await pg.locator('nav.tabbar-m button', { hasText: 'Record' }).click();
     await pg.getByRole('combobox', { name: /Result/ }).selectOption('loss');
     const lossRows = pg.locator('.hub-view .closed .r-chip');
