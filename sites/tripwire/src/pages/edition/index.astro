@@ -6,11 +6,15 @@ import { edition, editionDays } from '@tw/edition.ts';
 import { nightState } from '../../lib/today-queue.ts';
 import { unrecordedSessions } from '../../lib/review-display.ts';
 import { longDate } from '../../lib/fmt.ts';
+import { SHADOW_ENGINES } from '@tw/ledger.ts';
 const { L, lv } = tw(); const s = signals();
 const missing = unrecordedSessions(L.days.map((day) => day.asOf));
 const e = edition(L, undefined, s?.gate_history);
 const days = editionDays(L);
 const engineLc = lv.lifecycles.filter((x) => x.owner === 'engine');
+/* 21 Dec 2026: each night in the timeline says what the rules did (the book's entries that night), not just its date. */
+const takenOn = (d: string) => engineLc.filter((x) => x.asOf === d && !SHADOW_ENGINES.has(x.engine)).map((x) => x.sym);
+const didWhat = (d: string) => { const t = takenOn(d); return !t.length ? 'No new entries' : `${t.length} ${t.length === 1 ? 'entry' : 'entries'}: ${t.slice(0, 3).join(', ')}${t.length > 3 ? ` +${t.length - 3}` : ''}`; };
 const stateOf = (d: string) => nightState(d, engineLc, L.outcomes, L.picks.filter((p) => p.asOf === d).map((p) => p.id));
 const gate = e && s?.gate?.date === e.asOf ? s.gate : e?.gate != null ? { on: e.gate } : null;
 ---
@@ -20,6 +24,6 @@ const gate = e && s?.gate?.date === e.asOf ? s.gate : e?.gate != null ? { on: e.
   <div class="mflow">
   <section class="wrap page-head"><h1 class="t-page" data-mo="1">{e ? `Edition, ${longDate(e.asOf)}` : 'Daily edition'}</h1><p class="t-standfirst" data-mo="4">One recorded session in the public ledger. New editions identify their market close; a missing edition is not a quiet session. Voids stay visible with their reasons.</p></section>
   <div class="wrap" data-mo="3">{e ? <EditionView e={e} gate={gate} /> : <p>No night has been recorded yet.</p>}</div>
-  <section class="wrap chapter-lite" data-mo="2" aria-labelledby="all-h"><h2 id="all-h" class="t-section">Every edition</h2>{missing != null && missing.length > 0 && <p class="asof">{missing.length} ordinary {missing.length === 1 ? 'session was' : 'sessions were'} not recorded: {missing.map(longDate).join(', ')}. Weekends and listed exchange holidays are not ordinary sessions; the same count is kept on <a href="/status/">data status</a>.</p>}<ul class="eds" role="list">{days.map((d) => { const st = stateOf(d); return <li><a href={`/edition/${d}/`}>{longDate(d)}<small>{st.settled ? 'Settled' : `${st.open + st.awaiting + st.pending} still running`}</small></a></li>; })}</ul></section>
+  <section class="wrap chapter-lite" data-mo="2" aria-labelledby="all-h"><h2 id="all-h" class="t-section">Every edition</h2>{missing != null && missing.length > 0 && <p class="asof">{missing.length} ordinary {missing.length === 1 ? 'session was' : 'sessions were'} not recorded: {missing.map(longDate).join(', ')}. Weekends and listed exchange holidays are not ordinary sessions; the same count is kept on <a href="/status/">data status</a>.</p>}<ol class="eds eds-line" role="list" reversed>{days.map((d) => { const st = stateOf(d); return <li><a href={`/edition/${d}/`}><span class="eds-day">{longDate(d)}</span><span class="eds-did">{didWhat(d)}</span><small>{st.settled ? 'Settled' : `${st.open + st.awaiting + st.pending} still running`}</small></a></li>; })}</ol></section>
   </div>
 </Shell>

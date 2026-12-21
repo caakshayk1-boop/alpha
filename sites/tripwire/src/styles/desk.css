@@ -46,6 +46,8 @@
 .desk-link { display: inline-flex; gap: var(--s1); min-height: 44px; align-items: center; text-underline-offset: 3px; font-weight: 600; }
 .desk-welcome { display: none; }
 .desk:not([data-desk-state="ready"]) .desk-workspace { display: none; }
+/* 21 Dec 2026: an empty Desk says so once, in the welcome panel; the one-line summary would repeat it. */
+.desk[data-desk-state="empty"] .desk-summary { display: none; }
 .desk[data-desk-state="empty"] .desk-welcome {
   display: flex; align-items: end; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s6);
   border-top: 2px solid var(--ink); padding: var(--s4) 0 var(--s3);
