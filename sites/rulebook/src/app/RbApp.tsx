@@ -187,10 +187,13 @@ function LedgerCurve({ pts }: { pts: RbData['curve'] }) {
 }
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /* The weekly screens use Friday's close and are normally published on the Saturday after it. */
-function nextRun(asOf: string | null): string | null {
-  if (!asOf) return null;
-  const t = new Date(asOf + 'T00:00:00Z'); const add = (6 - t.getUTCDay() + 7) % 7 || 7;
-  t.setUTCDate(t.getUTCDate() + add);
+const lastRunOf = (d: RbData) => d.screens.map((s) => s.runDate).filter((x): x is string => !!x).sort().pop() ?? d.asOf;
+function nextRun(lastRun: string | null): string | null {
+  /* From the latest published run, not the ledger date: a Friday ledger close is already the run that
+     published on Saturday, so counting from it named a day that had passed (21 Dec 2026 audit). */
+  if (!lastRun) return null;
+  const t = new Date(lastRun + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 2);
+  t.setUTCDate(t.getUTCDate() + ((6 - t.getUTCDay() + 7) % 7));
   /* Written by hand, not with toLocaleDateString: the server's and the phone's date formats differ, and the page must match. */
   return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
 }
@@ -257,7 +260,7 @@ function Today(p: P) {
             </button>
           ))}
         </div>
-        {nextRun(d.asOf) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(d.asOf)}, from Friday's close.</p>}
+        {nextRun(lastRunOf(d)) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(lastRunOf(d))}, from Friday's close.</p>}
       </section>
 
       <section className="card rb-open-summary" aria-labelledby="h-marks">
