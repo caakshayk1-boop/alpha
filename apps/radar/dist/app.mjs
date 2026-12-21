@@ -2009,7 +2009,15 @@ function breadthTile(){
  const {up,down,flat,n}=bre
  if(!n)return ''
  const u=up/n*100,ring=(c,a,o)=>`<circle r="15.9" cx="18" cy="18" class="${c}" stroke="currentColor" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="${a.toFixed(1)} 100" stroke-dashoffset="${o}" transform="rotate(-90 18 18)">${reduced()?'':`<animate attributeName="stroke-dasharray" from="0 100" to="${a.toFixed(1)} 100" dur=".9s" fill="freeze"/>`}</circle>`
- return `<section class="slab breadthTile"><svg viewBox="0 0 36 36" width="76" height="76" aria-hidden="true">${ring('neg',down/n*100,(-u).toFixed(1))+ring('pos',u,0)}</svg><div><b>${fmt(u,0)}%</b>of ${fmt(n,0)} companies rose<br><small>${fmt(up,0)} up · ${fmt(down,0)} down · ${fmt(flat,0)} flat</small></div></section>`
+ return `<section class="slab breadthTile"><svg viewBox="0 0 36 36" width="76" height="76" aria-hidden="true">${ring('neg',down/n*100,(-u).toFixed(1))+ring('pos',u,0)}</svg><div><b>${fmt(u,0)}%</b>of ${fmt(n,0)} companies rose<br><small>${fmt(up,0)} up · ${fmt(down,0)} down · ${fmt(flat,0)} flat</small><span class="brBar" aria-hidden="true"><i class="pos" style="flex:${up}"></i><i style="flex:${flat}"></i><i class="neg" style="flex:${down}"></i></span></div></section>`
+}
+// Today's sector map (21 Dec 2026): one labelled tile per sector, best to worst, shaded against the day's largest sector
+// move. The old strip shaded by a fixed 0.3% step, so on a day when every sector fell 0.5-1.3% every tile was the same red.
+function sectorHeat(){
+ const rows=sect.filter(x=>finite(x.median))
+ if(!rows.length)return '<small>No sector data available.</small>'
+ const max=Math.max(...rows.map(x=>Math.abs(x.median)))
+ return `<div class="heatGrid">${rows.sort((a,b)=>b.median-a.median).map(x=>btn('sector:'+x.name,`<span>${esc(x.name)}</span><b>${direction(x.median)}${pct(x.median)}</b>`,'heatCell '+color(x.median)).replace('<button ',`<button data-h="${max>0?Math.max(1,Math.ceil(Math.abs(x.median)/max*4)):0}" `)).join('')}</div>`
 }
 function sectorSwipe(){
  return `<div class="heatStrip" aria-hidden="true">${sect.map(x=>`<i class="${color(x.median)}" data-h="${Math.min(3,Math.round(Math.abs(x.median)/.3))}"></i>`).join('')}</div><div class="sectorSwipe">${sect.map(x=>btn('sector:'+x.name,`<span>${esc(x.name)}</span><b class="${color(x.median)}">${direction(x.median)}${pct(x.median)}</b>`)).join('')||'<small>No sector data available.</small>'}</div>`
@@ -2041,7 +2049,7 @@ function deskHome(){
  <div class="moveRows">${list.map(todayRow).join('')||'<p>No fresh prices for these companies yet.</p>'}</div>
  <div class="lineTop"><small>1 day · ${briefDate()}</small>${btn('moreCompanies:'+(personal?'watch':'markets'),personal?'Watchlist '+arrow(0,16):'All companies '+arrow(0,16),'nightLink')}</div></section>
  ${reached.length?`<section class="slab hitsTile"><div class="lineTop"><h2>Alerts reached</h2>${btn('clearHits','Clear','nightLink')}</div>${reached.map(a=>btn('stock:'+a.sym,esc(a.sym)+' · '+ru(a.px)+' · '+stamp(a.hit*1000),'keyrow')).join('')}</section>`:''}
- <section class="slab sectorTile"><div class="lineTop"><h2>Sectors</h2>${term('median')}</div>${sectorSwipe()}<small>${basis}</small></section>
+ <section class="slab sectorTile"><div class="lineTop"><h2>Sectors</h2>${term('median')}</div>${sectorHeat()}<small>${basis} · shade scaled to the day's largest sector move</small></section>
  </div>`
 }
 async function shareToday(){
