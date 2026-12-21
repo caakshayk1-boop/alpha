@@ -285,3 +285,23 @@ html[data-id=notebook][data-pro-pages] main :is(.t-section,.t-heading,.kit-sec-t
   html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current] .ico{stroke:#191b33}
   html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]::after{background:#4338ca !important}
 }
+
+/* Alpha's older "sky" pages (the Journal, research, reads; 13 pages) keep their own --night tokens. In the notebook the text
+   tokens had turned to ink while the cover kept a near-black fill, so the Journal's headline was ink on black (21 Dec 2026).
+   The notebook maps the whole set onto its paper, so those pages read as the same notebook. A component that sets its own
+   --night (the footer bar) still wins inside itself. */
+html[data-id=notebook][data-look]{--night:var(--bg) !important;--night-ink:var(--ink) !important;--night-2:var(--ink-2) !important;--night-3:var(--ink-2) !important;--night-line:var(--line) !important;--saffron-text:var(--accent) !important}
+html[data-id=notebook] .mag-cover{border-bottom:1px solid var(--line)}
+html[data-id=notebook] .mag-cover .obs-kicker{color:var(--accent)}
+
+/* Stat tiles on every inner page: the label small, the figure large in the app's display face (21 Dec 2026: the figure had
+   rendered smaller than its own label). One rule for the engine, a face for each app. */
+html[data-id][data-pro-pages] main .kit-tile .kit-k{font:600 11px/1.3 var(--font-mono) !important;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2) !important;margin:0 0 6px}
+html[data-id][data-pro-pages] main .kit-tile .kit-v{font:560 clamp(24px,7vw,30px)/1.05 var(--display) !important;letter-spacing:-.015em;color:var(--ink) !important;font-variant-numeric:tabular-nums;margin:0}
+html[data-id][data-pro-pages] main .kit-tile .kit-sub{font-size:12.5px;color:var(--ink-2);margin:6px 0 0}
+html[data-id=ledger][data-pro-pages] main .kit-tile .kit-v{font-weight:400 !important;font-size:clamp(28px,8vw,34px) !important}
+html[data-id=tripwire][data-pro-pages] main .kit-tile .kit-v{font-weight:600 !important}
+/* Tripwire's account tiles and P&L glance are plain boxes outside the card classes: square them with the console */
+html[data-id=tripwire][data-pro-pages] main :is(.acct>div,.pnl-glance,.pg-parts){border-radius:4px !important}
+html[data-id=tripwire][data-pro-pages] main .acct>div :is(b,strong){font-family:var(--display);font-weight:600}
+html[data-id=ledger][data-pro-pages] main :is(.acct>div,.pnl-glance,.pg-parts){border-radius:2px !important}

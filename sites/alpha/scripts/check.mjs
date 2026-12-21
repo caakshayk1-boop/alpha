@@ -65,7 +65,9 @@ for (const marker of ['id="corrections"','id="research-spotlight"']) {
    when it renders, its anchor id must be there. */
 if (reads.includes('Earlier Spotlights') && !reads.includes('id="spotlight-archive"')) fail.push('/reads/ Earlier Spotlights must retain id="spotlight-archive"');
 if (!existsSync(file('/reads/spotlight/nhpc-2026-12-03/'))) fail.push('missing independent NHPC one-page view');
-if (reads.includes('aria-label="This edition"') && reads.indexOf('class="weekly-spot"') > reads.indexOf('aria-label="This edition"')) {
+/* The newer of the two leads (21 Dec 2026): the Spotlight precedes the edition, unless the edition is newer and is the cover. */
+const editionCover = reads.includes('id="edition-cover-title"');
+if (!editionCover && reads.includes('aria-label="This edition"') && reads.indexOf('class="weekly-spot"') > reads.indexOf('aria-label="This edition"')) {
   fail.push('/reads/ Spotlight should precede the regular edition');
 }
 for (const [,article] of reads.matchAll(/<article\b([^>]*id="spotlight-(\d{4}-\d\d-\d\d)"[^>]*)>/g)) {

@@ -16,7 +16,7 @@ const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIART
 const EMPTY = new Map<string, LiveQ>();
 const tabbable = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-type Study = { title: string; name: string; date: string; href: string };
+type Study = { title: string; name: string; date: string; href: string; kicker?: string; cta?: string };
 export default function HubApp({ study }: { study?: Study }) {
   const header = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<Tab>('today');
@@ -220,9 +220,9 @@ function StudyCard({ study }: { study?: Study }) {
   if (!study) return null;
   return (
     <a className="card nb-study" href={study.href}>
-      <span className="nb-study-k">This week's study · {dateShort(study.date)}</span>
+      <span className="nb-study-k">{study.kicker ?? "This week's study"} · {dateShort(study.date)}</span>
       <b className="nb-study-t">{study.title}</b>
-      <span className="nb-study-n">{study.name} · read the study</span>
+      <span className="nb-study-n">{study.name} · {study.cta ?? 'read the study'}</span>
     </a>
   );
 }

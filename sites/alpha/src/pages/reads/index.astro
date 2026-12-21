@@ -21,6 +21,10 @@ const held = isStudyHeld, view = studyLabel, nm = studyName;
 const spotlights = readSpotlights(r);
 const leadSpotlight = spotlights[0] ?? NHPC_SPOTLIGHT;
 const earlierSpotlights = spotlights.length ? [...spotlights.slice(1), NHPC_SPOTLIGHT] : [];
+/* 21 Dec 2026: the newest thing leads. With no spotlight since 3 Dec, the cover had stayed on NHPC while newer editions
+   sat below it; when the latest edition is newer than the latest spotlight, the edition is the cover. */
+const editionLeads = !!ed && ed.week > leadSpotlight.published_at.slice(0, 10);
+const edNames = ed ? ed.studies.map(s => nm(s.name)) : [];
 const briefLinks = new Set(fileableStudies(r).map(({week, study}) => briefHref(week,study.sym)));
 const changes = eds.flatMap(e => e.studies.map(study => ({week:e.week, study})));
 const corrected = changes.filter(x=>x.study.corrected_on);
@@ -51,15 +55,22 @@ const indexLines = [...changes]
 <Shell bodyClass="sky-body" title="The Journal" description="Alpha's journal: weekly company studies with dated evidence, current review status and a public record of what changed." current="/research/">
   <div class="mag-cover"><div class="wrap">
     <p class="mag-folio-line"><span>The Journal</span><span>{ed ? <>Edition No. {eds.length} in the published archive · Week of <time datetime={ed.week}>{longDate(ed.week)}</time></> : 'The studies feed could not be read for this build'}</span></p>
+    {editionLeads && ed ? <>
+    <p class="obs-kicker">This week’s studies</p>
+    <h1 class="mag-cover-h" id="edition-cover-title">{ed.studies.length} companies, studied for the week of <time datetime={ed.week}>{longDate(ed.week)}</time></h1>
+    <p class="t-standfirst mag-deck">{edNames.join(' · ')}</p>
+    <p class="mag-byline">Edition of <time datetime={ed.week}>{longDate(ed.week)}</time> · <a href="#this-edition">Open this edition’s studies</a></p>
+    </> : <>
     <p class="obs-kicker">The cover story</p>
     <h1 class="mag-cover-h" id={`${spotlightId(leadSpotlight)}-title`}>{leadSpotlight.title}</h1>
     <p class="t-standfirst mag-deck">{leadSpotlight.summary}</p>
     <p class="mag-byline">{leadSpotlight.name} · {leadSpotlight.sector} · Published <time datetime={leadSpotlight.published_at.slice(0, 10)}>{longDate(leadSpotlight.published_at.slice(0, 10))}</time> · <a href={spotlightHref(leadSpotlight)}>Read the cover story</a></p>
+    </>}
     <p class="asof">The regular studies below use language models to explain businesses, not what to buy or sell. Machine checks are not the same as a human review of primary filings. Every study names its company — open it from the journal, or from the company’s dossier, by way of <a href="/">the Market Desk</a>. Each study lists the source figures and derived values it was built from, under “Evidence used” on the study itself.</p>
     <nav class="mag-contents" aria-label="Contents">
       <span class="mag-contents-h">In this edition</span>
-      <a href={`#${spotlightId(leadSpotlight)}`}>The cover story</a>
-      {ed && <a href="#this-edition">This edition’s studies</a>}
+      {editionLeads ? <><a href="#this-edition">This edition’s studies</a><a href={`#${spotlightId(leadSpotlight)}`}>The spotlight</a></>
+        : <><a href={`#${spotlightId(leadSpotlight)}`}>The cover story</a>{ed && <a href="#this-edition">This edition’s studies</a>}</>}
       <a href="#journal-index">The index</a>
       <a href="#corrections">Corrections</a>
     </nav>
@@ -67,7 +78,11 @@ const indexLines = [...changes]
   <div class="wrap weekly-reads">
     {/* The cover above IS this spotlight's header (title, deck, byline): the article renders its body
         only, so the study appears once on the page, not twice (review §1.2). */}
-    <WeeklySpotlight item={leadSpotlight} bodyOnly />
+    {editionLeads && ed && <nav class="weekly-edition" id="this-edition" aria-label="This edition" data-weekly-edition={ed.week} data-weekly-edition-sha={ed.edition_sha256}>
+      <h2 class="t-section">This edition’s studies</h2>
+      <ul role="list">{ed.studies.map(s=><li><a href={fragment(s.sym)}><b>{nm(s.name)}</b><small>{s.sym} · {view(s)}</small></a></li>)}</ul>
+    </nav>}
+    <WeeklySpotlight item={leadSpotlight} bodyOnly={!editionLeads} />
     {earlierSpotlights.length > 0 && <section class="weekly-spot-archive" id="spotlight-archive" aria-labelledby="spotlight-archive-title">
       <h2 id="spotlight-archive-title" class="t-section">Earlier Spotlights</h2>
       <div class="spot-archive-grid">{earlierSpotlights.map(s =>
@@ -97,7 +112,7 @@ const indexLines = [...changes]
       <p class="weekly-jumps"><a href="#corrections">All corrections</a>{reviewOpen.length > 0 && <a href="#weekly-open-reviews">Open reviews</a>}</p>
     </section>}
 
-    {ed && <nav class="weekly-edition" id="this-edition" aria-label="This edition" data-weekly-edition={ed.week} data-weekly-edition-sha={ed.edition_sha256}>
+    {!editionLeads && ed && <nav class="weekly-edition" id="this-edition" aria-label="This edition" data-weekly-edition={ed.week} data-weekly-edition-sha={ed.edition_sha256}>
       <h2 class="t-section">This edition’s studies</h2>
       <ul role="list">{ed.studies.map(s=><li><a href={fragment(s.sym)}><b>{nm(s.name)}</b><small>{s.sym} · {view(s)}</small></a></li>)}</ul>
     </nav>}
