@@ -1905,7 +1905,7 @@ function contents(){
 }
 function folio(){
  const g=D.gate,f=D.flows.at(-1),b=D.bar,q=pack?.tape?.NIFTY
- const session=!closeOnly&&(live||view.c.active)&&usable(q,Date.now(),view.c),v=session?q[0]:b.nifty,prev=session?q[1]:b.history.at(-2)?.nifty,day=session?view.c.session:b.nifty_date
+ const session=!closeOnly&&(live||view.c.active||view.c.session>b.nifty_date)&&usable(q,Date.now(),view.c)&&view.c.session>=b.nifty_date,v=session?q[0]:b.nifty,prev=session?q[1]:b.history.at(-2)?.nifty,day=session?view.c.session:b.nifty_date
  const diff=prev>0?(v/prev-1)*100:null
  const tick=(k,n,t,stamp,ts=0)=>quote('folio-'+k,n,t,'folio-'+stamp,ts)
  const row=(action,name,number,when,cls='')=>btn(action,`<small>${name} <span>${when}</span></small><strong>${number}</strong>`,cls)
@@ -1950,9 +1950,11 @@ let recent=read('recent',[]),themeChoice=read('theme','Dark')
 const pendingLines=new Map()
 const direction=n=>n>0?'↗ ':n<0?'↘ ':''
 const term=id=>btn('term:'+id,terms[id][0],'learnTerm')
+// 21 Dec 2026: after the close, the barometer (built near midnight) still names the last session. A delayed Nifty print from
+// today's closing half hour is newer, so it is shown, labelled Delayed with its time, until the barometer catches up.
 function indexData(){
  const b=D.bar,q=pack?.tape?.NIFTY
- const session=!closeOnly&&(live||view.c.active)&&usable(q,Date.now(),view.c)&&view.c.session>=b.nifty_date
+ const session=!closeOnly&&(live||view.c.active||view.c.session>b.nifty_date)&&usable(q,Date.now(),view.c)&&view.c.session>=b.nifty_date
  const level=session?q[0]:b.nifty,prev=session?q[1]:b.history.at(-2)?.nifty,day=session?view.c.session:b.nifty_date
  const diff=prev>0&&finite(level)?(level/prev-1)*100:null
  const intraday=session?sessionLine(pack?.lines?.NIFTY,q).map(p=>p[1]):[]
