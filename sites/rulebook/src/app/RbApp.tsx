@@ -197,6 +197,9 @@ function nextRun(lastRun: string | null): string | null {
   /* Written by hand, not with toLocaleDateString: the server's and the phone's date formats differ, and the page must match. */
   return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
 }
+/* The statement's total line only when shares and cash add up to the book value to the rupee: a sum that does not
+   reconcile is never printed as one. */
+const reconciles = (d: RbData) => d.account.shares != null && d.account.cash != null && d.account.equity != null && Math.abs(d.account.shares + d.account.cash - d.account.equity) < 1;
 /* Practice (20 Dec 2026): the Gate and the Plan as a tab, the visitor's own space, kept on this device. */
 function Practice() {
   const links: [string, string, string][] = [
@@ -223,16 +226,17 @@ function Today(p: P) {
   return (
     <>
       <section className="hero card rb-book" aria-label="The published paper account">
+        <header className="rb-stmt-head"><span>Statement of account</span><span>{d.asOf ? `Folio ${dmy(d.asOf)}` : 'Date unavailable'}</span></header>
         <p className="rb-basis">Book value at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges · {d.account.exact ? 'reconciled' : 'as filed'}</p>
         <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />
         <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
         <LedgerCurve pts={d.curve} />
         <p className="hero-cap">The book (solid) and the Nifty 500 (dashed), return on the starting capital{d.capital ? ` of ${rs(d.capital)}` : ''}, close by close, after charges</p>
         <ul className="rb-split" aria-label="Where the book stands">
-          <li><b>{d.open.length}</b><span>holdings{d.waiting.length > 0 ? ` · ${d.waiting.length} waiting` : ''}</span></li>
-          <li><b>{rs(d.account.shares)}</b><span>in shares</span></li>
-          <li><b>{rs(d.account.cash)}</b><span>cash</span></li>
-          <li><Money v={d.account.openNet} /><span>open P&amp;L</span></li>
+          <li><span>In shares · {d.open.length} {d.open.length === 1 ? 'holding' : 'holdings'}{d.waiting.length > 0 ? `, ${d.waiting.length} waiting` : ''}</span><b>{rs(d.account.shares)}</b></li>
+          <li><span>Cash</span><b>{rs(d.account.cash)}</b></li>
+          {reconciles(d) && <li className="rb-total"><span>Book value</span><b>{rs(d.account.equity)}</b></li>}
+          <li className="rb-pl"><span>Open P&amp;L, after charges</span><Money v={d.account.openNet} /></li>
         </ul>
       </section>
 
@@ -252,11 +256,12 @@ function Today(p: P) {
       <section aria-labelledby="h-scr">
         <div className="sec-head"><h2 id="h-scr">Four screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>Compare</button></div>
         <div className="scr-grid">
+          <div className="scr-th" aria-hidden="true"><span>Screen</span><span>Open</span><span>Net</span></div>
           {d.screens.map((s) => (
             <button key={s.id} type="button" className="card scr" data-scr={s.id} onClick={() => p.go('screens')}>
-              <span className="scr-name">{s.name}</span>
-              <b className="scr-n"><Roll value={s.open} dp={0} /></b>
-              <small className="muted">open · net after charges <Money v={s.net} /></small>
+              <span className="scr-name"><i className="scr-dot" data-scr={s.id} aria-hidden="true" />{s.name}</span>
+              <b className="scr-n"><Roll value={s.open} dp={0} /><span className="sr"> open</span></b>
+              <span className="scr-net"><span className="sr">net after charges </span><Money v={s.net} /></span>
             </button>
           ))}
         </div>
