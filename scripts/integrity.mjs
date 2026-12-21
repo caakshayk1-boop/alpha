@@ -86,7 +86,7 @@ try {
   }
   {
     const m = await open('/', { reduced: false });
-    for (const href of ['/screen/', '/markets/', '/company/TCS/', '/research/', '/desk/', '/reads/', '/']) {
+    for (const href of ['/screen/', '/compare/', '/company/TCS/', '/research/', '/desk/', '/reads/', '/']) {
       await m.p.evaluate((h) => { const a = [...document.querySelectorAll('a')].find((x) => x.getAttribute('href') === h); if (a) a.click(); else location.assign(h); }, href);
       await m.p.clock.runFor(150); await m.p.waitForTimeout(150);      // leave mid-animation
     }
