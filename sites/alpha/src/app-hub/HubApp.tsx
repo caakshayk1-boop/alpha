@@ -234,6 +234,8 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
       <button type="button" className="nb-search" onClick={p.find}><Icon name="search" size={20} /><span>Search a company, ticker or sector</span><kbd>/</kbd></button>
       <nav className="nb-quick" aria-label="Quick research">{QUICK.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
 
+      <NotebookIndex {...p} />
+
       <StudyCard study={p.study} />
 
       <section aria-labelledby="h-you" className="feed">
@@ -253,6 +255,66 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
         summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />
       <RadarCard />
     </>
+  );
+}
+
+/* The notebook's index (21 Dec 2026, owner: "all 4 same design"): the home opens on the companies themselves, not an
+   empty card. Four lenses over the daily screen, eight index cards each. Every figure is the screen's or the delayed
+   quote's, dated in the company sheet; a lens with nothing to show says so. Ordering is a reading list, not advice. */
+type Lens = 'score' | 'rise' | 'fall' | 'results';
+const LENSES: [Lens, string][] = [['score', 'Highest score'], ['rise', 'Rising today'], ['fall', 'Falling today'], ['results', 'Results ahead']];
+const LENS_NOTE: Record<Lens, string> = {
+  score: "The daily screen's 0–100 blend of quality, growth, value and trend. A place to start reading, not a ranking to act on.",
+  rise: 'Largest moves up on the latest delayed quote or screen close.',
+  fall: 'Largest moves down on the latest delayed quote or screen close.',
+  results: 'Companies with a results date in the next two weeks, soonest first.',
+};
+function NotebookIndex(p: Ctx) {
+  const [lens, setLens] = useState<Lens>('score');
+  const rows = useMemo(() => {
+    const all = p.stocks.map((s) => ({ s, q: quoteOf(s, p.live.get(s.sym)) }));
+    if (lens === 'score') return all.filter((x) => x.s.comp != null).sort((a, b) => b.s.comp! - a.s.comp!).slice(0, 8);
+    if (lens === 'rise') return all.filter((x) => x.q.pct != null && x.q.pct > 0).sort((a, b) => b.q.pct! - a.q.pct!).slice(0, 8);
+    if (lens === 'fall') return all.filter((x) => x.q.pct != null && x.q.pct < 0).sort((a, b) => a.q.pct! - b.q.pct!).slice(0, 8);
+    if (!p.now) return [];
+    const today = new Date(p.now + 330 * 60_000).toISOString().slice(0, 10);
+    const until = new Date(p.now + 330 * 60_000 + 14 * 86_400_000).toISOString().slice(0, 10);
+    return all.filter((x) => x.s.next && x.s.next >= today && x.s.next <= until).sort((a, b) => a.s.next!.localeCompare(b.s.next!) || (b.s.mcap ?? 0) - (a.s.mcap ?? 0)).slice(0, 8);
+  }, [p.stocks, p.live, lens, p.now]);
+  return (
+    <section className="nb-index" aria-labelledby="h-index">
+      <div className="sec-head"><h2 id="h-index">The index</h2><a className="link" href="/screen/">All {p.stocks.length ? p.stocks.length.toLocaleString('en-IN') : ''} companies</a></div>
+      <div className="nb-lenses" role="tablist" aria-label="Read the index by">
+        {LENSES.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={lens === k} onClick={() => setLens(k)}>{label}</button>)}
+      </div>
+      <p className="nb-index-note">{LENS_NOTE[lens]}</p>
+      <ol className="nb-cards" key={lens} aria-label={LENSES.find((x) => x[0] === lens)![1]}>
+        {!p.stocks.length && Array.from({ length: 4 }, (_, i) => <li key={i} className="nb-card nb-card-skel" aria-hidden="true" />)}
+        {p.stocks.length > 0 && !rows.length && <li className="nb-card-empty">{lens === 'results' ? 'No results dates in the next two weeks on the screen.' : 'No company moved this way on the latest prices.'}</li>}
+        {rows.map(({ s, q }, k) => (
+          <li key={s.sym}>
+            <button type="button" className="nb-card" onClick={() => p.open(s.sym)}>
+              <span className="nb-card-no">No. {k + 1}</span>
+              <ScoreRing v={s.comp} />
+              <b className="nb-card-sym">{s.sym}</b>
+              <small className="nb-card-name">{s.name}</small>
+              <span className="nb-card-foot">{lens === 'results' && s.next
+                ? <span className="nb-card-date">Reports {new Date(s.next + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</span>
+                : <><span className="nb-card-px">{q.px == null ? '—' : '₹' + fmt.px(q.px)}</span><Chg v={q.pct} /></>}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+/** The screen score as a ring: the arc is the score out of 100, the number sits inside. No score, no arc. */
+function ScoreRing({ v }: { v: number | null }) {
+  return (
+    <span className="nb-ring" role="img" aria-label={v == null ? 'No screen score' : `Screen score ${Math.round(v)} of 100`}>
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" pathLength={100} className="nb-ring-bg" />{v != null && <circle cx="20" cy="20" r="16" pathLength={100} className="nb-ring-arc" strokeDasharray={`${Math.max(0, Math.min(100, v)).toFixed(1)} 100`} />}</svg>
+      <b>{v == null ? '–' : Math.round(v)}</b>
+    </span>
   );
 }
 
