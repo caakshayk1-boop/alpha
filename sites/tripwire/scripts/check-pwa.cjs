@@ -24,7 +24,8 @@ const server = http.createServer((req,res) => {
       await page.goto(base+'/');
       await page.locator('.tw-night').waitFor();
       await page.evaluate(()=>document.fonts.ready);
-      await page.getByText('could not be checked', {exact:false}).waitFor();
+      // 21 Dec 2026: during the closing auction the same line names the auction instead; either proves the quote check ran.
+      await page.getByText(/could not be checked|Closing auction: published close marks/).first().waitFor();
       const manifest = await (await context.request.get(base+'/manifest.webmanifest')).json();
       for(const x of [...manifest.icons,...manifest.screenshots]) assert.equal((await context.request.get(base+x.src)).ok(),true,x.src);
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
