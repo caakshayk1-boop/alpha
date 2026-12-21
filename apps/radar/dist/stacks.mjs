@@ -9,15 +9,31 @@ export function ring(k,id,step){
  const cards=decks[k],index=cards.indexOf(id)
  return cards[(Math.max(0,index)+step%cards.length+cards.length)%cards.length]
 }
+const GENERIC=new Set('the and for with from after over amid into than that this its are was were has have will may says said rise rose gain fall fell drop slip jump surge climb tank sink share stock market point against today early trade trading session india indian top among about pose risk cent crore lakh'.split(' '))
+const keyWords=t=>new Set((t.toLowerCase().replace(/\s+[-|–]\s+[^-–|]+$/,'').match(/[a-z][a-z0-9]{2,}/g)||[]).map(w=>w.length>4?w.replace(/s$/,''):w).filter(w=>!GENERIC.has(w)))
+const figures=t=>new Set((t.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(n=>n.replace(/,/g,'')).filter(n=>n.replace('.','').length>=2))
+function sameEvent(a,b){
+ const t=Math.abs(Date.parse(a.date)-Date.parse(b.date))
+ if(!(t<=64800000))return false
+ const shared=[...a.words].filter(w=>b.words.has(w)).length
+ if(shared<3)return false
+ return [...a.figs].some(n=>b.figs.has(n))||shared>=.6*Math.min(a.words.size,b.words.size)
+}
+// One event from several outlets within 18h: 3+ subject words and a shared figure or 60% of the shorter title. Newest stays.
+const merged=new WeakMap()
+export const alsoReported=x=>merged.get(x)||0
 export function uniqueWire(items){
- const urls=new Set(),out=[],bags=[]
+ const urls=new Set(),out=[],bags=[],events=[]
  for(const x of items){
  let k
  try{const u=new URL(x.url);for(const p of [...u.searchParams.keys()])if(/^utm_|^(gclid|fbclid|ref)$/i.test(p))u.searchParams.delete(p)
  k=u.host+u.pathname+u.search}catch{continue}
  const tokens=new Set(x.title.toLowerCase().replace(/\s*[-|–]\s*[^-–|]+$/,'').match(/[a-z0-9]{3,}/g)||[])
  if(urls.has(k)||bags.some(t=>(tokens.size>=4&&t.size>=4&&[...tokens].filter(w=>t.has(w)).length>=.78*Math.max(tokens.size,t.size))||(tokens.size===t.size&&tokens.size>0&&[...tokens].every(w=>t.has(w)))))continue
- urls.add(k);bags.push(tokens);out.push(x)
+ const ev={date:x.date,words:keyWords(x.title),figs:figures(x.title)}
+ const twin=x.date?events.findIndex(e=>e.date&&sameEvent(ev,e)):-1
+ if(twin>=0){const kept=out[twin];merged.set(kept,(merged.get(kept)||0)+1);urls.add(k);continue}
+ urls.add(k);bags.push(tokens);events.push(ev);out.push(x)
  }
  return out
 }

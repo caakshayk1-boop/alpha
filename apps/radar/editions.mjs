@@ -24,10 +24,15 @@ export function describe(route,data){
  }
  if(k==='book'){
  const weekly=v==='w',rec=weekly?data.weekly.days.at(-1):data.book.at(-1)
+ const tb=!weekly&&data.tbook
+ if(tb){
+  const figure=(tb.closedR>0?'+':tb.closedR<0?'-':'')+num(Math.abs(tb.closedR))+' R'
+  return {day:tb.asOf,label:'Paper record / Daily',heading:'Tripwire',sub:`${tb.closes} closed  /  ${tb.open} open`,figure,tone:notes(tb.closedR),title:'Tripwire · Paper record',desc:`${tb.asOf} · Tripwire's closed paper book: ${figure} over ${tb.closes} closes, in units of initial risk after modelled costs. ${tb.open} positions open, not in the total. Paper. Not a recommendation.`}
+ }
  const name=weekly?'Rulebook':'Tripwire',n=weekly?rec.equity:rec.closedR+rec.openR
  const date=weekly?rec.date:rec.day,opened=weekly?rec.open_n:rec.open
  const figure=(n>0?'+':n<0?'-':'')+(weekly?'₹':'')+num(Math.abs(n))+(weekly?'':' R')
- return {day:date,label:'Paper record / '+(weekly?'Weekly':'Daily'),heading:name,sub:`${opened} open positions`,figure,tone:notes(n),title:name+' · Paper record',desc:`${date} · ${opened} open paper positions. Cumulative paper result ${figure}${weekly?'':' in units of initial risk'}. Paper. Not a recommendation.`}
+ return {day:date,label:weekly?'Paper record / Weekly':'Research observations / Daily',heading:name,sub:`${opened} open positions`,figure,tone:notes(n),title:name+(weekly?' · Paper record':' · Research observations'),desc:weekly?`${date} · ${opened} open paper positions. Cumulative paper result ${figure}. Paper. Not a recommendation.`:`${date} · Every Tripwire research observation, open and closed, before costs: ${figure}. This is not Tripwire's paper book; its record is at tripwire.askakshay.com/record/. Paper. Not a recommendation.`}
  }
  if(k!=='brief')return null
  if(day===v){
@@ -54,7 +59,7 @@ export function pageHTML(base,path,card,record){
  return base.replace(/<meta (?:property="og:|name="twitter:)[^>]*>/g,'').replace(/<title>.*?<\/title>|<meta name="description"[^>]*>|<link rel="canonical"[^>]*>/g,'').replace('</head>',()=>tags+'</head>').replace('<section class="skeleton" role="status" aria-label="Loading market data"><i></i><i></i><i></i><i></i></section>',()=>`<article class="editionLoad"><small>${card.day} · RADAR</small><h1>${esc(card.title)}</h1><p>${desc}</p><a href="/">Today on Radar</a></article>`)
 }
 let pixels
-export async function publication(request,env,feed,cache,quotes){
+export async function publication(request,env,feed,cache,quotes,tripwireBook=async()=>null){
  const path=new URL(request.url).pathname
  const png=path.startsWith('/og/')&&path.endsWith('.png')
  const target=png?path.slice(3,-4):path
@@ -64,7 +69,7 @@ export async function publication(request,env,feed,cache,quotes){
  const missing=()=>new Response('<!doctype html><meta name="viewport" content="width=device-width"><title>Unavailable · Radar</title><body style="background:#0c1210;color:#f7f3ea;font:18px system-ui;margin:10vw"><h1>Edition unavailable</h1><p>This link is outside the published records.</p><a style="color:#c0f655" href="/">Open today’s Radar</a>',{status:404,headers:{'content-type':'text/html;charset=utf-8','x-robots-tag':'noindex'}})
  if(!map&&!route&&!today)return missing()
  if(route&&route.canonical!==target)return Response.redirect(host+(png?'/og':'')+route.canonical+(png?'.png':''),308)
- const key='print-night17/'+(map?'map':today?'cover':(png?'png':'html')+route.canonical)
+ const key='print-fx1/'+(map?'map':today?'cover':(png?'png':'html')+route.canonical)
  const response=await cache(key,async()=>{
  const {k,v}=route||{}
  const keys=map||today||k==='brief'?['screen','bar']:k==='book'?[v==='w'?'weekly':'book']:['screen']
@@ -77,6 +82,7 @@ export async function publication(request,env,feed,cache,quotes){
  data[key]=(await fallback)[key]
  }
  }))
+ if(k==='book'&&v!=='w')data.tbook=await tripwireBook().catch(()=>null)
  const headers={'cache-control':'public, max-age=120, s-maxage=180','x-content-type-options':'nosniff'}
  if(k==='brief'&&v>data.screen.date&&clock().session===v){
  const live=overlay(data.screen,await (await quotes(env)).json())

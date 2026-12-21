@@ -132,7 +132,7 @@ async function handle(request,env){
  }
  if(path==='/sitemap.xml'||/^\/(company|scans|books|brief|og)\//.test(path)){
  if(!['GET','HEAD'].includes(request.method))return new Response('Read only',{status:405})
- try{return await publication(request,env,feed,cache,quotes)}catch(err){console.error('Publication failed',err.message);return new Response('Edition temporarily unavailable',{status:503,headers:{'retry-after':'30'}})}
+ try{return await publication(request,env,feed,cache,quotes,()=>tripwireBook(env).then(r=>r.json()))}catch(err){console.error('Publication failed',err.message);return new Response('Edition temporarily unavailable',{status:503,headers:{'retry-after':'30'}})}
  }
  if(!path.startsWith('/api/'))return env.ASSETS.fetch(request)
  if(!['GET','HEAD'].includes(request.method))return json({error:'Read only'},0,405)
@@ -143,6 +143,7 @@ async function handle(request,env){
  if(path==='/api/session')return await quotes(env)
  if(path==='/api/history')return await history(env,new URL(request.url).searchParams.get('s'))
  if(path==='/api/headlines')return await headlines(env)
+ if(path==='/api/book')return await tripwireBook(env)
  if(path==='/api/synopsis')return await synopsis(env,new URL(request.url).searchParams.get('mode')==='session')
  let field=path.match(/^\/api\/feed\/([a-z]+)$/)?.[1]
  if(field&&Object.hasOwn(sources,field)){
@@ -289,5 +290,18 @@ async function research(env,url){
  if(selected.length>=2)return json({source:'workers-ai',date:screen.date,lines:selected},3600)
  }catch{}
  return json({source:'metrics',date:screen.date,lines:facts},90)
+ })
+}
+
+// Tripwire's own paper-book headline (21 Dec 2026). Books used to show the sum of every research observation
+// (+139.49 R on 18 Dec) as Tripwire's result; the book itself stood at +24.66 R over 47 closes. Read from the
+// figure Tripwire publishes, never recomputed here; when it cannot be read the app says what it shows instead.
+function tripwireBook(env){
+ return cache('tripwire-book-v1/'+Math.floor(Date.now()/600000),async()=>{
+  const r=await env.TRIPWIRE.fetch(new Request('https://tripwire.askakshay.com/data/book.json',{signal:AbortSignal.timeout(8000)}))
+  if(!r.ok)throw Error('upstream')
+  const b=await r.json()
+  if(b?.schema!=='tripwire-book/1'||!Number.isFinite(b.closedR)||!Number.isInteger(b.closes)||!Number.isInteger(b.open)||!/^\d{4}-\d{2}-\d{2}$/.test(b.asOf||''))throw Error('shape')
+  return json({asOf:b.asOf,closedR:b.closedR,closes:b.closes,open:b.open,winRate:Number.isFinite(b.winRate)?b.winRate:null,basis:String(b.basis||'').slice(0,200)},600)
  })
 }

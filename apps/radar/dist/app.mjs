@@ -1,6 +1,6 @@
 import {leaders,search,dayChange,reorder,terms,clusters,sections,sectionAt} from './night.mjs'
 import {recap,ledgerDate} from './journal.mjs'
-import {decks,names,firstCards,ring,uniqueWire,covers,movement,medianOf} from './stacks.mjs'
+import {decks,names,firstCards,ring,uniqueWire,covers,movement,medianOf,alsoReported as also} from './stacks.mjs'
 
 import {clock,overlay,checkTargets,usable,instruments} from './session.mjs'
 import {family,blendMatches,filters,screenRows,presets,trace,holdings,linkNames} from './desk.mjs'
@@ -31,6 +31,8 @@ const read=(k,def)=>{try{return JSON.parse(localStorage.getItem('rd:'+k))??def}c
 let saved=new Set(read('saved',[])),bookmarks=new Set(read('stories',[])),notes=read('notes',{}),mode=read('motion','calm'),D,stocks,by,bre,all,events,eng,sect,metrics,stories,current,notice,activeVoice=false,focusList=[],page=sectionAt(location.pathname,location.hash),tab='All',group='All',sector='All',period='r1d',sort='Cap',limit=30,needle='',lastFetch='',feedStatus='Published snapshot',syncing=false,ai=null
 const production=location.hostname==='radar.askakshay.com'||location.hostname.startsWith('radar-preview.')
 const charts=new Map()
+let tbook=null,drawnBook=false
+function loadBook(){return fetch('/api/book').then(r=>r.ok?r.json():null).then(b=>{if(b&&Number.isFinite(b.closedR)&&Number.isInteger(b.closes)&&Number.isInteger(b.open))tbook=b}).catch(()=>{})}
 let pack,view,live=false,closeOnly=false,pendingQuotes=false,quoteError=false,lastPoll='',pendingNews=false,checkingNews=false,delayedDraw=false
 let moreNews=read('newsCache',[]),archive=read('archive',{}),alerts=read('alerts',[]),basket=read('compare',[]),lots=read('lots',{})
 let scope=read('scope','All'),guards=read('guards',['trend','quality'])
@@ -88,7 +90,7 @@ function signals(filtered=all,short=false){
 }
 const empty=(title,line)=>`<div class="empty">${ic('ScanSearch',28)}<h3>${title}</h3><p>${line}</p></div>`
 function art(x){return `<span aria-hidden="true" class="photo img${x.art}"></span>`}
-function newsRow(x,featured=false){let i=events.indexOf(x);return `<button class="article ${featured?'featured':''}" data-act="article:${i}">${art(x)}<span><small>${esc(x.source)} · ${stamp(x.date)}</small><b>${esc(x.title)}</b></span></button>`}
+function newsRow(x,featured=false){let i=events.indexOf(x);return `<button class="article ${featured?'featured':''}" data-act="article:${i}">${art(x)}<span><small>${esc(x.source)} · ${stamp(x.date)}${also(x)?' · +'+also(x)+' more':''}</small><b>${esc(x.title)}</b></span></button>`}
 function pageHead(title,desc,right=''){return `<div class="pagehead"><div><h1>${title}</h1><p>${desc}</p></div>${right}</div>`}
 function markets(){
  return pageHead('Markets','Prices · '+(period==='r1d'?briefDate():date(D.screen.date,true)+' close'),tabs(['1D','1W','1M'],'period',{r1d:'1D',r1w:'1W',r1m:'1M'}[period]))+
@@ -356,7 +358,7 @@ function engine(k){
 function book(k){
  let a=D.weekly.days,f=a.at(-1),o=f.restated?.was,b=D.book.at(-1)
  return k==='w'?`<small>Rulebook · ${date(f.date,true)} · Paper ledger</small><div class="big">${pnl(f.equity)}</div><p>Rulebook paper ledger · Realised exits plus open marks after recorded charges. Open marks include allocated buy costs. Future exit costs are unknown.</p>${explain('rulebook')}${spark(a.map(x=>x.equity),true,true)}${val('Open entries',f.open_n)}${val('Realised · exits after charges',pnl(f.realised))}${val('Open · after entry charges',pnl(f.unrealised))}${a.length>1?val('Since '+date(a.at(-2).date),pnl(f.equity-a.at(-2).equity)):''}${o?`<h3>Revised ${date(f.restated.on,true)}</h3><p>${esc(f.restated.reason)}</p>${val('First filed · '+o.open_n+' open',pnl(o.equity))}${val('Correction to '+date(f.date),pnl(f.equity-o.equity))}`:''}<h3>Open entries</h3>${D.weekly.open.map(x=>btn('stock:'+x.sym,`<span>${esc(x.sym)}<small>${date(x.entryDay)} · ${esc(method(x.engine)[1])}</small></span><span>Paper</span>`,'keyrow')).join('')}`:
- `<small>Tripwire · ${date(b.day,true)} · Paper snapshot</small><div class="big">${sign(b.closedR+b.openR)} R</div><p>Open and closed paper positions in units of initial risk, before costs. Kept separate from Rulebook’s rupee ledger.</p>${explain('tripwire')}${spark(D.book.map(x=>x.openR+x.closedR),true,true)}${val(b.open+' open',sign(b.openR)+' R')}${val(b.closed+' closed',sign(b.closedR)+' R')}${val('Missing marks',b.unmarked)}<h3>By strategy</h3><small>Tripwire paper · Open + closed · Before costs · ${date(b.day,true)}</small>${Object.entries(b.engines).map(([k,z])=>val(esc(method(k)[1]),sign(z.openR+z.closedR)+' R')).join('')}<p>Raw results cover different numbers of entries and holding periods. They do not establish a winning strategy.</p>`
+ (tbook?`<small>Tripwire · ${date(tbook.asOf,true)} · Closed paper book</small><div class="big">${sign(tbook.closedR)} R</div><p>${tbook.closes} closes, in R after modelled costs. ${tbook.open} open, not counted. <a href="https://tripwire.askakshay.com/record/">Every close</a></p><h3>All research observations</h3>`:`<small>Tripwire · ${date(b.day,true)} · Research observations</small><div class="big">${sign(b.closedR+b.openR)} R</div>`)+`<p>Every pick the rules observed, taken or not, open and closed, before costs. Not the book’s result.</p>${explain('tripwire')}${spark(D.book.map(x=>x.openR+x.closedR),true,true)}${val(b.open+' open',sign(b.openR)+' R')}${val(b.closed+' closed',sign(b.closedR)+' R')}${val('Missing marks',b.unmarked)}<h3>By strategy</h3><small>Tripwire paper · Open + closed · Before costs · ${date(b.day,true)}</small>${Object.entries(b.engines).map(([k,z])=>val(esc(method(k)[1]),sign(z.openR+z.closedR)+' R')).join('')}<p>Raw results cover different numbers of entries and holding periods. They do not establish a winning strategy.</p>`
 }
 function newStatus(){
  const c=clock(),latest=live?view.newest:0
@@ -654,12 +656,14 @@ async function sync(manual){
 async function start(){
  try{
  try{localStorage.removeItem('rd:feed')}catch{}
- const initial=initialFeeds()
+ const initial=initialFeeds(),bookLoad=loadBook()
  let past=read('paperFeed',null),r
  try{r=await (await fetch('/edition.json')).json()}catch{if(!past)throw Error();r=past}
  D=r
  if(past)for(let k in sources){try{if((k!=='screen'||screenReady(past[k]))&&Date.parse(newest(k,past[k]))>Date.parse(newest(k,D[k])))D[k]=past[k]}catch{}}
  const next=await initial
+ await Promise.race([bookLoad,new Promise(r=>setTimeout(r,1200))])
+ bookLoad.then(()=>{if(tbook&&!drawnBook&&!panel.open)render()})
  for(const [k,fresh] of Object.entries(next))if(newest(k,fresh)>=newest(k,D[k]))D[k]=fresh
  digest();selected=stackDefaults();startCheckpoints();render();enableGestures();bindControls()
  if(direct){
@@ -675,7 +679,7 @@ async function start(){
  setInterval(()=>freshNews(),60000)
  }
  setInterval(()=>{if(production&&!document.hidden&&!panel.open)sync(false)},180000)
- if('serviceWorker' in navigator&&location.hostname==='radar.askakshay.com')navigator.serviceWorker.register('/sw.js').catch(()=>{})
+ if(location.hostname==='radar.askakshay.com')try{navigator.serviceWorker?.register('/sw.js')?.catch(()=>{})}catch{}
  }catch(err){console.error(err);app.innerHTML='<div class="loading">Edition unavailable. <a href="/">Retry</a></div>'}
 }
 
@@ -875,7 +879,11 @@ function lot(s){
 }
 
 
-function quoteDOM(x){return `<div class="big">${money(x)} ${move(x)}</div><small>${esc(x.sector)} · ${asOf(x)}</small>`}
+function why(x){const m=x.r1d,a=x.atr_pct,s=sect?.find(o=>o.name===x.sector),p=[]
+if(finite(m)&&a>0)p.push(Math.abs(m)>=1.5*a?(Math.abs(m)/a).toFixed(1)+'× its usual daily range':Math.abs(m)<.5*a?'a quiet move':'a usual-sized move')
+if(finite(m)&&s)p.push(Math.abs(m-s.median)<=Math.max(.5,a*.4||0)?'in line with '+esc(s.name)+' ('+pct(s.median)+')':esc(s.name)+' '+pct(s.median)+', so the stock’s own move')
+return p.length?'<p class="why">'+p.join(' · ')+'</p>':''}
+function quoteDOM(x){return `<div class="big">${money(x)} ${move(x)}</div>${why(x)}<small>${esc(x.sector)} · ${asOf(x)}</small>`}
 function toolsFor(s){
  return `<div class="stockactions">${btn('target:'+s,ic('Bell',16)+'Alert','soft')}${btn('addCompare:'+s,ic('Scale',16)+'Compare','soft')}${btn('lot:'+s,ic('Wallet',16)+'Holding','soft')}</div>`
 }
@@ -1918,14 +1926,16 @@ function marketQuotes(){
 }
 function departments(){
  const b=D.book.at(-1),w=D.weekly.days.at(-1)
+ drawnBook=!!tbook
  const card=(key,label,when,total,history,summary)=>{
  const weekly=key==='w',v=weekly?pnl(total):sign(total)+' R'
  const stats=recap(logRows(when),label)
- return btn('book:'+key,`<div class="deptMeta">${weekly?'Weekly quality':'Daily rules'} · ${date(when,true)} ${arrow(-45,19)}</div><h3>${label}</h3><strong class="${color(total)}">${v}</strong><small class="basis">Paper · ${weekly?'Realised + open · After recorded charges':'Open + closed · Before costs'}</small>${spark(history,true,true)}
+ const basis=weekly?'Realised + open · After recorded charges':tbook?'Closed paper book · After modelled costs':'All observations · Not the book · Before costs'
+ return btn('book:'+key,`<div class="deptMeta">${weekly?'Weekly quality':'Daily rules'} · ${date(when,true)} ${arrow(-45,19)}</div><h3>${label}</h3><strong class="${color(total)}">${v}</strong><small class="basis">Paper · ${basis}</small>${history?spark(history,true,true):''}
  <div class="deptFooter"><span>${summary}</span><span>${stats.Entries} entries · ${stats.Exits} exits</span></div>`,'deptCard')
  }
  return `<section class="department"><div class="prHead"><h2>Paper results</h2>${btn('bookList','All strategies '+arrow(-45,16),'pLink')}</div>${paper}
- <div class="deptGrid">${card('d','Tripwire',b.day,b.closedR+b.openR,D.book.map(x=>x.openR+x.closedR),b.open+' open · '+b.closed+' closed')}${card('w','Rulebook',w.date,w.equity,D.weekly.days.map(x=>x.equity),w.open_n+' open')}</div>
+ <div class="deptGrid">${tbook?card('d','Tripwire',tbook.asOf,tbook.closedR,null,tbook.closes+' closes · '+tbook.open+' open'):card('d','Tripwire',b.day,b.closedR+b.openR,D.book.map(x=>x.openR+x.closedR),b.open+' observations open · '+b.closed+' closed')}${card('w','Rulebook',w.date,w.equity,D.weekly.days.map(x=>x.equity),w.open_n+' open')}</div>
  <div class="departmentGate">${btn('gate','New paper entries <b class="'+(D.gate.on?'pos':'warn')+'">'+(D.gate.on?'open':'paused')+'</b> · '+date(D.gate.date)+arrow(-45,15))} <span>Rulebook follows separate weekly rules.</span></div>
  ${btn('blend',`<div><h3>Quality × Momentum</h3><small>Combined screen · No tested return</small></div><div class="weightBar"><i></i><span>70% Momentum</span><span>30% Near 52W high</span></div>${arrow(-45,22)}`,'combineLink')}</section>`
 }

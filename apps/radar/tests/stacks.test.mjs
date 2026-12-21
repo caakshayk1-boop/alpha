@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {firstCards,ring,decks,uniqueWire,covers,movement,medianOf} from '../dist/stacks.mjs'
+import {firstCards,ring,decks,uniqueWire,covers,movement,medianOf,alsoReported} from '../dist/stacks.mjs'
 test('Session and desk open independently',()=>{
  assert.deepEqual(firstCards(),{market:'story',desk:'rank'})
  assert.deepEqual(firstCards({},{positions:true,active:true}),{market:'chart',desk:'booklet'})
@@ -27,4 +27,20 @@ test('Brief uses median and highlights a meaningful list divergence',()=>{
  const sample={n:4,up:3,down:1}
  assert.equal(movement(sample,[{name:'Utilities',median:2},{name:'Banks',median:-1}],1).title,'Utilities lead')
  assert.equal(movement(sample,[],1,{n:3,median:-1}).title,'Your list trails')
+})
+test('One event told by several outlets is one row, keeping the newest; different stories with the same verbs stay apart',()=>{
+ const at=h=>'2026-12-21T0'+h+':00:00Z'
+ const rows=[
+  {url:'https://a.test/1',title:'Rupee Climbs 14 Paise To 92.24 Against US Dollar, Foreign Fund Inflows Cushion Crude Oil Shock',date:at(5)},
+  {url:'https://b.test/2',title:'Rupee gains 14 paise against US dollar, but crude oil surge and Fed outlook pose risks',date:at(4)},
+  {url:'https://c.test/3',title:'Rupee rises 14 paise to 92.24 against US dollar in early trade',date:at(4)},
+  {url:'https://d.test/4',title:'Adani Enterprises shares tank 9% after Rs 10,682 crore block deal as nearly 5 crore shares change hands',date:at(4)},
+  {url:'https://e.test/5',title:'Adani Enterprises shares fall 4.5% after about Rs 11,000-crore block deals; 3.5% equity changes hands',date:at(3)},
+  {url:'https://f.test/6',title:'Nifty rises 100 points as banks gain',date:at(3)},
+  {url:'https://g.test/7',title:'Sensex rises 100 points as metals gain',date:at(3)},
+  {url:'https://h.test/8',title:'Rupee rises 14 paise to 92.24 against US dollar in early trade',date:'2026-12-19T04:00:00Z'}
+ ]
+ const out=uniqueWire(rows)
+ assert.deepEqual(out.map(x=>x.url),['https://a.test/1','https://d.test/4','https://f.test/6','https://g.test/7','https://h.test/8'])
+ assert.equal(alsoReported(out[0]),2);assert.equal(alsoReported(out[1]),1);assert.equal(alsoReported(out[2]),0)
 })

@@ -56,3 +56,4 @@ main.pro-enter{animation:pro-page .42s var(--pro-out) both}
 @media(prefers-reduced-motion:reduce){html.pro *{animation:none!important;transition:none!important}.pro-wait{opacity:1;transform:none}}
 body.still .pro-wait{opacity:1;transform:none}body.still :is(.pro-in,.pro-enter,.pro-pop svg,.pro-dot:after){animation:none}
 .breadthTile{display:flex;align-items:center;gap:14px}.breadthTile b{display:block;font:600 28px 'Clash Display',sans-serif}.heatStrip{display:flex;gap:3px;height:30px;border-radius:9px;overflow:hidden;margin:6px 0 10px}.heatStrip i{flex:1;background:#2a3330}.heatStrip i.pos{background:#1f9a68}.heatStrip i.neg{background:#b0453f}.heatStrip i[data-h="0"]{opacity:.5}.heatStrip i[data-h="1"]{opacity:.7}
+.why{margin:.35rem 0 .2rem;font-size:.86rem;color:var(--ink-2)}
