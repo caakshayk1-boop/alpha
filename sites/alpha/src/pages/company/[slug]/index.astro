@@ -164,7 +164,7 @@ const navItems = [
       <ul class="co-returns" aria-label="Price change">
         {changes.map(([k, v]) => <li><span class="kit-k">{k}</span>{f(v) ? <b class={dir(v)}>{pct(v, 1)}</b> : <b class="is-empty">Not published</b>}</li>)}
       </ul>
-      <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={companyHref(r.sym) + 'chart/'}>Open chart</a><a class="btn" href={`/compare/?s=${encodeURIComponent(r.sym)}`}>Compare</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
+      <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={companyHref(r.sym) + 'chart/'}>Open chart</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
     </div>
 
     <div class="co-side">
