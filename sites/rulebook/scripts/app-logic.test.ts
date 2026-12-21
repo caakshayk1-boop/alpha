@@ -40,7 +40,8 @@ test('the feed ranks alerts first and words the clock honestly', () => {
   assert.match(f[0].title, /2\.2% above its stop$/);
   assert.equal(f[0].flag, 'near-stop');
   assert.match(f[0].detail, /Delayed quote.*Yahoo Finance, unofficial/);
-  assert.equal(f[1].title, 'AAA must be out in 1 day');
+  assert.equal(f[1].title, 'AAA must be out by 5 Dec 2026'); // a date, so the card stays true after the ledger day
+  assert.match(f[1].detail, /1 day after the 4 Dec 2026 ledger close$/);
   assert.equal(f[2].title, 'EEE closed · −₹250');
   assert.ok(!f.some((c) => c.sym === 'OLD'));
   assert.ok(!f[0].title.includes('last close'));
@@ -102,9 +103,11 @@ test('later full-book estimate never mixes partial quotes with ledger values', (
   const mark = entryMark(chenn, print(1197, '2026-12-10T10:08:00Z'), after);
   let stat = estimatedOpenMove([chenn, other], { e1: mark });
   assert.equal(stat.value, null);
+  assert.equal(stat.sinceClose, null, 'partial coverage withholds the since-close move too');
   assert.equal(stat.covered, 1);
   assert.equal(stat.total, 2);
   stat = estimatedOpenMove([chenn], { e1: mark });
   assert.equal(stat.value, -49584.60);
+  assert.equal(stat.sinceClose, Math.round(chenn.qty! * (1197 - chenn.last!) * 100) / 100, 'the move since the ledger mark');
   assert.match(stat.stamp!, /10 Dec 2026/);
 });

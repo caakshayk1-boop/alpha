@@ -28,13 +28,12 @@ import AppMore from '@askakshay/ui/components/AppMore.astro';
 import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app-hub/nav.ts';
 import TabBar from '@askakshay/ui/components/TabBar.astro';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
-import MarketTicker from '@askakshay/ui/components/MarketTicker.astro';
 import ScrollProgress from '@askakshay/ui/components/ScrollProgress.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import Search from '../islands/Search.tsx';
 import CompareTray from '../islands/CompareTray.tsx';
 import CoreStrip from '../components/CoreStrip.astro';
-import { day, tickerSnapshot } from '../lib/load.ts';
+import { day } from '../lib/load.ts';
 import { longDate } from '../lib/format.ts';
 import { ClientRouter } from 'astro:transitions';
 
@@ -45,7 +44,6 @@ const { summary } = await day();
    with it, so the last published close is on screen at first paint (AK's live review, 6 Dec 2026:
    "Market tape is still blank"). Null when the endpoint cannot be read at build — the tape then
    renders its waiting frame and the client fills it, as before. */
-const ticker = await tickerSnapshot();
 /* The app frame (9 Dec 2026): every page wears the home's tabs and its "More" list (app-hub/nav.ts), so the whole site
    reads as one app. A tab opens on the home; a page that belongs to a tab lights it (tabOf). Pages still pass
    `current`; the frame no longer needs it. */
@@ -105,7 +103,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     </header>
     <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
     <div class="pro-statusrow"><a class="pro-status cmd-fresh" href="/status/"><i class="pro-dot" aria-hidden="true"></i><b>Research edition</b><span>{summary.as_of ? ` · close of ${longDate(summary.as_of)}` : ' · date not published'}</span></a></div>
-    <MarketTicker snapshot={ticker} transition:persist="alpha-ticker" />
+    {/* The market tape left every inner page (21 Dec 2026): it opened each company with two screens of indices. The market is Radar's. */}
     <div class="app-col">
     {strip && <CoreStrip />}
     <main id="main" data-doc={isDoc ? '' : undefined}><slot /></main>

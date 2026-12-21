@@ -6,7 +6,7 @@ export interface Stock {
   sym: string; name: string; sector: string | null; mcap: number | null;
   price: number | null; r1d: number | null; r1m: number | null; pe: number | null; roce: number | null;
   comp: number | null; q: number | null; g: number | null; v: number | null; tech: number | null;
-  rsi: number | null; next: string | null; asOf: string | null; priceStale?: boolean;
+  rsi: number | null; next: string | null; asOf: string | null; priceStale?: boolean; atr?: number | null;
 }
 export interface LiveQ { px: number; prev: number | null; pct: number | null; t: number }
 export interface News { title: string; summary: string; source: string; link: string; at: number }
@@ -22,7 +22,7 @@ export function parseLite(j: unknown): { asOf: string | null; stocks: Stock[] } 
   const o = j as { as_of?: unknown; cols?: unknown; rows?: unknown };
   if (!o || !Array.isArray(o.cols) || !Array.isArray(o.rows)) return { asOf: null, stocks: [] };
   const ix = (k: string) => (o.cols as unknown[]).indexOf(k);
-  const c = { sym: ix('sym'), name: ix('name'), sector: ix('sector'), price: ix('price'), r1d: ix('r1d'), r1m: ix('r1m'), pe: ix('pe'), roce: ix('roce'), comp: ix('comp'), mcap: ix('mcap'), asOf: ix('price_as_of'), priceStale: ix('price_flagged_stale'), q: ix('q'), g: ix('g'), v: ix('v'), tech: ix('tech'), rsi: ix('rsi'), next: ix('next_earnings') };
+  const c = { sym: ix('sym'), name: ix('name'), sector: ix('sector'), price: ix('price'), r1d: ix('r1d'), r1m: ix('r1m'), pe: ix('pe'), roce: ix('roce'), comp: ix('comp'), mcap: ix('mcap'), asOf: ix('price_as_of'), priceStale: ix('price_flagged_stale'), q: ix('q'), g: ix('g'), v: ix('v'), tech: ix('tech'), rsi: ix('rsi'), next: ix('next_earnings'), atr: ix('atr_pct') };
   const at = (r: unknown[], i: number) => (i < 0 ? null : r[i]);
   const stocks: Stock[] = [];
   const symbols = new Set<string>();
@@ -31,7 +31,7 @@ export function parseLite(j: unknown): { asOf: string | null; stocks: Stock[] } 
     const sym = str(at(r, c.sym))?.trim().toUpperCase();
     if (!sym || symbols.has(sym)) continue;
     symbols.add(sym);
-    stocks.push({ sym, name: str(at(r, c.name)) ?? sym, sector: str(at(r, c.sector)), mcap: nz(at(r, c.mcap)), price: nz(at(r, c.price)), r1d: nz(at(r, c.r1d)), r1m: nz(at(r, c.r1m)), pe: nz(at(r, c.pe)), roce: nz(at(r, c.roce)), comp: nz(at(r, c.comp)), q: nz(at(r, c.q)), g: nz(at(r, c.g)), v: nz(at(r, c.v)), tech: nz(at(r, c.tech)), rsi: nz(at(r, c.rsi)), next: str(at(r, c.next)), asOf: str(at(r, c.asOf)), priceStale: at(r, c.priceStale) === true });
+    stocks.push({ sym, name: str(at(r, c.name)) ?? sym, sector: str(at(r, c.sector)), mcap: nz(at(r, c.mcap)), price: nz(at(r, c.price)), r1d: nz(at(r, c.r1d)), r1m: nz(at(r, c.r1m)), pe: nz(at(r, c.pe)), roce: nz(at(r, c.roce)), comp: nz(at(r, c.comp)), q: nz(at(r, c.q)), g: nz(at(r, c.g)), v: nz(at(r, c.v)), tech: nz(at(r, c.tech)), rsi: nz(at(r, c.rsi)), next: str(at(r, c.next)), asOf: str(at(r, c.asOf)), priceStale: at(r, c.priceStale) === true, atr: nz(at(r, c.atr)) });
   }
   return { asOf: str(o.as_of), stocks };
 }

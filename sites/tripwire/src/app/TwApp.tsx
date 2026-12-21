@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Chart, Icon, Sheet, fmt, useMedia } from '@askakshay/ui/app-kit/ui';
 import { liveR, near, bookLive, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
 import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@askakshay/ui/nse-quotes';
-import { parseGateFeed } from '../lib/gate-live.ts';
 import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFreshness } from './freshness.ts';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
@@ -61,8 +60,8 @@ function useTicks(syms: string[]) {
 }
 
 function usePublished(d: TwData) {
-  const [value, setValue] = useState<{ ledger: string | null; gate: TwData['gate']; gateUpdated: string | null; ledgerCheck: Check; gateCheck: Check }>(
-    { ledger: null, gate: d.gate, gateUpdated: d.gateUpdated ?? null, ledgerCheck: 'checking', gateCheck: 'checking' });
+  /* 21 Dec 2026: the swing gate left Today (it never switches Tripwire's rules); only the ledger's freshness is read here. */
+  const [value, setValue] = useState<{ ledger: string | null; ledgerCheck: Check }>({ ledger: null, ledgerCheck: 'checking' });
   useEffect(() => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort('timeout'), 12000);
@@ -77,13 +76,6 @@ function usePublished(d: TwData) {
       if (!mounted) return;
       const day = raw?.ok === true ? parseDay(raw.asOf) : null;
       setValue((v) => ({ ...v, ledger: day, ledgerCheck: day && (!d.asOf || day >= d.asOf) ? 'ok' : 'failed' }));
-    });
-    read('/api/gate').then((raw) => {
-      if (!mounted) return;
-      const f = raw?.ok === true ? parseGateFeed(raw) : null;
-      const day = parseDay(f?.gate.date);
-      const fresher = f && day && (!d.gate || day > d.gate.date || (day === d.gate.date && f.generated && (!d.gateUpdated || f.generated > d.gateUpdated)));
-      setValue((v) => ({ ...v, gate: fresher ? f.gate : v.gate, gateUpdated: fresher ? f.generated : v.gateUpdated, gateCheck: day && (!d.gate || day >= d.gate.date) ? 'ok' : 'failed' }));
     });
     return () => { mounted = false; window.clearTimeout(timeout); controller.abort(); };
   }, [d]);
@@ -266,9 +258,6 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   const cards = useMemo(() => feed(d, p.ticks), [d, p.ticks]);
   const altered = published.ledger && d.asOf && published.ledger > d.asOf;
   const quoteCount = d.open.filter((row) => positionTick(row, p.ticks[row.sym])).length;
-  const gate = published.gate;
-  const n = p.ticks.$NIFTY;
-  const nPct = n?.prev ? (n.px / n.prev - 1) * 100 : null;
   const c = { skipped: count('skipped'), taken: count('taken'), closed: count('closed'), due: count('due') };
   /* Dates written by hand, not with toLocaleDateString: the server's and the phone's formats differ, and the page must match. */
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -311,7 +300,7 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
           const tick = row && positionTick(row, p.ticks[c.sym]);
           return <li key={c.key}><FeedCard c={c} open={p.open} basis={row ? (tick ? tickBasis(tick, p.phase) : closeBasis(row.markDay)) + ' · observation only, not a recorded exit' : undefined} /></li>;
         })}</ul>}
-        {cards.length > 4 && <div className="rr-foot"><button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button><a href={`/edition/${d.asOf ?? ''}`}>Tonight's edition</a></div>}
+        {cards.length > 4 && <div className="rr-foot"><button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button><a href={d.asOf ? `/edition/${d.asOf}/` : '/edition/'}>Tonight's edition</a></div>}
       </section>
 
       <section className="card" aria-labelledby="h-open-preview">
@@ -320,12 +309,6 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
       </section>
 
-      <section className="card gate tw-gate" data-on={gate?.on || undefined} aria-labelledby="h-gate">
-        <div className="tw-gate-row"><h2 id="h-gate">Gate {gate ? (gate.on ? 'on' : 'off') : 'unknown'}</h2><span>{gate ? `${gate.passed} of ${gate.checks.length} market checks passed` : 'No market gate published'}</span>
-          {gate && <span className="tw-gate-dots" aria-hidden="true">{gate.checks.map((g) => <i key={g.rule} data-ok={g.ok || undefined} />)}</span>}</div>
-        <p className="muted">Swing feed · separate context, never a switch for Tripwire’s rules. {gate ? `${longDate(gate.date)} close. ` : ''}{sourceFreshness(gate?.date, p.now)}{published.gateCheck === 'failed' ? ' · Could not verify a newer gate.' : ''}</p>
-        {gate && <details className="tw-gate-details"><summary>Show gate checks</summary><ul className="gate-checks">{gate.checks.map((g) => <li key={g.rule} data-ok={g.ok || undefined}><span aria-hidden="true">{g.ok ? '✓' : '×'}</span>{g.rule}<small>{g.value}</small></li>)}</ul>{stamp(published.gateUpdated) && <p className="muted">Swing feed generated {stamp(published.gateUpdated)}.</p>}{n && <p className="muted">Nifty 50: {fmt.px(n.px, 0)} ({fmt.pct(nPct)}) · {tickBasis(n, p.phase)}.</p>}</details>}
-      </section>
 
       <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
         summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />

@@ -187,10 +187,13 @@ function LedgerCurve({ pts }: { pts: RbData['curve'] }) {
 }
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /* The weekly screens use Friday's close and are normally published on the Saturday after it. */
-function nextRun(asOf: string | null): string | null {
-  if (!asOf) return null;
-  const t = new Date(asOf + 'T00:00:00Z'); const add = (6 - t.getUTCDay() + 7) % 7 || 7;
-  t.setUTCDate(t.getUTCDate() + add);
+const lastRunOf = (d: RbData) => d.screens.map((s) => s.runDate).filter((x): x is string => !!x).sort().pop() ?? d.asOf;
+function nextRun(lastRun: string | null): string | null {
+  /* From the latest published run, not the ledger date: a Friday ledger close is already the run that
+     published on Saturday, so counting from it named a day that had passed (21 Dec 2026 audit). */
+  if (!lastRun) return null;
+  const t = new Date(lastRun + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 2);
+  t.setUTCDate(t.getUTCDate() + ((6 - t.getUTCDay() + 7) % 7));
   /* Written by hand, not with toLocaleDateString: the server's and the phone's date formats differ, and the page must match. */
   return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
 }
@@ -257,12 +260,12 @@ function Today(p: P) {
             </button>
           ))}
         </div>
-        {nextRun(d.asOf) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(d.asOf)}, from Friday's close.</p>}
+        {nextRun(lastRunOf(d)) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(lastRunOf(d))}, from Friday's close.</p>}
       </section>
 
       <section className="card rb-open-summary" aria-labelledby="h-marks">
-        <div className="card-head"><h2 id="h-marks">Open entries</h2><a className="link" href="/calls/">View entries</a></div>
-        <p className="rb-basis">Later price move since entry · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.value} />}</p>
+        <div className="card-head"><h2 id="h-marks">Since the {d.asOf ? dmy(d.asOf) : 'ledger'} close</h2><a className="link" href="/calls/">View entries</a></div>
+        <p className="rb-basis">Move on the open entries after the open P&amp;L above · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.sinceClose} />}</p>
         <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
       </section>
 

@@ -39,16 +39,21 @@ export function markLabel(m: EntryMark): string {
 }
 
 export function estimatedOpenMove(open: Entry[], marks: EntryMarks) {
-  let covered = 0, sum = 0, first = Infinity, last = 0;
+  let covered = 0, sum = 0, since = 0, first = Infinity, last = 0;
   for (const e of open) {
     const m = marks[e.id];
     if (m?.source !== 'delayed') continue;
     const move = liveMove(e, m.px);
     if (!move) continue;
-    covered++; sum += Math.round(move.rs * 100); first = Math.min(first, m.t); last = Math.max(last, m.t);
+    covered++; sum += Math.round(move.rs * 100);
+    if (e.last != null && e.qty != null) since += Math.round(e.qty * (m.px - e.last) * 100);
+    first = Math.min(first, m.t); last = Math.max(last, m.t);
   }
   return {
     covered, total: open.length, value: covered > 0 && covered === open.length ? sum / 100 : null,
+    /** 21 Dec 2026: the same full coverage, measured from each entry's ledger mark: how far the book has moved since the
+        published close whose open P&L the hero shows, so the two figures add up instead of competing. */
+    sinceClose: covered > 0 && covered === open.length ? since / 100 : null,
     stamp: covered === 0 ? null : first === last ? quoteStamp(last) : `${quoteStamp(first)} – ${quoteStamp(last)}`,
   };
 }
@@ -96,7 +101,7 @@ export function feed(d: RbData, marks: EntryMarks): Card[] {
       title: `${e.sym} is at or below its stop`, detail: `Stop ₹${n2(e.stop)} · ${basis}${source}. Price warning only; no exit recorded.` });
     else if (f === 'near-stop') { const p = mark.px!; out.push({ key: 'n' + e.id, kind: 'alert', flag: f, score: 100, sym: e.sym, screen: e.screen,
       title: `${e.sym} is ${(((p - e.stop!) / p) * 100).toFixed(1)}% above its stop`, detail: `Stop ₹${n2(e.stop)} · ${basis}${source}` }); }
-    else if (f === 'due') { const n = daysTo(d.asOf, e.exitBy)!; out.push({ key: 'd' + e.id, kind: 'due', score: 80 - n, sym: e.sym, screen: e.screen, title: n === 0 ? `${e.sym}'s one-month limit ends at this close` : `${e.sym} must be out in ${n} ${n === 1 ? 'day' : 'days'}`, detail: `The one-month limit ends ${dmy(e.exitBy)}` }); }
+    else if (f === 'due') { const n = daysTo(d.asOf, e.exitBy)!; out.push({ key: 'd' + e.id, kind: 'due', score: 80 - n, sym: e.sym, screen: e.screen, title: n === 0 ? `${e.sym}'s one-month limit ends at this close` : `${e.sym} must be out by ${dmy(e.exitBy)}`, detail: `The one-month limit ends ${dmy(e.exitBy)}, ${n} ${n === 1 ? 'day' : 'days'} after the ${dmy(d.asOf)} ledger close` }); }
     if (e.isNew) out.push({ key: 'w' + e.id, kind: 'new', score: 50, sym: e.sym, screen: e.screen, title: `${e.sym} entered the book`, detail: `₹${n2(e.entryPx)} on ${dmy(e.entry)} · ${e.qty ?? '—'} shares` });
   }
   for (const w of d.waiting) out.push({ key: 'p' + w.sym + w.screen, kind: 'waiting', score: 45, sym: w.sym, screen: w.screen, title: `${w.sym} enters at the next session open`, detail: 'Listed by the latest run; waiting for its first fill' });

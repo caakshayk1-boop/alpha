@@ -68,11 +68,11 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     const next = new Date(Date.parse(ledger.days.at(-1).asOf + 'T00:00:00Z') + 86400000 * 2).toISOString().slice(0, 10);
     appFixture = {
       '/api/ledger': { ok: true, asOf: next },
-      '/api/gate': { ok: true, gate: { date: next, on: true, checks: [{ rule: 'Fixture check', ok: true, value: 'test' }], passed: 1 }, generated: next + 'T10:00:00Z' },
     };
     await pg.goto(base + '/');
     await pg.getByText('Newer edition published', { exact: false }).waitFor();
-    await pg.getByText('Gate on', { exact: true }).waitFor();
+    // 21 Dec 2026: the swing gate is not on Today (it never switches Tripwire's rules); /overview/ keeps it as context.
+    assert.equal(await pg.locator('#h-gate').count(), 0, 'Today carries no swing gate card');
     assert.match(await pg.locator('.tw-night').innerText(), /this page’s figures still use/);
     appFixture = null;
     // the control room (4 Dec 2026, replacing the retired cover checks; at /overview/ since 7 Dec 2026): the status line states the gate, the wall holds the
@@ -223,7 +223,8 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     }
     // the Desk: reads saved state, checks a watch rule against the published screen, backs up and restores
     await pg.goto(base + '/desk/');
-    await pg.locator('#desk-sum', { hasText: 'Nothing is saved on this device yet' }).waitFor();
+    await pg.locator('.desk[data-desk-state="empty"]').waitFor();
+    assert.equal(await pg.locator('#desk-sum').isVisible(), false, 'an empty Desk says so once, in the welcome panel');
     assert.match(await pg.locator('.desk-trust').innerText(), /No account and no sync/);
     assert.equal(await pg.locator('.desk-actions button').count(), 2);
     await pg.locator('.desk-welcome').waitFor({state:'visible'});

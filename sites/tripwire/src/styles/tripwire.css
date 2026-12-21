@@ -221,3 +221,5 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 @media (max-width: 760px) {
   .sizer-form input, .sizer-form select { font-size: 16px; }
 }
+/* 21 Dec 2026: each night in the editions strip says what the rules did, under its date. */
+.eds .eds-did { display: block; font-weight: 500; font-size: var(--t-label); color: var(--ink-2, var(--ink)); max-width: 26ch; }

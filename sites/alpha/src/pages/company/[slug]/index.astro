@@ -20,6 +20,7 @@ import { num, pct, dir, longDate, symToSlug, companyHref, COMPANY_SYM } from '..
 import { priceDay, type ScreenRow } from '@askakshay/data';
 import { legacyValuationCopy, scoreWeights, valuationComparison } from '../../../lib/screen-trust.ts';
 import { screenPriceBasisWord } from '../../../lib/screener-price.ts';
+import { sectorMedians, type SectorMove } from '../../../lib/move-context.ts';
 import { fileableStudies, briefHref, studyName } from '../../../lib/study-brief.ts';
 import { readSpotlights, spotlightHref, NHPC_SPOTLIGHT } from '../../../lib/weekly-spotlights.ts';
 
@@ -32,11 +33,12 @@ export async function getStaticPaths() {
   const [s, d, w, tw, reads] = await Promise.all([screen(), detail(), swot(), tripwireBySym(), feed('weekly_reads')]);
   const studies = fileableStudies(reads);
   const spots = [NHPC_SPOTLIGHT, ...readSpotlights(reads)];
-  return s.rows.filter((r) => COMPANY_SYM.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw?.get(row.sym) ?? null, tripwireAvailable: tw !== null, asOf: priceDay(s.breadth?.as_of), weights: scoreWeights((s as unknown as {weights?:unknown}).weights), valuation: valuationComparison(d[row.sym]?.val_scope,d[row.sym]?.peers,row.pe_pctile), basis: ((s as unknown as { ladder?: { basis?: string[] } }).ladder?.basis ?? []), peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })), studies: studies.filter((x) => x.study.sym === row.sym).map((x) => ({ week: x.week, href: briefHref(x.week, x.study.sym), name: studyName(x.study.name), corrected: x.study.corrected_on ?? null })), spots: spots.filter((x) => x.sym === row.sym).map((x) => ({ href: spotlightHref(x), title: x.title, name: x.name })) } }));
+  const medians = sectorMedians(s.rows);
+  return s.rows.filter((r) => COMPANY_SYM.test(r.sym)).map((row) => ({ params: { slug: symToSlug(row.sym) }, props: { sectorMove: (row.sector && medians.get(row.sector)) || null, row, years: d[row.sym]?.years ?? [], sw: w[row.sym] ?? null, tw: tw?.get(row.sym) ?? null, tripwireAvailable: tw !== null, asOf: priceDay(s.breadth?.as_of), weights: scoreWeights((s as unknown as {weights?:unknown}).weights), valuation: valuationComparison(d[row.sym]?.val_scope,d[row.sym]?.peers,row.pe_pctile), basis: ((s as unknown as { ladder?: { basis?: string[] } }).ladder?.basis ?? []), peers: s.rows.filter((x) => x.sector && x.sector === row.sector && x.sym !== row.sym && typeof x.comp === 'number').sort((a, b) => (b.comp as number) - (a.comp as number)).slice(0, 6).map((x) => ({ sym: x.sym, name: x.name ?? x.sym, comp: x.comp as number, r1d: (x.r1d ?? null) as number | null })), studies: studies.filter((x) => x.study.sym === row.sym).map((x) => ({ week: x.week, href: briefHref(x.week, x.study.sym), name: studyName(x.study.name), corrected: x.study.corrected_on ?? null })), spots: spots.filter((x) => x.sym === row.sym).map((x) => ({ href: spotlightHref(x), title: x.title, name: x.name })) } }));
 }
 interface StudyLink { week: string; href: string; name: string; corrected: string | null }
-interface Props { row: ScreenRow; years: Year[]; sw: Swot | null; tripwireAvailable: boolean; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; weights: ReturnType<typeof scoreWeights>; valuation: ReturnType<typeof valuationComparison>; basis: string[]; peers: { sym: string; name: string; comp: number; r1d: number | null }[]; studies: StudyLink[]; spots: { href: string; title: string; name: string }[] }
-const { row: r, years, sw, tw, tripwireAvailable, asOf, weights, valuation, basis, peers, studies, spots } = Astro.props;
+interface Props { sectorMove: SectorMove | null; row: ScreenRow; years: Year[]; sw: Swot | null; tripwireAvailable: boolean; tw: { engine: string; asOf: string; rank: number; score: number; ref: number; stop: number; status: string } | null; asOf: string | null; weights: ReturnType<typeof scoreWeights>; valuation: ReturnType<typeof valuationComparison>; basis: string[]; peers: { sym: string; name: string; comp: number; r1d: number | null }[]; studies: StudyLink[]; spots: { href: string; title: string; name: string }[] }
+const { sectorMove, row: r, years, sw, tw, tripwireAvailable, asOf, weights, valuation, basis, peers, studies, spots } = Astro.props;
 const f = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 type Ev = { vd?: { c?: string; l?: string; o?: string; k?: string }; vet?: { s?: string; p?: number; n?: number; w?: string; c?: { for?: { t: string; k?: string }[]; against?: { t: string; k?: string }[] } }; lad?: { e?: number; s?: number; rk?: number; t?: [number, number, number, number][] }; q_conf?: number; g_conf?: number; v_conf?: number; tech_conf?: number; has_stmts?: boolean; fy?: string };
 const ev = r as unknown as Ev;
@@ -153,7 +155,7 @@ const navItems = [
         {r.sector && <li>{r.sector}</li>}
         {r.next_earnings && <li class="is-date">Results {longDate(r.next_earnings)}</li>}
       </ul>
-      <DossierPrice sym={r.sym} price={closeDay && f(r.price) && r.price > 0 ? r.price : null} closeDay={closeDay} basisLabel={basisLabel} atHigh={atHigh} closeMove={closeMove} client:load />
+      <DossierPrice sym={r.sym} price={closeDay && f(r.price) && r.price > 0 ? r.price : null} closeDay={closeDay} basisLabel={basisLabel} atHigh={atHigh} closeMove={closeMove} atrPct={f((r as { atr_pct?: unknown }).atr_pct) ? (r as { atr_pct: number }).atr_pct : null} sectorMove={sectorMove} client:load />
       <p class="dossier-fresh" data-gen data-gen-date={closeDay ?? undefined} data-gen-url="/api/feed-date?name=screen" data-gen-path="date" data-gen-noun="screen edition"><FreshnessPill asOf={closeDay} source="Alpha screen" basis={closeDay ? `${basisLabel} · ${longDate(closeDay)}` : basisLabel} /><span data-gen-note hidden></span></p>
       <div class="co-range">
         <p class="kit-k">52-week range</p>

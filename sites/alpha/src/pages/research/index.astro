@@ -18,33 +18,29 @@ const vt = vitals(scr);
 const sectors = new Set(scr.rows.map((r) => r.sector).filter(Boolean)).size;
 const explore = [
   ['/screen/', 'Companies', 'Every screened company on four separate scores, with the figures each rests on. Filter, sort and save a screen.'],
-  ['/board/', 'The board', 'The whole screen on one wall: the Nifty 50’s session from the delayed-quote layer, and the twenty highest published scores of this edition.'],
-  ['/map/', 'Sector map', 'Filter the sector heatmap by company, size and move, using delayed prices or a dated close.'],
-  ['/rotation/', 'Rotation', 'How sector groups moved against the Nifty 50 over 4 and 13 complete weeks.'],
   ['/funds/', 'Funds', 'Mutual funds by category with their returns, from AMFI’s published NAVs.'],
   ['/reads/', 'Weekly studies', ed ? `Week of ${longDate(ed.week)}: ${ed.studies.length} machine-written case studies built from the figures.` : 'Machine-written case studies built from the figures. The latest edition did not load for this build.'],
 ] as const;
 const inToday = [
-  ['/brief/', 'The brief', 'The day’s barometer, regime, breadth, sector leaders and breakouts on one page.'],
   ['/calendar/', 'Results calendar', 'Results dates on file for the next six weeks.'],
-  ['/news/', 'News', 'Stories from the publishers, linked as published.'],
+  ['https://radar.askakshay.com/', 'The market, in Radar', 'Indices, sectors, movers, the daily brief and news live in Radar, the family’s market app.'],
 ] as const;
 const inWorkspace = [
   ['/compare/', 'Compare', 'Two to four companies side by side on the same measures.'],
   ['/tools/', 'Tools', 'Position size, recovery, compound rate and a reverse DCF. Arithmetic on your own assumptions.'],
 ] as const;
 ---
-<Shell title="Explore" description="Explore Alpha's evidence: the company screen, the board, the sector heat map, rotation, funds and the weekly studies — every surface labelled with its own date and coverage." current="/research/">
+<Shell title="Explore" description="Explore Alpha's evidence: the company screen, funds and the weekly studies, every surface labelled with its own date and coverage." current="/research/">
   <PageHead eyebrow="Explore" title="Start from a company, a sector or a question"
     lede="Every tool below labels its own date and coverage. Delayed prices are never the published close. Press / to search for a company."
     stats={[
       { k: 'Companies screened', v: num(vt.screened), href: '/screen/' },
-      { k: 'Sectors', v: num(sectors), href: '/map/' },
+      { k: 'Sectors', v: num(sectors), href: '/screen/' },
       ...(vt.asOf ? [{ k: 'Edition', v: longDate(vt.asOf), sub: 'nightly, from the close' }] : []),
       ...(ed ? [{ k: 'Studies this week', v: num(ed.studies.length), sub: `week of ${longDate(ed.week)}`, href: '/reads/' }] : []),
     ]} />
   <div class="kit-page">
-    <Section id="tools-h" title="Explore tools" hint="Six ways into the same evidence">
+    <Section id="tools-h" title="Explore tools" hint="One list of companies, then the funds and the studies">
       <ul class="xp-grid" role="list">{explore.map(([href, t, sub], i) => <li><a class="xp-card" href={href}><span class="xp-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><span class="xp-t">{t}</span><span class="xp-s">{sub}</span><span class="xp-go" aria-hidden="true">Open →</span></a></li>)}</ul>
     </Section>
     <div class="kit-cols">

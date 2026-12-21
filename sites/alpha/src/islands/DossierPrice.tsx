@@ -4,6 +4,7 @@ import { quoteStamp } from './live.ts';
 import { useLiveQuote } from './useLiveQuote.ts';
 import { quoteIsScreenPrice } from '../lib/screener-price.ts';
 import { num, pct, dir, longDate } from '../lib/format.ts';
+import { moveContext, type SectorMove } from '../lib/move-context.ts';
 
 /** The dossier's headline price. The slot is server-rendered with the published screen price, so the page
     never waits on the quote feed; when the Worker's delayed quote for this session arrives it takes the
@@ -12,13 +13,15 @@ import { num, pct, dir, longDate } from '../lib/format.ts';
     with its date and basis, exactly as before. A quote that prints the screen price itself is the same
     figure (the session's last trade IS the published close), so it never re-labels the headline: one
     figure, one label, on every page (review A5). No price is ever shown without the basis that dates it. */
-export default function DossierPrice({ sym, price, closeDay, basisLabel, atHigh, closeMove }: {
+export default function DossierPrice({ sym, price, closeDay, basisLabel, atHigh, closeMove, atrPct = null, sectorMove = null }: {
   sym: string;
   price: number | null;
   closeDay: string | null;
   basisLabel: string;
   atHigh: boolean;
   closeMove: number | null;
+  atrPct?: number | null;
+  sectorMove?: SectorMove | null;
 }) {
   const { quote: rawQuote, afterHours } = useLiveQuote(sym);
   const quote = quoteIsScreenPrice(rawQuote, price) ? null : rawQuote;
@@ -36,6 +39,8 @@ export default function DossierPrice({ sym, price, closeDay, basisLabel, atHigh,
   const screenKnown = price !== null && price > 0;
   const shown = quote ? quote.px : screenKnown ? price : null;
   const move = quote ? quote.pct : closeMove;
+  /* The move in context: against its own usual daily range, and its sector's median at the same close. */
+  const why = moveContext(move, atrPct, sectorMove, !!quote);
   return (
     <>
       <div className="dossier-price">
@@ -46,6 +51,7 @@ export default function DossierPrice({ sym, price, closeDay, basisLabel, atHigh,
           <span className={`num ${dir(move)}`}>{move > 0 ? '▲ ' : move < 0 ? '▼ ' : ''}{pct(move, 1)}</span>
         )}
       </div>
+      {why.length > 0 && <p className="dossier-why">{why.join(' · ')}</p>}
       <p className="asof">
         {quote ? (
           <>
