@@ -23,8 +23,27 @@
 /instruments/ /status/ 301
 /catalogue /screen/ 301
 /catalogue/ /screen/ 301
-/heatmap /map/ 301
-/heatmap/ /map/ 301
 # The app was previewed at /app/ before it became the home page (7 Dec 2026).
 /app / 301
 /app/ / 301
+# The market lives in Radar (21 Dec 2026, owner: one job per app). Alpha's market pages hand over to Radar's own:
+# indices, sectors, the heat map, rotation, flows and the overview to its Markets tab; the brief to Today; news to News.
+/markets https://radar.askakshay.com/markets 301
+/markets/ https://radar.askakshay.com/markets 301
+/overview https://radar.askakshay.com/markets 301
+/overview/ https://radar.askakshay.com/markets 301
+/map https://radar.askakshay.com/markets 301
+/map/ https://radar.askakshay.com/markets 301
+/heatmap https://radar.askakshay.com/markets 301
+/heatmap/ https://radar.askakshay.com/markets 301
+/rotation https://radar.askakshay.com/markets 301
+/rotation/ https://radar.askakshay.com/markets 301
+/flows https://radar.askakshay.com/markets 301
+/flows/ https://radar.askakshay.com/markets 301
+/brief https://radar.askakshay.com/ 301
+/brief/ https://radar.askakshay.com/ 301
+/news https://radar.askakshay.com/news 301
+/news/ https://radar.askakshay.com/news 301
+# The board was the Nifty's session (Radar's) plus the twenty highest scores, which is the screen's own default order.
+/board /screen/ 301
+/board/ /screen/ 301

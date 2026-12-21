@@ -1,14 +1,16 @@
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
-/* Alpha app (/app/): one place for the market, your names, your trips and the Rulebook.
-   Five tabs: Today (a feed about you), Markets, Watch, Trips, Rules. A company opens as a sheet; the
-   morning / evening brief plays as a story. Every figure is from this site's own feeds; nothing is guessed. */
+/* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
+   what changed on your names), Companies, Reads and Desk. The market itself (indices, sectors, movers, the brief, news)
+   is Radar's job; Alpha links there instead of repeating it. A company opens as a sheet. Every figure is from this
+   site's own feeds; nothing is guessed. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useSeen, useTrips, useWatch, loadSeries, type Quote, type Range, type Series } from './store.ts';
-import { breadth, editionOf, feedCards, fmt, makeMatcher, movers, quoteOf, search, sectors, storySlides, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Slide, type Stock, type Trip, type TripKind } from './rules.ts';
+import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useTrips, useWatch, loadSeries, type Quote, type Range, type Series } from './store.ts';
+import { feedCards, fmt, makeMatcher, quoteOf, search, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Stock, type Trip, type TripKind } from './rules.ts';
 import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
 import { closeBasis, quoteBasis, TRIP_LIMIT } from './trust.ts';
 import { TABS, MORE, type Tab } from './nav.ts';
-import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
+import { moveContext } from '../lib/move-context.ts';
+import { proShell } from '@askakshay/ui/pro/shell';
 
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
 const EMPTY = new Map<string, LiveQ>();
@@ -19,11 +21,9 @@ export default function HubApp({ study }: { study?: Study }) {
   const header = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<Tab>('today');
   const [sym, setSym] = useState<string | null>(null);
-  const [story, setStory] = useState<number | null>(null);
   const [finding, setFinding] = useState(false);
   const dismissFinder = useCallback(() => setFinding(false), []);
   const dismissMore = useCallback(() => setMore(false), []);
-  const dismissStory = useCallback(() => setStory(null), []);
   const [toast, setToast] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const now = useNow(30_000);
@@ -32,7 +32,6 @@ export default function HubApp({ study }: { study?: Study }) {
   const offline = useOffline();
   const [watch, setWatch, watchReady] = useWatch();
   const [trips, setTrips] = useTrips();
-  const [seen, setSeen] = useSeen();
 
   const stocks = screen.data?.stocks ?? [];
   const bySym = useMemo(() => new Map(stocks.map((s) => [s.sym, s])), [stocks]);
@@ -79,10 +78,10 @@ export default function HubApp({ study }: { study?: Study }) {
   }, []);
 
   useEffect(() => {
-    if (!finding && !more && !sym && story == null) return;
+    if (!finding && !more && !sym) return;
     const trap = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
-      const dialog = [...document.querySelectorAll<HTMLElement>('.finder[role="dialog"],.story[role="dialog"],.sheet-wrap[data-open] .sheet[role="dialog"]')].at(-1);
+      const dialog = [...document.querySelectorAll<HTMLElement>('.finder[role="dialog"],.sheet-wrap[data-open] .sheet[role="dialog"]')].at(-1);
       if (!dialog) return;
       const choices = [...dialog.querySelectorAll<HTMLElement>(tabbable)].filter(el => el.getClientRects().length && el.tabIndex >= 0);
       const first = choices[0], last = choices.at(-1), active = document.activeElement;
@@ -92,7 +91,7 @@ export default function HubApp({ study }: { study?: Study }) {
     };
     document.addEventListener('keydown', trap);
     return () => document.removeEventListener('keydown', trap);
-  }, [finding, more, sym, story != null]);
+  }, [finding, more, sym]);
 
   /* a trip that goes off while you are here says so once */
   const fired = useRef<Map<string, boolean> | null>(null);
@@ -129,13 +128,6 @@ export default function HubApp({ study }: { study?: Study }) {
   const dropTrip = (id: string) => setTrips((all) => all.filter((t) => t.id !== id));
 
   const nifty = q.get('nifty');
-  const editionKey = now ? `${new Date(now + 330 * 60_000).toISOString().slice(0, 10)}-${editionOf(now)}` : '';
-  const slides = useMemo(() => (now ? storySlides({
-    now, nifty: nifty?.price != null ? { px: nifty.price, pct: nifty.pct ?? null } : null, stocks, live, watch, news: leadNews,
-    world: ['spx', 'ndx', 'gold', 'brent', 'usdinr'].map((id) => q.get(id)).filter((x): x is Quote => !!x).map((x) => ({ name: x.name, pct: x.pct ?? null, px: x.price })),
-  }) : []), [now, nifty, stocks, live, watch, leadNews, q]);
-  const playStory = (i = 0) => { setStory(i); setSeen(editionKey); };
-
   const status = offline ? 'Offline on this device' : !liveState ? 'Checking market session' : liveState.phase === 'continuous' ? 'NSE session open' : liveState.phase === 'auction' ? 'NSE closing session' : 'NSE session closed';
   const ctx = { stocks, bySym, live, q, news: news.data ?? [], hub: hub.data, watch, trips, match, now: now ?? 0, open, toggleWatch, dropTrip, go, asOf, markSession, quoteHealth: quotes.health, offline, screenFailed: screen.failed };
   const active = TABS.find((t) => t.id === tab)!;
@@ -179,9 +171,8 @@ export default function HubApp({ study }: { study?: Study }) {
 
         {offline && <p className="alpha-data-notice" role="status">Quotes cannot update while offline. Any saved figures keep their original dates.</p>}
         <div className="hub-view" key={tab}>
-          {tab === 'today' && <Today {...ctx} study={study} leadNews={leadNews} newsFailed={news.failed} slides={slides} seen={seen === editionKey} edition={now ? editionOf(now) : 'Morning'} play={playStory} watchReady={watchReady} setWatch={setWatch} find={() => setFinding(true)} />}
+          {tab === 'today' && <Today {...ctx} study={study} watchReady={watchReady} find={() => setFinding(true)} />}
           {tab === 'companies' && <Companies {...ctx} find={() => setFinding(true)} />}
-          {tab === 'markets' && <Markets {...ctx} />}
           {tab === 'reads' && <Reads {...ctx} leadNews={leadNews} newsFailed={news.failed} study={study} />}
           {tab === 'watch' && <Watch {...ctx} find={() => setFinding(true)} />}
         </div>
@@ -210,37 +201,12 @@ export default function HubApp({ study }: { study?: Study }) {
         </div>
       </Sheet>
       {finding && <Finder stocks={stocks} watch={watch} onPick={open} onClose={dismissFinder} />}
-      {story != null && slides.length > 0 && <Stories slides={slides} start={story} onClose={dismissStory} open={open} />}
       <div className="hub-toast" role="status" aria-live="polite" data-on={toast ? '' : undefined}>{toast}</div>
     </div>
   );
 }
 
 type Ctx = { stocks: Stock[]; bySym: Map<string, Stock>; live: Map<string, LiveQ>; q: Map<string, Quote>; news: News[]; hub: ReturnType<typeof useHub>['data']; watch: string[]; trips: Trip[]; match: (n: News) => string[]; now: number; asOf: string | null; markSession?: string; quoteHealth: ReturnType<typeof useQuotes>['health']; offline: boolean; screenFailed: boolean; open: (s: string) => void; toggleWatch: (s: string) => void; dropTrip: (id: string) => void; go: (t: Tab) => void };
-
-/* ─────────────── Since your last visit ─────────────── */
-// (19 Dec 2026, Pro shell) The Nifty 50 against what this device saw on its last visit. Read once per load and saved only
-// when the page is hidden, so it stays on the device and a refresh never counts as a visit.
-type Visit = { price: number | null };
-function SinceVisit({ price }: { price: number | null }) {
-  const [was, setWas] = useState<(Visit & { at?: number }) | null>(null);
-  const v = useRef<ReturnType<typeof lastVisit<Visit>> | null>(null);
-  useEffect(() => { v.current = lastVisit<Visit>('al:visit'); const b = v.current.before; if (b?.price != null && b.at && Date.now() - b.at > 30 * 60e3) setWas(b); }, []);
-  useEffect(() => { if (price != null) v.current?.note({ price }); }, [price]);
-  if (!was || was.price == null || price == null) return null;
-  const d = price - was.price, pct = (d / was.price) * 100;
-  return (
-    <section className="card pro-since" aria-labelledby="h-since">
-      <div className="card-head"><h2 id="h-since">Since your last visit</h2><span className="muted">{new Date(was.at!).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></div>
-      <ul className="pro-since-row">
-        <li><small>Nifty 50 then</small><b>{fmt.px(was.price, 2)}</b></li>
-        <li><small>Now</small><b>{fmt.px(price, 2)}</b></li>
-        <li><small>Change</small><b data-tone={d > 0 ? 'up' : d < 0 ? 'down' : undefined}>{(d >= 0 ? '+' : '−') + fmt.px(Math.abs(d), 2)} ({(pct >= 0 ? '+' : '−') + Math.abs(pct).toFixed(2)}%)</b></li>
-      </ul>
-      <p className="muted">Kept only on this device. Nothing is sent.</p>
-    </section>
-  );
-}
 
 /* ─────────────── Today ─────────────── */
 /* Good morning, afternoon or evening by the clock in India (IST). */
@@ -249,7 +215,7 @@ function greeting(now: number | null): string {
   const h = new Date(now + 330 * 60_000).getUTCHours();
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
-const QUICK: [string, string][] = [['/board/', 'Top 20 scores'], ['/screen/', 'Screen all companies'], ['/calendar/', 'Results ahead'], ['/compare/', 'Compare']];
+const QUICK: [string, string][] = [['/screen/', 'All companies'], ['/calendar/', 'Results ahead'], ['/compare/', 'Compare']];
 function StudyCard({ study }: { study?: Study }) {
   if (!study) return null;
   return (
@@ -261,11 +227,8 @@ function StudyCard({ study }: { study?: Study }) {
   );
 }
 
-function Today(p: Ctx & { study?: Study; leadNews: News[]; newsFailed: boolean; slides: Slide[]; seen: boolean; edition: string; play: (i?: number) => void; watchReady: boolean; setWatch: (v: string[]) => void; find: () => void }) {
-  const nifty = p.q.get('nifty');
-  const b = useMemo(() => breadth(p.stocks, p.live), [p.stocks, p.live]);
+function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }) {
   const cards = useMemo(() => (p.now ? feedCards({ watch: p.watch, trips: p.trips, stocks: p.bySym, live: p.live, news: p.news, match: p.match, now: p.now }) : []), [p.watch, p.trips, p.bySym, p.live, p.news, p.match, p.now]);
-  const rings: { label: string; kind: Slide['kind'] }[] = [{ label: p.edition, kind: 'open' }, { label: 'Sectors', kind: 'sectors' }, { label: 'Movers', kind: 'movers' }, { label: 'Yours', kind: 'yours' }, { label: 'World', kind: 'world' }, { label: 'News', kind: 'news' }];
   return (
     <>
       <button type="button" className="nb-search" onClick={p.find}><Icon name="search" size={20} /><span>Search a company, ticker or sector</span><kbd>/</kbd></button>
@@ -286,28 +249,9 @@ function Today(p: Ctx & { study?: Study; leadNews: News[]; newsFailed: boolean; 
         {cards.map((c, i) => <FeedCard key={cardKey(c)} c={c} {...p} i={i} />)}
       </section>
 
-      <section className="card nb-glance" aria-label="The market at a glance">
-        <div className="card-head"><h2>The market at a glance</h2><button type="button" className="link" onClick={() => p.go('markets')}>Markets</button></div>
-        <div className="nb-glance-row">
-          <span><small>Nifty 50</small>{nifty?.price == null && !p.offline && p.quoteHealth !== 'failed' ? <b className="pro-skel" role="status" aria-label="Loading the Nifty 50 quote">25,000</b> : <b><Roll value={nifty?.price} dp={2} /></b>}<Chg v={nifty?.pct} /></span>
-          <span><small>Breadth</small><b>{b.n ? `${b.up} up · ${b.down} down` : '—'}</b></span>
-        </div>
-        {b.n > 0 && <Split up={b.up} flat={b.flat} down={b.down} />}
-        <p className="muted">{nifty?.price != null ? quoteBasis(nifty.at, p.markSession) : p.offline ? 'Quote unavailable while offline.' : p.quoteHealth === 'failed' ? 'Nifty quote unavailable.' : 'Waiting for the first quote.'}</p>
-      </section>
-
-      <section className="rings" aria-label={`${p.edition} brief`}>
-        {rings.map((r) => { const i = p.slides.findIndex((s) => s.kind === r.kind); if (i < 0) return null; return (
-          <button key={r.kind} type="button" className="ring" data-seen={p.seen || undefined} onClick={() => p.play(i)}>
-            <span className="ring-face">{r.kind === 'open' ? <Icon name="play" size={20} /> : <Icon name={({ sectors: 'grid', movers: 'record', yours: 'watch', world: 'markets', news: 'rules' } as Record<string,string>)[r.kind] ?? 'book'} size={20} />}</span>
-            <span className="ring-label">{r.label}</span>
-          </button>
-        ); })}
-      </section>
-
       <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...p.stocks.map(s => s.sym)]}
         summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />
-      <SinceVisit price={nifty?.price ?? null} />
+      <RadarCard />
     </>
   );
 }
@@ -317,7 +261,7 @@ function Companies(p: Ctx & { find: () => void }) {
   return (
     <>
       <button type="button" className="nb-search" onClick={p.find}><Icon name="search" size={20} /><span>Search a company, ticker or sector</span><kbd>/</kbd></button>
-      <nav className="nb-quick" aria-label="Company research">{[['/board/', 'Top 20 scores'], ['/screen/', 'Full screen'], ['/compare/', 'Compare'], ['/research/', 'Explore']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
+      <nav className="nb-quick" aria-label="Company research">{[['/screen/', 'Full screen'], ['/compare/', 'Compare'], ['/calendar/', 'Results ahead'], ['/funds/', 'Funds']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
       <Screen {...p} />
     </>
   );
@@ -379,37 +323,6 @@ function NewsRow({ n, ...p }: Ctx & { n: News }) {
   );
 }
 
-/* ─────────────── Markets ─────────────── */
-function Markets(p: Ctx) {
-  const sec = useMemo(() => sectors(p.stocks, p.live), [p.stocks, p.live]);
-  const mv = useMemo(() => movers(p.stocks, p.live, 10000, 5), [p.stocks, p.live]);
-  const delayedCount = useMemo(() => p.stocks.filter(s => Number.isFinite(p.live.get(s.sym)?.pct)).length, [p.stocks, p.live]);
-  const b = useMemo(() => breadth(p.stocks, p.live), [p.stocks, p.live]);
-  const basis = [delayedCount ? `${delayedCount} delayed day moves${p.markSession ? ` for ${p.markSession}` : ''} (Yahoo Finance)` : '', b.n > delayedCount ? `${b.n - delayedCount} published day moves${p.asOf ? ` for ${p.asOf}` : ' (date not reported)'} (Alpha screen)` : ''].filter(Boolean).join(' · ');
-  return (
-    <>
-      <nav className="nb-quick" aria-label="Market pages">{[['/calendar/', 'Results ahead'], ['/funds/', 'Funds'], ['/screen/', 'Full screen']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
-      {sec.length > 0 && (
-        <section className="card" aria-labelledby="h-sec">
-          <div className="card-head"><h2 id="h-sec">Sector moves</h2></div>
-          <div className="sectors">{sec.map((s) => <div key={s.name} className="sector" style={{ '--heat': heat(s.median) } as CSSProperties}><span>{s.name}</span><Chg v={s.median} /></div>)}</div>
-          <p className="muted">Middle (median) move within each sector. {basis}</p>
-        </section>
-      )}
-      {(mv.up.length > 0 || mv.down.length > 0) && (
-        <section className="card" aria-labelledby="h-mv">
-          <div className="card-head"><h2 id="h-mv">Biggest moves</h2><span className="muted">₹10,000 cr and larger</span></div>
-          <div className="movers">
-            {[mv.up, mv.down].map((list, k) => <ol key={k}>{list.map((r) => <li key={r.s.sym}><button type="button" onClick={() => p.open(r.s.sym)}><span><b>{r.s.sym}</b><small>{r.s.name}</small><small>{r.live ? quoteBasis(r.t, p.markSession) : closeBasis(r.s.asOf, p.asOf, r.s.priceStale)}</small></span><Chg v={r.pct} solid /></button></li>)}</ol>)}
-          </div>
-        </section>
-      )}
-      <Largest {...p} />
-      <RadarCard />
-    </>
-  );
-}
-
 /* The whole tracked universe, sortable and filterable: the old Alpha's screen, in the app. */
 type SortKey = 'comp' | 'pct' | 'r1m' | 'mcap' | 'pe' | 'roce';
 const SORTS: { k: SortKey; label: string; asc?: boolean }[] = [
@@ -459,25 +372,6 @@ function Screen(p: Ctx) {
   );
 }
 
-/* Step 2 of the cleanup (20 Dec 2026, owner's pick): index quotes, world markets and the duplicate sector list left Alpha's
-   Markets tab; Radar is the family's market app. What stays here is about companies: sector medians from the 1,000,
-   the biggest moves, and the 100 largest companies, each a tap away from its research sheet. */
-function Largest(p: Ctx) {
-  const big = useMemo(() => [...p.stocks].filter((s) => s.mcap != null).sort((a, b) => (b.mcap ?? 0) - (a.mcap ?? 0)).slice(0, 100), [p.stocks]);
-  if (!big.length) return null;
-  return (
-    <section className="card" aria-labelledby="h-heat">
-      <div className="card-head"><h2 id="h-heat">The 100 largest companies</h2><span className="muted">tap one to open it</span></div>
-      <div className="heat">
-        {big.map((s) => { const qq = quoteOf(s, p.live.get(s.sym)); return (
-          <button type="button" key={s.sym} className="tile" style={{ '--heat': heat(qq.pct ?? 0) } as CSSProperties} onClick={() => p.open(s.sym)}>
-            <b>{s.sym}</b><span>{fmt.pct(qq.pct, 1)}</span>
-          </button>
-        ); })}
-      </div>
-    </section>
-  );
-}
 const RADAR = 'https://radar.askakshay.com';
 function RadarCard() {
   return (
@@ -575,6 +469,14 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
   useEffect(() => { let on = true; setSeries('loading'); loadSeries(sym, r).then((x) => on && setSeries(x)); return () => { on = false; }; }, [sym, r]);
   const news = useMemo(() => p.news.filter((n) => p.match(n).includes(sym)).slice(0, 4), [p.news, p.match, sym]);
   const rb = p.hub?.rulebook?.bySym[sym] ?? [];
+  /* The move in context: its size against the stock's usual daily range, and its sector's median on the same basis
+     (live quotes against live quotes, the close against the close), never one basis against the other. */
+  const why = useMemo(() => {
+    if (!s || !qq) return [];
+    const same = s.sector ? p.stocks.filter((o) => o.sector === s.sector).map((o) => quoteOf(o, p.live.get(o.sym))).filter((z) => z.live === qq.live && typeof z.pct === 'number' && Number.isFinite(z.pct)).map((z) => z.pct as number).sort((a, b) => a - b) : [];
+    const m = same.length >> 1, median = same.length % 2 ? same[m] : (same[m - 1] + same[m]) / 2;
+    return moveContext(qq.pct, s.atr, s.sector && same.length >= 5 ? { name: s.sector, median, n: same.length } : null, false);
+  }, [s, qq?.pct, qq?.live, p.stocks, p.live]);
   if (!s) return <div className="ss"><h2 className="ss-name">{sym}</h2><p className="muted">{p.screenFailed ? 'The company list is unavailable.' : p.stocks.length ? 'This company is not in the current published list.' : 'Loading company details…'}</p></div>;
   const following = p.watch.includes(sym);
   return (
@@ -583,6 +485,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
       <h2 className="ss-name">{s.name}</h2>
       <Research sym={sym} key={sym} />
       <div className="ss-price"><Roll value={qq?.px} prefix="₹" /><Chg v={qq?.pct} solid /></div>
+      {why.length > 0 && <p className="ss-why">{why.join(' · ')}</p>}
       <p className="muted">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</p>
 
       <div className="seg seg-sm" role="tablist" aria-label="Chart range">
@@ -659,90 +562,5 @@ function Finder({ stocks, watch, onPick, onClose }: { stocks: Stock[]; watch: st
         </ul>
       </div>
     </div>
-  );
-}
-
-/* ─────────────── Stories (the brief) ─────────────── */
-const SLIDE_MS = 6500;
-function Stories({ slides, start, onClose, open }: { slides: Slide[]; start: number; onClose: () => void; open: (s: string) => void }) {
-  const [i, setI] = useState(start);
-  const [paused, setPaused] = useState(false);
-  const reduce = useMedia('(prefers-reduced-motion: reduce)');
-  const press = useRef<{ x: number; y: number; t: number } | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const iRef = useRef(i); iRef.current = i;
-  const next = useCallback(() => { if (iRef.current + 1 < slides.length) setI(iRef.current + 1); else onClose(); }, [slides.length, onClose]);
-  const prev = () => setI((x) => Math.max(0, x - 1));
-  useEffect(() => { box.current?.focus(); document.documentElement.classList.add('hub-locked'); return () => document.documentElement.classList.remove('hub-locked'); }, []);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); if (e.key === ' ') { e.preventDefault(); setPaused((v) => !v); } };
-    document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k);
-  }, [next, onClose]);
-  /* reduced motion: no moving progress bar, the slide waits for a tap */
-  const s = slides[i];
-  return (
-    <div className="story" role="dialog" aria-modal="true" aria-label="Market brief" ref={box} tabIndex={-1} data-paused={paused || undefined}
-      onPointerDown={(e) => { press.current = { x: e.clientX, y: e.clientY, t: performance.now() }; setPaused(true); }}
-      onPointerUp={(e) => {
-        const g = press.current; press.current = null; setPaused(false); if (!g) return;
-        if ((e.target as HTMLElement).closest('a,button')) return;
-        const dy = e.clientY - g.y, held = performance.now() - g.t;
-        if (dy > 90) return onClose();
-        if (held > 280) return; // a hold only pauses
-        if (e.clientX < window.innerWidth * 0.33) prev(); else next();
-      }}
-      onPointerCancel={() => { press.current = null; setPaused(false); }}>
-      <div className="story-bars">{slides.map((_, k) => <span key={k}><i data-state={k < i ? 'done' : k === i ? 'now' : undefined} key={k === i ? `now-${i}` : k} onAnimationEnd={k === i ? next : undefined} style={reduce && k === i ? { animation: 'none', transform: 'scaleX(1)' } : undefined} /></span>)}</div>
-      <button type="button" className="story-x" onClick={onClose} aria-label="Close the brief"><Icon name="close" /></button>
-      <div className="story-slide" key={i} aria-live="polite"><SlideView s={s} open={open} /></div>
-      <p className="story-hint">Tap right for next · left for back · hold to pause · swipe down to close</p>
-    </div>
-  );
-}
-function SlideView({ s, open }: { s: Slide; open: (sym: string) => void }) {
-  if (s.kind === 'open') return (
-    <>
-      <p className="st-kick">{s.title}</p>
-      <h2 className="st-h">{s.nifty?.pct == null ? 'The market today' : s.nifty.pct >= 0 ? 'Nifty is up' : 'Nifty is down'}</h2>
-      {s.nifty && <div className="st-num"><Roll value={s.nifty.px} /><Chg v={s.nifty.pct} solid /></div>}
-      <p className="st-p">{s.up + s.down ? <><b data-tone="up">{s.up}</b> companies rose and <b data-tone="down">{s.down}</b> fell.</> : ''}</p>
-      <Split up={s.up} flat={0} down={s.down} />
-    </>
-  );
-  if (s.kind === 'sectors') return (
-    <>
-      <p className="st-kick">Sectors</p>
-      <h2 className="st-h">{s.top[0].name} led, {s.bottom[0].name} lagged</h2>
-      <ul className="st-list">{s.top.map((x) => <li key={x.name}><span>{x.name}</span><Chg v={x.median} solid /></li>)}</ul>
-      <ul className="st-list">{s.bottom.map((x) => <li key={x.name}><span>{x.name}</span><Chg v={x.median} solid /></li>)}</ul>
-    </>
-  );
-  if (s.kind === 'movers') return (
-    <>
-      <p className="st-kick">Biggest moves · ₹10,000 cr and larger</p>
-      <h2 className="st-h">{s.up[0] ? `${s.up[0].name} gained most` : `${s.down[0].name} fell most`}</h2>
-      <ul className="st-list">{[...s.up, ...s.down].map((x) => <li key={x.sym}><button type="button" onClick={() => open(x.sym)}><b>{x.sym}</b><small>{x.name}</small></button><Chg v={x.pct} solid /></li>)}</ul>
-    </>
-  );
-  if (s.kind === 'yours') { const best = [...s.rows].filter((r) => r.pct != null).sort((a, b) => (b.pct as number) - (a.pct as number)); return (
-    <>
-      <p className="st-kick">Your names</p>
-      <h2 className="st-h">{best.length ? `${best[0].sym} is your best today` : 'Your names'}</h2>
-      <ul className="st-list">{s.rows.map((x) => <li key={x.sym}><button type="button" onClick={() => open(x.sym)}><b>{x.sym}</b></button><Chg v={x.pct} solid /></li>)}</ul>
-    </>
-  ); }
-  if (s.kind === 'world') return (
-    <>
-      <p className="st-kick">Around the world</p>
-      <h2 className="st-h">What moved overnight</h2>
-      <ul className="st-list">{s.rows.map((x) => <li key={x.name}><span>{x.name}</span><span className="st-px">{fmt.px(x.px)}</span><Chg v={x.pct} solid /></li>)}</ul>
-    </>
-  );
-  return (
-    <>
-      <p className="st-kick">Three stories</p>
-      <h2 className="st-h">In the news</h2>
-      <ol className="st-news">{s.items.map((n) => <li key={n.link}><a href={n.link} target="_blank" rel="noopener noreferrer"><small>{topicOf(n)} · {n.source}</small>{n.title}</a></li>)}</ol>
-    </>
   );
 }

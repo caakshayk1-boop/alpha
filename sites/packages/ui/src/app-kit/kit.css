@@ -314,6 +314,8 @@ a.skip:focus { left: 8px; }
 .ss-name { font-size: clamp(28px, 7vw, 36px); letter-spacing: -0.035em; padding-right: 48px; }
 .ss-price { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ss-price .roll { font-size: clamp(44px, 12vw, 60px); letter-spacing: -0.045em; }
+.ss-why { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-2, currentColor); }
+.ss-why::first-letter { text-transform: uppercase; }
 .ss-chart { background: var(--card); border-radius: var(--r-lg); padding: 16px 14px 10px; box-shadow: var(--shadow); min-height: 270px; }
 .ss-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 @media (max-width: 420px) { .ss-actions { grid-template-columns: 1fr 1fr; } .ss-actions a { grid-column: 1 / -1; } }

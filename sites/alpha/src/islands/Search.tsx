@@ -10,8 +10,7 @@ const slug = (s: string) => s.toUpperCase().replace(/&/g, '_');
 type Verb = { label: string; hint: string; href?: string; action?: string; requires?: string };
 const VERBS: Verb[] = [
   { label: 'Go to the screen', hint: 'Every company, ranked', href: '/screen/' },
-  { label: 'Open the board', hint: 'The top of the screen, as cards', href: '/board/' },
-  { label: 'Open the heat map', hint: 'The whole market, one map', href: '/map/' },
+  { label: 'Open the market in Radar', hint: 'Indices, sectors, movers, brief and news', href: 'https://radar.askakshay.com/' },
   { label: 'Back up this Desk', hint: 'Opens the Desk’s Backup tab', action: 'alpha:desk-backup', requires: '[data-desk-app]' },
 ];
 export default function Search({ variant = 'header', count, shortcut = true, staticTrigger = false }: { variant?: 'header' | 'cover'; count?: number; shortcut?: boolean; staticTrigger?: boolean }) {
@@ -88,10 +87,9 @@ export default function Search({ variant = 'header', count, shortcut = true, sta
   /* The Pages group is the door map (playbook §8, adopted 6 Dec 2026): the six doors in order, each
      door's landing first, then its pages. A query matches a page's own name or its door's name. */
   const PAGES: { door: string; label: string; href: string }[] = [
-    { door: 'Today', label: 'Today', href: '/' }, { door: 'Today', label: 'Markets', href: '/markets/' },
-    { door: 'Today', label: 'Brief', href: '/brief/' }, { door: 'Today', label: 'News', href: '/news/' },
+    { door: 'Today', label: 'Today', href: '/' }, { door: 'Today', label: 'Results ahead', href: '/calendar/' },
+    { door: 'Radar', label: 'Markets, brief and news (Radar)', href: 'https://radar.askakshay.com/' },
     { door: 'Explore', label: 'Explore', href: '/research/' }, { door: 'Explore', label: 'Screen', href: '/screen/' },
-    { door: 'Explore', label: 'Board', href: '/board/' }, { door: 'Explore', label: 'Heat map', href: '/map/' },
     { door: 'Workspace', label: 'Desk', href: '/desk/' }, { door: 'Workspace', label: 'Compare', href: '/compare/' },
     { door: 'Workspace', label: 'Tools', href: '/tools/' },
     { door: 'Review', label: 'Review', href: '/review/' },

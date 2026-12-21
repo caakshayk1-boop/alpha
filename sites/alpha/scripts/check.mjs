@@ -3,13 +3,13 @@
 // The 3 Dec 2026 purge retired the legacy workspaces (/brief/, /markets/, /flows/, /rotation/, /funds/, /news/,
 // /tools/, /calendar/, /research/ and the /company/ finder stub) — they are deliberately absent from this list now;
 // their data files (/rotation.json, /signals.json, the /data endpoints) still publish for the family pipeline.
-// The heat map (/map/) is NOT retired: AK surfaced it on 4 Dec 2026 (nav + Market Desk wall link), so it is
-// back on the must list and /heatmap/ redirects to it.
+// 21 Dec 2026: the market (heat map, overview, rotation, flows, brief, news) is Radar's job. Those addresses 301 to
+// radar.askakshay.com and the board folds into /screen/; the checks below hold each of those rules in place.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const dist = new URL('../dist/', import.meta.url).pathname;
 const fail = [];
-const must = ['/', '/screen/', '/company/TCS/', '/reads/', '/compare/', '/watchlist/', '/about/', '/desk/', '/review/', '/pro/', '/status/', '/privacy/', '/map/', '/404.html', '/sw.js', '/build.json', '/health.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
+const must = ['/', '/screen/', '/company/TCS/', '/reads/', '/compare/', '/watchlist/', '/about/', '/desk/', '/review/', '/pro/', '/status/', '/privacy/', '/404.html', '/sw.js', '/build.json', '/health.json', '/sitemap.xml', '/universe.json', '/field.json', '/data/summary.json', '/data/compare.json', '/signals.json', '/rotation.json', '/c/TCS.json'];
 const file = (p) => { const f = join(dist, decodeURIComponent(p)); return p.endsWith('/') ? join(f, 'index.html') : f; };
 for (const p of must) if (!existsSync(file(p))) fail.push(`missing ${p}`);
 const redirectLines = readFileSync(join(dist, '_redirects'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
@@ -17,7 +17,7 @@ const redirects = redirectLines.map((l) => l.split(/\s+/)[0]);
 /* The nav's own names are redirects, not pages (review §1.2): each must be answered by _redirects
    to the page it names — a missing rule is a 404 for a remembered address. */
 const redirectMap = new Map(redirectLines.map((l) => { const [from, to] = l.split(/\s+/); return [from, to]; }));
-for (const [from, to] of [['/journal/', '/reads/'], ['/instruments/', '/status/'], ['/catalogue/', '/screen/'], ['/method/', '/about/'], ['/heatmap/', '/map/']]) {
+for (const [from, to] of [['/journal/', '/reads/'], ['/instruments/', '/status/'], ['/catalogue/', '/screen/'], ['/method/', '/about/'], ['/heatmap/', 'https://radar.askakshay.com/markets'], ['/map/', 'https://radar.askakshay.com/markets'], ['/markets/', 'https://radar.askakshay.com/markets'], ['/brief/', 'https://radar.askakshay.com/'], ['/news/', 'https://radar.askakshay.com/news'], ['/board/', '/screen/']]) {
   if (redirectMap.get(from) !== to) fail.push(`${from} must redirect to ${to}`);
 }
 const pages = [];

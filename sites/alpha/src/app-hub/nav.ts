@@ -3,23 +3,24 @@
    20 Dec 2026 (owner: four apps that each say plainly what they are for): Alpha is the research notebook for 1,000 Indian
    companies. Five tabs: Home (search first, the week's study, your names), Companies (the screen, the board, compare), Markets
    (indices, sectors, the heat map, rotation, flows, funds, results dates), Reads (studies, the brief, news) and Desk (your
-   names, trips, notes and review). The Trips and Rules tabs leave: Tripwire and the Rulebook are apps of their own. */
-export type Tab = 'today' | 'companies' | 'markets' | 'reads' | 'watch';
+   names, trips, notes and review). The Trips and Rules tabs leave: Tripwire and the Rulebook are apps of their own.
+   21 Dec 2026 (owner: "everything should have a purpose"): the Markets tab leaves. Indices, sectors, movers, the heat map,
+   rotation, flows, the brief and news are Radar's job, and their old addresses redirect there (public/_redirects). Results
+   dates and funds are about companies, so they sit under Companies. */
+export type Tab = 'today' | 'companies' | 'reads' | 'watch';
 export const TABS: { id: Tab; label: string; title: string }[] = [
   { id: 'today', label: 'Home', title: 'Home' },
   { id: 'companies', label: 'Companies', title: 'Companies' },
-  { id: 'markets', label: 'Markets', title: 'Markets' },
   { id: 'reads', label: 'Reads', title: 'Reads' },
   { id: 'watch', label: 'Desk', title: 'Your desk' },
 ];
 /* Every deep page of Alpha stays one tap away (IPOs and funds are left out by the owner's choice). */
 export const MORE: { href: string; label: string; note: string }[] = [
   { href: '/screen/', label: 'Full screen', note: 'Every column, saved screens, export' },
-  { href: '/board/', label: 'The board', note: 'The twenty highest scores' },
   { href: '/compare/', label: 'Compare', note: 'Two to four companies side by side' },
   { href: '/calendar/', label: 'Calendar', note: 'Results dates ahead' },
   { href: '/reads/', label: 'Reads', note: 'Weekly spotlights and studies' },
-  { href: 'https://radar.askakshay.com/markets', label: 'Market in Radar', note: 'Indices, heat map, flows, brief and news' },
+  { href: 'https://radar.askakshay.com/', label: 'The market, in Radar', note: 'Indices, sectors, movers, the brief and news' },
   { href: '/desk/', label: 'Your desk', note: 'Notes, journal, checkpoints' },
   { href: '/review/', label: 'Review', note: 'What changed on your names' },
   { href: '/tools/', label: 'Tools', note: 'Calculators' },
@@ -30,9 +31,9 @@ export const MORE: { href: string; label: string; note: string }[] = [
 /* Where each tab lives, as a link from any other page: the home opens the tab named in its hash. */
 export const TAB_HREF = (id: Tab) => (id === 'today' ? '/' : `/#${id}`);
 /* The tab a page belongs to, so the tab bar can light it. */
-const UNDER: [string, Tab][] = [['/screen/', 'companies'], ['/board/', 'companies'], ['/compare/', 'companies'], ['/company/', 'companies'], ['/research/', 'companies'],
-  ['/markets/', 'markets'], ['/overview/', 'markets'], ['/map/', 'markets'], ['/flows/', 'markets'], ['/rotation/', 'markets'], ['/funds/', 'markets'], ['/calendar/', 'markets'],
-  ['/reads/', 'reads'], ['/brief/', 'reads'], ['/news/', 'reads'],
+const UNDER: [string, Tab][] = [['/screen/', 'companies'], ['/compare/', 'companies'], ['/company/', 'companies'], ['/research/', 'companies'],
+  ['/funds/', 'companies'], ['/calendar/', 'companies'],
+  ['/reads/', 'reads'],
   ['/desk/', 'watch'], ['/watchlist/', 'watch'], ['/review/', 'watch'], ['/tools/', 'watch']];
 export const tabOf = (path: string): Tab | undefined => UNDER.find(([p]) => path.startsWith(p))?.[1];
 /* The raised Find button is retired (20 Dec 2026): search is the home's first line and every header's button. Kept for the wide rail. */

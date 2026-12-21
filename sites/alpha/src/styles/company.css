@@ -17,6 +17,8 @@
 .co-id .dossier-price { margin-top: 20px; gap: 12px; }
 .co-id .dossier-price .t-figure { font: 500 clamp(34px, 4vw, 46px)/1 var(--font-mono); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .co-id .dossier-price .num { font: 500 14px/1 var(--font-mono); padding: 5px 8px; background: var(--paper-2); }
+.co-id .dossier-why { margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-2, currentColor); }
+.co-id .dossier-why::first-letter { text-transform: uppercase; }
 .co-id .dossier-price .num.up { color: var(--pass); background: var(--pass-bg); }
 .co-id .dossier-price .num.down { color: var(--block); background: var(--block-bg); }
 .co-id .dossier-price + .asof { margin: 8px 0 0; font: 400 12px/1.4 var(--font-mono); color: var(--ink-3); }
