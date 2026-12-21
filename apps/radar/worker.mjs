@@ -3,6 +3,7 @@ import {models,setup} from './dist/quant.mjs'
 import {parseFeed,parseDate} from './rss.mjs'
 import {instruments,validTick,overlay,clock} from './dist/session.mjs'
 import {sources,normal,loadRaw,sectors,breadth} from './dist/feed.mjs'
+import {onTopic} from './topics.mjs'
 
 const pending=new Map()
 function json(obj,ttl=0,status=200){return Response.json(obj,{status,headers:{'cache-control':ttl?'public, max-age='+ttl:'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})}
@@ -248,8 +249,8 @@ async function business([url,publisher]){
 }
 
 function headlines(env){
- return cache('headlines-v3',async()=>{
- const all=(await settled([...channels.map(business),call(env,'TRIPWIRE','news/catchup').then(v=>normal('wire',v)),call(env,'TRIPWIRE','news').then(v=>normal('wire',v))])).filter(Boolean).flat()
+ return cache('headlines-v4',async()=>{
+ const all=(await settled([...channels.map(business),call(env,'TRIPWIRE','news/catchup').then(v=>normal('wire',v)),call(env,'TRIPWIRE','news').then(v=>normal('wire',v))])).filter(Boolean).flat().filter(onTopic)
  if(!all.length)throw Error()
  return json(all.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,100),55)
  })

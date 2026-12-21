@@ -1550,7 +1550,7 @@ let revealChart=false
 
 import {sessionLog,jumps} from './journal.mjs'
 import {questions,evidence} from './research.mjs'
-import {stockBrief,listBrief} from './briefing.mjs'
+let briefing
 let reportFile,reportUrl,reportId=0,logFilter='Plans',logDay='',showArchive=false,wallPeriod='1D',flashes=read('flashes',true),lastFlash=0
 const snapIcon='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>'
 const rel=(a,b)=>finite(a)&&b>0?(a/b-1)*100:null
@@ -1580,8 +1580,8 @@ let frozenReport,reportTab,reportBusy=false
 const reportSymbol=s=>s.includes(',')?s.split(',')[1]:s
 const reportLink=s=>host+pathFor('stock',s)+'?view=brief'
 const sheetKey=rows=>rows.map(x=>x.sym+'|'+x.price+'|'+x.r1d).join(';')
-function freezeReport(key){
- const sym=reportSymbol(key),metrics=reportModel(key)
+async function freezeReport(key){
+ const {stockBrief,listBrief}=await(briefing??=import('./briefing.mjs')),sym=reportSymbol(key),metrics=reportModel(key)
  if(sym==='@'){
   const rows=screened(),brief=listBrief({rows,screen:D.screen,title:metrics.title,sort:scanSort,
    filters:[scanSet?.label,...rules.map(k=>filters[k][0]),scanName?'Search applied':''].filter(Boolean).join('  ·  ')||'All companies',
@@ -1638,9 +1638,9 @@ function noticeQuote(){
  node.textContent=quoteError?'Feed paused · snapshot held':changed?'Quote changed · snapshot held':'Snapshot · fixed at capture'
  node.classList.toggle('changed',changed||quoteError)
 }
-function makeReport(s){
+async function makeReport(s){
  if(!$('#snap'))return
- frozenReport=freezeReport(s)
+ frozenReport=await freezeReport(s)
  drawReport()
 }
 async function drawReport(){
@@ -1690,7 +1690,7 @@ async function recapture(){
  else for(let i=0;i<50&&pendingQuotes&&node.isConnected;i++)await new Promise(done=>setTimeout(done,100))
  if(!node.isConnected)return
  if(quoteError||pendingQuotes){feedback('No new check available. Keeping this snapshot.');return}
- frozenReport=freezeReport(r.key);await drawReport()
+ frozenReport=await freezeReport(r.key);await drawReport()
  }finally{reportBusy=false;noticeQuote()}
 }
 async function copyMemo(){
