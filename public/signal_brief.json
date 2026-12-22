@@ -1,8 +1,8 @@
 {
  "schema": "alpha-brief/1",
  "version": "swing-2.0.1",
- "generated": "2026-12-21T23:22:36Z",
- "data_through": "2026-12-21",
+ "generated": "2026-12-22T19:33:09Z",
+ "data_through": "2026-12-22",
  "stale_sessions_behind": null,
  "paper_only": true,
  "alerts": {
@@ -16,18 +16,16 @@
   "failing": [
    {
     "rule": "At least 50% of stocks above their own 50-day average",
-    "value": "44% above"
+    "value": "41% above"
    }
   ]
  },
  "new_setups": [],
  "book": [],
- "changes": [
-  "DRREDDY: closed on stop, −1.06R after costs"
- ],
+ "changes": [],
  "record": {
   "closed": 1,
   "avg_r": -1.06
  },
- "text": "Alpha signal brief · data through 21 Dec · paper only, not advice\nAlerts are off. Alerts off: the holdout month-clustered t is -0.62, needs +2.0.\n\nMarket gate: OFF (3 of 4 rules pass).\n  not met: At least 50% of stocks above their own 50-day average (44% above)\n\nNew paper setups: none. The gate is off, so the rules file nothing.\n\nChanged in the paper book:\n  DRREDDY: closed on stop, −1.06R after costs\n\nPaper record: 1 closed, average −1.06R after costs.\n\nWaiting for your approval: nothing. This brief sends no order and connects no account."
+ "text": "Alpha signal brief · data through 22 Dec · paper only, not advice\nAlerts are off. Alerts off: the holdout month-clustered t is -0.62, needs +2.0.\n\nMarket gate: OFF (3 of 4 rules pass).\n  not met: At least 50% of stocks above their own 50-day average (41% above)\n\nNew paper setups: none. The gate is off, so the rules file nothing.\n\nPaper record: 1 closed, average −1.06R after costs.\n\nWaiting for your approval: nothing. This brief sends no order and connects no account."
 }
