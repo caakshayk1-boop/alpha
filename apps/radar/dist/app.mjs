@@ -788,7 +788,7 @@ function heatCell(x,key,mini){
  const change=missing?'—':daily?move(x):pct(v)
  const title=x.name+' · '+(missing?'Awaiting a session quote':ru(x.price)+' · '+pct(v)+' · '+ts)
  const html=`<b>${esc(x.sym)}</b>${mini?'':`<span class="tilePrice">${price}</span>`}<span class="tileMove">${change}</span>${mini?'':`<span class="tileStamp">${missing?'Waiting':lag?'Older · '+timeOf(x.ts):daily&&x.ts?timeOf(x.ts,true):date(D.screen.date)+' close'}</span>`}`
- return {title,html,tile:tileColor(v)}
+ return {title,html,tile:tileColor(daily&&Math.abs(v)<=.05?0:v)}
 }
 function heatTiles(n,mini=false){
  const key=mini?'r'+wallPeriod.toLowerCase():heatPeriod
@@ -801,12 +801,13 @@ function heatTiles(n,mini=false){
 const heatLimit=()=>heatN==='All'?Infinity:+heatN
 function heatSummary(rows){
  const key=heatPeriod,day=key==='r1d',values=rows.filter(x=>!missingPrice(x,key)&&finite(x[key]))
- const n=values.length,up=values.filter(x=>x[key]>0).length,down=values.filter(x=>x[key]<0).length
+ // Daily totals use the same neutral band as the market and sector summaries.
+ const {n,up,down}=day?breadth(values):{n:values.length,up:values.filter(x=>x[key]>0).length,down:values.filter(x=>x[key]<0).length}
  const newest=day&&live?Math.max(0,...values.map(x=>x.ts)):0
- const status=!navigator.onLine?'Offline':quoteError?'Retrying':closeOnly?'Close view':view.c.phase==='Auction'?'Auction':newest&&view.c.active&&Date.now()/1000-newest>90?'Lagging':live?'Delayed':'Published'
+ const status=!navigator.onLine?'Offline':quoteError?'Retrying':closeOnly?'Close view':view.c.phase==='Auction'?'Auction':newest&&view.c.active&&Date.now()/1000-newest>90?'Lagging':live?(view.c.active?'Delayed':'Last trade'):'Published'
  const when=day&&live?newest?date(view.c.session)+' · '+timeOf(newest,true)+' IST':'Waiting for prices':date(D.screen.date)+' close'
  return `<div class="mapStats"><small>${day?status+' · ':''}${when}${day&&lastPoll?' · Checked '+lastPoll:''}</small>
- <div class="mapCounts"><b class="pos">↑ ${up} up</b><b class="neg">↓ ${down} down</b><span>${n-up-down} flat</span>${n<rows.length?`<span>${rows.length-n} missing</span>`:''}</div>
+ <div class="mapCounts"><b class="pos">↑ ${up} up</b><b class="neg">↓ ${down} down</b><span>${n-up-down} flat${day?' (±0.05%)':''}</span>${n<rows.length?`<span>${rows.length-n} missing</span>`:''}</div>
  <div class="mapBar" aria-hidden="true"><i style="width:${100*up/(n||1)}%"></i><i style="width:${100*down/(n||1)}%"></i></div></div>`
 }
 // Keep tile nodes and sector controls mounted. Paint visible quotes first.
@@ -1376,6 +1377,7 @@ function refreshSurface(full=true){
  if(k==='instrument'&&pack?.tape?.[v])$('.inside').innerHTML=instrument(v)
  if(k==='quotes'&&$('.inside'))$('.inside').innerHTML=marketQuotes()
  if(k==='clock'&&$('.inside')){$('.inside').innerHTML=quoteDetails()}
+ if(k==='heat'&&heatPeriod==='r1d'&&$('.inside .mapStats'))syncWidget('.inside .mapStats',heatSummary(heatRows(heatLimit(),heatPeriod,false)))
  if(['home','markets'].includes(page))delayedDraw=true
  }
  light(before,surface)
