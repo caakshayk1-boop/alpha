@@ -47,12 +47,24 @@ for(const f of ['tokens.css','night.mjs','card.mjs','assets/maskable.png','stack
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }
-// The app script's cache version is read from the deployed index.html in the repo, so a release that bumps it
-// (19 Dec 2026: pro1, the Pro shell) does not trip this check.
-const appV=(await import('node:fs')).readFileSync(new URL('./dist/index.html',import.meta.url),'utf8').match(/\/app\.mjs\?v=([\w-]+)/)[1]
-const html=await (await fetch('https://radar.askakshay.com/?v=night17')).text()
-const script=await (await fetch('https://radar.askakshay.com/app.mjs?v='+appV)).text()
-if(!html.includes('tokens.css?v=night17')||!script.includes('function indexTile(')||!html.includes('edition.css?v=night17')||!script.includes('function discoverPanel(')||!script.includes('function screenReady(')||!script.includes('setInterval(rapid,5000)')||!script.includes('function freezeReport('))throw Error('Edition not deployed')
+// Compare the public document with the exact script and style versions in the release.
+const builtIndex=(await import('node:fs')).readFileSync(new URL('./dist/index.html',import.meta.url),'utf8')
+const versioned=name=>{
+ const prefix='/'+name+'?v='
+ const asset=builtIndex.split('"').find(value=>value.startsWith(prefix))
+ if(!asset||!/^[-\w]+$/.test(asset.slice(prefix.length)))throw Error('Missing release version for '+name)
+ return asset
+}
+const appPath=versioned('app.mjs'),appV=appPath.split('?v=')[1]
+const html=await (await fetch('https://radar.askakshay.com/?v='+appV,{cache:'no-store'})).text()
+for(const name of ['tokens.css','edition.css','pro.css','app.mjs']){
+ const file=versioned(name)
+ if(!html.includes('"'+file+'"'))throw Error('Edition asset does not match release: '+file)
+}
+const script=await (await fetch('https://radar.askakshay.com'+appPath,{cache:'no-store'})).text()
+for(const feature of ['function indexTile(','function discoverPanel(','function screenReady(','setInterval(rapid,5000)','function freezeReport(','function refreshHeat(','function heatSummary(']){
+ if(!script.includes(feature))throw Error('Missing app feature: '+feature)
+}
 for(const path of ['/markets','/watch','/news','/books','/settings','/search','/learn/cap','/company/HDFCBANK/alert']){
  const res=await fetch('https://radar.askakshay.com'+path)
  if(!res.ok||!(await res.text()).includes('src="/app.mjs?v='+appV+'"'))throw Error('Missing app route '+path)
