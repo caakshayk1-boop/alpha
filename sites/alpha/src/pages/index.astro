@@ -54,5 +54,6 @@ const description = 'Research on 1,000 Indian companies: search, scores, studies
     <a class="skip" href="#main">Skip to content</a>
     <HubApp client:load study={study} />
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { /* no worker: no offline shell, no harm */ }));</script>
+    <script is:inline defer src="/dock.js"></script>
   </body>
 </html>
