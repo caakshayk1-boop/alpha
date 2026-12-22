@@ -17,3 +17,26 @@ export function closeBasis(asOf: string | null | undefined, edition?: string | n
   return `${flaggedStale || (edition && asOf < edition) ? 'Older screen close' : 'Published screen close'} · ${asOf} IST · Alpha screen`;
 }
 export const TRIP_LIMIT = 'Saved only on this device. Alpha checks this trip while it is open and visible. No background, push or email alerts.';
+
+type Bars = { t: number[]; c: number[]; prev: number | null };
+type Print = { t: number; px: number; prev: number | null };
+
+// Replace the forming minute or add the next actual print. A new session needs its own bars.
+export function followIntraday(bars: Bars, q?: Print): Bars {
+  const last = bars.t.at(-1);
+  if (!last || !q || !Number.isFinite(q.px) || q.px <= 0 || q.t < last || quoteDay(last) !== quoteDay(q.t)) return bars;
+  const replace = Math.floor(last / 60) === Math.floor(q.t / 60);
+  const end = bars.t.length - Number(replace);
+  return {
+    t: [...bars.t.slice(0, end), q.t],
+    c: [...bars.c.slice(0, end), q.px],
+    prev: q.prev != null && Number.isFinite(q.prev) && q.prev > 0 ? q.prev : bars.prev,
+  };
+}
+
+const chartTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: INDIA, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
+export function intradayCaption(sec?: number) {
+  return sec && quoteDay(sec) ? `1-minute bars · ${chartTime.format(sec * 1000)} IST` : '1-minute bars';
+}

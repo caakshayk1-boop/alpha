@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useTrips, useWatch, loadSeries, type Quote, type Range, type Series } from './store.ts';
 import { feedCards, fmt, makeMatcher, quoteOf, search, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Stock, type Trip, type TripKind } from './rules.ts';
 import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
-import { closeBasis, quoteBasis, TRIP_LIMIT } from './trust.ts';
+import { closeBasis, quoteBasis, followIntraday, intradayCaption, TRIP_LIMIT } from './trust.ts';
 import { TABS, MORE, type Tab } from './nav.ts';
 import { moveContext } from '../lib/move-context.ts';
 import { proShell } from '@askakshay/ui/pro/shell';
@@ -532,9 +532,24 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
   const s = p.bySym.get(sym);
   const qq = s ? quoteOf(s, p.live.get(sym)) : null;
   const [r, setR] = useState<Range>('1D');
-  const [series, setSeries] = useState<Series | null | 'loading'>('loading');
+  const [chart, setChart] = useState<{range: Range; bars: Series | null} | null>(null);
   const [tripOpen, setTripOpen] = useState(false);
-  useEffect(() => { let on = true; setSeries('loading'); loadSeries(sym, r).then((x) => on && setSeries(x)); return () => { on = false; }; }, [sym, r]);
+  // Follow the existing visible-tab checks. Refill minute history without flashing a loading state.
+  const minute = r === '1D' ? Math.floor((p.liveState?.checkedAt ?? 0) / 60000) : 0;
+  useEffect(() => {
+    let active = true;
+    loadSeries(sym, r).then((bars) => {
+      if (!active) return;
+      setChart(old => {
+        if (old?.range === r && old.bars && (!bars || (bars.t.at(-1) ?? 0) < (old.bars.t.at(-1) ?? 0))) return old;
+        return {range: r, bars};
+      });
+    });
+    return () => { active = false; };
+  }, [sym, r, minute]);
+  const bars = chart?.range === r ? chart.bars : 'loading';
+  const tick = p.live.get(sym);
+  const series = useMemo(() => r === '1D' && bars && bars !== 'loading' ? followIntraday(bars, tick) : bars, [bars, r, tick]);
   const news = useMemo(() => p.news.filter((n) => p.match(n).includes(sym)).slice(0, 4), [p.news, p.match, sym]);
   const rb = p.hub?.rulebook?.bySym[sym] ?? [];
   /* The move in context: its size against the stock's usual daily range, and its sector's median on the same basis
@@ -560,7 +575,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
         {(['1D', '3M', '1Y', '5Y'] as Range[]).map((x) => <button key={x} type="button" role="tab" aria-selected={r === x} onClick={() => setR(x)}>{x}</button>)}
       </div>
       <div className="ss-chart">
-        {series === 'loading' ? <div className="skel" style={{ height: 240 }} role="status"><span className="sr">Loading chart…</span></div> : series ? <Chart t={series.t} c={series.c} base={r === '1D' ? series.prev : null} intraday={r === '1D'} label={r === '1D' ? 'Today, 5-minute bars' : `Daily closes, ${r}`} /> : <p className="muted chart-empty">Chart unavailable for this range.</p>}
+        {series === 'loading' ? <div className="skel" style={{ height: 240 }} role="status"><span className="sr">Loading chart…</span></div> : series ? <Chart t={series.t} c={series.c} base={r === '1D' ? series.prev : null} intraday={r === '1D'} label={r === '1D' ? intradayCaption(series.t.at(-1)) : r === '5Y' ? 'Weekly closes, 5Y' : `Daily closes, ${r}`} /> : <p className="muted chart-empty">Chart unavailable for this range.</p>}
       </div>
 
       <div className="ss-actions">

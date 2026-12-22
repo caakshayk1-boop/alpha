@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLite, parseNews, makeMatcher, tripState, parseTrips, feedCards, storySlides, breadth, sectors, search, editionOf, fmt, quoteOf, todayNews } from '../src/app-hub/rules.ts';
-import { closeBasis, quoteBasis } from '../src/app-hub/trust.ts';
+import { closeBasis, quoteBasis, followIntraday, intradayCaption } from '../src/app-hub/trust.ts';
 
 const cols = ['sym', 'name', 'sector', 'tier', 'price', 'r1d', 'r1m', 'pe', 'roce', 'comp', 'mcap', 'price_as_of', 'price_flagged_stale', 'q', 'g', 'v', 'tech', 'risk_level', 'vet_status', 'next_earnings'];
 const row = (sym, name, sector, price, r1d, mcap, next = null) => [sym, name, sector, 'large', price, r1d, 1, 20, 15, 60, mcap, '2026-12-04', false, 70, 60, 50, 40, 'LOW', 'cleared', next];
@@ -123,4 +123,20 @@ test('repeat symbols, syndicated headlines, tracking links and alerts appear onc
   assert.deepEqual(news.map(n => n.title), ['Latest', 'Different']);
   const trip = {id:'a',sym:'TCS',kind:'above',level:20,made:123};
   assert.equal(parseTrips([trip,{...trip,id:'b'},{...trip,id:'c',level:21}]).length, 2);
+});
+
+test('the open one-day chart follows newer quotes without duplicate minutes or mixed sessions', () => {
+  const t = Date.parse('2026-12-22T10:05:00+05:30')/1000;
+  const start = { t:[t-60,t], c:[100,101], prev:99 };
+  const tick = { t:t+12, px:101.01, prev:99 };
+  const now = followIntraday(start, tick);
+  assert.deepEqual(now.c,[100,101.01]);
+  assert.deepEqual(now.t,[t-60,t+12]);
+  assert.deepEqual(start.c,[100,101]);
+  const later = followIntraday(now, {...tick,t:t+75,px:102});
+  assert.deepEqual(later.c,[100,101.01,102]);
+  assert.equal(followIntraday(later,tick),later);
+  assert.equal(followIntraday(later,{...tick,t:t+86400}),later);
+  assert.equal(followIntraday(later,{...tick,t:t+90,px:0}),later);
+  assert.match(intradayCaption(later.t.at(-1)),/1-minute bars · 22 Dec.*10:06 IST/);
 });

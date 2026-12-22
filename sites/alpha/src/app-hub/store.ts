@@ -120,7 +120,7 @@ export const useWatch = () => useStored<string[]>(WATCH_KEY, parseWatch, []);
 export const useTrips = () => useStored<Trip[]>(TRIPS_KEY, parseTrips, []);
 export const useSeen = () => useStored<string>(SEEN_KEY, (v) => (typeof v === 'string' ? v : ''), '');
 
-/** One company's chart: today's 5-minute bars, or daily closes over a range. */
+/** One company's chart: one-minute session bars, daily closes, or weekly closes for five years. */
 export type Range = '1D' | '3M' | '1Y' | '5Y';
 export interface Series { t: number[]; c: number[]; prev: number | null }
 export async function loadSeries(sym: string, r: Range): Promise<Series | null> {
