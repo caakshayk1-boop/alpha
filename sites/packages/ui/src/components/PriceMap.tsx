@@ -7,7 +7,7 @@ interface Props {
   title: string;
   rows: Row[];
   open: (symbol: string) => void;
-  state?: { phase: string; checkedAt?: number; received?: number } | null;
+  state?: { phase: string; markSession?: string; checkedAt?: number; received?: number } | null;
   offline: boolean;
   largeCaps?: boolean;
 }
@@ -42,6 +42,7 @@ export function PriceMap({title, rows, open, state, offline, largeCaps}: Props) 
     : failed && !closed ? 'Retrying quotes' : slow ? 'Feed lagging' : newest ? closed ? 'Last trade' : 'Delayed' : 'Dated prices';
   const basis = newest ? calendar.format(newest) + ' · ' + ist.format(newest) + ' IST' : '';
   const display = expanded ? list : list.slice(0, 6);
+  const settled = closed && !newest && !!state?.markSession && list.every(x=>x.day===state.markSession && x.px!=null);
   const daily = (newest ? delayed : list).filter(x => Number.isFinite(x.pct));
   const up = daily.filter(x => x.pct! > 0).length, down = daily.filter(x => x.pct! < 0).length;
   if (!rows.length) return null;
@@ -78,7 +79,7 @@ export function PriceMap({title, rows, open, state, offline, largeCaps}: Props) 
       })}
     </div>
     <div className="pm-info">
-      <span>{!offline && newest ? delayed.length + '/' + list.length + ' delayed · Yahoo Finance' : 'Published prices'}{daily.length ? ' · 1D' : ''}</span>
+      <span>{!offline && newest ? delayed.length + '/' + list.length + ' delayed · Yahoo Finance' : settled ? list.length+'/'+list.length+' at close' : 'Published prices'}{daily.length ? ' · 1D' : ''}</span>
       <span>{busy ? 'Checking…' : offline ? 'Updates paused' : checked ? 'Checked ' + ist.format(checked) + ' IST' : 'Waiting for quotes'}</span>
     </div>
     {auction && <p className="pm-note">Auction window · indicative prices only. Published records stay unchanged.</p>}

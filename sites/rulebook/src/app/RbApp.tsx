@@ -1,3 +1,4 @@
+import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
@@ -72,7 +73,7 @@ export default function RbApp({ d }: { d: RbData }) {
     const m = marks[e.id];
     const observation = state?.phase === 'auction' && e.markDay && e.markDay < state.markSession;
     const q = m.source === 'delayed' || observation ? state?.quotes.get(e.sym) : null;
-    return {sym:e.sym, px:q?.px ?? m.px, day:e.markDay, t:q?.t, pct:q?.pct ?? null};
+    return {sym:e.sym, px:q?.px ?? m.px, day:e.markDay, t:q?.t, pct:q ? q.pct??null : e.closeMove??null};
   }), [d.open, marks, state]);
   const active = TABS.find((t) => t.id === tab)!;
   const p: P = { d, state, entry, marks, open, go, checked, offline };
@@ -234,6 +235,7 @@ function Today(p: P) {
   const warnings = cards.filter((c) => c.kind === 'alert' || c.kind === 'due');
   const activity = cards.filter((c) => c.kind !== 'alert' && c.kind !== 'due');
   const estimate = useMemo(() => markedPortfolio(d, p.marks), [d, p.marks]);
+  const settled=settledBook(d.open.map(x=>({mark:x.last,markDay:x.markDay})),p.state);
   const curve = d.curve.flatMap(x => x.ret == null ? [] : [x.ret]);
   return (
     <>
@@ -259,8 +261,8 @@ function Today(p: P) {
 
       <section className="card rb-open-summary" aria-labelledby="h-marks">
         <div className="card-head"><h2 id="h-marks">Since the {d.asOf ? dmy(d.asOf) : 'ledger'} close</h2><a className="link" href="/calls/">View entries</a></div>
-        <p className="rb-basis">Move on the open entries after the open P&amp;L above · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.sinceClose} />}</p>
-        <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
+        <p className="rb-basis">Move on the open entries after the open P&amp;L above · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : settled ? <b>Market closed</b> : <Money v={estimate.sinceClose} />}</p>
+        <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : settled ? `No comparable later quotes available. All ${d.open.length} entries are priced at the ${dmy(d.asOf)} close.` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
       </section>
 
       <SinceVisit d={d} />
@@ -317,9 +319,10 @@ function EntryList(p: P & { compact?: boolean }) {
   if (!p.d.open.length) return <p className="muted">No open entries at this close.</p>;
   return <ul className="pos">{p.d.open.map((e) => <EntryRow key={e.id} e={e} {...p} />)}</ul>;
 }
-function EntryRow({ e, d, marks, open, compact }: P & { e: Entry; compact?: boolean }) {
+function EntryRow({ e, d, marks, open, compact, state }: P & { e: Entry; compact?: boolean }) {
   const mark = marks[e.id] ?? entryMark(e, null, 0);
   const px = mark.px;
+  const dayMove=mark.source==='delayed' ? state?.quotes.get(e.sym)?.pct : e.closeMove;
   const m = liveMove(e, px);
   const pos = track(e, px);
   const f = flag(e, px, d.asOf);
@@ -330,7 +333,7 @@ function EntryRow({ e, d, marks, open, compact }: P & { e: Entry; compact?: bool
       <button type="button" onClick={() => open(e.sym, e.id)} data-flag={f || undefined}>
         <span className="pos-id"><b>{e.sym}</b>{!compact && <Tag d={d} id={e.screen} />}</span>
         <span className="pos-px"><Roll value={px} prefix="₹" /><span className="r-chip" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></span>
-        <small className="pos-left">{markLabel(mark)}{f === 'below-stop' ? ' · At or below stop' : f === 'near-stop' ? ' · Near stop' : ''}</small>
+        <small className="pos-left">{markLabel(mark)}{dayMove!=null?' · Day '+fmt.pct(dayMove):''}{f === 'below-stop' ? ' · At or below stop' : f === 'near-stop' ? ' · Near stop' : ''}</small>
         {!compact && <span className="pos-bar" aria-hidden="true"><i style={hyd ? { transform: `scaleX(${pos ?? 0})` } : undefined} /></span>}
         {!compact && <small className="pos-left">{left != null ? (left > 0 ? `Out by ${dmy(e.exitBy)} · ${left} ${left === 1 ? 'day' : 'days'} left` : 'The one-month limit ends at this close') : ''}</small>}
       </button>

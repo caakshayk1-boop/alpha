@@ -1,5 +1,6 @@
 /* Tripwire app: the build-time snapshot the app island starts from. Every figure comes from Tripwire's own modules
    (the same ones the Control Room, the Book and the Record read); this file only gathers them into one plain object. */
+import { datedMove } from '@askakshay/ui/components/price-list.ts';
 import { lastClose } from '../lib/display-prices.ts';
 import { paperPnl } from '../lib/paper-pnl.ts';
 import { tw, lastDay, signals, universe } from '../lib/load.ts';
@@ -32,7 +33,7 @@ export function appData(): TwData {
     const mark = typeof o.mark === 'number' ? o.mark : null;
     const lad = ladder(p), t1Hit = !!o.t1Hit;
     const priceRow=openRows.get(x.pickId);
-    return { qty:priceRow?.qty??null, net:priceRow?.value??null, id: x.pickId, sym: p.sym, name: names.get(p.sym) ?? p.sym, engine: p.engine, asOf: p.asOf, entryDay: o.entryDay ?? null, entry, stop: p.stop, horizon: p.horizon,
+    return { closeMove:datedMove(lastClose(p.sym),mark,o.markDay), qty:priceRow?.qty??null, net:priceRow?.value??null, id: x.pickId, sym: p.sym, name: names.get(p.sym) ?? p.sym, engine: p.engine, asOf: p.asOf, entryDay: o.entryDay ?? null, entry, stop: p.stop, horizon: p.horizon,
       left: typeof o.sessions === 'number' ? p.horizon - o.sessions : null, mark, markDay: o.markDay ?? null, r: liveR({ entry, stop: p.stop, t1Hit, ...lad }, mark), t1Hit, ...lad };
   }).sort((a, b) => (a.left ?? 9999) - (b.left ?? 9999) || a.sym.localeCompare(b.sym));
 

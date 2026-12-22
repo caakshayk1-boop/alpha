@@ -1,5 +1,6 @@
 /* Rulebook app: the build-time snapshot the app island starts from. Every figure comes from the Rulebook's own
    modules — the same ones the Ledger console, Entries, Screens and Record pages read — gathered into one object. */
+import { datedMove } from '@askakshay/ui/components/price-list.ts';
 import { lastClose } from '../lib/display-prices.ts';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { callModels } from '@rb/callpage.ts';
@@ -21,7 +22,7 @@ export function appData(): RbData {
   const hrefOf = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, `/call/${c.slug}/`]));
   const pts = heroSeries(L, 'all'); const last = pts.at(-1);
   const isNew = (d: string | null) => !!d && !!L.as_of && (Date.parse(L.as_of) - Date.parse(d)) / DAY >= 0 && (Date.parse(L.as_of) - Date.parse(d)) / DAY <= 7;
-  const open = rows.filter((t) => t.status === 'open').map((t) => ({ id: t.id, sym: t.symbol, screen: t.screen_id, entry: t.entry, entryPx: t.entry_px, qty: t.qty, invested: t.invested, last: t.last, markDay: source.get(t.id)?.markDay ?? null, lastFillDay: source.get(t.id)?.fills.map((f) => f.date).sort().at(-1) ?? null, stop: t.stop, target: t.target, exitBy: t.exit_by, pnl: t.pnl, pct: t.pct, href: hrefOf.get(t.id) ?? null, isNew: isNew(t.entry) }))
+  const open = rows.filter((t) => t.status === 'open').map((t) => ({ id: t.id, sym: t.symbol, screen: t.screen_id, entry: t.entry, entryPx: t.entry_px, closeMove:datedMove(lastClose(t.symbol),t.last,source.get(t.id)?.markDay), qty: t.qty, invested: t.invested, last: t.last, markDay: source.get(t.id)?.markDay ?? null, lastFillDay: source.get(t.id)?.fills.map((f) => f.date).sort().at(-1) ?? null, stop: t.stop, target: t.target, exitBy: t.exit_by, pnl: t.pnl, pct: t.pct, href: hrefOf.get(t.id) ?? null, isNew: isNew(t.entry) }))
     .sort((a, b) => (a.exitBy ?? '9').localeCompare(b.exitBy ?? '9') || a.sym.localeCompare(b.sym));
   const closed = rows.filter((t) => t.status === 'closed' && t.pnl != null && t.exit).map((t) => ({ sym: t.symbol, screen: t.screen_id, exit: t.exit!, pnl: t.pnl!, pct: t.pct, reason: t.reason, href: hrefOf.get(t.id) ?? null }))
     .sort((a, b) => b.exit.localeCompare(a.exit) || a.sym.localeCompare(b.sym));

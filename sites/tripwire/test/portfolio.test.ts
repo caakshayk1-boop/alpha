@@ -23,3 +23,17 @@ test('current and last close move together while dated selections remain unchang
  assert.equal(priceLine(x,{...state,phase:'closed',markSession:day}).price,90);
  assert.equal(closeRow('A',{last_date:day,price:90,r1d:-5},'2026-12-22').move,null);
 });
+
+import { datedMove, settledBook } from '../../packages/ui/src/components/price-list.ts';
+test('a settled book is complete only when every mark matches the session',()=>{
+ const day='2026-12-22',state={phase:'closed',markSession:day};
+ const x={sym:'X',day,price:102,move:2};
+ assert.equal(datedMove(x,102,day),2);
+ assert.equal(datedMove(x,100,day),null);
+ assert.equal(datedMove(x,102,'2026-12-21'),null);
+ const row={markDay:day,mark:102};
+ assert.equal(settledBook([row],state),true);
+ assert.equal(settledBook([row,{...row,mark:null}],state),false);
+ assert.equal(settledBook([row],{...state,phase:'continuous'}),false);
+ assert.equal(settledBook([row],{...state,markSession:'2026-12-23'}),false);
+});

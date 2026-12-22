@@ -4,7 +4,7 @@ import { marketActiveNow } from '../../../../apps/tripwire/src/calendar.ts';
 /* Tripwire app: pure rules over the baked data and the live tick. No DOM, no fetch: tested in test/app-logic.test.ts.
    Every figure is the nightly ledger's; live prices only re-mark open positions between closes, and say so. */
 
-export interface OpenPos { qty?:number|null; net?:number|null; id: string; sym: string; name: string; engine: string; asOf: string; entryDay?: string | null; entry: number; stop: number; horizon: number; left: number | null; mark: number | null; markDay: string | null; r: number | null; t1Hit: boolean; /** the profit ladder in R (exits.ts): null when the pick trades without one */ t1R: number | null; t2R: number | null }
+export interface OpenPos { closeMove?: number|null; qty?:number|null; net?:number|null; id: string; sym: string; name: string; engine: string; asOf: string; entryDay?: string | null; entry: number; stop: number; horizon: number; left: number | null; mark: number | null; markDay: string | null; r: number | null; t1Hit: boolean; /** the profit ladder in R (exits.ts): null when the pick trades without one */ t1R: number | null; t2R: number | null }
 export interface ClosedPos { sym: string; engine: string; exitDay: string; r: number }
 export interface QItem { sym: string; engine: string; detail: string; r?: number | null }
 export interface QGroup { id: 'closed' | 'taken' | 'skipped' | 'due'; title: string; items: QItem[] }

@@ -5,7 +5,7 @@
 import { paperQuoteFor } from '@askakshay/ui/components/paper-pnl.mjs';
 import { quoteStamp } from '@askakshay/ui/nse-quotes';
 
-export interface Entry { id: string; sym: string; screen: string; entry: string | null; entryPx: number | null; qty: number | null; invested: number | null; last: number | null; markDay: string | null; lastFillDay: string | null; stop: number | null; target: number | null; exitBy: string | null; pnl: number | null; pct: number | null; href: string | null; isNew: boolean }
+export interface Entry { closeMove?: number|null; id: string; sym: string; screen: string; entry: string | null; entryPx: number | null; qty: number | null; invested: number | null; last: number | null; markDay: string | null; lastFillDay: string | null; stop: number | null; target: number | null; exitBy: string | null; pnl: number | null; pct: number | null; href: string | null; isNew: boolean }
 export interface Closed { sym: string; screen: string; exit: string; pnl: number; pct: number | null; reason: string; href: string | null }
 export interface Waiting { sym: string; screen: string }
 export interface ScreenCard { prices?: import('@askakshay/ui/components/price-list.ts').CloseRow[]; id: string; name: string; short: string; rule: string; open: number; net: number | null; listed: number | null; runDate: string | null }

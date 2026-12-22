@@ -1,3 +1,4 @@
+import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { markTotal, type Position } from '../lib/portfolio.ts';
 import { clearPriceGlow, glowPrice, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { paperQuoteFor, tone } from '@askakshay/ui/components/paper-pnl.mjs';
@@ -50,6 +51,12 @@ function init() {
     const total=markTotal(values);
     const label=document.querySelector('[data-current-value]'),note=document.querySelector('[data-current-detail]');
     const signed=(n:number)=>(n>0?'+':n<0?'−':'')+'₹'+px(Math.abs(n));
+    if(settledBook(rows.map(r=>({mark:r.input.mark,markDay:r.markDay})),state)) {
+      const net=values.every(v=>v.net!=null && Number.isFinite(v.net))?values.reduce((n,v)=>n+Math.round(v.net!*100),0)/100:null;
+      if(label)label.textContent=net==null?'Market closed · latest marks':'Open P&L at close · '+signed(net);
+      if(note)note.textContent=rows.length+'/'+rows.length+' positions · '+state.markSession+' close · prices resume next session';
+      return;
+    }
     if(label)label.textContent=total.net!=null?'Estimated open P&L · '+signed(total.net):total.delta!=null?'Move since recorded marks · '+signed(total.delta):'Current estimate unavailable';
     if(note)note.textContent=total.covered+'/'+total.count+' comparable positions · '+(total.delta==null?'Showing recorded marks until all positions are priced.'
       :(total.net!=null?signed(total.delta)+' since recorded marks · ':'')+'Charges held at close · Yahoo Finance · delayed · oldest '+quoteStamp(total.oldest));

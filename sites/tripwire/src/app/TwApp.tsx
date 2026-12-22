@@ -1,3 +1,4 @@
+import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { markTotal } from '../lib/portfolio.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
@@ -134,7 +135,7 @@ export default function TwApp({ d }: { d: TwData }) {
     // Auction observations can appear in the quote panel, never in the paper result.
     const q = positionTick(x, !offline && phase === 'auction' ? state?.quotes.get(x.sym) : ticks[x.sym]);
     return {sym:x.sym, px:q?.px ?? x.mark, day:x.markDay, t:q?.t,
-      pct:q?.prev && q.prev > 0 ? (q.px / q.prev - 1) * 100 : null};
+      pct:q ? (q.prev && q.prev>0 ? (q.px/q.prev-1)*100 : null) : x.closeMove??null};
   }), [d.open, ticks, offline, phase, state]);
   const prices = <PriceMap title="Open positions" rows={tiles} state={state} offline={offline} open={open} />;
 
@@ -334,7 +335,7 @@ function Today(p: P & { prices: ReactNode; now: number | null; checkedAt: string
       <section className="card" aria-labelledby="h-open-preview">
         <div className="card-head"><h2 id="h-open-preview">Open book · {d.open.length}</h2><button className="link tw-link-button" type="button" onClick={() => p.go('book')}>Book</button></div>
         <PosList {...p} limit={3} />
-        <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
+        <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : settledBook(d.open,p.state)?'All open positions are priced at the latest published close.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
       </section>
 
 
@@ -414,6 +415,7 @@ function PosRow({ x, ticks, open, compact, phase }: P & { x: OpenPos; compact?: 
   const tk = positionTick(x, ticks[x.sym]);
   const px = tk?.px ?? x.mark;
   const r = liveR(x, px) ?? x.r;
+  const dayMove=tk ? tk.prev && tk.prev>0 ? (tk.px/tk.prev-1)*100 : null : x.closeMove;
   const n = near(r, x);
   const left = x.left != null ? (x.left > 0 ? `${x.left} of ${x.horizon} sessions left` : 'Time stop at the next close') : '';
   return (
@@ -421,14 +423,16 @@ function PosRow({ x, ticks, open, compact, phase }: P & { x: OpenPos; compact?: 
       <button type="button" className="rr-row" onClick={() => open(x.sym, x.id)} data-near={n || undefined}>
         <span className="rr-name pos-id"><b>{x.sym}</b><small><span className="eng-dot" data-eng={x.engine} aria-hidden="true" />{x.engine}{compact ? '' : ' · ' + x.name}</small></span>
         <span className="rr-val pos-px"><Roll value={px} prefix="₹" /><small data-tone={toneR(r)}>{fmtR(r)}</small></span>
-        {!compact && <small className="rr-note pos-left">{tk ? tickBasis(tk, phase) : closeBasis(x.markDay)}{left ? ' · ' + left : ''}{x.t1Hit ? ' · first target filled' : ''}{n === 'stop' ? ' · near its stop' : n === 'target' ? ' · near its first target' : ''}</small>}
+        {!compact && <small className="rr-note pos-left">{tk ? tickBasis(tk, phase) : closeBasis(x.markDay)}{dayMove!=null?' · Day '+fmt.pct(dayMove):''}{left ? ' · ' + left : ''}{x.t1Hit ? ' · first target filled' : ''}{n === 'stop' ? ' · near its stop' : n === 'target' ? ' · near its first target' : ''}</small>}
       </button>
     </li>
   );
 }
-function OpenValue({d,ticks,phase}:P) {
+function OpenValue({d,ticks,phase,state}:P) {
   const rows=d.open.map(x=>{const q=positionTick(x,ticks[x.sym]);return {qty:x.qty,mark:x.mark,net:x.net,price:q?.px,t:q?.t,r:liveR(x,q?.px)};});
   if(!rows.length) return null;
+  const settled=settledBook(d.open,state);
+  const filed=settled&&rows.every(x=>x.net!=null&&Number.isFinite(x.net)) ? rows.reduce((s,x)=>s+Math.round(x.net!*100),0)/100:null;
   const estimate=markTotal(rows);
   const quoted=rows.filter(x=>x.r!=null).length;
   const recorded=bookLive(d.open, {});
@@ -436,11 +440,12 @@ function OpenValue({d,ticks,phase}:P) {
   const displayR=latestR??(d.open.every(x=>x.r!=null)?recorded.r:null);
   const signed=(n:number)=>(n<0?'−':n>0?'+':'')+'₹'+fmt.px(Math.abs(n));
   return <section className="card hero" aria-label="Open paper book" data-market-total>
-    <div className="hero-head"><span>{latestR==null?'Open book · recorded closes':phase==='closed'?'Open book · last trades':'Open book · delayed'}</span><span className="muted">{quoted}/{rows.length} quotes</span></div>
+    <div className="hero-head"><span>{latestR==null?'Open book · recorded closes':phase==='closed'?'Open book · last trades':'Open book · delayed'}</span><span className="muted">{settled?rows.length:quoted}/{rows.length} {settled?"at close":"quotes"}</span></div>
     <div className="tw-hero-num" data-tone={toneR(displayR)}>{(displayR??0)>0&&<span className="hero-sign">+</span>}<Roll className="hero-num" value={displayR} dp={2}/><span className="hero-unit">R</span></div>
     {estimate.delta!=null && <p className="hero-sub">{estimate.net!=null && <>Estimated open P&amp;L <b>{signed(estimate.net)}</b> · </>}{signed(estimate.delta)} since recorded marks</p>}
     {latestR!=null && <p className="muted">Yahoo Finance · {phase==='closed'?'last trades':'delayed'} · oldest {quoteStamp(Math.min(...rows.map(x=>x.t!)))}{estimate.net!=null?' · charges held at close':''}</p>}
-    {latestR==null && <p className="muted">{phase==='auction'?'Auction in progress. ':''}Current total requires all positions. Showing recorded marks.</p>}
+    {settled && <p className="hero-sub">Market closed · {filed!=null?'Open P&L after modelled costs '+signed(filed):'All positions marked at the published close'}</p>}
+    {!settled && latestR==null && <p className="muted">{phase==='auction'?'Auction in progress. ':''}Current total requires all positions. Showing recorded marks.</p>}
     <p className="muted">Price-based R before costs · {longDate(d.asOf)} close {d.open.every(x=>x.r!=null)?fmtR(recorded.r):'unavailable'}{d.book.deployedInr!=null?` · ₹${fmt.px(d.book.deployedInr,0)} deployed on paper`:''}.</p>
   </section>;
 }

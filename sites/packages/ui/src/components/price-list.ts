@@ -21,3 +21,13 @@ export function priceLine(row:CloseRow,state?:MarketState|null,close=false) {
 export const money=(p?:number|null)=>valid(p)&&p>0?'₹'+p.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):'Unavailable';
 export const percent=(p?:number|null)=>valid(p)?(p>0?'+':'')+p.toFixed(2)+'%':'—';
 export const prefix=(phase?:string)=>phase==='closed'?'Last trade':phase==='auction'?'Auction':'Delayed';
+
+// Never attach a move from a different date or an adjusted price to a ledger mark.
+export function datedMove(source:CloseRow,mark:number|null,day?:string|null) {
+  return day && day===source.day && valid(mark) && mark>0 && valid(source.price)
+    && Math.abs(mark-source.price)<0.005 && valid(source.move) ? source.move:null;
+}
+export function settledBook(rows:{markDay?:string|null; mark?:number|null}[],state?:Pick<MarketState,'phase'|'markSession'>|null) {
+  return !!state?.markSession && state.phase==='closed' && rows.length>0 &&
+    rows.every(x=>x.markDay===state.markSession && valid(x.mark) && x.mark>0);
+}
