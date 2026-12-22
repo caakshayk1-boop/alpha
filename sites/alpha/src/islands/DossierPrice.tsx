@@ -2,17 +2,13 @@ import { useEffect, useRef } from 'react';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
 import { quoteStamp } from './live.ts';
 import { useLiveQuote } from './useLiveQuote.ts';
-import { quoteIsScreenPrice } from '../lib/screener-price.ts';
 import { num, pct, dir, longDate } from '../lib/format.ts';
 import { moveContext, type SectorMove } from '../lib/move-context.ts';
 
 /** The dossier's headline price. The slot is server-rendered with the published screen price, so the page
     never waits on the quote feed; when the Worker's delayed quote for this session arrives it takes the
     headline, labelled with its own time, and the screen price steps down to a dated reference line. When no
-    quote comes — feed down, symbol not carried, session not quotable — the screen price keeps the headline
-    with its date and basis, exactly as before. A quote that prints the screen price itself is the same
-    figure (the session's last trade IS the published close), so it never re-labels the headline: one
-    figure, one label, on every page (review A5). No price is ever shown without the basis that dates it. */
+    quote comes, keep the dated publication. */
 export default function DossierPrice({ sym, price, closeDay, basisLabel, atHigh, closeMove, atrPct = null, sectorMove = null }: {
   sym: string;
   price: number | null;
@@ -23,8 +19,7 @@ export default function DossierPrice({ sym, price, closeDay, basisLabel, atHigh,
   atrPct?: number | null;
   sectorMove?: SectorMove | null;
 }) {
-  const { quote: rawQuote, afterHours } = useLiveQuote(sym);
-  const quote = quoteIsScreenPrice(rawQuote, price) ? null : rawQuote;
+  const { quote, afterHours } = useLiveQuote(sym,price,closeDay);
   const priceRef = useRef<HTMLSpanElement>(null);
   const lastQuote = useRef<{ px: number; t: number } | null>(null);
   useEffect(() => {
@@ -44,7 +39,7 @@ export default function DossierPrice({ sym, price, closeDay, basisLabel, atHigh,
   return (
     <>
       <div className="dossier-price">
-        <span className={`t-figure${shown !== null ? '' : ' is-empty'}`} ref={priceRef} data-price-pulse data-price-basis={quote ? (afterHours ? 'last-trade' : 'published') : 'published'}>
+        <span className={`t-figure${shown !== null ? '' : ' is-empty'}`} ref={priceRef} data-price-pulse data-price-basis={quote ? (afterHours ? 'last-trade' : 'delayed') : 'published'}>
           {shown !== null ? `₹${num(shown, 2)}` : 'No price published'}
         </span>
         {move !== null && move !== undefined && (

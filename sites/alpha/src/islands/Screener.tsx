@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { subscribeScreenQuotes, type LiveState } from './live.ts';
+import { PriceBasis } from './PriceBasis.tsx';
+import { subscribeScreenQuotes, quoteStamp, type LiveState } from './live.ts';
 import ScreenPrice from './ScreenPrice.tsx';
-import {editionDayMove,moreRecentScreenPrice} from '../lib/screener-price.ts';
+import {editionDayMove,currentPrice} from '../lib/screener-price.ts';
 import {initialScreenView,readScreenView,saveScreenView,screenView,screenViewParams,type ScreenView} from '../lib/screen-view.ts';
 import {longDate, num} from '../lib/format.ts';
 import {readCompare, toggleCompare, COMPARE_EVENT, COMPARE_MAX} from '../lib/compare-store.ts';
@@ -15,7 +16,7 @@ type Row = [string, string, string | null, string | null, number | null, number 
    for the close it is not dated to. The rest are simply figures the screen did not publish. */
 const COLS = [
   { k: 'comp', i: 9, label: 'Score', fmt: (v: number) => v.toFixed(1), empty: 'Not scored' },
-  { k: 'r1d', i: 5, label: 'Day', fmt: (v: number) => sgn(v), empty: 'Not at this close' },
+  { k: 'r1d', i: 5, label: 'Day', fmt: (v: number) => sgn(v), empty: 'Move unavailable' },
   { k: 'rsi', i: 21, label: 'RSI', fmt: (v: number) => v.toFixed(1), empty: 'Not published' },
   { k: 'r1m', i: 6, label: '1 month', fmt: (v: number) => sgn(v), empty: 'Not published' },
   { k: 'pe', i: 7, label: 'P/E', fmt: (v: number) => v.toFixed(1), empty: 'Not published' },
@@ -60,7 +61,7 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
   useEffect(() => {
     let saved:ScreenView|null=null;
     try { saved=readScreenView(window.localStorage); } catch { /* restricted origin */ }
-    setView(initialScreenView(new URLSearchParams(location.search),saved));
+    setView(initialScreenView(new URLSearchParams(location.search),saved ? {...saved,publishedOnly:false} : null));
     const request=new AbortController();
     fetch('/data/screen-lite.json',{signal:request.signal}).then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(!d||!Array.isArray(d.rows))throw new Error('Invalid screen');return d;}).then(d=>{if(!request.signal.aborted)setData(d);}).catch(()=>{if(!request.signal.aborted)setErr(true);});
     return ()=>request.abort();
@@ -73,15 +74,15 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
   const keepScreen=()=>{
     let saved=false;
     try { saved=saveScreenView(window.localStorage,view); } catch { /* restricted origin */ }
-    setSaveNote(saved?'Screen saved on this device. It will reopen with these settings.':'This browser did not confirm the save. Your filters are still open here.');
+    setSaveNote(saved?'Filters saved on this device. New screens open on Current.':'This browser did not confirm the save. Your filters are still open here.');
   };
   const [live,setLive]=useState<LiveState|null>(null);
   useEffect(()=>{if(data?.rows?.length)return subscribeScreenQuotes(setLive);},[data]);
   const quotes=useMemo(()=>{
-    const newer=new Map<string,ReturnType<typeof moreRecentScreenPrice>>();
-    if (publishedOnly || !data || !live?.fresh || live.phase==='auction') return newer;
+    const newer=new Map<string,ReturnType<typeof currentPrice>>();
+    if (publishedOnly || !data || !live?.fresh) return newer;
     for (const row of data.rows) {
-      const q=moreRecentScreenPrice(live.quotes.get(row[0]),row[4],row[11],live.markSession,row[12]===true);
+      const q=currentPrice(live.quotes.get(row[0]),row[4],row[11],live.markSession,row[12]===true,live.phase==='closed');
       if (q) newer.set(row[0],q);
     }
     return newer;
@@ -89,11 +90,8 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
   const base=useMemo(()=>data?.rows.map(row=>{
     const q=quotes.get(row[0]);
     const r=[...row] as Row;
-    /* The Day column: a newer delayed quote's move when this session produced one, otherwise the
-       edition's own published move for the row — never a silent dash for a row the screen measured
-       (review A4: the overlay used to blank every unquoted row's move). Rows the edition did not
-       measure at its close keep the null editionDayMove gives them, which the cell names. */
-    r[5]=q?.pct ?? editionDayMove(r[5],r[11]??null,data?.as_of??null,r[12]===true);
+    // Never pair a current price with a different session’s day move.
+    r[5]=q ? q.pct : editionDayMove(r[5],r[11]??null,data?.as_of??null,r[12]===true);
     return r;
   })??[],[data,quotes]);
   const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => r[2] ?? 'Unclassified'))].sort(), [data]);
@@ -113,15 +111,21 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
         <div className="fgroup"><label htmlFor="f-q" className="t-heading">Find</label><input id="f-q" className="input" value={q} onChange={(e) => { updateView({q:e.target.value}); }} placeholder="Name or symbol" /></div>
         <div className="fgroup"><h2 className="t-heading">Sector</h2><div className="chips">{['', ...sectors].map((s) => <button key={s || 'all'} type="button" className="chip" aria-pressed={sector === s} onClick={() => updateView({sector:s})}>{s || 'All sectors'}</button>)}</div></div>
         <div className="fgroup"><h2 className="t-heading">Size</h2><div className="chips">{SIZES.map(([v, l]) => <button key={l} type="button" className="chip" aria-pressed={size === v} onClick={() => updateView({size:v})}>{l}</button>)}</div><p className="asof">Sizes are the screen’s own market-value tiers; a company without one appears only under All sizes.</p></div>
-        <label className="asof"><input type="checkbox" checked={publishedOnly} onChange={e=>updateView({publishedOnly:e.target.checked})} /> Published screen prices only</label>
+        <label className="asof"><input type="checkbox" checked={publishedOnly} onChange={e=>updateView({publishedOnly:e.target.checked})} /> Published screen prices only · Last close</label>
         <button type="button" className="btn" disabled={!data} onClick={keepScreen}>Keep this screen</button>
         <p className="asof" role="status">{saveNote}</p>
       </aside>
       <section className="panel results" aria-label="Results">
         <header><p aria-live="polite"><b className="num">{data ? rows.length.toLocaleString('en-IN') : '…'}</b>{' '}companies, sorted by {col.label.toLowerCase()}</p>
-          {data && <p className="asof">{coverage?.editionDay ? <>Published screen · {longDate(coverage.editionDay)} · {num(coverage.atEdition)} of {num(coverage.total)} companies are priced at this close{coverage.behind ? <>; {num(coverage.behind)} carry the previous close{coverage.behindDay ? <>, dated {longDate(coverage.behindDay)}</> : ''}</> : ''}{coverage.undated ? <>; {num(coverage.undated)} carry no price date</> : ''}. The Day column shows the move at this close; a company priced at the previous close shows a move only when this session’s delayed quote supplies one.</> : 'The published screen did not supply a date; day moves are withheld.'}
-            {quotes.size > 0 ? <>{' '}This session overlays {num(quotes.size)} newer {live?.phase === 'closed' ? 'delayed last trades' : 'delayed quotes'} on the published prices.</> : ''}</p>}
+          {data && <p className="asof">Fundamentals · {data.as_of?longDate(data.as_of):'undated'}{coverage?.behind ? ` · ${num(coverage.behind)} older closes` : ''}</p>}
         </header>
+        <div className="price-choice">
+          <PriceBasis close={publishedOnly} change={publishedOnly=>updateView({publishedOnly})} />
+          <p className="asof">{publishedOnly ? 'Last published close · '+(data?.as_of?longDate(data.as_of):'see row dates')
+            : quotes.size ? `${num(quotes.size)} delayed ${live?.phase==='closed'?'last trades':live?.phase==='auction'?'auction observations':'quotes'} · newest ${quoteStamp(Math.max(...Array.from(quotes.values(),v=>v?.t??0)))} · Yahoo Finance`
+            : live?.checkedAt ? 'No newer quotes available. Showing dated closes.' : 'Checking prices…'}
+            {!publishedOnly && !!live?.checkedAt && live.received===0 && quotes.size>0 ? ' Refresh failed. Showing earlier quotes.' : ''}</p>
+        </div>
         <div className="table-box" tabIndex={0} data-loading={!data || undefined}><table className="tbl">
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => updateView({sort:c.k})}>{c.label}</button></th>)}</tr></thead>
           <tbody>{!data ? <tr><td colSpan={3 + COLS.length} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>

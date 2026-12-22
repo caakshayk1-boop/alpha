@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { subscribeScreenQuotes, type Live, type LiveState } from './live.ts';
+import { currentPrice } from '../lib/screener-price.ts';
 
-/** One company's delayed quote, from the same channel the Catalogue's prices use (the Worker's /api/live):
-    during the session it is the delayed trade; after the close it is the last trade near the close, and the
-    caller labels it so. Null until — and unless — the feed carries this symbol for the current session; the
-    caller then keeps the dated published screen price. A quote is never back-filled from an older session. */
-export function useLiveQuote(sym: string): { quote: Live | null; afterHours: boolean } {
-  const [state, setState] = useState<{ quote: Live | null; afterHours: boolean }>({ quote: null, afterHours: false });
-  useEffect(() => subscribeScreenQuotes((s: LiveState) => setState({
-    quote: s.quotes.get(sym) ?? null,
-    afterHours: s.phase === 'closed',
-  })), [sym]);
-  return state;
+export function usePriceState(enabled=true) {
+  const [state,set]=useState<LiveState|null>(null);
+  useEffect(()=>{ if (enabled) return subscribeScreenQuotes(set); set(null); },[enabled]);
+  return enabled ? state : null;
+}
+export function priceFor(state:LiveState|null,sym:string,price:number|null,day?:string|null,flagged=false) {
+  return currentPrice(state?.quotes.get(sym),price,day,state?.markSession,flagged,state?.phase==='closed');
+}
+export function useLiveQuote(sym:string,price:number|null=null,day?:string|null,flagged=false): { quote:Live|null; afterHours:boolean } {
+  const state=usePriceState();
+  return {quote:priceFor(state,sym,price,day,flagged)??null,afterHours:state?.phase==='closed'};
 }

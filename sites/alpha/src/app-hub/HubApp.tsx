@@ -1,3 +1,5 @@
+import { PriceBasis } from '../islands/PriceBasis.tsx';
+import { priceFor } from '../islands/useLiveQuote.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
@@ -36,7 +38,15 @@ export default function HubApp({ study }: { study?: Study }) {
 
   const stocks = screen.data?.stocks ?? [];
   const bySym = useMemo(() => new Map(stocks.map((s) => [s.sym, s])), [stocks]);
-  const live = offline ? EMPTY : (liveState?.quotes as Map<string, LiveQ> | undefined) ?? EMPTY;
+  const live = useMemo(() => {
+    if (offline || !liveState?.fresh) return EMPTY;
+    const out = new Map<string,LiveQ>();
+    for (const s of bySym.values()) {
+      const q=priceFor(liveState,s.sym,s.price,s.asOf,s.priceStale);
+      if (q) out.set(s.sym,q);
+    }
+    return out;
+  }, [offline, liveState, bySym]);
   const match = useMemo(() => makeMatcher(stocks), [stocks]);
   const q = useMemo(() => new Map((quotes.data ?? []).map((x) => [x.id, x])), [quotes.data]);
   const leadNews = useMemo(() => todayNews(news.data ?? [], match, now ?? undefined), [news.data, match, now]);
@@ -398,6 +408,8 @@ const SORTS: { k: SortKey; label: string; asc?: boolean }[] = [
   { k: 'mcap', label: 'Market value' }, { k: 'pe', label: 'Lowest P/E', asc: true }, { k: 'roce', label: 'ROCE' },
 ];
 function Screen(p: Ctx) {
+  const [published, setPublished] = useState(false);
+  const shownQuotes=published ? EMPTY : p.live;
   const [sort, setSort] = useState<SortKey>('comp');
   const [sector, setSector] = useState('All');
   const [text, setText] = useState('');
@@ -405,26 +417,28 @@ function Screen(p: Ctx) {
   const sectorsList = useMemo(() => ['All', ...[...new Set(p.stocks.map((s) => s.sector).filter((x): x is string => !!x))].sort()], [p.stocks]);
   const rows = useMemo(() => {
     const t = text.trim().toUpperCase();
-    const val = (s: Stock): number | null => sort === 'pct' ? quoteOf(s, p.live.get(s.sym)).pct : sort === 'pe' ? (s.pe != null && s.pe > 0 ? s.pe : null) : s[sort as 'comp' | 'r1m' | 'mcap' | 'roce'];
+    const val = (s: Stock): number | null => sort === 'pct' ? quoteOf(s, shownQuotes.get(s.sym)).pct : sort === 'pe' ? (s.pe != null && s.pe > 0 ? s.pe : null) : s[sort as 'comp' | 'r1m' | 'mcap' | 'roce'];
     const asc = SORTS.find((x) => x.k === sort)?.asc;
     return p.stocks
       .filter((s) => (sector === 'All' || s.sector === sector) && (!t || s.sym.includes(t) || s.name.toUpperCase().includes(t)))
       .map((s) => ({ s, v: val(s) }))
       .sort((a, b) => (a.v == null ? 1 : b.v == null ? -1 : asc ? a.v - b.v : b.v - a.v));
-  }, [p.stocks, p.live, sort, sector, text]);
+  }, [p.stocks, shownQuotes, sort, sector, text]);
   useEffect(() => setShown(40), [sort, sector, text]);
   const show = (v: number | null) => v == null ? '—' : sort === 'pct' || sort === 'r1m' ? fmt.pct(v, 1) : sort === 'mcap' ? fmt.cr(v) : sort === 'roce' ? `${v.toFixed(1)}%` : sort === 'pe' ? v.toFixed(1) : Math.round(v).toString();
   return (
     <>
       <section className="card screen-tools" aria-label="Sort and filter">
+        <PriceBasis close={published} change={setPublished} />
+        <p className="muted">{published ? `Last published close · ${p.asOf ?? 'see dates below'}` : p.offline ? 'Offline · dated closes' : shownQuotes.size ? `${shownQuotes.size} delayed ${p.liveState?.phase==='closed'?'last trades':'quotes'} · other rows show dated closes` : p.liveState?.checkedAt ? 'No newer quotes · dated closes' : 'Checking prices…'}</p>
         <label className="screen-find"><Icon name="search" size={18} /><input value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder="Filter by name or symbol" aria-label="Filter by name or symbol" /></label>
         <div className="seg seg-sm" role="tablist" aria-label="Sort by">{SORTS.map((x) => <button key={x.k} type="button" role="tab" aria-selected={sort === x.k} onClick={() => setSort(x.k)}>{x.label}</button>)}</div>
         <label className="screen-sector">Sector<select value={sector} onChange={(e) => setSector(e.currentTarget.value)}>{sectorsList.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <p className="muted">{rows.length.toLocaleString('en-IN')} companies · score is the daily screen's 0–100 blend of quality, growth, value and trend</p>
+        <p className="muted">{rows.length.toLocaleString('en-IN')} companies · scores and fundamentals · {p.asOf ?? 'date unavailable'}</p>
       </section>
       <section className="card list" aria-label="Companies">
         {!p.stocks.length && <p className="muted">{p.screenFailed ? 'Company screen unavailable.' : 'Loading companies…'}</p>}
-        {rows.slice(0, shown).map(({ s, v }, k) => { const qq = quoteOf(s, p.live.get(s.sym)); return (
+        {rows.slice(0, shown).map(({ s, v }, k) => { const qq = quoteOf(s, shownQuotes.get(s.sym)); return (
           <div className="qrow" key={s.sym}>
             <button type="button" className="qrow-hit" onClick={() => p.open(s.sym)}>
               <span className="rank">{k + 1}</span>

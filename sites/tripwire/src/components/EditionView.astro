@@ -1,4 +1,6 @@
 ---
+import QuoteList from '@askakshay/ui/components/QuoteList.astro';
+import { lastClose } from '../lib/display-prices.ts';
 import FollowButton from './FollowButton.astro';
 import FollowNotice from './FollowNotice.astro';
 import QueueView from './QueueView.astro';
@@ -40,6 +42,7 @@ const isNew = new Set(e.newNames.map((p) => p.id));
   <div class="panel table-box" id="ed-funnel" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">Rule</th><th scope="col" class="r">Eligible</th><th scope="col" class="r">Passed</th><th scope="col" class="r">Observations</th><th scope="col" class="r">Passed, not observed</th><th scope="col" class="r">Stop too wide</th></tr></thead>
     <tbody>{e.engines.map((x) => <tr><th scope="row">{name(x.engine)}</th><td class="r" data-label="Eligible">{eligibleLabel(x.eligible, e.asOf, screen)}</td><td class="r" data-label="Passed">{n0(x.passed)}</td><td class="r" data-label="Observations"><b>{x.picked}</b></td><td class="r" data-label="Passed, not observed">{x.passedNotPicked}</td><td class="r" data-label="Stop too wide">{x.skippedWideStop}</td></tr>)}</tbody></table></div>
   <FollowNotice />
+    {e.asOf===L.days.at(-1)?.asOf && <QuoteList site="tripwire" choice title="Market prices for this edition" rows={[...new Set(e.picks.map(p=>p.sym))].map(lastClose)} />}
   {e.picks.length > 0 ? <div data-ct id="ed-picks">
     <div class="ct-bar" role="group" aria-label="How to read the observations">
       <button type="button" data-ct-show="cards" aria-pressed="true">Cards</button>

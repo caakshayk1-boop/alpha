@@ -1,3 +1,5 @@
+import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
+import { markTotal } from '../lib/portfolio.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Tripwire, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed that ranks what needs a look,
@@ -23,7 +25,7 @@ function readHash(): { tab: Tab; sym: string | null } {
   return { tab: TABS.some((x) => x.id === t) ? (t as Tab) : 'today', sym: s && /^[A-Z0-9&_.-]{1,20}$/.test(s) ? s : null };
 }
 
-type QuoteState = { checkedAt?: number; received?: number; quotes: Map<string, Tick>; phase: string };
+type QuoteState = { markSession:string; checkedAt?: number; received?: number; quotes: Map<string, Tick>; phase: string };
 type Check = 'snapshot' | 'checking' | 'ok' | 'failed';
 
 /** Shared market clock rejects old-session, outside-market and future prints. Batches respect the Worker limit. */
@@ -117,14 +119,17 @@ export default function TwApp({ d }: { d: TwData }) {
   const open = useCallback((s: string, id?: string) => { setEntry(id); setSym(s); pushed.current = true; history.pushState(null, '', `#t=${tab}&s=${encodeURIComponent(s)}`); }, [tab]);
   const close = useCallback(() => { setSym(null); if (pushed.current) { pushed.current = false; history.back(); } else history.replaceState(null, '', tab === 'today' ? location.pathname : `#t=${tab}`); }, [tab]);
 
-  const syms = useMemo(() => [...new Set(d.open.map((p) => p.sym))].sort(), [d.open]);
+  const extra=sym && !d.open.some(x=>x.sym===sym)?sym:null;
+  const onRules=tab==='rules';
+  const syms=useMemo(()=>[...new Set([...d.open.map(p=>p.sym),...(onRules?(d.prices??[]).map(x=>x.sym):[]),
+    ...(extra?[extra]:[])])].sort(),[d.open,d.prices,extra,onRules]);
   const { state, check, checkedAt } = useTicks(syms);
   const { now, offline } = useConnection();
   const published = usePublished(d);
   const phase = state?.phase;
   const ticks = useMemo(() => offline || phase === 'auction' ? {} : Object.fromEntries(state?.quotes ?? []), [state, offline, phase]);
   const active = TABS.find((t) => t.id === tab)!;
-  const p = { d, entry, ticks, open, go, phase };
+  const p = { d, entry, ticks, open, go, phase, state:offline?null:state };
   const tiles = useMemo(() => [...new Map(d.open.map(x => [x.sym, x])).values()].map(x => {
     // Auction observations can appear in the quote panel, never in the paper result.
     const q = positionTick(x, !offline && phase === 'auction' ? state?.quotes.get(x.sym) : ticks[x.sym]);
@@ -204,7 +209,7 @@ export default function TwApp({ d }: { d: TwData }) {
   );
 }
 
-type P = { d: TwData; ticks: Record<string, Tick>; entry?: string; open: (s: string, id?: string) => void; go: (t: Tab) => void; phase?: string };
+type P = { d: TwData; state:QuoteState|null; ticks: Record<string, Tick>; entry?: string; open: (s: string, id?: string) => void; go: (t: Tab) => void; phase?: string };
 
 function R({ r, big = false }: { r: number | null | undefined; big?: boolean }) {
   return <span className={big ? 'r-big' : 'r-chip'} data-tone={toneR(r)}>{fmtR(r)}</span>;
@@ -300,6 +305,7 @@ function Today(p: P & { prices: ReactNode; now: number | null; checkedAt: string
         <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}{stamp(d.ledgerUpdated) ? ` · Ledger file updated ${stamp(d.ledgerUpdated)}.` : ''}</p>
       </section>
 
+      <OpenValue {...p} />
       {p.prices}
       <section className="card tw-rec" aria-labelledby="h-results">
         <div className="tw-rec-main">
@@ -420,18 +426,28 @@ function PosRow({ x, ticks, open, compact, phase }: P & { x: OpenPos; compact?: 
     </li>
   );
 }
+function OpenValue({d,ticks,phase}:P) {
+  const rows=d.open.map(x=>{const q=positionTick(x,ticks[x.sym]);return {qty:x.qty,mark:x.mark,net:x.net,price:q?.px,t:q?.t,r:liveR(x,q?.px)};});
+  if(!rows.length) return null;
+  const estimate=markTotal(rows);
+  const quoted=rows.filter(x=>x.r!=null).length;
+  const recorded=bookLive(d.open, {});
+  const latestR=quoted===rows.length ? Math.round(rows.reduce((a,x)=>a+(x.r??0),0)*100)/100 : null;
+  const displayR=latestR??(d.open.every(x=>x.r!=null)?recorded.r:null);
+  const signed=(n:number)=>(n<0?'−':n>0?'+':'')+'₹'+fmt.px(Math.abs(n));
+  return <section className="card hero" aria-label="Open paper book" data-market-total>
+    <div className="hero-head"><span>{latestR==null?'Open book · recorded closes':phase==='closed'?'Open book · last trades':'Open book · delayed'}</span><span className="muted">{quoted}/{rows.length} quotes</span></div>
+    <div className="tw-hero-num" data-tone={toneR(displayR)}>{(displayR??0)>0&&<span className="hero-sign">+</span>}<Roll className="hero-num" value={displayR} dp={2}/><span className="hero-unit">R</span></div>
+    {estimate.delta!=null && <p className="hero-sub">{estimate.net!=null && <>Estimated open P&amp;L <b>{signed(estimate.net)}</b> · </>}{signed(estimate.delta)} since recorded marks</p>}
+    {latestR!=null && <p className="muted">Yahoo Finance · {phase==='closed'?'last trades':'delayed'} · oldest {quoteStamp(Math.min(...rows.map(x=>x.t!)))}{estimate.net!=null?' · charges held at close':''}</p>}
+    {latestR==null && <p className="muted">{phase==='auction'?'Auction in progress. ':''}Current total requires all positions. Showing recorded marks.</p>}
+    <p className="muted">Price-based R before costs · {longDate(d.asOf)} close {d.open.every(x=>x.r!=null)?fmtR(recorded.r):'unavailable'}{d.book.deployedInr!=null?` · ₹${fmt.px(d.book.deployedInr,0)} deployed on paper`:''}.</p>
+  </section>;
+}
 function Book(p: P) {
-  const { d } = p;
-  const recorded = useMemo(() => bookLive(d.open, {}), [d.open]);
-  const delayed = d.open.filter((x) => positionTick(x, p.ticks[x.sym])).length;
   return (
     <>
-      <section className="card hero" aria-label="The open paper book at recorded closes">
-        <div className="hero-head"><span>Open paper book · recorded closes</span><span className="muted">{d.open.length} positions</span></div>
-        <div className="tw-hero-num" data-tone={toneR(recorded.r)}>{(recorded.r ?? 0) > 0 && <span className="hero-sign">+</span>}<Roll className="hero-num" value={recorded.r} dp={2} /><span className="hero-unit">R</span></div>
-        <p className="hero-sub">Price-based R at the recorded closes, before costs. Ledger edition {longDate(d.asOf)}{d.book.deployedInr != null ? ` · ₹${fmt.px(d.book.deployedInr, 0)} on paper` : ''}.</p>
-        <p className="muted">{delayed} of {d.open.length} rows have a newer delayed quote. The total above never mixes the two price bases.</p>
-      </section>
+      <OpenValue {...p} />
       <section className="card" aria-labelledby="h-pos">
         <div className="card-head"><h2 id="h-pos">Positions</h2><a className="link" href="/book/">Every position in full</a></div>
         <p className="muted">Soonest time stop first.</p>
@@ -442,7 +458,7 @@ function Book(p: P) {
   );
 }
 
-function PosSheet({ sym, entry, d, ticks, phase }: P & { sym: string }) {
+function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
   const matches = d.open.filter(o => o.sym === sym);
   const [selected, setSelected] = useState(entry);
   const x = matches.find(o => o.id === selected) ?? matches[0];
@@ -465,6 +481,7 @@ function PosSheet({ sym, entry, d, ticks, phase }: P & { sym: string }) {
     <div className="ss">
       <p className="ss-kicker">{x ? <><span className="engine-code" data-eng={x.engine}>{x.engine}</span>{ENG_NAME[x.engine] ?? x.engine} · taken on the close of {longDate(x.asOf)}</> : 'Not in the open book'}</p>
       <h2 className="ss-name">{x?.name ?? sym}</h2>
+      {(!x || phase==='auction') && <PriceList rows={[d.prices?.find(r=>r.sym===sym)??{sym}]} state={state}/>}
       {matches.length > 1 && <label className="desk-entry">Paper entry <select value={x?.id} onChange={ev => setSelected(ev.target.value)}>
         {matches.map((row, i) => <option key={row.id} value={row.id}>{i + 1} · {row.engine} · {longDate(row.asOf)}</option>)}
       </select></label>}
@@ -535,14 +552,17 @@ function Record(p: P) {
 
 /* ─────────────── Rules ─────────────── */
 function Rules(p: P) {
+  const [close,setClose]=useState(false);
   const reduce = useMedia('(prefers-reduced-motion: reduce)');
   return (
     <>
       <p className="lede">Three written rules run on every close. Each names its stocks, its stop and its time limit before the next open, and the record keeps every result, good or bad.</p>
+      <PriceChoice close={close} change={setClose}/>
       {p.d.engines.map((e, i) => (
         <section key={e.id} className="card rule" aria-labelledby={`h-${e.id}`}>
           <div className="card-head"><h2 id={`h-${e.id}`}><span className="engine-code" data-eng={e.id}>{e.id}</span>{e.name}</h2><R r={e.totalR} /></div>
           <p>{e.line}.</p>
+          <PriceList rows={[...new Map((p.d.prices??[]).filter(x=>x.engine===e.id).map(x=>[x.sym,x])).values()]} state={p.state} close={close}/>
           <div className="ss-grid">
             <Fact k="Time limit" v={`${e.horizon} sessions`} /><Fact k="Closes" v={String(e.n)} /><Fact k="Average" v={fmtR(e.avgR)} />
           </div>

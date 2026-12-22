@@ -111,3 +111,18 @@ test('later full-book estimate never mixes partial quotes with ledger values', (
   assert.equal(stat.sinceClose, Math.round(chenn.qty! * (1197 - chenn.last!) * 100) / 100, 'the move since the ledger mark');
   assert.match(stat.stamp!, /10 Dec 2026/);
 });
+
+import { markedPortfolio } from '../src/app/logic.ts';
+test('a complete estimate moves equity and open P&L by the same amount, without changing the ledger',()=>{
+ const book=data({open:[ent(),ent({id:'e2',qty:5})]});
+ book.account.equity=101000;
+ book.account.openNet=95;
+ const m={source:'delayed' as const,t:1796205488,phase:'continuous',px:111.12};
+ assert.equal(markedPortfolio(book,{e1:m}).equity,null);
+ const estimate=markedPortfolio(book,{e1:m,e2:m});
+ assert.equal(estimate.equity,101016.8);
+ assert.equal(estimate.openNet,111.8);
+ assert.equal(book.account.equity,101000);
+ book.open[1].last=null;
+ assert.equal(markedPortfolio(book,{e1:m,e2:m}).equity,null);
+});

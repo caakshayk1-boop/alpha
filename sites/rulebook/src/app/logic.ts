@@ -8,7 +8,7 @@ import { quoteStamp } from '@askakshay/ui/nse-quotes';
 export interface Entry { id: string; sym: string; screen: string; entry: string | null; entryPx: number | null; qty: number | null; invested: number | null; last: number | null; markDay: string | null; lastFillDay: string | null; stop: number | null; target: number | null; exitBy: string | null; pnl: number | null; pct: number | null; href: string | null; isNew: boolean }
 export interface Closed { sym: string; screen: string; exit: string; pnl: number; pct: number | null; reason: string; href: string | null }
 export interface Waiting { sym: string; screen: string }
-export interface ScreenCard { id: string; name: string; short: string; rule: string; open: number; net: number | null; listed: number | null; runDate: string | null }
+export interface ScreenCard { prices?: import('@askakshay/ui/components/price-list.ts').CloseRow[]; id: string; name: string; short: string; rule: string; open: number; net: number | null; listed: number | null; runDate: string | null }
 export interface RbData {
   asOf: string | null; capital: number | null;
   account: { equity: number | null; exact: boolean; cash: number | null; shares: number | null; sinceStart: number | null; bench: number | null; bookedNet: number | null; openNet: number | null };
@@ -44,9 +44,9 @@ export function estimatedOpenMove(open: Entry[], marks: EntryMarks) {
     const m = marks[e.id];
     if (m?.source !== 'delayed') continue;
     const move = liveMove(e, m.px);
-    if (!move) continue;
+    if (!move || !Number.isFinite(move.rs) || e.qty==null || !Number.isFinite(e.qty) || e.qty<=0 || e.last==null || !Number.isFinite(e.last) || e.last<=0) continue;
     covered++; sum += Math.round(move.rs * 100);
-    if (e.last != null && e.qty != null) since += Math.round(e.qty * (m.px - e.last) * 100);
+    since += Math.round(e.qty * (m.px - e.last) * 100);
     first = Math.min(first, m.t); last = Math.max(last, m.t);
   }
   return {
@@ -56,6 +56,16 @@ export function estimatedOpenMove(open: Entry[], marks: EntryMarks) {
     sinceClose: covered > 0 && covered === open.length ? since / 100 : null,
     stamp: covered === 0 ? null : first === last ? quoteStamp(last) : `${quoteStamp(first)} – ${quoteStamp(last)}`,
   };
+}
+
+/** Cash, realised results and charged amounts stay as filed. A quote changes only
+ * the marked value of the remaining shares. Never sum partial coverage. */
+export function markedPortfolio(d:Pick<RbData,'account'|'open'>, marks:EntryMarks) {
+  const estimate=estimatedOpenMove(d.open,marks);
+  const {equity,openNet}=d.account;
+  const add=(base:number|null)=>base!=null && Number.isFinite(base) && estimate.sinceClose!=null
+    ? Math.round((base+estimate.sinceClose)*100)/100:null;
+  return {...estimate,equity:add(equity),openNet:add(openNet)};
 }
 
 const DAY = 86_400_000;

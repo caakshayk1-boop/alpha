@@ -4,12 +4,13 @@ import { marketActiveNow } from '../../../../apps/tripwire/src/calendar.ts';
 /* Tripwire app: pure rules over the baked data and the live tick. No DOM, no fetch: tested in test/app-logic.test.ts.
    Every figure is the nightly ledger's; live prices only re-mark open positions between closes, and say so. */
 
-export interface OpenPos { id: string; sym: string; name: string; engine: string; asOf: string; entryDay?: string | null; entry: number; stop: number; horizon: number; left: number | null; mark: number | null; markDay: string | null; r: number | null; t1Hit: boolean; /** the profit ladder in R (exits.ts): null when the pick trades without one */ t1R: number | null; t2R: number | null }
+export interface OpenPos { qty?:number|null; net?:number|null; id: string; sym: string; name: string; engine: string; asOf: string; entryDay?: string | null; entry: number; stop: number; horizon: number; left: number | null; mark: number | null; markDay: string | null; r: number | null; t1Hit: boolean; /** the profit ladder in R (exits.ts): null when the pick trades without one */ t1R: number | null; t2R: number | null }
 export interface ClosedPos { sym: string; engine: string; exitDay: string; r: number }
 export interface QItem { sym: string; engine: string; detail: string; r?: number | null }
 export interface QGroup { id: 'closed' | 'taken' | 'skipped' | 'due'; title: string; items: QItem[] }
 export interface EngineCard { id: string; name: string; line: string; horizon: number; queued: number; n: number; totalR: number | null; winRate: number | null; avgR: number | null }
 export interface TwData {
+  prices?:(import('@askakshay/ui/components/price-list.ts').CloseRow & {engine:string})[];
   asOf: string | null; nextDay: string | null; ledgerUpdated?: string | null; gateUpdated?: string | null;
   gate: { on: boolean; date: string; passed: number; checks: { rule: string; ok: boolean; value: string }[] } | null;
   book: { totalR: number | null; closes: number; closedN: number; decided: number; open: number; awaiting: number; deployedInr: number | null; winRate: number | null; expectancy: number | null; needed: number };

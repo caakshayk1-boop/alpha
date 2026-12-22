@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
 import { quoteStamp, type Live } from './live.ts';
-import { screenPriceBasis, quoteIsScreenPrice } from '../lib/screener-price.ts';
+import { screenPriceBasis } from '../lib/screener-price.ts';
 export default function ScreenPrice({ price, quote: rawQuote, close, editionDay, flagged=false, afterHours=false }: { price: number | null; quote?: Live; close?: string | null; editionDay?: string | null; flagged?: boolean; afterHours?:boolean }) {
-  /* A quote printing the screen price is the same figure: it keeps the published basis (A5). */
-  const quote = quoteIsScreenPrice(rawQuote, price) ? undefined : rawQuote;
+  const quote = rawQuote;
   const ref = useRef<HTMLSpanElement>(null), last = useRef<{px:number; basis:string}|null>(null);
   const basis=quote ? (afterHours?'last:':'delay:')+quoteStamp(quote.t).split(',')[0] : '';
   useEffect(() => {

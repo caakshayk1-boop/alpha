@@ -1,3 +1,5 @@
+import { priceFor, usePriceState } from './useLiveQuote.ts';
+import { quoteStamp } from './live.ts';
 import { useEffect, useMemo, useState } from 'react';
 import { averageAt, chartBars, rsiAt, withScreenClose, type ChartFeed } from '../lib/chart-periods.ts';
 import { intradaySeries, intradayLabel } from '../lib/intraday.ts';
@@ -74,18 +76,20 @@ export default function ChartStudio({ sym, snapshotDay, price, priceAsOf, high52
       .finally(() => window.clearTimeout(timer));
     return () => { window.clearTimeout(timer); request.abort(); };
   }, [sym, retry]);
+  const state=usePriceState();
+  const tick=priceFor(state,sym,price??null,priceAsOf);
+  const refreshMinute=Math.floor((state?.checkedAt??0)/60000);
   const intradayWanted = interval === 'h4' || interval === 'h1';
-  /* The fetch is guarded by a liveness flag, not by the loading state: an earlier version keyed
-   * the effect on that state, so setting it aborted the very fetch it had just started and the
-   * intraday view hung on "Loading" forever. */
   useEffect(() => {
-    if (!intradayWanted || intra) return;
-    let live = true;
+    if (!intradayWanted) return;
+    const request=new AbortController();
+    const timer=window.setTimeout(()=>request.abort(),12000);
+    let mounted=true;
     setIntraState('loading');
-    fetchFeed(sym, 'i1mo', new AbortController().signal).then((j) => { if (live) { setIntra(j); setIntraState('idle'); } })
-      .catch(() => { if (live) setIntraState('error'); });
-    return () => { live = false; };
-  }, [intradayWanted, intra, sym, retry]);
+    fetchFeed(sym, 'i1mo', request.signal).then((j) => { if (mounted) { setIntra(j); setIntraState('idle'); } })
+      .catch(() => { if (mounted) setIntraState('error'); }).finally(()=>window.clearTimeout(timer));
+    return () => { mounted=false; request.abort(); window.clearTimeout(timer); };
+  }, [intradayWanted, refreshMinute, sym, retry]);
 
   const feed = useMemo(() => withScreenClose(daily, price ?? null, priceAsOf ?? null), [daily, price, priceAsOf]);
   const intraSeries = useMemo(() => intradaySeries(intra), [intra]);
@@ -147,7 +151,7 @@ export default function ChartStudio({ sym, snapshotDay, price, priceAsOf, high52
         <div><p className="ap-label">Full chart · NSE</p><h2 className="t-heading">Price, every interval the data serves</h2></div>
         {/* The last-price block is rendered from the first paint — with the screen's published close
             while the bars load — so its arrival never pushes the controls down (CLS ≤ 0.01). */}
-        <div className="ap-last">{model
+        <div className="ap-last">{tick ? <><strong>{fmt(tick.px)}</strong><span className="asof">{state?.phase==='closed'?'Delayed last trade':'Delayed quote'} · {quoteStamp(tick.t)}</span></> : model
           ? <><strong>{model.lastText.split(' · ')[0]}</strong><span className="asof">Last bar · {model.lastText.split(' · ').slice(1).join(' · ')}</span></>
           : typeof price === 'number' && Number.isFinite(price)
             ? <><strong>{fmt(price)}</strong><span className="asof">Screen close{priceAsOf ? ` · ${day(Date.parse(`${priceAsOf}T00:00:00Z`) / 1000)}` : ''}</span></>

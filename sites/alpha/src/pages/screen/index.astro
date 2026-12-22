@@ -51,9 +51,9 @@ const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].locale
     <Fragment slot="more">
         <p class="t-standfirst">Filter India’s {num(s.count)} screened companies by sector and size, then sort by the measure you care about. Score is Alpha’s 0 to 100 composite of quality, growth, value and trend: a ranking aid for research, not a rating. The same universe opens on <a href="/">the Market Desk</a>; this is its catalogue, for when a table serves better than a console.</p>
         {coverage.editionDay ? (
-          <div class="edition-band"><p class="edition-note"><strong>Edition of {longDate(coverage.editionDay)}</strong> — built from the close of {longDate(coverage.editionDay)}. Prices in the table are that close’s published screen prices. Where this session’s delayed quote is newer, it takes the price cell and is labelled Delayed, with its time — never live. The next edition is built overnight from the next completed close; until it lands, this one is the latest.</p></div>
+          <div class="edition-band"><p class="edition-note"><strong>Edition of {longDate(coverage.editionDay)}</strong> — built from the close of {longDate(coverage.editionDay)}. Current shows the latest available price and day move. Last close uses the dated edition. Where this session’s delayed quote is newer, it takes the price cell and is labelled Delayed, with its time — never live. The next edition is built overnight from the next completed close; until it lands, this one is the latest.</p></div>
         ) : (
-          <div class="edition-band"><p class="edition-note">The published screen did not supply a date for this build, so no close is claimed for this edition and day moves are withheld in the table.</p></div>
+          <div class="edition-band"><p class="edition-note">The published screen did not supply a date for this build, so no close is claimed for this edition and only verified quote moves can be shown.</p></div>
         )}
         <section class="funnel" aria-label="How the stock list narrows">
           <h2 class="t-heading">How the list narrows</h2>

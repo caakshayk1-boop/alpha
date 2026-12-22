@@ -30,3 +30,14 @@ test('a quote printing the screen price is the same figure; a different price is
  assert.equal(quoteIsScreenPrice({px:222.99},null),false);
  assert.equal(quoteIsScreenPrice(null,222.99),false);
 });
+
+import { currentPrice } from '../src/lib/screener-price.ts';
+test('current mode can price older or missing screen rows without importing an old day move',()=>{
+ const q={...quote,prev:2500};
+ assert.equal(currentPrice(q,2100,'2026-11-30','2026-12-02')?.prev,2500);
+ assert.equal(currentPrice(q,null,null,'2026-12-02')?.px,2522.3);
+ assert.equal(currentPrice({...q,prev:null},2100,'2026-11-30','2026-12-02')?.pct,null);
+ assert.equal(currentPrice(q,2522.3,'2026-12-01','2026-12-02')?.pct,0);
+ assert.equal(currentPrice(q,2520,'2026-12-02','2026-12-02',false,true),undefined);
+ assert.equal(currentPrice(q,2520,'2026-12-03','2026-12-02'),undefined);
+});

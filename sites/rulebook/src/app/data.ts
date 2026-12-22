@@ -1,5 +1,6 @@
 /* Rulebook app: the build-time snapshot the app island starts from. Every figure comes from the Rulebook's own
    modules — the same ones the Ledger console, Entries, Screens and Record pages read — gathered into one object. */
+import { lastClose } from '../lib/display-prices.ts';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { callModels } from '@rb/callpage.ts';
 import { tradeRows, heroSeries, closedStats } from '@rb/view.ts';
@@ -33,7 +34,7 @@ export function appData(): RbData {
     screens: SCREENS.map((s) => {
       const sRows = rows.filter((t) => t.screen_id === s.id); const nets = sRows.flatMap((t) => (t.pnl != null ? [t.pnl] : []));
       const run = latest(s.id);
-      return { id: s.id, name: s.name, short: s.short, rule: ruleText(s.id), open: sRows.filter((t) => t.status === 'open').length, net: nets.length ? Math.round(nets.reduce((a, x) => a + x, 0) * 100) / 100 : null, listed: run ? (run.listed ?? run.passed).length : null, runDate: run?.run_date ?? null };
+      return { prices: (run ? run.listed ?? run.passed : []).map(lastClose), id: s.id, name: s.name, short: s.short, rule: ruleText(s.id), open: sRows.filter((t) => t.status === 'open').length, net: nets.length ? Math.round(nets.reduce((a, x) => a + x, 0) * 100) / 100 : null, listed: run ? (run.listed ?? run.passed).length : null, runDate: run?.run_date ?? null };
     }),
     open, waiting: rows.filter((t) => t.status === 'pending').map((t) => ({ sym: t.symbol, screen: t.screen_id })), closed,
     stats: { n: st.n, wins: st.wins, best: st.best, worst: st.worst, avgHold: st.avgHold },

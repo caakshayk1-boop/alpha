@@ -1,5 +1,7 @@
 /* Tripwire app: the build-time snapshot the app island starts from. Every figure comes from Tripwire's own modules
    (the same ones the Control Room, the Book and the Record read); this file only gathers them into one plain object. */
+import { lastClose } from '../lib/display-prices.ts';
+import { paperPnl } from '../lib/paper-pnl.ts';
 import { tw, lastDay, signals, universe } from '../lib/load.ts';
 import { nextSession } from '@tw/calendar.ts';
 import { buildTodayQueue } from '../lib/today-queue.ts';
@@ -23,12 +25,14 @@ export function appData(): TwData {
   const queued = new Map<string, number>();
   for (const grp of q?.groups ?? []) for (const it of grp.items) queued.set(it.engine, (queued.get(it.engine) ?? 0) + 1);
 
+  const {openRows}=paperPnl();
   const open: OpenPos[] = book.filter((x) => x.state === 'open').map((x) => {
     const p = pickOf.get(x.pickId)!; const o = L.outcomes[x.pickId] ?? ({} as Record<string, never>);
     const entry = typeof o.entry === 'number' ? o.entry : p.ref;
     const mark = typeof o.mark === 'number' ? o.mark : null;
     const lad = ladder(p), t1Hit = !!o.t1Hit;
-    return { id: x.pickId, sym: p.sym, name: names.get(p.sym) ?? p.sym, engine: p.engine, asOf: p.asOf, entryDay: o.entryDay ?? null, entry, stop: p.stop, horizon: p.horizon,
+    const priceRow=openRows.get(x.pickId);
+    return { qty:priceRow?.qty??null, net:priceRow?.value??null, id: x.pickId, sym: p.sym, name: names.get(p.sym) ?? p.sym, engine: p.engine, asOf: p.asOf, entryDay: o.entryDay ?? null, entry, stop: p.stop, horizon: p.horizon,
       left: typeof o.sessions === 'number' ? p.horizon - o.sessions : null, mark, markDay: o.markDay ?? null, r: liveR({ entry, stop: p.stop, t1Hit, ...lad }, mark), t1Hit, ...lad };
   }).sort((a, b) => (a.left ?? 9999) - (b.left ?? 9999) || a.sym.localeCompare(b.sym));
 
@@ -43,6 +47,7 @@ export function appData(): TwData {
   try { deployedInr = bookDepth().concentration.totalDeployedInr ?? null; } catch { deployedInr = null; }
 
   return {
+    prices:L.picks.filter(p=>d && p.asOf===d.asOf).map(p=>({...lastClose(p.sym),engine:p.engine})),
     asOf: d?.asOf ?? null, ledgerUpdated: L.updated ?? null, nextDay,
     gate: g ? { on: g.on, date: g.date, passed: g.passed, checks: g.checks } : null,
     gateUpdated: swing?.generated ?? null,

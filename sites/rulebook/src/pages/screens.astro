@@ -1,4 +1,6 @@
 ---
+import QuoteList from '@askakshay/ui/components/QuoteList.astro';
+import { lastClose } from '../lib/display-prices.ts';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import SmartCard from '@askakshay/ui/components/SmartCard.astro';
@@ -69,6 +71,7 @@ const listedLeftTotal = notTaken.reduce((a, g) => a + g.listedLeft.length, 0);
           {r && <div class="scr-k"><span><b>{r.passed.length}</b> passed</span><span><b>{listed.length}</b> listed</span><span><b>{open.filter((t) => t.status === 'open' && t.screen_id === s.id).length}</b> open incl. earlier runs</span><span><b>{a?.n_closed ?? 0}</b> closed</span></div>}
           {r && r.passed.length === 0 ? <p class="cash"><b>Nothing passed all the rules this week. Cash is a position.</b></p> :
             <ul class="chips" role="list">{listed.map((sym) => { const [k, l] = state(sym, s.id); return <li class={`chip-s ${k}`}><b>{sym}</b><span>{l}</span></li>; })}</ul>}
+    <QuoteList site="rulebook" choice rows={listed.map(lastClose)} />
           {r?.near_miss?.length ? <details><summary>Near misses and the failed rule</summary><ul class="t-small">{r.near_miss.slice(0, 8).map((n) => { const x = explainNearMiss(n); return <li><b>{n.symbol}:</b> {x.requirement && <>Did not meet: {x.requirement}. </>}{x.detail}</li>; })}</ul></details> : null}
           <p class="t-small"><b>Exit:</b> {ruleText(s.id)}</p>
           <p><a class="btn" href={`/plan/?screen=${s.id}`}>Follow this screen in a paper plan</a></p>

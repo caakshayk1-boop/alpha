@@ -1,4 +1,6 @@
 ---
+import QuoteList from '@askakshay/ui/components/QuoteList.astro';
+import { lastClose } from '../../../lib/display-prices.ts';
 import Shell from '../../../layouts/Shell.astro';
 import { bookSymbols, symBook, symSlug, engineName } from '../../../lib/book-chart.ts';
 import { longDate, px, r } from '../../../lib/fmt.ts';
@@ -25,6 +27,7 @@ const stanceLine = b.stance === 'held'
   <section class="wrap page-head">
     <p class="bc-crumbs"><a href="/book/">← The paper book</a></p>
     <h1 class="t-page">{b.sym}{b.name ? ` — ${b.name}` : ''}</h1>
+    <QuoteList site="tripwire" rows={[lastClose(b.sym)]} />
     <p class="bc-stance">{stanceLine}</p>
     {b.sector && <p class="asof">{b.sector} · paper levels only — nothing here is a recommendation or real money.</p>}
   </section>

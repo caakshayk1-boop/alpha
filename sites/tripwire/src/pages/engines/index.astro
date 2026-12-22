@@ -1,4 +1,6 @@
 ---
+import QuoteList from '@askakshay/ui/components/QuoteList.astro';
+import { lastClose } from '../../lib/display-prices.ts';
 import Shell from '../../layouts/Shell.astro';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 import { tw, lastDay, signals } from '../../lib/load.ts';
@@ -96,6 +98,7 @@ const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
         </div>
         <h3 class="x-title" id={`x-${def.id}`}>{def.line}</h3>
         <p class="x-desc">{def.how[0]}</p>
+    <QuoteList site="tripwire" choice rows={[...new Set(L.picks.filter(p=>d && p.asOf===d.asOf && p.engine===def.id).map(p=>p.sym))].map(lastClose)} />
         <dl class="eng-figs">
           <div><dt>Closed · net</dt><dd class={dir(card.net.value)}>{r(card.net.value)}</dd></div>
           <div><dt>Closed</dt><dd>{n0(card.closed)}</dd></div>

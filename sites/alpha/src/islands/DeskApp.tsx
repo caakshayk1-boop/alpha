@@ -1,3 +1,6 @@
+import { priceFor, usePriceState } from './useLiveQuote.ts';
+import ScreenPrice from './ScreenPrice.tsx';
+import {quoteStamp} from './live.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { readDesk, writeDesk, readLastExport, markExported, downloadText, storageWorks, STORE_EVENT, CARDS_EVENT, DESK_KEYS } from '../lib/desk/store.ts';
 import { backupReminder, mergeDesk, parseBackup, reportLines, serializeBackup, COLLECTIONS, COLLECTION_LABEL, countOf, type DeskState } from '../lib/desk/backup.ts';
@@ -67,6 +70,7 @@ type By = Map<string, Lite['rows'][number]>;
 const KNOWN_NAMES = ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ITC', 'SBIN', 'BHARTIARTL', 'TATAMOTORS'];
 
 function Following({ desk, by, asOf, onSave }: { desk: DeskState; by: By; asOf: string | null; onSave: SaveFn }) {
+  const live=usePriceState(desk.watchlist.length>0);
   if (!desk.watchlist.length) {
     const known = KNOWN_NAMES.filter((s) => by.has(s)).slice(0, 6);
     return <div className="panel pad empty"><p>Follow a company from its page and it appears here with its day, beside your notes and decisions.</p>
@@ -83,8 +87,8 @@ function Following({ desk, by, asOf, onSave }: { desk: DeskState; by: By; asOf: 
         <ul className="rows" role="list">{reviewed.map((s) => { const r = by.get(s); return <li key={s} className="frow"><a href={`/company/${slug(s)}/`}><b>{s}</b></a><span>{r ? reviewSentence(reviewRead(desk.reviews[s], rowFromLite(liteFields(r))), longDate) : 'Not in the current screen, so nothing can be compared yet.'}</span></li>; })}</ul>
       </section>}
       <section className="panel" aria-label="Following">
-        <header><h2 className="t-heading">Following</h2><span className="asof">{asOf ? `Close of ${asOf}` : ''}</span></header>
-        <ul className="rows" role="list">{desk.watchlist.map((s) => { const r = by.get(s); return <li key={s} className="frow"><a href={`/company/${slug(s)}/`}><b>{s}</b><small>{r ? r[1] : 'Not in today’s screen'}</small></a><span className="num">{r?.[4] != null ? `₹${r[4].toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : <span className="empty-cell">No price published</span>}</span><span className={`num ${cls(r?.[5])}`}>{r?.[5] != null ? sgn(r[5]) : <span className="empty-cell">No move published</span>}</span>{r && <button type="button" className="linkbtn" onClick={() => markReviewed(s)} aria-label={`Mark ${s} reviewed`}>{desk.reviews[s] ? 'Mark reviewed again' : 'Mark reviewed'}</button>}<button type="button" className="linkbtn" onClick={() => onSave({ ...desk, watchlist: desk.watchlist.filter((x) => x !== s) }, ['watchlist'], `Stopped following ${s}.`)} aria-label={`Stop following ${s}`}>Remove</button></li>; })}</ul>
+        <header><h2 className="t-heading">Following</h2><span className="asof">{live?.fresh ? "Latest available · delayed" : asOf ? `Close of ${asOf}` : ""}</span></header>
+        <ul className="rows" role="list">{desk.watchlist.map((s) => { const r = by.get(s); const q=priceFor(live,s,r?.[4]??null,r?.[11],r?.[12]); const move=q?q.pct:r?.[5]; return <li key={s} className="frow"><a href={`/company/${slug(s)}/`}><b>{s}</b><small>{r ? r[1] : 'Not in today’s screen'}</small></a><span className="num"><ScreenPrice price={r?.[4]??null} close={r?.[11]} quote={q} flagged={r?.[12]} editionDay={asOf} afterHours={live?.phase==='closed'} /></span><span className={`num ${cls(move)}`}>{move!=null ? sgn(move) : <span className="empty-cell">Move unavailable</span>}</span>{r && <button type="button" className="linkbtn" onClick={() => markReviewed(s)} aria-label={`Mark ${s} reviewed`}>{desk.reviews[s] ? 'Mark reviewed again' : 'Mark reviewed'}</button>}<button type="button" className="linkbtn" onClick={() => onSave({ ...desk, watchlist: desk.watchlist.filter((x) => x !== s) }, ['watchlist'], `Stopped following ${s}.`)} aria-label={`Stop following ${s}`}>Remove</button></li>; })}</ul>
       </section>
     </>
   );
@@ -121,6 +125,7 @@ function Notes({ desk, by, onSave }: { desk: DeskState; by: By; onSave: SaveFn }
 }
 
 function Journal({ desk, by, onSave }: { desk: DeskState; by: By; onSave: SaveFn }) {
+  const live=usePriceState(desk.journal.length>0);
   const [f, setF] = useState({ date: today(), sym: '', action: 'watching', why: '', price: '', stop: '', target: '', wrong: '', reviewBy: '' }); const [err, setErr] = useState<string | null>(null);
   const [lessonFor, setLessonFor] = useState<string | null>(null); const lessonRef = useRef<HTMLTextAreaElement>(null);
   const add = () => { const r = makeEntry(f, `j-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`); if ('error' in r) return setErr(r.error); onSave({ ...desk, journal: [r.entry, ...desk.journal] }, ['journal'], `Decision on ${r.entry.sym} recorded.`); setF({ ...f, sym: '', why: '', price: '', stop: '', target: '', wrong: '', reviewBy: '' }); setErr(null); };
@@ -143,11 +148,11 @@ function Journal({ desk, by, onSave }: { desk: DeskState; by: By; onSave: SaveFn
       <section className="panel" aria-label="Decisions on record">
         <header><h2 className="t-heading">Decisions on record</h2><span className="asof">{desk.journal.length} kept</span></header>
         {!desk.journal.length ? <p className="pad asof">No decisions yet. Writing down why, before the price moves, is the part worth keeping.</p> :
-          <ul className="rows" role="list">{desk.journal.map((e) => { const r = by.get(e.sym); const o = outcome(e, r?.[4] ?? null); const isDue = reviewDue(e, today()); return (
+          <ul className="rows" role="list">{desk.journal.map((e) => { const r = by.get(e.sym); const q=priceFor(live,e.sym,r?.[4]??null,r?.[11],r?.[12]); const o = outcome(e, q?.px ?? r?.[4] ?? null); const isDue = reviewDue(e, today()); return (
             <li key={e.id} className="jrow"><div>
               <p><b>{e.sym}</b> <span className="tag">{e.action}</span> <span className="asof">{e.date}</span>{isDue && <span className="due">review due</span>}</p>
               <p className="nt">{e.why}</p>{e.wrong && <p className="asof">Wrong if: {e.wrong}</p>}
-              {o.movePct != null && <p className={`num ${cls(o.movePct)}`}>{sgn(o.movePct)} since the decision, at today’s close{o.state === 'below-stop' ? '; below the stop' : o.state === 'above-target' ? '; above the target' : ''}</p>}
+              {o.movePct != null && <p className={`num ${cls(o.movePct)}`}>{sgn(o.movePct)} since the decision · {q ? "Delayed trade · "+quoteStamp(q.t) : "Close · "+(r?.[11]??"date unavailable")}{o.state === 'below-stop' ? '; below the stop' : o.state === 'above-target' ? '; above the target' : ''}</p>}
               {e.lesson ? <p className="lesson"><b>Lesson:</b> {e.lesson}</p> : isDue && (lessonFor === e.id
                 ? <div className="dform"><label>What did you learn?<textarea ref={lessonRef} className="input" rows={3} /></label><button type="button" className="btn" onClick={() => { const t = lessonRef.current?.value ?? ''; if (t.trim().length > 2) { setLesson(e, t); setLessonFor(null); } }}>Save lesson</button></div>
                 : <button type="button" className="linkbtn" onClick={() => setLessonFor(e.id)}>Write the lesson</button>)}

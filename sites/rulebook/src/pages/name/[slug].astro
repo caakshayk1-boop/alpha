@@ -1,4 +1,6 @@
 ---
+import QuoteList from '@askakshay/ui/components/QuoteList.astro';
+import { lastClose } from '../../lib/display-prices.ts';
 import Shell from '../../layouts/Shell.astro';
 import NameChart from '../../islands/NameChart.tsx';
 import { nameSymbols, nameModel, nameSlug } from '../../lib/name-model.ts';
@@ -23,6 +25,7 @@ const stateWord = (s: string) => s === 'passes' ? 'Passes today' : s === 'fails'
   <section class="wrap page-head">
     <nav class="crumbs t-small" aria-label="Breadcrumb"><a href="/calls/">Paper entries</a><span aria-hidden="true">/</span><span>{m.sym}</span></nav>
     <h1 class="t-page">{m.sym}{m.company ? ` — ${m.company}` : ''}</h1>
+    <QuoteList site="rulebook" rows={[lastClose(m.sym)]} />
     <p class="t-standfirst">{m.calls.length
       ? `The ledger holds ${m.calls.length} paper ${m.calls.length === 1 ? 'call' : 'calls'} on this name, marked on the chart below. ${m.checks ? 'Under the chart: what the screens’ published checks say about it today.' : ''}`
       : 'The screens pass this name on the current feed, but the ledger has not called it — there are no calls to mark. Its current check results are below; that is the whole of what the rule says about it today.'}</p>

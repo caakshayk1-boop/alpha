@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { companyPivots } from '../lib/company-pivots.ts';
 import type { ChartFeed } from '../lib/chart-periods.ts';
 import { longDate } from '../lib/format.ts';
-import { quoteStamp, subscribeLive, type Live } from './live.ts';
+import { useLiveQuote } from './useLiveQuote.ts';
+import { quoteStamp, type Live } from './live.ts';
 import { clearPriceGlow, glowPrice } from '@askakshay/ui/nse-quotes';
 import '../styles/company-price-strip.css';
 
@@ -13,7 +14,7 @@ function money(v: number | null | undefined) {
 }
 
 export default function CompanyPriceStrip({sym, facts, snapshotDay, chart, loadError}: {sym:string; facts:PriceFacts; snapshotDay:string|null; chart:ChartFeed|null; loadError:boolean}) {
-  const [quote,setQuote] = useState<Live|null>(null);
+  const {quote,afterHours}=useLiveQuote(sym,facts.price??null,facts.asOf,facts.flagged);
   const [clock,setClock] = useState(0);
   const priceRef=useRef<HTMLElement>(null), lastQuote=useRef<Live|null>(null);
   useEffect(()=>{
@@ -24,7 +25,6 @@ export default function CompanyPriceStrip({sym, facts, snapshotDay, chart, loadE
     }
     lastQuote.current=quote;
   },[quote]);
-  useEffect(() => subscribeLive(state => setQuote(state.quotes.get(sym) ?? null), snapshotDay), [sym, snapshotDay]);
   useEffect(() => {
     const tick = () => setClock(Date.now());
     tick(); const id = window.setInterval(tick, 60_000);
@@ -44,12 +44,12 @@ export default function CompanyPriceStrip({sym, facts, snapshotDay, chart, loadE
   const pivots = [['s1','S1','Support 1'],['r1','R1','Resistance 1'],['s2','S2','Support 2'],['r2','R2','Resistance 2']] as const;
   return <section className="panel company-price-strip" aria-label="Price and reference levels">
     <dl className="co-price-facts">
-      <div data-price-fact="current"><dt>{quote ? 'Delayed trade' : 'Screen price'}</dt><dd ref={priceRef} data-price-pulse>{money(quote?.px ?? (facts.asOf ? facts.price : null))}</dd></div>
+      <div data-price-fact="current"><dt>{quote ? (afterHours?'Last trade':'Delayed trade') : 'Screen price'}</dt><dd ref={priceRef} data-price-pulse>{money(quote?.px ?? (facts.asOf ? facts.price : null))}</dd></div>
       {market.map(([key,label,value]) => <div data-price-fact={key} key={key}><dt>{label}</dt><dd>{money(facts.asOf ? value : null)}</dd></div>)}
       {pivots.map(([key,label,word]) => <div data-price-fact={key} key={key}><dt><abbr title={word}>{label}</abbr></dt><dd>{money(levels?.[key])}</dd></div>)}
     </dl>
     <div className="co-price-basis asof">
-      <p>{quote ? `Delayed trade · ${quoteStamp(quote.t)}.` : facts.asOf ? `Screen price · ${longDate(facts.asOf)}${facts.flagged ? ' (flagged stale)' : ''}.` : 'Screen price date not supplied.'}
+      <p>{quote ? `${afterHours?'Delayed last trade':'Delayed trade'} · ${quoteStamp(quote.t)}.` : facts.asOf ? `Screen price · ${longDate(facts.asOf)}${facts.flagged ? ' (flagged stale)' : ''}.` : 'Screen price date not supplied.'}
         {' '}52W range &amp; 200-day MA: {facts.asOf ? `screen · ${longDate(facts.asOf)}.` : 'screen date not supplied.'}</p>
       <p data-pivot-basis aria-live="polite">{pivotNote}</p>
       <details><summary>About S1, R1, S2 and R2</summary><p>Classic daily pivots use the high (H), low (L) and close (C) of the previous completed session, not today’s delayed trade. Pivot P = (H + L + C) ÷ 3. S1 = 2P − H; R1 = 2P − L; S2 = P − (H − L); R2 = P + (H − L). These are reference levels, not price forecasts or trade targets.</p></details>

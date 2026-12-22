@@ -1,3 +1,4 @@
+import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Rulebook, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed of what needs attention,
@@ -6,7 +7,7 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Chart, Icon, Sheet, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
-import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, estimatedOpenMove, type RbData, type Entry, type EntryMarks, type QuoteState, type Card } from './logic.ts';
+import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, markedPortfolio, type RbData, type Entry, type EntryMarks, type QuoteState, type Card } from './logic.ts';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
@@ -61,7 +62,10 @@ export default function RbApp({ d }: { d: RbData }) {
   const open = useCallback((s: string, id?: string) => { setEntry(id); setSym(s); pushed.current = true; history.pushState(null, '', `#t=${tab}&s=${encodeURIComponent(s)}`); }, [tab]);
   const close = useCallback(() => { setSym(null); if (pushed.current) { pushed.current = false; history.back(); } else history.replaceState(null, '', tab === 'today' ? location.pathname : `#t=${tab}`); }, [tab]);
 
-  const syms = useMemo(() => [...new Set(d.open.map((e) => e.sym))].sort(), [d.open]);
+  const extra = (sym && !d.open.some(e=>e.sym===sym)) ? sym : null;
+  const onScreens=tab==='screens';
+  const syms = useMemo(() => [...new Set([...d.open.map(e=>e.sym),
+    ...(onScreens?d.screens.flatMap(x=>(x.prices??[]).map(r=>r.sym)):[]),...(extra?[extra]:[])])].sort(), [d.open,d.screens,onScreens,extra]);
   const { state, checked, offline } = useQuotes(syms);
   const marks = useMemo<EntryMarks>(() => Object.fromEntries(d.open.map((e) => [e.id, entryMark(e, state, Date.now())])), [d.open, state]);
   const tiles = useMemo(() => [...new Map(d.open.map(e => [e.sym, e])).values()].map(e => {
@@ -71,7 +75,7 @@ export default function RbApp({ d }: { d: RbData }) {
     return {sym:e.sym, px:q?.px ?? m.px, day:e.markDay, t:q?.t, pct:q?.pct ?? null};
   }), [d.open, marks, state]);
   const active = TABS.find((t) => t.id === tab)!;
-  const p: P = { d, entry, marks, open, go, checked, offline };
+  const p: P = { d, state, entry, marks, open, go, checked, offline };
 
   return (
     <div className="hub rb" data-desk="rulebook" data-tab={tab}>
@@ -145,7 +149,7 @@ export default function RbApp({ d }: { d: RbData }) {
   );
 }
 
-type P = { d: RbData; marks: EntryMarks; entry?: string; open: (s: string, id?: string) => void; go: (t: Tab) => void; checked: boolean; offline: boolean };
+type P = { d: RbData; state: QuoteState|null; marks: EntryMarks; entry?: string; open: (s: string, id?: string) => void; go: (t: Tab) => void; checked: boolean; offline: boolean };
 const screenName = (d: RbData, id: string) => d.screens.find((s) => s.id === id)?.name ?? id;
 function Tag({ d, id }: { d: RbData; id: string }) { return <span className="scr-tag" data-scr={id}>{screenName(d, id)}</span>; }
 function Money({ v, signed = true }: { v: number | null | undefined; signed?: boolean }) { return <b className="money" data-tone={tone(v)}>{rs(v, signed)}</b>; }
@@ -229,14 +233,19 @@ function Today(p: P) {
   const [showAll, setShowAll] = useState(false);
   const warnings = cards.filter((c) => c.kind === 'alert' || c.kind === 'due');
   const activity = cards.filter((c) => c.kind !== 'alert' && c.kind !== 'due');
-  const estimate = useMemo(() => estimatedOpenMove(d.open, p.marks), [d.open, p.marks]);
+  const estimate = useMemo(() => markedPortfolio(d, p.marks), [d, p.marks]);
   const curve = d.curve.flatMap(x => x.ret == null ? [] : [x.ret]);
   return (
     <>
-      <section className="hero card rb-book" aria-label="The published paper account">
-        <header className="rb-stmt-head"><span>Paper portfolio</span><span>Closing statement</span></header>
+      <section className="hero card rb-book" aria-label="Paper portfolio and dated statement">
+        <header className="rb-stmt-head"><span>Paper portfolio</span><span>{estimate.equity!=null?'Delayed estimate':'Closing statement'}</span></header>
+        {estimate.equity!=null && <div data-market-total>
+          <Roll className="hero-num rb-num" value={estimate.equity} dp={2} prefix="₹" />
+          <p className="rb-basis"><Money v={estimate.sinceClose}/> since close · {estimate.covered}/{estimate.total} entries</p>
+          <p className="muted">Yahoo Finance · {estimate.stamp} · recorded cash and charges unchanged</p>
+        </div>}
         <p className="rb-basis">Book value at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges · {d.account.exact ? 'reconciled' : 'as filed'}</p>
-        <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />
+        {estimate.equity!=null ? <b>{rs(d.account.equity)}</b> : <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />}
         <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
         <LedgerCurve pts={d.curve} />
         <p className="hero-cap">The book (solid) and the Nifty 500 (dashed), return on the starting capital{d.capital ? ` of ${rs(d.capital)}` : ''}, close by close, after charges</p>
@@ -330,12 +339,20 @@ function EntryRow({ e, d, marks, open, compact }: P & { e: Entry; compact?: bool
 }
 function Book(p: P) {
   const { d } = p;
+  const estimate=markedPortfolio(d,p.marks);
   const flagged = d.open.filter((e) => flag(e, p.marks[e.id]?.px, d.asOf) != null).length;
   return (
     <>
       <section className="card hero" aria-label="Open entries">
+        {estimate.openNet!=null && <div data-market-total>
+          <div className="hero-head"><span>Estimated open P&amp;L</span><span>{estimate.covered}/{estimate.total}</span></div>
+          <Roll className="hero-num rb-num" value={Math.abs(estimate.openNet)} dp={2} prefix={estimate.openNet<0?'−₹':'+₹'} />
+          <p className="rb-basis">Delayed · {estimate.stamp} · charges held at close</p>
+          {estimate.equity!=null && <p>Paper portfolio · {rs(estimate.equity)}</p>}
+        </div>}
+        {estimate.covered>0 && estimate.covered<estimate.total && <p className="muted">Delayed quotes for {estimate.covered}/{estimate.total} entries. Total kept at the close.</p>}
         <div className="hero-head"><span>Open entries, after charges</span><span className="muted">{d.open.length}</span></div>
-        <Roll className="hero-num rb-num" value={d.account.openNet == null ? null : Math.abs(d.account.openNet)} dp={0} prefix={(d.account.openNet ?? 0) > 0 ? '+₹' : (d.account.openNet ?? 0) < 0 ? '−₹' : '₹'} />
+        <Roll className={estimate.openNet!=null?"rb-num":"hero-num rb-num"} value={d.account.openNet == null ? null : Math.abs(d.account.openNet)} dp={0} prefix={(d.account.openNet ?? 0) > 0 ? '+₹' : (d.account.openNet ?? 0) < 0 ? '−₹' : '₹'} />
         <p className="hero-sub">Published ledger close · {dmy(d.asOf)} · after charges{flagged ? ` · ${flagged} need${flagged === 1 ? 's' : ''} attention` : ''}</p>
       </section>
       <section className="card" aria-labelledby="h-ent">
@@ -353,7 +370,7 @@ function Book(p: P) {
   );
 }
 
-function EntrySheet({ sym, entry, d, marks }: P & { sym: string }) {
+function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
   const matches = d.open.filter(o => o.sym === sym);
   const [selected, setSelected] = useState(entry);
   const e = matches.find(o => o.id === selected) ?? matches[0];
@@ -376,6 +393,8 @@ function EntrySheet({ sym, entry, d, marks }: P & { sym: string }) {
     <div className="ss">
       <p className="ss-kicker">{e ? <><Tag d={d} id={e.screen} /> entered {dmy(e.entry)}</> : 'Not in the open book'}</p>
       <h2 className="ss-name">{sym}</h2>
+      {(!e || (mark?.source!=='delayed' && state?.quotes.has(sym) && state.markSession!==(e?.markDay??''))) &&
+        <PriceList rows={[{sym}]} state={state}/>}
       {matches.length > 1 && <label className="desk-entry">Paper entry <select value={e?.id} onChange={ev => setSelected(ev.target.value)}>
         {matches.map((row, i) => <option key={row.id} value={row.id}>{i + 1} · {screenName(d, row.screen)} · {dmy(row.entry)}</option>)}
       </select></label>}
@@ -400,13 +419,16 @@ function Fact({ k, v, tone: t }: { k: string; v: string; tone?: string }) { retu
 
 /* ─────────────── Screens ─────────────── */
 function Screens(p: P) {
+  const [close,setClose]=useState(false);
   return (
     <>
       <p className="lede">Four written screens run every week. Each one names its stocks, the book enters them at the next session, and a fixed exit rule ends every entry at the first of its stop, its target, the screen dropping it where the rule says so, or one month.</p>
       <a className="link" href="/screens/">Every screen in full</a>
+      <PriceChoice close={close} change={setClose}/>
       {p.d.screens.map((s) => (
         <section key={s.id} className="card rule" aria-labelledby={`h-${s.id}`}>
           <div className="card-head"><h2 id={`h-${s.id}`}><span className="scr-dot" data-scr={s.id} aria-hidden="true" />{s.name}</h2><Money v={s.net} /></div>
+          <PriceList rows={s.prices??[]} state={p.state} close={close}/>
           <p>{s.short}</p>
           <p className="muted">{s.rule}</p>
           <div className="ss-grid">

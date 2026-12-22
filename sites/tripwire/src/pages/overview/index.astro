@@ -1,4 +1,6 @@
 ---
+import QuoteList from '@askakshay/ui/components/QuoteList.astro';
+import { lastClose } from '../../lib/display-prices.ts';
 import FollowButton from '../../components/FollowButton.astro';
 import FollowNotice from '../../components/FollowNotice.astro';
 import Barometer from '../../components/Barometer.astro';
@@ -106,6 +108,7 @@ const dueGroup = queue?.groups.find((g) => g.id === 'due');
 
   <section class="wrap cr" aria-labelledby="bk-h">
     <div class="cr-head"><h2 class="t-section" id="bk-h">The book now</h2><a class="eng-link" href="/book/">Every position, in the Book</a></div>
+    <QuoteList site="tripwire" choice rows={[...new Set(openCards.map(c=>c.p.sym))].map(lastClose)} />
     <div class="panel book-strip" data-record-total={sb.totalR} data-record-n={sb.n}>
       <div><span class="asof">Open positions</span><b>{lv.open}</b></div>
       <div><span class="asof">Closed book · historical net</span><b class={dir(sb.totalR)}>{r(sb.totalR)}</b></div>

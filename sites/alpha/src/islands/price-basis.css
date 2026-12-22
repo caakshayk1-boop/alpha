@@ -1,0 +1,8 @@
+.price-basis{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:8px 0;max-width:100%;font-size:13px}
+.price-basis button{background:transparent;color:inherit;border:1px solid color-mix(in srgb,currentColor 30%,transparent);padding:7px 12px;min-height:40px;border-radius:10px;cursor:pointer;font:inherit;font-weight:600}
+.price-basis button[aria-pressed=true]{color:#fff;background:#214c81;border-color:#214c81}
+.price-basis button.check-quotes{font-size:12px;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.price-basis button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.price-choice{padding:4px clamp(10px,2vw,20px) 12px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.price-choice p{margin:2px 0;line-height:1.45}
+@media(max-width:440px){.price-basis button{padding-inline:8px;font-size:12px;min-height:42px}}

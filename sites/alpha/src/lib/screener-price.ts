@@ -38,3 +38,16 @@ export function quoteIsScreenPrice(quote:{px:number}|null|undefined, price:numbe
   return !!quote && price != null && Number.isFinite(price) && Number.isFinite(quote.px)
     && Math.round(quote.px * 100) === Math.round(price * 100);
 }
+
+/** Input quotes have already passed the channel's time and session checks.
+ * A dated prior trading close is the preferred denominator. If the edition is
+ * behind, use only the quote's own previous close, never a multi-day delta. */
+export function currentPrice(quote:Quote|undefined, published:number|null, day:string|null|undefined,
+  session:string|undefined, flagged=false, closed=false):Quote|undefined {
+  if(!quote || !session || !Number.isFinite(quote.px) || quote.px<=0 || !Number.isFinite(quote.t)
+    || quote.t<=0 || quote.t>253402300799 || istClock(quote.t*1000).day!==session
+    || (day && (day>session || (closed && day===session && !flagged && published!=null && published>0)))) return;
+  const ref=moreRecentScreenPrice(quote,published,day,session,flagged)?.prev ?? quote.prev;
+  const prev=ref!=null && Number.isFinite(ref) && ref>0 ? ref:null;
+  return {...quote,prev,pct:prev===null?null:(quote.px/prev-1)*100};
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { subscribeLive, type LiveState } from './live.ts';
+import { priceFor, usePriceState } from './useLiveQuote.ts';
 import ScreenPrice from './ScreenPrice.tsx';
 /** Compare two to four companies on the same measures. The list lives in the address (?s=TCS,INFY) so a comparison can be shared. The best
  *  figure in a row is marked only where "better" is unambiguous (higher returns on capital, lower debt, the screen's own highest
@@ -28,9 +28,8 @@ export default function Compare() {
   const [d, setD] = useState<Data | null>(null); const [err, setErr] = useState(false);
   const [list, setList] = useState<string[]>([]); const [q, setQ] = useState('');
   useEffect(() => { const s = new URLSearchParams(location.search).get('s'); if (s) setList(s.toUpperCase().split(',').filter(Boolean).slice(0, 4)); fetch('/data/compare.json').then((r) => (r.ok ? r.json() : Promise.reject())).then(setD, () => setErr(true)); }, []);
-  const [live, setLive] = useState<LiveState | null>(null);
-  const asOf = d?.as_of ?? null;
-  useEffect(() => { if (!asOf || list.length < 2) return; return subscribeLive(setLive, asOf); }, [asOf, list.length]);
+  const live = usePriceState(list.length>=2);
+
   const idx = useMemo(() => Object.fromEntries((d?.cols ?? []).map((c, i) => [c, i])), [d]);
   const by = useMemo(() => new Map((d?.rows ?? []).map((r) => [r[0] as string, r])), [d]);
   const save = (l: string[]) => { setList(l); const u = new URL(location.href); if (l.length) u.searchParams.set('s', l.join(',')); else u.searchParams.delete('s'); history.replaceState(null, '', u); };
@@ -48,7 +47,7 @@ export default function Compare() {
       {cos.length < 2 ? <p className="panel pad">{d ? 'Add at least two companies to compare them.' : 'Loading the companies…'}</p> :
         <div className="panel table-box" tabIndex={0}><table className="tbl cmp-t">
           <thead><tr><th scope="col">Measure</th>{cos.map((c) => <th key={c[0] as string} scope="col" className="r"><a href={`/company/${slug(c[0] as string)}/`}>{c[0]}</a><small className="asof">{c[2] ?? ''}</small></th>)}</tr></thead>
-          <tbody>{ROWS.map(([k, l, dp, better]) => { const priceDay = (row: (string | number | null)[]) => { const d = row[idx.price_as_of]; return typeof d === 'string' ? d : null; }; const vals = cos.map((c) => c[idx[k]] as number | null); const ok = vals.filter((v): v is number => typeof v === 'number' && Number.isFinite(v)); const best = better && ok.length > 1 ? (better === 'hi' ? Math.max(...ok) : Math.min(...ok)) : null; const winners = best == null ? 0 : vals.filter((v) => v === best).length; const tied = winners > 1; const tag = SCORE_ROWS.has(k) ? 'Highest' : 'Best'; return <tr key={k}><th scope="row">{l}{BASIS[k] && <small className="asof cmp-basis">{BASIS[k]}</small>}</th>{vals.map((v, i) => <td key={i} className={`r${best != null && v === best ? ' best' : ''}`}>{k === 'price' ? <ScreenPrice price={live?.quotes.get(String(cos[i][0]))?.px ?? v} quote={live?.quotes.get(String(cos[i][0]))} close={priceDay(cos[i])} /> : (typeof v === 'number' && Number.isFinite(v) ? <>{fmt(v, dp)}{best != null && v === best && <span className="cmp-tag">{tied ? `${tag} · tied` : tag}</span>}</> : <span className="empty-cell">Not published</span>)}</td>)}</tr>; })}</tbody>
+          <tbody>{ROWS.map(([k, l, dp, better]) => { const priceDay = (row: (string | number | null)[]) => { const d = row[idx.price_as_of]; return typeof d === 'string' ? d : null; }; const vals = cos.map((c) => c[idx[k]] as number | null); const ok = vals.filter((v): v is number => typeof v === 'number' && Number.isFinite(v)); const best = better && ok.length > 1 ? (better === 'hi' ? Math.max(...ok) : Math.min(...ok)) : null; const winners = best == null ? 0 : vals.filter((v) => v === best).length; const tied = winners > 1; const tag = SCORE_ROWS.has(k) ? 'Highest' : 'Best'; return <tr key={k}><th scope="row">{l}{BASIS[k] && <small className="asof cmp-basis">{BASIS[k]}</small>}</th>{vals.map((v, i) => <td key={i} className={`r${best != null && v === best ? ' best' : ''}`}>{k === 'price' ? <ScreenPrice price={v} quote={priceFor(live,String(cos[i][0]),v,priceDay(cos[i]))} close={priceDay(cos[i])} editionDay={d?.as_of} afterHours={live?.phase==="closed"} /> : (typeof v === 'number' && Number.isFinite(v) ? <>{fmt(v, dp)}{best != null && v === best && <span className="cmp-tag">{tied ? `${tag} · tied` : tag}</span>}</> : <span className="empty-cell">Not published</span>)}</td>)}</tr>; })}</tbody>
         </table><p className="asof pad-x">{d?.as_of ? <>Snapshot published for {d.as_of}.</> : <>The snapshot’s date was not published.</>} Each price has its own source date or delayed-quote timestamp; a measure the screen did not publish is named Not published, never filled in. A marker names the best published figure in its row, on the basis stated in the row: the higher return on capital, equity, margin and Piotroski, the lower debt, and the highest published score and score parts. Where two or more companies share the best figure, each is marked and the tie is named. Prices, past returns, market value and the valuation ratios are never marked — none of them has a single better direction.</p></div>}
     </div>
   );

@@ -16,7 +16,7 @@ export function paperPnl() {
     const prior = paper ? outcomeView(paper, o) : undefined;
     const basis = openLedgerBasis(o);
     const value = basis.netReady && (!o?.t1Hit || prior?.ladder?.t1Hit) ? prior?.pnl ?? null : null;
-    return { id: p.pickId, ...basis, value };
+    return { id: p.pickId, ...basis, value, qty:prior?.ladder?.qtyLeft ?? (o?.t1Hit ? null : t?.qty ?? null) };
   });
   const exits = book.filter((p) => p.state === 'closed').map((p) => {
     const o = L.outcomes[p.pickId], t = taken.get(p.pickId);

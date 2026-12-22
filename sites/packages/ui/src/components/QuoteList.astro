@@ -1,0 +1,67 @@
+---
+import {money, percent, type CloseRow} from './price-list.ts';
+import './price-list.css';
+interface Props { rows:CloseRow[]; site:'rulebook'|'tripwire'; choice?:boolean; title?:string }
+const {rows,site,choice=false,title}=Astro.props;
+---
+{rows.length>0 && <div data-market-list={site}>
+  {title && <b>{title}</b>}
+  {choice && <div class="q-choice" role="group" aria-label="Stock prices">
+    <button type="button" data-quote-mode="current" aria-pressed="true">Current</button>
+    <button type="button" data-quote-mode="close" aria-pressed="false">Last close</button>
+    <small>Yahoo Finance · delayed · day move</small>
+  </div>}
+  <ul class="q-list" aria-label="Stock prices">{rows.map(x=><li data-market-row={JSON.stringify(x)}>
+    <b>{x.sym}</b><strong data-price-pulse>{money(x.price)}</strong><span>{percent(x.move)}</span>
+    <small>{x.day&&x.price?'Close · '+x.day:'No dated price'}</small>
+  </li>)}</ul>
+</div>}
+<script>
+  import {quoteChannel,siteQuotes,EQUITY_REFRESH_MS,quoteStamp,glowPrice,clearPriceGlow} from '../nse-quotes.mjs';
+  import {money,percent,prefix,priceLine,type MarketState,type CloseRow} from './price-list.ts';
+  let dispose:(()=>void)|undefined;
+  function start(){
+    dispose?.();dispose=undefined;
+    const groups=Array.from(document.querySelectorAll<HTMLElement>('[data-market-list]'));
+    if (!groups.length) return;
+    const controller=new AbortController();
+    let latest:MarketState|null=null;
+    const panels=groups.map(group=>{
+      const buttons=Array.from(group.querySelectorAll<HTMLButtonElement>('[data-quote-mode]'));
+      const lines=Array.from(group.querySelectorAll<HTMLElement>('[data-market-row]')).map(el=>({
+        x:JSON.parse(el.dataset.marketRow!) as CloseRow, px:el.querySelector('strong')!, move:el.querySelector('span')!,
+        label:el.querySelector('small')!, last:null as number|null, session:'' as string|null|undefined
+      }));
+      let close=false;
+      function paint(){
+        for (const line of lines){
+          const x=priceLine(line.x,latest,close);
+          line.px.textContent=money(x.price);
+          line.move.textContent=percent(x.move);
+          line.move.dataset.dir=(x.move??0)>0?'up':(x.move??0)<0?'down':'flat';
+          line.label.textContent=x.t ? prefix(latest?.phase)+' · '+quoteStamp(x.t)+' · Yahoo Finance' : x.day&&x.price?'Close · '+x.day : !close && !latest?.checkedAt?'Checking prices…':'No dated price';
+          if(x.t && x.day===line.session && line.last!=null) glowPrice(line.px,line.last,x.price);
+          else clearPriceGlow(line.px);
+          line.last=x.t?x.price??null:null; line.session=x.day;
+        }
+      }
+      for(const b of buttons)b.addEventListener('click',()=>{
+        close=b.dataset.quoteMode==='close';
+        for(const item of buttons)item.setAttribute('aria-pressed',String(b===item));
+        const label=group.querySelector('.q-choice small');
+        if(label)label.textContent=close?'Published prices · see dates':'Yahoo Finance · delayed · day move';
+        paint();
+      },{signal:controller.signal});
+      return {paint,symbols:lines.map(l=>l.x.sym)};
+    });
+    const syms=panels.flatMap(p=>p.symbols), site=groups[0].dataset.marketList;
+    const stop=quoteChannel(()=>siteQuotes(site,syms),EQUITY_REFRESH_MS,{closePreview:true})((state:MarketState)=>{
+      latest=state;
+      for(const p of panels)p.paint();
+    });
+    dispose=()=>{stop();controller.abort()};
+  }
+  start();
+  document.addEventListener('astro:before-swap',()=>{dispose?.();dispose=undefined});
+  document.addEventListener('astro:page-load',start);
+</script>

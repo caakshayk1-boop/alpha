@@ -1,4 +1,6 @@
 ---
+import QuoteList from '@askakshay/ui/components/QuoteList.astro';
+import { lastClose } from '../../lib/display-prices.ts';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { paperPnl } from '../../lib/paper-pnl.ts';
@@ -116,6 +118,7 @@ const latestRun = L.runs.at(-1)?.run_date;
   </Chapter>
 
   <Chapter id="open-h" title="The open book" sub={`${open.length} paper entries at the ledger close of ${dmy(L.as_of)}, before charges.`} action={{ href: '/calls/', label: 'Every entry' }}>
+    <QuoteList site="rulebook" choice rows={[...new Set(open.map(t=>t.symbol))].map(lastClose)} />
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
     <div class="book-grid">{best.map((t) => <a class="entry-card" href={hrefOf.get(t.id) ?? '/calls/'}>
       <span class="entry-top"><span class="entry-sym">{t.symbol}</span><span class={`entry-pct ${dir(t.gross_pct)}`}>{pct(t.gross_pct, 1)}</span></span>
