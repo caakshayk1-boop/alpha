@@ -62,12 +62,37 @@ test('equity quote cache isolates pre-open, active and closing-auction traffic',
   const before = equityQuoteCache(ms(d,'09:14'), previous);
   assert.equal(before.edgeSeconds, 600);
   const opening = equityQuoteCache(ms(d,'09:15'), previous);
-  assert.equal(opening.edgeSeconds, 60, 'old quotes do not lock the active cache for ten minutes');
-  assert.equal(opening.browserSeconds, 30);
+  assert.equal(opening.edgeSeconds, 10, 'old quotes do not lock the active cache for ten minutes');
+  assert.equal(opening.browserSeconds, 0);
   assert.notEqual(opening.key,before.key);
   assert.equal(equityQuoteCache(ms(d,'13:02'),ms(d,'13:01')/1000).key,opening.key);
   const auction = equityQuoteCache(ms(d,'15:30'),ms(d,'15:29')/1000);
   assert.notEqual(auction.key,opening.key);
-  assert.equal(auction.edgeSeconds,60);
+  assert.equal(auction.edgeSeconds,10);
   assert.equal(equityQuoteCache(ms('2026-12-25','09:15'),0).edgeSeconds,600);
+});
+
+test('a missing equity batch can recover without replacing a valid price or inventing a timestamp', async t => {
+  const realNow = Date.now, realFetch = globalThis.fetch, realCache = globalThis.caches;
+  t.after(() => {Date.now = realNow; globalThis.fetch = realFetch; globalThis.caches = realCache;});
+  const now = Date.parse('2026-12-22T10:30:00+05:30'), sec = now/1000;
+  Date.now = () => now;
+  const keys = [];
+  globalThis.caches = {default:{match: async () => undefined, put: async r => keys.push(r.url)}};
+  const provider = {ASSETS:{fetch:async () => Response.json({rows:['A','B','C','D','E','F'].map(s=>[s])})}};
+  globalThis.fetch = async url => {
+    if (url.includes('/v7/')) return Response.json({spark:{result:[{symbol:'A.NS',response:[{meta:{regularMarketPrice:200,previousClose:190,regularMarketTime:sec-4}}]}]}});
+    assert.equal(new URL(url).searchParams.get('symbols'),'B.NS,C.NS');
+    return Response.json({'B.NS':{chartPreviousClose:121,timestamp:[sec-6,sec-1],close:[123,null]},'C.NS':{chartPreviousClose:2,timestamp:[sec+90],close:[45]}});
+  };
+  const req = new Request('https://alpha.askakshay.com/api/live?part=0');
+  const r = await worker.fetch(req,provider,ctx);
+  assert.match(r.headers.get('cache-control'), /max-age=0, s-maxage=10$/);
+  assert.deepEqual((await r.json()).quotes, {A:[200,190,sec-4],B:[123,121,sec-6]});
+  assert.equal(keys.length,1);
+  globalThis.fetch = async () => new Response('',{status:503});
+  const failed = await worker.fetch(req,provider,ctx);
+  assert.equal(failed.headers.get('cache-control'),'no-store');
+  assert.equal((await failed.json()).count,0);
+  assert.equal(keys.length,1);
 });

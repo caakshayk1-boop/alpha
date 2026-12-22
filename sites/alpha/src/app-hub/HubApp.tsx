@@ -1,3 +1,4 @@
+import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
    what changed on your names), Companies, Reads and Desk. The market itself (indices, sectors, movers, the brief, news)
@@ -35,7 +36,7 @@ export default function HubApp({ study }: { study?: Study }) {
 
   const stocks = screen.data?.stocks ?? [];
   const bySym = useMemo(() => new Map(stocks.map((s) => [s.sym, s])), [stocks]);
-  const live = (liveState?.quotes as Map<string, LiveQ> | undefined) ?? EMPTY;
+  const live = offline ? EMPTY : (liveState?.quotes as Map<string, LiveQ> | undefined) ?? EMPTY;
   const match = useMemo(() => makeMatcher(stocks), [stocks]);
   const q = useMemo(() => new Map((quotes.data ?? []).map((x) => [x.id, x])), [quotes.data]);
   const leadNews = useMemo(() => todayNews(news.data ?? [], match, now ?? undefined), [news.data, match, now]);
@@ -96,7 +97,7 @@ export default function HubApp({ study }: { study?: Study }) {
   /* a trip that goes off while you are here says so once */
   const fired = useRef<Map<string, boolean> | null>(null);
   useEffect(() => {
-    if (!liveState || !bySym.size) return; // judge only once prices and the company list are in
+    if (offline || !liveState || !bySym.size) return; // judge only once prices and the company list are in
     const first = fired.current == null;
     const seen = fired.current ?? new Map<string, boolean>();
     for (const t of trips) {
@@ -108,7 +109,7 @@ export default function HubApp({ study }: { study?: Study }) {
       seen.set(t.id, hit);
     }
     fired.current = seen;
-  }, [trips, live, bySym, liveState]);
+  }, [trips, live, bySym, liveState, offline]);
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 5200); return () => window.clearTimeout(id); }, [toast]);
 
   const toggleWatch = useCallback((s: string) => {
@@ -129,7 +130,7 @@ export default function HubApp({ study }: { study?: Study }) {
 
   const nifty = q.get('nifty');
   const status = offline ? 'Offline on this device' : !liveState ? 'Checking market session' : liveState.phase === 'continuous' ? 'NSE session open' : liveState.phase === 'auction' ? 'NSE closing session' : 'NSE session closed';
-  const ctx = { stocks, bySym, live, q, news: news.data ?? [], hub: hub.data, watch, trips, match, now: now ?? 0, open, toggleWatch, dropTrip, go, asOf, markSession, quoteHealth: quotes.health, offline, screenFailed: screen.failed };
+  const ctx = { liveState, stocks, bySym, live, q, news: news.data ?? [], hub: hub.data, watch, trips, match, now: now ?? 0, open, toggleWatch, dropTrip, go, asOf, markSession, quoteHealth: quotes.health, offline, screenFailed: screen.failed };
   const active = TABS.find((t) => t.id === tab)!;
 
   // The askakshay Pro shell (19 Dec 2026), as on Tripwire and the Rulebook: sliding tab pill, glass header on scroll, cards
@@ -206,7 +207,7 @@ export default function HubApp({ study }: { study?: Study }) {
   );
 }
 
-type Ctx = { stocks: Stock[]; bySym: Map<string, Stock>; live: Map<string, LiveQ>; q: Map<string, Quote>; news: News[]; hub: ReturnType<typeof useHub>['data']; watch: string[]; trips: Trip[]; match: (n: News) => string[]; now: number; asOf: string | null; markSession?: string; quoteHealth: ReturnType<typeof useQuotes>['health']; offline: boolean; screenFailed: boolean; open: (s: string) => void; toggleWatch: (s: string) => void; dropTrip: (id: string) => void; go: (t: Tab) => void };
+type Ctx = { liveState: ReturnType<typeof useLive>; stocks: Stock[]; bySym: Map<string, Stock>; live: Map<string, LiveQ>; q: Map<string, Quote>; news: News[]; hub: ReturnType<typeof useHub>['data']; watch: string[]; trips: Trip[]; match: (n: News) => string[]; now: number; asOf: string | null; markSession?: string; quoteHealth: ReturnType<typeof useQuotes>['health']; offline: boolean; screenFailed: boolean; open: (s: string) => void; toggleWatch: (s: string) => void; dropTrip: (id: string) => void; go: (t: Tab) => void };
 
 /* ─────────────── Today ─────────────── */
 /* Good morning, afternoon or evening by the clock in India (IST). */
@@ -228,12 +229,15 @@ function StudyCard({ study }: { study?: Study }) {
 }
 
 function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }) {
+  const largest = useMemo(() => p.stocks.filter(s => s.mcap != null && s.mcap > 0).sort((a,b) => b.mcap! - a.mcap!), [p.stocks]);
+  const tiles = useMemo(() => largest.map(s => ({sym:s.sym, sector:s.sector, day:s.asOf, ...quoteOf(s, p.live.get(s.sym))})), [largest,p.live]);
   const cards = useMemo(() => (p.now ? feedCards({ watch: p.watch, trips: p.trips, stocks: p.bySym, live: p.live, news: p.news, match: p.match, now: p.now }) : []), [p.watch, p.trips, p.bySym, p.live, p.news, p.match, p.now]);
   return (
     <>
       <button type="button" className="nb-search" onClick={p.find}><Icon name="search" size={20} /><span>Search a company, ticker or sector</span><kbd>/</kbd></button>
       <nav className="nb-quick" aria-label="Quick research">{QUICK.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
 
+      <PriceMap title="Large caps" rows={tiles} open={p.open} state={p.liveState} offline={p.offline} largeCaps />
       <NotebookIndex {...p} />
 
       <StudyCard study={p.study} />
@@ -274,8 +278,9 @@ function NotebookIndex(p: Ctx) {
   const rows = useMemo(() => {
     const all = p.stocks.map((s) => ({ s, q: quoteOf(s, p.live.get(s.sym)) }));
     if (lens === 'score') return all.filter((x) => x.s.comp != null).sort((a, b) => b.s.comp! - a.s.comp!).slice(0, 8);
-    if (lens === 'rise') return all.filter((x) => x.q.pct != null && x.q.pct > 0).sort((a, b) => b.q.pct! - a.q.pct!).slice(0, 8);
-    if (lens === 'fall') return all.filter((x) => x.q.pct != null && x.q.pct < 0).sort((a, b) => a.q.pct! - b.q.pct!).slice(0, 8);
+    const comparable = p.live.size ? all.filter(x => x.q.live) : all;
+    if (lens === 'rise') return comparable.filter((x) => x.q.pct != null && x.q.pct > 0).sort((a, b) => b.q.pct! - a.q.pct!).slice(0, 8);
+    if (lens === 'fall') return comparable.filter((x) => x.q.pct != null && x.q.pct < 0).sort((a, b) => a.q.pct! - b.q.pct!).slice(0, 8);
     if (!p.now) return [];
     const today = new Date(p.now + 330 * 60_000).toISOString().slice(0, 10);
     const until = new Date(p.now + 330 * 60_000 + 14 * 86_400_000).toISOString().slice(0, 10);
@@ -293,14 +298,15 @@ function NotebookIndex(p: Ctx) {
         {p.stocks.length > 0 && !rows.length && <li className="nb-card-empty">{lens === 'results' ? 'No results dates in the next two weeks on the screen.' : 'No company moved this way on the latest prices.'}</li>}
         {rows.map(({ s, q }, k) => (
           <li key={s.sym}>
-            <button type="button" className="nb-card" onClick={() => p.open(s.sym)}>
+            <button type="button" className="nb-card" title={q.live ? quoteBasis(q.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)} onClick={() => p.open(s.sym)}>
               <span className="nb-card-no">No. {k + 1}</span>
               <ScoreRing v={s.comp} />
               <b className="nb-card-sym">{s.sym}</b>
               <small className="nb-card-name">{s.name}</small>
+              {lens !== 'results' && !q.live && <small className="nb-close">Close · {s.asOf || 'date unavailable'}</small>}
               <span className="nb-card-foot">{lens === 'results' && s.next
                 ? <span className="nb-card-date">Reports {new Date(s.next + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</span>
-                : <><span className="nb-card-px">{q.px == null ? '—' : '₹' + fmt.px(q.px)}</span><Chg v={q.pct} /></>}</span>
+                : <><Roll key={q.live ? 'trade' : 'close'} className="nb-card-px" value={q.px} prefix="₹" /><Chg v={q.pct} /></>}</span>
             </button>
           </li>
         ))}

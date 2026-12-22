@@ -45,8 +45,8 @@ export function quoteStamp(t) {
 export const QUOTE_EVENT = 'askakshay:quotes';
 export const phaseNote = phase => phase === 'auction' ? 'Closing auction window; not the official close.' : 'Delayed and unofficial.';
 const effects = new WeakMap();
-export const EQUITY_REFRESH_MS = 30_000;
-export const PAPER_QUOTE_REFRESH_MS = 20_000;
+export const EQUITY_REFRESH_MS = 12_000;
+export const PAPER_QUOTE_REFRESH_MS = 12_000;
 // CSS fades to zero at one second. The small cleanup tail is invisible.
 export const PRICE_PULSE_MS = 1040;
 export function clearPriceGlow(el) {
@@ -77,7 +77,7 @@ export function glowPrice(el, prior, next) {
 }
 export async function jsonQuote(url) {
   try {
-    const res = await fetch(url, {headers: {accept: 'application/json'}, signal: AbortSignal.timeout(12000)});
+    const res = await fetch(url, {cache: 'no-store', headers: {accept: 'application/json'}, signal: AbortSignal.timeout(12000)});
     return res.ok ? await res.json() : null;
   } catch { return null; }
 }
@@ -90,39 +90,51 @@ export async function siteQuotes(site, symbols) {
   const promises = [];
   for (let i = 0; i < valid.length; i += size) promises.push(jsonQuote(field + '?s=' + encodeURIComponent(valid.slice(i, i + size).join(','))));
   const parts = await Promise.all(promises);
-  return parts.flatMap(body => Object.entries(body?.quotes ?? {}).map(([sym, q]) => [sym, [q.px, q.prev, q.pt ?? q.t]]));
+  return parts.flatMap(body => Object.entries(body?.quotes ?? {}).map(([sym, q]) => [sym, [q?.px, q?.prev, q?.pt ?? q?.t]]));
 }
 // Re-evaluate on the clock even if the last request failed, the market just closed,
 // or the device returned to the tab. Only a fresh request can populate a new session.
 export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {}) {
   const listeners = new Set();
-  let raw = new Map(), attempt = -Infinity, pending = false, timer, stamp = '', state, lastSuccessfulClose = null;
+  const raw = new Map();
+  let attempt = -Infinity, pending = false, timer, stamp = '', state, lastSuccessfulClose = null;
+  let checkedAt = 0, received = 0, generation = 0;
+  // A check is not a trade. Report both clocks and keep a previous valid price through partial replies.
+  const wake = (event) => {
+    if (document.visibilityState !== 'hidden' && !pending && (Date.now() - attempt > 1800 || event?.type === 'askakshay:refresh-prices')) {
+      attempt = -Infinity;
+      void tick();
+    }
+  };
   function publish(force = false) {
     const now = Date.now(), clock = quoteClock(now), key = clock.session + ':' + clock.phase;
     const same = key === stamp;
     const markSession = closePreview ? paperQuoteSession(now) : clock.session;
-    if (markSession !== state?.markSession) raw.clear();
+    if (markSession !== state?.markSession) { raw.clear(); checkedAt = received = 0; lastSuccessfulClose = null; }
     if (key !== stamp) attempt = -Infinity;
     stamp = key;
     const quotes = selectQuotes(raw, now, {closePreview});
     if (!force && same && quotes.size === state?.quotes.size
       && [...quotes].every(([symbol, q]) => { const p = state.quotes.get(symbol); return p?.t === q.t && p.px === q.px && p.prev === q.prev; })) return;
     const at = [...quotes.values()].reduce((n, q) => Math.max(n, q.t), 0) || null;
-    state = {...clock, markSession, quotes, at, fresh: quotes.size > 0, open: clock.phase === 'continuous'};
-    for (const listener of listeners) listener(state);
+    state = {...clock, markSession, quotes, at, checkedAt, received, fresh: quotes.size > 0, open: clock.phase === 'continuous'};
+    for (const listener of listeners) {
+      try { listener(state); } catch (error) { console.error('Quote view failed', error); }
+    }
   }
   async function tick() {
     publish();
     const closed = state.phase === 'closed';
-    if (document.visibilityState === 'hidden' || (closed && !closePreview)
+    if (document.visibilityState === 'hidden' || globalThis.navigator?.onLine === false || (closed && !closePreview)
       || pending || Date.now() - attempt < (closed ? 120000 : interval)
       || (closed && lastSuccessfulClose === state.markSession && Date.now() - attempt < 600000)) return;
     pending = true;
     attempt = Date.now();
-    const session = state.markSession;
+    const session = state.markSession, run = generation;
+    const returned = new Set();
     try {
       const result = await fetchQuotes();
-      if ((closePreview ? paperQuoteSession() : quoteClock().session) === session) {
+      if (generation === run && (closePreview ? paperQuoteSession() : quoteClock().session) === session) {
         // A partial/failed response is not a withdrawal of other names.
         // Keep the last accepted timestamp even after it ages out of the view,
         // so a late edge response cannot bring an earlier print back into view.
@@ -130,25 +142,45 @@ export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {})
           const prior = raw.get(symbol);
           if (Array.isArray(q) && Number.isFinite(q[0]) && q[0] > 0 && Number.isFinite(q[2])
             && q[2] > 0 && q[2] * 1000 <= Date.now() && istClock(q[2]*1000).day === session
-            // Same-second paper preview updates keep the pre-existing policy.
-            && (!prior || q[2] > prior[2] || (closePreview && q[2] === prior[2]))) raw.set(symbol, q);
+            && (!prior || q[2] >= prior[2])) {
+            returned.add(symbol);
+            if (!prior || q[2] > prior[2] || (closePreview && q[2] === prior[2])) raw.set(symbol, q);
+          }
         }
-        if (closed && result.length) lastSuccessfulClose = session;
       }
     } catch { /* Keep accepted same-session prints until each expires. */ }
-    finally { pending = false; publish(true); }
+    finally {
+      if (generation === run) {
+        pending = false;
+        const now = Date.now();
+        if ((closePreview ? paperQuoteSession(now) : quoteClock(now).session) === session) {
+          checkedAt = now;
+          const eligible = selectQuotes(raw, now, {closePreview});
+          received = [...returned].filter(sym => eligible.has(sym)).length;
+          if (closed) lastSuccessfulClose = received && received === eligible.size ? session : null;
+        }
+        publish(true);
+      }
+    }
   }
   return function subscribe(listener) {
     listeners.add(listener);
     if (listeners.size === 1) {
+      generation++; pending = false; state = undefined;
       attempt = -Infinity; stamp = ''; raw.clear(); lastSuccessfulClose = null;
       timer = window.setInterval(tick, 3000);
-      document.addEventListener('visibilitychange', tick);
+      document.addEventListener('visibilitychange', wake);
+      for (const name of ['pageshow','online','focus','askakshay:refresh-prices']) window.addEventListener?.(name, wake);
       tick();
     } else listener(state);
     return () => {
       listeners.delete(listener);
-      if (listeners.size === 0) { window.clearInterval(timer); document.removeEventListener('visibilitychange', tick); }
+      if (listeners.size === 0) {
+        generation++;
+        window.clearInterval(timer);
+        document.removeEventListener('visibilitychange', wake);
+        for (const name of ['pageshow','online','focus','askakshay:refresh-prices']) window.removeEventListener?.(name, wake);
+      }
     };
   };
 }

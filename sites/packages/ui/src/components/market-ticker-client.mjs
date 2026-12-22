@@ -5,7 +5,7 @@ import { segmentNodes, segmentDay } from '../tape-movers.mjs';
 import { paintBadge } from './freshness-badge-client.mjs';
 import { createWidgetMachine, applyWidgetState } from '../widget-state.mjs';
 
-const PERIOD = 120_000;
+const PERIOD = 15_000;
 const root = document.querySelector('[data-market-ticker]');
 if (root) {
   const status = root.querySelector('[data-ticker-status]');
@@ -277,7 +277,7 @@ if (root) {
     active = controller;
     const timeout = setTimeout(() => controller.abort(), 9000);
     try {
-      const r = await fetch('/api/market-ticker', { credentials: 'omit', signal: controller.signal, headers: { Accept:'application/json' } });
+      const r = await fetch('/api/market-ticker', { cache: 'no-store', credentials: 'omit', signal: controller.signal, headers: { Accept:'application/json' } });
       if (!r.ok) throw Error('Ticker unavailable');
       const n = normaliseTicker(await r.json());
       if (!n) throw Error('Unrecognised ticker');
@@ -300,10 +300,11 @@ if (root) {
   const start = () => {
     clearInterval(timer);
     if (document.visibilityState !== 'visible') return;
-    if (Date.now() - since >= PERIOD) void refresh();
+    if (Date.now() - since >= 2000) void refresh();
     timer = setInterval(refresh, PERIOD);
   };
   document.addEventListener('visibilitychange', start);
+  window.addEventListener('online', start);
   window.addEventListener('pagehide', () => { clearInterval(timer); clearInterval(stateTick); cancelAnimationFrame(raf); active?.abort(); });
   window.addEventListener('pageshow', start);
   start();

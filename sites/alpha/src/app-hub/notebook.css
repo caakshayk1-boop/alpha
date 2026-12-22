@@ -74,3 +74,6 @@ html[data-id=notebook][data-theme=dark]:root[data-site] .hub .tabbar-m[data-dock
 html[data-id=notebook][data-theme=dark]:root[data-site] .hub .tabbar-m[data-dock][data-dock]>[aria-current]{color:#191b33 !important}
 html[data-id=notebook][data-theme=dark]:root[data-site] .hub .tabbar-m[data-dock][data-dock]>[aria-current] .ico{stroke:#191b33}
 html[data-id=notebook][data-theme=dark]:root[data-site] .hub .tabbar-m[data-dock][data-dock]>[aria-current]::after{background:#4338ca !important}
+
+html[data-id=notebook] .nb-card .nb-close{color:var(--ink-2);font:500 11px/1.35 var(--text);margin-top:4px}
+html[data-id=notebook] .hub-view>.price-map{margin-block:0}

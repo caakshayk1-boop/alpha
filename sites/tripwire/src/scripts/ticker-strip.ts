@@ -1,4 +1,4 @@
-/** The ticker strip's client: fetch Alpha's delayed quotes on load and refresh every minute while the page
+/** The ticker strip's client: fetch Alpha's delayed quotes on load and refresh every 15 seconds while the page
  *  is visible — no reload, nothing labelled live. The strip's band is reserved from first paint and its
  *  content stays invisible until the first feed that carries at least one symbol (data-ticker-ready;
  *  paper.css) — it never grows the page. A failed refresh simply keeps the last good paint. Symbols the
@@ -12,7 +12,7 @@ import { normaliseTickerFeed, tickerPrice, tickerChange, tickerSnapshotLabel, ti
 import { tapeState } from '@askakshay/ui/tape-state';
 
 const FEED = 'https://alpha.askakshay.com/api/ticker';
-const PERIOD = 60_000;
+const PERIOD = 15_000;
 const DRIFT_PER_FRAME = 0.35; /* ≈21px a second at 60fps: a read-along pace, not a broadcast crawl */
 
 const strip = document.querySelector<HTMLElement>('[data-ticker-strip]');
@@ -163,7 +163,7 @@ if (strip && list) {
     active = controller;
     const timeout = setTimeout(() => controller.abort(), 9000);
     try {
-      const r = await fetch(FEED, { credentials: 'omit', signal: controller.signal, headers: { Accept: 'application/json' } });
+      const r = await fetch(FEED, { cache: 'no-store', credentials: 'omit', signal: controller.signal, headers: { Accept: 'application/json' } });
       if (!r.ok) throw new Error('ticker unavailable');
       const raw: unknown = await r.json();
       paint(normaliseTickerFeed(raw));
@@ -176,10 +176,11 @@ if (strip && list) {
   const start = () => {
     window.clearInterval(timer);
     if (document.visibilityState !== 'visible') return;
-    if (Date.now() - since >= PERIOD) void refresh();
+    if (Date.now() - since >= 2000) void refresh();
     timer = window.setInterval(() => { void refresh(); }, PERIOD);
   };
   document.addEventListener('visibilitychange', start);
+  window.addEventListener('online', start);
   window.addEventListener('pagehide', () => { window.clearInterval(timer); active?.abort(); cancelAnimationFrame(raf); });
   window.addEventListener('pageshow', start);
   start();

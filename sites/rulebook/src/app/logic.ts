@@ -16,8 +16,8 @@ export interface RbData {
   screens: ScreenCard[]; open: Entry[]; waiting: Waiting[]; closed: Closed[];
   stats: { n: number; wins: number; best: number | null; worst: number | null; avgHold: number | null };
 }
-export interface Quote { px: number; t: number }
-export interface QuoteState { phase: string; session: string; markSession: string; quotes: Map<string, Quote> }
+export interface Quote { px: number; t: number; pct?: number | null }
+export interface QuoteState { checkedAt?: number; received?: number; phase: string; session: string; markSession: string; quotes: Map<string, Quote> }
 export type EntryMark = { px: number | null; source: 'ledger'; day: string | null } | { px: number; source: 'delayed'; t: number; phase: string };
 export type EntryMarks = Record<string, EntryMark>;
 

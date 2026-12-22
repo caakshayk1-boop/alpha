@@ -1,3 +1,4 @@
+import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Rulebook, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed of what needs attention,
    rolling figures, a sheet for each entry — over the Rulebook's paper ledger, baked in at build (data.ts). The only
@@ -63,6 +64,12 @@ export default function RbApp({ d }: { d: RbData }) {
   const syms = useMemo(() => [...new Set(d.open.map((e) => e.sym))].sort(), [d.open]);
   const { state, checked, offline } = useQuotes(syms);
   const marks = useMemo<EntryMarks>(() => Object.fromEntries(d.open.map((e) => [e.id, entryMark(e, state, Date.now())])), [d.open, state]);
+  const tiles = useMemo(() => [...new Map(d.open.map(e => [e.sym, e])).values()].map(e => {
+    const m = marks[e.id];
+    const observation = state?.phase === 'auction' && e.markDay && e.markDay < state.markSession;
+    const q = m.source === 'delayed' || observation ? state?.quotes.get(e.sym) : null;
+    return {sym:e.sym, px:q?.px ?? m.px, day:e.markDay, t:q?.t, pct:q?.pct ?? null};
+  }), [d.open, marks, state]);
   const active = TABS.find((t) => t.id === tab)!;
   const p: P = { d, entry, marks, open, go, checked, offline };
 
@@ -94,10 +101,11 @@ export default function RbApp({ d }: { d: RbData }) {
             <button type="button" className="hub-find hub-more-btn" onClick={() => setMore(true)} aria-label="More of the Rulebook"><Icon name="grid" /></button>
           </div>
         </header>
-        <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot" aria-hidden="true" /><b>Ledger closed</b><span>{d.asOf ? ` · ${dmy(d.asOf)}` : ' · date unavailable'}</span></a></div>
+        <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot" aria-hidden="true" /><b>Last ledger close</b><span>{d.asOf ? ` · ${dmy(d.asOf)}` : ' · date unavailable'}</span></a></div>
 
         <main id="main" tabIndex={-1}>
         <div className="hub-view" key={tab}>
+          {(tab === 'today' || tab === 'book') && <PriceMap title="Holdings" rows={tiles} state={state} offline={offline} open={open} />}
           {tab === 'today' && <Today {...p} />}
           {tab === 'book' && <Book {...p} />}
           {tab === 'screens' && <Screens {...p} />}
@@ -226,8 +234,8 @@ function Today(p: P) {
   return (
     <>
       <section className="hero card rb-book" aria-label="The published paper account">
-        <header className="rb-stmt-head"><span>Statement of account</span><span>{d.asOf ? `Folio ${dmy(d.asOf)}` : 'Date unavailable'}</span></header>
-        <p className="rb-basis">Book value at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges · {d.account.exact ? 'reconciled' : 'as filed'}</p>
+        <header className="rb-stmt-head"><span>Paper portfolio</span><span>{d.asOf ? `Close · ${dmy(d.asOf)}` : 'Date unavailable'}</span></header>
+        <p className="rb-basis">Book value after charges · {d.account.exact ? 'reconciled' : 'as filed'}</p>
         <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />
         <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
         <LedgerCurve pts={d.curve} />
@@ -238,6 +246,12 @@ function Today(p: P) {
           {reconciles(d) && <li className="rb-total"><span>Book value</span><b>{rs(d.account.equity)}</b></li>}
           <li className="rb-pl"><span>Open P&amp;L, after charges</span><Money v={d.account.openNet} /></li>
         </ul>
+      </section>
+
+      <section className="card rb-open-summary" aria-labelledby="h-marks">
+        <div className="card-head"><h2 id="h-marks">Since the {d.asOf ? dmy(d.asOf) : 'ledger'} close</h2><a className="link" href="/calls/">View entries</a></div>
+        <p className="rb-basis">Estimated change on open holdings · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.sinceClose} />}</p>
+        <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
       </section>
 
       <SinceVisit d={d} />
@@ -268,11 +282,7 @@ function Today(p: P) {
         {nextRun(lastRunOf(d)) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(lastRunOf(d))}, from Friday's close.</p>}
       </section>
 
-      <section className="card rb-open-summary" aria-labelledby="h-marks">
-        <div className="card-head"><h2 id="h-marks">Since the {d.asOf ? dmy(d.asOf) : 'ledger'} close</h2><a className="link" href="/calls/">View entries</a></div>
-        <p className="rb-basis">Move on the open entries after the open P&amp;L above · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.sinceClose} />}</p>
-        <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
-      </section>
+
 
       {activity.length > 0 && <section aria-labelledby="h-activity" className="feed">
         <div className="sec-head"><h2 id="h-activity">Ledger entries</h2></div>

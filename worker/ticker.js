@@ -43,7 +43,7 @@ export async function ticker(request, ctx) {
     return new Response(JSON.stringify({ ok: false, error: 'GET only' }), { status: 405, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors } });
   }
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const key = new Request('https://alpha.askakshay.com/__ticker_v1');
+  const key = new Request('https://alpha.askakshay.com/__ticker_v2');
   const hit = cache && await cache.match(key).catch(() => null);
   if (hit) {
     // The cached copy carries whichever origin (if any) warmed it; the reader's own origin is stamped on top.
@@ -56,7 +56,7 @@ export async function ticker(request, ctx) {
     try { const q = await fetchTickerQuote(symbol); if (q) quotes[k] = q; } catch { /* absent, never zero */ }
   }));
   const res = new Response(JSON.stringify({ fetched_at: new Date().toISOString(), quotes }), {
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=30, s-maxage=60', 'x-content-type-options': 'nosniff', ...cors },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': Object.keys(quotes).length ? 'public, max-age=0, s-maxage=8' : 'no-store', 'x-content-type-options': 'nosniff', ...cors },
   });
   if (cache && ctx && Object.keys(quotes).length) ctx.waitUntil(cache.put(key, res.clone()));
   return res;

@@ -1,7 +1,7 @@
 import { RESEARCH_PATH, researchBrief } from './research-brief.mjs';
 // alpha.askakshay.com — one Worker:
 //   /data/<feed>.json  cached read-through to the same feeds the old Signal, Vision and Gems read
-//   /api/quotes        live prices from Yahoo, cached 5 minutes
+//   /api/quotes        live prices from Yahoo, cached at the edge for 12 seconds
 //   /api/intraday      five-minute closes of the latest session for up to 40 stocks (the Trades page's day curve)
 //   everything else    the static export in ./out
 //   signal. / vision. / gems.  permanent redirect to alpha.
@@ -242,7 +242,7 @@ async function summary(ctx, env) {
 // /api/live?part=0|1  →  { ok, part, parts, fetched_at, count, quotes: { SYM: [price, previousClose, lastTradeEpochS] } }
 // Yahoo's batch endpoint answers 20 symbols per call (more returns nothing), so 990 symbols are 50 calls. Each half is 25 calls
 // plus one asset read, inside the 50-subrequest limit of any Workers plan. The universe is public/universe.json (built with
-// the deploy). A symbol Yahoo does not price is absent, never zero. Active sessions retain a 60 s edge cache; off-hours responses can last up to 10 minutes and cannot be reused at the open.
+// the deploy). A symbol Yahoo does not price is absent, never zero. Active sessions share a short edge cache; off-hours responses can last up to 10 minutes and cannot be reused at the open.
 const LIVE_PARTS = 2;
 async function live(url, env, ctx) {
   const part = Number(url.searchParams.get('part'));
@@ -250,7 +250,7 @@ async function live(url, env, ctx) {
   const cache = caches.default;
   const now = Date.now();
   const phase = equityQuoteCache(now);
-  const key = new Request(`https://alpha.askakshay.com/__live_v2/${phase.key}/${part}`);
+  const key = new Request(`https://alpha.askakshay.com/__live_v3/${phase.key}/${part}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
   try {
@@ -262,6 +262,8 @@ async function live(url, env, ctx) {
     const batches = [];
     for (let i = 0; i < syms.length; i += 20) batches.push(syms.slice(i, i + 20));
     const quotes = {};
+    // Retry missing batches only. Eight additional calls leave ample room within the Worker budget.
+    const deadline = Date.now() + 9300;
     await Promise.all(batches.map(async (b) => {
       try {
         const q = b.map((x) => encodeURIComponent(`${x}.NS`)).join(',');
@@ -270,13 +272,41 @@ async function live(url, env, ctx) {
         for (const x of (await r.json())?.spark?.result ?? []) {
           const m = x?.response?.[0]?.meta;
           const price = Number(m?.regularMarketPrice), prev = Number(m?.chartPreviousClose ?? m?.previousClose), t = Number(m?.regularMarketTime);
-          if (price > 0 && prev > 0 && t > 0) quotes[String(x.symbol).replace(/\.NS$/, '')] = [price, prev, t];
+          const sym = String(x.symbol).replace(/\.NS$/, '');
+          if (b.includes(sym) && [price, prev, t].every(Number.isFinite) && price > 0 && prev > 0 && t > 0 && t * 1000 <= Date.now()) quotes[sym] = [price, prev, t];
         }
       } catch { /* this batch is absent, never zero */ }
     }));
+    const missing = syms.filter(sym => !quotes[sym]);
+    if (phase.active && missing.length && Date.now() + 500 < deadline) {
+      const retries = [];
+      for (let i = 0; i < Math.min(missing.length, 160); i += 20) retries.push(missing.slice(i, i + 20));
+      await Promise.all(retries.map(async batch => {
+        try {
+          const names = encodeURIComponent(batch.map(s => s + '.NS').join(','));
+          const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/spark?symbols=${names}&range=1d&interval=1m`, {
+            headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(Math.max(1, deadline - Date.now()))
+          });
+          if (!response.ok) return;
+          const data = await response.json();
+          for (const sym of batch) {
+            const item = data?.[sym + '.NS'];
+            const prev = item?.chartPreviousClose ?? item?.previousClose;
+            if (!Number.isFinite(prev) || prev <= 0 || !Array.isArray(item?.timestamp)) continue;
+            for (let i = item.timestamp.length - 1; i >= 0; i--) {
+              const px = item.close?.[i], t = item.timestamp[i];
+              if (Number.isFinite(px) && px > 0 && Number.isFinite(t) && t > 0 && t * 1000 <= Date.now()) {
+                quotes[sym] = [px, prev, t];
+                break;
+              }
+            }
+          }
+        } catch { /* Preserve valid batches when the secondary quote request fails. */ }
+      }));
+    }
     const newest = Math.max(0, ...Object.values(quotes).map((q) => q[2]));
     const policy = equityQuoteCache(Date.now(), newest);
-    const res = json({ ok: Object.keys(quotes).length > 0, part, parts: LIVE_PARTS, fetched_at: new Date().toISOString(), requested: syms.length, count: Object.keys(quotes).length, quotes }, 200, `public, max-age=${policy.browserSeconds}, s-maxage=${policy.edgeSeconds}`);
+    const res = json({ ok: Object.keys(quotes).length > 0, part, parts: LIVE_PARTS, fetched_at: new Date().toISOString(), requested: syms.length, count: Object.keys(quotes).length, quotes }, 200, newest ? `public, max-age=${policy.browserSeconds}, s-maxage=${policy.edgeSeconds}` : 'no-store');
     if (Object.keys(quotes).length) ctx.waitUntil(cache.put(key, res.clone()));
     return res;
   } catch (e) {
@@ -402,12 +432,12 @@ async function instrument(url, ctx) {
 
 async function quotes(ctx) {
   const cache = caches.default;
-  const key = new Request('https://alpha.askakshay.com/__quotes_v4');
+  const key = new Request('https://alpha.askakshay.com/__quotes_v5');
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
   const list = await Promise.all(INSTRUMENTS.map(quote));
   const live = list.filter((q) => q.price !== null).length;
-  const res = json({ ok: live > 0, fetched_at: new Date().toISOString(), live, total: list.length, quotes: list }, 200, 'public, max-age=120, s-maxage=300');
+  const res = json({ ok: live > 0, fetched_at: new Date().toISOString(), live, total: list.length, quotes: list }, 200, live ? 'public, max-age=0, s-maxage=12' : 'no-store');
   if (live > 0) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
@@ -472,13 +502,13 @@ async function ipoLive() {
 
 // ── live prices for specific NSE stocks ─────────────────────────────────
 // /api/px?s=TCS,INFY  →  { quotes: { TCS: { price, prev, pct, state, at } } }
-// Up to 40 symbols, cached 60 seconds at the edge. A symbol that does not answer is simply absent: the page then shows
+// Up to 40 symbols, cached 12 seconds at the edge. A symbol that does not answer is simply absent: the page then shows
 // the last close it already has, labelled as such, never a zero.
 async function px(request, url, ctx) {
   const syms = Array.from(new Set((url.searchParams.get('s') || '').toUpperCase().split(',').map((x) => x.trim()).filter((x) => /^[A-Z0-9&-]{1,20}$/.test(x)))).slice(0, 40).sort();
   if (!syms.length) return json({ ok: false, error: 'no valid symbols', quotes: {} }, 400);
   const cache = caches.default;
-  const key = new Request(`https://alpha.askakshay.com/__px_v1/${syms.join(',')}`);
+  const key = new Request(`https://alpha.askakshay.com/__px_v2/${syms.join(',')}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
   // A miss fans out to up to 40 upstream calls, and any new symbol combination is a miss, so misses are counted per client.
@@ -495,21 +525,21 @@ async function px(request, url, ctx) {
       quotes[sym] = { price, prev, pct: Math.round(((price - prev) / prev) * 10000) / 100, state: meta?.marketState || null, at: meta?.regularMarketTime || null };
     } catch { /* absent, not zero */ }
   }));
-  const res = json({ ok: Object.keys(quotes).length > 0, fetched_at: new Date().toISOString(), requested: syms.length, live: Object.keys(quotes).length, quotes }, 200, 'public, max-age=30, s-maxage=60');
+  const res = json({ ok: Object.keys(quotes).length > 0, fetched_at: new Date().toISOString(), requested: syms.length, live: Object.keys(quotes).length, quotes }, 200, Object.keys(quotes).length ? 'public, max-age=0, s-maxage=12' : 'no-store');
   if (Object.keys(quotes).length) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
 
 // ── one session, five-minute closes, for the stocks the engines hold ────
 // /api/intraday?s=TCS,INFY  →  { ok, fetched_at, quotes: { TCS: { session_t0, prev, t:[epoch s], c:[close] } } }
-// The latest session only (range=1d, interval=5m), up to 40 symbols, cached 5 minutes. `prev` is the previous session's close,
+// The latest session only (range=1d, interval=5m), up to 40 symbols, cached at the edge for 12 seconds. `prev` is the previous session's close,
 // so a page can draw a trade's P&L through the whole day, not only from the moment it was opened. A missing bar is dropped,
 // never filled; a symbol that does not answer is absent.
 async function intraday(request, url, ctx) {
   const syms = Array.from(new Set((url.searchParams.get('s') || '').toUpperCase().split(',').map((x) => x.trim()).filter((x) => /^[A-Z0-9&-]{1,20}$/.test(x)))).slice(0, 40).sort();
   if (!syms.length) return json({ ok: false, error: 'no valid symbols', quotes: {} }, 400);
   const cache = caches.default;
-  const key = new Request(`https://alpha.askakshay.com/__intraday_v1/${syms.join(',')}`);
+  const key = new Request(`https://alpha.askakshay.com/__intraday_v2/${syms.join(',')}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
   { const wait = await overLimit(request, 'quote'); if (wait) return slowDown(wait); }
@@ -527,7 +557,7 @@ async function intraday(request, url, ctx) {
       quotes[sym] = { prev, t, c };
     } catch { /* absent, not zero */ }
   }));
-  const res = json({ ok: Object.keys(quotes).length > 0, fetched_at: new Date().toISOString(), requested: syms.length, count: Object.keys(quotes).length, quotes }, 200, 'public, max-age=120, s-maxage=300');
+  const res = json({ ok: Object.keys(quotes).length > 0, fetched_at: new Date().toISOString(), requested: syms.length, count: Object.keys(quotes).length, quotes }, 200, Object.keys(quotes).length ? 'public, max-age=0, s-maxage=12' : 'no-store');
   if (Object.keys(quotes).length) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }

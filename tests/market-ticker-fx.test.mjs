@@ -111,7 +111,7 @@ test('timeout never blocks healthy index and movers; the explicitly dated seed g
   const waiting = new Promise((resolve,reject)=>{completeOrigin={resolve,reject};});
   const first=await makeMarketTicker(req,assets,e.ctx,{now:later,cache:e.cache,indices,fetch:()=>waiting});
   const firstData=await first.json();
-  assert.match(first.headers.get('cache-control'),/s-maxage=60/);
+  assert.match(first.headers.get('cache-control'),/s-maxage=6$/);
   assert.equal(firstData.movers.coverage,1);
   assert.equal(firstData.quotes[0].value,25000);
   assert.equal(firstData.quotes[3].asOf,'2026-12-02');

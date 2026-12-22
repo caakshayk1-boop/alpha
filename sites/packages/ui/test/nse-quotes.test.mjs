@@ -66,8 +66,8 @@ test('visible equity and paper books poll more often, but flash only real compar
   };
   try {
     const el = {dataset: {}, classList:new Set(), get offsetWidth() { throw Error('quote pulse forced a layout read'); }};
-    assert.equal(EQUITY_REFRESH_MS,30_000);
-    assert.equal(PAPER_QUOTE_REFRESH_MS,20_000);
+    assert.equal(EQUITY_REFRESH_MS,12_000);
+    assert.equal(PAPER_QUOTE_REFRESH_MS,12_000);
     glowPrice(el,null,10);
     glowPrice(el,10,10);
     assert.equal(el.dataset.dir,undefined);
@@ -179,4 +179,39 @@ test('live channel survives partial and failed batches, rejects backward prints,
     Date.now=before.now;
     for (const key of ['window','document']) if (before[key]===undefined) delete globalThis[key]; else globalThis[key]=before[key];
   }
+});
+
+test('foreground polling, recovery and manual checks respect visibility, deduplicate and report true trade times', async t => {
+  const saved = {window: globalThis.window, document: globalThis.document, now: Date.now};
+  const start = m('2026-12-22','10:00');
+  let clock = start, timer, calls = 0, state, resolve;
+  Date.now = () => clock;
+  const win = globalThis.window = Object.assign(new EventTarget(), {setInterval(fn){ timer = fn; },clearInterval(){}});
+  const doc = globalThis.document = Object.assign(new EventTarget(), {visibilityState:'visible'});
+  t.after(() => { Date.now = saved.now; globalThis.window = saved.window; globalThis.document = saved.document; });
+  const stop = quoteChannel(() => { calls++; return new Promise(done => { resolve = done; }); }, EQUITY_REFRESH_MS)(s => { state = s; });
+  const flush = () => new Promise(setImmediate);
+  resolve([['TCS',[135,130,start/1000]]]); await flush();
+  clock += 9000; await timer(); assert.equal(calls, 1);
+  clock += 3000; const request = timer();
+  win.dispatchEvent(new Event('focus')); await timer();
+  assert.equal(calls, 2);
+  resolve([]); await request;
+  assert.equal(state.checkedAt, clock);
+  assert.equal(state.received, 0);
+  assert.equal(state.at, start/1000);
+  assert.equal(state.quotes.get('TCS').px,135);
+  doc.visibilityState='hidden';clock+=3000; win.dispatchEvent(new Event('online')); await timer();
+  assert.equal(calls, 2);
+  doc.visibilityState='visible';doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(calls, 3);
+  resolve([['TCS',[136,130,clock/1000]]]); await flush();
+  assert.equal(state.quotes.get('TCS').px,136);
+  assert.equal(state.received, 1);
+  clock+=2500;win.dispatchEvent(new Event('online'));assert.equal(calls,4);
+  resolve([]);await flush();
+  win.dispatchEvent(new Event('askakshay:refresh-prices'));assert.equal(calls,5);
+  stop();resolve([['TCS',[200,130,clock/1000]]]);await flush();
+  assert.equal(state.quotes.get('TCS').px,136);
+  clock+=3000;win.dispatchEvent(new Event('pageshow'));assert.equal(calls,5);
 });

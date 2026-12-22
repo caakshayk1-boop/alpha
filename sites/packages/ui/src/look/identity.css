@@ -5,8 +5,7 @@
 
    Tripwire (data-id=tripwire): the night console. Rules fire at the close, so the app lives at night: navy and amber,
      IBM Plex Sans Condensed capitals for heads and figures, Plex Mono for symbols, sharp 10px corners, a faint 24px grid.
-   Rulebook / LockedFree (data-id=ledger): the ledger book. A slow ₹1 crore paper portfolio: cream paper and bottle green,
-     Instrument Serif for heads and rupee figures, Instrument Sans for text, ruled lines and a double rule under totals.
+   Rulebook / LockedFree (data-id=ledger): indigo, high contrast figures and a separately dated paper account.
    Alpha (data-id=notebook): the research notebook. 1,000 companies to study: warm paper and indigo ink, Fraunces for
      heads, Geist for text, Geist Mono for figures, soft 22px cards and round controls. */
 
@@ -65,37 +64,29 @@ html[data-id=tripwire] :is(.r-chip,.r-big,.rr-val b,.tw-hero-num){font-family:va
 
 /* ═════════ Rulebook: the ledger book ═════════ */
 html[data-id=ledger][data-look]{
-  --display:'Instrument Serif',Georgia,serif !important;
-  --text:'Instrument Sans Variable','Instrument Sans',Arial,sans-serif !important;
-  --font-mono:'Instrument Sans Variable','Instrument Sans',Arial,sans-serif !important;--font-data:var(--font-mono) !important;--font-numeric:var(--font-mono) !important;
-  --radius-card:16px !important;--radius-control:12px !important;--r-panel:16px !important;--r-l:16px !important;
-  --pro-page:#f4efe4 !important;--paper:#f4efe4 !important;--bg:#f4efe4 !important;
-  --surface:#fbf8f1 !important;--card:#fbf8f1 !important;--paper-2:#ece5d6 !important;--surface-2:#ece5d6 !important;--tile:#ece5d6 !important;
-  --ink:#17231c !important;--ink-2:#5c675d !important;--ink-3:#5c675d !important;--line:#ddd3bf !important;--rule:#ddd3bf !important;
-  --aura:#1d6b48 !important;--accent:#1d6b48 !important;--tint:#dcebdf !important;--core:#173326 !important;--bloom:#2c4a37 !important;--brass:#9a7419;--brass-ink:#6e5310;
-  --up:#1d6b48 !important;--down:#a8392b !important;--pass:#1d6b48 !important;--block:#a8392b !important;--lg-rule:#e2d8c2;
+  --display:'Instrument Sans Variable','Instrument Sans',Arial,sans-serif !important;--text:var(--display) !important;
+  --font-mono:var(--display) !important;--font-data:var(--font-mono) !important;--font-numeric:var(--font-mono) !important;
+  --radius-card:19px !important;--radius-control:12px !important;--r-panel:19px !important;--r-l:19px !important;
+  --pro-page:#f6f6fb !important;--paper:var(--pro-page) !important;--bg:var(--pro-page) !important;
+  --surface:#fff !important;--card:#fff !important;--paper-2:#edf0f8 !important;--surface-2:var(--paper-2) !important;--tile:var(--paper-2) !important;
+  --ink:#161935 !important;--ink-2:#525b76 !important;--ink-3:var(--ink-2) !important;--line:#dfe2ed !important;--rule:var(--line) !important;
+  --aura:#6153d8 !important;--accent:#5040bb !important;--tint:#e9e6ff !important;--core:#202452 !important;--bloom:#3a3b80 !important;--brass:#b88824;--brass-ink:#714911;
+  --up:#087350 !important;--down:#b12346 !important;--pass:var(--up) !important;--block:var(--down) !important;
 }
 html[data-id=ledger][data-look][data-theme=dark]{
-  --pro-page:#0d1511 !important;--paper:#0d1511 !important;--bg:#0d1511 !important;
-  --surface:#121d17 !important;--card:#121d17 !important;--paper-2:#18251e !important;--surface-2:#18251e !important;--tile:#18251e !important;
-  --ink:#ece6d6 !important;--ink-2:#a2ab9d !important;--ink-3:#a2ab9d !important;--line:#26352c !important;--rule:#26352c !important;
-  --aura:#6fcf9b !important;--accent:#6fcf9b !important;--tint:#1b3326 !important;--core:#10241a !important;--bloom:#1f3a2b !important;--brass:#d9b25a;--brass-ink:#d9b25a;
-  --up:#6fcf9b !important;--down:#ef8a78 !important;--pass:#6fcf9b !important;--block:#ef8a78 !important;--lg-rule:#17221c;
+  --pro-page:#10121e !important;--surface:#191c2c !important;--card:var(--surface) !important;--paper-2:#24293c !important;
+  --ink:#f4f5ff !important;--ink-2:#b6bfd9 !important;--line:#333a53 !important;
+  --aura:#a399ff !important;--accent:#b0a7ff !important;--tint:#363359 !important;--core:#171934 !important;--bloom:#414584 !important;--brass:#dfb657;--brass-ink:#f4cd77;
+  --up:#55e3b5 !important;--down:#ff8399 !important;
 }
-html[data-id=ledger] body{background:repeating-linear-gradient(var(--bg) 0 31px,var(--lg-rule) 31px 32px) !important}
-html[data-id=ledger] .hub :is(.card.hero,.card.today-lead){border-radius:16px !important}
-html[data-id=ledger] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:16px !important;background:var(--card) !important;box-shadow:0 1px 0 var(--line),0 10px 26px -22px #3a2a0a55 !important}
-html[data-id=ledger] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:400 !important;letter-spacing:0 !important}
-html[data-id=ledger] .hub-title{font-size:clamp(30px,9vw,36px) !important}
-html[data-id=ledger] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:25px !important;line-height:1.1}
-html[data-id=ledger] :is(.hs-figure,.roll,.hero-num,.big-num,.kpi-value,.pg-value){font-family:var(--display) !important;font-weight:400 !important;letter-spacing:-.005em !important}
-html[data-id=ledger] .hub .desk-icon{font:italic 400 25px/1 var(--display) !important;color:var(--ink) !important;background:transparent !important;border:1.5px solid var(--ink);border-radius:50% !important;box-shadow:none !important}
-html[data-id=ledger] :is(.hub-find,.app-round,.search-open){border-radius:12px !important;border:1px solid var(--line) !important;background:var(--card) !important}
+html[data-id=ledger] body{background:var(--bg) !important}
+html[data-id=ledger] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:var(--radius-card) !important;background:var(--card) !important;box-shadow:0 6px 24px -18px #1c205c42 !important}
+html[data-id=ledger] :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--display) !important;font-weight:650 !important;letter-spacing:-.03em !important}
+html[data-id=ledger] .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:20px !important;line-height:1.15}
+html[data-id=ledger] :is(.hub-find,.app-round,.search-open){border-radius:50% !important;border:1px solid var(--line) !important;background:var(--card) !important}
 html[data-id=ledger] .tabbar-m{border-radius:20px !important}
-/* A total sits on a double rule, as in a ledger */
-html[data-id=ledger] :is(.hs-split,.hero-split,.rb-split){border-top:3px double var(--ink);padding-top:10px}
 
-/* ═════════ Alpha: the research notebook ═════════ */
+/* Alpha · notebook */
 html[data-id=notebook][data-look]{
   --display:'Fraunces Variable',Georgia,serif !important;
   --text:'Geist Variable',Arial,sans-serif !important;

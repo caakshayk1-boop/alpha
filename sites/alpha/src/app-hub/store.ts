@@ -62,7 +62,7 @@ export function parseHub(j: unknown): HubFeed | null {
 }
 export const useHub = () => usePoll('/api/hub', 10 * 60_000, parseHub);
 
-/** Index, world, commodity and currency quotes (one shared request every 60 s). */
+/** Index, world, commodity and currency quotes (one shared request every 15 s). */
 export function useQuotes(): { data: Quote[] | null; health: QuoteHealth } {
   const [q, set] = useState<Quote[] | null>(null);
   const [health, setHealth] = useState<QuoteHealth>('loading');

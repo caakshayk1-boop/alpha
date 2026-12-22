@@ -9,9 +9,9 @@ export function equityQuoteCache(now, newest = 0) {
   const sameSession = Number.isFinite(tradeMs) && tradeMs > 0 && now >= tradeMs
     && now - tradeMs < 30 * 60_000 && istClock(tradeMs).day === session;
   return {
-    key: session + '/' + phase,
-    // Keep normal market traffic within the existing edge budget, even when opening prints are late.
-    browserSeconds: active || sameSession ? 30 : 300,
-    edgeSeconds: active || sameSession ? 60 : 600,
+    active, key: session + '/' + phase,
+    // Short shared cache for the active session. The browser must revalidate even at the open.
+    browserSeconds: 0,
+    edgeSeconds: active ? 10 : sameSession ? 30 : 600,
   };
 }

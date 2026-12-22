@@ -65,7 +65,7 @@ test('both sibling routes request the exact Alpha snapshot through the service w
   const req=new Request('https://'+host+'/api/market-ticker/?v=1',{headers:{cookie:'private=x',authorization:'Bearer test','x-extra':'caller'}});
   const data=await relayMarketTicker(req,env,{});
   assert.equal(data.status,200);
-  assert.equal(data.headers.get('cache-control'),'public, max-age=30, s-maxage=60');
+  assert.equal(data.headers.get('cache-control'),'public, max-age=0, s-maxage=6');
   assert.deepEqual(await data.json(),publicSnapshot);
   const post=await relayMarketTicker(new Request(req.url,{method:'POST'}),env,{});
   assert.equal(post.status,405);
@@ -101,6 +101,6 @@ test('a healthy sibling relay caches the unmodified payload on its own query-fre
  }}};
  const response=await relayMarketTicker(req,env,{waitUntil:p=>{put=p}},{cache});
  await put;
- assert.equal(response.headers.get('cache-control'),'public, max-age=120, s-maxage=900');
+ assert.equal(response.headers.get('cache-control'),'public, max-age=0, s-maxage=6');
  assert.deepEqual(await (await relayMarketTicker(req,{}, {},{cache})).json(),publicSnapshot);
 });

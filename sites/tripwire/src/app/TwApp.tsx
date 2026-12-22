@@ -1,3 +1,4 @@
+import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Tripwire, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed that ranks what needs a look,
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
@@ -22,7 +23,7 @@ function readHash(): { tab: Tab; sym: string | null } {
   return { tab: TABS.some((x) => x.id === t) ? (t as Tab) : 'today', sym: s && /^[A-Z0-9&_.-]{1,20}$/.test(s) ? s : null };
 }
 
-type QuoteState = { quotes: Map<string, Tick>; phase: string };
+type QuoteState = { checkedAt?: number; received?: number; quotes: Map<string, Tick>; phase: string };
 type Check = 'snapshot' | 'checking' | 'ok' | 'failed';
 
 /** Shared market clock rejects old-session, outside-market and future prints. Batches respect the Worker limit. */
@@ -124,6 +125,12 @@ export default function TwApp({ d }: { d: TwData }) {
   const ticks = useMemo(() => offline || phase === 'auction' ? {} : Object.fromEntries(state?.quotes ?? []), [state, offline, phase]);
   const active = TABS.find((t) => t.id === tab)!;
   const p = { d, entry, ticks, open, go, phase };
+  const tiles = useMemo(() => [...new Map(d.open.map(x => [x.sym, x])).values()].map(x => {
+    // Auction observations can appear in the quote panel, never in the paper result.
+    const q = positionTick(x, !offline && phase === 'auction' ? state?.quotes.get(x.sym) : ticks[x.sym]);
+    return {sym:x.sym, px:q?.px ?? x.mark, day:x.markDay, t:q?.t,
+      pct:q?.prev && q.prev > 0 ? (q.px / q.prev - 1) * 100 : null};
+  }), [d.open, ticks, offline, phase, state]);
 
 
   return (
@@ -158,6 +165,7 @@ export default function TwApp({ d }: { d: TwData }) {
 
         <div className="hub-view" key={tab}>
           {offline && <p className="hub-note" role="status">Offline. Showing the saved paper snapshot only.</p>}
+          {(tab === 'today' || tab === 'book') && <PriceMap title="Open positions" rows={tiles} state={state} offline={offline} open={open} />}
           {tab === 'today' && <Today {...p} now={now} quoteCheck={check} checkedAt={checkedAt} published={published} />}
           {tab === 'book' && <Book {...p} />}
           {tab === 'record' && <Record {...p} />}

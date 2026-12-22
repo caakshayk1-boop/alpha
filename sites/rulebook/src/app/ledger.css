@@ -1,143 +1,40 @@
-/* The ledger, in structure as well as colour (21 Dec 2026, owner: "I can't see any change … all 4 same design").
-   Until now the Rulebook home was the family template painted cream and green: a round tile, a pill status, an ink hero
-   card, rounded cards and a floating pill dock. A ledger book is none of those. Here the page is ruled paper: a masthead
-   on a double rule, a statement of account with ruled lines and a total, warnings written as ledger lines, the four
-   screens as a table, and a flat docked tab strip with an ink rule over the current tab. Loaded last on the home; every
-   rule is scoped to the ledger identity, so nothing leaks to the other three apps. */
-
-/* ───────── Masthead ───────── */
-html[data-id=ledger] .rb .hub-top{align-items:flex-end;padding-bottom:12px !important;border-bottom:3px double var(--ink) !important;margin-bottom:10px;gap:12px}
-html[data-id=ledger] .rb .hub-top .desk-icon{width:44px !important;height:44px !important;flex:none}
-html[data-id=ledger] .rb .hub-kicker{font:600 11px/1.2 var(--text) !important;letter-spacing:.14em !important;text-transform:uppercase;color:var(--brass-ink) !important;margin-bottom:4px}
-html[data-id=ledger] .rb .hub-title{font-size:clamp(34px,10vw,46px) !important;line-height:.95 !important;letter-spacing:-.01em !important}
-html[data-id=ledger] .rb .hub-find{border-radius:4px !important;background:transparent !important;border:1px solid color-mix(in oklab,var(--ink) 30%,transparent) !important;box-shadow:none !important}
-html[data-id=ledger].pro-scrolled .rb .hub-title{font-size:26px !important}
-/* The status, a dated line under the rule, not a pill */
-html[data-id=ledger] .rb .pro-status{height:auto !important;padding:0 !important;border:0 !important;background:none !important;border-radius:0 !important;font:600 11px/1.3 var(--text) !important;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2) !important}
-html[data-id=ledger] .rb .pro-status b{font-weight:700;color:var(--accent) !important}
-html[data-id=ledger] .rb .pro-status .pro-dot{width:6px;height:6px;box-shadow:none}
-
-/* ───────── Cards become ruled boxes ───────── */
-html[data-id=ledger] .rb .card{border-radius:3px !important;border:1px solid var(--line) !important;box-shadow:none !important;background:var(--card) !important}
-
-/* ───────── The statement of account ───────── */
-html[data-id=ledger] .hub.rb .card.hero{background:var(--card) !important;color:var(--ink) !important;border:1px solid color-mix(in oklab,var(--ink) 55%,transparent) !important;border-radius:2px !important;box-shadow:4px 4px 0 color-mix(in oklab,var(--ink) 10%,transparent) !important;padding:16px 18px !important;
-  --ink:inherit !important;--ink-2:inherit !important;--line:inherit !important;--up:inherit !important;--down:inherit !important;--tile:inherit !important;--aura:inherit !important}
-html[data-id=ledger] .hub.rb .card.hero.rb-book{padding-top:0 !important}
-html[data-id=ledger] .rb .card.hero::before,html[data-id=ledger] .rb .card.hero::after{display:none !important}
-html[data-id=ledger] .rb .rb-stmt-head{display:flex;justify-content:space-between;gap:12px;margin:0 -18px 14px;padding:9px 18px;border-bottom:1px solid color-mix(in oklab,var(--ink) 55%,transparent);background:color-mix(in oklab,var(--accent) 7%,transparent);font:700 10.5px/1.2 var(--text);letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
-html[data-id=ledger] .rb .rb-stmt-head span+span{color:var(--brass-ink);letter-spacing:.1em}
-html[data-id=ledger] .rb .rb-book .rb-basis{color:var(--ink-2) !important;font-size:12.5px}
-html[data-id=ledger] .rb .rb-book .rb-num{color:var(--ink) !important;font-size:clamp(44px,13.5vw,64px) !important;margin:2px 0 6px}
-html[data-id=ledger] .rb .rb-book .rb-cmp{color:var(--ink-2)}
-html[data-id=ledger] .rb .rb-book .rb-cmp b[data-tone=up]{color:var(--up)}
-html[data-id=ledger] .rb .rb-book .rb-curve{height:96px;margin:12px 0 8px;border-top:1px dotted var(--line);border-bottom:1px dotted var(--line)}
-html[data-id=ledger] .rb .hero .rb-curve .rb-ret{stroke:var(--accent) !important;stroke-width:2.4}
-html[data-id=ledger] .rb .hero .rb-curve .rb-bench{stroke:var(--ink-2) !important}
-html[data-id=ledger] .rb .rb-book .hero-cap{color:var(--ink-2)}
-/* The lines: label, a dotted leader, the amount; the total sits between a rule and a double rule */
-html[data-id=ledger] .rb .rb-split{display:grid !important;grid-template-columns:1fr !important;gap:0 !important;margin:14px 0 0 !important;padding:0 !important;border-top:0 !important}
-html[data-id=ledger] .rb .rb-split li{display:flex !important;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
-html[data-id=ledger] .rb .rb-split li>span{flex:none;font-size:14px !important;color:var(--ink-2) !important}
-html[data-id=ledger] .rb .rb-split li::after{content:'';order:1;flex:1;min-width:12px;border-bottom:1.5px dotted color-mix(in oklab,var(--ink) 28%,transparent);transform:translateY(-4px)}
-html[data-id=ledger] .rb .rb-split li>:is(b,.money){order:2;flex:none;font:400 21px/1.1 var(--display) !important;color:var(--ink);overflow:visible !important}
-html[data-id=ledger] .rb .rb-split li>.money[data-tone=up]{color:var(--up)}html[data-id=ledger] .rb .rb-split li>.money[data-tone=down]{color:var(--down)}
-html[data-id=ledger] .rb .rb-split .rb-total{border-top:1px solid var(--ink);border-bottom:3px double var(--ink);margin-bottom:4px}
-html[data-id=ledger] .rb .rb-split .rb-total>span{color:var(--ink) !important;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:12px !important}
-html[data-id=ledger] .rb .rb-split .rb-total>b{font-size:25px !important}
-html[data-id=ledger] .rb .rb-split .rb-pl{border-bottom:0}
-
-/* ───────── Section heads: a title on a rule ───────── */
-html[data-id=ledger] .rb .sec-head{border-bottom:1px solid var(--ink);padding-bottom:6px;margin-top:26px;align-items:baseline}
-html[data-id=ledger] .rb .sec-head .muted{font:600 11px/1 var(--text) !important;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-ink) !important}
-
-/* ───────── Warnings written as ledger lines ───────── */
-html[data-id=ledger] .rb .feed{gap:0 !important}
-html[data-id=ledger] .rb .feed .fc{border:0 !important;border-bottom:1px solid var(--line) !important;border-radius:0 !important;background:transparent !important;padding:12px 4px 12px 16px !important;position:relative;display:grid;gap:3px;text-align:left}
-html[data-id=ledger] .rb .feed .fc::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;background:var(--brass)}
-html[data-id=ledger] .rb .feed .fc-alert::before{background:var(--down)}
-html[data-id=ledger] .rb .feed :is(.fc-new,.fc-closed,.fc-waiting)::before{background:var(--line)}
-html[data-id=ledger] .rb .feed .fc strong{font:400 20px/1.15 var(--display)}
-html[data-id=ledger] .rb .feed .fc-tag{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
-html[data-id=ledger] .rb .feed .fc .scr-tag{text-transform:none;letter-spacing:0;border-radius:2px}
-html[data-id=ledger] .rb .feed .hub-note{margin:8px 0 2px}
-@media (hover:hover){html[data-id=ledger] .rb .feed .fc:hover{background:color-mix(in oklab,var(--accent) 5%,transparent) !important;transform:none}}
-
-/* ───────── The four screens, a table ───────── */
-html[data-id=ledger] .rb .scr-grid{display:grid !important;grid-template-columns:1fr !important;gap:0 !important;border-top:1px solid var(--ink);border-bottom:3px double var(--ink)}
-html[data-id=ledger] .rb :is(.scr-th,.scr){display:grid !important;grid-template-columns:minmax(0,1fr) 52px 112px;align-items:baseline;gap:10px}
-html[data-id=ledger] .rb .scr-th{padding:8px 0 6px;border-bottom:1px solid var(--line);font:700 10.5px/1.2 var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-html[data-id=ledger] .rb .scr-th span+span{text-align:right}
-html[data-id=ledger] .rb .scr{padding:11px 0 !important;border:0 !important;border-bottom:1px solid var(--line) !important;border-radius:0 !important;background:transparent !important}
-html[data-id=ledger] .rb .scr:last-child{border-bottom:0 !important}
-html[data-id=ledger] .rb .scr-name{display:flex;align-items:center;gap:0;font:400 19px/1.15 var(--display) !important;min-width:0}
-html[data-id=ledger] .rb .scr-name .scr-dot{flex:none;width:9px;height:9px;border-radius:50%;margin-right:10px}
-html[data-id=ledger] .rb .scr-n,html[data-id=ledger] .rb .scr-n .roll{font:400 21px/1 var(--display) !important;text-align:right;letter-spacing:0 !important}
-html[data-id=ledger] .rb .scr-net{text-align:right}
-html[data-id=ledger] .rb .scr-net .money{font:400 17px/1 var(--display)}
-@media (hover:hover){html[data-id=ledger] .rb .scr:hover{background:color-mix(in oklab,var(--accent) 5%,transparent) !important;transform:none}}
-
-/* ───────── The open book on wide screens: ledger lines ───────── */
-html[data-id=ledger] .rb .hub-aside .card{background:transparent !important;border:0 !important;border-left:3px double var(--ink) !important;border-radius:0 !important;padding-left:18px}
-html[data-id=ledger] .rb .hub-aside .pos button{grid-template-columns:minmax(0,1fr) auto !important;padding:9px 0}
-html[data-id=ledger] .rb .hub-aside .pos-px{justify-self:end}
-html[data-id=ledger] .rb .hub-aside .pos-id b{font:400 18px/1.1 var(--display)}
-html[data-id=ledger] .rb .r-chip{border-radius:2px;background:transparent;padding:0}
-
-/* ───────── The contents rail (wide screens): a book's index ───────── */
-html[data-id=ledger] .rb .hub-rail{counter-reset:folio;background:transparent !important;border-right:3px double color-mix(in oklab,var(--ink) 45%,transparent) !important}
-html[data-id=ledger] .rb .hub-rail .hub-tab{counter-increment:folio;border-radius:0 !important;background:transparent !important;border-bottom:1px solid var(--line);font:400 19px/1 var(--display) !important}
-html[data-id=ledger] .rb .hub-rail .hub-tab::before{content:counter(folio,upper-roman);width:22px;font:600 11px/1 var(--text);letter-spacing:.06em;color:var(--brass-ink)}
-html[data-id=ledger] .rb .hub-rail .hub-tab .ico{display:none}
-html[data-id=ledger] .rb .hub-rail .hub-tab[aria-current]{color:var(--ink) !important;box-shadow:inset 3px 0 0 var(--accent)}
-html[data-id=ledger] .rb .hub-rail .hub-go{border-radius:3px !important;box-shadow:none !important}
-html[data-id=ledger] .rb .hub-rail :is(.hub-find-rail){border-radius:3px !important}
-
-/* ───────── The tab strip: flat, docked, an ink rule over the current tab ───────── */
-html[data-id=ledger]:root[data-site] .rb .tabbar-m[data-dock][data-dock]{left:0 !important;right:0 !important;bottom:0 !important;height:calc(60px + env(safe-area-inset-bottom,0px)) !important;padding:0 4px env(safe-area-inset-bottom,0px) !important;border:0 !important;border-top:3px double var(--ink) !important;border-radius:0 !important;background:var(--bg) !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-html[data-id=ledger]:root[data-site] .rb .tabbar-m[data-dock][data-dock]>:is(a,button){border-radius:0 !important;background:transparent !important;color:var(--ink-2) !important}
-html[data-id=ledger]:root[data-site] .rb .tabbar-m[data-dock][data-dock]>:is(a,button) span{font:600 10px/1 var(--text) !important;letter-spacing:.1em;text-transform:uppercase}
-html[data-id=ledger]:root[data-site] .rb .tabbar-m[data-dock][data-dock]>[aria-current]{color:var(--ink) !important}
-html[data-id=ledger]:root[data-site] .rb .tabbar-m[data-dock][data-dock]>[aria-current]::before{content:'';position:absolute;top:-3px;left:22%;right:22%;height:3px;background:var(--accent);transform-origin:center;animation:lg-ink .35s cubic-bezier(.2,.8,.2,1) both}
-html[data-id=ledger]:root[data-site] .rb .tabbar-m[data-dock][data-dock]>[aria-current]::after{display:none !important}
-html[data-id=ledger] .rb .tabbar-m .pro-pill{display:none !important}
-@keyframes lg-ink{from{transform:scaleX(0)}}
-
-/* ───────── Motion: each ledger line is written in, top to bottom ───────── */
-@keyframes lg-write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-html[data-id=ledger] .rb .rb-split li{animation:lg-write .55s cubic-bezier(.45,.05,.2,1) both}
-html[data-id=ledger] .rb .rb-split li:nth-child(1){animation-delay:.35s}html[data-id=ledger] .rb .rb-split li:nth-child(2){animation-delay:.45s}html[data-id=ledger] .rb .rb-split li:nth-child(3){animation-delay:.55s}html[data-id=ledger] .rb .rb-split li:nth-child(4){animation-delay:.65s}
-html[data-id=ledger] .rb .scr{animation:lg-write .5s cubic-bezier(.45,.05,.2,1) both}
-html[data-id=ledger] .rb .scr:nth-child(3){animation-delay:.06s}html[data-id=ledger] .rb .scr:nth-child(4){animation-delay:.12s}html[data-id=ledger] .rb .scr:nth-child(5){animation-delay:.18s}
-
-/* ───────── Dark: the same book read by lamplight ───────── */
-html[data-id=ledger][data-theme=dark] .hub.rb .card.hero{box-shadow:4px 4px 0 #0006 !important}
-
-/* ───────── Second pass ───────── */
-html[data-id=ledger][data-look=radar]:not(.pro-scrolled) .rb .hub-top .hub-title{font-size:clamp(34px,10vw,46px) !important}
-@media (max-width:430px){html[data-id=ledger] .rb .hub-kicker{letter-spacing:.07em !important;font-size:10.5px !important}}
-html[data-id=ledger] .rb :is(.desk-card,.desk-panel){border-radius:3px !important;border:1px solid var(--line) !important;box-shadow:none !important;background:var(--card) !important}
-html[data-id=ledger] .rb .desk-star{border-radius:50% !important;background:transparent !important;border:1px solid var(--line)}
-html[data-id=ledger] .rb .hub-mark span{border-radius:50% !important;background:transparent !important;color:var(--ink) !important;border:1.5px solid var(--ink);box-shadow:none !important;font:italic 400 20px/1 var(--display) !important}
-html[data-id=ledger] .rb .hub-mark{font:400 24px/1 var(--display) !important}
-html[data-id=ledger] .rb .hub-rail .hub-go{background:var(--ink) !important;color:var(--bg) !important}
-html[data-id=ledger] .rb .hub-rail .hub-find-rail{background:transparent !important;border:1px solid var(--line) !important;justify-content:flex-start;text-align:left}
-@media (max-width:430px){html[data-id=ledger] .rb .hub-kicker{font:italic 400 15px/1.1 var(--display) !important;letter-spacing:0 !important;text-transform:none !important}}
-
-/* Every tab's headline box is a statement box, and figure tiles are ruled cells, not rounded chips */
-html[data-id=ledger] .rb .card.hero :is(.hero-head,.hero-sub){color:var(--ink-2)}
-html[data-id=ledger] .rb .card.hero .hero-num{color:var(--ink) !important}
-html[data-id=ledger] .rb .card.hero .ss-chart{background:transparent !important;border-top:1px dotted var(--line);border-bottom:1px dotted var(--line);border-radius:0 !important}
-html[data-id=ledger] .rb :is(.ss-grid){gap:0 !important;border-top:1px solid var(--ink);border-bottom:3px double var(--ink)}
-html[data-id=ledger] .rb .fact{background:transparent !important;border-radius:0 !important;box-shadow:none !important;border-left:1px solid var(--line);padding:10px 12px !important}
-html[data-id=ledger] .rb .fact:first-child{border-left:0;padding-left:0 !important}
-html[data-id=ledger] .rb .fact b{font:400 21px/1.1 var(--display) !important}
-html[data-id=ledger] .rb .pos-bar{border-radius:0;height:4px}
-html[data-id=ledger] .rb .pos-bar i{border-radius:0}
-html[data-id=ledger] .rb .scr-tag{border-radius:2px}
-html[data-id=ledger] .rb .rule .scr-dot{border-radius:50%;width:10px;height:10px}
-html[data-id=ledger] .rb .card-head h2{font-size:24px !important}
-@media (max-width:430px){
-  html[data-id=ledger] .rb .hub-top .desk-icon{display:none}
-  html[data-id=ledger][data-look=radar]:not(.pro-scrolled) .rb .hub-top .hub-title{font-size:clamp(30px,9vw,40px) !important}
+/* The published account and the changing quote panel have separate dates and colour cues. */
+html[data-id=ledger] .rb :is(.desk-icon,.hub-mark span){
+  color:#fff!important;background:linear-gradient(145deg,#8172e5,#4130a8)!important;
+  font:italic 400 25px/1 'Instrument Serif',Georgia,serif!important;box-shadow:none!important;border-radius:12px!important
 }
+html[data-id=ledger] .rb .hub-title{font-size:clamp(29px,7.5vw,38px)!important;line-height:1.1!important}
+html[data-id=ledger] .rb .hub-kicker{color:var(--accent)!important;letter-spacing:.09em!important;font-weight:600}
+html[data-id=ledger] .rb .hub-rail .hub-tab[aria-current]{background:var(--tint)!important;color:var(--accent)!important}
+html[data-id=ledger] .rb .hub-top,html[data-id=ledger] .rb .hub-rail,html[data-id=ledger] .rb .hub-aside{background:var(--bg)!important}
+html[data-id=ledger] .rb .pro-status .pro-dot{background:var(--ink-2);box-shadow:none}
+html[data-id=ledger] .hub.rb .card.hero{
+  background:linear-gradient(125deg,var(--card) 40%,color-mix(in srgb,var(--tint) 54%,var(--card)))!important;
+  color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:22px!important;
+  --ink:inherit!important;--ink-2:inherit!important;--line:inherit!important;--up:inherit!important;--down:inherit!important;--tile:inherit!important;--accent:inherit!important
+}
+html[data-id=ledger] .rb .card.hero::before,html[data-id=ledger] .rb .card.hero::after{display:none!important}
+html[data-id=ledger] .rb .card.hero :is(.hero-num,.hero-head,.hero-sub){color:var(--ink)!important}
+html[data-id=ledger] .rb .card.hero :is(.rb-basis,.hero-cap,.muted){color:var(--ink-2)!important}
+.rb .rb-stmt-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font:650 12px/1.4 var(--text);color:var(--accent);margin-bottom:8px}
+.rb .rb-stmt-head span:first-child{text-transform:uppercase;letter-spacing:.09em}
+html[data-id=ledger] .hub.rb .rb-book .rb-num{font:650 clamp(34px,8vw,49px)/1.12 var(--display)!important;letter-spacing:-.045em!important;margin:5px 0 8px}
+html[data-id=ledger] .rb .hero .rb-curve{background:repeating-linear-gradient(0deg,transparent 0 25px,var(--line) 25px 26px);height:86px;margin-block:12px 8px}
+html[data-id=ledger] .rb .hero .rb-curve .rb-ret{stroke:var(--accent)!important;stroke-width:2.7}
+html[data-id=ledger] .rb .hero .rb-curve .rb-bench{stroke:var(--ink-2)!important}
+html[data-id=ledger] .rb .rb-split{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;border-top:1px solid var(--line);padding-top:14px}
+.rb .rb-split li{align-content:space-between;gap:5px}
+.rb .rb-split li b{font:620 clamp(15px,4vw,19px)/1.15 var(--text);letter-spacing:-.01em;white-space:normal;overflow-wrap:anywhere}
+.rb .rb-split li span{font-size:12px}
+html[data-id=ledger] .rb .rb-open-summary{border-left:4px solid var(--accent)!important}
+.rb .rb-open-summary .money{font-size:19px}
+.rb .scr-grid .scr-th{display:none}
+html[data-id=ledger] .rb .scr-grid .scr{min-width:0;gap:6px;text-align:left}
+html[data-id=ledger] .rb .scr-grid .scr-n{display:flex;align-items:baseline;gap:5px}
+html[data-id=ledger] .rb .scr-n .roll{font-size:24px;font-weight:600}
+.rb .scr-n::after{content:'open';font:500 12px/1 var(--text);color:var(--ink-2)}
+html[data-id=ledger] .rb .hub-aside .pos button{grid-template-columns:minmax(0,1fr) auto!important;padding:11px 0}
+html[data-id=ledger] .rb .hub-aside .pos-px{justify-self:end}
+.rb .hub-aside .pos-id b{font-size:14px}
+.rb .rb-practice b{font-size:18px;font-weight:640}
+@media(max-width:380px){.rb .scr-grid{grid-template-columns:1fr}.rb .rb-book{padding:13px}}

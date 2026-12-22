@@ -11,7 +11,7 @@ const validDay=(x)=>DAY.test(x??'')&&Number.isFinite(Date.parse(x))&&new Date(x)
 const closeLabels=[['nifty','Nifty 50'],['banknifty','Nifty Bank'],['vix','India VIX']];
 const fxLabels=[['usdinr','USD/INR','INR'],['myrinr','MYR/INR','INR'],['usdidr','USD/IDR','IDR'],['aedinr','AED/INR','INR'],['inridr','INR/IDR','IDR'],['myridr','MYR/IDR','IDR']];
 const commodities=[['gold','Gold','USD/oz t'],['silver','Silver','USD/oz t'],['brent','Brent oil','USD/bbl']];
-const headers={'content-type':'application/json; charset=utf-8','cache-control':'public, max-age=120, s-maxage=900','x-content-type-options':'nosniff'};
+const headers={'content-type':'application/json; charset=utf-8','cache-control':'public, max-age=0, s-maxage=12','x-content-type-options':'nosniff'};
 const response=(o,status=200,over={})=>new Response(JSON.stringify(o),{status,headers:{...headers,...over}});
 const blank=(id,label,unit)=>({id,label,value:null,change:null,asOf:null,basis:'unavailable',source:'',unit,decimals:2});
 const ignore=()=>null;
@@ -84,7 +84,7 @@ export function fxAdapt(rows, today, state = 'reference') {
   });
 }
 
-const mirrorKey='https://alpha.askakshay.com/__askakshay_ticker_v1';
+const mirrorKey='https://alpha.askakshay.com/__askakshay_ticker_v2';
 export async function makeMarketTicker(req, env, ctx, options={}){
   if(req.method!=='GET')return response({error:'GET only'},405,{allow:'GET','cache-control':'no-store'});
   const cache=options.cache??globalThis.caches?.default;
@@ -103,7 +103,7 @@ export async function makeMarketTicker(req, env, ctx, options={}){
     ...commodityRows(index, now.valueOf())]};
   const ok=out.movers.coverage>0||out.quotes.some(x=>x.value!==null);
   const complete=fx.state==='reference'&&out.quotes.every(x=>x.value!==null)&&out.movers.coverage>0;
-  const res=response(out,ok?200:503,complete?{}:{'cache-control':'public, max-age=30, s-maxage=60'});
+  const res=response(out,ok?200:503,complete?{}:{'cache-control':ok?'public, max-age=0, s-maxage=6':'no-store'});
   if(ok&&cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(mirrorKey,res.clone()).catch(ignore));
   return res;
 }
@@ -128,7 +128,7 @@ async function boundTickerSnapshot(upstream, timeoutMs) {
       if(raw.length>26000)throw Error('upstream size');
       const data=JSON.parse(raw);
       if(data?.schema!==TICKER_SCHEMA||!Array.isArray(data.quotes)||!data.movers)throw Error('upstream schema');
-      return [data,r.headers.get('cache-control')??''];
+      return data;
     };
     // Bound response-body time as well as header time, even if the binding's
     // implementation does not propagate a Request's abort to its response.
@@ -147,8 +147,9 @@ export async function relayMarketTicker(req, env, ctx, options={}) {
   try{
     const upstream=env?.MARKET_TICKER_UPSTREAM;
     if(typeof upstream?.fetch!=='function')throw Error('upstream binding absent');
-    const [data,upstreamCache]=await boundTickerSnapshot(upstream,options.timeoutMs??10000);
-    const out=response(data,200,upstreamCache.includes('s-maxage=900')?{}:{'cache-control':'public, max-age=30, s-maxage=60'});
+    const data=await boundTickerSnapshot(upstream,options.timeoutMs??10000);
+    // Bound the second cache even during a rolling deployment with an older upstream.
+    const out=response(data,200,{'cache-control':'public, max-age=0, s-maxage=6'});
     if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(key.href,out.clone()).catch(ignore));
     return out;
   }catch{
