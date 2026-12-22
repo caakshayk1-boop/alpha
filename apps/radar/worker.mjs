@@ -21,8 +21,8 @@ async function cache(key,task,buffered=false){
  return buffered?new Response(result.body,{headers:result.headers,status:result.status}):result.clone()
 }
 function priceCache(kind,load){
- const {day,active}=clock()
- return cache('price-v3/'+kind+'/'+day+'/'+(active?'open':'closed'),()=>load(active),true)
+ const {day,active,phase}=clock()
+ return cache('price-v4/'+kind+'/'+day+'/'+phase,()=>load(active),true)
 }
 // Feeds carry an ETag (20 Dec 2026): the app re-checks every feed every three minutes, and a feed
 // that has not changed now answers 304 with no body instead of sending the whole file again.
@@ -159,8 +159,8 @@ async function handle(request,env){
 export {candidates}; export default {fetch:handle}
 
 const symbol=/^[A-Z0-9&-]{1,20}$/
-async function call(env,svc,path){
- const req=new Request(`https://${svc.toLowerCase()}.askakshay.com/api/${path}`,{signal:AbortSignal.timeout(13500)})
+async function call(env,svc,path,timeout=13500){
+ const req=new Request(`https://${svc.toLowerCase()}.askakshay.com/api/${path}`,{signal:AbortSignal.timeout(timeout)})
  const r=await env[svc].fetch(req)
  if(!r.ok)throw Error('upstream')
  return r.json()
@@ -172,8 +172,8 @@ const core=['RELIANCE','HDFCBANK','ICICIBANK','INFY','BHARTIARTL','TCS','LT','SB
 core.push('LICI','ETERNAL','ADANIPOWER','DIVISLAB','BAJAJ-AUTO','EICHERMOT','DMART','HINDZINC','INDIGO','GRASIM','SHRIRAMFIN','DLF','TORNTPHARM','ADANIGREEN','SBILIFE','MOTHERSON','SOLARINDS')
 async function stream(env){
  return priceCache('tape',async market=>{
- const path='tick?i=1&m=1'+(market?'&s='+encodeURIComponent(core.join(',')):'')
- const [t,m]=await settled([call(env,'ALPHA','ticker'),call(env,'TRIPWIRE',path)])
+ const path='tick?i=1&m=1&compact=1'+(market?'&s='+encodeURIComponent(core.join(',')):'')
+ const [t,m]=await settled([call(env,'ALPHA','ticker',6500),call(env,'TRIPWIRE',path,6500)])
  const now=Date.now(),quotes={},tape={},lines={}
  for(const sym of core){
  const x=m?.quotes?.[sym],q=[x?.px,x?.prev,x?.pt]
@@ -191,7 +191,7 @@ async function stream(env){
  // Keep reference data separate so it can never be presented as a tick.
  if(!tape.MYRINR)try{
  const ref=await cache('ref-myr-v2',async()=>{
- const data=await call(env,'ALPHA','market-ticker')
+ const data=await call(env,'ALPHA','market-ticker',1500)
  const r=data?.quotes?.find(q=>q.id==='myrinr'&&q.source==='ECB')
  const age=now-Date.parse(r?.asOf)
  if(!Number.isFinite(r?.value)||r.value<=0||!(age>=0&&age<8*86400000))throw Error('No dated reference')
@@ -204,7 +204,7 @@ async function stream(env){
 }
 function quotes(env){
  return priceCache('session',async market=>{
- const [a,b,fast]=await settled([call(env,'ALPHA','live?part=0'),call(env,'ALPHA','live?part=1'),stream(env).then(r=>r.json())])
+ const [a,b,fast]=await settled([call(env,'ALPHA','live?part=0',9700),call(env,'ALPHA','live?part=1',9700),stream(env).then(r=>r.json())])
  const now=Date.now(),quotes={}
  for(const part of [a,b,fast])for(const [sym,q] of Object.entries(part?.quotes||{})){
  if(symbol.test(sym)&&validTick(q,now)&&(!quotes[sym]||quotes[sym][2]<=q[2]))quotes[sym]=q

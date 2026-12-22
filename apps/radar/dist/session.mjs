@@ -1,4 +1,4 @@
-import {istClock,marketActiveNow,covered,isTradingDay,prevSession,OPEN_MIN,CLOSE_MIN} from './calendar.mjs'
+import {istClock,marketActiveNow,covered,isTradingDay,prevSession,OPEN_MIN,CLOSE_MIN,sessionEndMin} from './calendar.mjs'
 export const instruments={NIFTY:'Nifty 50',GOLD:'Gold · USD',USDINR:'USD / INR',SILVER:'Silver · USD',MYRINR:'MYR / INR',BANKNIFTY:'Bank Nifty',INDIAVIX:'India VIX',BRENT:'Brent · USD',USDMYR:'USD / MYR',BTC:'BTC · USD'}
 export function clock(now=Date.now()){
  const {day,mins}=istClock(now),active=marketActiveNow(now),trading=isTradingDay(day)
@@ -10,7 +10,7 @@ export function validTick(q,now){
 export function usable(q,now,c=clock(now)){
  if(!validTick(q,now))return false
  const t=istClock(q[2]*1000)
- if(t.day!==c.session||t.mins<OPEN_MIN)return false
+ if(t.day!==c.session||t.mins<OPEN_MIN||t.mins>sessionEndMin(t.day))return false
  return c.active?now/1000-q[2]<=1800:t.mins>=CLOSE_MIN-30
 }
 export function overlay(screen,packet,now=Date.now()){

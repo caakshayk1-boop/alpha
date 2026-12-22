@@ -67,3 +67,62 @@ body.still .pro-wait{opacity:1;transform:none}body.still :is(.pro-in,.pro-enter,
 .heatGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px;margin:6px 0 10px}.heatCell{display:flex;flex-flow:column;justify-content:space-between;align-items:flex-start;gap:8px;min-height:66px;padding:9px 10px;border-radius:8px;text-align:left;font:600 12.5px/1.2 var(--body);color:var(--text);background:var(--shade);--c:var(--stroke)}.heatCell b{font:550 14px var(--mono)}.heatCell.pos{--c:var(--pos)}.heatCell.neg{--c:var(--neg)}.heatCell[data-h="1"]{background:color-mix(in srgb,var(--c) 12%,var(--card))}.heatCell[data-h="2"]{background:color-mix(in srgb,var(--c) 22%,var(--card))}.heatCell[data-h="3"]{background:color-mix(in srgb,var(--c) 34%,var(--card))}.heatCell[data-h="4"]{background:color-mix(in srgb,var(--c) 46%,var(--card))}.heatCell:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 .breadthTile>div{flex:1;min-width:0}@media(min-width:1000px){.todayGrid>.breadthTile{grid-column:1/-1}.heatGrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 .heatCell.pos,.heatCell.neg,.heatCell b{color:var(--text)}.heatCell span{max-width:100%;overflow-wrap:anywhere;hyphens:auto}@media(max-width:430px){.heatCell{padding:8px 7px;font-size:11.5px}}
+
+/* The market view reserves green and red for signed moves. */
+html.pro body{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 5%,var(--bg)),var(--bg) 360px) no-repeat,var(--bg)}
+html.pro .pro-mark{background:linear-gradient(145deg,#d9deff,#a0abff);color:#1b2454}
+html.pro .checkedQuote{color:var(--dim);font:500 12px/1.3 var(--body);font-variant-numeric:tabular-nums}
+html.pro .marketTime,.mapStats small,.mapCounts{font-variant-numeric:tabular-nums}
+html.pro .nightStatus .marketTime.pro-status{padding:6px 12px;line-height:1.3;letter-spacing:0;border-radius:15px}
+html.pro .mapJump{margin-left:auto;color:var(--accent);font-weight:650}
+html.pro main .todayGrid>.slab,html.pro main .folio,html.pro .sectorTab{border:1px solid var(--line);border-radius:20px;background:var(--surface-1);box-shadow:0 5px 14px -10px #03071c40}
+html.pro main .todayGrid>.indexTile{background:radial-gradient(120% 130% at 100% 0%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 62%),var(--surface-1)}
+html.pro .todayGrid .breadthTile{background:color-mix(in srgb,var(--accent) 6%,var(--surface-1))}
+html.pro .todayGrid .heatGrid{gap:6px}
+html.pro .heatCell{border-radius:10px;padding:11px;min-width:0}
+html.pro .heatCell.pos b{color:var(--up)}
+html.pro .heatCell.neg b{color:var(--down)}
+html.pro .heatCell[data-h]{background:color-mix(in srgb,var(--c) var(--amount,7%),var(--surface-1))}
+html.pro .heatCell[data-h="2"]{--amount:12%}
+html.pro .heatCell[data-h="3"]{--amount:18%}
+html.pro .heatCell[data-h="4"]{--amount:24%}
+html.pro[data-theme=light] .heatCell b{color:var(--text)}
+html.pro .folio small span{overflow-wrap:anywhere}
+html.pro #panel:has(.mapStats){width:min(100%,930px);max-width:100%;background:var(--surface-1);color:var(--text)}
+#panel .mapTop{justify-content:space-between;flex-wrap:wrap;gap:4px}
+#panel .mapTop h2{font:650 clamp(22px,5vw,30px)/1.16 var(--title);letter-spacing:-.03em;margin:0}
+#panel .mapTop button{min-height:44px;gap:6px;color:var(--accent)}
+#panel .heatcontrols{margin-top:8px;gap:8px}
+#panel .heatcontrols button{min-height:38px;min-width:44px}
+#panel #heatSelect{margin-top:10px;min-height:44px;color:var(--text);background:var(--shade);border:1px solid var(--line);font:550 15px var(--body)}
+#panel .mapStats{margin:15px 0 12px}
+#panel .mapStats small,#panel .mapKey{color:var(--dim);font:500 12px/1.4 var(--body);text-transform:none;letter-spacing:0}
+#panel .mapCounts{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font:550 14px/1.3 var(--body);margin:8px 0}
+#panel .mapBar{display:flex;justify-content:space-between;height:6px;overflow:hidden;background:var(--line);border-radius:4px}
+#panel .mapBar i{background:var(--up)}
+#panel .mapBar i+i{background:var(--down)}
+#panel .mapKey{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#panel .mapKey span+span{display:flex;align-items:center;gap:6px}
+#panel .mapKey i{width:65px;height:6px;background:linear-gradient(90deg,#d72d59,#485368,#00a386);border-radius:4px}
+#panel .inside .mosaic{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));grid-auto-rows:minmax(94px,auto);gap:6px;margin:10px 0 16px;background:transparent;padding:0}
+#panel .inside .mosaic button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;gap:3px;padding:10px;border-radius:11px;color:#fff;background:linear-gradient(155deg,#ffffff05,#0015371a),var(--tile);box-shadow:inset 0 1px 0 #ffffff14;text-align:left}
+#panel .inside .mosaic button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#panel .inside .mosaic button b{color:white;font:680 13px/1.15 var(--body);letter-spacing:.01em;overflow-wrap:anywhere}
+#panel .inside .mosaic button span{color:white;font:inherit}
+#panel .inside .mosaic button .tileMove{font:680 16px/1.15 var(--body);font-variant-numeric:tabular-nums}
+#panel .inside .mosaic button .tilePrice{font:530 13px/1.15 var(--body);font-variant-numeric:tabular-nums}
+#panel .inside .mosaic button .tileStamp{font:500 11px/1.15 var(--body);color:#f1f5ff}
+@media(max-width:680px){
+ html.pro .nightStatus .checkedQuote{display:none}
+ html.pro .nightStatus .marketTime.pro-status{padding:6px 10px;gap:6px;font-size:12px;white-space:normal}
+ html.pro .todayGrid{gap:12px}
+ #panel .inside .mosaic{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;grid-auto-rows:minmax(88px,auto)}
+ #panel .inside .mosaic button{padding:8px 6px;gap:4px;border-radius:9px}
+ #panel .inside .mosaic button b{font-size:12px}
+ #panel .inside .mosaic button .tilePrice{font-size:12px}
+ #panel .inside .mosaic button .tileMove{font-size:15px}
+ #panel .heatcontrols button{padding:6px 7px}
+ #panel .mapCounts{column-gap:10px;font-size:13px}
+}
+@media(max-width:365px){#panel .inside .mosaic{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#panel .inside .mosaic button,.heatCell,.mapBar i{transition:none!important;animation:none!important}}

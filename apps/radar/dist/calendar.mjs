@@ -28,7 +28,7 @@ export const SPECIAL = {
 };
 const DAY_MS = 86400000;
 export const OPEN_MIN = 9 * 60 + 15, CLOSE_MIN = 15 * 60 + 30;
-export const AUCTION_FROM = '2026-12-07', AUCTION_END_MIN = 15 * 60 + 40;
+export const AUCTION_FROM = '2026-12-07', AUCTION_END_MIN = 15 * 60 + 45; // NSE CMTR/77355 includes matching after order entry ends.
 export const sessionEndMin = (day)=>day >= AUCTION_FROM ? AUCTION_END_MIN : CLOSE_MIN;
 const parse = (iso)=>Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 const iso = (ms)=>new Date(ms).toISOString().slice(0, 10);

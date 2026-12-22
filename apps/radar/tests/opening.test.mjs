@@ -75,3 +75,24 @@ test('a delayed full packet cannot overwrite a newer observation inside the same
  assert.equal(result.quotes.B[0],70)
  assert.equal(reconcile(late,newer,true,open+5000).tape.GOLD[0],105)
 })
+
+test('missing batch keeps an eligible print, expires it and never rewinds its time',()=>{
+ const first={quotes:{TCS:[5100,5000,open/1000]},tape:{},checked:open}
+ const partial=reconcile(first,{quotes:{},checked:open+175000},true,open+175000)
+ const screen={date:'2026-12-15',rows:[{sym:'TCS',price:5000}]}
+ assert.equal(overlay(screen,partial,open+175000).trades[0].price,5100)
+ assert.equal(overlay(screen,partial,open+1801000).trades.length,0)
+ const later={quotes:{TCS:[5100.01,5000,open/1000+180]},checked:open+180000}
+ const next=reconcile(partial,later,true,open+181000)
+ assert.equal(overlay(screen,next,open+181000).trades[0].price,5100.01)
+ assert.equal(reconcile(next,first,true,open+182000).quotes.TCS[0],5100.01)
+ assert.equal(overlay(screen,next,open+86400000).trades.length,0)
+})
+test('quote window includes auction matching and rejects later out-of-session ticks',()=>{
+ const screen={date:'2026-12-15',rows:[{sym:'TCS',price:5000}]}
+ const at=Date.parse('2026-12-16T15:43:00+05:30')
+ const reading=when=>overlay(screen,{quotes:{TCS:[5100,5000,when/1000]}},when)
+ assert.equal(reading(at).c.phase,'Auction')
+ assert.equal(reading(at).trades.length,1)
+ assert.equal(reading(at+4*60000).trades.length,0)
+})

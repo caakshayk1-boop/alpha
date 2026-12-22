@@ -8,7 +8,8 @@ export function reconcile(before,payload,full,now=Date.now()){
  for(const k of new Set([...Object.keys(prev),...Object.keys(inc)])){
  const b=prev[k],q=inc[k]
  if(!validTick(q,now)){
- if(validTick(b,now)&&(!full||name==='tape'||now/1000-b[2]<120))dest[k]=b
+ // Preserve partial batches up to the overlay's session and age limits.
+ if(validTick(b,now)&&(!full||name==='tape'||now/1000-b[2]<=1800))dest[k]=b
  }else{
  const older=q[2]<b?.[2]||q[2]===b?.[2]&&payload.checked<before?.checked
  dest[k]=validTick(b,now)&&older?b:q
