@@ -10,8 +10,8 @@
  *    pre-open        — a trading day, 09:00–09:15 IST: the pre-open session. The values are
  *                      still the previous close and the label says when the market opens.
  *    open            — the continuous session (09:15–15:30 IST) with a current feed.
- *    closing-auction — the session's final window (15:30–15:40 IST, from 7 Dec 2026 — the
- *                      calendar's AUCTION_FROM; before that date this phase never occurs).
+ *    closing-auction — the session's final window (15:30–15:45 IST, from 7 Dec 2026 — the
+ *                      quote clock includes matching; before that date this phase never occurs).
  *    Delayed         — NOT a phase: the state word only when the market is open (or in its
  *                      closing auction) and the feed itself is genuinely stale — its newest
  *                      stamp belongs to an earlier session, or it has been silent for over
@@ -22,7 +22,8 @@
  *  the newest quote ts, else the feed's fetched_at) — the tape judges its own data, never a
  *  second source. A missing or future stamp makes no freshness claim (the family's rule): the
  *  state is then the phase word alone. */
-import { istClock, isTradingDay, lastFinishedSession, OPEN_MIN, CLOSE_MIN, sessionEndMin } from '../../../../apps/tripwire/src/calendar.ts';
+import { quoteClock } from './nse-quotes.mjs';
+import { istClock, isTradingDay, lastFinishedSession, OPEN_MIN, CLOSE_MIN } from '../../../../apps/tripwire/src/calendar.ts';
 
 /** The NSE pre-open session runs 09:00–09:15 IST, before the continuous open (calendar's OPEN_MIN). */
 export const PRE_OPEN_MIN = 9 * 60;
@@ -47,12 +48,12 @@ function parseStamp(v, nowMs) {
 
 /** The session phase at an instant, from the one calendar: 'pre-open' | 'open' |
  *  'closing-auction' | 'closed'. The closing auction exists only on days the calendar gives
- *  one (sessionEndMin passes CLOSE_MIN from AUCTION_FROM, 7 Dec 2026). */
+ *  one. Quote checks continue through matching, as in the equity price panels. */
 export function sessionPhase(now = new Date()) {
   const { day, mins } = istClock(+now);
   if (!isTradingDay(day)) return 'closed';
   if (mins >= OPEN_MIN && mins < CLOSE_MIN) return 'open';
-  if (mins >= CLOSE_MIN && mins < sessionEndMin(day)) return 'closing-auction';
+  if (mins >= CLOSE_MIN && quoteClock(+now).phase === 'auction') return 'closing-auction';
   if (mins >= PRE_OPEN_MIN && mins < OPEN_MIN) return 'pre-open';
   return 'closed';
 }

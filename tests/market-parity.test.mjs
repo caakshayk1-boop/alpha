@@ -41,3 +41,27 @@ test('market hours include the closing auction from 7 Dec 2026, in both copies',
   const auction = Date.parse('2026-12-07T10:05:00Z'), after = Date.parse('2026-12-07T10:11:00Z'), beforeEra = Date.parse('2026-12-04T10:05:00Z');   // 15:35, 15:41 and 15:35 IST
   for (const m of [hub, tw]) { assert.equal(m.marketOpenNow(auction), true, '15:35 IST on the first auction day'); assert.equal(m.marketOpenNow(after), false, 'the auction has ended by 15:41'); assert.equal(m.marketOpenNow(beforeEra), false, 'no auction before 7 Dec'); }
 });
+
+test('compact polling gets one-minute data without shipping every company chart', async t => {
+  const real = globalThis.fetch;
+  const intervals = [];
+  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async input => {
+    const url = new URL(input);
+    intervals.push(url.searchParams.get('interval'));
+    const stamp = Math.floor(Date.now()/1000)-1;
+    return Response.json(Object.fromEntries(url.searchParams.get('symbols').split(',').map(sym => [sym,
+      {timestamp:[stamp-60,stamp],close:[102,103],chartPreviousClose:99}])));
+  };
+  for (const compact of [true, false]) {
+    const url = new URL('https://alpha.test/v1/market/tick?s=TCS&i=1' + (compact ? '&compact=1' : ''));
+    const res = await hub.marketRoute(new Request(url), url, {});
+    const body = await res.json();
+    assert.equal(body.quotes.TCS.px,103);
+    assert.equal(body.quotes.TCS.prev,99);
+    assert.ok(Number.isFinite(body.quotes.TCS.pt));
+    assert.equal('t' in body.quotes.TCS,!compact);
+    assert.deepEqual(body.pulse.NIFTY.c,[102,103]);
+  }
+  assert.deepEqual(intervals,['1m','1m']);
+});

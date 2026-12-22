@@ -532,21 +532,21 @@ async function px(request, url, ctx) {
 
 // ── one session, five-minute closes, for the stocks the engines hold ────
 // /api/intraday?s=TCS,INFY  →  { ok, fetched_at, quotes: { TCS: { session_t0, prev, t:[epoch s], c:[close] } } }
-// The latest session only (range=1d, interval=5m), up to 40 symbols, cached at the edge for 12 seconds. `prev` is the previous session's close,
+// The latest session only (range=1d, interval=1m), up to 40 symbols, cached at the edge for 12 seconds. `prev` is the previous session's close,
 // so a page can draw a trade's P&L through the whole day, not only from the moment it was opened. A missing bar is dropped,
 // never filled; a symbol that does not answer is absent.
 async function intraday(request, url, ctx) {
   const syms = Array.from(new Set((url.searchParams.get('s') || '').toUpperCase().split(',').map((x) => x.trim()).filter((x) => /^[A-Z0-9&-]{1,20}$/.test(x)))).slice(0, 40).sort();
   if (!syms.length) return json({ ok: false, error: 'no valid symbols', quotes: {} }, 400);
   const cache = caches.default;
-  const key = new Request(`https://alpha.askakshay.com/__intraday_v2/${syms.join(',')}`);
+  const key = new Request(`https://alpha.askakshay.com/__intraday_v3/${syms.join(',')}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
   { const wait = await overLimit(request, 'quote'); if (wait) return slowDown(wait); }
   const quotes = {};
   await Promise.all(syms.map(async (sym) => {
     try {
-      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym + '.NS')}?range=1d&interval=5m`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
+      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym + '.NS')}?range=1d&interval=1m`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
       if (!r.ok) return;
       const res = (await r.json())?.chart?.result?.[0];
       const prev = Number(res?.meta?.chartPreviousClose ?? res?.meta?.previousClose);

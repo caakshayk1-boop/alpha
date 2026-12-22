@@ -83,7 +83,7 @@ export function useOffline() {
   }, []);
   return offline;
 }
-/** Delayed trades for the ~990 companies (shared channel, 30 s while the market is open; after the close it keeps
+/** Delayed trades for the ~990 companies (shared channel, 12 s while the market is open; after the close it keeps
  *  the session's last trades, which are never called the official close). */
 export function useLive(): LiveState | null {
   const [st, set] = useState<LiveState | null>(null);

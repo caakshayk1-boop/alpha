@@ -3,7 +3,7 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Tripwire, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed that ranks what needs a look,
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
    build (data.ts); the read-only gate and quote feeds add separately dated context, not new ledger results. Paper only: nothing here is an order or advice. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Chart, Icon, Sheet, fmt, useMedia } from '@askakshay/ui/app-kit/ui';
 import { liveR, near, bookLive, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
 import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@askakshay/ui/nse-quotes';
@@ -37,7 +37,7 @@ function useTicks(syms: string[]) {
     setCheck('checking');
     const batches = quoteBatches(key ? key.split(',') : []);
     const unsubscribe = quoteChannel(async () => {
-      const parts = await Promise.all(batches.map((batch, i) => jsonQuote(`/api/tick?s=${encodeURIComponent(batch.join(','))}&i=${i === 0 ? 1 : 0}`)));
+      const parts = await Promise.all(batches.map((batch, i) => jsonQuote(`/api/tick?s=${encodeURIComponent(batch.join(','))}&i=${i === 0 ? 1 : 0}&compact=1`)));
       const rows: [string, [number, number | null, number]][] = [];
       const successful = parts.filter((part) => part?.ok === true);
       for (const part of successful) {
@@ -131,6 +131,7 @@ export default function TwApp({ d }: { d: TwData }) {
     return {sym:x.sym, px:q?.px ?? x.mark, day:x.markDay, t:q?.t,
       pct:q?.prev && q.prev > 0 ? (q.px / q.prev - 1) * 100 : null};
   }), [d.open, ticks, offline, phase, state]);
+  const prices = <PriceMap title="Open positions" rows={tiles} state={state} offline={offline} open={open} />;
 
 
   return (
@@ -165,8 +166,8 @@ export default function TwApp({ d }: { d: TwData }) {
 
         <div className="hub-view" key={tab}>
           {offline && <p className="hub-note" role="status">Offline. Showing the saved paper snapshot only.</p>}
-          {(tab === 'today' || tab === 'book') && <PriceMap title="Open positions" rows={tiles} state={state} offline={offline} open={open} />}
-          {tab === 'today' && <Today {...p} now={now} quoteCheck={check} checkedAt={checkedAt} published={published} />}
+          {tab === 'book' && prices}
+          {tab === 'today' && <Today {...p} prices={prices} now={now} quoteCheck={check} checkedAt={checkedAt} published={published} />}
           {tab === 'book' && <Book {...p} />}
           {tab === 'record' && <Record {...p} />}
           {tab === 'rules' && <Rules {...p} />}
@@ -272,7 +273,7 @@ function Spread({ rs }: { rs: number[] }) {
   );
 }
 
-function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck: Check; published: ReturnType<typeof usePublished> }) {
+function Today(p: P & { prices: ReactNode; now: number | null; checkedAt: string | null; quoteCheck: Check; published: ReturnType<typeof usePublished> }) {
   const { d, published } = p;
   const count = (id: string) => d.queue.find((g) => g.id === id)?.items.length ?? 0;
   const [showAll, setShowAll] = useState(false);
@@ -299,6 +300,7 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}{stamp(d.ledgerUpdated) ? ` · Ledger file updated ${stamp(d.ledgerUpdated)}.` : ''}</p>
       </section>
 
+      {p.prices}
       <section className="card tw-rec" aria-labelledby="h-results">
         <div className="tw-rec-main">
           <h2 id="h-results" className="tw-label">Closed record</h2>

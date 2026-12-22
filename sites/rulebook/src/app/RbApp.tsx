@@ -234,8 +234,8 @@ function Today(p: P) {
   return (
     <>
       <section className="hero card rb-book" aria-label="The published paper account">
-        <header className="rb-stmt-head"><span>Paper portfolio</span><span>{d.asOf ? `Close · ${dmy(d.asOf)}` : 'Date unavailable'}</span></header>
-        <p className="rb-basis">Book value after charges · {d.account.exact ? 'reconciled' : 'as filed'}</p>
+        <header className="rb-stmt-head"><span>Paper portfolio</span><span>Closing statement</span></header>
+        <p className="rb-basis">Book value at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges · {d.account.exact ? 'reconciled' : 'as filed'}</p>
         <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />
         <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
         <LedgerCurve pts={d.curve} />
@@ -250,7 +250,7 @@ function Today(p: P) {
 
       <section className="card rb-open-summary" aria-labelledby="h-marks">
         <div className="card-head"><h2 id="h-marks">Since the {d.asOf ? dmy(d.asOf) : 'ledger'} close</h2><a className="link" href="/calls/">View entries</a></div>
-        <p className="rb-basis">Estimated change on open holdings · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.sinceClose} />}</p>
+        <p className="rb-basis">Move on the open entries after the open P&amp;L above · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : <Money v={estimate.sinceClose} />}</p>
         <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
       </section>
 

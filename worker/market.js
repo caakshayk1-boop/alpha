@@ -58,16 +58,16 @@ export function parseIntraday(res, nowMs = Date.now()) {
   const px = Number(m?.regularMarketPrice) > 0 ? r2(Number(m.regularMarketPrice)) : c[c.length - 1];
   const pt = Number(m?.regularMarketTime) || t[t.length - 1];
   const prev = Number(m?.chartPreviousClose ?? m?.previousClose);
-  // no valid bar yet but the exchange's own last trade is from today: that print is the quote (a stock whose first trade has not landed in a five-minute bucket)
+  // no valid bar yet but the exchange's own last trade is from today: use that print
   if (!t.length && px > 0 && pt && new Date((pt + 19800) * 1000).toISOString().slice(0, 10) === new Date(nowMs + 19800000).toISOString().slice(0, 10)) { t.push(pt); c.push(px); }
   if (!(px > 0) || !(prev > 0) || t.length < 1) return null;
   return { t, c, px, pt, prev: r2(prev), live: nowMs / 1000 - pt < 25 * 60 };
 }
 const fetchIntraday = (yahooSymbol, cache, ctx) => coalesce('intra:' + yahooSymbol, () => fetchIntradayOne(yahooSymbol, cache, ctx));
 async function fetchIntradayOne(yahooSymbol, cache, ctx) {
-  const key = new Request(`https://alpha.internal/__intra_v2/${yahooSymbol}`);
+  const key = new Request(`https://alpha.internal/__intra_v3/${yahooSymbol}`);
   const hit = cache && await cache.match(key); if (hit) return hit.json();
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?range=1d&interval=5m`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?range=1d&interval=1m`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
   if (!r.ok) return null;
   const p = parseIntraday((await r.json())?.chart?.result?.[0]); if (!p) return null;
   if (cache && ctx) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(p), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=6' } })));
@@ -78,7 +78,7 @@ export function parseSpark(e, nowMs = Date.now()) {
   const ts = e?.timestamp, cl = e?.close; if (!Array.isArray(ts) || !Array.isArray(cl)) return null;
   const t = [], c = []; ts.forEach((x, i) => { if (cl[i] > 0) { t.push(x); c.push(r2(cl[i])); } });
   const prev = Number(e.chartPreviousClose ?? e.previousClose); const px = c[c.length - 1]; const pt = t[t.length - 1];
-  if (!(px > 0) || !(prev > 0) || t.length < 1) return null;   // ONE valid bar is a real quote: a thin stock has empty five-minute buckets, and in the first minutes it may have traded once (it was dropped as 'missing' before, and shown at yesterday's close)
+  if (!(px > 0) || !(prev > 0) || t.length < 1) return null;   // ONE valid bar is a real quote: a thin stock has empty time buckets, and in the first minutes it may have traded once (it was dropped as 'missing' before, and shown at yesterday's close)
   return { t, c, px, pt, prev: r2(prev), live: nowMs / 1000 - pt < 25 * 60 };
 }
 const SPARK = 20;
@@ -94,11 +94,11 @@ export async function sparkMany(pairs, ctx, nowMs = Date.now()) {
   const sorted = [...pairs].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));          // one order for every caller, so the same set is the same cache entry
   const chunks = []; for (let i = 0; i < sorted.length; i += SPARK) chunks.push(sorted.slice(i, i + SPARK));
   await Promise.all(chunks.map(async (ch) => {
-    const key = new Request(`https://alpha.internal/__spark_v1/${ch.map((p) => p[1]).sort().join(',')}`);
+    const key = new Request(`https://alpha.internal/__spark_v2/${ch.map((p) => p[1]).sort().join(',')}`);
     try {
       const body = await coalesce(key.url, async () => {
         const hit = cache && await cache.match(key); if (hit) return hit.json();
-        const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/spark?symbols=${encodeURIComponent(ch.map((p) => p[1]).join(','))}&range=1d&interval=5m`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+        const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/spark?symbols=${encodeURIComponent(ch.map((p) => p[1]).join(','))}&range=1d&interval=1m`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
         if (!r.ok) throw new Error('spark ' + r.status); const b = await r.json();
         if (cache && ctx) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(b), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=6' } })));
         return b;
@@ -132,7 +132,11 @@ async function tick(url, ctx) {
   const wantI = url.searchParams.get('i') === '1', wantM = url.searchParams.get('m') === '1';
   const pairs = [...list.map((s) => ['s:' + s, `${s}.NS`]), ...(wantI ? Object.entries(INDICES).map(([k, y]) => ['i:' + k, y]) : []), ...(wantM ? Object.entries(MACRO).map(([k, y]) => ['m:' + k, y]) : [])];
   if (!wantI) pairs.push(FEED_PROBE);
-  const { out, missing } = await sparkMany(pairs, ctx); const feed_t = (out.__feed ?? out['i:NIFTY'])?.pt ?? null; delete out.__feed; const pick = (pre) => Object.fromEntries(Object.entries(out).filter(([k]) => k.startsWith(pre)).map(([k, v]) => [k.slice(2), v]));
+  const { out, missing } = await sparkMany(pairs, ctx); const feed_t = (out.__feed ?? out['i:NIFTY'])?.pt ?? null; delete out.__feed;
+  // The home screen only uses the current equity print. Keep full series on chart requests and the global tape.
+  const compact = url.searchParams.get('compact') === '1';
+  const pick = (pre) => Object.fromEntries(Object.entries(out).filter(([k]) => k.startsWith(pre)).map(([k, v]) =>
+    [k.slice(2), compact && pre === 's:' ? {px:v.px, prev:v.prev, pt:v.pt, live:v.live} : v]));
   const body = { ok: Object.keys(out).length > 0, fetched_at: new Date().toISOString(), feed_t, quotes: pick('s:'), missing: missing.filter((k) => k !== '__feed').map((k) => k.slice(2)) }; if (wantI) body.pulse = pick('i:'); if (wantM) body.macro = pick('m:');
   return json(body, 200, LIVE_H);
 }

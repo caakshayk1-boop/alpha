@@ -71,9 +71,11 @@ test('(e) the closing auction: a phase from Mon 7 Dec 2026, absent the Friday be
   assert.equal(s.stale, false);
   assert.equal(s.word, 'Closing auction');
   assert.equal(s.label, 'Closing auction · 15:34 IST');
-  // Its boundaries on the day it starts: 15:30 in, 15:40 out.
+  // Its boundaries on the day it starts: 15:30 in, matching 15:40 to 15:45.
   assert.equal(sessionPhase(new Date('2026-12-07T10:00:00Z')), 'closing-auction'); // 15:30 IST
-  assert.equal(sessionPhase(new Date('2026-12-07T10:10:00Z')), 'closed'); // 15:40 IST
+  assert.equal(sessionPhase(new Date('2026-12-07T10:10:00Z')), 'closing-auction'); // 15:40 IST
+  assert.equal(sessionPhase(new Date('2026-12-07T10:14:59Z')), 'closing-auction');
+  assert.equal(sessionPhase(new Date('2026-12-07T10:15:00Z')), 'closed'); // 15:45 IST
   // The same clock time on Fri 4 Dec — before the auction existed — is simply closed,
   // and a stale feed in the auction window is Delayed like any in-session staleness.
   const fri = tapeState({ stamp: '2026-12-04T09:59:00Z' }, new Date('2026-12-04T10:05:00Z'));
