@@ -55,3 +55,17 @@ export function blendMatches(groups,rows,origin,keys){
  return keys.every(k=>filters[k]?.[1](by.get(o.sym),[o]))
  })
 }
+
+// A portfolio is comparable only if every lot has a mark on the same basis.
+// Use the actual previous price for a day's rupees, never a rounded percent.
+export function walletValue(lots,prices,session=false) {
+ const a=holdings(lots,prices)
+ const current=a.list.filter(p=>p.mark!=null&&p.x?.ts)
+ const full=a.n>0&&a.n===a.list.length&&(!session||current.length===a.list.length)
+ const sum=key=>a.list.reduce((n,p)=>n+Math.round(p[key]*100),0)/100
+ const cost=full?sum('cost'):null,value=full?sum('mark'):null
+ const delta=full&&session&&current.every(p=>Number.isFinite(p.x.prev)&&p.x.prev>0)?
+  current.reduce((n,p)=>n+Math.round(p.qty*(p.x.price-p.x.prev)*100),0)/100:null
+ return {...a,full,cost,value,profit:full?Math.round((value-cost)*100)/100:null,percent:cost>0?(value/cost-1)*100:null,delta,
+  current:current.length,oldest:current.length?Math.min(...current.map(p=>p.x.ts)):null}
+}

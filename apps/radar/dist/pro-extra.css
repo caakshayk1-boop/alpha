@@ -6,3 +6,18 @@
 @keyframes pro-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
 html[data-theme=light] .indexTile[data-pro-hero]{background:radial-gradient(130% 120% at 100% 0,color-mix(in oklab,var(--accent) 14%,transparent),transparent 58%),#fff}
 html.pro .local-tools{flex-wrap:wrap;gap:8px 12px;background:none}
+
+/* Stock lists keep the quote, change and time together at phone widths. */
+.scanBasis{margin:12px 0 16px;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:16px}
+.scanBasis .hd{margin:0 0 7px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.scanBasis .tabs button,.scanBasis .link{min-height:40px}
+.scanBasis>small,.inlinePrice small,#walletNow .keyrow small{display:block;font-size:.75rem;line-height:1.45;font-variant-numeric:tabular-nums;white-space:normal}
+.inlinePrice{display:block;min-width:0;line-height:1.35;font-size:1rem;letter-spacing:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.qPrice>.inlinePrice{font-size:clamp(1.4rem,6vw,2rem)}
+.qLine .inlinePrice{margin-top:6px;font-size:.9rem}
+.qLine .inlinePrice small{font-size:.73rem;margin-top:2px}
+#walletNow .keyrow{gap:10px;padding-block:14px;align-items:start}
+#walletNow .keyrow>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+#walletNow .keyrow>span:last-child{text-align:right}
+#walletNow .keyrow b{font-weight:650}
+@media(max-width:380px){.scanBasis{padding-inline:8px}.scanBasis .tabs button{padding-inline:9px}.qLine{grid-template-columns:minmax(0,1fr) 52px 52px}}

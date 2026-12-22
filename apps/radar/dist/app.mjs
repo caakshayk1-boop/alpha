@@ -3,7 +3,7 @@ import {recap,ledgerDate} from './journal.mjs'
 import {decks,names,firstCards,ring,uniqueWire,covers,movement,medianOf,alsoReported as also} from './stacks.mjs'
 
 import {clock,overlay,checkTargets,usable,instruments} from './session.mjs'
-import {family,blendMatches,filters,screenRows,presets,trace,holdings,linkNames} from './desk.mjs'
+import {family,blendMatches,filters,screenRows,presets,trace,walletValue,linkNames} from './desk.mjs?v=prices10'
 import icons from './icons.mjs'
 import {breadth,sectors,matches,newsList,rankNews,methods,sources,loadRaw,codes} from './feed.mjs'
 import {nextCue,rollDiff,CUE_MS} from './motion.mjs'
@@ -36,6 +36,7 @@ function loadBook(){return fetch('/api/book').then(r=>r.ok?r.json():null).then(b
 let startupQuote,pack,view,live=false,closeOnly=false,pendingQuotes=false,quoteError=false,lastPoll='',pendingNews=false,checkingNews=false,delayedDraw=false
 let moreNews=read('newsCache',[]),archive=read('archive',{}),alerts=read('alerts',[]),basket=read('compare',[]),lots=read('lots',{})
 let scope=read('scope','All'),guards=read('guards',['trend','quality'])
+let scanClose=false,scanPrices=new Map(),closeRows=new Map(),closeRanks=new Map()
 let heatN='50',heatSector='All',heatPeriod='r1d',side='Above',movers='Gainers',scanName='',scanSector='All',scanLimit=25,rules=[],scanSort='Size'
 const reduced=()=>mode==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches
 function toast(s){if(panel.open&&$('#feedback'))return feedback(s);clearTimeout(notice);$('#toast').textContent=s;$('#toast').className='show';notice=setTimeout(()=>$('#toast').className='',3100)}
@@ -43,6 +44,8 @@ function save(k,v){try{localStorage.setItem('rd:'+k,JSON.stringify(v));return tr
 const paper='<div class="paperMark">Paper research only. Not advice.</div>'
 const policy='<p class="policy">Paper records only. Trade levels are withheld for all market conditions.</p>'
 function digest(){
+ closeRows=new Map(D.screen.rows.map(x=>[x.sym,x]))
+ closeRanks=new Map(combine(D.screen.rows).map(o=>[o.x.sym,o]))
  eng=[...D.daily.engines,...D.weekly.engines];all=matches(eng)
  newsDigest()
  let b=D.bar,h=b.history,f=D.flows
@@ -93,7 +96,7 @@ function art(x){return `<span aria-hidden="true" class="photo img${x.art}"></spa
 function newsRow(x,featured=false){let i=events.indexOf(x);return `<button class="article ${featured?'featured':''}" data-act="article:${i}">${art(x)}<span><small>${esc(x.source)} · ${stamp(x.date)}${also(x)?' · +'+also(x)+' more':''}</small><b>${esc(x.title)}</b></span></button>`}
 function pageHead(title,desc,right=''){return `<div class="pagehead"><div><h1>${title}</h1><p>${desc}</p></div>${right}</div>`}
 function markets(){
- return pageHead('Markets','Prices · '+(period==='r1d'?briefDate():date(D.screen.date,true)+' close'),tabs(['1D','1W','1M'],'period',{r1d:'1D',r1w:'1W',r1m:'1M'}[period]))+
+ return pageHead('Markets','Prices · '+briefDate()+(period==='r1d'?'':' · Returns through '+date(D.screen.date)),tabs(['1D','1W','1M'],'period',{r1d:'1D',r1w:'1W',r1m:'1M'}[period]))+
  `<div class="marketTabs">${tabs(['Indices','Sectors','Heatmap','Screener','Global'],'marketTab',marketTab)}</div>`+
  (marketTab==='Sectors'?`<section class="slab sectorTab"><div class="lineTop"><h2>Sector moves</h2>${term('median')}</div><small>One day · ${briefDate()}</small>${sectorSwipe()}</section>`:
  folio()+`<div class="marketLinks">${btn('metric:1','India VIX','soft')}${btn('pulse','Market pulse','soft')}${btn('blend','Rankings','soft')}${btn('since','Changes','soft')}${btn('compare','Compare','soft')}${btn('widgetToggle',widgetsOn?'Hide widgets':'Show widgets','soft')}</div>`+
@@ -103,7 +106,7 @@ function markets(){
 }
 function querybar(label){return `<label class="query">${ic('Search')}<input id="find" autocomplete="off" aria-label="${label}" placeholder="${label}" value="${esc(needle)}"></label>`}
 function filtered(xs,q){return xs.filter(x=>(x.sym+' '+x.name+' '+x.sector).toLowerCase().includes(q.trim().toLowerCase()))}
-function stockRows(){let a=filtered((period==='r1d'?stocks:D.screen.rows).filter(x=>(sector==='All'||x.sector===sector)),needle).sort((a,b)=>sort==='Cap'?b.mcap_cr-a.mcap_cr:finite(a[period])&&finite(b[period])?(b[period]-a[period])*(sort==='Losers'?-1:1):Number(finite(b[period]))-Number(finite(a[period])))
+function stockRows(){let a=filtered([...by.values()].filter(x=>(sector==='All'||x.sector===sector)),needle).sort((a,b)=>sort==='Cap'?b.mcap_cr-a.mcap_cr:finite(a[period])&&finite(b[period])?(b[period]-a[period])*(sort==='Losers'?-1:1):Number(finite(b[period]))-Number(finite(a[period])))
  return a.length?`<p class="meta">${a.length} result${a.length===1?'':'s'} · ${period.slice(1).toUpperCase()} change</p>`+a.slice(0,limit).map(s=>stockRow(s)).join('')+(a.length>limit?btn('more','Load more','soft centered'):''):empty('No matches','Try another symbol or clear the filter.')}
 function stockRow(s,k=period){return `<div class="stockrow"><button data-act="stock:${esc(s.sym)}">${symTitle(s.sym)}<span class="num">${money(s)}${live&&!s.ts?'<small>'+date(D.screen.date)+' close</small>':''}</span>${k==='r1d'?move(s):price(s[k])}</button>${star(s.sym)}</div>`}
 
@@ -117,7 +120,7 @@ function ruleLab(){
  <div class="mixrow">${tabs(['All','Daily','Weekly','Both'],'scope',scope)}<small>${linked} matched daily and weekly on the same date</small></div>
  <div class="chips">${['trend','quality','value','momentum','high','rising'].map(k=>btn('guard:'+k,(guards.includes(k)?ic('Check',14):'')+filters[k][0],guards.includes(k)?'active':'')).join('')}</div>
  <div class="hd"><strong>${rows.length} of ${all.length} listings</strong>${btn('clearLab','Reset','link')}</div>
- <div class="lablist">${rows.map(o=>btn('stock:'+o.sym,`<span><b>${esc(o.sym)}</b><small>${family(o)} · ${date(o.date)}</small></span>${move(by.get(o.sym))}`,'labstock')).join('')||`<p>${scope==='Both'&&!linked?'No cross-engine overlap. Two weekly rules alone do not count as Both.':'No eligible quotes meet your conditions.'}</p>`}</div>
+ <div class="lablist">${rows.map(o=>btn('stock:'+o.sym,`<span><b>${esc(o.sym)}</b><small>${family(o)} · ${date(o.date)}</small></span>${inlinePrice(o.sym)}`,'labstock')).join('')||`<p>${scope==='Both'&&!linked?'No cross-engine overlap. Two weekly rules alone do not count as Both.':'No eligible quotes meet your conditions.'}</p>`}</div>
  <small>1D prices · ${briefDate()} &nbsp; / &nbsp; Fundamentals · ${date(D.screen.date)}. Unpriced companies are excluded. Filters stay on this device.</small></section>`
 }
 
@@ -141,9 +144,9 @@ function newsMatches(){
 function watch(){
  const names=[...saved].map(s=>by.get(s)).filter(Boolean)
  let news=events.filter(x=>!x.archived&&x.syms.some(s=>saved.has(s)))
- const wallet=holdings(lots,by),delta=dayChange(wallet.list)
+ const wallet=walletNow(),delta=wallet.delta
  return pageHead('Watchlist',saved.size+' starred · Notes and stars stay in this browser.',btn('search',ic('Plus')+'Add company','primary'))+
- `<div class="local-tools">${btn('researchBackup','Backup & restore','soft')}<span>Private · No cloud sync</span></div><div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(wallet.value)+'</h2><span>'+(finite(delta)?'Day change '+pnl(delta)+' · ':'')+'Open value · Before costs · Radar marks · '+briefDate()+'</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?'<small>Drag to reorder. Swipe right for an alert or left to remove.</small>'+names.map(watchItem).join(''):empty('Build your watchlist','Star a company to keep its price and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
+ `<div class="local-tools">${btn('researchBackup','Backup & restore','soft')}<span>Private · No cloud sync</span></div><div class="books">${btn('portfolio','<small>Paper portfolio · '+Object.keys(lots).length+' holdings</small><h2>'+ru(wallet.value)+'</h2><span>'+(finite(delta)?'Day change '+pnl(delta)+' · ':'')+wallet.caption+'</span>','card')}${btn('alerts','<small>Price alerts</small><h2>'+alerts.filter(a=>!a.hit).length+' active</h2><span>'+alerts.filter(a=>a.hit).length+' reached · Manage</span>','card')}</div><div class="duo"><section class="card section fit">${hd('My companies','Star')} ${names.length?'<small>Drag to reorder. Swipe right for an alert or left to remove.</small>'+names.map(watchItem).join(''):empty('Build your watchlist','Star a company to keep its price and notes here.')+btn('search','Find companies','soft centered')}${[...saved].filter(s=>!by.has(s)).map(s=>btn('save:'+s,'Remove unavailable symbol '+esc(s),'soft')).join('')}</section><section class="card section fit">${hd('Related news','Newspaper')}${news.length?news.slice(0,12).map(x=>newsRow(x)).join(''):empty('No matched headlines','Stories appear here when the feed identifies a watched company.')}</section></div>`
 }
 
 import {host,pathFor,parsePath,pastBrief} from './paths.mjs'
@@ -352,12 +355,12 @@ function company(s){
 function engine(k){
  let e=eng.find(o=>o.id===k)
  return `${paper}<h2>${esc(method(k)[1])}</h2><p>${esc(method(k)[2])}</p>${explain('engine')}${btn('lab','Explore in the strategy lab','legacyRef')}<small>${codes.includes(k)?'Daily · Tripwire':'Weekly · Rulebook'} · ${date(e.date,true)}</small>${val('Evaluated',fmt(e.eligible,0))}${val('Passed',fmt(e.passed,0))}${val('Selected',fmt(e.selected,0))}
- <h3>Listed companies</h3>${e.names.map(s=>btn('stock:'+s.sym,symTitle(s.sym)+`<span>${finite(s.score)?s.score+'/100':esc(s.state)}</span>`,'keyrow')).join('')||`<p>${e.passed?e.passed+' passed the initial screen. No names cleared the remaining selection and portfolio rules.':'No companies passed this run.'}</p>`}
+ <h3>Listed companies</h3>${e.names.length?scanBasis():''}${e.names.map(s=>btn('stock:'+s.sym,`<span><b>${esc(s.sym)}</b><small>${finite(s.score)?s.score+'/100':esc(s.state)}</small></span>`+inlinePrice(s.sym,true),'keyrow')).join('')||`<p>${e.passed?e.passed+' passed the initial screen. No names cleared the remaining selection and portfolio rules.':'No companies passed this run.'}</p>`}
  ${e.skips.length?`<details><summary>Why were ${e.skips.length} others skipped?</summary>${e.skips.map(([s,why])=>`<p><b>${esc(s)}</b> · ${esc(why)}</p>`).join('')}</details>`:''}`
 }
 function book(k){
  let a=D.weekly.days,f=a.at(-1),o=f.restated?.was,b=D.book.at(-1)
- return k==='w'?`<small>Rulebook · ${date(f.date,true)} · Paper ledger</small><div class="big">${pnl(f.equity)}</div><p>Rulebook paper ledger · Realised exits plus open marks after recorded charges. Open marks include allocated buy costs. Future exit costs are unknown.</p>${explain('rulebook')}${spark(a.map(x=>x.equity),true,true)}${val('Open entries',f.open_n)}${val('Realised · exits after charges',pnl(f.realised))}${val('Open · after entry charges',pnl(f.unrealised))}${a.length>1?val('Since '+date(a.at(-2).date),pnl(f.equity-a.at(-2).equity)):''}${o?`<h3>Revised ${date(f.restated.on,true)}</h3><p>${esc(f.restated.reason)}</p>${val('First filed · '+o.open_n+' open',pnl(o.equity))}${val('Correction to '+date(f.date),pnl(f.equity-o.equity))}`:''}<h3>Open entries</h3>${D.weekly.open.map(x=>btn('stock:'+x.sym,`<span>${esc(x.sym)}<small>${date(x.entryDay)} · ${esc(method(x.engine)[1])}</small></span><span>Paper</span>`,'keyrow')).join('')}`:
+ return k==='w'?`<small>Rulebook · ${date(f.date,true)} · Paper ledger</small><div class="big">${pnl(f.equity)}</div><p>Rulebook paper ledger · Realised exits plus open marks after recorded charges. Open marks include allocated buy costs. Future exit costs are unknown.</p>${explain('rulebook')}${spark(a.map(x=>x.equity),true,true)}${val('Open entries',f.open_n)}${val('Realised · exits after charges',pnl(f.realised))}${val('Open · after entry charges',pnl(f.unrealised))}${a.length>1?val('Since '+date(a.at(-2).date),pnl(f.equity-a.at(-2).equity)):''}${o?`<h3>Revised ${date(f.restated.on,true)}</h3><p>${esc(f.restated.reason)}</p>${val('First filed · '+o.open_n+' open',pnl(o.equity))}${val('Correction to '+date(f.date),pnl(f.equity-o.equity))}`:''}<h3>Open entries</h3>${D.weekly.open.map(x=>btn('stock:'+x.sym,`<span>${esc(x.sym)}<small>${date(x.entryDay)} · ${esc(method(x.engine)[1])}</small></span>${inlinePrice(x.sym)}`,'keyrow')).join('')}`:
  (tbook?`<small>Tripwire · ${date(tbook.asOf,true)} · Closed paper book</small><div class="big">${sign(tbook.closedR)} R</div><p>${tbook.closes} closes, in R after modelled costs. ${tbook.open} open, not counted. <a href="https://tripwire.askakshay.com/record/">Every close</a></p><h3>All research observations</h3>`:`<small>Tripwire · ${date(b.day,true)} · Research observations</small><div class="big">${sign(b.closedR+b.openR)} R</div>`)+`<p>Every pick the rules observed, taken or not, open and closed, before costs. Not the book’s result.</p>${explain('tripwire')}${spark(D.book.map(x=>x.openR+x.closedR),true,true)}${val(b.open+' open',sign(b.openR)+' R')}${val(b.closed+' closed',sign(b.closedR)+' R')}${val('Missing marks',b.unmarked)}<h3>By strategy</h3><small>Tripwire paper · Open + closed · Before costs · ${date(b.day,true)}</small>${Object.entries(b.engines).map(([k,z])=>val(esc(method(k)[1]),sign(z.openR+z.closedR)+' R')).join('')}<p>Raw results cover different numbers of entries and holding periods. They do not establish a winning strategy.</p>`
 }
 function newStatus(){
@@ -503,6 +506,7 @@ function show(k,v,replace=false){
  extraStyles()
  if(k==='brief'&&!v)v=sessionDay()
  const fresh=!panel.open
+ if(fresh&&['scan','quant','engine','candidate'].includes(k))scanClose=false
  motion.clear()
  const entering=panel.open&&!replace
  if(!replace||!focusList.length)focusList.push([k,v,panel.scrollTop,$('#lookup')?.value])
@@ -700,8 +704,9 @@ async function start(){
 
 function mergeQuotes(){
  view=overlay(D.screen,pack)
+ scanPrices=new Map(view.all.map(x=>[x.sym,x]))
  live=!closeOnly&&view.trades.length>0
- by=new Map((live?view.all:D.screen.rows).map(x=>[x.sym,x]))
+ by=live?scanPrices:closeRows
  stocks=live?view.trades:D.screen.rows
  bre=breadth(stocks);sect=sectors(stocks)
  mix=combine(stocks);mixLookup=new Map(mix.map(o=>[o.x.sym,o]))
@@ -859,8 +864,33 @@ function mapView(){
 function sectorSelect(id,s){
  return `<select class="sel" id="${id}" aria-label="Filter sector">${['All',...new Set(D.screen.rows.map(x=>x.sector).filter(Boolean).sort())].map(x=>`<option ${s===x?'selected':''} value="${esc(x)}">${x==='All'?'All sectors':esc(x)}</option>`).join('')}</select>`
 }
+function scanTime(){
+ if(scanClose)return 'Last close · '+date(D.screen.date,true)
+ const n=view?.trades.length||0
+ if(!n)return (quoteError?'Feed interrupted · ':view.c.active?'Waiting for quotes · ':'')+'Published close · '+date(D.screen.date,true)
+ return (quoteError?'Retrying · ':'')+(view.c.active?'Delayed':'Last trades')+' · '+n+'/'+D.screen.rows.length+' · newest '+stamp(view.newest*1000)
+}
+function scanBasis(){
+ return `<div class="scanBasis"><div class="hd">${tabs(['Current','Last close'],'scanBasis',scanClose?'Last close':'Current')}${btn('checkPrices','Refresh','link')}</div><small id="scanStamp">${scanTime()}</small></div>`
+}
+function scanStock(s){return (scanClose?closeRows:scanPrices).get(s)}
+function lineMarkup(x){
+ if(!x)return '<small>Price unavailable</small>'
+ return money(x)+' '+move(x)+'<small>'+(x.ts?(view.c.active?'Delayed · ':'Last trade · ')+timeOf(x.ts,true)+' IST':date(D.screen.date)+' close')+'</small>'
+}
+function inlinePrice(s,scan=false){
+ return `<span class="inlinePrice" data-price-name="${esc(s)}" data-price-mode="${scan?'scan':'market'}">${lineMarkup(scan?scanStock(s):by.get(s))}</span>`
+}
+function refreshInlinePrices(){
+ for(const el of panel.querySelectorAll('[data-price-name]')){
+  const sym=el.dataset.priceName
+  const html=lineMarkup(el.dataset.priceMode==='scan'?scanStock(sym):by.get(sym))
+  if(el.innerHTML!==html)el.innerHTML=html
+ }
+ if($('#scanStamp'))$('#scanStamp').textContent=scanTime()
+}
 function scanView(){
- return `<div class="hd"><h2>Screener</h2>${btn('report:@',snapIcon+'Share list','primary')}</div><small id="scanStamp">1D · ${briefDate()} &nbsp; / &nbsp; Fundamentals · ${date(D.screen.date)}</small>
+ return `<div class="hd"><h2>Screener</h2>${btn('report:@',snapIcon+'Share list','primary')}</div>${scanBasis()}<small>Fundamentals · ${date(D.screen.date)} close</small>
  ${scanSet?'<div class="subset">'+esc(scanSet.label)+' · '+scanSet.syms.length+' captured '+btn('universeAll','Clear group ×','link')+'</div>':''}
  <div class="chips presets">${Object.keys(presets).map(k=>btn('preset:'+k,k,JSON.stringify(presets[k])===JSON.stringify(rules)?'active':'')).join('')}</div>
  ${sectorSelect('scanSelect',scanSector)}
@@ -897,20 +927,33 @@ function alertView(){
 }
 function target(s){
  let x=by.get(s)
- return `${symTitle(s)}<h2>Price alert</h2><p>${ru(x.price)} · ${asOf(x)}</p>${tabs(['Above','Below'],'direction',side)}
+ return `${symTitle(s)}<h2>Price alert</h2><p>${inlinePrice(s)}</p>${tabs(['Above','Below'],'direction',side)}
  <label class="field">Price level in ₹<input type="number" min="0.01" step="0.01" id="target" inputmode="decimal" placeholder="${fmt(x.price).replaceAll(',','')}"></label>
  ${btn('arm:'+s,'Set alert','primary')}<p>Checks the next reported trades at or ${side.toLowerCase()} your level while Radar is open. Delayed prices can miss moves. No background notifications.</p>`
 }
+function walletNow(){
+ const a=walletValue(lots,by,live)
+ if(a.full&&!live)a.delta=dayChange(a.list)
+ a.caption=!a.list.length?'Add your first holding':!a.full?(live?a.current:a.n)+'/'+a.list.length+' priced · total withheld':
+  live?(quoteError?'Retrying · ':'')+(view.c.active?'Delayed':'Last trades')+' · oldest '+stamp(a.oldest*1000):'Close · '+date(D.screen.date,true)
+ return a
+}
+function walletBody(){
+ const a=walletNow()
+ if(!a.list.length)return '<p>Track your own positions with quantity and average cost. No broker connection.</p>'
+ return `<small>${a.caption}</small>
+ ${a.full?`<div class="big">${quote('portfolio-total',a.value,ru(a.value),live?view.c.session:'close',a.oldest||0)} ${price(a.percent)}</div>
+ ${val('Day change',pnl(a.delta))}${val('Cost',ru(a.cost))}${val('Unrealised P&L',pnl(a.profit))}`:'<p>Waiting for comparable prices for every holding. Individual marks are shown below.</p>'}
+ ${a.list.map(p=>`<div class="position">${btn('lot:'+p.sym,`<span><b>${esc(p.sym)}</b><small>${p.qty} × ${ru(p.avg)} cost</small>${p.x?lineMarkup(p.x):'<small>Quote unavailable</small>'}</span><span>${ru(p.mark)}<small class="${color(p.change)}">${pnl(p.change)}</small></span>`,'keyrow')}${a.full?`<i style="width:${a.value?100*p.mark/a.value:0}%"></i>`:''}</div>`).join('')}`
+}
 function portfolio(){
- const a=holdings(lots,by)
- return `<small>Paper · Open holdings · Before costs · Local entries and Radar marks · ${briefDate()}</small><h2>My portfolio</h2>
- ${a.list.length?`<div class="big">${ru(a.value)} ${price(a.percent)}</div>${val('Cost',ru(a.cost))}${val('Unrealised P&L',pnl(a.profit))}<small>${a.n} of ${a.list.length} included · ${briefDate()}</small>
- ${a.list.sort((a,b)=>b.mark-a.mark).map(p=>`<div class="position">${btn('lot:'+p.sym,`<span>${esc(p.sym)}<small>${p.qty} × ${ru(p.avg)} · ${p.x?asOf(p.x):'No quote'}</small></span><span>${ru(p.mark)}<small class="${color(p.change)}">${pnl(p.change)}</small></span>`,'keyrow')}<i style="width:${a.value?100*p.mark/a.value:0}%"></i></div>`).join('')}`:'<p>Track your own positions with quantity and average cost. No broker connection.</p>'}
- ${picker('pickLot','Add or edit a holding')}<p>Tap a position to edit it. Totals exclude missing prices, dividends, taxes and fees. Blue bars show portfolio weight.</p>`
+ return `<small>Paper · Open holdings · Before costs</small><h2>My portfolio</h2>
+ <div id="walletNow">${walletBody()}</div>
+ ${picker('pickLot','Add or edit a holding')}<p>Tap a position to edit it. Totals exclude dividends, taxes and fees. Blue bars show portfolio weight.</p>`
 }
 function lot(s){
  const x=by.get(s),p=lots[s]
- return `${symTitle(s)}<h2>${p?'Edit':'Add'} holding</h2><p>Paper portfolio · ${ru(x?.price)} ${x?asOf(x):''}</p>
+ return `${symTitle(s)}<h2>${p?'Edit':'Add'} holding</h2><p>Paper portfolio · ${inlinePrice(s)}</p>
  <label class="field">Quantity<input id="quantity" inputmode="numeric" type="number" min="1" value="${p?.qty||''}"></label>
  <label class="field">Average cost in ₹<input id="cost" type="number" min=".01" step=".01" inputmode="decimal" value="${p?.avg||x?.price||''}"></label>
  <div class="line">${btn('storeLot:'+s,'Save holding','primary')}${p?btn('deleteLot:'+s,'Remove','soft'):''}</div>`
@@ -1005,17 +1048,30 @@ function updateBody(){
  if(panel.open){
  const [k,v]=focusList.at(-1)||[]
  if(k==='report')noticeQuote()
+ refreshInlinePrices()
+ // Keep the editor, picker, keyboard and current draft intact during a refresh.
+ if(k==='portfolio'&&$('#walletNow')){
+  const active=document.activeElement?.dataset.act
+  $('#walletNow').innerHTML=walletBody()
+  if(active?.startsWith('lot:'))[...panel.querySelectorAll('#walletNow button')].find(b=>b.dataset.act===active)?.focus({preventScroll:true})
+ }
+ if(k==='compare'&&$('.inside .matrix')&&!$('.inside .matrix').contains(document.activeElement)){
+  const buf=document.createElement('div')
+  buf.innerHTML=compare()
+  const matrix=$('.inside .matrix'),next=buf.querySelector('.matrix')
+  if(next){const left=matrix.scrollLeft;matrix.innerHTML=next.innerHTML;matrix.scrollLeft=left}
+ }
  const sym=$('#companyQuote')?.dataset.sym
  if(sym&&by.has(sym)){$('#companyQuote').innerHTML=quoteDOM(by.get(sym));if($('#mixdetail'))$('#mixdetail').innerHTML=mixDetail(sym);followChart(sym)}
  const partial=['scan','search','heat'].includes(k)
- const refresh=['leaderList','clock','compare','portfolio','alerts','bin','blend','instrument','quotes','breadth','pulse','since'].includes(k)||k==='brief'&&v===sessionDay()&&!panel.querySelector('details[open]')
+ const refresh=['journalQ','leaderList','clock','alerts','bin','blend','instrument','quotes','breadth','pulse','since'].includes(k)||k==='brief'&&v===sessionDay()&&!panel.querySelector('details[open]')
  if(partial||refresh&&!panel.querySelector('input:focus,textarea:focus,select:focus')&&!panel.querySelector('#options:not(:empty)')&&!$('#feedback')?.textContent){
  const scroll=panel.scrollTop,offset=panel.querySelector('.matrix')?.scrollLeft||0
  const active=document.activeElement.dataset.act
  if(k==='heat'&&$('.inside .mosaic'))refreshHeat()
  else if(k==='scan'&&$('#screened')){
   $('#screened').innerHTML=scanResults()
-  $('#scanStamp').textContent='1D · '+briefDate()+' / Fundamentals · '+date(D.screen.date)
+  $('#scanStamp').textContent=scanTime()
  }else if(k==='search'&&$('#lookup'))$('#results').innerHTML=searchhits($('#lookup').value)
  else $('.inside').innerHTML=detail(k,v)
  panel.scrollTop=scroll
@@ -1173,6 +1229,20 @@ function editDesk(k,v){
  case 'movers':movers=v;$('.leaderboard').outerHTML=moverPanel();$('.leaderboard .active').focus({preventScroll:true});break
  case 'rule':rules=rules.includes(v)?rules.filter(k=>k!==v):[...rules,v];rescan();break
  case 'preset':rules=[...presets[v]];scanName='';scanSector='All';rescan();break
+ case 'scanBasis':{
+  scanClose=v==='Last close'
+  const [key,arg]=focusList.at(-1)
+  if(key==='candidate'){
+   refreshInlinePrices()
+   for(const b of panel.querySelectorAll('[data-act^="scanBasis:"]')){
+    const on=b.dataset.act==='scanBasis:'+v
+    b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on)
+   }
+   if($('#scanStamp'))$('#scanStamp').textContent=scanTime()
+  }else redraw(key,arg)
+  panel.querySelector('.scanBasis button.active')?.focus({preventScroll:true})
+  break
+ }
  case 'scanMore':scanLimit+=25;$('#screened').innerHTML=scanResults();break
  case 'scanSort':scanSort=v;$('#screened').innerHTML=scanResults();break
  case 'resetScan':scanSet=null;rules=[];scanName='';scanSector='All';scanSort='Size';rescan();break
@@ -1519,8 +1589,8 @@ function contentFor(id){
  <div class="shortlist">${hits.length?conditions(hits.slice(0,3)):list.length?list.slice(0,3).map(x=>stockRow(x,'r1d')).join(''):`<p>Star a company to track its moves and news here.</p>${btn('search','Find companies '+ic('Search'),'ink')}`}</div>
  <div class="spacebar"><a href="#watch" class="txt">Watchlist ${arrow(-45)}</a>${btn('alerts','Alerts','link')}</div>`
  }
- const a=holdings(lots,by)
- return `${badge('Wallet','Paper portfolio')}<small>Open · Before costs · Local entries and Radar marks · ${briefDate()}</small><h2>${a.n?ru(a.value):'Track a position'}</h2><div class="shortlist">${a.n?val('Invested',ru(a.cost))+val('Open P&L',pnl(a.profit))+val('Return',price(a.percent)):`<p>Track what you paid, what changed and how much each position contributes.</p>`}</div>${btn('portfolio',(a.list.length?'Manage holdings':'Add a holding')+arrow(-45),'txt')}`
+ const a=walletNow()
+ return `${badge('Wallet','Paper portfolio')}<small>Before costs · ${a.caption}</small><h2>${a.list.length?ru(a.value):'Track a position'}</h2><div class="shortlist">${a.list.length?val('Day change',pnl(a.delta))+val('Invested',ru(a.cost))+val('Open P&L',pnl(a.profit))+val('Return',price(a.percent)):`<p>Track what you paid, what changed and how much each position contributes.</p>`}</div>${btn('portfolio',(a.list.length?'Manage holdings':'Add a holding')+arrow(-45),'txt')}`
 }
 function stackEditor(){
  return `<h2>Edit stacks</h2><p>Choose what each widget shows first. Turn widgets on or off in Tools. Swipe a card or use its tabs to see the other widgets.</p>
@@ -1623,12 +1693,16 @@ const snapIcon='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stro
 const rel=(a,b)=>finite(a)&&b>0?(a/b-1)*100:null
 function screened(){
  const subset=scanSet?new Set(scanSet.syms):null
- return screenRows(filtered(subset?stocks.filter(x=>subset.has(x.sym)):stocks,scanName),rules,all,saved).filter(x=>scanSector==='All'||scanSector===x.sector).sort((a,b)=>scanSort==='Size'?capOrder(a,b):scanSort==='Rise'?b.r1d-a.r1d:a.r1d-b.r1d)
+ const needsPrice=rules.some(k=>['trend','high','rising','falling'].includes(k))
+ const base=scanClose?D.screen.rows:view.all
+ const eligible=base.filter(x=>(!subset||subset.has(x.sym))&&(scanClose||!needsPrice||!view.trades.length||x.ts))
+ return screenRows(filtered(eligible,scanName),rules,all,saved).filter(x=>scanSector==='All'||scanSector===x.sector).sort((a,b)=>scanSort==='Size'?capOrder(a,b):
+   Number(!!b.ts)-Number(!!a.ts)||Number(finite(b.r1d))-Number(finite(a.r1d))||(scanSort==='Rise'?b.r1d-a.r1d:a.r1d-b.r1d)||capOrder(a,b))
 }
 function scanRow(x){
- const r=mixLookup.get(x.sym)
+ const r=(scanClose?closeRanks:mixLookup).get(x.sym)
  return `<div class="scanrow">${btn('stock:'+x.sym,`<strong>${esc(x.sym)}</strong><span>${money(x)}</span>${move(x)}`,'scanquote')}
- <small>${esc(x.sector)} · ₹${fmt(x.mcap_cr,0)} Cr</small>
+ <small>${x.ts?(view.c.active?'Delayed · ':'Last trade · ')+timeOf(x.ts,true)+' IST':date(D.screen.date)+' close'} · ${esc(x.sector)} · ₹${fmt(x.mcap_cr,0)} Cr</small>
  <div class="rmetrics">${[['1W',pct(x.r1w)],['1M',pct(x.r1m)],['1Y',pct(x.r1y)],['RSI',fmt(x.rsi,1)],['P/E',fmt(x.pe,1)],['ROCE',finite(x.roce)?fmt(x.roce,1)+'%':'—'],['vs 200D',pct(rel(x.price,x.sma200))],['Rank',fmt(r?.rank,1)]].map(([k,v])=>`<span>${k}<b>${v}</b></span>`).join('')}</div>
  <div class="scanbuttons">${btn('report:'+x.sym,snapIcon+'One-pager','soft')}${btn('research:'+x.sym,ic('Sparkles',15)+'Research desk','link')}${star(x.sym)}</div></div>`
 }
@@ -1636,7 +1710,7 @@ function reportModel(s){
  if(s.includes(','))return scanReport(s)
  if(s==='@'){
  const a=screened()
- return {tag:'SCREENER  /  NSE',title:scanSector==='All'?'Market screen':scanSector,subtitle:[scanSet?.label,...rules.map(k=>filters[k][0]),scanName].filter(Boolean).join('  ·  ')||'All companies',count:`First ${Math.min(8,a.length)} of ${a.length} matches  /  Sorted by ${scanSort}`,rows:a.slice(0,8).map(x=>[[x.sym],[fmt(x.price)],[pct(x.r1d),x.r1d],[pct(x.r1m),x.r1m]]),time:`Prices ${briefDate()}  ·  Fundamentals & returns ${date(D.screen.date,true)}`}
+ return {tag:'SCREENER  /  NSE',title:scanSector==='All'?'Market screen':scanSector,subtitle:[scanSet?.label,...rules.map(k=>filters[k][0]),scanName].filter(Boolean).join('  ·  ')||'All companies',count:`First ${Math.min(8,a.length)} of ${a.length} matches  /  Sorted by ${scanSort}`,rows:a.slice(0,8).map(x=>[[x.sym],[fmt(x.price)],[pct(x.r1d),x.r1d],[pct(x.r1m),x.r1m]]),time:`Prices ${scanTime()}  ·  Fundamentals & returns ${date(D.screen.date,true)}`}
  }
  const x=by.get(s),r=mixLookup.get(s),gap=rel(x.price,x.sma200)
  return {tag:'EQUITY  /  NSE',title:s,subtitle:x.name+'  ·  '+x.sector,price:ru(x.price),move:pct(x.r1d),change:x.r1d,caption:`Price ${asOf(x)}  /  52-week range`,high:x.high52,low:x.low52,px:x.price,bounds:`Low ${ru(x.low52)}     /     High ${ru(x.high52)}     /     From high ${pct(rel(x.price,x.high52))}`,
@@ -1652,11 +1726,11 @@ async function freezeReport(key){
  if(sym==='@'){
   const rows=screened(),brief=listBrief({rows,screen:D.screen,title:metrics.title,sort:scanSort,
    filters:[scanSet?.label,...rules.map(k=>filters[k][0]),scanName?'Search applied':''].filter(Boolean).join('  ·  ')||'All companies',
-   asOf:live?date(view.c.session,true)+' · '+timeOf(view.newest,true)+' IST · Latest delayed quote':date(D.screen.date,true)+' close'})
+   asOf:scanTime()})
   metrics.subtitle=brief.filters
   return {key,sym,brief,metrics,prices:sheetKey(rows),day:sessionDay()}
  }
- const x=by.get(sym),kind=key.includes(',')?key.split(',')[0]:null
+ const kind=key.includes(',')?key.split(',')[0]:null,x=kind?scanStock(sym):by.get(sym)
  const brief=stockBrief({x,screen:D.screen,gate:D.gate,engines:eng,kind})
  brief.books=brief.books.map(([id,at])=>[method(id)[1],at])
  return {key,sym,brief,metrics,ts:x.ts||0,day:brief.captureDay}
@@ -1700,7 +1774,7 @@ function reportView(s){
 function noticeQuote(){
  const r=frozenReport,node=$('#memoFresh')
  if(!node||!r||reportBusy)return
- const x=by.get(r.sym)
+ const x=r.key?.includes(',')?scanStock(r.sym):by.get(r.sym)
  const changed=r.sym==='@'?sheetKey(screened())!==r.prices:!!x?.ts!==!!r.ts||x?.price!==r.brief.px||x?.r1d!==r.brief.change
  node.textContent=quoteError?'Feed paused · snapshot held':changed?'Quote changed · snapshot held':'Snapshot · fixed at capture'
  node.classList.toggle('changed',changed||quoteError)
@@ -1783,7 +1857,7 @@ async function sendReport(){
  catch(e){if(e.name!=='AbortError')feedback('Use Save PNG to share this snapshot.')}
 }
 function researchView(s,topic='peers'){
- return `<small>RADAR AI · ${esc(s)}</small><h2>Research desk</h2><div class="chips">${['Peers','Trend','Risk'].map(a=>btn('ask:'+s+','+a.toLowerCase(),a,a.toLowerCase()===topic?'active':'')).join('')}</div><h3>${questions[topic]}</h3><div id="answer"><p>Comparing published figures…</p></div>${btn('report:'+s,snapIcon+'One-pager','soft')}`
+ return `<small>RADAR AI · ${esc(s)}</small><h2>Research desk</h2>${inlinePrice(s)}<div class="chips">${['Peers','Trend','Risk'].map(a=>btn('ask:'+s+','+a.toLowerCase(),a,a.toLowerCase()===topic?'active':'')).join('')}</div><h3>${questions[topic]}</h3><div id="answer"><p>Comparing published figures…</p></div>${btn('report:'+s,snapIcon+'One-pager','soft')}`
 }
 async function answer(s,q='peers'){
  const el=$('#answer')
@@ -2183,9 +2257,10 @@ function quantPage(k){
  const xs=pool[k],list=scanOrder==='Watchlist'?xs.filter(z=>saved.has(z.x.sym)):scanOrder==='Unusual'?[...xs].sort((a,b)=>b.rare-a.rare||b.fit-a.fit):xs
  return `${paper}<div class="researchQ q-${k}"><small>${date(D.screen.date,true)} close · ${pool.count} eligible</small>
  <h2>${m.name} <em>${list.length}</em></h2><p>${m.description}</p>${explain(k)}${recipe(k)}
+ ${scanBasis()}
  ${tabs(['Best fit','Unusual','Watchlist'],'qSort',scanOrder)}
  ${list.length?`<div class="qLine qLabels"><span>Company · ${list[0].factors[0][0]}</span><span>Fit /100</span><span>Rarity</span></div>
- ${list.map(({x,fit,rare,factors})=>btn('candidate:'+k+','+x.sym,`<span><b>${esc(x.sym)}</b><small>${factors[0][1]} · ${price(x.r1d)}</small></span><strong>${fit}</strong><span>${rare===null?'—':'P'+rare}</span>`,'qLine')).join('')}`:
+ ${list.map(({x,fit,rare,factors})=>btn('candidate:'+k+','+x.sym,`<span><b>${esc(x.sym)}</b><small>${factors[0][1]} at close</small>${inlinePrice(x.sym,true)}</span><strong>${fit}</strong><span>${rare===null?'—':'P'+rare}</span>`,'qLine')).join('')}`:
  `<p>${scanOrder==='Watchlist'?'No watchlist stocks match this setup.':'No matches at this close.'}</p>`}
  ${list.length?btn('qScreen:'+k,ic('ListFilter')+'Filter these matches','soft'):''}<p>Rarity compares the pattern across this close. Scores are experimental and do not predict returns.</p></div>`
 }
@@ -2196,7 +2271,7 @@ function candidate(v){
  const {x,fit,rare,factors,risk}=entry
  return `${paper}<div class="researchQ q-${k}"><small>${models[k].name} · ${date(D.screen.date,true)} close</small>
  <div class="prHead"><h2>${esc(s)}</h2>${star(s)}</div><small>${esc(x.name)}</small>
- <div class="qPrice">${ru(x.price)} ${price(x.r1d)}</div>
+ ${scanBasis()}<div class="qPrice">${inlinePrice(s,true)}</div>
  <div class="qActions">${btn('qTrack:'+v,hasTrack(k,s)?ic('BookmarkCheck')+'Tracked':ic('Bookmark')+'Track setup','snow')}${btn('report:'+v,snapIcon+'One-pager','soft')}</div>
  <h3>Why it matched</h3><div class="qFactors">${[['Fit',fit+' / 100'],['Rarity',rare==null?'—':'P'+rare],...factors].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>
  ${recipe(k)}<h3>What to question</h3><p>${esc(risk)}</p><div id="qAI" aria-live="polite"><small>Ranking closing evidence…</small></div>
@@ -2224,11 +2299,11 @@ async function loadCandidate(v){
  if(el.isConnected)el.innerHTML=`<small>${r.source==='workers-ai'?'Workers AI · Ranked evidence':'AI unavailable · Raw comparisons'}</small>`+r.lines.filter(t=>t!==entry.risk).slice(0,2).map(t=>`<p>${esc(t)}</p>`).join('')
 }
 function trackedPage(){
- return `${paper}<h2>Tracked setups</h2><p>Open paper observations · Alpha screen · Original close to ${date(D.screen.date,true)}. Price change excludes dividends, costs and corporate action adjustments. Saved on this device.</p>`+
+ return `${paper}<h2>Tracked setups</h2><p>Open paper observations · Change from the saved close to the price shown. Match status uses the ${date(D.screen.date,true)} screen. Price change excludes dividends, costs and corporate action adjustments. Saved on this device.</p>`+
  (tracks.map(({k,sym,day,price:ref,fit},i)=>{
- const available=D.screen.rows.find(x=>x.sym===sym),status=!pool?'Checking':!measures(available)||k==='turn'&&!finite(available.rsiChange)?'No data':pool[k].some(o=>o.x.sym===sym)?'Matches':'Expired'
- return `<div class="tracking">${btn((status==='Matches'?'candidate:'+k+',':'stock:')+sym,`<div><b>${esc(sym)}</b> · ${models[k].name}<small>${date(day,true)} · Fit ${fit} · ${ru(ref)}</small></div><div>${day<D.screen.date&&available?.price?price((available.price/ref-1)*100):'—'}<small>${status}</small></div>`)}${btn('qRemove:'+i,ic('Trash2'),'ib','Remove '+sym+' '+models[k].name)}</div>`
- }).join('')||'<p>Open Coil, Rebound or Impulse, choose a company and tap Track setup. Its price change appears after the next published close.</p>')
+ const nowPrice=by.get(sym),available=closeRows.get(sym),status=!pool?'Checking':!measures(available)||k==='turn'&&!finite(available.rsiChange)?'No data':pool[k].some(o=>o.x.sym===sym)?'Matches':'Expired'
+ return `<div class="tracking">${btn((status==='Matches'?'candidate:'+k+',':'stock:')+sym,`<div><b>${esc(sym)}</b> · ${models[k].name}<small>${date(day,true)} · Fit ${fit} · ${ru(ref)}</small>${inlinePrice(sym)}</div><div>${nowPrice?.price&&ref>0&&(nowPrice.ts?view.c.session:D.screen.date)>=day?price((nowPrice.price/ref-1)*100):'—'}<small>${status}</small></div>`)}${btn('qRemove:'+i,ic('Trash2'),'ib','Remove '+sym+' '+models[k].name)}</div>`
+ }).join('')||'<p>Open Coil, Rebound or Impulse, choose a company and tap Track setup. Its price change follows the latest available quotes.</p>')
 }
 
 function contrasts(q){
@@ -2238,8 +2313,8 @@ function contrasts(q){
  <small>P90 means around 90% of stocks had a lower reading. These individual percentiles help explain the pattern. The model ranks all seven readings together.</small></div>`
 }
 function scanReport(v){
- const [k,s]=v.split(','),q=pool[k].find(o=>o.x.sym===s),x=q.x
- return {tag:models[k].name.toUpperCase()+'  /  NSE',title:s,subtitle:x.name,price:ru(x.price),move:pct(x.r1d),change:x.r1d,caption:`${date(D.screen.date,true)} close  /  52-week range`,low:x.low52,high:x.high52,px:x.price,
+ const [k,s]=v.split(','),q=pool[k].find(o=>o.x.sym===s),x=scanStock(s)??q.x
+ return {tag:models[k].name.toUpperCase()+'  /  NSE',title:s,subtitle:x.name,price:ru(x.price),move:pct(x.r1d),change:x.r1d,caption:`${asOf(x)}  /  Scores at ${date(D.screen.date)} close`,low:x.low52,high:x.high52,px:x.price,
  bounds:`Low ${ru(x.low52)}     /     High ${ru(x.high52)}     /     ${pool.count} eligible companies`,
  fields:[['Fit',q.fit+' / 100'],['Rarity',q.rare===null?'—':'P'+q.rare],['ATR',fmt(x.atr_pct)+'%'],...q.factors,['1 week',pct(x.r1w),x.r1w],['20D average',ru(x.sma20)],['50D average',ru(x.sma50)]],
  match:q.risk,time:'Experimental screen  /  Rarity and fit do not predict returns'}

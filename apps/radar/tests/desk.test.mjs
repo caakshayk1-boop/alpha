@@ -38,3 +38,22 @@ test('news source and IST dates are preserved, supplied markup stripped',()=>{
  assert.equal(x.link,'https://example.org/story')
  assert.equal(parseDate(x.dateText,'Asia/Kolkata').sec*1000,Date.parse('2026-12-14T06:30:00Z'))
 })
+
+import {walletValue} from '../dist/desk.mjs'
+test('portfolio follows exact prints and withholds totals on partial delayed coverage',()=>{
+ const lots={INFY:{qty:100,avg:1000},TCS:{qty:2,avg:3300}}
+ const data=new Map([['INFY',{price:1200.01,prev:1200,ts:100,r1d:0}],['TCS',{price:3000,prev:3001,ts:90}]])
+ const first=walletValue(lots,data,true)
+ assert.equal(first.value,126001)
+ assert.equal(first.delta,-1)
+ assert.equal(first.oldest,90)
+ data.set('TCS',{price:3010,prev:3001,ts:105})
+ const second=walletValue(lots,data,true)
+ assert.equal(second.delta,19)
+ assert.equal(second.value-first.value,20)
+ assert.equal(first.cost,second.cost)
+ data.set('INFY',{price:1200})
+ assert.equal(walletValue(lots,data,true).value,null)
+ data.delete('TCS')
+ assert.equal(walletValue(lots,data,false).profit,null)
+})
