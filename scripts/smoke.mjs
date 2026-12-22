@@ -1,6 +1,7 @@
 // Smoke test against a deployed alpha. Usage: node scripts/smoke.mjs [base-url]
 // Fails (exit 1) on the first thing a reader would notice: a dead page, a feed that is
 // really an HTML error page, or a quotes endpoint with nothing live in it.
+import { checkScreenAssets } from './screen-assets.mjs';
 const base = (process.argv[2] ?? 'https://alpha.askakshay.com').replace(/\/$/, '');
 const failures = [];
 const check = (name, ok, detail = '') => {
@@ -13,10 +14,16 @@ async function get(path) {
   return { r, text: await r.text() };
 }
 
-for (const p of ['/', '/screen/', '/company/', '/reads/', '/funds/', '/tools/', '/compare/', '/calendar/', '/watchlist/', '/about/']) {
+const pricePages = new Map();
+for (const p of ['/', '/screen/', '/company/', '/company/TCS/', '/reads/', '/funds/', '/tools/', '/compare/', '/calendar/', '/watchlist/', '/desk/', '/about/']) {
   const { r, text } = await get(p);
   check(`page ${p}`, r.status === 200 && text.includes('<title>'), `HTTP ${r.status}`);
+  if (['/', '/screen/', '/company/TCS/', '/compare/', '/desk/'].includes(p)) pricePages.set(p, text);
 }
+// A complete HTML shell can still contain a dead screener. Check the deployed
+// island code and its imports, including the price selector and Preact runtime.
+const assets = await checkScreenAssets(pricePages, get);
+check('interactive price pages', !assets.errors.length, assets.errors.length ? assets.errors.slice(0, 6).join(', ') : `${assets.count} scripts and styles`);
 // 21 Dec 2026: the market is Radar's job. Alpha's old market addresses must answer with a permanent redirect there.
 for (const [p, to] of [['/brief/', 'https://radar.askakshay.com/'], ['/markets/', 'https://radar.askakshay.com/markets'], ['/map/', 'https://radar.askakshay.com/markets'], ['/rotation/', 'https://radar.askakshay.com/markets'], ['/news/', 'https://radar.askakshay.com/news'], ['/board/', '/screen/']]) {
   const { r } = await get(p);

@@ -1,5 +1,5 @@
 // Alpha app shell.
-const VERSION = 'alpha-shell-2026-12-22-prices3';
+const VERSION = 'alpha-shell-2026-12-22-prices4';
 const CORE = ['/', '/offline/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 // The app-shell worker (renewed 3 Dec 2026; it replaces the old kill-switch worker at this same URL, which is how
 // browsers pick it up). The last published state opens offline — and says so: the page's offline strip appears and
@@ -54,10 +54,25 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/_astro/') || /\.(?:css|js|mjs|woff2?|png|svg|ico|webmanifest)$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(STATIC);
+      // A 404 during publication can outlive the deployment in the HTTP cache.
+      // Only trust the app cache for hashed modules, and never cache error HTML.
+      const chunk = url.pathname.startsWith('/_astro/');
+      const valid = (response) => {
+        if (!response?.ok) return false;
+        if (!chunk) return true;
+        const type = response.headers.get('content-type') || '';
+        if (/\.m?js$/.test(url.pathname)) return /^(?:text|application)\/(?:java|ecma)script\b/i.test(type);
+        if (url.pathname.endsWith('.css')) return /^text\/css\b/i.test(type);
+        return !/^text\/html/i.test(type);
+      };
       const hit = await cache.match(request);
-      if (hit) return hit;
-      const res = await fetch(request);
-      if (res.ok) cache.put(request, res.clone());
+      if (valid(hit)) return hit;
+      let res = await fetch(request, chunk ? {cache:'reload'} : {});
+      if (chunk && !valid(res) && (res.ok || res.status === 404 || res.status >= 500)) {
+        await new Promise(resolve => setTimeout(resolve, 850));
+        res = await fetch(request, {cache:'reload'});
+      }
+      if (valid(res)) cache.put(request, res.clone()).catch(() => {});
       return res;
     })());
   }

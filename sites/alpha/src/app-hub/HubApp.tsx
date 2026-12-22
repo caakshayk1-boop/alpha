@@ -429,8 +429,8 @@ function Screen(p: Ctx) {
   return (
     <>
       <section className="card screen-tools" aria-label="Sort and filter">
-        <PriceBasis close={published} change={setPublished} />
-        <p className="muted">{published ? `Last published close · ${p.asOf ?? 'see dates below'}` : p.offline ? 'Offline · dated closes' : shownQuotes.size ? `${shownQuotes.size} delayed ${p.liveState?.phase==='closed'?'last trades':'quotes'} · other rows show dated closes` : p.liveState?.checkedAt ? 'No newer quotes · dated closes' : 'Checking prices…'}</p>
+        <PriceBasis close={published} change={setPublished} checkedAt={p.liveState?.checkedAt} />
+        <p className="muted">{published ? `Last published close · ${p.asOf ?? 'see dates below'}` : p.offline ? 'Offline · dated closes' : shownQuotes.size ? `${shownQuotes.size} delayed ${p.liveState?.phase==='closed'?'last trades':'quotes'} · other rows show dated closes` : p.liveState?.phase==='closed' && p.asOf && p.liveState.markSession===p.asOf ? 'Market closed · published closes · '+p.asOf : p.liveState?.checkedAt ? 'No newer quotes · dated closes' : 'Checking prices…'}</p>
         <label className="screen-find"><Icon name="search" size={18} /><input value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder="Filter by name or symbol" aria-label="Filter by name or symbol" /></label>
         <div className="seg seg-sm" role="tablist" aria-label="Sort by">{SORTS.map((x) => <button key={x.k} type="button" role="tab" aria-selected={sort === x.k} onClick={() => setSort(x.k)}>{x.label}</button>)}</div>
         <label className="screen-sector">Sector<select value={sector} onChange={(e) => setSector(e.currentTarget.value)}>{sectorsList.map((x) => <option key={x}>{x}</option>)}</select></label>

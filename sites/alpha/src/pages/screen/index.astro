@@ -1,4 +1,5 @@
 ---
+import priceStyles from '../../islands/price-basis.css?inline';
 import Shell from '../../layouts/Shell.astro';
 import PageHead from '@askakshay/ui/components/kit/PageHead.astro';
 import '../../styles/sky.css';
@@ -34,6 +35,7 @@ for (const r of full.rows) {
 const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 ---
 <Shell bodyClass="sky-body" title="The Catalogue" description="The market as a table: filter every screened Indian company by sector and size, then sort by score, day change, valuation or return on capital." current="/research/">
+  <style is:inline set:html={priceStyles}></style>
   <PageHead eyebrow="Explore · companies" title="Every screened company"
     lede="Filter by sector and size, then sort by score, day move, valuation or return on capital. Score is a ranking aid, not a rating."
     stats={[

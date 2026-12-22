@@ -38,7 +38,7 @@ export function usePoll<T>(url: string, every: number, parse: (j: unknown) => T 
   return s;
 }
 
-export const useScreen = () => usePoll('/data/screen-lite.json', 30 * 60_000, (j) => { const p = parseLite(j); return p.stocks.length ? p : null; });
+export const useScreen = () => usePoll('/data/screen-lite.json', 5 * 60_000, (j) => { const p = parseLite(j); return p.stocks.length ? p : null; });
 export const useNews = () => usePoll<News[]>('/data/news.json', 5 * 60_000, (j) => { const n = parseNews(j); return n.length ? n : null; });
 
 export interface HubFeed {

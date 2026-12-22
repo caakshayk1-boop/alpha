@@ -11,7 +11,7 @@ const origin='https://alpha.test', dist=path.join(__dirname,'..','dist');
    const day=scenario==='published'?'2026-12-02':'2026-12-01';
    await p.route(origin+'/**',r=>{
     const {pathname,searchParams}=new URL(r.request().url());
-    if(pathname==='/data/screen-lite.json')return r.fulfill({json:{as_of:day,rows:[['TCS','Tata Consultancy','IT','large',2625.1,1,2,20,20,90,900000,day],['INFY','Infosys','IT','large',1176.7,1,2,20,20,70,800000,'2026-12-01']]}});
+    if(pathname==='/data/screen-lite.json')return r.fulfill({json:{as_of:day,rows:[['TCS','Tata Consultancy','IT','large',2625.1,1,2,20,20,90,900000,day],['INFY','Infosys','IT','large',1176.7,1,2,20,20,70,800000,day]]}});
     if(pathname==='/api/live')return r.fulfill({json:{quotes:searchParams.get('part')==='0'?{TCS:[2522.3,3000,1796205488]}:{}}});
     if(pathname.startsWith('/api/'))return r.fulfill({status:503,json:{}});
     const f=path.join(dist,pathname,pathname.endsWith('/')?'index.html':'');return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404,body:''});
@@ -31,13 +31,17 @@ const origin='https://alpha.test', dist=path.join(__dirname,'..','dist');
        text carries the move's word as well as its figure since the Catalogue enrichment (AK's live
        review, 6 Dec 2026: day move as a designed cell, tone + word). */
     assert.equal(await noQuote.locator('td').nth(3).textContent(),'+1.0% up');
-    /* On a phone the filters stand collapsed behind their toggle (the Catalogue's slim head, 6 Dec
-       2026) — open them before reaching for a control inside, as a reader would. */
-    const filtersToggle=p.getByRole('button',{name:/^Filters/});
-    if(await filtersToggle.isVisible())await filtersToggle.click();
-    await p.getByRole('checkbox',{name:/Published screen prices/}).check();
+    const controls=p.getByRole('group',{name:'Screener prices'});
+    const current=controls.getByRole('button',{name:'Current',exact:true});
+    const close=controls.getByRole('button',{name:'Last close',exact:true});
+    assert.equal(await current.getAttribute('aria-pressed'),'true');
+    assert.ok((await close.boundingBox()).height>=40);
+    await close.click();
+    assert.equal(await close.getAttribute('aria-pressed'),'true');
     assert.equal(await price.textContent(),'2,625.10');
     assert.match(await row.innerText(),/Published screen price · 1 Dec 2026/);
+    await current.click();
+    assert.equal(await price.textContent(),'2,522.30');
     assert.equal(await noQuote.locator('td').nth(3).textContent(),'+1.0% up');
    }else{
     assert.equal(await price.getAttribute('data-price-basis'),'published');

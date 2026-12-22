@@ -45,7 +45,7 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
      on a wide screen the panel is simply open, whatever this says), so the table, not the
      controls, is the page's first screen. */
   const [filtersOpen,setFiltersOpen]=useState(false);
-  const activeFilters=(sector?1:0)+(size?1:0)+(q.trim()?1:0)+(publishedOnly?1:0);
+  const activeFilters=(sector?1:0)+(size?1:0)+(q.trim()?1:0);
   /* The compare tray, addable from any row (blueprint §7 W-09): one shared subscription for the whole
      table — the tray's symbols, mirrored here so each row's switch can say whether its company is in,
      and refuse a fifth name the same way the dossier's switch does. */
@@ -62,9 +62,38 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
     let saved:ScreenView|null=null;
     try { saved=readScreenView(window.localStorage); } catch { /* restricted origin */ }
     setView(initialScreenView(new URLSearchParams(location.search),saved ? {...saved,publishedOnly:false} : null));
-    const request=new AbortController();
-    fetch('/data/screen-lite.json',{signal:request.signal}).then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();if(!d||!Array.isArray(d.rows))throw new Error('Invalid screen');return d;}).then(d=>{if(!request.signal.aborted)setData(d);}).catch(()=>{if(!request.signal.aborted)setErr(true);});
-    return ()=>request.abort();
+    // A long-running screen must also pick up the newly published close.
+    // Refresh this slow-changing dataset separately from the quote channel.
+    let pending: AbortController | undefined, disposed=false, lastRead=0;
+    async function read() {
+      if (disposed || pending || document.visibilityState==='hidden') return;
+      const controller=pending=new AbortController();
+      const timeout=window.setTimeout(()=>controller.abort(),15000);
+      try {
+        const res=await fetch('/data/screen-lite.json',{signal:controller.signal,cache:'no-cache'});
+        if (!res.ok) throw new Error('Screen unavailable');
+        const next=await res.json();
+        if (!next || !Array.isArray(next.rows) || !next.rows.length) throw new Error('Invalid screen');
+        if (!disposed) {
+          setData(old=>old?.as_of && (!next.as_of || old.as_of>next.as_of) ? old : next);
+          lastRead=Date.now();
+          setErr(false);
+        }
+      } catch { if (!disposed) setErr(true); }
+      finally { window.clearTimeout(timeout); pending=undefined; }
+    }
+    const wake=()=>{ if (Date.now()-lastRead>=300000) void read(); };
+    const timer=window.setInterval(wake,60000);
+    document.addEventListener('visibilitychange',wake);
+    window.addEventListener('online',read);
+    window.addEventListener('askakshay:refresh-prices',wake);
+    void read();
+    return ()=>{
+      disposed=true; pending?.abort(); window.clearInterval(timer);
+      document.removeEventListener('visibilitychange',wake);
+      window.removeEventListener('online',read);
+      window.removeEventListener('askakshay:refresh-prices',wake);
+    };
   }, []);
   useEffect(() => {
     if (!data) return;
@@ -77,7 +106,8 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
     setSaveNote(saved?'Filters saved on this device. New screens open on Current.':'This browser did not confirm the save. Your filters are still open here.');
   };
   const [live,setLive]=useState<LiveState|null>(null);
-  useEffect(()=>{if(data?.rows?.length)return subscribeScreenQuotes(setLive);},[data]);
+  const hasRows=!!data?.rows?.length;
+  useEffect(()=>{if(hasRows)return subscribeScreenQuotes(setLive);},[hasRows]);
   const quotes=useMemo(()=>{
     const newer=new Map<string,ReturnType<typeof currentPrice>>();
     if (publishedOnly || !data || !live?.fresh) return newer;
@@ -101,9 +131,10 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
     return base.filter((r) => (!sector || (r[2] ?? 'Unclassified') === sector) && (!size || r[3] === size) && (!t || r[0].toLowerCase().includes(t) || r[1].toLowerCase().includes(t)))
       .sort((a, b) => (b[col.i] == null ? -1 : 0) - (a[col.i] == null ? -1 : 0) || ((b[col.i] as number) ?? 0) - ((a[col.i] as number) ?? 0));
   }, [base, sector, size, q, col]);
-  if (err) return <div className="panel pad"><p>The screen could not be loaded. Check the connection and reload the page.</p></div>;
-  const shown = rows.slice(page * PAGE, page * PAGE + PAGE);
+  if (err && !data) return <div className="panel pad"><p role="status">The company list could not be loaded.</p><button type="button" className="btn" onClick={()=>window.dispatchEvent(new Event('askakshay:refresh-prices'))}>Try again</button></div>;
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const activePage = Math.min(page,pages-1);
+  const shown = rows.slice(activePage * PAGE, (activePage+1)*PAGE);
   return (
     <div className="screener">
       <aside className="panel filters" aria-label="Filters" data-open={filtersOpen}>
@@ -111,7 +142,6 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
         <div className="fgroup"><label htmlFor="f-q" className="t-heading">Find</label><input id="f-q" className="input" value={q} onChange={(e) => { updateView({q:e.target.value}); }} placeholder="Name or symbol" /></div>
         <div className="fgroup"><h2 className="t-heading">Sector</h2><div className="chips">{['', ...sectors].map((s) => <button key={s || 'all'} type="button" className="chip" aria-pressed={sector === s} onClick={() => updateView({sector:s})}>{s || 'All sectors'}</button>)}</div></div>
         <div className="fgroup"><h2 className="t-heading">Size</h2><div className="chips">{SIZES.map(([v, l]) => <button key={l} type="button" className="chip" aria-pressed={size === v} onClick={() => updateView({size:v})}>{l}</button>)}</div><p className="asof">Sizes are the screen’s own market-value tiers; a company without one appears only under All sizes.</p></div>
-        <label className="asof"><input type="checkbox" checked={publishedOnly} onChange={e=>updateView({publishedOnly:e.target.checked})} /> Published screen prices only · Last close</label>
         <button type="button" className="btn" disabled={!data} onClick={keepScreen}>Keep this screen</button>
         <p className="asof" role="status">{saveNote}</p>
       </aside>
@@ -120,9 +150,11 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
           {data && <p className="asof">Fundamentals · {data.as_of?longDate(data.as_of):'undated'}{coverage?.behind ? ` · ${num(coverage.behind)} older closes` : ''}</p>}
         </header>
         <div className="price-choice">
-          <PriceBasis close={publishedOnly} change={publishedOnly=>updateView({publishedOnly})} />
+          {err && <p role="status">Could not refresh the company list. Keeping the last available edition.</p>}
+          <PriceBasis close={publishedOnly} checkedAt={live?.checkedAt} change={publishedOnly=>setView(v=>({...v,publishedOnly}))} />
           <p className="asof">{publishedOnly ? 'Last published close · '+(data?.as_of?longDate(data.as_of):'see row dates')
             : quotes.size ? `${num(quotes.size)} delayed ${live?.phase==='closed'?'last trades':live?.phase==='auction'?'auction observations':'quotes'} · newest ${quoteStamp(Math.max(...Array.from(quotes.values(),v=>v?.t??0)))} · Yahoo Finance`
+            : live?.phase==='closed' && data?.as_of && live.markSession===data.as_of ? 'Market closed · published closes · '+longDate(data.as_of)
             : live?.checkedAt ? 'No newer quotes available. Showing dated closes.' : 'Checking prices…'}
             {!publishedOnly && !!live?.checkedAt && live.received===0 && quotes.size>0 ? ' Refresh failed. Showing earlier quotes.' : ''}</p>
         </div>
@@ -139,7 +171,7 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
           </tbody>
         </table></div>
         {data && !rows.length && <div className="pad"><p>No company matches these filters.</p><button type="button" className="btn" onClick={() => { updateView({sector:'',size:'',q:''}); }}>Clear filters</button></div>}
-        <footer className="pager"><button type="button" className="btn" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</button><span className="asof">Page {page + 1} of {pages}</span><button type="button" className="btn" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>Next</button></footer>
+        <footer className="pager"><button type="button" className="btn" disabled={activePage === 0} onClick={() => setPage(activePage - 1)}>Previous</button><span className="asof">Page {activePage + 1} of {pages}</span><button type="button" className="btn" disabled={activePage >= pages - 1} onClick={() => setPage(activePage + 1)}>Next</button></footer>
       </section>
     </div>
   );

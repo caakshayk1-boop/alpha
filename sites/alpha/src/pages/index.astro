@@ -1,4 +1,5 @@
 ---
+import priceStyles from '../islands/price-basis.css?inline';
 /* The Alpha app, Alpha's home page (7 Dec 2026): one app-like place for the market, your names, your trips and the
    Rulebook, built on this site's own live feeds. It has its own full-screen frame (no site shell): a phone
    tab bar, a side rail on wide screens. The island renders a waiting frame on the server and fills on load. */
@@ -47,6 +48,7 @@ const description = 'Research on 1,000 Indian companies: search, scores, studies
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <style is:inline set:html={priceStyles}></style>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
