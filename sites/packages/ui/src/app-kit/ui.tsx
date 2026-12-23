@@ -1,8 +1,8 @@
-/* The askakshay app kit (from the Alpha app, Dec 2026): the small parts every screen shares: tabular figures, sparklines, the scrubbable chart,
+/* The askakshay app kit (from the Alpha app, Dec 2026): the small parts every screen shares: tabular figures, sparklines,
    icons, the bottom sheet with drag-to-dismiss. Motion is transform and opacity only, and every part
    respects prefers-reduced-motion through the CSS (kit.css). One copy, used by Alpha, Tripwire and LockedFree. */
 import { ICONS } from './icons.ts';
-import { useId, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 const fin = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 export const fmt = {
   px: (v: number | null | undefined, dp = 2) => (fin(v) ? v.toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : '—'),
@@ -52,47 +52,6 @@ export function Spark({ vals, w = 96, h = 32, toneOf }: { vals: number[] | undef
       <path d={`${d}L${w},${h}L0,${h}Z`} className="spark-area" />
       <path d={d} className="spark-line" />
     </svg>
-  );
-}
-
-/** A full-width chart you can scrub with a finger or the mouse; the readout shows the price and time under the pointer. */
-/** A price chart by default (₹ readout, % change from the base). `value` formats a curve that is not a price (a return in %, a total in R):
- *  the readout then shows the value itself, with no change from a base that may be zero. */
-export function Chart({ t, c, base, intraday, label, value }: { t: number[]; c: number[]; base?: number | null; intraday?: boolean; label: string; value?: (v: number) => string }) {
-  const W = 640, H = 220;
-  const ref = useRef<SVGSVGElement>(null);
-  const [i, setI] = useState<number | null>(null);
-  const fill = 'chart-' + useId().replace(/[^a-zA-Z0-9_-]/g, '_');
-  if (t.length !== c.length || c.length < 2 || !c.every(fin) || !t.every(v => fin(v) && Math.abs(v) < 8.64e12)) {
-    return <p className="muted">Chart unavailable for this period.</p>;
-  }
-  if (!fin(base)) base = null;
-  const vals = base != null ? [...c, base] : c;
-  const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
-  const y = (v: number) => 8 + (1 - (v - lo) / span) * (H - 16);
-  const x = (k: number) => (k / (c.length - 1)) * W;
-  const d = c.map((v, k) => `${k ? 'L' : 'M'}${x(k).toFixed(1)},${y(v).toFixed(1)}`).join('');
-  const first = base ?? c[0], last = c[c.length - 1];
-  const t0 = tone(last - first);
-  const at = (e: { clientX: number }) => { const r = ref.current?.getBoundingClientRect(); if (!r) return; setI(Math.max(0, Math.min(c.length - 1, Math.round(((e.clientX - r.left) / r.width) * (c.length - 1))))); };
-  const when = (sec: number) => new Intl.DateTimeFormat('en-IN', intraday ? { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: '2-digit' }).format(sec * 1000);
-  const k = Math.min(i ?? c.length - 1, c.length - 1);
-  return (
-    <figure className="chart" data-tone={t0}>
-      <div className="chart-read" aria-live="off">
-        <strong>{value ? value(c[k]) : `₹${fmt.px(c[k])}`}</strong>
-        {!value && first !== 0 && <Chg v={(c[k] / first - 1) * 100} />}
-        <span>{i == null ? label : when(t[k])}</span>
-      </div>
-      <svg ref={ref} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={value ? `${label}: from ${value(first)} to ${value(last)}` : `${label}: from ₹${fmt.px(first)} to ₹${fmt.px(last)}`}
-        onPointerMove={at} onPointerDown={at} onPointerLeave={() => setI(null)}>
-        <defs><linearGradient id={fill} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".22" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
-        {base != null && <line className="chart-base" x1="0" x2={W} y1={y(base)} y2={y(base)} />}
-        <path className="chart-area" d={`${d}L${W},${H}L0,${H}Z`} fill={'url(#' + fill + ')'} />
-        <path className="chart-line" d={d} pathLength={1} />
-        {i != null && <><line className="chart-cross" x1={x(k)} x2={x(k)} y1="0" y2={H} /><circle className="chart-dot" cx={x(k)} cy={y(c[k])} r="5" /></>}
-      </svg>
-    </figure>
   );
 }
 

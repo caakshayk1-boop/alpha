@@ -7,13 +7,16 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
    is Radar's job; Alpha links there instead of repeating it. A company opens as a sheet. Every figure is from this
    site's own feeds; nothing is guessed. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useTrips, useWatch, loadSeries, type Quote, type Range, type Series } from './store.ts';
+import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useTrips, useWatch, loadDay, type Quote, type Series } from './store.ts';
 import { feedCards, fmt, makeMatcher, quoteOf, search, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Stock, type Trip, type TripKind } from './rules.ts';
-import { Chart, Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
-import { closeBasis, quoteBasis, followIntraday, intradayCaption, TRIP_LIMIT } from './trust.ts';
+import { Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
+import { closeBasis, quoteBasis, followIntraday, TRIP_LIMIT } from './trust.ts';
 import { TABS, MORE, type Tab } from './nav.ts';
 import { moveContext } from '../lib/move-context.ts';
 import { proShell } from '@askakshay/ui/pro/shell';
+import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
+import type { SetId } from '@askakshay/ui/power-chart';
+import { priceSets } from '../lib/price-sets.ts';
 
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
 const EMPTY = new Map<string, LiveQ>();
@@ -548,25 +551,19 @@ const dateShort = (iso: string) => new Date(iso.slice(0, 10) + 'T00:00:00Z').toL
 function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Omit<Trip, 'id' | 'made'>) => void }) {
   const s = p.bySym.get(sym);
   const qq = s ? quoteOf(s, p.live.get(sym)) : null;
-  const [r, setR] = useState<Range>('1D');
-  const [chart, setChart] = useState<{range: Range; bars: Series | null} | null>(null);
   const [tripOpen, setTripOpen] = useState(false);
-  // Follow the existing visible-tab checks. Refill minute history without flashing a loading state.
-  const minute = r === '1D' ? Math.floor((p.liveState?.checkedAt ?? 0) / 60000) : 0;
+  const tick = p.live.get(sym);
+  // The session line follows the existing visible-tab checks once a minute; between them each new trade extends it.
+  const minute = Math.floor((p.liveState?.checkedAt ?? 0) / 60000);
+  const pull = useMemo(() => { let at = -1, last: Promise<Series | null> | null = null; return (m: number) => { if (!last || m > at) { at = m; last = loadDay(sym); } return last; }; }, [sym]);
+  const [bars, setBars] = useState<{ sym: string; day: Series } | null>(null);
   useEffect(() => {
     let active = true;
-    loadSeries(sym, r).then((bars) => {
-      if (!active) return;
-      setChart(old => {
-        if (old?.range === r && old.bars && (!bars || (bars.t.at(-1) ?? 0) < (old.bars.t.at(-1) ?? 0))) return old;
-        return {range: r, bars};
-      });
-    });
+    pull(minute).then((day) => { if (active && day) setBars((old) => (old?.sym === sym && (day.t.at(-1) ?? 0) < (old.day.t.at(-1) ?? 0) ? old : { sym, day })); });
     return () => { active = false; };
-  }, [sym, r, minute]);
-  const bars = chart?.range === r ? chart.bars : 'loading';
-  const tick = p.live.get(sym);
-  const series = useMemo(() => r === '1D' && bars && bars !== 'loading' ? followIntraday(bars, tick) : bars, [bars, r, tick]);
+  }, [pull, minute, sym]);
+  const session = useMemo(() => (bars?.sym === sym ? { day: followIntraday(bars.day, tick) } : undefined), [bars, tick, sym]);
+  const chartLoad = useMemo(() => { const daily = priceSets(sym, s?.price, s?.asOf); return (set: SetId, signal: AbortSignal) => (set === 'day' ? pull(-1) : daily(set, signal)); }, [pull, sym, s?.price, s?.asOf]);
   const news = useMemo(() => p.news.filter((n) => p.match(n).includes(sym)).slice(0, 4), [p.news, p.match, sym]);
   const rb = p.hub?.rulebook?.bySym[sym] ?? [];
   /* The move in context: its size against the stock's usual daily range, and its sector's median on the same basis
@@ -588,12 +585,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
       {why.length > 0 && <p className="ss-why">{why.join(' · ')}</p>}
       <p className="muted">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</p>
 
-      <div className="seg seg-sm" role="tablist" aria-label="Chart range">
-        {(['1D', '3M', '1Y', '5Y'] as Range[]).map((x) => <button key={x} type="button" role="tab" aria-selected={r === x} onClick={() => setR(x)}>{x}</button>)}
-      </div>
-      <div className="ss-chart">
-        {series === 'loading' ? <div className="skel" style={{ height: 240 }} role="status"><span className="sr">Loading chart…</span></div> : series ? <Chart t={series.t} c={series.c} base={r === '1D' ? series.prev : null} intraday={r === '1D'} label={r === '1D' ? intradayCaption(series.t.at(-1)) : r === '5Y' ? 'Weekly closes, 5Y' : `Daily closes, ${r}`} /> : <p className="muted chart-empty">Chart unavailable for this range.</p>}
-      </div>
+      <PowerChart id={sym} name={sym} size="sheet" range="1D" data={session} load={chartLoad} live={tick} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
 
       <div className="ss-actions">
         <button type="button" className={`btn ${following ? 'btn-ghost' : 'btn-solid'}`} onClick={() => p.toggleWatch(sym)} aria-pressed={following}>{following ? 'Following' : 'Follow'}</button>

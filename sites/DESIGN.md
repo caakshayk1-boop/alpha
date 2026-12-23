@@ -482,9 +482,26 @@ nothing leaves the device, and no storage key is added by an answer surface.
 ### 8.7 Charts — clean by default, everything optional (6 Dec 2026)
 
 AK's ruling, verbatim in sense: a chart should be clean, with options — it must not arrive
-with everything loaded and no way to take things out. The family's one chart (`SeriesChart`,
+with everything loaded and no way to take things out. The family's one chart (`power-chart.ts`,
 `packages/ui`) carries the standard, so every surface that draws it inherits the rule; a
 surface that bypasses the component does not get to bypass the standard.
+
+**The Waterline chart (23 Dec 2026).** One chart on Alpha, Tripwire, Rulebook and Radar. The old
+`SeriesChart` and the app kit's own chart are retired. React pages use `components/PowerChart.tsx`,
+static pages print `renderStatic()`, and Radar carries a built copy (`scripts/build-radar-chart.mjs`).
+- **Waterline.** The dotted line is the price at the start of the period (the previous close on 1D).
+  Above it the price is drawn in the up colour, below it in the down colour. A curve's waterline is zero.
+- **Line first.** The line is the default everywhere. Candles are one tap away and the choice is kept
+  per site (`<site>-chart-style-v1`). A candle needs a published open, high and low: none is ever made
+  from closes, and one session, which has closes only, stays a line and says so. The candle size is
+  chosen to fit the width, is named on the chart, and can be set under Options.
+- **Periods.** 1D, 1M, 6M, 1Y, 5Y and Max. Max starts at the first price the source holds. When the
+  highest price is six times the lowest or more, equal steps are equal percentages, and the chart says so.
+- **Lifeline.** The strip under the chart is the whole history. Its window can be moved and resized.
+- **Measure.** Drag with a mouse, or hold two fingers, to read the change between two days.
+- **History.** `/api/chart?s=…&span=2y|max` (`worker/price-history.mjs`). Prices that jump and jump
+  straight back are left out and counted under the chart; they are never repaired.
+- **Volume** is a layer like the averages and RSI, and is off by default.
 
 - **The clean default.** The resting chart is the price (line or candles), the axes with
   their labels, the last-value pill and its dotted line, the one dotted midline, and the
@@ -492,7 +509,7 @@ surface that bypasses the component does not get to bypass the standard.
   line, no reference levels, no event markers, no previous-close line.
 - **One Options control.** Every additional element the caller hands the chart is a *layer*
   behind the chart's single **Options** button, each layer switchable on its own: every
-  moving average by its own name, the RSI (14) panel, the comparison line, the reference
+  moving average by its own name, volume, the RSI (14) panel, the comparison line, the reference
   levels as a group, the event markers as a group, the previous-close line. The switches are
   native checkboxes in 44px labels — touch and keyboard alike, no hover anywhere. A chart
   given no optional elements (a bare curve) shows no Options button. The Line/Candles switch

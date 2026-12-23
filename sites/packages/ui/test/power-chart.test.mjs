@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { autoUnit, barsOf, dayNo, factsOf, hourSet, pickRows, rangeStart, renderStatic, signedPct, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
+
+const day = (iso) => Date.parse(`${iso}T10:00:00Z`) / 1000;
+const span = (from, n, f = (i) => 100 + i) => ({ t: Array.from({ length: n }, (_, i) => day(from) + i * 86400), c: Array.from({ length: n }, (_, i) => f(i)) });
+
+test('candles come from published opens, highs and lows, never from closes', () => {
+  const s = { ...span('2026-01-05', 3), o: [99, null, 101], h: [103, null, 104], l: [98, null, 100], v: [10, 5, null] };
+  assert.deepEqual(barsOf(s, 'week'), [{ i0: 0, i1: 2, o: 99, h: 104, l: 98, c: 102, v: 15 }]);
+  const none = barsOf({ ...span('2026-01-05', 5) }, 'week')[0]; assert.equal(none.o, null); assert.equal(none.h, null);
+  assert.equal(barsOf(s, 'day')[1].o, null, 'a day with only a close has no candle');
+});
+test('weeks start on Monday, and months, quarters and years on the calendar', () => {
+  const s = span('2025-12-29', 100);
+  assert.equal(barsOf(s, 'week').length, 15); assert.equal(barsOf(s, 'month').length, 5); assert.equal(barsOf(s, 'quarter').length, 3); assert.equal(barsOf(s, 'year').length, 2);
+});
+test('the candle size follows the room there is', () => {
+  assert.equal(autoUnit(20, 340, 7), 'day'); assert.equal(autoUnit(1240, 340, 7), 'quarter'); assert.equal(autoUnit(7600, 340, 7), 'year');
+});
+test('a range starts at the last close on or before that date, and Max at the first', () => {
+  const s = span('2024-01-01', 800); const at = (r) => new Date((s.t[rangeStart(s, r)] + 19800) * 1000).toISOString().slice(0, 10);
+  assert.equal(at('1M'), '2026-02-10'); assert.equal(at('1Y'), '2025-03-10'); assert.equal(at('MAX'), '2024-01-01'); assert.equal(at('5Y'), '2024-01-01');
+  const gap = { t: [day('2025-01-01'), day('2025-02-20'), day('2025-03-31')], c: [1, 2, 3] }; assert.equal(rangeStart(gap, '1M'), 1, '31 March back a month is 28 February');
+});
+test('thinning a long line keeps its ends, its high and its low', () => {
+  const c = Array.from({ length: 7000 }, (_, i) => Math.sin(i / 90) * 50 + 100); c[3210] = 900; c[4321] = 1; const r = pickRows(c, 0, 6999, 300);
+  for (const i of [0, 3210, 4321, 6999]) assert.ok(r.includes(i), String(i)); assert.ok(r.length <= 304); assert.deepEqual(r, [...r].sort((a, b) => a - b));
+});
+test('the plain facts are the arithmetic they say they are', () => {
+  const s = { t: [0, 1, 2, 3].map((y) => day('2020-01-01') + y * 31556952), c: [100, 200, 100, 200] }; const f = factsOf(s, 0, 3, 100);
+  assert.equal(f.change, 100); assert.equal(f.fall, -50); assert.equal(f.belowHigh, 0); assert.ok(Math.abs(f.perYear - 25.992) < 0.01); assert.equal(f.typical, null, 'too few days to call a typical one');
+});
+test('the latest trade moves today and nothing else', () => {
+  const s = { ...span('2026-01-05', 3), o: [1, 1, 1], h: [101, 102, 103], l: [99, 100, 101], v: [1, 1, 1], forming: true }, t = s.t[2];
+  const up = withLive(s, 'short', { px: 109, t }); assert.equal(up.c[2], 109); assert.equal(up.h[2], 109); assert.equal(up.l[2], 101); assert.equal(s.c[2], 102, 'the loaded history is not changed');
+  assert.equal(withLive({ ...s, forming: false }, 'short', { px: 109, t }).c[2], 102, 'a published close stands');
+  const next = withLive(s, 'short', { px: 110, t: t + 86400 }); assert.equal(next.c.length, 4); assert.equal(next.o[3], null, 'a new day has a close and no invented candle');
+  assert.equal(withLive(s, 'short', { px: 110, t: t - 86400 }), s); assert.equal(withLive(s, 'short', { px: 110, t: t + 30 * 86400 }), s); assert.equal(withLive(s, 'short', { px: 0, t }), s);
+  const line = { t: [t, t + 60], c: [5, 6], prev: 4 }; assert.deepEqual(withLive(line, 'day', { px: 7, t: t + 120 }).c, [5, 6, 7]); assert.equal(withLive(line, 'day', { px: 7, t: t + 86400 }), line);
+});
+test('a packed history that is not one is refused', () => {
+  for (const x of [null, {}, { ok: false }, { ok: true, k: 100, d: [1], c: [1] }, { ok: true, k: 100, d: [1, 1], c: [1] }]) assert.equal(unpackHistory(x), null);
+  assert.equal(dayNo(day('2026-01-05')), 20458); assert.equal(hourSet({}), null);
+});
+test('axis marks are round, and a wide price range is marked in equal percentages', () => {
+  assert.deepEqual(ticksOf(98, 121, 4, false), [100, 110, 120]); assert.deepEqual(ticksOf(9, 1100, 5, true), [10, 20, 50, 100, 200, 500, 1000]); assert.equal(signedPct(-0.001), '0.00%');
+});
+test('the printed chart rests on a line with nothing switched on, and names itself', () => {
+  const html = renderStatic({ name: 'A<b>', range: 'MAX', data: { full: { ...span('2024-01-01', 700), o: span('2024-01-01', 700).c } }, levels: [{ value: 120, label: 'Stop', tone: 'stop' }] });
+  assert.match(html, /aria-pressed="true"[^>]*>[^]*?Line/); assert.doesNotMatch(html, /A<b>/); assert.doesNotMatch(html, /style="/, 'the sites\' security policy forbids inline styles'); assert.doesNotMatch(html, />Stop/, 'levels are off unless the surface names them');
+  assert.match(renderStatic({ name: 'X', range: 'MAX', data: {} }), /pc-plot/, 'with no data yet it still holds its place');
+});

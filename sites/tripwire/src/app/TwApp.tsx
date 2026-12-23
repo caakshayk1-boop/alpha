@@ -8,12 +8,14 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
    build (data.ts); the read-only gate and quote feeds add separately dated context, not new ledger results. Paper only: nothing here is an order or advice. */
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, fmt, useMedia } from '@askakshay/ui/app-kit/ui';
+import { Roll, Icon, Sheet, fmt, useMedia } from '@askakshay/ui/app-kit/ui';
 import { liveR, near, bookLive, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
 import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@askakshay/ui/nse-quotes';
 import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFreshness } from './freshness.ts';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
+import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
+import { priceLoader, type Level } from '@askakshay/ui/power-chart';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
@@ -477,20 +479,14 @@ function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
   const [selected, setSelected] = useState(entry);
   const x = matches.find(o => o.id === selected) ?? matches[0];
   const closed = d.closed.filter((c) => c.sym === sym);
-  const [series, setSeries] = useState<{ t: number[]; c: number[] } | null | 'loading'>('loading');
-  useEffect(() => {
-    let stop = false;
-    fetch(`/api/chart?s=${encodeURIComponent(sym)}`).then((r) => r.json()).then((j) => {
-      if (stop) return;
-      if (j?.ok && Array.isArray(j.t) && Array.isArray(j.c)) { const k = Math.max(0, j.t.length - 130); setSeries({ t: j.t.slice(k), c: j.c.slice(k) }); } else setSeries(null);
-    }).catch(() => { if (!stop) setSeries(null); });
-    return () => { stop = true; };
-  }, [sym]);
+  const load = useMemo(() => priceLoader(sym), [sym]);
   const tk = x ? positionTick(x, ticks[sym]) : undefined;
   const px = tk?.px ?? x?.mark ?? null;
   const r = x ? liveR(x, px) ?? x.r : null;
   const t1 = x && x.t1R != null ? x.entry + x.t1R * (x.entry - x.stop) : null;
   const t2 = x && x.t2R != null ? x.entry + x.t2R * (x.entry - x.stop) : null;
+  const quote = ticks[sym];
+  const levels = useMemo<Level[]>(() => (!x ? [] : [{ value: x.entry, label: 'Entry', tone: 'entry' as const }, { value: x.stop, label: 'Stop', tone: 'stop' as const }, ...(t1 != null ? [{ value: t1, label: 'First target', tone: 'target' as const }] : []), ...(t2 != null ? [{ value: t2, label: 'Second target', tone: 'target' as const }] : [])]), [x?.entry, x?.stop, t1, t2]);
   return (
     <div className="ss">
       <p className="ss-kicker">{x ? <><span className="engine-code" data-eng={x.engine}>{x.engine}</span>{ENG_NAME[x.engine] ?? x.engine} · taken on the close of {longDate(x.asOf)}</> : 'Not in the open book'}</p>
@@ -502,7 +498,7 @@ function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
       <Research sym={sym} key={sym} />
       {x && <><div className="ss-price"><Roll value={px} prefix="₹" className="ss-px" /><R r={r} big /></div><p className="muted">{tk ? tickBasis(tk, phase) + ' · before costs' : closeBasis(x.markDay)}</p></>}
       <div className="ss-chart">
-        {series === 'loading' ? <div className="skel" style={{ height: 220 }} /> : series ? <Chart t={series.t} c={series.c} base={x?.entry ?? null} label="Daily closes, about six months" /> : <p className="muted chart-empty">No chart for this name just now.</p>}
+        <PowerChart id={sym} name={sym} size="sheet" range="6M" load={load} live={quote?.t != null ? { px: quote.px, t: quote.t } : null} levels={levels} levelsLabel="Entry, stop and targets" defaultLayers={['levels']} layersKey="tripwire-chart-layers-v1" styleKey="tripwire-chart-style-v1" />
       </div>
       {x && (
         <div className="ss-grid">
@@ -531,13 +527,13 @@ function Record(p: P) {
     const a = document.createElement('a'); a.href = url; a.download = 'tripwire-paper-closes.csv'; a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const t = d.curve.map((x) => Date.parse(x.d + 'T10:00:00Z') / 1000), c = d.curve.map((x) => x.r);
+  const curve = useMemo(() => ({ full: { t: d.curve.map((x) => Date.parse(x.d + 'T10:00:00Z') / 1000), c: d.curve.map((x) => x.r) } }), [d.curve]);
   const wins = d.closed.filter((x) => x.r > 0).length;
   return (
     <>
       <section className="card hero" aria-label="The record">
         <div className="hero-head"><span>Every close, net</span><R r={d.book.totalR} /></div>
-        <div className="ss-chart">{t.length > 1 ? <Chart t={t} c={c} base={0} label="Running total in R, by exit day" value={(v) => fmtR(v)} /> : <p className="muted chart-empty">The curve starts with the second close.</p>}</div>
+        <div className="ss-chart">{d.curve.length > 1 ? <PowerChart name="Running total in R" unit="value" size="sheet" data={curve} format={fmtR} axis={(v) => v.toFixed(Math.abs(v) >= 10 || v === 0 ? 0 : 1).replace('-', '−')} seriesLabel="Running total by exit day" /> : <p className="muted chart-empty">The curve starts with the second close.</p>}</div>
         <div className="ss-grid">
           <Fact k="Closes" v={String(d.book.closes)} /><Fact k="Winning paper closes" v={d.closed.length ? `${wins} of ${d.closed.length}` : '—'} /><Fact k="Average close" v={fmtR(d.book.expectancy)} />
         </div>

@@ -1,0 +1,107 @@
+/* The family's one chart (power-chart.ts). One geometry and one set of marks for all four apps; each app dresses it by the
+   --pc-* tokens below, which fall back to its own chart tokens. Text wears text colours; only marks and signed figures wear
+   the gain and loss colours, and every one of those also carries a sign or a word. */
+.pc { --pc-ink: var(--ink); --pc-ink2: var(--ink-2); --pc-ink3: var(--ink-3); --pc-paper: var(--card, var(--surface, var(--paper))); --pc-raise: var(--surface-2); --pc-rule: var(--chart-grid, var(--line)); --pc-up: var(--chart-up, var(--up)); --pc-down: var(--chart-down, var(--down));
+  --pc-accent: var(--accent, var(--chart-accent, var(--ink))); --pc-ma: var(--chart-ma, var(--ink-2)); --pc-ma2: var(--chart-ma-2, var(--ink-3)); --pc-rsi: var(--chart-rsi, var(--ink-2)); --pc-bench: var(--chart-bench, var(--ink-3)); --pc-font: var(--font-sans, system-ui, sans-serif); --pc-num: var(--font-num, var(--font-sans, system-ui, sans-serif)); --pc-r: 12px;
+  container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; font-family: var(--pc-font); color: var(--pc-ink); text-align: left; }
+.pc *, .pc *::before { box-sizing: border-box; }
+.pc.pc :is(p, dl, dd) { margin: 0; }
+.pc button { font-family: inherit; }
+/* Heading: the figure first, then what it did, then what it is. Two reserved lines, so reading a point never moves the chart. */
+.pc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 12px; }
+.pc-read { min-width: 0; min-height: 58px; }
+.pc-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; line-height: 1.2; }
+.pc-now b { font: 650 clamp(1.4rem, 5.4cqi, 2rem)/1.2 var(--font-display, var(--pc-num)); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.pc-chg { font: 650 .95rem/1.4 var(--pc-num); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--pc-ink2); }
+.pc .up { --tone: var(--pc-up); } .pc .down { --tone: var(--pc-down); }
+.pc-chg.up, .pc-chg.down, .pc-now b.up, .pc-now b.down, .pc.pc .pc-facts dd.up, .pc.pc .pc-facts dd.down { color: var(--tone); }
+.pc-word, .pc-sub { font-size: .82rem; line-height: 1.45; color: var(--pc-ink2); }
+.pc-sub { margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.pc-sub b { color: var(--pc-ink); font-weight: 600; }
+.pc-ohlc { white-space: nowrap; color: var(--pc-ink); } .pc-ohlc i { font-style: normal; color: var(--pc-ink3); margin-left: 5px; }
+.pc-tools { display: flex; flex: none; gap: 6px; }
+.pc-seg { display: flex; padding: 3px; gap: 2px; border-radius: var(--pc-r); background: var(--pc-raise); }
+.pc-seg button, .pc-btn { appearance: none; border: 0; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border-radius: calc(var(--pc-r) - 3px); background: none; color: var(--pc-ink2); font-size: .84rem; font-weight: 600; cursor: pointer; }
+.pc-btn { background: var(--pc-raise); border-radius: var(--pc-r); min-height: 50px; padding: 0; min-width: 46px; }
+.pc-seg button[aria-pressed=true] { background: var(--pc-ink); color: var(--pc-paper); }
+.pc-btn[aria-expanded=true] { background: var(--pc-ink); color: var(--pc-paper); }
+.pc-i { width: 19px; height: 19px; flex: none; display: block; }
+.pc button:focus-visible, .pc select:focus-visible, .pc input[type=checkbox]:focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 2px; }
+.pc-seg button:active, .pc-btn:active, .pc-ranges button:active { transform: scale(.96); }
+.pc-opts { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 4px 14px; border-radius: var(--pc-r); background: var(--pc-raise); }
+.pc-opts[hidden], .pc-msg[hidden], .pc-win[hidden], .pc [hidden] { display: none !important; }
+.pc.pc .pc-opt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; font: 500 .84rem/1.3 var(--pc-font); color: var(--pc-ink); cursor: pointer; }
+.pc-opt input { width: 18px; height: 18px; margin: 0; accent-color: var(--pc-ink); }
+.pc-opt i { width: 14px; border-top: 2.5px solid var(--pc-ink3); border-radius: 2px; }
+.pc-opt i:is(.k-levels, .k-markers) { display: none; } .pc-opt .k-ma20 { border-color: var(--pc-ma); } .pc-opt .k-ma200 { border-color: var(--pc-ma2); border-top-style: dashed; } .pc-opt .k-rsi { border-color: var(--pc-rsi); } .pc-opt .k-compare { border-color: var(--pc-bench); border-top-style: dashed; }
+.pc-size select { min-height: 44px; border: 1px solid var(--pc-rule); border-radius: 8px; padding: 0 8px; background: var(--pc-paper); color: var(--pc-ink); font: 600 .84rem var(--pc-font); }
+/* The plot. */
+.pc-plot { position: relative; height: clamp(250px, 44cqi, 380px); border-radius: var(--pc-r); touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.pc-sheet .pc-plot { height: 250px; } .pc-wide .pc-plot { height: clamp(290px, 46cqi, 460px); }
+.has-rsi .pc-plot { height: clamp(326px, calc(44cqi + 76px), 456px); }
+.pc-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.pc-plot svg, .pc-main { transition: opacity .18s ease; }
+.pc-plot.busy .pc-main { opacity: .35; }
+.pc-scrub { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.pc-plot:has(.pc-scrub:focus-visible) { outline: 2px solid var(--pc-accent); outline-offset: 3px; }
+.pc-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--pc-ink2); font-size: .9rem; }
+.pc-msg button { min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--pc-r); background: var(--pc-ink); color: var(--pc-paper); font-weight: 600; cursor: pointer; }
+.pc-gu { stop-color: var(--pc-up); } .pc-gd { stop-color: var(--pc-down); }
+.pc-line { fill: none; stroke: var(--tone); stroke-width: 2.1; stroke-linejoin: round; stroke-linecap: round; }
+.pc-water { stroke: var(--pc-ink2); stroke-width: 1.2; stroke-dasharray: 1 5; stroke-linecap: round; }
+.pc-grid { stroke: var(--pc-rule); stroke-width: 1; opacity: .6; }
+.pc-ax { fill: var(--pc-ink3); font: 500 11px var(--pc-num); font-variant-numeric: tabular-nums; }
+.pc-hlt, .pc-lvt { fill: var(--pc-ink2); font: 600 11px var(--pc-num); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--pc-paper); stroke-width: 3.5px; stroke-linejoin: round; }
+.pc-hl { fill: var(--pc-paper); stroke: var(--pc-ink2); stroke-width: 1.5; }
+.pc-end { fill: var(--tone); stroke: var(--pc-paper); stroke-width: 2; } .pc-halo { fill: var(--tone); opacity: .18; }
+.pc-cd path { fill: none; stroke: var(--tone); stroke-width: 1.2; } .pc-cd rect { fill: var(--tone); }
+.pc-cd.up.open rect { fill: var(--pc-paper); stroke: var(--tone); stroke-width: 1.4; } .pc-cd.down.open rect { stroke: var(--tone); stroke-width: 1.4; }
+.pc-only { stroke: var(--pc-ink3); stroke-width: 1.6; }
+.pc-vol { fill: var(--pc-ink3); opacity: .32; }
+.pc-ma { fill: none; stroke-width: 1.6; stroke-linejoin: round; } .pc-ma.ma20 { stroke: var(--pc-ma); } .pc-ma.ma200 { stroke: var(--pc-ma2); stroke-dasharray: 6 4; }
+.pc-bench { fill: none; stroke: var(--pc-bench); stroke-width: 1.7; stroke-dasharray: 5 4; }
+.pc-rsi { fill: none; stroke: var(--pc-rsi); stroke-width: 1.6; } .pc-rsib { fill: var(--pc-ink3); opacity: .12; }
+.pc-level { stroke: var(--pc-ink2); stroke-width: 1.2; stroke-dasharray: 7 4; opacity: .85; } .pc-level.lv-stop { stroke: var(--pc-down); } .pc-level.lv-target { stroke: var(--pc-up); }
+.pc-mk { fill: var(--pc-ink); stroke: var(--pc-paper); stroke-width: 1.5; stroke-linejoin: round; } .pc-mk.mk-info { fill: var(--pc-ink3); }
+.pc-tag rect { fill: var(--tone, var(--pc-ink)); } .pc-tag text { fill: var(--pc-paper); font: 650 11px var(--pc-num); font-variant-numeric: tabular-nums; }
+.pc-tag.ink { --tone: var(--pc-ink); }
+.pc-tag:is(.lv-entry, .lv-ref, .lv-stop, .lv-target) rect { fill: var(--pc-raise); } .pc-tag:is(.lv-entry, .lv-ref, .lv-stop, .lv-target) text { fill: var(--pc-ink); }
+.pc-hair { stroke: var(--pc-ink); stroke-width: 1; opacity: .55; }
+.pc-veil { fill: var(--pc-paper); opacity: .62; }
+.reading .pc-main :is(.pc-hlt, .pc-hl, .pc-tag) { opacity: 0; }
+.pc-gauge { fill: var(--tone, var(--pc-ink3)); opacity: .13; }
+.pc-meas rect { fill: var(--pc-ink); } .pc-meas text { fill: var(--pc-paper); font: 650 12px var(--pc-num); font-variant-numeric: tabular-nums; }
+/* The Lifeline: the whole history, the window lit. */
+.pc-lifebox { position: relative; height: 46px; border-radius: 10px; background: var(--pc-raise); touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; overflow: hidden; }
+.pc-lifebox > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pc-life { fill: var(--pc-ink3); opacity: .16; } .pc-lifel { fill: none; stroke: var(--pc-ink3); stroke-width: 1.2; opacity: .75; vector-effect: non-scaling-stroke; }
+.pc-y0 { position: absolute; top: 4px; left: 5px; padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--pc-raise) 78%, transparent); font: 600 11px var(--pc-num); color: var(--pc-ink2); pointer-events: none; }
+.pc-win { position: absolute; top: 0; bottom: 0; left: 0; right: 0; min-width: 5px; border-radius: 8px; border: 1.5px solid var(--pc-accent); background: color-mix(in srgb, var(--pc-accent) 13%, transparent); cursor: grab; }
+.pc-win i { position: absolute; top: 50%; width: 4px; height: 18px; margin-top: -9px; border-radius: 3px; background: var(--pc-accent); cursor: ew-resize; } .pc-win i:first-child { left: -1.5px; } .pc-win i:last-child { right: -1.5px; }
+.grab, .grab .pc-win { cursor: grabbing; }
+.pc-ranges { display: flex; gap: 2px; padding: 3px; border-radius: var(--pc-r); background: var(--pc-raise); }
+.pc-ranges button { appearance: none; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: calc(var(--pc-r) - 3px); background: none; color: var(--pc-ink2); font: 600 .84rem var(--pc-font); cursor: pointer; }
+.pc-ranges button[aria-pressed=true] { background: var(--pc-ink); color: var(--pc-paper); }
+@media (hover: hover) { .pc-seg button:not([aria-pressed=true]):hover, .pc-ranges button:not([aria-pressed=true]):hover { color: var(--pc-ink); background: color-mix(in srgb, var(--pc-ink) 8%, transparent); } }
+.pc-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; min-height: 44px; } .pc-facts:empty { display: none; }
+.pc-facts div { padding: 2px 12px; border-left: 1px solid var(--pc-rule); min-width: 0; } .pc-facts div:first-child { padding-left: 0; border: 0; }
+.pc.pc .pc-facts dt { font-size: .75rem; line-height: 1.4; color: var(--pc-ink2); white-space: nowrap; } .pc.pc .pc-facts dd { font: 650 1rem/1.35 var(--pc-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-src { font-size: .75rem; line-height: 1.5; color: var(--pc-ink3); min-height: 2.25em; } .pc-src:empty { display: none; }
+.pc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A sheet already shows the price above; a curve's page shows its total. The chart's own figure steps back there. */
+.pc:is(.pc-sheet, .pc-curve) .pc-now b { font-size: 1.2rem; } .pc:is(.pc-sheet, .pc-curve) .pc-read { min-height: 50px; } .pc-curve .pc-btn { min-height: 46px; }
+/* On a phone the figure takes the full width and the controls sit under the chart, by the thumb. */
+@container (max-width: 560px) { .pc:not(.pc-curve) .pc-head { display: contents; } .pc-read { order: 0; } .pc-plot { order: 1; } .pc-lifebox { order: 2; } .pc-ranges { order: 3; } .pc-tools { order: 4; } .pc-opts { order: 5; } .pc-facts { order: 6; } .pc-src { order: 7; } .pc-seg { flex: 1; } .pc-seg button { flex: 1; } .pc-btn { min-width: 54px; } .pc-read { min-height: 56px; } .pc-now { flex-wrap: nowrap; } .pc-word { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@container (max-width: 400px) { .pc-facts div { padding-inline: 7px; } .pc.pc .pc-facts dd { font-size: .92rem; } .pc.pc .pc-facts dt { font-size: .7rem; } .pc-ohlc { font-size: .78rem; } .pc-ohlc i { margin-left: 2px; } }
+@container (max-width: 330px) { .pc-seg button { padding: 0 2px; min-width: 40px; gap: 4px; } .pc-seg button .pc-i { width: 17px; } .pc-btn { min-width: 44px; } .pc-tools { gap: 4px; } .pc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; } .pc-facts div:nth-child(odd) { padding-left: 0; border: 0; } .pc-sub { font-size: .76rem; } .pc-ohlc { font-size: .72rem; letter-spacing: -.01em; } }
+/* Full screen: the same parts on the top layer; the plot takes the room that is left. */
+.pc-dialog { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--pc-paper); color: var(--pc-ink); overflow: auto; }
+.pc-inner { height: 100%; min-height: 320px; max-width: 1500px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; }
+.pc-inner > * { flex: none; } .pc-inner .pc-plot { flex: 1 1 0; height: auto !important; min-height: 150px; }
+.pc-title { font-weight: 650; font-size: 1rem; }
+@media (max-height: 480px) { .pc-inner .pc-src, .pc-inner .pc-facts, .pc-inner .pc-title { display: none; } .pc-inner { gap: 6px; } .pc-inner .pc-lifebox { height: 32px; } .pc-inner .pc-read { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .pc-plot svg, .pc-main { transition: none; } .pc button:active { transform: none; } }
+@media (forced-colors: active) { .pc-seg button[aria-pressed=true], .pc-ranges button[aria-pressed=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+@media print { .pc-tools, .pc-lifebox, .pc-ranges { display: none; } }
+/* Four looks: the same chart in each app's own corners. Colour and type arrive through the tokens above. */
+html[data-id=tripwire] .pc { --pc-r: 8px; } html[data-id=notebook] .pc { --pc-r: 16px; }

@@ -118,18 +118,17 @@ test('layerOn: a kept choice wins; otherwise the surface defaults decide; all-of
   for (const id of Object.keys(allOff)) assert.equal(layerOn(allOff, ['levels', 'markers', 'compare', 'prevclose'], id), false, 'every layer off returns the clean default');
 });
 
-test('the shared component carries the family contract', () => {
-  const tsx = readFileSync(new URL('../src/components/SeriesChart.tsx', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../src/components/series-chart.css', import.meta.url), 'utf8');
-  assert.match(tsx, /from '\.\.\/chart-series\.ts'/, 'the component draws with the shared mathematics, not a copy');
-  assert.match(tsx, /onPointerMove/, 'the crosshair scrubs by pointer');
-  assert.match(tsx, /ArrowLeft/, 'the crosshair answers the keyboard');
-  assert.match(tsx, /aria-live="polite"/, 'the readout is announced');
-  assert.match(tsx, /sc-opts-btn/, 'the chart carries its one Options control (§8.7)');
-  assert.match(tsx, /aria-expanded={optsOpen}/, 'the Options control states its panel');
-  assert.match(tsx, /type="checkbox"/, 'each layer is a native switch: keyboard and touch alike');
-  assert.match(css, /\.sc-opt \{[^}]*min-height: 44px/, 'each Options switch is a full touch target');
+test('the shared chart carries the family contract', () => {
+  const ts = readFileSync(new URL('../src/power-chart.ts', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/power-chart.css', import.meta.url), 'utf8');
+  assert.match(ts, /from '\.\/chart-series\.ts'/, 'the chart draws with the shared mathematics, not a copy');
+  assert.match(ts, /pointermove/, 'the crosshair scrubs by pointer');
+  assert.match(ts, /class="pc-scrub" type="range"/, 'the crosshair is a native slider: arrow keys, Home and End');
+  assert.match(ts, /aria-valuetext/, 'the slider speaks the date and the price');
+  assert.match(ts, /class="pc-sr" role="status"/, 'a change of period is announced');
+  assert.match(ts, /aria-expanded/, 'the Options control states its panel (§8.7)');
+  assert.match(ts, /type="checkbox"/, 'each layer is a native switch: keyboard and touch alike');
+  assert.match(css, /\.pc-opt \{[^}]*min-height: 44px/, 'each Options switch is a full touch target');
   assert.match(css, /touch-action: pan-y/, 'vertical page scroll survives a touch over the chart');
-  assert.doesNotMatch(css, /transition\s*:|animation\s*:|@keyframes/, 'scrubbing is not motion: nothing in the chart animates');
-  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}/, 'chart colours come from the family tokens only');
+  assert.match(css, /prefers-reduced-motion: reduce/, 'motion can be turned off');
 });

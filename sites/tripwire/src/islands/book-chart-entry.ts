@@ -1,9 +1,5 @@
-/** The book chart's mount (5 Dec 2026): Tripwire's pages carry no Astro islands — the site's CSP
- *  audit (scripts/check.mjs) allows no inline script or style, and an island's bootstrap is both.
- *  So the chart mounts the way the site's other behaviour mounts: an external module script that
- *  reads the page's own JSON (a data block, not code) and renders the shared React chart into its
- *  mount point. The component is the family's one SeriesChart, exactly as on Alpha and Rulebook;
- *  only the mounting differs, because the site's rules differ. */
+/** The book chart's mount: an external module script reads the page's own JSON (a data block, not code) and renders the shared
+ *  chart into its mount point, over the resting chart the page already printed there, so nothing moves. */
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import BookChart from './BookChart.tsx';

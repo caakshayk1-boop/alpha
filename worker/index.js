@@ -10,6 +10,7 @@ import { SYSTEM_PROMPT, answerText, limitKey, buildUserMessage, factsFor, factsF
 import { Rum, validateBeacon } from './rum.js';
 import { marketRoute, overLimit, slowDown } from './market.js';
 import { ticker } from './ticker.js';
+import { priceHistory } from './price-history.mjs';
 import { makeMarketTicker } from './market-ticker.mjs';
 import { equityQuoteCache } from './quote-cache.js';
 import { Waitlist, waitlist } from './waitlist.js';
@@ -925,6 +926,8 @@ export default {
       return intraday(request, url, ctx);
     }
     if (url.pathname === '/api/chart' || url.pathname === '/api/chart/') {
+      const full = await priceHistory(request, ctx, { limit: async () => { const wait = await overLimit(request, 'history'); return wait ? slowDown(wait) : null; } });
+      if (full) return withHeaders(full);
       return chart(request, url, ctx);
     }
     if (url.pathname === '/api/ipo-live' || url.pathname === '/api/ipo-live/') {

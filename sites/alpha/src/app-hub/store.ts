@@ -120,17 +120,12 @@ export const useWatch = () => useStored<string[]>(WATCH_KEY, parseWatch, []);
 export const useTrips = () => useStored<Trip[]>(TRIPS_KEY, parseTrips, []);
 export const useSeen = () => useStored<string>(SEEN_KEY, (v) => (typeof v === 'string' ? v : ''), '');
 
-/** One company's chart: one-minute session bars, daily closes, or weekly closes for five years. */
-export type Range = '1D' | '3M' | '1Y' | '5Y';
+/** One company's session: the line of today's prices with the previous close. Longer ranges come from the family's price history. */
 export interface Series { t: number[]; c: number[]; prev: number | null }
-export async function loadSeries(sym: string, r: Range): Promise<Series | null> {
-  if (r === '1D') {
-    const j = (await getJSON(`/api/intraday?s=${encodeURIComponent(sym)}`)) as any;
-    const q = j?.quotes?.[sym];
-    return q && Array.isArray(q.t) && Array.isArray(q.c) && q.t.length > 1 ? clean(q.t, q.c, n(q.prev)) : null;
-  }
-  const j = (await getJSON(`/api/chart?s=${encodeURIComponent(sym)}&r=${({ '3M': '3mo', '1Y': '1y', '5Y': '5y' } as const)[r]}`)) as any;
-  return j?.ok && Array.isArray(j.t) && Array.isArray(j.c) && j.t.length > 1 ? clean(j.t, j.c, null) : null;
+export async function loadDay(sym: string): Promise<Series | null> {
+  const j = (await getJSON(`/api/intraday?s=${encodeURIComponent(sym)}`)) as any;
+  const q = j?.quotes?.[sym];
+  return q && Array.isArray(q.t) && Array.isArray(q.c) && q.t.length > 1 ? clean(q.t, q.c, n(q.prev)) : null;
 }
 function clean(t: unknown[], c: unknown[], prev: number | null): Series | null {
   const T: number[] = [], C: number[] = [];

@@ -8,11 +8,14 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
    live part is the delayed price from this site's /api/quotes, which re-marks each open entry's price move between
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Roll, Chart, Icon, Sheet, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
+import { Roll, Icon, Sheet, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
 import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, markedPortfolio, type RbData, type Entry, type EntryMarks, type QuoteState, type Card } from './logic.ts';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
+import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
+import { priceLoader, type Level } from '@askakshay/ui/power-chart';
+const pctWords = (v: number) => fmt.pct(v);
 
 function readHash(): { tab: Tab; sym: string | null } {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -385,16 +388,9 @@ function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
   const [selected, setSelected] = useState(entry);
   const e = matches.find(o => o.id === selected) ?? matches[0];
   const past = d.closed.filter((c) => c.sym === sym);
-  const [series, setSeries] = useState<{ t: number[]; c: number[] } | null | 'loading'>('loading');
-  useEffect(() => {
-    let stop = false;
-    fetch(`/api/chart?s=${encodeURIComponent(sym)}`).then((r) => r.json()).then((j) => {
-      if (stop) return;
-      const pts = Array.isArray(j?.points) ? j.points.slice(-130) : [];
-      setSeries(pts.length > 1 ? { t: pts.map((x: { t: string }) => Date.parse(x.t + 'T10:00:00Z') / 1000), c: pts.map((x: { c: number }) => x.c) } : null);
-    }).catch(() => { if (!stop) setSeries(null); });
-    return () => { stop = true; };
-  }, [sym]);
+  const load = useMemo(() => priceLoader(sym), [sym]);
+  const quote = state?.quotes.get(sym);
+  const levels = useMemo<Level[]>(() => (e ? ([['Entry', e.entryPx, 'entry'], ['Stop', e.stop, 'stop'], ['Target', e.target, 'target']] as const).flatMap(([label, value, tone]) => (typeof value === 'number' && value > 0 ? [{ label, value, tone }] : [])) : []), [e?.entryPx, e?.stop, e?.target]);
   const mark = e ? marks[e.id] ?? entryMark(e, null, 0) : null;
   const px = mark?.px ?? null;
   const m = e ? liveMove(e, px) : null;
@@ -411,7 +407,7 @@ function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
       <Research sym={sym} key={sym} />
       {e && mark && <><div className="ss-price"><Roll value={px} prefix="₹" /><span className="r-big" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></div><p className="rb-basis">{markLabel(mark)}{mark.source === 'delayed' ? ' · Yahoo Finance, unofficial' : ''}</p></>}
       <div className="ss-chart">
-        {series === 'loading' ? <div className="skel" style={{ height: 220 }} /> : series ? <Chart t={series.t} c={series.c} base={e?.entryPx ?? null} label="Daily closes, about six months" /> : <p className="muted chart-empty">No chart for this name just now.</p>}
+        <PowerChart id={sym} name={sym} size="sheet" range="6M" ranges={['1M', '3M', '6M', '1Y', '5Y', 'MAX']} load={load} live={quote?.t != null ? { px: quote.px, t: quote.t } : null} levels={levels} levelsLabel="Entry, stop and target" defaultLayers={['levels']} layersKey="rulebook-chart-layers-v1" styleKey="rulebook-chart-style-v1" />
       </div>
       {e && (
         <div className="ss-grid">
@@ -455,13 +451,12 @@ function Screens(p: P) {
 function Record(p: P) {
   const { d } = p;
   const [n, setN] = useState(20);
-  const pts = d.curve.filter((x) => x.ret != null);
-  const t = pts.map((x) => Date.parse(x.d + 'T10:00:00Z') / 1000), c = pts.map((x) => x.ret as number);
+  const curve = useMemo(() => { const pts = d.curve.filter((x) => x.ret != null); return { full: { t: pts.map((x) => Date.parse(x.d + 'T10:00:00Z') / 1000), c: pts.map((x) => x.ret as number) } }; }, [d.curve]);
   return (
     <>
       <section className="card hero" aria-label="The record">
         <div className="hero-head"><span>Return since the start, after charges</span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b></div>
-        <div className="ss-chart">{t.length > 1 ? <Chart t={t} c={c} base={0} label="Return on starting capital, by close" value={(v) => fmt.pct(v)} /> : <p className="muted chart-empty">The curve starts with the second close.</p>}</div>
+        <div className="ss-chart">{curve.full.t.length > 1 ? <PowerChart name="Return on starting capital" unit="value" size="sheet" data={curve} format={pctWords} axis={(v) => `${v.toFixed(Math.abs(v) >= 10 || v === 0 ? 0 : 1).replace('-', '−')}%`} seriesLabel="Return on starting capital" /> : <p className="muted chart-empty">The curve starts with the second close.</p>}</div>
         <div className="ss-grid">
           <Fact k="Closed entries" v={String(d.stats.n)} /><Fact k="Made money" v={d.stats.n ? `${d.stats.wins} of ${d.stats.n}` : '—'} /><Fact k="Booked, after charges" v={rs(d.account.bookedNet, true)} tone={tone(d.account.bookedNet)} />
         </div>

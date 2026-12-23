@@ -7,6 +7,7 @@ import { RESEARCH_PATH, researchBrief } from '../../worker/research-brief.mjs';
 // symbol. No secrets, no storage, no user data: the request carries only symbols.
 import { runPipeline, compactEvent } from './news/pipeline.js';
 import { relayMarketTicker } from '../../worker/market-ticker.mjs';
+import { priceHistory } from '../../worker/price-history.mjs';
 import { buildRegistry } from './news/entities.js';
 import { parseFeed } from './news/feed.js';
 import { FEEDS, QUERY_SCHEMA } from './news/config.js';
@@ -611,7 +612,7 @@ export default {
     }
     if (url.pathname === '/api/chart' || url.pathname === '/api/chart/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
-      return chart(url, ctx);
+      return (await priceHistory(request, ctx, { headers: SECURITY })) ?? chart(url, ctx);     // span=2y|max: the packed open, high, low and close the chart draws
     }
     if (url.pathname === '/api/ledger' || url.pathname === '/api/ledger/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);

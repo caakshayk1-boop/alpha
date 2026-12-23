@@ -32,7 +32,7 @@
 .bh-readout dt { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 2px; }
 .bh-readout dd { font: 700 1.45rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; margin: 0; }
 .bh-readout dd.up { color: var(--up); } .bh-readout dd.down { color: var(--down); } .bh-readout dd.flat { color: var(--ink-2); }
-/* The session chart itself is the family's one chart (packages/ui SeriesChart + series-chart.css). */
+/* The session chart itself is the family's one chart (packages/ui power-chart.ts). */
 .bh-note { color: var(--ink-3); font-size: var(--t-small); margin: var(--s-3) 0 0; max-width: 78ch; line-height: 1.55; }
 /* The island's root reserves the loaded card's height in every state (the reservation the old
    .bh-state line carried), so the wall below never moves when the prints arrive or fail to. */

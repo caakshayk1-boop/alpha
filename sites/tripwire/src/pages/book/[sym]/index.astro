@@ -4,7 +4,10 @@ import { lastClose } from '../../../lib/display-prices.ts';
 import Shell from '../../../layouts/Shell.astro';
 import { bookSymbols, symBook, symSlug, engineName } from '../../../lib/book-chart.ts';
 import { longDate, px, r } from '../../../lib/fmt.ts';
+import '@askakshay/ui/power-chart.css';
 import '../../../styles/book-chart.css';
+import { renderStatic } from '@askakshay/ui/power-chart';
+import { bookChart } from '../../../islands/BookChart.tsx';
 
 /* One name in the paper book (5 Dec 2026): its price chart with the book's own levels and fills
    drawn on it — Tripwire's unique layer. The levels are @tw/levels.ts' one definition, computed
@@ -32,10 +35,12 @@ const stanceLine = b.stance === 'held'
     {b.sector && <p class="asof">{b.sector} · paper levels only — nothing here is a recommendation or real money.</p>}
   </section>
   <div class="wrap">
-    {/* The chart mounts from an external module (islands/book-chart-entry.ts), not an Astro island:
-        this site's CSP audit allows no inline script or style. The mount point holds the chart's
-        full stack height while it loads, so nothing below moves (see book-chart.css). */}
-    <div id="book-chart"><p class="bc-message" role="status">Loading the bars…</p></div>
+    {/* The resting chart is printed here and an external module (islands/book-chart-entry.ts) brings it to life in the same
+        place at the same size, so nothing below moves. */}
+    <figure class="bc-panel" aria-label={`Price chart for ${b.sym} with the paper book's levels`}>
+      <div id="book-chart"><div class="pc pc-page" set:html={renderStatic(bookChart(b.sym, b.levels, b.markers))} /></div>
+      <figcaption class="bc-cap">The lines and markers are the paper book’s own levels and fills, listed below with their dates. Prices are daily, delayed and unofficial, from Yahoo Finance. Longer candles combine daily ones: first open, highest high, lowest low, last close.</figcaption>
+    </figure>
     <script type="application/json" id="book-chart-data" set:html={JSON.stringify({ sym: b.sym, levels: b.levels, markers: b.markers })} />
     <script>import '../../../islands/book-chart-entry.ts';</script>
     {b.levels.length > 0 && <section aria-labelledby="bc-levels-h">
