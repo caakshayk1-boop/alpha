@@ -22,7 +22,14 @@ for (const p of ['/', '/screen/', '/company/', '/company/TCS/', '/reads/', '/fun
 }
 // A complete HTML shell can still contain a dead screener. Check the deployed
 // island code and its imports, including the price selector and Preact runtime.
-const assets = await checkScreenAssets(pricePages, get);
+// For some seconds after a release an edge can still serve the previous page, whose files are gone. Read the pages afresh before
+// calling that a failure; a file that is really missing is still missing after half a minute.
+let assets = await checkScreenAssets(pricePages, get);
+for (let i = 0; assets.errors.length && i < 6; i++) {
+  console.log(`      waiting for the new pages: ${assets.errors[0]}`); await new Promise((ok) => setTimeout(ok, 5000));
+  for (const p of pricePages.keys()) pricePages.set(p, (await get(p)).text);
+  assets = await checkScreenAssets(pricePages, get);
+}
 check('interactive price pages', !assets.errors.length, assets.errors.length ? assets.errors.slice(0, 6).join(', ') : `${assets.count} scripts and styles`);
 // 21 Dec 2026: the market is Radar's job. Alpha's old market addresses must answer with a permanent redirect there.
 for (const [p, to] of [['/brief/', 'https://radar.askakshay.com/'], ['/markets/', 'https://radar.askakshay.com/markets'], ['/map/', 'https://radar.askakshay.com/markets'], ['/rotation/', 'https://radar.askakshay.com/markets'], ['/news/', 'https://radar.askakshay.com/news'], ['/board/', '/screen/']]) {

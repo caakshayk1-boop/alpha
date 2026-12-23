@@ -28,7 +28,13 @@ assert.equal(await pg.locator('nav.tabbar-m button').count(),5);
 assert.match(await pg.locator('.hero').first().innerText(),/Book value at the .* close, after charges/i);
 assert.equal(await pg.locator('.scr-grid .scr').count(),4);
 assert.match(await pg.locator('.smart-stack').innerText(),/Due this week[\s\S]*A warning records no exit[\s\S]*Since the .* close/); // 23 Dec 2026: the attention cards share one stack
-if(await pg.locator('.rb .pos').count()) await pg.getByText('No comparable later quotes available.',{exact:false}).waitFor();
+// The card says one thing while the market is open and another once the close it was built on is the latest one, so this check sets
+// the clock instead of taking the hour it happens to run at (every evening's run failed on that, 23 Dec 2026).
+const paper=JSON.parse(fs.readFileSync(path.join(DIST,'data/positions.json'))),held=Object.values(paper.bySym).flat().filter(p=>p.state==='open');
+if(held.length) for(const [hour,say] of [['11:00','No comparable later quotes available.'],['17:30',held.every(p=>p.mark?.day===paper.asOf)?'Market closed.':'No comparable later quotes available.']]){
+ const at=await c.newPage();at.setDefaultTimeout(6500);await at.clock.setFixedTime(new Date(`${paper.asOf}T${hour}:00+05:30`));
+ await at.goto('https://lockedfree.test/');await at.locator('.smart-stack').getByText(say,{exact:false}).waitFor();await at.close();
+}
 assert.ok(await pg.getByRole('heading',{name:'Due this week'}).isVisible());
 await pg.locator('nav.tabbar-m button',{hasText:'Holdings'}).click();
 assert.match(await pg.locator('h1').innerText(),/Holdings/);
