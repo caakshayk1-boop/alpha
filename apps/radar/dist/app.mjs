@@ -7,7 +7,7 @@ import {family,blendMatches,filters,screenRows,presets,trace,walletValue,linkNam
 import icons from './icons.mjs'
 import {breadth,sectors,matches,newsList,rankNews,methods,sources,loadRaw,codes} from './feed.mjs'
 import {nextCue,rollDiff,CUE_MS} from './motion.mjs'
-import {reconcile,combine,distribution,bin,sessionLine,appendTrade,dailyLine,trailing} from './lens.mjs'
+import {reconcile,combine,distribution,bin,sessionLine,dailyLine} from './lens.mjs'
 
 const $=s=>document.querySelector(s),app=$('#app'),panel=$('#panel'),finite=Number.isFinite
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -490,7 +490,7 @@ function detail(type,arg){
  case 'lot':return lot(arg)
  case 'instrument':return instrument(arg)
  case 'metric':{let [name,a,day,sub]=m,flows=arg==2||arg==3
- return `<small>${date(day,true)} · ${sub}</small><h2>${name}</h2><div class="big">${flows?pnl(a.at(-1))+' Cr':fmt(a.at(-1))+(arg==4?'%':'')}</div>${spark(a,true,flow)}<p>Last ${a.length} available observations${flows?' · Provisional NSE reports':''}</p>${a.map((v,i)=>val(date(flows?D.flows[i].date:b.history[i].nifty_date),fmt(v))).reverse().join('')}`}
+ return `<small>${date(day,true)} · ${sub}</small><h2>${name}</h2><div class="big">${flows?pnl(a.at(-1))+' Cr':fmt(a.at(-1))+(arg==4?'%':'')}</div>${arg<2?chartSlot(arg==1?'INDIAVIX':'NIFTY'):flows?chartSlot('flow:'+arg):spark(a,true,flow)}<p>Last ${a.length} available observations${flows?' · Provisional NSE reports':''}</p>${a.map((v,i)=>val(date(flows?D.flows[i].date:b.history[i].nifty_date),fmt(v))).reverse().join('')}`}
  case 'pulse':if(live)return '<h2>Participation</h2><p>Percentage of priced stocks above +0.05% today, rounded to a whole number.</p>'+val('Advancing',bre.up+' / '+bre.n)+val('Quote time',briefDate())+btn('breadth','Breadth details','link')+'<h3>Published market pulse</h3>'+val(date(b.nifty_date),b.score+' / 100')+btn('barometer','View the close report','link')
  case 'barometer':return `<h2>Market pulse</h2><p>${esc(b.band.t)} · ${b.score} / 100 · ${date(b.nifty_date,true)}</p>${b.parts.map(x=>val(esc(x.label),fmt(x.score,1))+`<p>${esc(x.detail)} · ${x.weight}% weight</p>`).join('')}<p>The published barometer uses its own snapshot. Its participation count may differ from Radar’s screen.</p>`
  case 'breadth':return `<h2>Market breadth</h2><p>${briefDate()} · ${bre.n} daily changes. The screen counts moves above +0.05% as up and below −0.05% as down. Both endpoints count as flat.</p>${btn('barometer','Dated barometer','link')}${distributionView()}${val('Up',bre.up)}${val('Flat',bre.flat)}${val('Down',bre.down)}<p>Alpha and Radar use the same dated screen and ±0.05% threshold. ${live?'The session view counts only available quotes. Select Close in the session monitor to compare published figures.':'Counts use only companies priced on the published date.'}</p>${btn('clock','Session monitor','link')}<a href="#markets" class="soft">Explore the screen</a>`
@@ -759,10 +759,9 @@ function instrument(k){
  const fx=pack?.reference?.[k]
  return !fx?'<p>Quote unavailable.</p>':`<small>ECB daily reference · ${date(fx.day,true)}</small><h2>${instruments[k]}</h2><div class="big">${fmt(fx.value,4)}</div><p>Intraday quote unavailable. This daily cross rate comes from Alpha’s ECB reference data.</p>`
  }
- const [v,p,t]=pack.tape[k],lines=sessionLine(pack.lines?.[k],pack.tape[k])
- return `<small>Delayed · ${stamp(t*1000)}</small><h2>${instruments[k]}</h2><div class="big">${quote('I'+k,v,fmt(v,currencyDigits(k)),'tape-'+date(t*1000,true),t)} ${price(100*(v/p-1))}</div>${spark(lines.map(z=>z[1]),true)}
- ${lines.length?`<small>${stamp(lines[0][0]*1000)} to ${stamp(lines.at(-1)[0]*1000)}</small>`:''}
- ${btn('focus:'+k,'Open interactive chart '+arrow(-45,16),'soft')}${val('Previous close',fmt(p,currencyDigits(k)))}${val('Change',sign(v-p,currencyDigits(k)))}${val('Last quote',age(t)+' ago')}
+ const [v,p,t]=pack.tape[k]
+ return `<small>Delayed · ${stamp(t*1000)}</small><h2>${instruments[k]}</h2><div class="big">${quote('I'+k,v,fmt(v,currencyDigits(k)),'tape-'+date(t*1000,true),t)} ${price(100*(v/p-1))}</div>${chartSlot(k)}
+ ${val('Previous close',fmt(p,currencyDigits(k)))}${val('Change',sign(v-p,currencyDigits(k)))}${val('Last quote',age(t)+' ago')}
  <p>Source · Yahoo Finance via Alpha and Tripwire. Commodity quotes are futures. Feed times may vary.</p>
  ${['NIFTY','INDIAVIX'].includes(k)?btn('metric:'+(k==='NIFTY'?0:1),'Daily history','link'):''}`
 }
@@ -969,63 +968,26 @@ function quoteDOM(x){return `<div class="big">${money(x)} ${move(x)}</div>${why(
 function toolsFor(s){
  return `<div class="stockactions">${btn('target:'+s,ic('Bell',16)+'Alert','soft')}${btn('addCompare:'+s,ic('Scale',16)+'Compare','soft')}${btn('lot:'+s,ic('Wallet',16)+'Holding','soft')}</div>`
 }
+// The family's one chart (power-chart.mjs, built from sites/packages/ui): fetched the first time a chart is on screen.
+let kit=null,stockChart=null,indexChart=null
+const chartKit=()=>{extraStyles();return kit??=import('./power-chart.mjs').catch(e=>{kit=null;throw e})}
+const chartKeys={layersKey:'rd:chart-layers-v1',styleKey:'rd:chart-style-v1'}
+const chartGone=act=>`<p class="nochart">The chart could not load. ${btn(act,'Retry','link')}</p>`
 async function loadChart(s){
- const el=$('#history')
- if(!el)return
- let data=charts.get(s)
+ const box=$('#history')
+ if(!box)return
+ stockChart?.chart.destroy();stockChart=null
  try{
- if(!data||Date.now()-data.loaded>120000){
- const res=await fetch('/api/history?s='+encodeURIComponent(s),{signal:AbortSignal.timeout(16000)})
- if(!res.ok)throw Error()
- data=await res.json();data.loaded=Date.now()
- if(!data.daily?.length&&!data.day?.length)throw Error()
- charts.set(s,data)
- }
- if(!el.isConnected)return
- drawChart(s,data.day.length>=2||by.get(s)?.ts?'1D':'1M')
- }catch{el.innerHTML=`<small>History unavailable. ${btn('retryChart:'+s,'Retry','link')}</small>`}
-}
-function chartDay(s){
- const data=charts.get(s)
- data.day=appendTrade(data.day,by.get(s))
- return data.day
+ const k=await chartKit()
+ if(!box.isConnected)return
+ const host=document.createElement('div'),x=by.get(s)
+ box.replaceChildren(host)
+ stockChart={s,chart:k.mountChart(host,{name:s,size:'sheet',range:'1D',load:k.priceLoader(s),live:x?.ts?{px:x.price,t:x.ts}:null,...chartKeys})}
+ }catch{box.innerHTML=chartGone('retryChart:'+s)}
 }
 function followChart(s){
- const box=$('#history'),slider=$('#scrub')
- if(!box||box.dataset.range!=='1D'||!charts.has(s)||box.contains(document.activeElement)||
-  slider&&slider.value!==slider.max)return
- const latest=chartDay(s).at(-1)
- if(box.dataset.last!==String(latest))drawChart(s,'1D',false)
-}
-function drawChart(s,range,intro=true){
- const {daily,forming}=charts.get(s)
- const intraday=range==='1D'
- const points=intraday?chartDay(s):trailing(daily,range)
- const z=trace(points),box=$('#history')
- box.dataset.range=range;box.dataset.last=String(points.at(-1))
- const head=tabs(['1D','1W','1M','3M','6M','1Y','5Y'],'chart',range)
- const minDays=range==='5Y'?1800:range==='1Y'?350:0
- if(minDays&&!(points.length>1&&points.at(-1)[0]-points[0][0]>=minDays*86400)){
- box.innerHTML=head+'<p>'+(points.length?'Prices on record start '+date(points[0][0]*1000,true)+', short of this period.':'No prices on record for this period.')+' Choose a shorter range.</p>';return
- }
- if(!z){
- box.innerHTML=head+(intraday&&points.length?'<p>'+timeOf(points[0][0],true)+' IST · '+ru(points[0][1])+' · Waiting for a second quote.</p>':'<p>No prices available for this range.</p>')
- return
- }
- const last=points.length-1,dir=points[last][1]>=points[0][1]?'pos':'neg'
- const when=t=>intraday?timeOf(t):date(t*1000,!!minDays)
- box.innerHTML=`<div class="hd">${head}<b>${price((points[last][1]/points[0][1]-1)*100)}</b></div>
- <div class="plot ${dir}"><svg viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="0,320 ${z.line} 1000,320" fill="url(#shade)"/><polyline points="${z.line}" stroke="currentColor" stroke-linejoin="round" stroke-width="2" vector-effect="non-scaling-stroke" fill="none"/></svg><i id="cursor"></i><b id="dot"></b><input aria-label="Inspect a chart point" min="0" max="${last}" value="${last}" type="range" id="scrub"></div>
- <div class="hd"><small>${when(points[0][0])}</small><strong id="point"></strong><small>${when(points[last][0])}</small></div>
- <small>${intraday?'Intraday · '+date(points[last][0]*1000):'Daily'+(forming?' · last bar forming':'')} · first to last · IST</small>`
- const track=$('#scrub')
- function cursor(){
- const i=+track.value,[t,v]=points[i],[x,y]=z.coords[i]
- $('#point').textContent=when(t)+' · '+ru(v)
- track.setAttribute('aria-valuetext',$('#point').textContent)
- $('#cursor').style.left=$('#dot').style.left=x/10+'%';$('#dot').style.top=y/3.2+'%'
- }
- track.oninput=()=>{cursor();if(!reduced()&&mode==='lively')navigator.vibrate?.(5)};cursor();if(intro)motion.draw(box)
+ const x=by.get(s)
+ if(stockChart?.s===s&&x?.ts&&stockChart.last!==x.ts){stockChart.last=x.ts;stockChart.chart.update({live:{px:x.price,t:x.ts}})}
 }
 // Leave the active input, chart scrubber or drag target in place while prints change.
 function refreshReadings(){
@@ -1070,6 +1032,7 @@ function updateBody(){
  const scroll=panel.scrollTop,offset=panel.querySelector('.matrix')?.scrollLeft||0
  const active=document.activeElement.dataset.act
  if(k==='heat'&&$('.inside .mosaic'))refreshHeat()
+ else if(k==='instrument')patchSheet(detail(k,v))
  else if(k==='scan'&&$('#screened')){
   $('#screened').innerHTML=scanResults()
   $('#scanStamp').textContent=scanTime()
@@ -1081,7 +1044,7 @@ function updateBody(){
  }
  // Keep the page underneath the sheet current. Never move focus into inert content.
  }
- if(gesture||dragCard||dragging||!panel.open&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+ if(gesture||dragCard||chartBusy()||!panel.open&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
  refreshReadings()
  if(page==='markets'&&document.activeElement.id==='find')reloadList()
  delayedDraw=true;return
@@ -1090,6 +1053,7 @@ function updateBody(){
  const stripScroll=$('.sectorSwipe')?.scrollLeft||0
  const at=window.scrollY
  const root=$('main'),wrap=document.createElement('div')
+ if(!panel.open&&indexChart?.host.isConnected){if(indexChart.host.contains(document.activeElement))indexChart.back=document.activeElement;indexChart.host.remove()}
  const focused=root.contains(document.activeElement)&&document.activeElement.dataset.act
  wrap.innerHTML=bodyContent()
  const parts=[...root.children]
@@ -1116,6 +1080,7 @@ function updateBody(){
  }
  })
  if(focused)[...root.querySelectorAll('button')].find(o=>o.dataset.act===focused)?.focus({preventScroll:true})
+ placeIndex();indexChart?.back?.focus({preventScroll:true});if(indexChart)indexChart.back=null
  if(stripScroll&&$('.sectorSwipe'))$('.sectorSwipe').scrollLeft=stripScroll
  window.scrollTo(0,at)
  motion.mount();voiceIcon()
@@ -1219,7 +1184,6 @@ function editDesk(k,v){
  else if(k==='guard')guards=guards.includes(v)?guards.filter(g=>g!==v):[...guards,v]
  else scope=v
  save('guards',guards);save('scope',scope);$('.fusion').outerHTML=ruleLab();break
- case 'range':switchFocus(focusKey,v);break
  case 'focus':if(panel.open)closePanel();widgetsOn=true;marketTab='Indices';selected.market='chart';focusKey=v;go('markets');$('.pack')?.scrollIntoView({block:'center'});break
  case 'checkPrices':poll(true);break
  case 'check':poll(true);freshNews();sync(true);break
@@ -1270,7 +1234,7 @@ function editDesk(k,v){
  lots[v]={qty,avg}
  }else delete lots[v]
  save('lots',lots);render();show('portfolio','',true);break}
- case 'chart':drawChart(focusList.at(-1)[1],v);break
+ case 'retryIndex':indexChart=null;placeIndex();break
  case 'retryChart':loadChart(v);break
  default:return false
  }
@@ -1289,7 +1253,7 @@ panel.addEventListener('close',()=>{if(!panel.open){focusList=[];resume()}})
 
 
 
-let focusKey='NIFTY',zoom='1D',mix=[],heroPoints=[],fxCold=false,lastMarket='',lastTapeCheck=0,fastBusy=false,fastFail=false,dragging=false,lastFull=0
+let focusKey='NIFTY',mix=[],fxCold=false,lastMarket='',lastTapeCheck=0,fastBusy=false,fastFail=false,dragging=false,lastFull=0
 const scaleKeys=['NIFTY','INDIAVIX']
 function quote(key,v,text,basis,ts=0){
  if(!finite(v))return '—'
@@ -1343,36 +1307,65 @@ function light(previous,root=document){
 }
 function currencyDigits(k){return ['USDINR','MYRINR','USDMYR'].includes(k)&&pack?.tape?.[k]?.[0]!==+pack?.tape?.[k]?.[0]?.toFixed(2)?4:2}
 
-function pickSeries(){
- let k=focusKey,q=pack?.tape?.[k]
- if(!q&&!scaleKeys.includes(k)){k=focusKey='NIFTY';q=pack?.tape?.[k]}
- const byDay=scaleKeys.includes(k)?dailyLine(D.bar.history,k==='NIFTY'?'nifty':'vix',q):[]
- const intra=sessionLine(pack?.lines?.[k],q)
- const period=zoom==='1D'&&intra.length<2&&byDay.length?'1M':!byDay.length?'1D':zoom
- const a=period==='1D'?intra:trailing(byDay,period)
- const last=a.at(-1),start=period==='1D'?q?.[1]:a[0]?.[1]
- return {k,q,a,start,p:last?.[1],end:last?.[0],period,choices:[...(intra.length>1||!byDay.length?['1D']:[]),...(byDay.length?['1W','1M']:[])]}
-}
+const chartSlot=k=>`<div class="chartSlot" data-key="${k}"></div>`
+// The sheet's chart when a sheet is open, else the Markets card's.
+const openSlot=()=>panel.open?$('#panel .chartSlot'):$('.vista .chartSlot')
 function chartMain(){
- const {k,q,a,p,end,start,period,choices}=pickSeries()
- const intra=period==='1D',v=(p/start-1)*100,dec=currencyDigits(k),key=q?'I'+k:'D'+k
+ if(!pack?.tape?.[focusKey]&&!scaleKeys.includes(focusKey))focusKey='NIFTY'
+ const k=focusKey,q=pack?.tape?.[k]
  const options=Object.keys(instruments).filter(x=>pack?.tape?.[x]||scaleKeys.includes(x))
  const selector=`<label class="selector">${esc(instruments[k])}${ic('ChevronDown',16)}<select aria-label="Chart instrument" id="symbolChoice">${options.map(o=>`<option value="${o}" ${k===o?'selected':''}>${instruments[o]}</option>`).join('')}</select></label>`
- heroPoints=a
- const path=trace(a)
- let art=`<div class="nochart">Waiting for session history</div>`
- if(path){
- const labels=[...new Set([0,1,2,3,4].map(i=>Math.round(i*(a.length-1)/4)))].map(i=>intra?timeOf(a[i][0]):date(a[i][0]*1000))
- const y=path.coords.at(-1)[1]
- art=`<div class="terrain"><svg class="curve" preserveAspectRatio="none" viewBox="0 0 1000 320" aria-hidden="true"><defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a297fb" stop-opacity=".45"/><stop offset=".7" stop-color="#8a79ef" stop-opacity=".12"/><stop offset="1" stop-color="#6657bb" stop-opacity=".01"/></linearGradient></defs><polygon points="0,320 ${path.line} 1000,320" fill="url(#wash)"/><line x1="0" x2="1000" y1="${y}" y2="${y}" stroke="#ccc8ff" stroke-dasharray="5 7" opacity=".48"/><polyline pathLength="1" points="${path.line}" stroke="#b3a9ff" fill="none" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
- <span class="peak">${fmt(path.max,dec)}</span><span class="floor">${fmt(path.min,dec)}</span><b class="headDot" style="top:${y/3.2}%"></b><div class="probe"><b></b><output></output></div>
- <input aria-label="Inspect ${esc(instruments[k])} prices" id="inspect" type="range" min="0" max="${a.length-1}" value="${a.length-1}"></div>
- <div class="ticks">${labels.map(x=>`<span>${x}</span>`).join('')}</div>`
- }
- return `<section class="card vista"><div class="chartbar">${selector}${tabs(choices,'range',period)}</div>
- <div class="readout"><h1>${quote(key,p,fmt(p,dec),q?'tape-'+date(q[2]*1000,true):'recorded',q?.[2])}</h1><b class="${color(v)}">${sign(p-start,dec)} &nbsp; ${pct(v)}</b></div>
- <div class="chartmeta">${q?stamp(end*1e3)+' · Delayed':date(end*1e3,true)+' · Published close'}${btn(q?'instrument:'+k:'metric:'+(k==='NIFTY'?0:1),'Details '+ic('SquareArrowOutUpRight',13),'link')}</div>${art}</section>`
+ return `<section class="card vista"><div class="chartbar">${selector}${btn(q?'instrument:'+k:'metric:'+(k==='NIFTY'?0:1),'Details '+ic('SquareArrowOutUpRight',13),'link')}</div>${chartSlot(k)}</section>`
 }
+// One session of an index or instrument, from the tape Radar already holds.
+function indexDay(k){
+ const q=pack?.tape?.[k],line=sessionLine(pack?.lines?.[k],q)
+ return line.length>1?{t:line.map(p=>p[0]),c:line.map(p=>p[1]),prev:q?.[1]??null}:null
+}
+async function indexPrices(kit,k,set,signal){
+ if(set==='day'){for(let n=0;n<20&&!indexDay(k)&&!signal.aborted;n++)await new Promise(r=>setTimeout(r,300));return indexDay(k)}
+ const s=await kit.fetchHistory('^'+k,set,signal).catch(()=>null)
+ if(s||!scaleKeys.includes(k))return s
+ // Offline, the closes Radar carries still draw a line.
+ const own=dailyLine(D.bar.history,k==='NIFTY'?'nifty':'vix',pack?.tape?.[k])
+ return own.length>1?{t:own.map(p=>p[0]),c:own.map(p=>p[1])}:null
+}
+// The page is written again on every refresh; the chart is not. Its element is kept and set back into the new slot.
+async function placeIndex(){
+ const slot=openSlot()
+ if(!slot)return
+ const k=slot.dataset.key
+ if(indexChart?.key===k){if(indexChart.host.parentElement!==slot)slot.replaceChildren(indexChart.host);return}
+ indexChart?.chart?.destroy()
+ const mine=indexChart={key:k,host:document.createElement('div')}
+ slot.replaceChildren(mine.host)
+ try{
+ const kit=await chartKit()
+ if(indexChart!==mine)return
+ const flow=k.startsWith('flow:')?metrics[+k.slice(5)][1]:null
+ if(flow){mine.chart=kit.mountChart(mine.host,{name:metrics[+k.slice(5)][0],size:'sheet',unit:'value',data:{full:{t:flow.map((v,i)=>Date.parse(D.flows[i].date)/1000+36000),c:flow}},format:v=>pnl(v)+' Cr',axis:v=>fmt(v,0),seriesLabel:'Net, that day'});return}
+ const day=indexDay(k)
+ mine.chart=kit.mountChart(mine.host,{name:instruments[k],size:'sheet',range:'1D',basis:'',format:v=>fmt(v,currencyDigits(k)),data:day?{day}:{},load:(set,signal)=>indexPrices(kit,k,set,signal),live:indexLive(k),...chartKeys})
+ }catch{if(indexChart===mine)mine.host.innerHTML=chartGone('retryIndex')}
+}
+const indexLive=k=>{const q=pack?.tape?.[k];return q?{px:q[0],t:q[2]}:null}
+// A sheet with a live chart: only the lines that changed are written again.
+function patchSheet(html){
+ const box=$('.inside'),buf=document.createElement('div');buf.innerHTML=html
+ const old=[...box.children],next=[...buf.children]
+ if(old.length!==next.length){box.innerHTML=html;return}
+ next.forEach((n,i)=>{if(!n.matches('.chartSlot')&&n.outerHTML!==old[i].outerHTML)old[i].replaceWith(n)})
+}
+function followIndex(){
+ const c=indexChart,q=pack?.tape?.[c?.key]
+ if(!c?.chart||!q||c.last===q[2]+':'+q[0]||!c.host.isConnected)return
+ c.last=q[2]+':'+q[0]
+ const day=indexDay(c.key)
+ c.chart.update({live:indexLive(c.key),...day?{data:{day}}:{}})
+}
+const chartBusy=()=>dragging||!!indexChart?.host.querySelector('dialog[open]')
+new MutationObserver(()=>{const slot=openSlot();if(slot&&!slot.firstChild)placeIndex()}).observe(document.body,{childList:true,subtree:true})
+panel.addEventListener('close',()=>placeIndex())
 
 function distributionView(){
  const groups=distribution(stocks),peak=Math.max(...groups,1)
@@ -1388,17 +1381,6 @@ function rangeLabel(i){
 function binView(i){
  const rows=stocks.filter(x=>finite(x.r1d)&&bin(x.r1d)===i).sort(capOrder)
  return `<small>${briefDate()} · ${rows.length} stocks</small><h2>${rangeLabel(i)}</h2>`+rows.map(x=>stockRow(x,'r1d')).join('')
-}
-function inspect(input){
- const dot=$('.probe'),a=heroPoints,idx=+input.value,b=a[idx]
- if(!dot||!b)return
- const {coords}=trace(a)
- const [x,y]=coords[idx]
- dot.style.left=x/10+'%';dot.firstElementChild.style.top=y/3.2+'%'
- const msg=(zoom==='1D'&&pack?.lines?.[focusKey]?.length?timeOf(b[0]):date(b[0]*1000))+' · '+fmt(b[1],currencyDigits(focusKey))
- dot.lastElementChild.textContent=msg
- dot.lastElementChild.style.transform=`translateX(${x<245?'0':x>755?'-100%':'-50%'})`
- input.setAttribute('aria-valuetext',msg)
 }
 
 
@@ -1425,7 +1407,7 @@ function mixDetail(s){
 function nextHome(){return deskHome()}
 function syncWidget(selector,html){
  const out=$(selector)
- if(!out||!html||out.contains(document.activeElement)&&document.activeElement.matches('input, select, textarea')||selector==='.vista'&&dragging)return
+ if(!out||!html||out.contains(document.activeElement)&&document.activeElement.matches('input, select, textarea'))return
  const buf=document.createElement('div')
  buf.innerHTML=html
  const fresh=buf.firstElementChild
@@ -1439,20 +1421,16 @@ function syncWidget(selector,html){
  if(out.innerHTML!==fresh.innerHTML)out.replaceWith(fresh)
 }
 function refreshSurface(full=true){
- refreshHealth()
+ refreshHealth();followIndex()
  const surface=panel.open?panel:document
  const before=reduced()||fxCold?null:collect(surface)
  syncWidget('.sessionbar',newStatus())
  if(!full&&page==='home')syncWidget('main .indexTile',indexTile())
  if(!full&&page==='markets')syncWidget('main .folio',folio())
  if(full)updateBody()
- else if(page==='markets'&&!panel.open){
- if(dragging||$('.vista')?.contains(document.activeElement)&&document.activeElement.matches('input,select'))delayedDraw=true
- else if(widgetsOn&&selected.market==='chart')syncWidget('.vista',chartMain())
- }
  else if(panel.open){
  const [k,v]=focusList.at(-1)||[]
- if(k==='instrument'&&pack?.tape?.[v])$('.inside').innerHTML=instrument(v)
+ if(k==='instrument'&&pack?.tape?.[v])patchSheet(instrument(v))
  if(k==='quotes'&&$('.inside'))$('.inside').innerHTML=marketQuotes()
  if(k==='clock'&&$('.inside')){$('.inside').innerHTML=quoteDetails()}
  if(k==='heat'&&heatPeriod==='r1d'&&$('.inside .mapStats'))syncWidget('.inside .mapStats',heatSummary(heatRows(heatLimit(),heatPeriod,false)))
@@ -1480,18 +1458,13 @@ async function pollTape(){
  if(pack?.checked>=q.checked&&clock().active&&!fastFail)return
  acceptPrices(q,false)
 }
-function switchFocus(k,z='1D'){
- focusKey=k;zoom=z
+function switchFocus(k){
+ focusKey=k
  if(page!=='markets'||marketTab!=='Indices'){selected.market='chart';marketTab='Indices';go('markets');return}
  if(selected.market!=='chart'){stackSet('market','chart');return}
  const box=$('.vista')
  if(!box)return
- box.outerHTML=chartMain()
- if(!reduced()){
- const graph=$('.curve polyline')
- graph?.animate([{strokeDasharray:1,strokeDashoffset:1},{strokeDasharray:1,strokeDashoffset:0}],{duration:520,easing:'ease-out'})
- $('.vista .readout').animate([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:250})
- }
+ box.outerHTML=chartMain();placeIndex()
 }
 function navigate(){
  motion.beforeNav()
@@ -1515,7 +1488,7 @@ function enableGestures(){
  let start=null
  document.addEventListener('touchstart',e=>{
  const a=e.touches[0]
- start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.plot,.terrain,.launch,.matrix,.pack,.sectorSwipe,.watchItem,.hitsTile,.marketTabs')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
+ start=!panel.open&&e.touches.length===1&&!e.target.closest('input,textarea,select,.strip,.tabs,.pc,.launch,.matrix,.pack,.sectorSwipe,.watchItem,.hitsTile,.marketTabs')&&a.clientX>28&&a.clientX<innerWidth-28?[a.clientX,a.clientY]:null
  },{passive:true})
  document.addEventListener('touchend',e=>{
  if(!start||!e.changedTouches[0]||panel.open)return
@@ -1525,9 +1498,8 @@ function enableGestures(){
  if(to)go(to[0])
  },{passive:true})
  document.addEventListener('change',e=>{if(e.target.id==='symbolChoice')switchFocus(e.target.value)})
- document.addEventListener('input',e=>{if(e.target.id==='inspect')inspect(e.target)})
- document.addEventListener('pointerdown',e=>{if(e.target.id==='inspect'){dragging=true;inspect(e.target)}})
- for(const k of ['pointerup','pointercancel'])document.addEventListener(k,()=>dragging=false)
+ document.addEventListener('pointerdown',e=>{if(e.target.closest('.pc-plot,.pc-lifebox'))dragging=true})
+ for(const k of ['pointerup','pointercancel'])document.addEventListener(k,()=>{if(dragging){dragging=false;if(!panel.open&&delayedDraw)setTimeout(resume,180)}})
  document.addEventListener('focusout',e=>{
  if(!panel.open&&delayedDraw&&e.target.matches('input,select'))setTimeout(resume,180)
  })
@@ -1649,7 +1621,7 @@ function stackAction(k,v){
 
 document.addEventListener('pointerdown',e=>{
  const el=e.target.closest('[data-face]')
- if(!el||e.button!==0||!e.isPrimary||e.target.closest('input,select,textarea,.terrain,.tabs,.plot'))return
+ if(!el||e.button!==0||!e.isPrimary||e.target.closest('input,select,textarea,.pc,.tabs'))return
  gesture={el,k:el.closest('.pack').dataset.pack,x:e.clientX,y:e.clientY,id:e.pointerId,t:performance.now()}
 })
 document.addEventListener('pointermove',e=>{
@@ -1684,7 +1656,7 @@ document.addEventListener('click',e=>{
 },true)
 document.addEventListener('keydown',e=>{
  const k=e.target.closest('.pack')?.dataset.pack
- if(!k||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest('select,input,textarea,.terrain')||e.altKey||e.metaKey)return
+ if(!k||!['ArrowLeft','ArrowRight'].includes(e.key)||e.target.closest('select,input,textarea,.pc')||e.altKey||e.metaKey)return
  e.preventDefault()
  const dir=e.key==='ArrowLeft'?-1:1
  stackSet(k,ring(k,selected[k],dir),true,dir)

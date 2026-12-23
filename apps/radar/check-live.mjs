@@ -43,7 +43,13 @@ function hasGlobalQuotes(stream){
 const stream=await read('tape')
 if(!hasGlobalQuotes(stream))throw Error('Missing FX or precious metals')
 console.log('Radar tape check',new Date(stream.checked).toISOString(),Object.keys(stream.tape).join(' '),'points',stream.lines.NIFTY?.length,'MYR/INR',stream.tape.MYRINR?'tick':'ECB reference '+stream.reference.MYRINR.day)
-for(const f of ['tokens.css','night.mjs','card.mjs','assets/maskable.png','stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/fold.svg','assets/grain.svg','edition.css','assets/it.woff2','terminal.css','journal.mjs','snapshot.mjs','briefing.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs']){
+// The chart's history: a company since it began trading, and an index.
+for(const q of ['RELIANCE&span=max','%5ENIFTY&span=2y']){
+ const x=await read('chart?s='+q)
+ if(!x.ok||x.d?.length<(q.includes('max')?5000:300)||!x.o.some(v=>v!==null))throw Error('Price history is short: '+q)
+ console.log('Radar chart check',q,x.d.length,'days')
+}
+for(const f of ['tokens.css','night.mjs','card.mjs','assets/maskable.png','stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/fold.svg','assets/grain.svg','edition.css','assets/it.woff2','terminal.css','journal.mjs','snapshot.mjs','briefing.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs','power-chart.mjs','power-chart.css']){
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)
 }

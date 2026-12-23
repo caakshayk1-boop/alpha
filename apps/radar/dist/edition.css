@@ -11,27 +11,12 @@ header{border-bottom:1px solid var(--stroke);backdrop-filter:none}
 nav a{font:550 .98rem var(--body);color:#c6cdc6}.top nav a .icon{display:none}
 nav a[aria-current],.dock a[aria-current]{color:var(--lime)}nav a[aria-current]:after{box-shadow:none;background:var(--lime)}
 .right .ib,.searchbar,.soft,.modalhead .ib,.prTools button,.field input,.query,.sel,.chips button,.choose button,.sel,.query input,.tabs,.launch .tool{border-color:var(--stroke);background:var(--card);box-shadow:none;color:var(--text)}
-
-
-
-
 .led.cool{background:#a3afa2;box-shadow:none}.led.good{background:var(--pos)}
-
 .right .ib,.searchbar,.modalhead .ib,.inside .ib{min-height:44px;min-width:44px}.right .ib,.searchbar{background:none}
 main.wrap{padding-top:12px}
-
-
-
-
-
 .paperMark,.deptMeta,.publisher b,.folio small,.contents button span,.contents button small,.prNote{font:500 .76rem/1.4 var(--mono);letter-spacing:.025em}
 .paperMark,.deptMeta,.publisher b{text-transform:uppercase}
-
-
-
-
 .primary,.qActions .snow,.primary:hover{color:var(--ink);background:var(--lime);border:none;box-shadow:none;border-radius:32px;font:700 .98rem var(--body);padding:0 19px;min-height:46px;gap:11px}
-
 .prHead h2,.contents h2,.terminalBox .hd h2,.editions .hd h2,.publisher h2,.loghead h1{color:var(--text);font:560 1.92rem/1.14 var(--title);letter-spacing:-.025em;margin:0}
 .contentsTitle,.contents>button,.deptMeta,.deptFooter,.departmentGate,.departmentGate button,.combineLink,.inkArt{display:flex;align-items:center;justify-content:space-between}
 .contentsTitle{margin:1px 0 9px}.contentsTitle svg,.pLink,.link{color:var(--lime)}
@@ -53,8 +38,6 @@ main.wrap{padding-top:12px}
 .scanCards b{font:550 clamp(23px,2.1vw,31px)/1.08 var(--title);letter-spacing:-.026em;color:var(--text)}
 .scanCards span{font:500 1rem var(--body);color:var(--dim);margin-top:3px}.scanCards strong{font:500 1.55rem/1 var(--mono);margin-top:auto;padding-top:18px;color:var(--lime);letter-spacing:-.055em}.scanCards small{font:510 .88rem var(--body);letter-spacing:0;color:#d7ddd4}
 .prNote{margin:0;gap:6px;letter-spacing:0}.prNote .pLink{font:550 .9rem var(--body)}
-
-
 .prTools svg,.hd svg{color:var(--lime)}
 .leaderboard{grid-area:3/2/5/3;padding:0;background:none;border:none;border-radius:0;box-shadow:none}
 .leaderboard .tabs,.researchQ .tabs{border-radius:9px;border:1px solid var(--stroke);background:var(--card);margin-bottom:0;padding:3px}
@@ -101,8 +84,6 @@ body.calm *{scroll-behavior:auto}
  body:not(.still) button:active{transform:scale(.96);transition:transform .09s}
  html body:not(.still) dialog[open]{animation:none}
  
- 
-
 }
 @keyframes drawerIn{from{transform:translateX(18%);opacity:.4}to{transform:none;opacity:1}}
 @keyframes editionIn{from{transform:translateY(6px);opacity:.8}to{transform:none;opacity:1}}
@@ -110,10 +91,8 @@ body.calm *{scroll-behavior:auto}
 @keyframes drawInk{from{stroke-dashoffset:1200}to{stroke-dashoffset:0}}
 html body.still *,html body.still *:before,html body.still *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
 @media(max-width:1120px){
  .wrap{width:94%}main>.termgrid{gap:0 19px;grid-template-columns:minmax(0,1.6fr) minmax(350px,1fr)}
- 
  .folio button{padding:0 10px}.folio strong{font-size:1.36vw}
  .prHead h2,.contents h2{font-size:1.54rem}.scanCards>button{min-height:198px;padding:15px}.scanCards b{font-size:2.24vw}
  .scanCards span{font-size:.9rem}.weightBar{width:40%}
@@ -123,7 +102,6 @@ html body.still *,html body.still *:before,html body.still *:after{animation:non
  .top{height:64px}.top .brand{font-size:2.5rem}.brand img{width:34px}
  main>.contents{display:none}
  .inside .contents>button{min-height:58px}.inside .contentsTitle{margin-bottom:20px}
- 
  .folio{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0 18px;padding:0}
  .folio button,.folio button:first-child{padding:12px 0;gap:6px;border-top:1px solid var(--stroke);border-left:none}
  .folio button:nth-child(-n+2){border-top:none}.folio button:nth-child(even){padding-left:14px;border-left:1px solid var(--stroke)}
@@ -140,11 +118,7 @@ html body.still *,html body.still *:before,html body.still *:after{animation:non
 @media(max-width:650px){
  .wrap{width:calc(100% - 30px)}.top{height:59px}.top .brand{font-size:2.36rem;gap:8px}.brand img{width:31px}
  .right{gap:5px}.right .ib,.right .searchbar{border:0;padding:0;min-width:42px}.right svg{width:21px;height:21px}
- 
  .led{width:6px;height:6px}
- 
- 
- 
  
  
  
@@ -156,7 +130,6 @@ html body.still *,html body.still *:before,html body.still *:after{animation:non
  .scanCards b{font-size:clamp(18px,5vw,24px);letter-spacing:-.03em}.scanCards span{font-size:clamp(12px,3.16vw,15px)}.scanCards strong{padding-top:13px;font-size:1.2rem}.scanCards small{font-size:.74rem}
  .inkArt{margin-bottom:12px}.inkArt svg:first-child{width:74%;max-height:45px;margin-left:-3px}
  .prNote{font-size:.71rem;gap:4px}.prNote .pLink{font-size:.82rem}
- 
  .leaderboard{margin-top:18px}.leaderboard .num{font-size:.81rem}.leaderboard .stockrow button:first-child{min-height:62px}
  .leaderboard .stockrow .sym .badge{display:none}.leaderboard .stockrow .num .figure{letter-spacing:-.035em}
  .wall .mosaic.mini,.inside .mosaic{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(70px,auto);flex:none}
@@ -173,7 +146,6 @@ html body.still *,html body.still *:before,html body.still *:after{animation:non
  .wrap{width:calc(100% - 22px)}.scanCards{gap:5px}.scanCards>button{padding:12px 7px;min-height:145px}.scanCards small{font-size:.68rem}
  .scanCards b{font-size:17px}.scanCards span{font-size:.73rem}
  
- 
  .folio strong{font-size:.81rem}.folio button:nth-child(even){padding-left:7px}
  .prNote{font-size:.67rem}
  .terminalBox .hd h2{font-size:1.15rem}.terminalBox .tabs button{padding:3px 6px}
@@ -182,7 +154,6 @@ html body.still *,html body.still *:before,html body.still *:after{animation:non
 .logbody h2,.logbody h3{font-weight:550;letter-spacing:-.018em;word-spacing:.035em}
 .logbody>section>p{margin:8px 0 12px}.logbody .eventitem,.counts button{border-color:var(--stroke)}
 .counts button.picked,.activity .counts button:first-child{background:var(--shade);color:var(--lime);border-color:var(--stroke);box-shadow:none}
-
 .modalhead{gap:9px;z-index:4}
 .modalhead .shareLink{display:flex;align-items:center;gap:7px;font:650 .93rem var(--body);color:var(--lime);border-radius:25px;background:var(--shade);padding:0 16px;min-height:44px;margin-left:auto}
 .modalhead .shareLink:hover{background:var(--shade)}
@@ -211,14 +182,10 @@ body:not(.still,.calm) main.enter .terminalBox{animation:none}
 .inside h3,.inside .big{letter-spacing:-.02em}.inside .big{font-variant-numeric:tabular-nums}
 .modalhead .shareLink{gap:8px;padding-inline:14px}
 #companyQuote .num{white-space:nowrap}
-.inside .plot svg{overflow:visible}
 dialog :focus-visible,body :focus-visible{outline:2px solid var(--lime);outline-offset:3px}
-
-.inside .kv .pos,.inside .val .pos,.inside .plot.pos{color:var(--pos)}
-.inside .kv .neg,.inside .val .neg,.inside .plot.neg{color:var(--neg)}
-.inside .plot{touch-action:pan-y}
+.inside .kv .pos,.inside .val .pos{color:var(--pos)}
+.inside .kv .neg,.inside .val .neg{color:var(--neg)}
 @media(max-width:380px){.modalhead .shareLink{font-size:.85rem}.inside .big{font-size:1.9rem}.inside #history .tabs button{padding-inline:7px}}
-
 .reportSheet{margin:0 -4px}
 .memoTop,.memoActions,.memoTools,.memoStamp{display:flex;align-items:center;gap:8px}
 .memoTop,.memoStamp{justify-content:space-between}
@@ -253,7 +220,6 @@ html body:not(.still) .memoCanvas button:active{transform:none}
  .memoTools button svg{display:none}
  .memoStamp,.memoStamp .link{font-size:.76rem}
 }
-
 .primer,.attention,.investigate,.local-tools,.guideTools,.primer>div:last-child{display:flex;align-items:center;gap:9px 15px;flex-wrap:wrap;min-width:0}
 .primer,.attention,.investigate{grid-column:1/-1}
 .primer,.attention,.local-tools{justify-content:space-between;padding:13px 0;margin-bottom:18px;border-bottom:1px solid var(--stroke)}
@@ -270,6 +236,5 @@ html body:not(.still) .memoCanvas button:active{transform:none}
 #researchFile{width:100%;min-height:44px;display:block;color:inherit;margin-top:10px}
 #researchFile::file-selector-button{border-radius:12px;padding:12px;background:var(--lime);border:0}
 body :is(button,a,select,textarea,input):focus-visible{outline:3px solid var(--lime);outline-offset:3px}
-
 .folio button:nth-child(3),.folio button:nth-child(4){background:var(--shade)}
 @media(max-width:760px){.primer,.attention{gap:10px}.primer>div:last-child{gap:8px}.primer button,.attention button{font-size:.9rem}.attention{padding:14px}.attention .soft{flex:auto}.primer span,.attention span{font-size:.92rem}}

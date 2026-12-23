@@ -55,11 +55,6 @@ main.wrap{padding-top:0}
 #history .tabs button{font-size:.8rem;min-height:32px;padding:6px 10px}
 #history small{font-size:.77rem}#history>small{margin-top:8px}
 #history strong,#history .hd b{font-size:.86rem;font-weight:580}
-.plot{position:relative;margin:10px 5px 14px;height:154px;background:repeating-linear-gradient(to bottom,#2530456b 0 1px,transparent 1px 25%)}
-.plot svg,.plot input,.plot i,.plot b{position:absolute;top:0;left:0;height:100%;width:100%;margin:0}
-.plot input{opacity:0;cursor:crosshair}.plot:focus-within{outline:1px solid #5b86db}
-.plot i{width:0;border-left:1px dashed currentColor;opacity:.5}
-.plot b{width:10px;height:10px;border-radius:100%;background:currentColor;box-shadow:0 0 12px currentColor;transform:translate(-50%,-50%)}
 #feedback:not(:empty){position:fixed;z-index:20;bottom:54px;right:24px;max-width:88%;background:#273e62;box-shadow:0 10px 30px #0006;padding:14px 20px;border-radius:14px}
 .actions{gap:10px}.keyrow .sym{min-width:0;flex:1}.keyrow .sym b{white-space:normal;overflow-wrap:anywhere}
 @media(min-width:981px){
@@ -82,8 +77,6 @@ main.wrap{padding-top:0}
 }
 @media(max-width:390px){.statusrow{font-size:.74rem}.tool{font-size:.72rem}.statusrow button:first-child .icon{display:none}.mosaic button{font-size:.68rem}.mosaic span{font-size:.68rem}.inside .tabs button{padding:7px 9px}#history .tabs button{padding:6px}.matrix td,.matrix th{font-size:.79rem;padding:12px 4px}.eyebrow{font-size:.7rem;gap:4px}.eyebrow time{font-size:.7rem}.stockactions .soft{font-size:.8rem}}
 @media(max-width:345px){.statusrow button:first-child{font-size:.67rem;gap:4px}.tool{font-size:.65rem}.mosaic span{font-size:.62rem}.stockactions svg{display:none}.inside .hd .link{font-size:.76rem}}
-
 .fusion{margin-bottom:20px;background:radial-gradient(ellipse at 10% -60%,#213763,#101722 63%);border-color:#293d5b}.mixrow,.lablist{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.lablist{margin:16px 0;gap:8px}.labstock{display:flex;justify-content:space-between;min-width:0;width:calc((100% - 24px)/4);border:1px solid #2b3c58;background:#111d31;border-radius:12px;padding:12px 14px;text-align:left}.labstock:hover{background:#192b47}.labstock b,.labstock small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block}.labstock span{min-width:0}.labstock small{font-size:.78rem;margin-top:4px}.labstock .num{font-size:.85rem;flex:none}.fusion .chips{margin:14px 0 20px}.fusion .hd .link{white-space:nowrap}
 @media(max-width:980px){.labstock{width:calc((100% - 16px)/3)}}
 @media(max-width:760px){.labstock{width:calc((100% - 8px)/2);padding:10px;font-size:.85rem;gap:5px}.labstock .num{font-size:.75rem}.labstock small{font-size:.72rem}.fusion .hd h2{font-size:1.1rem}.fusion .link{font-size:.8rem}.labstock{flex-direction:column;align-items:flex-start}.labstock span{max-width:100%}.labstock .num{font-size:.82rem}.fusion{margin-bottom:14px}}
-

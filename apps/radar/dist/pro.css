@@ -133,3 +133,4 @@ html.pro main .folio .gateCell{flex-wrap:wrap;gap:4px 10px}
 html.pro .heatCell span{overflow-wrap:break-word;hyphens:manual}
 @media(max-width:430px){html.pro .heatCell{padding:10px 8px}html.pro .heatCell span{letter-spacing:-.015em}}
 #panel .inside:focus{outline:none}
+.inside #history{min-height:607px}.chartSlot{min-height:577px}@media(max-width:420px){.inside #history{min-height:650px}}

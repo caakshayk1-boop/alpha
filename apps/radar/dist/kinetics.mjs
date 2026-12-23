@@ -18,7 +18,7 @@ export function motionBridge(panel,setting){
  origin=anchor?{key,box:rect(anchor),at:performance.now()}:null
  },true)
  function draw(root){
- const line=local(root,'.spark polyline,.plot polyline')
+ const line=local(root,'.spark polyline')
  if(!line||off())return
  const length=line.getTotalLength()
  line.animate([{strokeDasharray:length,strokeDashoffset:length},{strokeDasharray:length,strokeDashoffset:0}],{duration:calm()?235:410,easing:glide})

@@ -143,6 +143,7 @@ async function handle(request,env){
  if(path==='/api/tape')return await stream(env)
  if(path==='/api/session')return await quotes(env)
  if(path==='/api/history')return await history(env,new URL(request.url).searchParams.get('s'))
+ if(path==='/api/chart'||path==='/api/intraday')return await priceChart(env,path.slice(5),new URL(request.url).searchParams)
  if(path==='/api/headlines')return await headlines(env)
  if(path==='/api/book')return await tripwireBook(env)
  if(path==='/api/synopsis')return await synopsis(env,new URL(request.url).searchParams.get('mode')==='session')
@@ -233,6 +234,18 @@ function history(env,s){
  // Without the long series (a slow first fetch) the answer is kept 20 s, not 2 min, so the next open has five years.
  return json({symbol:s,day,daily,forming:!!z?.forming},long.length?120:20)
  })
+}
+// The chart's own feeds, as Tripwire serves them: the packed daily history (two years, or everything since listing) for a
+// company or a ^INSTRUMENT, and one session's line. Kept at the edge as long as Tripwire says.
+async function priceChart(env,kind,q){
+ const s=q.get('s')||'',span=q.get('span')
+ if(!symbol.test(s)&&!(kind==='chart'&&s[0]==='^'&&Object.hasOwn(instruments,s.slice(1))))return json({error:'Invalid symbol'},0,400)
+ if(kind==='chart'&&span!=='2y'&&span!=='max')return json({error:'Invalid span'},0,400)
+ return cache('price-chart-v1/'+(kind==='chart'?span:'day')+'/'+encodeURIComponent(s),async()=>{
+ const body=await call(env,'TRIPWIRE',kind+'?s='+encodeURIComponent(s)+(kind==='chart'?'&span='+span:''),20000)
+ if(!body?.ok)throw Error('upstream')
+ return json(body,kind==='chart'?300:45)
+ },true)
 }
 const channels=[
  ['https://news.google.com/rss/search?q=Nifty+OR+Sensex+OR+%22NSE%22+when:1d&hl=en-IN&gl=IN&ceid=IN:en',''],
