@@ -479,6 +479,12 @@ nothing leaves the device, and no storage key is added by an answer surface.
   data date, method and caveat as the record carries them) — generated in the browser and
   downloaded there: no network, and no storage key is added or renamed by it.
 
+### 8.6a No overlays (owner, 23 Dec 2026)
+
+Nothing sits on top of content. Sticky bars are solid. "More" on a cut text takes the end of its last line and the words flow
+around it. A pop-up has its own bar for the handle, the name and Close, and its page scrolls under that bar. The round
+back-to-top button appears only from 1200px, where the page leaves it an empty margin.
+
 ### 8.7 Charts — clean by default, everything optional (6 Dec 2026)
 
 AK's ruling, verbatim in sense: a chart should be clean, with options — it must not arrive
@@ -503,6 +509,10 @@ static pages print `renderStatic()`, and Radar carries a built copy (`scripts/bu
 - **Periods.** 1D, 1M, 6M, 1Y, 5Y and Max. Max starts at the first price the source holds. When the
   highest price is six times the lowest or more, equal steps are equal percentages, and the chart says so.
 - **Lifeline.** The strip under the chart is the whole history. Its window can be moved and resized.
+- **Nothing on top of anything (owner, 23 Dec 2026).** Every word on the plot is placed on free ground, clear of the price, the
+  candles, the averages, the level lines and the other words (`ground()`). A name with no free ground goes to the caption above
+  the plot. Events are a dot on the price and a badge on their own lane below it; badges that would touch become one. Price
+  tags move apart, tied to their line. While a point is read, printed words under its tags step aside.
 - **Measure.** Drag with a mouse, or hold two fingers, to read the change between two days.
 - **The position under the chart (23 Dec 2026).** Every share chart carries what the paper books did with that share: the
   trigger and its readings, entry, exit, the stop, targets and time limit while it is open, and the result

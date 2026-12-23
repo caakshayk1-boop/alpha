@@ -177,9 +177,9 @@ export function dateTicks(s: PriceSet, a: number, b: number, max: number, intrad
 
 /* ── Drawing ── */
 interface View { a: number; b: number; lo: number; hi: number }
-interface Scene { s: PriceSet; set: SetId; w: number; h: number; gut: number; plot: number; rsiTop: number; candles: boolean; unit: Unit; log: boolean; base: number; on: (id: string) => boolean; o: Resolved; id: string }
+interface Scene { s: PriceSet; set: SetId; w: number; h: number; gut: number; plot: number; rail: number; rsiTop: number; candles: boolean; unit: Unit; log: boolean; base: number; on: (id: string) => boolean; o: Resolved; id: string }
 type Resolved = Required<Pick<ChartOptions, 'unit' | 'format' | 'axis' | 'levels' | 'markers' | 'ranges' | 'size' | 'seriesLabel'>> & ChartOptions;
-const TOP = 22, FOOT = 24, RSI_H = 76;
+const TOP = 22, FOOT = 24, RSI_H = 76, RAIL = 22;
 const scaleY = (v: number, V: View, z: Scene) => { const f = z.log ? (Math.log(Math.max(v, 1e-9)) - Math.log(V.lo)) / (Math.log(V.hi) - Math.log(V.lo)) : (v - V.lo) / (V.hi - V.lo); return z.plot - f * z.plot; };
 const scaleX = (i: number, V: View, z: Scene) => ((i - V.a) / (V.b - V.a || 1)) * (z.w - z.gut);
 const pathOf = (rows: number[], val: (i: number) => Num, X: (i: number) => number, Y: (v: number) => number) => { let d = '', pen = false; for (const i of rows) { const v = val(i); if (v == null) { pen = false; continue; } d += `${pen ? 'L' : 'M'}${n1(X(i))},${n1(Y(v))}`; pen = true; } return d; };
@@ -192,8 +192,9 @@ function domainOf(z: Scene, a: number, b: number): { lo: number; hi: number } {
   eat(z.base); const reach = z.set === 'day' ? (hi - lo) * 0.6 : Infinity, from = lo - reach, to = hi + reach; if (on('levels')) for (const l of o.levels) if (!(l.value < from || l.value > to)) eat(l.value);
   if (!(hi > -Infinity)) return { lo: 0, hi: 1 };
   if (hi === lo) { const p = Math.max(Math.abs(hi) * 0.002, 0.01); lo -= p; hi += p; }
-  const foot = on('volume') && s.v ? 0.24 : 0.08; if (z.log) { const r = Math.log(hi / lo); return { lo: lo * Math.exp(-r * foot), hi: hi * Math.exp(r * 0.07) }; }
-  const r = hi - lo; return { lo: lo - r * foot, hi: hi + r * 0.07 };
+  /* Room for a line of words above the highest price and below the lowest, whatever the height. */
+  const words = o.unit === 'price' && z.set !== 'day' ? 22 / Math.max(60, z.plot - 44) : 0, head = Math.max(0.07, words), foot = Math.max(on('volume') && s.v ? 0.24 : 0.08, words); if (z.log) { const r = Math.log(hi / lo); return { lo: lo * Math.exp(-r * foot), hi: hi * Math.exp(r * head) }; }
+  const r = hi - lo; return { lo: lo - r * foot, hi: hi + r * head };
 }
 const maCache = new WeakMap<PriceSet, Record<string, Num[]>>();
 const layerValues = (s: PriceSet, id: string): Num[] => { let m = maCache.get(s); if (!m) maCache.set(s, (m = {})); return (m[id] ??= smaAt(s.c, id === 'ma20' ? 20 : 200)); };
@@ -213,7 +214,49 @@ const rsiAtBar = (z: Scene, x: Bar) => (z.candles && rsiUnit(z) === z.unit ? (x.
 const rsiOf = (z: Scene, i: number): Num => { const u = rsiUnit(z), bars = unitBars(z.s, u); let k = bars.findIndex((x) => x.i0 <= i && x.i1 >= i); if (k >= 0 && bars[k].i1 > i) k--; return k < 0 ? null : barRsi(z.s, u)[k]; };
 const rsiTag = (z: Scene, y: number, v: number) => `<g class="pc-tag pc-rsiv"><rect x="${n1(z.w - z.gut + 5)}" y="${n1(y - 9.5)}" width="${n1(Math.min(34, z.gut - 6))}" height="19" rx="5"/><text x="${n1(z.w - z.gut + 10)}" y="${n1(y + 4)}">${v.toFixed(0)}</text></g>`;
 
-function draw(z: Scene, V: View): string {
+/* ── Placing words ── Nothing on the chart sits on anything else (owner, 23 Dec 2026). Every word looks for free ground: clear of
+ * the price, the candles, the averages, the level lines and the words already placed. One that finds none goes to the caption. */
+export interface Box { l: number; t: number; r: number; b: number }
+const meets = (p: Box, q: Box, gap = 1) => p.l < q.r + gap && p.r > q.l - gap && p.t < q.b + gap && p.b > q.t - gap;
+/** The width of 11px chart words, a little over rather than under. */
+export const wide = (t: string) => { let n = 0; for (const c of t) n += /[ .,:·|'()ijlt1↑↓]/.test(c) ? 4 : /[A-Z0-9₹%+−mw]/.test(c) ? 7.2 : 6.3; return n + 2; };
+export function ground(W: number, bottom: number) {
+  const solid: Box[] = [], soft: Box[] = [], curves: { lo: Float32Array; hi: Float32Array }[] = [], cell = 2, n = Math.ceil(W / cell) + 2;
+  const free = (q: Box, all: boolean) => {
+    if (q.l < 0 || q.r > W || q.t < -TOP || q.b > bottom || solid.some((x) => meets(q, x)) || (all && soft.some((x) => meets(q, x)))) return false;
+    for (const { lo, hi } of curves) for (let k = Math.max(0, Math.floor((q.l - 1) / cell)); k <= Math.min(n - 1, Math.floor((q.r + 1) / cell)); k++) if (lo[k] < q.b + 2 && hi[k] > q.t - 2) return false;
+    return true;
+  };
+  return {
+    solid, soft,
+    curve(pts: readonly (readonly [number, number] | null)[]) {
+      const lo = new Float32Array(n).fill(Infinity), hi = new Float32Array(n).fill(-Infinity); let p: readonly [number, number] | null = null;
+      for (const q of pts) { if (p && q) for (let k = Math.max(0, Math.floor(p[0] / cell)); k <= Math.min(n - 1, Math.floor(q[0] / cell)); k++) { const run = q[0] - p[0] || 1, y0 = p[1] + (q[1] - p[1]) * clamp((k * cell - p[0]) / run, 0, 1), y1 = p[1] + (q[1] - p[1]) * clamp(((k + 1) * cell - p[0]) / run, 0, 1); lo[k] = Math.min(lo[k], y0, y1); hi[k] = Math.max(hi[k], y0, y1); } p = q; }
+      curves.push({ lo, hi });
+    },
+    /** The first free spot among [left, baseline] candidates, kept from then on. The dotted start line is crossed only when nothing else is free. */
+    put(text: string, spots: readonly (readonly [number, number])[]): readonly [number, number] | null {
+      const w = wide(text); for (const all of [true, false]) for (const at of spots) { const q = { l: at[0], t: at[1] - 9, r: at[0] + w, b: at[1] + 2.5 }; if (free(q, all)) { solid.push(q); return at; } } return null;
+    },
+  };
+}
+/** Price tags in the margin, moved apart so none hides another. The latest price keeps its place; one pushed too far is left to the caption. */
+export function spread<T extends { y: number; at?: number }>(fixed: T, rest: T[], top: number, bottom: number, gap = 20, far = 34): { kept: T[]; out: T[] } {
+  const kept: T[] = [{ ...fixed, at: fixed.y }], out: T[] = [];
+  for (const up of [true, false]) { let edge = fixed.y; for (const t of rest.filter((q) => (up ? q.y <= fixed.y : q.y > fixed.y)).sort((p, q) => (up ? q.y - p.y : p.y - q.y))) { const at = up ? Math.min(t.y, edge - gap) : Math.max(t.y, edge + gap); if (Math.abs(at - t.y) > far || at < top || at > bottom) { out.push(t); continue; } edge = at; kept.push({ ...t, at }); } }
+  return { kept, out };
+}
+export interface Badge { x: number; w: number; text: string; tone: Marker['tone'] | 'many' }
+/** Events on their own lane: neighbours that would touch become one badge, with its letters or, past three, its count. */
+export function badgesOf(events: { x: number; tone: Marker['tone'] }[], W: number): Badge[] {
+  const letter = { entry: 'B', exit: 'S', info: 'T' } as const, groups = [...events].sort((p, q) => p.x - q.x).map((e) => [e]);
+  const make = (g: typeof events): Badge => { const text = g.length > 3 ? `${g.length} events` : g.map((e) => letter[e.tone]).join(' '), w = g.length === 1 ? 16 : g.length > 3 ? wide(text) + 8 : g.length * 11 + 7; return { x: clamp((g[0].x + g[g.length - 1].x) / 2, w / 2, Math.max(w / 2, W - w / 2)), w, text, tone: g.length === 1 ? g[0].tone : 'many' }; };
+  let list = groups.map(make); for (let i = 0; i < list.length - 1;) { if (list[i + 1].x - list[i + 1].w / 2 - (list[i].x + list[i].w / 2) < 3) { groups.splice(i, 2, [...groups[i], ...groups[i + 1]]); list = groups.map(make); i = Math.max(0, i - 1); } else i++; }
+  return list;
+}
+
+/** One frame. While the window glides, the words wait (`words` false) and arrive with the last frame. */
+function draw(z: Scene, V: View, words = true): string {
   const { s, o, on, id } = z, W = z.w - z.gut, X = (i: number) => scaleX(i, V, z), Y = (v: number) => scaleY(v, V, z);
   const a = clamp(Math.floor(V.a), 0, s.c.length - 1), b = clamp(Math.ceil(V.b), 0, s.c.length - 1); let g = '', gutter = '';
   const wy = clamp(Y(z.base), 0, z.plot);
@@ -221,48 +264,65 @@ function draw(z: Scene, V: View): string {
     + `<linearGradient id="${id}-gu" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${n1(Math.max(1, wy))}"><stop class="pc-gu" offset="0" stop-opacity=".34"/><stop class="pc-gu" offset="1" stop-opacity=".03"/></linearGradient><linearGradient id="${id}-gd" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${n1(wy)}" y2="${n1(z.plot)}"><stop class="pc-gd" offset="0" stop-opacity=".03"/><stop class="pc-gd" offset="1" stop-opacity=".34"/></linearGradient></defs>`;
   const last = s.c[Math.min(b, Math.floor(V.b))], ly = clamp(Y(last), 0, z.plot);
   /* Scale: hairlines and quiet figures; a figure gives way to a tag beside it. */
-  const tags: { y: number; text: string; cls: string }[] = [{ y: ly, text: o.axis(last), cls: last >= z.base ? 'up' : 'down' }];
-  if (on('levels')) for (const l of o.levels) tags.push({ y: Y(l.value), text: o.axis(l.value), cls: `lv-${l.tone}` });
-  const placed: typeof tags = []; for (const t of tags) if (t.y >= -2 && t.y <= z.plot + 2 && !placed.some((q) => Math.abs(q.y - t.y) < 19)) placed.push(t);
-  for (const v of ticksOf(V.lo, V.hi, z.plot > 300 ? 5 : 4, z.log)) { const y = Y(v); if (y < 2 || y > z.plot - 2) continue; g += `<line class="pc-grid" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; if (!placed.some((q) => Math.abs(q.y - y) < 17)) gutter += `<text class="pc-ax" x="${n1(W + 10)}" y="${n1(y + 4)}">${esc(o.axis(v))}</text>`; }
+  type Tag = { y: number; at?: number; text: string; cls: string };
+  /* Levels at the same figure are one line with both names. */
+  const levels: { value: number; label: string; tone: Level['tone']; text: string }[] = []; if (words && on('levels')) for (const l of o.levels) { const text = o.axis(l.value), twin = levels.find((q) => q.text === text); if (twin) { if (!twin.label.split(', ').includes(l.label)) twin.label += `, ${l.label}`; } else levels.push({ ...l, text }); }
+  const seen = levels.map((l) => ({ l, y: Y(l.value) })).filter((q) => q.y >= -2 && q.y <= z.plot + 2);
+  const { kept: placed, out: crowded } = spread<Tag>({ y: ly, text: o.axis(last), cls: last >= z.base ? 'up' : 'down' }, seen.map(({ l, y }) => ({ y, text: l.text, cls: `lv-${l.tone}` })), -TOP + 10, z.plot + (z.rail ? 10 : 4));
+  for (const v of ticksOf(V.lo, V.hi, z.plot > 300 ? 5 : 4, z.log)) { const y = Y(v); if (y < 2 || y > z.plot - 2) continue; g += `<line class="pc-grid" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; if (!placed.some((q) => Math.abs((q.at ?? q.y) - y) < 18)) gutter += `<text class="pc-ax" x="${n1(W + 10)}" y="${n1(y + 4)}">${esc(o.axis(v))}</text>`; }
   const volume = on('volume') && s.v?.some(fin);
   if (volume) { const u = z.candles || z.unit !== 'day' ? z.unit : autoUnit(V.b - V.a, W, 3), bars = unitBars(s, u).filter((x) => x.i1 >= a && x.i0 <= b), top = bars.reduce((m, x) => Math.max(m, x.v ?? 0), 0) || 1, cell = W / Math.max(1, (V.b - V.a) / UNIT_DAYS[u]); g += `<g clip-path="url(#${id}-p)">` + bars.map((x) => (x.v ? `<rect class="pc-vol" x="${n1((X(x.i0) + X(x.i1)) / 2 - cell * 0.32)}" width="${n1(Math.max(0.8, cell * 0.64))}" y="${n1(z.plot - (x.v / top) * z.plot * 0.17)}" height="${n1((x.v / top) * z.plot * 0.17)}"/>` : '')).join('') + '</g>'; }
   /* The Waterline. */
   g += `<line class="pc-water" x1="0" x2="${n1(W)}" y1="${n1(wy)}" y2="${n1(wy)}"/>`;
-  if (on('levels')) for (const l of o.levels) { const y = Y(l.value); if (y >= 0 && y <= z.plot) g += `<line class="pc-level lv-${l.tone}" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; }
+  if (on('levels')) for (const l of words ? levels : o.levels) { const y = Y(l.value); if (y >= 0 && y <= z.plot) g += `<line class="pc-level lv-${l.tone}" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; }
   const most = Math.max(60, Math.round(W / 2.8)), steps = lineRows(z, a, b), rows = steps ? pickRows(steps.map((i) => s.c[i]), 0, steps.length - 1, most).map((k) => steps[k]) : pickRows(s.c, a, b, most);
   g += `<g clip-path="url(#${id}-p)">`;
   if (on('compare') && s.bench) g += `<path class="pc-bench" d="${pathOf(rows, (i) => s.bench?.[i] ?? null, X, Y)}"/>`;
+  const land = ground(W, z.plot + (z.rail ? 0 : 3)); land.solid.push({ l: 0, t: -TOP, r: W, b: -7 }); for (const { y } of seen) land.solid.push({ l: 0, t: y - 0.8, r: W, b: y + 0.8 }); land.soft.push({ l: 0, t: wy - 0.8, r: W, b: wy + 0.8 }); if (volume) land.soft.push({ l: 0, t: z.plot * 0.83, r: W, b: z.plot });
+  const trace = (val: (i: number) => Num) => { if (words) land.curve(rows.map((i) => { const v = val(i); return v == null ? null : [X(i), Y(v)] as const; })); };
+  if (on('compare') && s.bench) trace((i) => s.bench?.[i] ?? null);
   let hiAt = a, loAt = a, hv = -Infinity, lv = Infinity;
   const ia = clamp(Math.ceil(V.a - 1e-6), 0, s.c.length - 1), ib = clamp(Math.floor(V.b + 1e-6), 0, s.c.length - 1);
   if (z.candles) {
     const bars = unitBars(s, z.unit).filter((x) => x.i1 >= ia && x.i0 <= ib);
     for (const x of bars) {
       const x0 = X(x.i0 - 0.5), x1 = X(x.i1 + 0.5), cell = x1 - x0, full = (UNIT_DAYS[z.unit] / Math.max(1, V.b - V.a)) * W, cx = (x0 + x1) / 2, bw = clamp(Math.min(cell, full) * 0.68, 1, 16);
-      if (x.o == null || x.h == null || x.l == null) { g += `<line class="pc-only" x1="${n1(cx - bw / 2)}" x2="${n1(cx + bw / 2)}" y1="${n1(Y(x.c))}" y2="${n1(Y(x.c))}"/>`; continue; }
-      const up = x.c >= x.o, y0 = Y(Math.max(x.o, x.c)), y1 = Y(Math.min(x.o, x.c)), hh = Math.max(1.4, y1 - y0);
+      if (x.o == null || x.h == null || x.l == null) { g += `<line class="pc-only" x1="${n1(cx - bw / 2)}" x2="${n1(cx + bw / 2)}" y1="${n1(Y(x.c))}" y2="${n1(Y(x.c))}"/>`; land.solid.push({ l: cx - bw / 2, t: Y(x.c) - 1, r: cx + bw / 2, b: Y(x.c) + 1 }); continue; }
+      land.solid.push({ l: cx - bw / 2, t: Y(x.h), r: cx + bw / 2, b: Y(x.l) }); const up = x.c >= x.o, y0 = Y(Math.max(x.o, x.c)), y1 = Y(Math.min(x.o, x.c)), hh = Math.max(1.4, y1 - y0);
       g += `<g class="pc-cd ${up ? 'up' : 'down'}${bw >= 4 ? ' open' : ''}"><path d="M${n1(cx)},${n1(Y(x.h))}V${n1(y0)}M${n1(cx)},${n1(y0 + hh)}V${n1(Y(x.l))}"/><rect x="${n1(cx - bw / 2)}" y="${n1(y0)}" width="${n1(bw)}" height="${n1(hh)}" rx="${bw >= 6 ? 1.6 : 0}"/></g>`;
     }
     for (const x of bars) { const m = clamp((x.i0 + x.i1) / 2, V.a, V.b); if ((x.h ?? x.c) > hv) { hv = x.h ?? x.c; hiAt = m; } if ((x.l ?? x.c) < lv) { lv = x.l ?? x.c; loAt = m; } }
   } else {
-    const d = pathOf(rows, (i) => s.c[i], X, Y), area = `${d}L${n1(X(rows[rows.length - 1]))},${n1(wy)}L${n1(X(rows[0]))},${n1(wy)}Z`;
+    trace((i) => s.c[i]); const d = pathOf(rows, (i) => s.c[i], X, Y), area = `${d}L${n1(X(rows[rows.length - 1]))},${n1(wy)}L${n1(X(rows[0]))},${n1(wy)}Z`;
     g += `<path d="${area}" fill="url(#${id}-gu)" clip-path="url(#${id}-u)"/><path d="${area}" fill="url(#${id}-gd)" clip-path="url(#${id}-d)"/><path class="pc-line up" d="${d}" clip-path="url(#${id}-u)"/><path class="pc-line down" d="${d}" clip-path="url(#${id}-d)"/>`;
     for (const i of steps ?? Array.from({ length: ib - ia + 1 }, (_, k) => ia + k)) { if (i < ia || i > ib) continue; if (s.c[i] > hv) { hv = s.c[i]; hiAt = i; } if (s.c[i] < lv) { lv = s.c[i]; loAt = i; } }
   }
-  if (z.set !== 'day' && z.set !== 'hour') for (const k of ['ma20', 'ma200']) if (on(k)) g += `<path class="pc-ma ${k}" d="${pathOf(rows, (i) => layerValues(s, k)[i], X, Y)}"/>`;
-  g += '</g>'; if (on('levels')) {
-    const away = z.set === 'day' ? o.levels.filter((l) => l.value < V.lo || l.value > V.hi) : [], next = away.find((l) => l.tone === 'target'), named = away.filter((l) => l.tone !== 'target' || l === next);
-    if (named.length) g += `<text class="pc-lvt" x="2" y="${-TOP + 12}">${esc(named.map((l) => `${l.label} ${o.axis(l.value)} ${l.value > V.hi ? '↑' : '↓'}`).join(' · '))}</text>`;
-    /* Each level is named on its line. Where a long period squeezes them together, one name stands above the group. */
-    const seen = o.levels.map((l) => ({ l, y: Y(l.value) })).filter((q) => q.y >= 0 && q.y <= z.plot).sort((p, q) => p.y - q.y);
-    if (seen.some((q, i) => i > 0 && q.y - seen[i - 1].y < 14)) g += `<text class="pc-lvt" x="2" y="${n1(Math.max(10, seen[0].y - 6))}">${esc(o.levelsLabel ?? 'Levels')}</text>`;
-    else for (const { l, y } of seen) g += `<text class="pc-lvt lv-${l.tone}" x="2" y="${n1(y - 5)}">${esc(l.label)}</text>`;
+  if (z.set !== 'day' && z.set !== 'hour') for (const k of ['ma20', 'ma200']) if (on(k)) { trace((i) => layerValues(s, k)[i]); g += `<path class="pc-ma ${k}" d="${pathOf(rows, (i) => layerValues(s, k)[i], X, Y)}"/>`; }
+  g += '</g>'; const ex = X(Math.min(ib, V.b)), tone = last >= z.base ? 'up' : 'down', dots: [number, number][] = [];
+  if (words) {
+    const caption: string[] = [], extremes: string[] = [], kindOf = z.candles ? `One candle: ${UNIT_WORD[z.unit]}` : steps ? `${STEP_NAME[z.unit as Step]} closes` : '';
+    if (!z.candles) { land.solid.push({ l: ex - 8, t: ly - 8, r: ex + 8, b: ly + 8 }); dots.push([ex, ly]); }
+    /* Events: a dot on the price, the badge on the lane below it. */
+    const events = z.rail ? o.markers.map((m) => ({ tone: m.tone, i: rowOn(s, m.date) })).filter((m) => m.i >= ia && m.i <= ib).map((m) => { const i = steps ? stepRow(z, m.i, ib) : m.i, bar = z.candles ? barAt(z, i) : null; return { tone: m.tone, i, x: X(bar ? clamp((bar.i0 + bar.i1) / 2, V.a, V.b) : i) }; }) : [];
+    if (!z.candles) for (const m of events) { const y = Y(s.c[m.i]); if (dots.some(([p, q]) => Math.hypot(p - m.x, q - y) < 8)) continue; dots.push([m.x, y]); land.solid.push({ l: m.x - 4, t: y - 4, r: m.x + 4, b: y + 4 }); g += `<circle class="pc-ev ev-${m.tone}" cx="${n1(m.x)}" cy="${n1(y)}" r="3.4"/>`; }
+    if (events.length) { const mid = z.plot + 3 + (RAIL - 3) / 2; g += `<rect class="pc-rail" x="0" width="${n1(W)}" y="${n1(mid - 9.5)}" height="19" rx="6"/>` + badgesOf(events, W).map((k) => `<g class="pc-mk mk-${k.tone}"><rect x="${n1(k.x - k.w / 2)}" y="${n1(mid - 7.5)}" width="${n1(k.w)}" height="15" rx="5"/><text x="${n1(k.x)}" y="${n1(mid + 3.7)}" text-anchor="middle">${k.text}</text></g>`).join(''); }
+    /* The window's high and low, named beside their own points. */
+    if (o.unit === 'price' && ib - ia > 6) for (const [i, v, name] of [[hiAt, hv, 'High'], [loAt, lv, 'Low']] as const) {
+      if (i === ib && !z.candles) continue; const x = X(i), y = Y(v), text = `${name} ${o.axis(v)}`, w = wide(text), high = name === 'High', mid = clamp(x - w / 2, 0, W - w), lines = high ? [y - 7, y - 19] : [y + 15, y + 27], spots: [number, number][] = [];
+      for (const by of lines) for (const dx of [0, 8, -8, 16, -16, 26, -26, 38, -38, 52, -52]) spots.push([clamp(mid + dx, 0, W - w), by]); spots.push([x + 8, y + 4], [x - 8 - w, y + 4]);
+      const at = land.put(text, spots); if (!at) { extremes.push(text); continue; } if (!z.candles && !dots.some(([p, q]) => Math.hypot(p - x, q - y) < 6)) g += `<circle class="pc-hl" cx="${n1(x)}" cy="${n1(y)}" r="2.2"/>`; g += `<text class="pc-hlt" x="${n1(at[0] + 1)}" y="${n1(at[1])}">${esc(text)}</text>`;
+    }
+    /* Each level is named on its own line, at the left where that is free, further along where the price is in the way. */
+    const lost = new Set(crowded.map((t) => t.text)), away = z.set === 'day' ? levels.filter((l) => l.value < V.lo || l.value > V.hi) : [], next = away.find((l) => l.tone === 'target');
+    for (const { l, y } of [...seen].sort((p, q) => p.y - q.y)) {
+      const text = lost.has(l.text) ? `${l.label} ${l.text}` : l.label, spots: [number, number][] = []; for (let x = 0; x <= W - wide(text); x += 12) spots.push([x, y - 4.5], [x, y + 12]);
+      const at = land.put(text, spots); if (at) g += `<text class="pc-lvt lv-${l.tone}" x="${n1(at[0] + 1)}" y="${n1(at[1])}">${esc(text)}</text>`; else caption.push(`${l.label} ${l.text}`);
+    }
+    for (const l of away) if (l.tone !== 'target' || l === next) caption.push(`${l.label} ${l.text} ${l.value > V.hi ? '↑' : '↓'}`);
+    /* The caption: what one point is, then whatever found no room below. Levels go first where it is short of room. */
+    let line = ''; const rest = [...caption, ...extremes], all = [kindOf, ...rest].filter(Boolean); for (const c of wide(all.join(' · ')) <= W ? all : [...rest, kindOf].filter(Boolean)) { const more = line ? `${line} · ${c}` : c; if (wide(more) <= W) line = more; } if (line) g += `<text class="pc-lvt pc-cap" x="1" y="${-TOP + 12}">${esc(line)}</text>`;
   }
-  if (z.candles || steps) g += `<text class="pc-lvt" x="2" y="${-TOP + 12}">${z.candles ? `One candle: ${UNIT_WORD[z.unit]}` : `${STEP_NAME[z.unit as Step]} closes`}</text>`;
-  /* The window's high and low, named on the chart. */
-  if (o.unit === 'price' && ib - ia > 6) for (const [i, v, w] of [[hiAt, hv, 'High'], [loAt, lv, 'Low']] as const) { const x = X(i), y = Y(v), label = `${w} ${o.axis(v)}`, half = label.length * 3.1 + 4, tx = clamp(x, half, W - half), high = w === 'High'; if (i === ib && !z.candles) continue; if (tx < 150 && on('levels') && o.levels.some((q) => Math.abs(Y(q.value) - 5 - (high ? y - 9 : y + 17)) < 15)) continue; g += `<circle class="pc-hl" cx="${n1(x)}" cy="${n1(y)}" r="2.2"/><text class="pc-hlt" text-anchor="middle" x="${n1(tx)}" y="${n1(high ? y - 9 : Math.min(z.plot - 3, y + 17))}">${esc(label)}</text>`; }
-  if (on('markers') && z.set !== 'day') for (const m of o.markers) { let i = rowOn(s, m.date); if (i < ia || i > ib || i < 0) continue; if (steps) i = stepRow(z, i, ib); const x = X(i), below = m.tone !== 'exit', y = Y(below ? (z.candles ? s.l?.[i] ?? s.c[i] : s.c[i]) : (z.candles ? s.h?.[i] ?? s.c[i] : s.c[i])) + (below ? 7 : -7), cy = clamp(y + (below ? 11 : -11), 8, z.plot - 8); g += `<g class="pc-mk mk-${m.tone}"><path d="M${n1(x)},${n1(y)}l-4,${below ? 5 : -5}h8z"/><rect x="${n1(x - 7.5)}" y="${n1(cy - 7.5)}" width="15" height="15" rx="4"/><text x="${n1(x)}" y="${n1(cy + 3.6)}" text-anchor="middle">${m.tone === 'entry' ? 'B' : m.tone === 'exit' ? 'S' : 'T'}</text></g>`; }
-  if (!z.candles) g += `<circle class="pc-halo ${last >= z.base ? 'up' : 'down'}" cx="${n1(X(Math.min(ib, V.b)))}" cy="${n1(ly)}" r="8"/><circle class="pc-end ${last >= z.base ? 'up' : 'down'}" cx="${n1(X(Math.min(ib, V.b)))}" cy="${n1(ly)}" r="4"/>`;
+  if (!z.candles) g += `<circle class="pc-halo ${tone}" cx="${n1(ex)}" cy="${n1(ly)}" r="8"/><circle class="pc-end ${tone}" cx="${n1(ex)}" cy="${n1(ly)}" r="4"/>`;
   if (on('rsi') && z.set !== 'day' && z.set !== 'hour') {
     const T = z.rsiTop, H = RSI_H - 14, ry = (v: number) => T + H - (v / 100) * H, u = rsiUnit(z), bars = unitBars(s, u), r = barRsi(s, u), pts: [number, number][] = [], X0 = X(V.a) - 1;
     for (let k = 0; k < bars.length; k++) { const v = r[k], x = X(rsiAtBar(z, bars[k])); if (v != null && bars[k].i1 >= a && bars[k].i1 <= b && x >= X0) pts.push([x, ry(v)]); }
@@ -270,18 +330,16 @@ function draw(z: Scene, V: View): string {
     if (d) g += `<rect class="pc-rsib" x="0" width="${n1(W)}" y="${n1(ry(70))}" height="${n1(ry(30) - ry(70))}" rx="3"/><path class="pc-rsi" clip-path="url(#${id}-r)" d="${d}"/><clipPath id="${id}-r"><rect x="0" y="${n1(T)}" width="${n1(W + 4)}" height="${H}"/></clipPath>`;
     if (d) for (const m of [70, 30]) if (now == null || Math.abs(ry(m) - ry(now)) > 16) gutter += `<text class="pc-ax" x="${n1(W + 10)}" y="${n1(ry(m) + 4)}">${m}</text>`;
     if (now != null && end) gutter += `<circle class="pc-rsid" cx="${n1(end[0])}" cy="${n1(end[1])}" r="3"/>${rsiTag(z, ry(now), now)}`;
-    g += `<text class="pc-lvt" x="2" y="${n1(d ? T - 2 : T + 9)}">${bars.length < 15 ? `RSI needs 15 ${u}s of prices; there are ${bars.length} so far` : `RSI (14), ${STEP_NAME[u].toLowerCase()}`}</text>`;
+    if (words) g += `<text class="pc-lvt" x="1" y="${n1(d ? T - 2 : T + 9)}">${bars.length < 15 ? `RSI needs 15 ${u}s of prices; there are ${bars.length} so far` : `RSI (14), ${STEP_NAME[u].toLowerCase()}`}</text>`;
   }
   let edge = -Infinity; const fy = z.h - TOP - 6;
   for (const t of dateTicks(s, ia, ib, Math.floor(W / 58), z.set === 'day')) { const x = X(t.i), half = t.text.length * 3.2; if (x - half < edge + 10 || x + half > W + 8 || x - half < -2) continue; edge = x + half; g += `<text class="pc-ax" text-anchor="middle" x="${n1(x)}" y="${n1(fy)}">${esc(t.text)}</text>`; }
-  for (const t of placed) gutter += `<g class="pc-tag ${t.cls}"><rect x="${n1(W + 5)}" y="${n1(t.y - 9.5)}" width="${n1(z.gut - 6)}" height="19" rx="5"/><text x="${n1(W + 10)}" y="${n1(t.y + 4)}">${esc(t.text)}</text></g>`;
+  for (const t of placed) { const y = t.at ?? t.y; gutter += `${Math.abs(y - t.y) > 3 ? `<path class="pc-lead" d="M${n1(W)},${n1(t.y)}L${n1(W + 5)},${n1(y)}"/>` : ''}<g class="pc-tag ${t.cls}"><rect x="${n1(W + 5)}" y="${n1(y - 9.5)}" width="${n1(z.gut - 6)}" height="19" rx="5"/><text x="${n1(W + 10)}" y="${n1(y + 4)}">${esc(t.text)}</text></g>`; }
   return g + gutter;
 }
 /** The row a dated event sits on: the first row on or after its day, so a weekend date lands on the next session. */
 const rowOn = (s: PriceSet, date: string) => { const d = Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5); if (!Number.isFinite(d) || d < dayNo(s.t[0])) return -1; let lo = 0, hi = s.t.length; while (lo < hi) { const m = (lo + hi) >> 1; if (dayNo(s.t[m]) < d) lo = m + 1; else hi = m; } return lo < s.t.length ? lo : -1; };
 
-/** True when the first part of the strip's line runs through its upper half, where the date would sit on it. */
-export function startsHigh(s: PriceSet, share: number): boolean { const lo = Math.min(...s.c), hi = Math.max(...s.c), n = Math.max(2, Math.ceil(s.c.length * clamp(share, 0, 1))), log = lo > 0 && hi / lo > 8, f = (v: number) => (hi === lo ? 0.5 : log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo)); let sum = 0; for (let i = 0; i < n; i++) sum += f(s.c[i]); return sum / n > 0.5; }
 function lifeline(s: PriceSet, w: number, h: number): string {
   const n = s.c.length, lo = Math.min(...s.c), hi = Math.max(...s.c), log = lo > 0 && hi / lo > 8, f = (v: number) => (hi === lo ? 0.5 : log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo));
   const d = pathOf(pickRows(s.c, 0, n - 1, Math.round(w / 2)), (i) => s.c[i], (i) => (i / (n - 1)) * w, (v) => h - 5 - f(v) * (h - 10)); return `<path class="pc-life" d="${d}L${n1(w)},${h}L0,${h}Z"/><path class="pc-lifel" d="${d}"/>`;
@@ -326,8 +384,8 @@ function shell(o: Resolved, inner: { read: string; plot: string; facts: string; 
   const candles = !isCurve(o);
   return `<div class="pc-head"><div class="pc-read">${inner.read}</div><div class="pc-tools">${candles ? `<div class="pc-seg" role="group" aria-label="Chart style"><button type="button" data-pc-kind="line" aria-pressed="true" aria-label="Line">${icon('line')}<span>Line</span></button><button type="button" data-pc-kind="candles" aria-pressed="false" aria-label="Candles">${icon('candles')}<span>Candles</span></button></div>` : ''}<button type="button" class="pc-btn" data-pc-opts aria-expanded="false" aria-label="Options">${icon('opts')}</button><button type="button" class="pc-btn" data-pc-full aria-label="Full screen">${icon('full')}</button></div></div>`
     + '<div class="pc-opts" hidden></div>'
-    + `<div class="pc-plot"><svg viewBox="0 0 ${vb[0]} ${vb[1]}" role="img" aria-label="${esc(o.name)} chart"><g class="pc-main" transform="translate(0,${TOP})">${inner.plot}</g><g class="pc-over" transform="translate(0,${TOP})"></g></svg><input class="pc-scrub" type="range" min="0" max="1" value="1" aria-label="Read ${esc(o.name)} point by point"><div class="pc-msg" role="status" hidden></div></div>`
-    + (candles ? `<div class="pc-lifebox" aria-hidden="true"><svg preserveAspectRatio="none">${inner.life}</svg><span class="pc-y0"></span><div class="pc-win" hidden><i></i><i></i></div></div>` : '')
+    + `<div class="pc-plot${o.markers.length && (o.defaultLayers ?? []).includes('markers') ? ' has-rail' : ''}"><svg viewBox="0 0 ${vb[0]} ${vb[1]}" role="img" aria-label="${esc(o.name)} chart"><g class="pc-main" transform="translate(0,${TOP})">${inner.plot}</g><g class="pc-over" transform="translate(0,${TOP})"></g></svg><input class="pc-scrub" type="range" min="0" max="1" value="1" aria-label="Read ${esc(o.name)} point by point"><div class="pc-msg" role="status" hidden></div></div>`
+    + (candles ? `<div class="pc-strip" aria-hidden="true"><span class="pc-y0"></span><div class="pc-lifebox"><svg preserveAspectRatio="none">${inner.life}</svg><div class="pc-win" hidden><i></i><i></i></div></div></div>` : '')
     + '<div class="pc-bar">' + (o.ranges.length > 1 ? `<div class="pc-ranges" role="group" aria-label="Period">${ALL.filter((r) => o.ranges.includes(r) || (o.ranges.includes('6M') && (r === '1W' || r === '3M'))).map((r) => `<button type="button" data-pc-range="${r}"${offered(o.ranges, o.data).includes(r) ? '' : ' hidden'} aria-pressed="${r === o.range}" aria-label="${RANGE_NAME[r]}">${r === 'MAX' ? 'Max' : r}</button>`).join('')}</div>` : '')
     + (candles ? `<div class="pc-steps"><div class="pc-seg" role="group" aria-label="Interval">${STEPS.map((u) => `<button type="button" data-pc-step="${u}"${offeredSteps(o.data).includes(u) ? '' : ' hidden'} aria-pressed="${u === 'day' && o.range !== '1D'}">${STEP_NAME[u]}</button>`).join('')}</div><button type="button" class="pc-btn pc-rsibtn" data-pc-rsi aria-pressed="false">RSI</button></div>` : '') + '</div>'
     + `<dl class="pc-facts">${inner.facts}</dl><div class="pc-src"></div><div class="pc-sr" role="status"></div>`;
@@ -336,7 +394,7 @@ const fact = (k: string, v: string, cls = '') => `<div><dt>${esc(k)}</dt><dd cla
 const toneOf = (v: number) => (v > 0 ? 'up' : v < 0 ? 'down' : '');
 
 function sceneOf(o: Resolved, s: PriceSet, set: SetId, w: number, h: number, st: { candles: boolean; unit: Unit | 'auto'; log: boolean | null; on: (id: string) => boolean; id: string }, a: number, b: number): Scene {
-  const rsi = st.on('rsi') && set !== 'day' && set !== 'hour', plot = Math.max(80, h - TOP - FOOT - (rsi ? RSI_H : 0));
+  const rsi = st.on('rsi') && set !== 'day' && set !== 'hour', rail = st.on('markers') && set !== 'day' && set !== 'hour' && o.markers.some((m) => rowOn(s, m.date) >= 0) ? RAIL : 0, plot = Math.max(80, h - TOP - FOOT - rail - (rsi ? RSI_H : 0));
   const base = isCurve(o) ? 0 : set === 'day' && fin(s.prev) ? s.prev : s.c[clamp(Math.ceil(a - 1e-6), 0, s.c.length - 1)];
   let lo = Infinity, hi = -Infinity; for (let i = Math.max(0, Math.ceil(a)); i <= Math.min(s.c.length - 1, b); i++) { lo = Math.min(lo, s.c[i]); hi = Math.max(hi, s.c[i]); }
   const log = !isCurve(o) && lo > 0 && (st.log ?? hi / lo > 6);
@@ -344,7 +402,7 @@ function sceneOf(o: Resolved, s: PriceSet, set: SetId, w: number, h: number, st:
   const px = w < 480 ? 4.6 : 5, rows = b - a + 1, drawsCandles = st.candles && !isCurve(o) && set !== 'day' && hasCandles(s), stepped = isStep(st.unit) && !isCurve(o) && set !== 'day' && set !== 'hour';
   /* A line keeps to the interval that was asked for while it still has six points; left alone it is daily. */
   const unit: Unit = !drawsCandles && set !== 'hour' ? (stepped && rows / UNIT_DAYS[st.unit as Step] >= FEWEST ? st.unit as Step : 'day') : set === 'hour' ? (st.unit === 'h4' ? 'h4' : 'h1') : st.unit !== 'auto' && st.unit !== 'h1' && st.unit !== 'h4' && (rows / UNIT_DAYS[st.unit]) * 1.4 <= w - gut && rows / UNIT_DAYS[st.unit] >= FEWEST ? st.unit : autoUnit(rows, w - gut, px);
-  return { s, set, w, h, gut, plot, rsiTop: plot + 14, candles: drawsCandles, unit, log, base, on: st.on, o, id: st.id };
+  return { s, set, w, h, gut, plot, rail, rsiTop: plot + rail + 14, candles: drawsCandles, unit, log, base, on: st.on, o, id: st.id };
 }
 const pickData = (o: Resolved, r: RangeId): [SetId, PriceSet] | null => { for (const k of isCurve(o) ? (['full'] as SetId[]) : (r === '5Y' || r === 'MAX') && isWhole(o.data?.short) ? (['full', 'short'] as SetId[]) : setsFor(r)) { const s = o.data?.[k]; if (s && s.c.length > 1) return [k, s]; } return null; };
 const viewOf = (z: Scene, a: number, b: number): View => { const pad = z.candles ? 0.6 : 0; return { a: a - pad, b: b + pad, ...domainOf(z, a, b) }; };
@@ -357,13 +415,18 @@ function readout(z: Scene | null, o: Resolved, r: RangeId | null, at: number | n
   const word = at != null ? (intr ? 'from the previous close' : `since ${dmy(dayNo(s.t[a]))}`) : r === null ? `${dmy(dayNo(s.t[a]))} to ${dmy(dayNo(s.t[b]))}` : intr && !fin(s.prev) ? 'since the first price' : r === 'MAX' || first ? sinceStart(s) : RANGE_WORD[r];
   let sub: string;
   if (z.candles) { const x = unitBars(s, z.unit).find((q) => q.i0 <= i && q.i1 >= i) as Bar; const c0 = civil(dayNo(s.t[x.i0])), name = z.unit === 'week' ? `${dmy(dayNo(s.t[x.i0]))}` : z.unit === 'month' ? `${MON[c0.m]} ${c0.y}` : z.unit === 'quarter' ? `${MON[c0.m - (c0.m % 3)]} to ${MON[c0.m - (c0.m % 3) + 2]} ${c0.y}` : z.unit === 'year' ? String(c0.y) : when; const f = o.axis; sub = `${esc(name)}${x.o == null ? ' · close only' : ` <span class="pc-ohlc"><i>O</i> ${esc(f(x.o))} <i>H</i> ${esc(f(x.h as number))} <i>L</i> ${esc(f(x.l as number))} <i>C</i> ${esc(f(x.c))}</span>`}`; }
-  else if (at != null) { const bar = isStep(z.unit) && z.unit !== 'day' && !intr && z.set !== 'hour' ? barAt(z, i) : undefined, prev = bar ? bar.i0 - 1 : i - 1, d = prev >= 0 ? (v / s.c[prev] - 1) * 100 : null, held = bar ? bar.v : s.v?.[i], m = z.on('markers') && !intr ? o.markers.filter((q) => { const k = rowOn(s, q.date); return bar ? k >= bar.i0 && k <= i : k === i; }).map((q) => q.label).join(', ') : ''; sub = `${esc(when)}${intr || d == null ? '' : ` · ${bar ? z.unit : 'day'} ${signedPct(d)}`}${z.on('volume') && held ? ` · ${shares(held)} shares` : ''}${m ? ` · <b>${esc(m)}</b>` : ''}`; }
+  else if (at != null) { const bar = isStep(z.unit) && z.unit !== 'day' && !intr && z.set !== 'hour' ? barAt(z, i) : undefined, prev = bar ? bar.i0 - 1 : i - 1, d = prev >= 0 ? (v / s.c[prev] - 1) * 100 : null, held = bar ? bar.v : s.v?.[i], m = nearEvents(z, a, b, i, bar); sub = `${esc(when)}${intr || d == null || m ? '' : ` · ${bar ? z.unit : 'day'} ${signedPct(d)}`}${z.on('volume') && held ? ` · ${shares(held)} shares` : ''}${m ? ` · <b>${esc(m)}</b>` : ''}`; }
   else if (o.size === 'sheet' && !intr && z.set !== 'hour') sub = `${esc(o.format(z.base))} to ${esc(o.format(v))} · ${s.forming ? 'so far on' : 'close of'} ${esc(when)}`;
   else sub = `${s.forming && !intr ? 'So far today' : intr ? (o.size === 'sheet' ? `Last price ${esc(o.format(v))}` : 'Last price') : 'Close'} · ${esc(when)}`;
   const move = `<span class="pc-chg ${toneOf(ch)}">${ch < 0 ? '▼' : ch > 0 ? '▲' : ''} ${signedPct(ch)}</span><span class="pc-word">${esc(word)}</span>`;
   /* A sheet shows the price just above, so at rest the chart leads with what the period did. A point being read shows its own price. */
   if (o.size === 'sheet' && at == null) return `<div class="pc-now lead">${move}</div><div class="pc-sub">${sub}</div>`;
   return `<div class="pc-now"><b>${esc(o.format(v))}</b>${move}</div><div class="pc-sub">${sub}</div>`;
+}
+/** The events at a row, or within a finger's width of it, those on another day with their date. */
+function nearEvents(z: Scene, a: number, b: number, i: number, bar?: Bar): string {
+  if (!z.on('markers') || z.set === 'day' || z.set === 'hour') return ''; const reach = Math.floor((8 * (b - a)) / Math.max(1, z.w - z.gut)), all = z.o.markers.map((m) => ({ m, k: rowOn(z.s, m.date) })).filter((q) => q.k >= 0), here = all.filter((q) => (bar ? q.k >= bar.i0 && q.k <= i : q.k === i));
+  const near = Math.min(...all.map((q) => Math.abs(q.k - i))); return (here.length ? here : all.filter((q) => near <= reach && Math.abs(q.k - i) === near)).map(({ m, k }) => { const c = civil(dayNo(z.s.t[k])); return here.length ? m.label : `${c.d} ${MON[c.m]} ${m.label}`; }).join(', ');
 }
 /** Since the first price: the day while that still says something, the year alone for a long history. */
 const sinceStart = (s: PriceSet) => { const d = dayNo(s.t[0]); return `since ${dayNo(s.t[s.t.length - 1]) - d < 1096 ? dmy(d) : civil(d).y}`; };
@@ -445,7 +508,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
     if (hourly) { const bars = s.c.length, days = unit === 'h1' ? 5 : 22; let a = bars - 1, d = 0, k = NaN; while (a > 0) { const q = dayNo(s.t[a]); if (q !== k) { k = q; if (++d > days) { a++; break; } } a--; } win = [Math.max(0, a), bars - 1]; }
     else if (range !== null) win = [isCurve(o) ? 0 : rangeStart(s, range), s.c.length - 1];
     const [a, b] = win as [number, number], w = Math.max(240, plot.clientWidth), h = Math.max(160, plot.clientHeight);
-    host.classList.toggle('has-rsi', on('rsi') && set !== 'day' && set !== 'hour');
+    host.classList.toggle('has-rsi', on('rsi') && set !== 'day' && set !== 'hour'); plot.classList.toggle('has-rail', on('markers'));
     z = sceneOf(o, s, set, w, Math.max(160, plot.clientHeight || h), { candles: kind === 'candles', unit, log, on, id }, a, b);
     svg.setAttribute('viewBox', `0 0 ${w} ${z.h}`); target = viewOf(z, a, b);
     /* The glide: the old window stretches into the new one on the same time line, so the eye keeps its place. */
@@ -456,7 +519,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   }
   function tween(from: View, to: View) {
     cancelAnimationFrame(raf); const t0 = performance.now(), mix = (p: number, q: number, e: number) => p + (q - p) * e, geo = (p: number, q: number, e: number) => (z?.log && p > 0 && q > 0 ? Math.exp(mix(Math.log(p), Math.log(q), e)) : mix(p, q, e));
-    const step = (now: number) => { if (dead || !z) return; const k = clamp((now - t0) / 280, 0, 1), e = 1 - (1 - k) ** 3; shown = k === 1 ? to : { a: mix(from.a, to.a, e), b: mix(from.b, to.b, e), lo: geo(from.lo, to.lo, e), hi: geo(from.hi, to.hi, e) }; main.innerHTML = draw(z, shown); if (k < 1) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step);
+    const step = (now: number) => { if (dead || !z) return; const k = clamp((now - t0) / 280, 0, 1), e = 1 - (1 - k) ** 3; shown = k === 1 ? to : { a: mix(from.a, to.a, e), b: mix(from.b, to.b, e), lo: geo(from.lo, to.lo, e), hi: geo(from.hi, to.hi, e) }; main.innerHTML = draw(z, shown, k === 1); if (k < 1) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step);
   }
   /** New prices in the standing chart. The window stays put, following the last row when it was already there. */
   function refresh() { if (range === null && win && z && (z.set === 'full' || z.set === 'short')) { const s = o.data?.[z.set]; if (s && win[1] === z.s.c.length - 1) { const grown = s.c.length - z.s.c.length; win = [win[0] + grown, win[1] + grown]; } } paint(); }
@@ -474,18 +537,26 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   /* ── Crosshair and measuring ── */
   const rowAtX = (clientX: number) => { if (!z || !shown || !win) return 0; const r = plot.getBoundingClientRect(), W = z.w - z.gut; return clamp(Math.round(shown.a + ((clientX - r.left) / W) * (shown.b - shown.a)), win[0], win[1]); };
   const stepped = () => !!z && !z.candles && isStep(z.unit) && z.unit !== 'day' && z.set !== 'day' && z.set !== 'hour';
+  /** While a point is read or a stretch is measured, printed words under its tags and its line step aside. */
+  let printed: { el: SVGElement; q: Box }[] | null = null;
+  function aside(boxes: Box[]) {
+    if (!boxes.length && !printed) return; if (!printed?.length || !main.contains(printed[0].el)) printed = [...main.querySelectorAll<SVGTextElement>('text')].filter((el) => !el.closest('.pc-tag')).map((el) => { const r = el.getBBox(); return { el: (el.closest('.pc-mk') as SVGElement | null) ?? el, q: { l: r.x, t: r.y + 1, r: r.x + r.width, b: r.y + r.height - 1 } }; });
+    for (const { el, q } of printed) el.classList.toggle('pc-off', boxes.some((x) => meets(q, x))); if (!boxes.length) printed = null;
+  }
   function point(i: number | null) {
-    if (!z || !shown || !win) return; hover = i; gauge = null; plot.classList.toggle('reading', i != null); if (i == null) { over.innerHTML = ''; scrub.value = scrub.max; words(); return; }
+    if (!z || !shown || !win) return; hover = i; gauge = null; plot.classList.toggle('reading', i != null); if (i == null) { over.innerHTML = ''; aside([]); scrub.value = scrub.max; words(); return; }
     const W = z.w - z.gut; let at = i; if (z.candles) { const bar = unitBars(z.s, z.unit).find((q) => q.i0 <= i && q.i1 >= i); if (bar) { at = clamp((bar.i0 + bar.i1) / 2, win[0] - 0.4, win[1] + 0.4); hover = bar.i1 > win[1] ? win[1] : bar.i1; } }
     else if (stepped()) hover = at = i === win[0] ? i : stepRow(z, i, win[1]);
     const v = z.s.c[hover as number], x = scaleX(at, shown, z), y = scaleY(v, shown, z), intr = z.set === 'day', rv = rsi && !intr && z.set !== 'hour' ? rsiOf(z, hover as number) : null, ry = (q: number) => z!.rsiTop + (RSI_H - 14) * (1 - q / 100), tag = intr ? clock(z.s.t[i]) : dmy(dayNo(z.s.t[hover as number])), half = tag.length * 3.3 + 7, tx = clamp(x, half, W - half), tone = v >= z.base ? 'up' : 'down';
-    over.innerHTML = `${z.candles ? '' : `<rect class="pc-veil" x="${n1(x)}" y="${-TOP}" width="${n1(Math.max(0, W - x + 9))}" height="${n1(z.plot + TOP)}"/>`}<line class="pc-hair" x1="${n1(x)}" x2="${n1(x)}" y1="${-TOP + 2}" y2="${n1(z.plot + (host.classList.contains('has-rsi') ? RSI_H : 0))}"/>${z.candles ? '' : `<circle class="pc-end ${tone}" cx="${n1(x)}" cy="${n1(y)}" r="5"/>`}<g class="pc-tag ink"><rect x="${n1(W + 5)}" y="${n1(clamp(y, 0, z.plot) - 9.5)}" width="${n1(z.gut - 6)}" height="19" rx="5"/><text x="${n1(W + 10)}" y="${n1(clamp(y, 0, z.plot) + 4)}">${esc(o.axis(v))}</text></g>${rv == null ? '' : `<circle class="pc-rsid" cx="${n1(x)}" cy="${n1(ry(rv))}" r="4"/>${rsiTag(z, ry(rv), rv)}`}<g class="pc-tag ink"><rect x="${n1(tx - half)}" y="${n1(z.h - TOP - 20)}" width="${n1(half * 2)}" height="19" rx="5"/><text text-anchor="middle" x="${n1(tx)}" y="${n1(z.h - TOP - 6.5)}">${esc(tag)}</text></g>`;
+    over.innerHTML = `${z.candles ? '' : `<rect class="pc-veil" x="${n1(x)}" y="${-TOP}" width="${n1(Math.max(0, W - x + 9))}" height="${n1(z.plot + TOP)}"/>`}<line class="pc-hair" x1="${n1(x)}" x2="${n1(x)}" y1="${-TOP + 2}" y2="${n1(z.plot)}"/>${host.classList.contains('has-rsi') ? `<line class="pc-hair" x1="${n1(x)}" x2="${n1(x)}" y1="${n1(z.rsiTop)}" y2="${n1(z.rsiTop + RSI_H - 14)}"/>` : ''}${z.candles ? '' : `<circle class="pc-end ${tone}" cx="${n1(x)}" cy="${n1(y)}" r="5"/>`}<g class="pc-tag ink"><rect x="${n1(W + 5)}" y="${n1(clamp(y, 0, z.plot) - 9.5)}" width="${n1(z.gut - 6)}" height="19" rx="5"/><text x="${n1(W + 10)}" y="${n1(clamp(y, 0, z.plot) + 4)}">${esc(o.axis(v))}</text></g>${rv == null ? '' : `<circle class="pc-rsid" cx="${n1(x)}" cy="${n1(ry(rv))}" r="4"/>${rsiTag(z, ry(rv), rv)}`}<g class="pc-tag ink"><rect x="${n1(tx - half)}" y="${n1(z.h - TOP - 20)}" width="${n1(half * 2)}" height="19" rx="5"/><text text-anchor="middle" x="${n1(tx)}" y="${n1(z.h - TOP - 6.5)}">${esc(tag)}</text></g>`;
+    const ty = clamp(y, 0, z.plot); aside([{ l: W + 4, t: ty - 10, r: z.w, b: ty + 10 }, { l: tx - half - 5, t: z.h - TOP - 20, r: tx + half + 5, b: z.h - TOP }, { l: x - 1, t: -TOP, r: x + 1, b: z.plot }, { l: x - 6, t: ty - 6, r: x + 6, b: ty + 6 }, ...(rv == null ? [] : [{ l: W + 4, t: ry(rv) - 10, r: z.w, b: ry(rv) + 10 }])]);
     scrub.value = String((hover as number) - win[0]); words(); scrub.setAttribute('aria-valuetext', `${tag}, ${o.format(v)}${rv == null ? '' : `, RSI ${rv.toFixed(0)}`}`);
   }
   function measure(i: number, j: number) {
     if (!z || !shown || !win || i === j) return; if (stepped()) { i = i === win[0] ? i : stepRow(z, i, win[1]); j = j === win[0] ? j : stepRow(z, j, win[1]); if (i === j) return; } const [p, q] = i < j ? [i, j] : [j, i]; gauge = [p, q]; hover = null; const W = z.w - z.gut, s = z.s, x0 = scaleX(p, shown, z), x1 = scaleX(q, shown, z), curve = isCurve(o), d = curve ? s.c[q] - s.c[p] : (s.c[q] / s.c[p] - 1) * 100, tone = toneOf(d);
     const days = dayNo(s.t[q]) - dayNo(s.t[p]), span = z.set === 'day' ? `${Math.round((s.t[q] - s.t[p]) / 60)} min` : days >= 730 ? `${(days / 365.25).toFixed(1)} years` : `${days} day${days === 1 ? '' : 's'}`, text = `${curve ? o.format(d) : signedPct(d)} · ${span}`, half = text.length * 3.7 + 11, tx = clamp((x0 + x1) / 2, half, W - half);
     plot.classList.add('reading'); over.innerHTML = `<rect class="pc-gauge ${tone}" x="${n1(x0)}" width="${n1(x1 - x0)}" y="${-TOP}" height="${n1(z.plot + TOP)}"/>${[[p, x0], [q, x1]].map(([k, x]) => `<line class="pc-hair" x1="${n1(x)}" x2="${n1(x)}" y1="${-TOP}" y2="${n1(z!.plot)}"/><circle class="pc-end ${tone}" cx="${n1(x)}" cy="${n1(scaleY(s.c[k], shown!, z!))}" r="4.5"/>`).join('')}<g class="pc-meas ${tone}"><rect x="${n1(tx - half)}" y="${-TOP + 1}" width="${n1(half * 2)}" height="24" rx="12"/><text text-anchor="middle" x="${n1(tx)}" y="${-TOP + 17}">${esc(text)}</text></g>`;
+    aside([{ l: 0, t: -TOP, r: W, b: 4 }, ...[x0, x1].map((x) => ({ l: x - 1, t: -TOP, r: x + 1, b: z!.plot }))]);
     $('.pc-sub').textContent = `${dmy(dayNo(s.t[p]))} ${o.format(s.c[p])} to ${dmy(dayNo(s.t[q]))} ${o.format(s.c[q])}`;
   }
   const fingers = new Map<number, number>(); let anchor: number | null = null;
@@ -506,7 +577,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   plot.addEventListener('wheel', wheel, { passive: false });
   /* The strip waits for the whole history, so it is drawn once. It shows the shorter one only when the whole is not coming. */
   const lifeSet = () => o.data?.full ?? (metered || failed.has('full') || !o.load ? o.data?.short : undefined);
-  function drawLife() { const s = lifeSet(); if (!life || !s) return; const w = life.clientWidth || 600, h = life.clientHeight || 44, g = life.querySelector('svg') as SVGSVGElement; g.setAttribute('viewBox', `0 0 ${w} ${h}`); g.innerHTML = lifeline(s, w, h); $('.pc-y0').textContent = fin(s.listed) && Math.abs(dayNo(s.t[0]) - s.listed) <= 10 ? `Listed ${dmy(s.listed)}` : `Since ${civil(dayNo(s.t[0])).y}`; $('.pc-y0').classList.toggle('foot', startsHigh(s, 150 / w)); placeLens(); }
+  function drawLife() { const s = lifeSet(); if (!life || !s) return; const w = life.clientWidth || 600, h = life.clientHeight || 44, g = life.querySelector('svg') as SVGSVGElement; g.setAttribute('viewBox', `0 0 ${w} ${h}`); g.innerHTML = lifeline(s, w, h); $('.pc-y0').innerHTML = `${fin(s.listed) && Math.abs(dayNo(s.t[0]) - s.listed) <= 10 ? 'Listed' : 'Since'}<b>${civil(dayNo(s.t[0])).y}</b>`; placeLens(); }
   function placeLens() { const s = lifeSet(); if (!lens || !life || !s) { return; } lens.hidden = false; const n = s.c.length - 1; let a = n - 1, b = n; if (z && win && z.set !== 'day' && z.set !== 'hour') { const sh = s.c.length - z.s.c.length; a = win[0] + sh; b = win[1] + sh; } lens.style.left = `${(Math.max(0, a) / n) * 100}%`; lens.style.right = `${100 - (b / n) * 100}%`; }
   if (life && lens) {
     let grab: { mode: 'move' | 'l' | 'r'; x: number; a: number; b: number } | null = null;

@@ -273,7 +273,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 
   /* Method: the contents row rides as a sticky chip row of 44px links under the header — and,
      since Wave 2, under the pinned hero strip too: 51 (strip offset) + 44 (strip) = 95px. */
-  .method .toc { position: sticky; top: 95px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  .method .toc { position: sticky; top: var(--pro-head-h, 95px); z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
     background: var(--paper); padding-block: var(--s1); border-bottom: 1px solid var(--line); }
   .method .toc::-webkit-scrollbar { display: none; }
   .method .toc a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; padding-inline: 2px; }
@@ -281,7 +281,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
   /* Screens: the contents row is the tab row — sticky, one line, 44px links; the current screen
      is underlined. Panels the tab script has not chosen are hidden outright. Its offset is the
      pinned stack (header + hero strip), as on Method: 95px. */
-  .page-head .toc { position: sticky; top: 95px; z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  .page-head .toc { position: sticky; top: var(--pro-head-h, 95px); z-index: 20; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
     background: var(--paper); padding-block: var(--s1); }
   .page-head .toc::-webkit-scrollbar { display: none; }
   .page-head .toc a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; padding-inline: 2px; }

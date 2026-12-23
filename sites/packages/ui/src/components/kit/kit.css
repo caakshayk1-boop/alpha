@@ -19,7 +19,7 @@
 
 /* Section nav: sticky under the command bar and the market strip */
 .kit-snav { position: sticky; top: var(--kit-snav-top, 48px); z-index: 20; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none;
-  padding: 0 var(--kit-pad, 20px); background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px); border-bottom: 1px solid var(--rule); }
+  padding: 0 var(--kit-pad, 20px); background: var(--paper); border-bottom: 1px solid var(--rule); }
 .kit-snav::-webkit-scrollbar { display: none; }
 .kit-snav a { flex: none; padding: 12px 12px; min-height: 44px; box-sizing: border-box; font: 500 13px/1.2 var(--font-sans, Inter, system-ui); color: var(--ink-3);
   text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }

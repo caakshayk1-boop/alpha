@@ -1,5 +1,5 @@
 ---
-import {money, percent, type CloseRow} from './price-list.ts';
+import {plainDay,money, percent, type CloseRow} from './price-list.ts';
 import './price-list.css';
 interface Props { rows:CloseRow[]; site:'rulebook'|'tripwire'; choice?:boolean; title?:string }
 const {rows,site,choice=false,title}=Astro.props;
@@ -13,12 +13,12 @@ const {rows,site,choice=false,title}=Astro.props;
   </div>}
   <ul class="q-list" aria-label="Stock prices">{rows.map(x=><li data-market-row={JSON.stringify(x)}>
     <b>{x.sym}</b><strong data-price-pulse>{money(x.price)}</strong><span>{percent(x.move)}</span>
-    <small>{x.day&&x.price?'Close · '+x.day:'No dated price'}</small>
+    <small>{x.day&&x.price?'Close · '+plainDay(x.day):'No dated price'}</small>
   </li>)}</ul>
 </div>}
 <script>
   import {quoteChannel,siteQuotes,EQUITY_REFRESH_MS,quoteStamp,glowPrice,clearPriceGlow} from '../nse-quotes.mjs';
-  import {money,percent,prefix,priceLine,type MarketState,type CloseRow} from './price-list.ts';
+  import {plainDay,money,percent,prefix,priceLine,type MarketState,type CloseRow} from './price-list.ts';
   let dispose:(()=>void)|undefined;
   function start(){
     dispose?.();dispose=undefined;
@@ -39,7 +39,7 @@ const {rows,site,choice=false,title}=Astro.props;
           line.px.textContent=money(x.price);
           line.move.textContent=percent(x.move);
           line.move.dataset.dir=(x.move??0)>0?'up':(x.move??0)<0?'down':'flat';
-          line.label.textContent=x.t ? prefix(latest?.phase)+' · '+quoteStamp(x.t)+' · Yahoo Finance' : x.day&&x.price?'Close · '+x.day : !close && !latest?.checkedAt?'Checking prices…':'No dated price';
+          line.label.textContent=x.t ? prefix(latest?.phase)+' · '+quoteStamp(x.t)+' · Yahoo Finance' : x.day&&x.price?'Close · '+plainDay(x.day) : !close && !latest?.checkedAt?'Checking prices…':'No dated price';
           if(x.t && x.day===line.session && line.last!=null) glowPrice(line.px,line.last,x.price);
           else clearPriceGlow(line.px);
           line.last=x.t?x.price??null:null; line.session=x.day;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { rsiAt } from '../src/chart-series.ts';
-import { autoUnit, barRsi, barsOf, dayNo, factsOf, hourSet, listingWords, offered, offeredSteps, pickRows, rangeStart, renderStatic, signedPct, startsHigh, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
+import { autoUnit, barRsi, barsOf, dayNo, factsOf, hourSet, listingWords, offered, offeredSteps, pickRows, rangeStart, renderStatic, signedPct, spread, badgesOf, ground, wide, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
 
 const day = (iso) => Date.parse(`${iso}T10:00:00Z`) / 1000;
 const span = (from, n, f = (i) => 100 + i) => ({ t: Array.from({ length: n }, (_, i) => day(from) + i * 86400), c: Array.from({ length: n }, (_, i) => f(i)) });
@@ -71,7 +71,7 @@ test('a young share says since which day, and a sheet does not repeat the price 
   assert.match(sheet, /since 28 Oct 2026/); assert.match(sheet, /₹1,417\.50 to ₹1,361\.50 · close of 23 Dec 2026/); assert.doesNotMatch(sheet, /pc-now[^>]*><b>/); assert.match(page, /pc-now"><b>₹1,361\.50/);
   assert.match(sheet, /data-pc-range="1Y" hidden/); assert.doesNotMatch(sheet, /data-pc-range="1M" hidden/);
   assert.match(renderStatic({ name: 'X', range: 'MAX', data: { full: span('2015-01-01', 4000) } }), /since 2015</);
-  assert.equal(startsHigh(span('2026-01-01', 100, (i) => 200 - i), 0.4), true); assert.equal(startsHigh(span('2026-01-01', 100), 0.4), false);
+  assert.match(sheet, /class="pc-strip"[^>]*><span class="pc-y0"><\/span><div class="pc-lifebox">/, 'the start is said beside the strip, not on it');
 });
 test('daily, weekly and monthly are offered while they have six points to draw', () => {
   assert.deepEqual(offeredSteps({ full: span('2015-01-01', 4000) }), ['day', 'week', 'month']); assert.deepEqual(offeredSteps(undefined), ['day', 'week', 'month'], 'not known yet');
@@ -87,4 +87,29 @@ test('RSI is off until its button is pressed, whatever was kept before', () => {
   assert.match(html, /data-pc-rsi aria-pressed="false">RSI</); assert.doesNotMatch(html, /class="pc-rsi"|RSI \(14\)/); assert.match(html, /data-pc-step="day" aria-pressed="true">Daily/); assert.match(html, /data-pc-step="month" aria-pressed="false">Monthly/);
   const source = readFileSync(new URL('../src/power-chart.ts', import.meta.url), 'utf8'); assert.match(source, /parseLayerPrefs\(read\(o\.layersKey\), \[(?![^\]]*'rsi')/, 'a choice kept from an earlier visit is not read');
   assert.doesNotMatch(renderStatic({ name: 'Curve', unit: 'value', data: { full: span('2025-01-01', 50) } }), /data-pc-step|data-pc-rsi/, 'a running total has neither');
+});
+/* Nothing on the chart sits on anything else (owner, 23 Dec 2026). */
+const boxes = (html) => [...html.matchAll(/<text class="(pc-lvt[^"]*|pc-hlt)" x="([\d.-]+)" y="([\d.-]+)">([^<]*)</g)].map((m) => ({ name: m[4], l: +m[2], r: +m[2] + wide(m[4]) - 2, t: +m[3] - 9, b: +m[3] + 2 }));
+const over = (p, q) => p.l < q.r && p.r > q.l && p.t < q.b && p.b > q.t;
+test('names of levels, the high and the low stay clear of the price and of each other', () => {
+  for (const [k, wave] of [[0, (i) => 100 + Math.sin(i / 9) * 14], [1, (i) => 140 - i / 5], [2, (i) => 60 + i / 3], [3, (i) => 100 + (i % 2 ? 9 : -9)]]) for (const w of [300, 402, 900]) {
+    const s = span('2026-06-01', 190, wave), last = s.c.at(-1), levels = [['Entry', 'entry', 0.99], ['Stop', 'stop', 0.975], ['Target 1', 'target', 1.02], ['Target 2', 'target', 1.12]].map(([label, tone, f]) => ({ label, tone, value: last * f }));
+    const html = renderStatic({ name: 'X', range: '6M', size: 'sheet', data: { full: s }, defaultLayers: ['levels', 'markers'], levels, markers: [{ date: '2026-11-02', label: 'Bought', tone: 'entry' }, { date: '2026-11-04', label: 'Sold', tone: 'exit' }] }, w), found = boxes(html);
+    assert.ok(found.length >= 2, `case ${k} at ${w}: words are drawn`); for (let i = 0; i < found.length; i++) for (let j = i + 1; j < found.length; j++) assert.ok(!over(found[i], found[j]), `case ${k} at ${w}: ${found[i].name} on ${found[j].name}`);
+    const pts = html.match(/class="pc-line up" d="([^"]+)"/)[1].split(/[ML]/).filter(Boolean).map((p) => p.split(',').map(Number));
+    for (const q of found) for (let i = 1; i < pts.length; i++) for (let f = 0; f <= 1; f += 0.1) { const x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, y = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f; assert.ok(!(x > q.l && x < q.r && y > q.t && y < q.b), `case ${k} at ${w}: the price runs through ${q.name}`); }
+  }
+});
+test('events stand on a lane under the price, and neighbours share a badge', () => {
+  assert.deepEqual(badgesOf([{ x: 50, tone: 'entry' }, { x: 120, tone: 'exit' }], 300).map((k) => k.text), ['B', 'S']); assert.deepEqual(badgesOf([{ x: 56, tone: 'exit' }, { x: 50, tone: 'entry' }], 300).map((k) => k.text), ['B S']);
+  const many = badgesOf(Array.from({ length: 9 }, (_, i) => ({ x: 280 + i * 2, tone: 'info' })), 300); assert.equal(many.length, 1); assert.equal(many[0].text, '9 events'); assert.ok(many[0].x + many[0].w / 2 <= 300, 'never cut at the edge');
+  const row = badgesOf(Array.from({ length: 12 }, (_, i) => ({ x: i * 23, tone: 'entry' })), 280); for (let i = 1; i < row.length; i++) assert.ok(row[i].x - row[i].w / 2 >= row[i - 1].x + row[i - 1].w / 2 + 2.9);
+  const o = { name: 'X', range: '6M', data: { full: span('2026-06-01', 190) }, markers: [{ date: '2026-11-02', label: 'Bought', tone: 'entry' }] }; assert.doesNotMatch(renderStatic(o), /pc-mk|has-rail/); assert.match(renderStatic({ ...o, defaultLayers: ['markers'] }), /pc-plot has-rail[^]*pc-ev ev-entry[^]*pc-mk mk-entry/);
+});
+test('price tags move apart and the latest price keeps its place', () => {
+  const { kept, out } = spread({ y: 100 }, [{ y: 104 }, { y: 90 }, { y: 98 }], -12, 200), at = kept.map((t) => t.at).sort((p, q) => p - q); assert.equal(out.length, 0); assert.ok(at.includes(100)); for (let i = 1; i < at.length; i++) assert.ok(at[i] - at[i - 1] >= 20);
+  assert.equal(spread({ y: 100 }, [{ y: 101 }, { y: 101.5 }, { y: 102 }], -12, 200).out.length, 2, 'one that would land far from its line goes to the caption');
+});
+test('words with no free ground are not drawn', () => {
+  const g = ground(200, 100); g.curve([[0, 50], [200, 50]]); assert.equal(g.put('Stop', [[10, 52]]), null); assert.deepEqual(g.put('Stop', [[10, 52], [10, 40]]), [10, 40]); assert.equal(g.put('Entry', [[14, 41]]), null, 'taken');
 });

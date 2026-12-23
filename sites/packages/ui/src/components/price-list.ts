@@ -20,6 +20,8 @@ export function priceLine(row:CloseRow,state?:MarketState|null,close=false) {
 }
 export const money=(p?:number|null)=>valid(p)&&p>0?'₹'+p.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):'Unavailable';
 export const percent=(p?:number|null)=>valid(p)?(p>0?'+':'')+p.toFixed(2)+'%':'—';
+/** 2026-12-23 as people write it. */
+export const plainDay=(d:string)=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d); return m?`${+m[3]} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]} ${m[1]}`:d;};
 export const prefix=(phase?:string)=>phase==='closed'?'Last trade':phase==='auction'?'Auction':'Delayed';
 
 // Never attach a move from a different date or an adjusted price to a ledger mark.

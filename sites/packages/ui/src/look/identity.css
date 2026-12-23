@@ -202,7 +202,7 @@ html[data-id=notebook] main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){font-famil
 @media (prefers-reduced-motion:reduce){html[data-id] *,html[data-id] *::before,html[data-id] *::after{animation:none !important;transition:none !important}}
 
 /* Home header: a frosted band whatever element scrolls, so content never shows through the title */
-html[data-id] .hub .hub-top{background:color-mix(in oklab,var(--bg) 90%,transparent) !important;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+html[data-id] .hub .hub-top{background:var(--bg) !important}
 html[data-id] .hub .hub-kicker{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 /* A stacked table's caption spans the full width on a phone, not a narrow column */
 @media (max-width:760px){html[data-id] table.tbl-stack>caption{display:block;width:auto;text-align:left;margin-bottom:8px}}

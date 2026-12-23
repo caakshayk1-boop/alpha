@@ -287,6 +287,8 @@
 .replay-pt-label { font: 600 11px var(--font-mono); fill: var(--ink); }
 .replay-day-label, .replay-stop-label { font: 500 11.5px var(--font-mono); fill: var(--ink-3); }
 .replay-stop-label { fill: var(--down); }
+/* On a phone the drawing shrinks past reading size; the list under it carries every figure. */
+@media (max-width: 640px) { .replay-chart text { display: none; } }
 .replay-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s8); }
 .replay-steps li { display: grid; gap: 1px; }
 .replay-steps b { font-size: var(--t-small); }

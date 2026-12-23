@@ -152,7 +152,7 @@ function Journal({ desk, by, onSave }: { desk: DeskState; by: By; onSave: SaveFn
             <li key={e.id} className="jrow"><div>
               <p><b>{e.sym}</b> <span className="tag">{e.action}</span> <span className="asof">{e.date}</span>{isDue && <span className="due">review due</span>}</p>
               <p className="nt">{e.why}</p>{e.wrong && <p className="asof">Wrong if: {e.wrong}</p>}
-              {o.movePct != null && <p className={`num ${cls(o.movePct)}`}>{sgn(o.movePct)} since the decision · {q ? "Delayed trade · "+quoteStamp(q.t) : "Close · "+(r?.[11]??"date unavailable")}{o.state === 'below-stop' ? '; below the stop' : o.state === 'above-target' ? '; above the target' : ''}</p>}
+              {o.movePct != null && <p className={`num ${cls(o.movePct)}`}>{sgn(o.movePct)} since the decision · {q ? "Delayed trade · "+quoteStamp(q.t) : "Close · "+(r?.[11]?longDate(r[11]):"date unavailable")}{o.state === 'below-stop' ? '; below the stop' : o.state === 'above-target' ? '; above the target' : ''}</p>}
               {e.lesson ? <p className="lesson"><b>Lesson:</b> {e.lesson}</p> : isDue && (lessonFor === e.id
                 ? <div className="dform"><label>What did you learn?<textarea ref={lessonRef} className="input" rows={3} /></label><button type="button" className="btn" onClick={() => { const t = lessonRef.current?.value ?? ''; if (t.trim().length > 2) { setLesson(e, t); setLessonFor(null); } }}>Save lesson</button></div>
                 : <button type="button" className="linkbtn" onClick={() => setLessonFor(e.id)}>Write the lesson</button>)}

@@ -76,6 +76,7 @@ export function TabFab({ label, icon, href, onClick }: { label: string; icon: st
  *  (or flick it) to close; Escape closes it too. Focus moves into it on open and back on close. */
 export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLElement | null>(null);
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
   const [shown, setShown] = useState(open);
@@ -114,7 +115,7 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   }, [open]);
   const down = (e: RPointerEvent) => {
     if (e.pointerType === 'mouse' || drag.current) return; // multi-touch: the first finger owns the drag
-    if (!(e.target as HTMLElement).closest('.sheet-grab')) return;
+    if (!(e.target as HTMLElement).closest('.sheet-grab') || (e.target as HTMLElement).closest('button')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { y: e.clientY, t: performance.now(), dy: 0 };
   };
@@ -138,9 +139,10 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
       <div className="sheet-scrim" onClick={onClose} />
       <div ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { if (drag.current) drag.current.dy = 0; up(); }}>
-        <div className="sheet-grab" aria-hidden="true"><span /></div>
-        <button className="sheet-x" type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
-        <div className="sheet-body">{children}</div>
+        {/* A bar of its own: the page scrolls under it, never behind the button. The name appears once the heading has left. */}
+        <div className="sheet-grab" ref={bar}><span aria-hidden="true" /><b aria-hidden="true">{label}</b>
+          <button className="sheet-x" type="button" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button></div>
+        <div className="sheet-body" onScroll={(e) => bar.current?.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 56)}>{children}</div>
       </div>
     </div>
   );

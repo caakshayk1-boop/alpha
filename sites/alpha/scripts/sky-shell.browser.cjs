@@ -91,16 +91,12 @@ const cases={
           assert.ok(widths[0]<=widths[1],route+' new controls add no horizontal overflow @320');
         }else assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),route+' no horizontal overflow @'+width);
         const height=await page.evaluate(()=>document.scrollingElement.scrollHeight-innerHeight);
-        if(height>=200){
+        if(phone)assert.equal(await ring.isVisible(),false,route+' the ring covers nothing on a phone');
+        else if(height>=200){
           await page.evaluate(()=>window.scrollTo(0,(document.scrollingElement.scrollHeight-innerHeight)/2));
           await ring.waitFor();
           await page.waitForFunction(()=>{const n=parseInt(document.querySelector('[data-scroll-progress-value]').textContent,10);return n>=40&&n<=60;});
-          if(phone){
-            const a=await ring.boundingBox(), b=await page.locator(sky?'.sky-dock':'.tabbar-m').boundingBox();
-            assert.ok(a.y+a.height+6<=b.y,route+' ring is above its mobile dock');
-            assert.ok(await ring.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),route+' phone ring is actually tappable');
-            await ring.tap();
-          }else{await ring.focus();await page.keyboard.press('Enter');}
+          await ring.focus();await page.keyboard.press('Enter');
           await page.waitForFunction(()=>document.scrollingElement.scrollTop<=1);
           assert.equal(await page.evaluate(()=>window.__scrollBehavior),'instant',route+' respects reduced motion');
           assert.equal(await page.evaluate(()=>document.activeElement===(document.querySelector('main h1')??document.querySelector('main'))),true,route+' focus returns to page start');

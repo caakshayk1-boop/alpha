@@ -1,6 +1,7 @@
 ---
 import { tw } from '../lib/load.ts';
 import { ENGINES } from '@tw/quant.ts';
+import { ground, wide } from '@askakshay/ui/power-chart';
 import { replayCoverage, replayFor, type Replay } from '../lib/replay.ts';
 import { longDate, shortDate, px, r, dir, n0, g1 } from '../lib/fmt.ts';
 /* Setup Replay (Batch 3, item 17, 5 Dec 2026): every closed book position that carries the full set of
@@ -24,7 +25,12 @@ const chart = (rep: Replay) => {
   const X = (i: number) => PADX + (rep.waypoints.length > 1 ? (i / (rep.waypoints.length - 1)) * (W - PADX * 2) : (W - PADX * 2) / 2);
   const Y = (v: number) => PADT + ((hi - v) / span) * (H - PADT - PADB);
   const last = rep.waypoints.length - 1;
+  /* Every figure looks for free ground, clear of the line, the stop and the other figures. */
+  const land = ground(W, H - PADB + 6), sy = Y(rep.stop); land.solid.push({ l: 0, t: sy - 1, r: W, b: sy + 1 }); land.curve(rep.waypoints.map((w, i) => [X(i), Y(w.price)] as const)); for (const [i, w] of rep.waypoints.entries()) land.solid.push({ l: X(i) - 4, t: Y(w.price) - 4, r: X(i) + 4, b: Y(w.price) + 4 });
+  const put = (text: string, x: number, y: number, across: boolean) => { const w = wide(text), spots: [number, number][] = []; for (const dy of [-8, 16, -20, 28]) for (const dx of across ? Array.from({ length: 48 }, (_, k) => k * 12) : [-w / 2, 0, -w, 10, -w - 10, 24, -w - 24]) { const l = across ? W - PADX - w - dx : Math.min(W - w, Math.max(0, x + dx)), b = y + dy; if (b > 10) spots.push([l, b]); } return land.put(text, spots); };
+  const figures = rep.waypoints.map((w, i) => ({ text: `₹${px(w.price)}`, at: put(`₹${px(w.price)}`, X(i), Y(w.price), false) })), stop = { text: `stop ₹${px(rep.stop)}`, at: put(`stop ₹${px(rep.stop)}`, 0, sy, true) };
   return {
+    figures, stop,
     line: rep.waypoints.map((w, i) => `${i === 0 ? 'M' : 'L'}${g1(X(i))},${g1(Y(w.price))}`).join(' '),
     stopY: g1(Y(rep.stop)),
     pts: rep.waypoints.map((w, i) => ({ ...w, x: g1(X(i)), y: g1(Y(w.price)), anchor: i === 0 ? 'start' : i === last ? 'end' : 'middle' })),
@@ -43,11 +49,11 @@ const chart = (rep: Replay) => {
         <line class="replay-stop" x1={PADX} x2={W - PADX} y1={c.stopY} y2={c.stopY} />
         <path class="replay-line" d={c.line} fill="none" />
         {c.pts.map((w) => <circle class="replay-pt" cx={w.x} cy={w.y} r="3.5" />)}
-        {c.pts.map((w) => <text class="replay-pt-label" x={w.x} y={g1(Number(w.y) - 8)} text-anchor={w.anchor}>₹{px(w.price)}</text>)}
+        {c.figures.map((f) => f.at && <text class="replay-pt-label" x={g1(f.at[0])} y={g1(f.at[1])}>{f.text}</text>)}
         {c.pts.map((w) => <text class="replay-day-label" x={w.x} y={H - 6} text-anchor={w.anchor}>{shortDate(w.day)}</text>)}
-        <text class="replay-stop-label" x={W - PADX} y={g1(Number(c.stopY) - 5)} text-anchor="end">stop ₹{px(rep.stop)}</text>
+        {c.stop.at && <text class="replay-stop-label" x={g1(c.stop.at[0])} y={g1(c.stop.at[1])}>{c.stop.text}</text>}
       </svg>
-      <ol class="replay-steps" role="list">{rep.waypoints.map((w) => <li><b>{w.label}</b><span>{longDate(w.day)} · ₹{px(w.price)}</span></li>)}</ol>
+      <ol class="replay-steps" role="list">{rep.waypoints.map((w) => <li><b>{w.label}</b><span>{longDate(w.day)} · ₹{px(w.price)}</span></li>)}<li><b>Written stop</b><span>₹{px(rep.stop)}</span></li></ol>
       <p class="asof">{rep.reason ?? 'No reason recorded'}{rep.sessions != null ? <> · {n0(rep.sessions)} sessions held</> : ''} · net {rep.r != null ? r(rep.r) : 'not recorded'}.</p>
     </div>
   </details>; })}

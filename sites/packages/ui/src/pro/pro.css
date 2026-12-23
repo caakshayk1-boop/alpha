@@ -14,9 +14,9 @@ html[data-pro] .tabbar-m .pro-pill{position:absolute;z-index:0;left:0;top:5px;bo
 
 /* Header: glass and a hairline once the page scrolls; the title tightens. */
 html[data-pro] .app-top.cmd{transition:background-color var(--pro-base),border-color var(--pro-base);border-bottom:1px solid transparent}
-html[data-pro].pro-scrolled .app-top.cmd{background:color-mix(in oklab,var(--paper,var(--bg,#f4f5f9)) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-bottom-color:color-mix(in oklab,var(--line) 90%,transparent)}
+html[data-pro].pro-scrolled .app-top.cmd{background:var(--paper,var(--bg,#f4f5f9));border-bottom-color:color-mix(in oklab,var(--line) 90%,transparent)}
 html[data-pro] .hub-top{position:sticky;top:0;z-index:30;transition:background-color var(--pro-base),box-shadow var(--pro-base),border-color var(--pro-base);border-bottom:1px solid transparent}
-html[data-pro].pro-scrolled .hub-top{background:color-mix(in oklab,var(--bg,#f4f5f9) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-bottom-color:color-mix(in oklab,var(--line) 90%,transparent)}
+html[data-pro].pro-scrolled .hub-top{background:var(--bg,#f4f5f9);border-bottom-color:color-mix(in oklab,var(--line) 90%,transparent)}
 html[data-pro] .hub-top .hub-title{transition:font-size var(--pro-base) var(--pro-out)}
 html[data-pro].pro-scrolled .hub-top .hub-title{font-size:24px}
 html[data-pro] .hub-top .desk-icon{background:linear-gradient(145deg,color-mix(in oklab,var(--aura) 85%,#fff),var(--accent));color:#fff;box-shadow:inset 0 1px 0 #fff6,0 8px 22px -10px var(--accent)}
@@ -105,7 +105,7 @@ html[data-pro-pages]:root[data-site] .app-col>.hero-strip :is(.fresh-badge,.fres
 /* Page heads and cards in the home's form. */
 html[data-pro-pages]:root[data-site] .app-col main :is(.panel,.card){border-radius:20px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1)}
 /* In-page section chips stick under the header, with no gap for content to show through. */
-html[data-pro-pages]:root[data-site] .toc-sticky.toc-sticky{top:var(--pro-head-h,68px);margin-inline:calc(-1 * var(--gutter,16px));padding-inline:var(--gutter,16px);background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-pro-pages]:root[data-site] .toc-sticky.toc-sticky{top:var(--pro-head-h,68px);width:auto;max-width:none;margin-inline:calc(-1 * var(--gutter,16px));padding-inline:var(--gutter,16px);background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* The raised Edition button reads as current on the Edition pages; the sliding pill stays off it. */
 html[data-pro-pages] .tabbar-m:has(>.tab-fab[aria-current]) .pro-pill{opacity:0!important}
 html[data-pro-pages] .tabbar-m>.tab-fab[aria-current] b{box-shadow:0 0 0 4px color-mix(in srgb,var(--aura) 40%,transparent),0 10px 24px -10px var(--accent)}
@@ -118,8 +118,6 @@ html[data-pro-pages]:root[data-site] .eds>li{flex:none;scroll-snap-align:start;m
 html[data-pro-pages]:root[data-site] .eds>li>a{display:grid;width:auto;justify-content:start;gap:2px;min-width:112px;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--elev-1);color:var(--ink);font:650 14px/1.2 var(--font-sans);text-decoration:none}
 html[data-pro-pages]:root[data-site] .eds>li>a small{font:500 12px/1.2 var(--font-sans);color:var(--ink-2)}
 html[data-pro-pages]:root[data-site] .eds>li:first-child>a{background:color-mix(in srgb,var(--aura) 22%,var(--surface));border-color:color-mix(in srgb,var(--aura) 45%,transparent)}
-html[data-pro-pages]:root[data-site] .clamp-more{background:linear-gradient(90deg,transparent,var(--clamp-bg,var(--pro-page)) 42%)}
-html[data-pro-pages]:root[data-site] [data-clamp-open="1"]>.clamp-more{background:none}
 /* The stage is a column flex box taller than the screen: without this the tape card (overflow hidden) shrinks to nothing. */
 html[data-pro-pages]:root[data-site] .stage>:is(.ticker-strip,.tape,.pro-statusrow,.cmd){flex:none}
 html[data-pro-pages]:root[data-site] :is(.ticker-strip,.tape) *{scrollbar-width:none}

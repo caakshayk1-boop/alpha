@@ -1,6 +1,6 @@
 /* Company page, rebuild R1 (7 Dec 2026). Hero (identity, price, range, returns | score, tiles, desk),
    a sticky section nav, then every section open. Kit parts live in @askakshay/ui/components/kit. */
-.co-body { --kit-snav-top: 92px; --kit-pad: 20px; }
+.co-body { --kit-snav-top: var(--pro-head-h, 68px); --kit-pad: 20px; }
 
 /* hero */
 .co-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0; }

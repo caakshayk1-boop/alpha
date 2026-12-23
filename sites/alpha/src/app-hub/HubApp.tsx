@@ -8,6 +8,7 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
    site's own feeds; nothing is guessed. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useTrips, useWatch, loadDay, type Quote, type Series } from './store.ts';
+import { plainDay } from '@askakshay/ui/components/price-list';
 import { feedCards, fmt, makeMatcher, quoteOf, search, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Stock, type Trip, type TripKind } from './rules.ts';
 import { Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
 import { closeBasis, quoteBasis, followIntraday, TRIP_LIMIT } from './trust.ts';
@@ -318,7 +319,7 @@ function NotebookIndex(p: Ctx) {
               <ScoreRing v={s.comp} />
               <b className="nb-card-sym">{s.sym}</b>
               {s.name.toUpperCase() !== s.sym && <small className="nb-card-name">{s.name}</small>}
-              {lens !== 'results' && !q.live && <small className="nb-close">Close · {s.asOf || 'date unavailable'}</small>}
+              {lens !== 'results' && !q.live && <small className="nb-close">Close · {s.asOf ? plainDay(s.asOf) : 'date unavailable'}</small>}
               <span className="nb-card-foot">{lens === 'results' && s.next
                 ? <span className="nb-card-date">Reports {new Date(s.next + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</span>
                 : <><Roll key={q.live ? 'trade' : 'close'} className="nb-card-px" value={q.px} prefix="₹" /><Chg v={q.pct} /></>}</span>

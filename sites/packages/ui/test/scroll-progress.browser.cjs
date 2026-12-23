@@ -52,15 +52,24 @@ async function route(page, site, dist) {
   try {
     for (const site of sites) {
       const dist = resolve(outputPath, site, 'dist'), paths = inventory(dist, site);
-      for (const width of [320, 390, 1280]) {
+      // 23 Dec 2026 (owner: nothing sits on top of the page): below 1200px there is no empty margin for the control, so it stays away.
+      for (const width of [390, 820]) {
+        const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce', serviceWorkers: 'block' }), origin = await route(page, site, dist);
+        await page.goto(origin + homeOf(site));
+        await page.evaluate(() => { const tower = document.createElement('div'); tower.style.height = '1400px'; document.querySelector('main').append(tower); const s = document.querySelector('.app > .stage'), root = s && s.scrollHeight > s.clientHeight ? s : document.scrollingElement; root.scrollTop = (root.scrollHeight - root.clientHeight) / 2; });
+        await page.waitForFunction(sel => Number(document.querySelector(sel).textContent.replace('%', '')) >= 40, percent);
+        assert.equal(await page.locator('[data-scroll-progress]').isVisible(), false, site + ' control covers nothing at ' + width);
+        await page.close();
+      }
+      for (const width of [1200, 1440, 1280]) {
         const reduced = width !== 1280;
-        const page = await browser.newPage({ viewport: { width, height: 850 }, locale: 'en-IN', reducedMotion: reduced ? 'reduce' : 'no-preference', hasTouch: width === 390, serviceWorkers: 'block' });
+        const page = await browser.newPage({ viewport: { width, height: 850 }, locale: 'en-IN', reducedMotion: reduced ? 'reduce' : 'no-preference', hasTouch: width === 1440, serviceWorkers: 'block' });
         page.setDefaultTimeout(7000);
         const errors = [];
         page.on('pageerror', e => errors.push(e.message));
         const origin = await route(page, site, dist);
         const widget = page.locator('[data-scroll-progress]');
-        for (const path of (width === 320 ? paths : [homeOf(site)])) {
+        for (const path of (width === 1200 ? paths : [homeOf(site)])) {
           assert.equal((await page.goto(origin + path)).status(), 200, site + path);
           assert.equal(await widget.count(), 1, site + path);
           assert.equal(await widget.isVisible(), false, site + path + ' top hidden');
@@ -107,7 +116,7 @@ async function route(page, site, dist) {
         await page.evaluate(() => { document.getElementById('qa-scroll-spacer').style.height = '2600px'; });
         console.log('scroll progress check:', site, width, await page.evaluate(() => { const r = window.qaRoot(); const m = document.querySelector('main'); return [r.className || r.tagName, r.scrollTop, r.scrollHeight, r.clientHeight, m?.closest('.stage') ? 'main in stage' : 'main outside stage'].join(' '); }));
         await page.waitForFunction(sel => document.querySelector(sel).textContent !== '100%', percent);
-        if (width === 390) {
+        if (width === 1440) {
           box = await widget.boundingBox();
           await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
         } else {
@@ -142,7 +151,7 @@ async function route(page, site, dist) {
         assert.deepEqual(errors, [], site + ' errors at ' + width);
         await page.close();
       }
-      console.log('scroll progress:', site, paths.length, 'route families, 320/390/1280, dynamic resize, keyboard/touch and safe dock passed');
+      console.log('scroll progress:', site, paths.length, 'route families, 1200/1280/1440, away below that, dynamic resize, keyboard/touch and safe dock passed');
     }
   } finally { await browser.close(); }
 })().catch((err) => { console.error(err); process.exitCode = 1; });

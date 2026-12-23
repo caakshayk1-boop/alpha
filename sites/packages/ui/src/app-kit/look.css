@@ -114,18 +114,19 @@ html:root[data-site] main :is(.kit-ph-lede, .page-head > .t-standfirst) { font-s
 html:root[data-site] main :is(p.asof, p.note) { font-size: 12.5px; line-height: 1.5; }
 html:root[data-site] main .co-name { font-size: clamp(1.55rem, 4vw, 2.2rem); letter-spacing: -0.03em; }
 
-/* the clamp: lead three lines, notes two, "More" over the last line (app-clamp.mjs adds the button) */
+/* the clamp: lead three lines, notes two, "More" at the end of the last line with the words flowing around it (app-clamp.mjs adds the button) */
 html:root[data-site] main:not([data-doc]) :is(.kit-ph-lede, .page-head > .t-standfirst, p.asof, p.note):not(:is(.notice, .site-disclosure, [role="note"], form, label, details, dialog, table, .co-hero, .kit-tile, .acct, [data-noclamp], .hs-items, astro-island) *):not([data-clamp-open="1"]) {
   position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 html:root[data-site] main:not([data-doc]) :is(.kit-ph-lede, .page-head > .t-standfirst):not(astro-island *):not([data-clamp-open="1"]) { -webkit-line-clamp: 3; line-clamp: 3; }
-html:root[data-site] main [data-clamp-open="1"] { position: relative; padding-bottom: 1.6em; }
-html:root[data-site] .clamp-more { position: absolute; right: 0; bottom: 0; padding: 0 2px 0 3.2em; border: 0; font: 650 12.5px/1.55 var(--font-sans); color: var(--ink); cursor: pointer;
-  background: linear-gradient(90deg, transparent, var(--clamp-bg, var(--paper)) 42%); }
-html:root[data-site] .clamp-more { font-size: inherit; line-height: inherit; }
+html:root[data-site] main [data-clamp-done]:not([data-clamp-open="1"]) { display: block !important; max-height: calc(var(--clamp-line) * var(--clamp-lines)); }
+html:root[data-site] .clamp-room { float: right; width: 0; height: calc(var(--clamp-line) * (var(--clamp-lines) - 1)); }
+html:root[data-site] .clamp-more { position: relative; float: right; clear: both; height: var(--clamp-line); padding: 0 1px 0 6px; border: 0; background: none; font: 650 12.5px/1 var(--font-sans); font-size: inherit; line-height: var(--clamp-line); color: var(--ink); cursor: pointer; }
+html:root[data-site] :not([data-clamp-open="1"]) > .clamp-more::before { content: '… '; font-weight: 400; color: var(--ink-3); }
 /* the word stays on its line; the finger gets 44 px */
 html:root[data-site] .clamp-more::after { content: ''; position: absolute; inset: -12px -8px; }
-@supports (overflow: clip) { html:root[data-site] main [data-clamp-done] { overflow: clip; overflow-clip-margin: 14px; } }
-html:root[data-site] [data-clamp-open="1"] > .clamp-more { background: none; padding-left: 0; }
+@supports (overflow: clip) { html:root[data-site] main [data-clamp-done] { overflow: clip; overflow-clip-margin: 14px; } html:root[data-site] main [data-clamp-done]:not([data-clamp-open="1"]) { overflow-clip-margin: 0px; } }
+html:root[data-site] [data-clamp-open="1"] > .clamp-room { display: none; }
+html:root[data-site] [data-clamp-open="1"] > .clamp-more { float: none; display: block; padding-left: 0; }
 html:root[data-site] .clamp-more:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 
 /* in-page menus (the old underlined link rows) become a row of chips */

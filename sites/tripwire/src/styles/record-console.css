@@ -5,6 +5,7 @@
 .curve-total { display: block; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .curve-head .asof { display: block; }
 .curve-meta { text-align: right; }
+@media (max-width: 720px) { .curve-meta { text-align: left; } }
 /* The Record's newer anchors clear the sticky navigation like the older ones (rule kept with
    engine-scorecards.css for #lines/#closed/#voids/#sitout). */
 #curve, #calendar { scroll-margin-top: max(7.5rem, var(--terminal-anchor-offset, 0px)); }
