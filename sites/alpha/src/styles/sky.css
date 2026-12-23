@@ -235,9 +235,9 @@
 .mag-deck { color: var(--night-2); max-width: 62ch; }
 .mag-byline { font-size: var(--t-small); color: var(--night-2); margin: var(--s3) 0 0; }
 .mag-byline a { color: var(--saffron-text); font-weight: 600; }
-.mag-contents { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); align-items: baseline; margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--night-line); }
+.mag-contents { display: flex; flex-wrap: wrap; gap: 0 var(--s4); align-items: center; margin-top: var(--s6); padding-top: var(--s4); border-top: 1px solid var(--night-line); }
 .mag-contents-h { font: 600 var(--t-label) var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--saffron-text); }
-.mag-contents a { color: var(--night-ink); font-weight: 550; text-decoration: none; }
+.mag-contents a { display: inline-flex; align-items: center; min-height: 44px; color: var(--night-ink); font-weight: 550; text-decoration: none; }
 .mag-contents a:hover { color: var(--saffron-text); }
 .mag-contents a:focus-visible, .cat-contents a:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 /* The Catalogue's contents: constellations with counts, each opening the table filtered to that sector. */

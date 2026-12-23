@@ -5,7 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 concurrency:
-  group: ci-${{ github.ref }}
+  # A merged pull request's github.ref becomes refs/heads/main, so its checks joined this queue and cancelled the live release
+  # (23 Dec 2026). Pull requests get a queue of their own.
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}', github.ref) }}
   cancel-in-progress: true
 jobs:
   sites:

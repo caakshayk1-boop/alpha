@@ -7,15 +7,18 @@
 .rv-panel > header h2 { margin: 0; }
 .rv-panel > header .asof { text-align: right; }
 .rv-panel .rows { margin: 0; }
-.rv-row { align-items: flex-start; gap: 12px; }
-.rv-row > a { display: grid; gap: 1px; text-decoration: none; color: inherit; flex: none; min-width: 132px; }
+/* .rows > li.frow is a four-column grid for the Desk's price rows; on a phone it gave the company name no width at all and
+   printed it over the change. These rows are a name beside a sentence, so they are laid out as one. */
+.rows > li.rv-row { display: flex; align-items: center; gap: 4px 12px; }
+.rv-row > a { display: grid; align-content: center; gap: 1px; min-height: 44px; text-decoration: none; color: inherit; flex: 0 0 210px; min-width: 0; }
 .rv-row > a small { color: var(--ink-2); }
 /* A departed name's plain cell: same shape as the link cell, no link — it has no dossier. */
-.rv-row > .rv-plain { display: grid; gap: 1px; color: inherit; flex: none; min-width: 132px; }
+.rv-row > .rv-plain { display: grid; align-content: center; gap: 1px; min-height: 44px; color: inherit; flex: 0 0 210px; min-width: 0; }
 .rv-row > .rv-plain small { color: var(--ink-2); }
 .rv-changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; flex: 1; }
 .rv-changes li { display: flex; align-items: center; gap: 8px; }
-.rv-chg { flex: 1; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rv-chg { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.rv-chg > span, .rv-changes li > span { flex: 1; min-width: 0; }
 .rv-chg .up { color: var(--good); }
 .rv-chg .down { color: var(--bad); }
 .rv-visit { border-top: 1px solid var(--line); padding: 12px 18px 16px; }
@@ -62,7 +65,8 @@
   .ask-form input { flex-basis: 100%; }
 }
 @media (max-width: 640px) {
-  .rv-row { flex-wrap: wrap; }
-  .rv-row > a { min-width: 0; }
-  .rv-row > .rv-plain { min-width: 0; }
+  .rows > li.rv-row { flex-wrap: wrap; }
+  .rv-row > a, .rv-row > .rv-plain { flex: 1 1 calc(100% - 50px); }
+  .rv-row > :is(.rv-chg, .rv-changes, .rv-reasons) { flex: 1 1 100%; }
+  .rv-row > .rv-visit-lines { flex: 1 1 calc(100% - 60px); }
 }
