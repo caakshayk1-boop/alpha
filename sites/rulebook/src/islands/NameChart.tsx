@@ -11,7 +11,7 @@ export default function NameChart({ sym, levels, markers }: { sym: string; level
   const load = useMemo(() => priceLoader(sym), [sym]);
   return (
     <figure className="nc-panel" aria-label={`Price chart for ${sym} with the ledger's calls on it`}>
-      <PowerChart name={sym} range="1Y" ranges={['1M', '3M', '6M', '1Y', '5Y', 'MAX']} load={load} levels={levels} markers={markers} levelsLabel="Call levels" markersLabel="Ledger calls"
+      <PowerChart name={sym} range="1Y" load={load} levels={levels} markers={markers} levelsLabel="Call levels" markersLabel="Ledger calls"
         defaultLayers={['levels', 'markers']} layersKey="rulebook-chart-layers-v1" styleKey="rulebook-chart-style-v1" />
       <figcaption className="nc-cap">The markers and lines are the ledger’s own calls and levels, kept below in words. Prices are daily, delayed and unofficial, from Yahoo Finance. Longer candles combine daily ones: first open, highest high, lowest low, last close.</figcaption>
     </figure>

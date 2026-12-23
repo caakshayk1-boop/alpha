@@ -14,6 +14,7 @@ import { closeBasis, quoteBasis, followIntraday, TRIP_LIMIT } from './trust.ts';
 import { TABS, MORE, type Tab } from './nav.ts';
 import { moveContext } from '../lib/move-context.ts';
 import { proShell } from '@askakshay/ui/pro/shell';
+import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
 import type { SetId } from '@askakshay/ui/power-chart';
 import { priceSets } from '../lib/price-sets.ts';
@@ -565,7 +566,8 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
   const session = useMemo(() => (bars?.sym === sym ? { day: followIntraday(bars.day, tick) } : undefined), [bars, tick, sym]);
   const chartLoad = useMemo(() => { const daily = priceSets(sym, s?.price, s?.asOf); return (set: SetId, signal: AbortSignal) => (set === 'day' ? pull(-1) : daily(set, signal)); }, [pull, sym, s?.price, s?.asOf]);
   const news = useMemo(() => p.news.filter((n) => p.match(n).includes(sym)).slice(0, 4), [p.news, p.match, sym]);
-  const rb = p.hub?.rulebook?.bySym[sym] ?? [];
+  const pos = usePositions(sym), layers = usePositionLayers(pos.list);
+  const rb = pos.list?.some((x) => x.book === 'Rulebook') ? [] : p.hub?.rulebook?.bySym[sym] ?? [];
   /* The move in context: its size against the stock's usual daily range, and its sector's median on the same basis
      (live quotes against live quotes, the close against the close), never one basis against the other. */
   const why = useMemo(() => {
@@ -585,7 +587,8 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
       {why.length > 0 && <p className="ss-why">{why.join(' · ')}</p>}
       <p className="muted">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</p>
 
-      <PowerChart id={sym} name={sym} size="sheet" range="1D" data={session} load={chartLoad} live={tick} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
+      <PowerChart id={sym} name={sym} size="sheet" range="1D" data={session} load={chartLoad} live={tick} {...layers} levelsLabel="Entry, stop and targets" markersLabel="Paper buys and sells" defaultLayers={POSITION_LAYERS} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
+      <PositionSummary state={pos} live={tick} />
 
       <div className="ss-actions">
         <button type="button" className={`btn ${following ? 'btn-ghost' : 'btn-solid'}`} onClick={() => p.toggleWatch(sym)} aria-pressed={following}>{following ? 'Following' : 'Follow'}</button>
@@ -611,6 +614,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
     </div>
   );
 }
+const POSITION_LAYERS = ['levels', 'markers'];
 function Fact({ k, v, tone: t }: { k: string; v: string; tone?: string }) {
   return <div className="fact"><span>{k}</span><b data-tone={t}>{v}</b></div>;
 }

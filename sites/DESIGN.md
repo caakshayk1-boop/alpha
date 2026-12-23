@@ -499,6 +499,15 @@ static pages print `renderStatic()`, and Radar carries a built copy (`scripts/bu
   highest price is six times the lowest or more, equal steps are equal percentages, and the chart says so.
 - **Lifeline.** The strip under the chart is the whole history. Its window can be moved and resized.
 - **Measure.** Drag with a mouse, or hold two fingers, to read the change between two days.
+- **The position under the chart (23 Dec 2026).** Every share chart carries what the paper books did with that share: the
+  trigger and its readings, entry, exit, the stop, targets and time limit while it is open, and the result
+  (`packages/ui/src/position.ts`, `position.css`, `components/PositionSummary.tsx`). The same positions draw the chart's lines
+  (of the one shown first) and its fills: B bought, S sold, T a target reached. Both are on from the start on a share in a book.
+  One session keeps its own scale, so a level far from today's prices is named above the plot instead of drawn.
+  Tripwire and Rulebook build the facts from their own ledger modules into `/data/positions.json` and answer
+  `/api/position?s=` for their own book only; Alpha joins the two (`worker/positions.mjs`); Radar passes Alpha's answer on
+  without planned stops and targets, because Radar publishes no trading levels. A book that does not answer is named, never
+  shown as "no position".
 - **History.** `/api/chart?s=…&span=2y|max` (`worker/price-history.mjs`). Prices that jump and jump
   straight back are left out and counted under the chart; they are never repaired.
 - **Volume** is a layer like the averages and RSI, and is off by default.

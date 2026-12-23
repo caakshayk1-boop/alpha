@@ -1,9 +1,9 @@
 /* The family's one chart (power-chart.ts). One geometry and one set of marks for all four apps; each app dresses it by the
    --pc-* tokens below, which fall back to its own chart tokens. Text wears text colours; only marks and signed figures wear
    the gain and loss colours, and every one of those also carries a sign or a word. */
-.pc { --pc-ink: var(--ink); --pc-ink2: var(--ink-2); --pc-ink3: var(--ink-3); --pc-paper: var(--card, var(--surface, var(--paper))); --pc-raise: var(--surface-2); --pc-rule: var(--chart-grid, var(--line)); --pc-up: var(--chart-up, var(--up)); --pc-down: var(--chart-down, var(--down));
-  --pc-accent: var(--accent, var(--chart-accent, var(--ink))); --pc-ma: var(--chart-ma, var(--ink-2)); --pc-ma2: var(--chart-ma-2, var(--ink-3)); --pc-rsi: var(--chart-rsi, var(--ink-2)); --pc-bench: var(--chart-bench, var(--ink-3)); --pc-font: var(--font-sans, system-ui, sans-serif); --pc-num: var(--font-num, var(--font-sans, system-ui, sans-serif)); --pc-r: 12px;
-  container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; font-family: var(--pc-font); color: var(--pc-ink); text-align: left; }
+.pc, .pp { --pc-ink: var(--ink); --pc-ink2: var(--ink-2); --pc-ink3: var(--ink-3); --pc-paper: var(--card, var(--surface, var(--paper))); --pc-raise: var(--surface-2); --pc-rule: var(--chart-grid, var(--line)); --pc-up: var(--chart-up, var(--up)); --pc-down: var(--chart-down, var(--down));
+  --pc-accent: var(--accent, var(--chart-accent, var(--ink))); --pc-ma: var(--chart-ma, var(--ink-2)); --pc-ma2: var(--chart-ma-2, var(--ink-3)); --pc-rsi: var(--chart-rsi, var(--ink-2)); --pc-bench: var(--chart-bench, var(--ink-3)); --pc-font: var(--font-sans, system-ui, sans-serif); --pc-num: var(--font-num, var(--font-sans, system-ui, sans-serif)); --pc-r: 12px; }
+.pc { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; font-family: var(--pc-font); color: var(--pc-ink); text-align: left; }
 .pc *, .pc *::before { box-sizing: border-box; }
 .pc.pc :is(p, dl, dd) { margin: 0; }
 .pc button { font-family: inherit; }
@@ -62,7 +62,8 @@
 .pc-bench { fill: none; stroke: var(--pc-bench); stroke-width: 1.7; stroke-dasharray: 5 4; }
 .pc-rsi { fill: none; stroke: var(--pc-rsi); stroke-width: 1.6; } .pc-rsib { fill: var(--pc-ink3); opacity: .12; }
 .pc-level { stroke: var(--pc-ink2); stroke-width: 1.2; stroke-dasharray: 7 4; opacity: .85; } .pc-level.lv-stop { stroke: var(--pc-down); } .pc-level.lv-target { stroke: var(--pc-up); }
-.pc-mk { fill: var(--pc-ink); stroke: var(--pc-paper); stroke-width: 1.5; stroke-linejoin: round; } .pc-mk.mk-info { fill: var(--pc-ink3); }
+/* A fill on the chart: B bought, S sold, T a target reached. */
+.pc-mk :is(rect, path) { fill: var(--pc-ink); stroke: var(--pc-paper); stroke-width: 1.2; stroke-linejoin: round; } .pc-mk text { fill: var(--pc-paper); font: 700 10.5px var(--pc-num); } .pc-mk.mk-info :is(rect, path) { fill: var(--pc-paper); stroke: var(--pc-ink2); } .pc-mk.mk-info text { fill: var(--pc-ink); }
 .pc-tag rect { fill: var(--tone, var(--pc-ink)); } .pc-tag text { fill: var(--pc-paper); font: 650 11px var(--pc-num); font-variant-numeric: tabular-nums; }
 .pc-tag.ink { --tone: var(--pc-ink); }
 .pc-tag:is(.lv-entry, .lv-ref, .lv-stop, .lv-target) rect { fill: var(--pc-raise); } .pc-tag:is(.lv-entry, .lv-ref, .lv-stop, .lv-target) text { fill: var(--pc-ink); }
@@ -104,4 +105,4 @@
 @media (forced-colors: active) { .pc-seg button[aria-pressed=true], .pc-ranges button[aria-pressed=true] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 @media print { .pc-tools, .pc-lifebox, .pc-ranges { display: none; } }
 /* Four looks: the same chart in each app's own corners. Colour and type arrive through the tokens above. */
-html[data-id=tripwire] .pc { --pc-r: 8px; } html[data-id=notebook] .pc { --pc-r: 16px; }
+html[data-id=tripwire] :is(.pc, .pp) { --pc-r: 8px; } html[data-id=notebook] :is(.pc, .pp) { --pc-r: 16px; }

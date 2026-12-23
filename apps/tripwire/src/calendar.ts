@@ -59,3 +59,8 @@ export function holidayStatement(): string {
 }
 /** True on a day the calendar lists as a special (Muhurat) session: a print then can be current although the ordinary clock says shut. Its hours are not modelled. */
 export const isSpecialDay = (day: string): boolean => !!SPECIAL[day];
+/** The session a position runs out of time: its entry session is the first of `horizon`. Null past the published holiday calendar. */
+export function lastSession(entryDay: string, horizon: number): string | null {
+  let d = entryDay; for (let i = 1; i < horizon; i++) { d = nextSession(d); if (!covered(d)) return null; }
+  return covered(d) ? d : null;
+}

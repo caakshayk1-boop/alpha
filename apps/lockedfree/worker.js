@@ -4,6 +4,7 @@ import { RESEARCH_PATH, researchBrief } from '../../worker/research-brief.mjs';
 import { DurableObject } from 'cloudflare:workers';
 import { relayMarketTicker } from '../../worker/market-ticker.mjs';
 import { priceHistory } from '../../worker/price-history.mjs';
+import { ownPosition } from '../../worker/positions.mjs';
 const SYM = /^[A-Z0-9&-]{1,20}$/;
 export const INDEX = { NIFTY: '^NSEI', BANKNIFTY: '^NSEBANK', SENSEX: '^BSESN', NIFTYIT: '^CNXIT', NIFTYPHARMA: '^CNXPHARMA', INDIAVIX: '^INDIAVIX',
   /* sector indices for the home live board; an unrecognised ticker simply comes back missing and its tile shows a dash */
@@ -19,6 +20,13 @@ export function parseChart(j) {
   const r = j?.chart?.result?.[0]; const ts = r?.timestamp, q = r?.indicators?.quote?.[0]; if (!Array.isArray(ts) || !q || !Array.isArray(q.close)) return [];
   const ok = (x) => typeof x === 'number' && Number.isFinite(x); const rd = (x) => Math.round(x * 100) / 100; const out = [];
   for (let i = 0; i < ts.length; i++) { const o = q.open?.[i], h = q.high?.[i], l = q.low?.[i], c = q.close[i]; if (ok(o) && ok(h) && ok(l) && ok(c)) out.push({ t: new Date((ts[i] + 19800) * 1000).toISOString().slice(0, 10), o: rd(o), h: rd(h), l: rd(l), c: rd(c), v: ok(q.volume?.[i]) ? Math.round(q.volume[i]) : null }); } return out;
+}
+/** Pure. The latest session's line, as the family's chart reads it: { t (epoch seconds), c, prev }. A minute without a close is left out; under two points there is no line. */
+export function parseSession(j) {
+  const r = j?.chart?.result?.[0], ts = r?.timestamp, c = r?.indicators?.quote?.[0]?.close, prev = r?.meta?.chartPreviousClose ?? r?.meta?.previousClose; if (!Array.isArray(ts) || !Array.isArray(c)) return null;
+  const out = { t: [], c: [], prev: typeof prev === 'number' && prev > 0 ? prev : null };
+  ts.forEach((t, i) => { if (typeof t === 'number' && typeof c[i] === 'number' && Number.isFinite(c[i]) && c[i] > 0) { out.t.push(t); out.c.push(Math.round(c[i] * 100) / 100); } });
+  return out.t.length > 1 ? out : null;
 }
 async function yahoo(ysym, range, interval, ttl) {
   const period = range === 'max' ? `period1=0&period2=${Math.floor(Date.now() / 86400000) * 86400 + 86400}` : `range=${range}`;
@@ -120,10 +128,15 @@ export default {
       if (req.method === 'PUT') { let b; try { b = await req.json(); } catch { return json({ error: 'Bad JSON.' }, 400); } const rows = Array.isArray(b?.rows) ? b.rows : []; if (rows.length > 20000 || !rows.every((r) => typeof r?.email === 'string' && EMAIL.test(r.email) && r.email.length <= 254 && r.consent === CONSENT && typeof r.at === 'string')) return json({ error: 'Rows rejected: every row needs a valid email, the current consent text and a time.' }, 400); return json({ ok: true, restored: await stub.restore(rows) }); }
       return json({ rows: await stub.all() });
     }
-    if (url.pathname === '/api/quotes' || url.pathname === '/api/chart') {
+    if (url.pathname === '/api/position') return ownPosition(req, env, SEC);
+    if (url.pathname === '/api/quotes' || url.pathname === '/api/chart' || url.pathname === '/api/intraday') {
       if (env.QUOTE_LIMIT) { const ip = req.headers.get('cf-connecting-ip') || 'x'; const { success } = await env.QUOTE_LIMIT.limit({ key: ip }); if (!success) return json({ error: 'Too many requests.' }, 429); }
       const q = url.searchParams.get('s') || ''; if (q.length > 800) return json({ error: 'Too long.' }, 400);
       if (url.pathname === '/api/chart') { const full = await priceHistory(req, ctx, { headers: SEC }); if (full) return full; const y = yahooSymbol(q.toUpperCase()); if (!y) return json({ error: 'Bad symbol.' }, 400); try { return json({ ok: true, source: 'Yahoo Finance, delayed and unofficial', points: parseChart(await yahoo(y, 'max', '1d', 900)) }); } catch (e) { return json({ ok: false, error: 'Upstream unavailable.' }, 502); } }
+      if (url.pathname === '/api/intraday') {                                                // one share's latest session in five-minute closes: the chart's 1D
+        const s = q.toUpperCase().trim(), y = yahooSymbol(s); if (!y) return json({ error: 'Bad symbol.' }, 400);
+        try { const line = parseSession(await yahoo(y, '1d', '5m', 60)); return json({ ok: !!line, source: 'Yahoo Finance, delayed and unofficial', quotes: line ? { [s]: line } : {}, missing: line ? [] : [s] }); } catch { return json({ ok: false, error: 'Upstream unavailable.' }, 502); }
+      }
       const syms = [...new Set(q.toUpperCase().split(',').map((x) => x.trim()).filter(Boolean))]; if (!syms.length || syms.length > 40 || syms.some((x) => !yahooSymbol(x))) return json({ error: 'Between 1 and 40 valid symbols.' }, 400);
       const got = await Promise.allSettled(syms.map(async (x) => [x, parseQuote(await yahoo(yahooSymbol(x), '1d', '1m', 10))])); const quotes = {}, missing = [];
       got.forEach((g, i) => { if (g.status === 'fulfilled' && g.value[1]) quotes[syms[i]] = g.value[1]; else missing.push(syms[i]); });

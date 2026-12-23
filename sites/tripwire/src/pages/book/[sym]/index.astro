@@ -3,16 +3,19 @@ import QuoteList from '@askakshay/ui/components/QuoteList.astro';
 import { lastClose } from '../../../lib/display-prices.ts';
 import Shell from '../../../layouts/Shell.astro';
 import { bookSymbols, symBook, symSlug, engineName } from '../../../lib/book-chart.ts';
-import { longDate, px, r } from '../../../lib/fmt.ts';
+import { longDate } from '../../../lib/fmt.ts';
 import '@askakshay/ui/power-chart.css';
+import '@askakshay/ui/position.css';
 import '../../../styles/book-chart.css';
 import { renderStatic } from '@askakshay/ui/power-chart';
+import { positionHtml, positionLayers } from '@askakshay/ui/position';
+import { symPositions } from '../../../lib/positions.ts';
 import { bookChart } from '../../../islands/BookChart.tsx';
 
 /* One name in the paper book (5 Dec 2026): its price chart with the book's own levels and fills
-   drawn on it — Tripwire's unique layer. The levels are @tw/levels.ts' one definition, computed
-   from the ledger at build time; the panels below the chart are the same figures in words, with
-   their dates, so nothing on the chart is the only copy of itself. A name the engines picked but
+   drawn on it — Tripwire's unique layer. The lines, the fills and the summary under the chart come
+   from the same positions (lib/positions.ts), so the chart can never show the levels of a later pick
+   that the book does not hold. A name the engines picked but
    the book never took shows the chart with no levels and the stance stated plainly; a name the
    book never touched has no page here at all. */
 export async function getStaticPaths() {
@@ -20,6 +23,7 @@ export async function getStaticPaths() {
 }
 const { book: b } = Astro.props;
 if (!b) throw new Error('book chart page built without a book');
+const positions = symPositions(b.sym), { levels, markers } = positionLayers(positions);
 const stanceLine = b.stance === 'held'
   ? `The book holds this name on paper: ${b.held.map((h) => engineName(h.engine)).join(', ')}.`
   : b.stance === 'watched'
@@ -38,26 +42,12 @@ const stanceLine = b.stance === 'held'
     {/* The resting chart is printed here and an external module (islands/book-chart-entry.ts) brings it to life in the same
         place at the same size, so nothing below moves. */}
     <figure class="bc-panel" aria-label={`Price chart for ${b.sym} with the paper book's levels`}>
-      <div id="book-chart"><div class="pc pc-page" set:html={renderStatic(bookChart(b.sym, b.levels, b.markers))} /></div>
-      <figcaption class="bc-cap">The lines and markers are the paper book’s own levels and fills, listed below with their dates. Prices are daily, delayed and unofficial, from Yahoo Finance. Longer candles combine daily ones: first open, highest high, lowest low, last close.</figcaption>
+      <div id="book-chart"><div class="pc pc-page" set:html={renderStatic(bookChart(b.sym, levels, markers))} /></div>
+      <figcaption class="bc-cap">The lines and markers are the paper book’s own levels and fills, explained below. Prices are daily, delayed and unofficial, from Yahoo Finance. Longer candles combine daily ones: first open, highest high, lowest low, last close.</figcaption>
+      <section class="pp" aria-label="Paper position" set:html={positionHtml(positions, { noLink: true }, [], ['Tripwire'])} />
     </figure>
-    <script type="application/json" id="book-chart-data" set:html={JSON.stringify({ sym: b.sym, levels: b.levels, markers: b.markers })} />
+    <script type="application/json" id="book-chart-data" set:html={JSON.stringify({ sym: b.sym, levels, markers })} />
     <script>import '../../../islands/book-chart-entry.ts';</script>
-    {b.levels.length > 0 && <section aria-labelledby="bc-levels-h">
-      <h2 class="t-heading" id="bc-levels-h">The levels on the chart</h2>
-      <table class="bc-levels">
-        <thead><tr><th scope="col">Level</th><th scope="col">Price</th><th scope="col">Set</th></tr></thead>
-        <tbody>{b.levels.map((l) => <tr><td>{l.label}</td><td>₹{px(l.value)}</td><td>{b.levelDate ? `Pick of ${longDate(b.levelDate)}` : '—'}</td></tr>)}</tbody>
-      </table>
-      {b.levelNote && <p class="asof">{b.levelNote} All levels are paper levels from the published book.</p>}
-    </section>}
-    {b.held.length > 0 && <section aria-labelledby="bc-held-h">
-      <h2 class="t-heading" id="bc-held-h">Held by the engines</h2>
-      <div class="bc-rows">{b.held.map((h) => <article class="bc-row">
-        <div class="bc-row-head"><b>{engineName(h.engine)}</b><span>{h.state === 'open' ? 'Open' : 'Taken — awaiting its entry'}</span><span class="asof">Picked {longDate(h.asOf)} · score {h.score} · rank {h.rank}</span></div>
-        <p>{h.entry != null ? <>Filled {h.entryDay ? longDate(h.entryDay) : ''} at ₹{px(h.entry)}. </> : <>No fill recorded yet. </>}Stop ₹{px(h.stop)}{h.t1 != null ? <> · target 1 ₹{px(h.t1)}</> : ''}{h.t2 != null ? <> · target 2 ₹{px(h.t2)}</> : ''} — paper levels from the book.</p>
-      </article>)}</div>
-    </section>}
     {b.watching.length > 0 && <section aria-labelledby="bc-watch-h">
       <h2 class="t-heading" id="bc-watch-h">Watched, not held</h2>
       <div class="bc-rows">{b.watching.map((w) => <article class="bc-row">
@@ -65,13 +55,5 @@ const stanceLine = b.stance === 'held'
         <p>{w.note}.</p>
       </article>)}</div>
     </section>}
-    {b.closed.length > 0 && <section aria-labelledby="bc-closed-h">
-      <h2 class="t-heading" id="bc-closed-h">Closed on this name</h2>
-      <div class="bc-rows">{b.closed.map((c) => <article class="bc-row">
-        <div class="bc-row-head"><b>{engineName(c.engine)}</b><span>{c.r != null ? r(c.r) : 'Result not published'}</span><span class="asof">Picked {longDate(c.asOf)}</span></div>
-        <p>{c.entryDay ? <>In {longDate(c.entryDay)}</> : 'Entry date not published'}{c.exitDay ? <> · out {longDate(c.exitDay)}</> : ''}{c.exit != null ? <> at ₹{px(c.exit)}</> : ''}{c.reason ? <> · {c.reason}</> : ''}.</p>
-      </article>)}</div>
-    </section>}
-    {!b.held.length && !b.watching.length && !b.closed.length && <p class="empty-word">The book has no position, pick or closed record for this name.</p>}
   </div>
 </Shell>

@@ -8,6 +8,7 @@ import { RESEARCH_PATH, researchBrief } from '../../worker/research-brief.mjs';
 import { runPipeline, compactEvent } from './news/pipeline.js';
 import { relayMarketTicker } from '../../worker/market-ticker.mjs';
 import { priceHistory } from '../../worker/price-history.mjs';
+import { ownPosition } from '../../worker/positions.mjs';
 import { buildRegistry } from './news/entities.js';
 import { parseFeed } from './news/feed.js';
 import { FEEDS, QUERY_SCHEMA } from './news/config.js';
@@ -36,7 +37,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
 export const LIMITS = { quote: [90, 60], history: [40, 60], news: [20, 60], file: [60, 60], health: [20, 60] };
 /** The route -> allowance class table. A route that calls an upstream is listed here or it is not served. */
 export const ROUTE_CLASS = { '/api/tick': 'quote', '/api/market-ticker': 'quote', '/api/intraday': 'quote', '/api/pulse': 'quote', '/api/macro': 'quote', '/api/breadth': 'quote', '/api/news/catchup': 'quote',
-  '/api/chart': 'history', '/api/bars': 'history', '/api/news': 'news', '/api/news/version': 'file', '/api/ledger': 'file', '/api/factors': 'file', '/api/rsi': 'file', '/api/fiidii': 'file', '/api/snapshots': 'file', '/api/health': 'health' };
+  '/api/chart': 'history', '/api/bars': 'history', '/api/news': 'news', '/api/news/version': 'file', '/api/ledger': 'file', '/api/factors': 'file', '/api/rsi': 'file', '/api/fiidii': 'file', '/api/snapshots': 'file', '/api/position': 'file', '/api/health': 'health' };
 const MAX_RAW_LIST = 1400;           // characters of a symbol list: sixty 20-character symbols and their commas, so a hundred-thousand-comma list is refused before it is split
 const MAX_SEARCH = 2000;             // characters of any /api query string
 /** Pure. A symbol list from its raw query value: upper-cased, trimmed, de-duplicated and SORTED (so `B,A` and `A,B` are one cache entry). null when it is too long, too many, or any symbol is not
@@ -609,6 +610,10 @@ export default {
     if (url.pathname === '/api/bars' || url.pathname === '/api/bars/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
       return bars(url, ctx);
+    }
+    if (url.pathname === '/api/position' || url.pathname === '/api/position/') {
+      if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
+      return ownPosition(request, env, SECURITY);          // what the paper book did with one share: the summary under every chart
     }
     if (url.pathname === '/api/chart' || url.pathname === '/api/chart/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);

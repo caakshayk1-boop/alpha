@@ -11,7 +11,7 @@ export default function PowerChart({ id, ...options }: ChartOptions & { id?: str
   const [html] = useState(() => ({ __html: renderStatic(options) })), latest = useRef(options); latest.current = options;
   const key = id ?? options.name;
   useEffect(() => { first.current = true; const h = mountChart(host.current as HTMLDivElement, latest.current); chart.current = h; return () => { h.destroy(); chart.current = null; }; }, [key]);
-  const { data, levels, markers, load, live } = options;
-  useEffect(() => { if (first.current) { first.current = false; return; } chart.current?.update({ data, levels, markers, load, live }); }, [data, levels, markers, load, live?.px, live?.t]);
+  const { data, levels, levelsLabel, defaultLayers, markers, load, live } = options;
+  useEffect(() => { if (first.current) { first.current = false; return; } chart.current?.update({ data, levels, levelsLabel, defaultLayers, markers, load, live }); }, [data, levels, markers, load, live?.px, live?.t]);
   return <div ref={host} className={`pc pc-${options.size ?? 'page'}${options.unit === 'value' ? ' pc-curve' : ''}`} dangerouslySetInnerHTML={html} />;
 }

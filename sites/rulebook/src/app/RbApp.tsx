@@ -14,7 +14,9 @@ import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
-import { priceLoader, type Level } from '@askakshay/ui/power-chart';
+import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
+import type { PaperPosition } from '@askakshay/ui/position';
+import { priceLoader } from '@askakshay/ui/power-chart';
 const pctWords = (v: number) => fmt.pct(v);
 
 function readHash(): { tab: Tab; sym: string | null } {
@@ -383,6 +385,8 @@ function Book(p: P) {
   );
 }
 
+/** What the page already holds about an open entry, so the summary stands at once and still stands offline. */
+const seedOf = (d: RbData) => (e: Entry): PaperPosition[] => (e.entry && e.entryPx != null ? [{ id: e.id, book: 'Rulebook', rule: screenName(d, e.screen), state: 'open', signal: e.entry, entry: { day: e.entry, px: e.entryPx }, stop: e.stop, targets: e.target != null ? [{ px: e.target }] : [], lastDay: e.exitBy, mark: e.last != null && e.markDay ? { px: e.last, day: e.markDay } : null, qty: e.qty, put: e.invested, why: [], href: e.href ?? '/record/' }] : []);
 function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
   const matches = d.open.filter(o => o.sym === sym);
   const [selected, setSelected] = useState(entry);
@@ -390,7 +394,8 @@ function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
   const past = d.closed.filter((c) => c.sym === sym);
   const load = useMemo(() => priceLoader(sym), [sym]);
   const quote = state?.quotes.get(sym);
-  const levels = useMemo<Level[]>(() => (e ? ([['Entry', e.entryPx, 'entry'], ['Stop', e.stop, 'stop'], ['Target', e.target, 'target']] as const).flatMap(([label, value, tone]) => (typeof value === 'number' && value > 0 ? [{ label, value, tone }] : [])) : []), [e?.entryPx, e?.stop, e?.target]);
+  const seed = useMemo(() => matches.flatMap(seedOf(d)), [d, sym]);
+  const pos = usePositions(sym, seed), layers = usePositionLayers(pos.list, e?.id), live = quote?.t != null ? { px: quote.px, t: quote.t } : null;
   const mark = e ? marks[e.id] ?? entryMark(e, null, 0) : null;
   const px = mark?.px ?? null;
   const m = e ? liveMove(e, px) : null;
@@ -407,16 +412,15 @@ function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
       <Research sym={sym} key={sym} />
       {e && mark && <><div className="ss-price"><Roll value={px} prefix="₹" /><span className="r-big" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></div><p className="rb-basis">{markLabel(mark)}{mark.source === 'delayed' ? ' · Yahoo Finance, unofficial' : ''}</p></>}
       <div className="ss-chart">
-        <PowerChart id={sym} name={sym} size="sheet" range="6M" ranges={['1M', '3M', '6M', '1Y', '5Y', 'MAX']} load={load} live={quote?.t != null ? { px: quote.px, t: quote.t } : null} levels={levels} levelsLabel="Entry, stop and target" defaultLayers={['levels']} layersKey="rulebook-chart-layers-v1" styleKey="rulebook-chart-style-v1" />
+        <PowerChart id={sym} name={sym} size="sheet" range="6M" load={load} live={live} levels={layers.levels} levelsLabel="Entry, stop and target" markers={layers.markers} markersLabel="Fills and exits" defaultLayers={['levels', 'markers']} layersKey="rulebook-chart-layers-v1" styleKey="rulebook-chart-style-v1" />
       </div>
+      <PositionSummary state={pos} live={live} focus={e?.id} books={['Rulebook']} noLink />
       {e && (
         <div className="ss-grid">
-          <Fact k="Entry" v={rs(e.entryPx, false, 2)} /><Fact k="Stop" v={rs(e.stop, false, 2)} /><Fact k="Target" v={rs(e.target, false, 2)} />
-          <Fact k="Shares" v={e.qty != null ? e.qty.toLocaleString('en-IN') : '—'} /><Fact k="Put in" v={rs(e.invested)} /><Fact k="Out by" v={dmy(e.exitBy)} />
           <Fact k={`Ledger mark, after charges · ${e.markDay ? dmy(e.markDay) : 'date unavailable'}${e.pct != null ? ` · ${fmt.pct(e.pct)}` : ''}`} v={rs(e.pnl, true)} tone={tone(e.pnl)} /><Fact k="Price move since entry, before charges" v={m ? rs(m.rs, true) : '—'} tone={tone(m?.rs)} />
         </div>
       )}
-      {past.length > 0 && <section className="ss-sec"><h3>Earlier results for {sym}</h3><ul className="closed">{past.map((c, i) => <li key={i}><span>{dmy(c.exit)} · {c.reason}</span><Money v={c.pnl} /></li>)}</ul></section>}
+      {pos.failed && past.length > 0 && <section className="ss-sec"><h3>Earlier results for {sym}</h3><ul className="closed">{past.map((c, i) => <li key={i}><span>{dmy(c.exit)} · {c.reason}</span><Money v={c.pnl} /></li>)}</ul></section>}
       {href && <section className="ss-sec"><h3>The full story</h3><ul className="ss-links"><li><a href={href}>The entry's page: rule, fills and charges<Icon name="out" size={14} /></a></li></ul></section>}
     </div>
   );

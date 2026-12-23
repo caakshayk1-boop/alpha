@@ -22,3 +22,6 @@
   .nc-rules td:first-child { grid-column: 1 / -1; }
   .nc-rules td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
 }
+
+/* The position summary stands between the chart and today's checks, with no rule above it: the chart's panel ends just there. */
+.pp.nc-pos { border-top: 0; margin: 0 0 var(--s6, 2.5rem); padding-top: 0; }

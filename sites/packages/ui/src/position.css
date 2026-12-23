@@ -1,0 +1,37 @@
+/* The position summary (position.ts), under the chart. It wears the chart's own tokens (--pc-*), so it takes each app's colours,
+   corners and type without a rule of its own. Text wears text colours; only signed figures wear gain and loss, always with a sign. */
+.pp.pp { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--pc-rule); color: var(--pc-ink); font-family: var(--pc-font); text-align: left; }
+.pp.pp :is(h3, h4, p, dl, dd, dt, ul, li) { margin: 0; padding: 0; } .pp.pp :is(ul, li) { list-style: none; } .pp.pp li::before { content: none; }
+.pp.pp .pp-h { font: 650 1.1rem/1.3 var(--font-display, var(--pc-font)); letter-spacing: -.01em; color: var(--pc-ink); text-transform: none; }
+.pp.pp h4 { font: 600 .8rem/1.4 var(--pc-font); letter-spacing: 0; text-transform: none; color: var(--pc-ink2); }
+.pp .up { --tone: var(--pc-up); } .pp .down { --tone: var(--pc-down); }
+.pp-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: var(--pc-r); background: var(--pc-raise); }
+.pp-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; } .pp-top > p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pp-state { padding: 3px 9px; border-radius: 99px; background: var(--pc-ink); color: var(--pc-paper); font-weight: 650; font-size: .78rem; line-height: 1.4; white-space: nowrap; }
+.pp-card:is([data-state=closed], [data-state=missed]) .pp-state { background: none; box-shadow: inset 0 0 0 1.5px var(--pc-ink2); color: var(--pc-ink); }
+.pp-rule { font-weight: 600; font-size: .88rem; }
+.pp.pp .pp-res { display: grid; justify-items: end; text-align: right; margin-left: auto; } .pp.pp .pp-res b { font: 700 1.35rem/1.15 var(--pc-num); font-variant-numeric: tabular-nums; color: var(--tone, var(--pc-ink)); }
+.pp-res span { font-size: .78rem; line-height: 1.5; color: var(--pc-ink2); font-variant-numeric: tabular-nums; }
+.pp.pp .pp-say { font-size: .95rem; line-height: 1.55; color: var(--pc-ink); max-width: 68ch; }
+/* Trigger, entry, exit: three stops on one line, read left to right. */
+.pp-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pp-step { position: relative; padding: 18px 10px 0 0; } .pp-step::before { content: ''; position: absolute; top: 5px; left: 0; right: 0; border-top: 2px solid var(--pc-ink); } .pp-step::after { content: ''; position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--pc-ink); }
+.pp-step:last-child::before { content: none; } .pp-step.off::after { background: var(--pc-raise); box-shadow: inset 0 0 0 2px var(--pc-ink2); } .pp-step:has(+ .off)::before { border-top-style: dashed; border-color: var(--pc-ink2); }
+.pp.pp .pp-step dt { font: 600 .78rem/1.4 var(--pc-font); color: var(--pc-ink2); } .pp.pp .pp-step dd { display: grid; } .pp-step b { font: 650 1rem/1.35 var(--pc-num); font-variant-numeric: tabular-nums; } .pp-step span { font-size: .78rem; line-height: 1.45; color: var(--pc-ink2); }
+.pp-plan { display: grid; gap: 10px; } .pp-plan ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px 14px; } .pp-plan li { display: grid; align-content: start; }
+.pp-plan :is(li span, small) { font-size: .78rem; line-height: 1.45; color: var(--pc-ink2); } .pp-plan b { font: 650 .95rem/1.35 var(--pc-num); font-variant-numeric: tabular-nums; }
+.pp-lad { display: block; width: calc(100% - 14px); margin: 0 7px; overflow: visible; } .pp-track { fill: color-mix(in srgb, var(--pc-ink) 14%, transparent); } .pp-fill { fill: var(--tone); }
+.pp-tick { fill: var(--pc-ink2); } .pp-in { fill: var(--pc-ink); } .pp-dot { fill: var(--tone); stroke: var(--pc-raise); stroke-width: 2px; }
+.pp-why { display: grid; gap: 6px; } .pp-why ul { display: grid; gap: 6px; } .pp-why li { font-size: .88rem; line-height: 1.5; color: var(--pc-ink2); overflow-wrap: anywhere; } .pp-why li b { color: var(--pc-ink); font-weight: 600; } .pp-why li b::after { content: '.'; }
+.pp.pp :is(.pp-held, .pp-foot) { font-size: .8rem; line-height: 1.5; color: var(--pc-ink2); font-variant-numeric: tabular-nums; }
+.pp.pp .pp-none { font-size: .88rem; line-height: 1.5; color: var(--pc-ink2); }
+.pp.pp .pp-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--pc-ink); font-weight: 600; font-size: .88rem; text-decoration: underline; text-underline-offset: 3px; }
+.pp-more summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: .88rem; cursor: pointer; } .pp-more summary::before { content: '+'; width: 1.2em; font-weight: 700; } .pp-more[open] summary::before { content: '−'; }
+.pp-more li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--pc-rule); } .pp-more li > :first-child { display: grid; align-content: center; min-width: 0; min-height: 44px; color: inherit; } .pp-more li a b { text-decoration: underline; text-underline-offset: 3px; } .pp-more li > a { text-decoration: none; } .pp-more li b { font-weight: 600; font-size: .88rem; } .pp-more small { font-size: .8rem; line-height: 1.5; color: var(--pc-ink2); } .pp-more em { font: 650 .9rem/1.5 var(--pc-num); white-space: nowrap; color: var(--tone, var(--pc-ink2)); }
+.pp.pp .pp-more li { padding: 8px 0; }
+.pp :is(summary, a, button):focus-visible { outline: 2px solid var(--pc-accent); outline-offset: 2px; }
+.pp-wait { min-height: 46px; display: flex; align-items: center; } .pp button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--pc-r); background: var(--pc-raise); color: var(--pc-ink); font: 600 .88rem var(--pc-font); cursor: pointer; }
+/* On a phone the result starts at the left edge like everything under it. */
+@container (max-width: 480px) { .pp.pp .pp-res { width: 100%; margin-left: 0; justify-items: start; text-align: left; } }
+@container (max-width: 380px) { .pp-card { padding: 14px 12px; } .pp-step b { font-size: .88rem; white-space: nowrap; } .pp-step { padding-right: 6px; } .pp-step span { font-size: .75rem; } }
+@media (forced-colors: active) { .pp-state, .pp-step::after { forced-color-adjust: none; background: CanvasText; color: Canvas; } .pp-lad :is(rect, circle) { forced-color-adjust: none; fill: CanvasText; } .pp-lad .pp-track { fill: GrayText; } }

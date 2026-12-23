@@ -26,3 +26,12 @@ test('Rulebook\'s stock pages and screener moved to Alpha: permanent redirects, 
   assert.deepEqual(await go('/screener/?sector=Technology'), [301, 'https://alpha.askakshay.com/screen/?sector=Technology']);
   assert.deepEqual(await go('/screener/'), [301, 'https://alpha.askakshay.com/screen/']);
 });
+test("The one-day line leaves out minutes without a price and keeps the previous close", () => {
+  const j = (close: (number | null)[], prev: number | null = 99) => ({ chart: { result: [{ meta: { chartPreviousClose: prev }, timestamp: [1, 2, 3], indicators: { quote: [{ close }] } }] } });
+  assert.deepEqual(mod.parseSession(j([100, null, 101.256])), { t: [1, 3], c: [100, 101.26], prev: 99 }); assert.equal(mod.parseSession(j([100, null, null])), null); assert.equal(mod.parseSession({}), null); assert.equal(mod.parseSession(j([1, 2, 3], null)).prev, null);
+});
+test('the one-day line and the position are served for one share, and refuse a bad symbol', async () => {
+  const env = { ASSETS: { fetch: async () => Response.json({ schema: 'paper-positions/1', bySym: { TCS: [{ id: 'a' }] } }) } }, go = (p: string) => mod.default.fetch(new Request('https://lockedfree.askakshay.com' + p), env, { waitUntil() {} });
+  const r = await go('/api/position?s=TCS'); assert.equal(r.status, 200); assert.deepEqual((await r.json()).positions, [{ id: 'a' }]);
+  assert.equal((await go('/api/position?s=%3Cx%3E')).status, 400); assert.equal((await go('/api/intraday?s=%3Cx%3E')).status, 400);
+});

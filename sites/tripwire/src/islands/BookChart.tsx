@@ -5,7 +5,7 @@ import '../styles/book-chart.css';
 
 /* The book chart for one name: the family's one chart (packages/ui power-chart.ts) over the daily history this site's own
  * Worker serves, with the paper book drawn on it. The entry or signal close, the stop and the two ladder targets are labelled
- * lines (computed at build time by @tw/levels.ts, the book's one definition); fills, target hits and exits are markers. Both
+ * lines (lib/positions.ts, the same positions the summary under the chart explains); fills, target hits and exits are markers. Both
  * are this page's subject, so they start on; averages, RSI and volume start off (§8.7). */
 export const bookChart = (sym: string, levels: Level[], markers: Marker[]) => ({
   name: sym, range: '6M' as const, levels, markers, levelsLabel: 'Book levels', markersLabel: 'Fills and exits', defaultLayers: ['levels', 'markers'],

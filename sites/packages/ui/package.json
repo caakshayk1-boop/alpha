@@ -10,6 +10,8 @@
     "./chart-series": "./src/chart-series.ts",
     "./power-chart": "./src/power-chart.ts",
     "./power-chart.css": "./src/power-chart.css",
+    "./position": "./src/position.ts",
+    "./position.css": "./src/position.css",
     "./nse-quotes": "./src/nse-quotes.mjs",
     "./trade-quotes": "./src/trade-quotes.mjs",
     "./storage": "./src/storage.mjs",

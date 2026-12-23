@@ -22,15 +22,11 @@ export interface NameCall {
 }
 export interface RuleCheck { label: string; pass: boolean | null; value: string; threshold: string }
 export interface ScreenChecks { screenId: string; screenName: string; state: 'passes' | 'fails' | 'not-scorable' | 'not-judged'; passed: number; total: number; rules: RuleCheck[] }
-export interface ChartLevelOut { value: number; label: string; tone: 'entry' | 'stop' | 'target' }
-export interface ChartMarkerOut { date: string; label: string; tone: 'entry' | 'exit' | 'info' }
 export interface NameModel {
   sym: string; company: string | null; calls: NameCall[];
-  levels: ChartLevelOut[]; markers: ChartMarkerOut[];
   checks: ScreenChecks[] | null; feedAsOf: string | null; ledgerAsOf: string | null;
 }
 
-const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const screenName = (id: string) => SCREENS.find((s) => s.id === id)?.name ?? id;
 
 let cache: { symbols: string[]; bySym: Map<string, NameModel> } | null = null;
@@ -49,19 +45,6 @@ function build() {
       entryDate: c.row.entry, entryPx: c.row.entry_px, exitDate: c.row.exit, exitPx: c.row.exit_px,
       reason: c.row.reason, r: c.row.r, stop: c.row.stop, target: c.row.target,
     })).sort((a, b) => b.listed.localeCompare(a.listed));
-    const markers: ChartMarkerOut[] = [];
-    for (const c of calls) {
-      if (c.entryDate) markers.push({ date: c.entryDate, label: `Entry · ${c.screenName}`, tone: 'entry' });
-      if (c.exitDate) markers.push({ date: c.exitDate, label: `Exit · ${c.reason}`, tone: 'exit' });
-    }
-    /* The drawn levels belong to the live call when there is one (an open or waiting entry), else
-     * to the most recent call — the stop and target the rule actually attached, from the ledger row. */
-    const primary = calls.find((c) => c.status === 'open' || c.status === 'pending') ?? calls[0] ?? null;
-    const levels: ChartLevelOut[] = primary ? [
-      ...(fin(primary.entryPx) ? [{ value: primary.entryPx, label: 'Entry', tone: 'entry' as const }] : []),
-      ...(fin(primary.stop) ? [{ value: primary.stop, label: 'Stop', tone: 'stop' as const }] : []),
-      ...(fin(primary.target) ? [{ value: primary.target, label: 'Target', tone: 'target' as const }] : []),
-    ] : [];
     const checks: ScreenChecks[] | null = runs ? runs.map((run) => {
       const d = run.detail[sym];
       if (!d) return { screenId: run.screen_id, screenName: screenName(run.screen_id), state: 'not-judged' as const, passed: 0, total: 0, rules: [] };
@@ -75,7 +58,7 @@ function build() {
     const row = feed?.bySym.get(sym) as Record<string, unknown> | undefined;
     bySym.set(sym, {
       sym, company: typeof row?.name === 'string' ? row.name : typeof row?.company === 'string' ? row.company : null,
-      calls, levels, markers: markers.sort((a, b) => a.date.localeCompare(b.date)),
+      calls,
       checks, feedAsOf: feed?.asOf ?? null, ledgerAsOf: L.as_of ?? null,
     });
   }

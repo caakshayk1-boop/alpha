@@ -183,7 +183,8 @@ const pathOf = (rows: number[], val: (i: number) => Num, X: (i: number) => numbe
 function domainOf(z: Scene, a: number, b: number): { lo: number; hi: number } {
   const { s, on, o } = z; let lo = Infinity, hi = -Infinity; const eat = (v: Num | undefined) => { if (fin(v) && (!z.log || v > 0)) { if (v < lo) lo = v; if (v > hi) hi = v; } };
   for (let i = Math.max(0, Math.ceil(a)); i <= Math.min(s.c.length - 1, Math.floor(b)); i++) { eat(s.c[i]); if (z.candles) { eat(s.h?.[i]); eat(s.l?.[i]); } if (on('compare')) eat(s.bench?.[i]); }
-  eat(z.base); if (on('levels') && z.set !== 'day') for (const l of o.levels) eat(l.value);
+  /* One session keeps its own scale: it stretches to a level just outside it, and names the further ones above the plot. */
+  eat(z.base); const reach = z.set === 'day' ? (hi - lo) * 0.6 : Infinity, from = lo - reach, to = hi + reach; if (on('levels')) for (const l of o.levels) if (!(l.value < from || l.value > to)) eat(l.value);
   if (!(hi > -Infinity)) return { lo: 0, hi: 1 };
   if (hi === lo) { const p = Math.max(Math.abs(hi) * 0.002, 0.01); lo -= p; hi += p; }
   const foot = on('volume') && s.v ? 0.24 : 0.08; if (z.log) { const r = Math.log(hi / lo); return { lo: lo * Math.exp(-r * foot), hi: hi * Math.exp(r * 0.07) }; }
@@ -203,14 +204,14 @@ function draw(z: Scene, V: View): string {
   const last = s.c[Math.min(b, Math.floor(V.b))], ly = clamp(Y(last), 0, z.plot);
   /* Scale: hairlines and quiet figures; a figure gives way to a tag beside it. */
   const tags: { y: number; text: string; cls: string }[] = [{ y: ly, text: o.axis(last), cls: last >= z.base ? 'up' : 'down' }];
-  if (on('levels') && z.set !== 'day') for (const l of o.levels) tags.push({ y: Y(l.value), text: o.axis(l.value), cls: `lv-${l.tone}` });
+  if (on('levels')) for (const l of o.levels) tags.push({ y: Y(l.value), text: o.axis(l.value), cls: `lv-${l.tone}` });
   const placed: typeof tags = []; for (const t of tags) if (t.y >= -2 && t.y <= z.plot + 2 && !placed.some((q) => Math.abs(q.y - t.y) < 19)) placed.push(t);
   for (const v of ticksOf(V.lo, V.hi, z.plot > 300 ? 5 : 4, z.log)) { const y = Y(v); if (y < 2 || y > z.plot - 2) continue; g += `<line class="pc-grid" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; if (!placed.some((q) => Math.abs(q.y - y) < 17)) gutter += `<text class="pc-ax" x="${n1(W + 10)}" y="${n1(y + 4)}">${esc(o.axis(v))}</text>`; }
   const volume = on('volume') && s.v?.some(fin);
   if (volume) { const u = z.candles ? z.unit : autoUnit(V.b - V.a, W, 3), bars = unitBars(s, u).filter((x) => x.i1 >= a && x.i0 <= b), top = bars.reduce((m, x) => Math.max(m, x.v ?? 0), 0) || 1, cell = W / Math.max(1, (V.b - V.a) / UNIT_DAYS[u]); g += `<g clip-path="url(#${id}-p)">` + bars.map((x) => (x.v ? `<rect class="pc-vol" x="${n1((X(x.i0) + X(x.i1)) / 2 - cell * 0.32)}" width="${n1(Math.max(0.8, cell * 0.64))}" y="${n1(z.plot - (x.v / top) * z.plot * 0.17)}" height="${n1((x.v / top) * z.plot * 0.17)}"/>` : '')).join('') + '</g>'; }
   /* The Waterline. */
   g += `<line class="pc-water" x1="0" x2="${n1(W)}" y1="${n1(wy)}" y2="${n1(wy)}"/>`;
-  if (on('levels') && z.set !== 'day') for (const l of o.levels) { const y = Y(l.value); if (y >= 0 && y <= z.plot) g += `<line class="pc-level lv-${l.tone}" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; }
+  if (on('levels')) for (const l of o.levels) { const y = Y(l.value); if (y >= 0 && y <= z.plot) g += `<line class="pc-level lv-${l.tone}" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; }
   const rows = pickRows(s.c, a, b, Math.max(60, Math.round(W / 2.8)));
   g += `<g clip-path="url(#${id}-p)">`;
   if (on('compare') && s.bench) g += `<path class="pc-bench" d="${pathOf(rows, (i) => s.bench?.[i] ?? null, X, Y)}"/>`;
@@ -231,7 +232,9 @@ function draw(z: Scene, V: View): string {
     for (let i = ia; i <= ib; i++) { if (s.c[i] > hv) { hv = s.c[i]; hiAt = i; } if (s.c[i] < lv) { lv = s.c[i]; loAt = i; } }
   }
   if (z.set !== 'day' && z.set !== 'hour') for (const k of ['ma20', 'ma200']) if (on(k)) g += `<path class="pc-ma ${k}" d="${pathOf(rows, (i) => layerValues(s, k)[i], X, Y)}"/>`;
-  g += '</g>'; if (on('levels') && z.set !== 'day') {
+  g += '</g>'; if (on('levels')) {
+    const away = z.set === 'day' ? o.levels.filter((l) => l.value < V.lo || l.value > V.hi) : [], next = away.find((l) => l.tone === 'target'), named = away.filter((l) => l.tone !== 'target' || l === next);
+    if (named.length) g += `<text class="pc-lvt" x="2" y="${-TOP + 12}">${esc(named.map((l) => `${l.label} ${o.axis(l.value)} ${l.value > V.hi ? '↑' : '↓'}`).join(' · '))}</text>`;
     /* Each level is named on its line. Where a long period squeezes them together, one name stands above the group. */
     const seen = o.levels.map((l) => ({ l, y: Y(l.value) })).filter((q) => q.y >= 0 && q.y <= z.plot).sort((p, q) => p.y - q.y);
     if (seen.some((q, i) => i > 0 && q.y - seen[i - 1].y < 14)) g += `<text class="pc-lvt" x="2" y="${n1(Math.max(10, seen[0].y - 6))}">${esc(o.levelsLabel ?? 'Levels')}</text>`;
@@ -240,7 +243,7 @@ function draw(z: Scene, V: View): string {
   if (z.candles) g += `<text class="pc-lvt" x="2" y="${-TOP + 12}">One candle: ${UNIT_WORD[z.unit]}</text>`;
   /* The window's high and low, named on the chart. */
   if (o.unit === 'price' && ib - ia > 6) for (const [i, v, w] of [[hiAt, hv, 'High'], [loAt, lv, 'Low']] as const) { const x = X(i), y = Y(v), label = `${w} ${o.axis(v)}`, half = label.length * 3.1 + 4, tx = clamp(x, half, W - half), high = w === 'High'; if (i === ib && !z.candles) continue; if (tx < 150 && on('levels') && o.levels.some((q) => Math.abs(Y(q.value) - 5 - (high ? y - 9 : y + 17)) < 15)) continue; g += `<circle class="pc-hl" cx="${n1(x)}" cy="${n1(y)}" r="2.2"/><text class="pc-hlt" text-anchor="middle" x="${n1(tx)}" y="${n1(high ? y - 9 : Math.min(z.plot - 3, y + 17))}">${esc(label)}</text>`; }
-  if (on('markers') && z.set !== 'day') for (const m of o.markers) { const i = rowOn(s, m.date); if (i < ia || i > ib || i < 0) continue; const x = X(i), below = m.tone !== 'exit', y = Y(below ? (z.candles ? s.l?.[i] ?? s.c[i] : s.c[i]) : (z.candles ? s.h?.[i] ?? s.c[i] : s.c[i])) + (below ? 9 : -9); g += `<path class="pc-mk mk-${m.tone}" d="M${n1(x)},${n1(y)}l-5.5,${below ? 9 : -9}h11z"/>`; }
+  if (on('markers') && z.set !== 'day') for (const m of o.markers) { const i = rowOn(s, m.date); if (i < ia || i > ib || i < 0) continue; const x = X(i), below = m.tone !== 'exit', y = Y(below ? (z.candles ? s.l?.[i] ?? s.c[i] : s.c[i]) : (z.candles ? s.h?.[i] ?? s.c[i] : s.c[i])) + (below ? 7 : -7), cy = clamp(y + (below ? 11 : -11), 8, z.plot - 8); g += `<g class="pc-mk mk-${m.tone}"><path d="M${n1(x)},${n1(y)}l-4,${below ? 5 : -5}h8z"/><rect x="${n1(x - 7.5)}" y="${n1(cy - 7.5)}" width="15" height="15" rx="4"/><text x="${n1(x)}" y="${n1(cy + 3.6)}" text-anchor="middle">${m.tone === 'entry' ? 'B' : m.tone === 'exit' ? 'S' : 'T'}</text></g>`; }
   if (!z.candles) g += `<circle class="pc-halo ${last >= z.base ? 'up' : 'down'}" cx="${n1(X(Math.min(ib, V.b)))}" cy="${n1(ly)}" r="8"/><circle class="pc-end ${last >= z.base ? 'up' : 'down'}" cx="${n1(X(Math.min(ib, V.b)))}" cy="${n1(ly)}" r="4"/>`;
   if (on('rsi') && z.set !== 'day' && z.set !== 'hour') {
     const T = z.rsiTop, H = RSI_H - 14, ry = (v: number) => T + H - (v / 100) * H, r = layerValues(s, 'rsi');

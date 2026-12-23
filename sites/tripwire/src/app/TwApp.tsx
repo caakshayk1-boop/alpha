@@ -15,7 +15,9 @@ import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFres
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
-import { priceLoader, type Level } from '@askakshay/ui/power-chart';
+import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
+import type { PaperPosition } from '@askakshay/ui/position';
+import { priceLoader } from '@askakshay/ui/power-chart';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
@@ -474,6 +476,9 @@ function Book(p: P) {
   );
 }
 
+/** What the page already holds about an open position, so the summary stands at once and still stands offline. */
+const seedOf = (o: OpenPos): PaperPosition[] => (o.entryDay ? [{ id: o.id, book: 'Tripwire', rule: ENG_NAME[o.engine] ?? o.engine, state: 'open', signal: o.asOf, entry: { day: o.entryDay, px: o.entry }, stop: o.t1Hit ? o.entry : o.stop,
+  targets: [o.t1R, o.t2R].flatMap((m) => (m == null ? [] : [{ px: Math.round((o.entry + m * (o.entry - o.stop)) * 100) / 100 }])), left: o.left == null ? null : Math.max(0, o.left), mark: o.mark != null && o.markDay ? { px: o.mark, day: o.markDay } : null, qty: o.qty, why: [], href: `/book/${o.sym.replace(/&/g, '_')}/` }] : []);
 function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
   const matches = d.open.filter(o => o.sym === sym);
   const [selected, setSelected] = useState(entry);
@@ -483,10 +488,9 @@ function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
   const tk = x ? positionTick(x, ticks[sym]) : undefined;
   const px = tk?.px ?? x?.mark ?? null;
   const r = x ? liveR(x, px) ?? x.r : null;
-  const t1 = x && x.t1R != null ? x.entry + x.t1R * (x.entry - x.stop) : null;
-  const t2 = x && x.t2R != null ? x.entry + x.t2R * (x.entry - x.stop) : null;
   const quote = ticks[sym];
-  const levels = useMemo<Level[]>(() => (!x ? [] : [{ value: x.entry, label: 'Entry', tone: 'entry' as const }, { value: x.stop, label: 'Stop', tone: 'stop' as const }, ...(t1 != null ? [{ value: t1, label: 'First target', tone: 'target' as const }] : []), ...(t2 != null ? [{ value: t2, label: 'Second target', tone: 'target' as const }] : [])]), [x?.entry, x?.stop, t1, t2]);
+  const seed = useMemo(() => matches.flatMap(seedOf), [d.open, sym]);
+  const pos = usePositions(sym, seed), layers = usePositionLayers(pos.list, x?.id), live = quote?.t != null ? { px: quote.px, t: quote.t } : null;
   return (
     <div className="ss">
       <p className="ss-kicker">{x ? <><span className="engine-code" data-eng={x.engine}>{x.engine}</span>{ENG_NAME[x.engine] ?? x.engine} · taken on the close of {longDate(x.asOf)}</> : 'Not in the open book'}</p>
@@ -498,15 +502,10 @@ function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
       <Research sym={sym} key={sym} />
       {x && <><div className="ss-price"><Roll value={px} prefix="₹" className="ss-px" /><R r={r} big /></div><p className="muted">{tk ? tickBasis(tk, phase) + ' · before costs' : closeBasis(x.markDay)}</p></>}
       <div className="ss-chart">
-        <PowerChart id={sym} name={sym} size="sheet" range="6M" load={load} live={quote?.t != null ? { px: quote.px, t: quote.t } : null} levels={levels} levelsLabel="Entry, stop and targets" defaultLayers={['levels']} layersKey="tripwire-chart-layers-v1" styleKey="tripwire-chart-style-v1" />
+        <PowerChart id={sym} name={sym} size="sheet" range="6M" load={load} live={live} levels={layers.levels} levelsLabel="Entry, stop and targets" markers={layers.markers} markersLabel="Fills and exits" defaultLayers={['levels', 'markers']} layersKey="tripwire-chart-layers-v1" styleKey="tripwire-chart-style-v1" />
       </div>
-      {x && (
-        <div className="ss-grid">
-          <Fact k="Entry" v={`₹${fmt.px(x.entry)}`} /><Fact k="Stop" v={`₹${fmt.px(x.stop)}`} /><Fact k={x.t1R != null ? `First target (+${x.t1R}R)` : 'First target'} v={t1 != null ? `₹${fmt.px(t1)}` : 'None'} />
-          <Fact k="Risk a share" v={`₹${fmt.px(x.entry - x.stop)}`} /><Fact k="Sessions left" v={x.left != null ? `${Math.max(0, x.left)} of ${x.horizon}` : '—'} /><Fact k={x.t2R != null ? `Second target (+${x.t2R}R)` : 'Second target'} v={t2 != null ? `₹${fmt.px(t2)}` : 'None'} />
-        </div>
-      )}
-      {closed.length > 0 && (
+      <PositionSummary state={pos} live={live} focus={x?.id} books={['Tripwire']} noLink />
+      {pos.failed && closed.length > 0 && (
         <section className="ss-sec"><h3>Earlier closes of {sym}</h3><ul className="closed">{closed.map((c, i) => <li key={i}><span>{longDate(c.exitDay)} · {c.engine}</span><R r={c.r} /></li>)}</ul></section>
       )}
       <section className="ss-sec"><h3>The full story</h3><ul className="ss-links"><li><a href={`/book/${encodeURIComponent(sym)}/`}>Levels, ladder and every event<Icon name="out" size={14} /></a></li></ul></section>
