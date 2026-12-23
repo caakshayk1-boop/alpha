@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-22",
- "built_on": "2026-12-22T11:56:43.347Z",
+ "as_of": "2026-12-23",
+ "built_on": "2026-12-23T11:44:52.066Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -5697,7 +5697,7 @@
    "screen_id": "conservative-quality",
    "symbol": "COLPAL",
    "first_listed_run": "2026-11-23",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-23",
@@ -5730,11 +5730,43 @@
        "amount": 49.2418
       }
      ]
+    },
+    {
+     "date": "2026-12-23",
+     "side": "sell",
+     "qty": 187,
+     "price": 1615,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 302.005
+      },
+      {
+       "kind": "exchange",
+       "amount": 8.9695
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.302
+      },
+      {
+       "kind": "gst",
+       "amount": 1.6689
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 1439.51,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 18,
@@ -5749,7 +5781,7 @@
    "screen_id": "piotroski",
    "symbol": "IPCALAB",
    "first_listed_run": "2026-11-23",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-23",
@@ -5782,11 +5814,43 @@
        "amount": 49.3017
       }
      ]
+    },
+    {
+     "date": "2026-12-23",
+     "side": "sell",
+     "qty": 181,
+     "price": 1801,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 325.981
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.6816
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.326
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8014
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 1452.72,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 20,
@@ -5885,7 +5949,7 @@
    "screen_id": "quality-momentum",
    "symbol": "QPOWER",
    "first_listed_run": "2026-11-23",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-23",
@@ -5918,11 +5982,43 @@
        "amount": 49.3416
       }
      ]
+    },
+    {
+     "date": "2026-12-23",
+     "side": "sell",
+     "qty": 224,
+     "price": 1719.6,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 385.1904
+      },
+      {
+       "kind": "exchange",
+       "amount": 11.4402
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3852
+      },
+      {
+       "kind": "gst",
+       "amount": 2.1286
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 1101.38,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 25,
@@ -5937,7 +6033,7 @@
    "screen_id": "quality-momentum",
    "symbol": "TDPOWERSYS",
    "first_listed_run": "2026-11-23",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-23",
@@ -5970,11 +6066,43 @@
        "amount": 49.4833
       }
      ]
+    },
+    {
+     "date": "2026-12-23",
+     "side": "sell",
+     "qty": 545,
+     "price": 635.15,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 346.1568
+      },
+      {
+       "kind": "exchange",
+       "amount": 10.2809
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3462
+      },
+      {
+       "kind": "gst",
+       "amount": 1.9129
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 453.98,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 25,
@@ -11738,27 +11866,77 @@
    "unrealised": -77429.47,
    "open_n": 20,
    "benchmark_close": 23789.2
+  },
+  {
+   "date": "2026-12-23",
+   "screen_id": "conservative-quality",
+   "equity": -73785.64,
+   "committed": 3945575.47,
+   "realised": -31977.67,
+   "unrealised": -41807.97,
+   "open_n": 5,
+   "benchmark_close": 23878.25
+  },
+  {
+   "date": "2026-12-23",
+   "screen_id": "magic-formula",
+   "equity": -187547.08,
+   "committed": 3296757.65,
+   "realised": -142777.83,
+   "unrealised": -44769.25,
+   "open_n": 5,
+   "benchmark_close": 23878.25
+  },
+  {
+   "date": "2026-12-23",
+   "screen_id": "piotroski",
+   "equity": 83212.28,
+   "committed": 3283991.45,
+   "realised": 76109.04,
+   "unrealised": 7103.24,
+   "open_n": 4,
+   "benchmark_close": 23878.25
+  },
+  {
+   "date": "2026-12-23",
+   "screen_id": "quality-momentum",
+   "equity": 91638.6,
+   "committed": 3286782.45,
+   "realised": 115966.63,
+   "unrealised": -24328.03,
+   "open_n": 2,
+   "benchmark_close": 23878.25
+  },
+  {
+   "date": "2026-12-23",
+   "screen_id": "all",
+   "equity": -86481.84,
+   "committed": 13813107.02,
+   "realised": 17320.17,
+   "unrealised": -103802.01,
+   "open_n": 16,
+   "benchmark_close": 23878.25
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-22",
+   "as_of": "2026-12-23",
    "n_picks": 12,
-   "n_open": 6,
-   "n_closed": 6,
+   "n_open": 5,
+   "n_closed": 7,
    "n_void": 0,
-   "win_rate": 0.5,
-   "expectancy_r": -0.01,
+   "win_rate": 0.43,
+   "expectancy_r": -0.08,
    "avg_win": 12852.83,
-   "avg_loss": -14514.99,
+   "avg_loss": -17634.04,
    "max_drawdown": -103541.96,
    "longest_losing_streak": 2,
-   "honesty": "n = 6 — too few to conclude anything"
+   "honesty": "n = 7 — too few to conclude anything"
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-22",
+   "as_of": "2026-12-23",
    "n_picks": 10,
    "n_open": 5,
    "n_closed": 5,
@@ -11767,54 +11945,54 @@
    "expectancy_r": -0.58,
    "avg_win": null,
    "avg_loss": -28555.57,
-   "max_drawdown": -158851.38,
+   "max_drawdown": -187547.08,
    "longest_losing_streak": 5,
    "honesty": "n = 5 — too few to conclude anything"
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-22",
-   "n_picks": 10,
-   "n_open": 5,
-   "n_closed": 5,
-   "n_void": 0,
-   "win_rate": 0.8,
-   "expectancy_r": 0.24,
-   "avg_win": 22654.53,
-   "avg_loss": -11069.16,
-   "max_drawdown": -28207.3,
-   "longest_losing_streak": 1,
-   "honesty": "n = 5 — too few to conclude anything"
-  },
-  {
-   "screen_id": "quality-momentum",
-   "as_of": "2026-12-22",
+   "as_of": "2026-12-23",
    "n_picks": 10,
    "n_open": 4,
    "n_closed": 6,
    "n_void": 0,
    "win_rate": 0.67,
-   "expectancy_r": 0.09,
-   "avg_win": 29844.77,
-   "avg_loss": -37178.53,
-   "max_drawdown": -149830.57,
-   "longest_losing_streak": 2,
+   "expectancy_r": 0.2,
+   "avg_win": 22654.53,
+   "avg_loss": -7254.54,
+   "max_drawdown": -28207.3,
+   "longest_losing_streak": 1,
    "honesty": "n = 6 — too few to conclude anything"
   },
   {
+   "screen_id": "quality-momentum",
+   "as_of": "2026-12-23",
+   "n_picks": 10,
+   "n_open": 2,
+   "n_closed": 8,
+   "n_void": 0,
+   "win_rate": 0.75,
+   "expectancy_r": 0.18,
+   "avg_win": 31720.62,
+   "avg_loss": -37178.53,
+   "max_drawdown": -149830.57,
+   "longest_losing_streak": 2,
+   "honesty": "n = 8 — too few to conclude anything"
+  },
+  {
    "screen_id": "all",
-   "as_of": "2026-12-22",
+   "as_of": "2026-12-23",
    "n_picks": 42,
-   "n_open": 20,
-   "n_closed": 22,
+   "n_open": 16,
+   "n_closed": 26,
    "n_void": 0,
    "win_rate": 0.5,
-   "expectancy_r": -0.05,
-   "avg_win": 22595.97,
-   "avg_loss": -24704.46,
+   "expectancy_r": -0.03,
+   "avg_win": 24576.95,
+   "avg_loss": -23244.63,
    "max_drawdown": -354261.41,
    "longest_losing_streak": 7,
-   "honesty": "n = 22 — too few to conclude anything"
+   "honesty": "n = 26 — too few to conclude anything"
   }
  ],
  "benchmark_start": {
