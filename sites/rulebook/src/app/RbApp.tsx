@@ -257,12 +257,13 @@ function Today(p: P) {
     <>
       <section className="hero card rb-book" aria-label="Paper portfolio and dated statement">
         <header className="rb-stmt-head"><span>Paper portfolio</span><span>{estimate.equity!=null?'Delayed estimate':'Closing statement'}</span></header>
-        {estimate.equity!=null && <div data-market-total>
-          <Roll className="hero-num rb-num" value={estimate.equity} dp={2} prefix="₹" />
-          <p className="rb-basis"><Money v={estimate.sinceClose}/> since close · {estimate.covered}/{estimate.total} entries</p>
-        </div>}
-        {estimate.equity!=null ? <p className="rb-basis rb-filed"><span>Book value at the {dmy(d.asOf)} close, after charges</span><b>{rs(d.account.equity)}</b></p> : <p className="rb-basis">Book value at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges</p>}
-        {estimate.equity!=null ? null : <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />}
+        {/* The same three lines before and after quotes arrive, so nothing below them moves. */}
+        <div data-market-total={live || undefined}>
+          <Roll className="hero-num rb-num" value={estimate.equity ?? d.account.equity} dp={estimate.equity!=null ? 2 : 0} prefix="₹" />
+          <p className="rb-basis">{estimate.equity!=null ? <><Money v={estimate.sinceClose}/> since close · {estimate.covered}/{estimate.total} entries</>
+            : p.offline ? 'Offline · published close' : settled ? 'Market closed · published close' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `Quotes for ${estimate.covered}/${estimate.total} entries · showing the close` : 'Published close · no later quotes'}</p>
+        </div>
+        <p className="rb-basis rb-filed"><span>Book value at the {d.asOf ? dmy(d.asOf).replace(/ \d{4}$/, '') : 'latest'} close, after charges</span><b hidden={estimate.equity==null}>{rs(d.account.equity)}</b></p>
         <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
         <LedgerCurve pts={d.curve} />
         <p className="rb-legend"><span data-k="book">The book</span><span data-k="nifty">Nifty 500</span></p>

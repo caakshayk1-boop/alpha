@@ -43,6 +43,7 @@ html[data-id=ledger] .rb .hub-aside .pos-px{justify-self:end}
 /* 23 Dec 2026: figures first. Sources and method fold under them; ledger entries are one ruled list. */
 .rb .rb-filed{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;align-items:baseline}
 .rb .rb-filed b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rb .rb-filed b[hidden]{display:inline;visibility:hidden}
 .rb .rb-legend{display:flex;gap:16px;margin:0;font:500 12px/1.4 var(--text);color:var(--ink-2)}
 .rb .rb-legend span{display:inline-flex;align-items:center;gap:6px}
 .rb .rb-legend span::before{content:'';width:18px;border-top:2.5px solid var(--accent)}
