@@ -177,6 +177,8 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 /* ── Phase 3: edition completion (Things 3) — a settled night says so, in words, at the top. ── */
 .ed-state { font: 600 var(--t-heading)/1.45 var(--font-sans); color: var(--ink); border-left: 3px solid var(--hue); padding-left: var(--s4); margin: 0; }
 .eds a small { display: block; color: var(--ink-3); font-size: var(--t-label); }
+/* The newest edition sits on a warm highlight, so its small text takes the full ink. */
+html[data-pro-pages]:root[data-site] .eds > li:first-child > a :is(small, .eds-did) { color: var(--ink); }
 
 /* ── Mobile app-view layer (6 Dec 2026) ───────────────────────────────────────────────────────
    The ribbon on a phone is one line: the state (the deliberate status strip) keeps the line and
