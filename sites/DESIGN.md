@@ -510,6 +510,10 @@ static pages print `renderStatic()`, and Radar carries a built copy (`scripts/bu
   shown as "no position".
 - **History.** `/api/chart?s=…&span=2y|max` (`worker/price-history.mjs`). Prices that jump and jump
   straight back are left out and counted under the chart; they are never repaired.
+- **Listing dates (23 Dec 2026).** `worker/listing-dates.mjs` holds NSE's own date for every share (rebuild it with
+  `scripts/listing-dates.mjs`). Max starts there when the listing began a new company; prices a share really traded at on NSE
+  before it was formally listed stay (`sinceListing`). The strip under the chart says "Listed 25 Aug 2004" when the first price is
+  the listing, and the source line says so when it is not.
 - **Volume** is a layer like the averages and RSI, and is off by default.
 
 - **The clean default.** The resting chart is the price (line or candles), the axes with

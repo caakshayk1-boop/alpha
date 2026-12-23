@@ -22,6 +22,7 @@ export interface PriceSet {
   /** A second series on the same axis (a curve's benchmark). */ bench?: Num[] | null;
   /** The previous close: a session chart's waterline. */ prev?: number | null;
   forming?: boolean; dropped?: number; from?: number | null;
+  /** The day NSE listed the share, as days since 1970. */ listed?: number | null;
 }
 export interface Level { value: number; label: string; tone: 'entry' | 'stop' | 'target' | 'ref' }
 export interface Marker { date: string; label: string; tone: 'entry' | 'exit' | 'info' }
@@ -58,7 +59,7 @@ const shares = (v: number) => (v >= 1e7 ? `${(v / 1e7).toFixed(2)} Cr` : v >= 1e
 
 /** The packed history of /api/chart?span=… (worker/price-history.mjs) as a set; null when it is not one. */
 export function unpackHistory(j: unknown): PriceSet | null {
-  const p = j as { ok?: boolean; k?: number; d?: number[]; c?: number[]; o?: Num[]; h?: Num[]; l?: Num[]; v?: Num[]; forming?: boolean; dropped?: number; from?: number };
+  const p = j as { ok?: boolean; k?: number; d?: number[]; c?: number[]; o?: Num[]; h?: Num[]; l?: Num[]; v?: Num[]; forming?: boolean; dropped?: number; from?: number; listed?: number };
   if (!p?.ok || !fin(p.k) || !Array.isArray(p.d) || !Array.isArray(p.c) || p.d.length !== p.c.length || p.d.length < 2) return null;
   const s = { t: [] as number[], c: [] as number[], o: [] as Num[], h: [] as Num[], l: [] as Num[], v: [] as Num[] }; let d = 0, c = 0;
   for (let i = 0; i < p.d.length; i++) {
@@ -68,7 +69,7 @@ export function unpackHistory(j: unknown): PriceSet | null {
     else { s.o.push(null); s.h.push(null); s.l.push(null); }
     s.v.push(p.v?.[i] ?? null);
   }
-  return { ...s, forming: !!p.forming, dropped: p.dropped ?? 0, from: p.from ?? null };
+  return { ...s, forming: !!p.forming, dropped: p.dropped ?? 0, from: p.from ?? null, listed: p.listed ?? null };
 }
 /** Fetch one packed span from the site's own Worker. */
 export async function fetchHistory(sym: string, set: SetId, signal?: AbortSignal, path = '/api/chart'): Promise<PriceSet | null> {
@@ -305,7 +306,7 @@ function readout(z: Scene | null, o: Resolved, r: RangeId | null, at: number | n
   const { s } = z, i = at ?? b, v = s.c[i], intr = z.set === 'day', when = intr || z.set === 'hour' ? `${dmy(dayNo(s.t[i]))}, ${clock(s.t[i])}` : dmy(dayNo(s.t[i]));
   if (isCurve(o)) { const bench = z.on('compare') ? s.bench?.[i] : null, x = o.extra?.(i); return `<div class="pc-now"><b class="${toneOf(v)}">${esc(o.format(v))}</b><span class="pc-word">${esc(o.seriesLabel)}</span>${bench != null ? `<span class="pc-word">${esc(o.benchLabel ?? 'Benchmark')} ${esc(o.format(bench))}</span>` : ''}</div><div class="pc-sub">${esc(when)}${x ? ` · ${esc(x[0])} <b>${esc(x[1])}</b>` : ''}</div>`; }
   const ch = (v / z.base - 1) * 100, first = !intr && r !== 'MAX' && a === 0 && r != null && rangeShort(s, r);
-  const word = at != null ? (intr ? 'from the previous close' : `since ${dmy(dayNo(s.t[a]))}`) : r === null ? `${dmy(dayNo(s.t[a]))} to ${dmy(dayNo(s.t[b]))}` : intr && !fin(s.prev) ? 'since the first price' : r === 'MAX' || first ? `since ${dmy(dayNo(s.t[0]))}` : RANGE_WORD[r];
+  const word = at != null ? (intr ? 'from the previous close' : `since ${dmy(dayNo(s.t[a]))}`) : r === null ? `${dmy(dayNo(s.t[a]))} to ${dmy(dayNo(s.t[b]))}` : intr && !fin(s.prev) ? 'since the first price' : r === 'MAX' || first ? `since ${civil(dayNo(s.t[0])).y}` : RANGE_WORD[r];
   let sub: string;
   if (z.candles) { const x = unitBars(s, z.unit).find((q) => q.i0 <= i && q.i1 >= i) as Bar; const c0 = civil(dayNo(s.t[x.i0])), name = z.unit === 'week' ? `${dmy(dayNo(s.t[x.i0]))}` : z.unit === 'month' ? `${MON[c0.m]} ${c0.y}` : z.unit === 'quarter' ? `${MON[c0.m - (c0.m % 3)]} to ${MON[c0.m - (c0.m % 3) + 2]} ${c0.y}` : z.unit === 'year' ? String(c0.y) : when; const f = o.axis; sub = `${esc(name)}${x.o == null ? ' · close only' : ` <span class="pc-ohlc"><i>O</i> ${esc(f(x.o))} <i>H</i> ${esc(f(x.h as number))} <i>L</i> ${esc(f(x.l as number))} <i>C</i> ${esc(f(x.c))}</span>`}`; }
   else if (at != null) { const d = i > 0 ? (v / s.c[i - 1] - 1) * 100 : null, m = z.on('markers') && !intr ? o.markers.filter((q) => rowOn(s, q.date) === i).map((q) => q.label).join(', ') : ''; sub = `${esc(when)}${intr || d == null ? '' : ` · day ${signedPct(d)}`}${z.on('volume') && s.v?.[i] ? ` · ${shares(s.v[i] as number)} shares` : ''}${m ? ` · <b>${esc(m)}</b>` : ''}`; }
@@ -319,7 +320,12 @@ function factsHtml(z: Scene | null, o: Resolved, a: number, b: number): string {
   const f = factsOf(z.s, a, b, z.base); const day = z.set === 'day' || z.set === 'hour';
   return (f.perYear != null ? fact('Per year', signedPct(f.perYear, 1), toneOf(f.perYear)) : fact('Up days', day || f.upDays == null ? '—' : `${f.upDays.toFixed(0)}%`)) + fact('Typical day', day || f.typical == null ? '—' : `±${f.typical.toFixed(1)}%`) + fact('Worst fall', signedPct(f.fall, 1)) + fact('Below its high', f.belowHigh > -0.05 ? 'At it' : signedPct(f.belowHigh, 1));
 }
-const sourceLine = (z: Scene | null, o: Resolved, candles = false) => { if (isCurve(o)) return o.source ?? ''; const s = z?.s; return [o.source ?? 'Yahoo Finance, delayed and unofficial', z?.set === 'day' ? (candles ? 'one day has no open, high and low for each price, so it stays a line' : '') : o.basis ?? 'adjusted for splits, dividends not included', candles && s && z?.set !== 'day' && !hasCandles(s) ? 'only closes are held here, so it stays a line' : '', z?.log ? 'equal steps are equal percentages' : '', s?.from != null ? `earlier prices left out: they do not join up with ${dmy(s.from)}` : '', s?.dropped ? `${s.dropped} false price${s.dropped > 1 ? 's' : ''} in the source left out` : ''].filter(Boolean).join(' · '); };
+/** The listing date beside the first price, which are often not the same day: the source's prices can start later, and a share can trade on NSE before it is formally listed. */
+export function listingWords(s: PriceSet): string {
+  const l = s.listed; if (!fin(l) || !s.t.length) return ''; const gap = dayNo(s.t[0]) - l;
+  return gap > 10 ? `listed on NSE ${dmy(l)}, but the source has no prices before ${dmy(dayNo(s.t[0]))}` : gap < 0 ? `formally listed on NSE ${dmy(l)}; it traded there before that` : `listed on NSE ${dmy(l)}`;
+}
+const sourceLine = (z: Scene | null, o: Resolved, candles = false, start = false) => { if (isCurve(o)) return o.source ?? ''; const s = z?.s; return [o.source ?? 'Yahoo Finance, delayed and unofficial', z?.set === 'day' ? (candles ? 'one day has no open, high and low for each price, so it stays a line' : '') : o.basis ?? 'adjusted for splits, dividends not included', candles && s && z?.set !== 'day' && !hasCandles(s) ? 'only closes are held here, so it stays a line' : '', z?.log ? 'equal steps are equal percentages' : '', start && s ? listingWords(s) : '', s?.from != null ? `earlier prices left out: they do not join up with ${dmy(s.from)}` : '', s?.dropped ? `${s.dropped} false price${s.dropped > 1 ? 's' : ''} in the source left out` : ''].filter(Boolean).join(' · '); };
 
 /** The resting chart as markup: what the server prints and what stands until the script takes over. */
 export function renderStatic(options: ChartOptions, w = 720, h?: number): string {
@@ -384,7 +390,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
     if (glide && shown && was && !reduced() && !document.hidden) { let from = shown; if (was.s !== s) { const sh = s.c.length - was.s.c.length; from = { ...from, a: from.a + sh, b: from.b + sh }; } if (z.log) from = { ...from, lo: Math.max(from.lo, target.lo * 1e-3) }; tween(from, target); }
     else { cancelAnimationFrame(raf); shown = target; main.innerHTML = draw(z, shown); }
     hover = null; gauge = null; over.innerHTML = ''; scrub.max = String(b - a); scrub.value = scrub.max; plot.classList.remove('reading');
-    $('.pc-facts').innerHTML = factsHtml(z, o, a, b); $('.pc-src').textContent = sourceLine(z, o, kind === 'candles'); words(); marks(); placeLens();
+    $('.pc-facts').innerHTML = factsHtml(z, o, a, b); $('.pc-src').textContent = sourceLine(z, o, kind === 'candles', z.set === 'full' && a <= 1); words(); marks(); placeLens();
   }
   function tween(from: View, to: View) {
     cancelAnimationFrame(raf); const t0 = performance.now(), mix = (p: number, q: number, e: number) => p + (q - p) * e, geo = (p: number, q: number, e: number) => (z?.log && p > 0 && q > 0 ? Math.exp(mix(Math.log(p), Math.log(q), e)) : mix(p, q, e));
@@ -431,7 +437,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   plot.addEventListener('wheel', wheel, { passive: false });
   /* The strip waits for the whole history, so it is drawn once. It shows the shorter one only when the whole is not coming. */
   const lifeSet = () => o.data?.full ?? (metered || failed.has('full') || !o.load ? o.data?.short : undefined);
-  function drawLife() { const s = lifeSet(); if (!life || !s) return; const w = life.clientWidth || 600, h = life.clientHeight || 44, g = life.querySelector('svg') as SVGSVGElement; g.setAttribute('viewBox', `0 0 ${w} ${h}`); g.innerHTML = lifeline(s, w, h); $('.pc-y0').textContent = `Since ${civil(dayNo(s.t[0])).y}`; placeLens(); }
+  function drawLife() { const s = lifeSet(); if (!life || !s) return; const w = life.clientWidth || 600, h = life.clientHeight || 44, g = life.querySelector('svg') as SVGSVGElement; g.setAttribute('viewBox', `0 0 ${w} ${h}`); g.innerHTML = lifeline(s, w, h); $('.pc-y0').textContent = fin(s.listed) && Math.abs(dayNo(s.t[0]) - s.listed) <= 10 ? `Listed ${dmy(s.listed)}` : `Since ${civil(dayNo(s.t[0])).y}`; placeLens(); }
   function placeLens() { const s = lifeSet(); if (!lens || !life || !s) { return; } lens.hidden = false; const n = s.c.length - 1; let a = n - 1, b = n; if (z && win && z.set !== 'day' && z.set !== 'hour') { const sh = s.c.length - z.s.c.length; a = win[0] + sh; b = win[1] + sh; } lens.style.left = `${(Math.max(0, a) / n) * 100}%`; lens.style.right = `${100 - (b / n) * 100}%`; }
   if (life && lens) {
     let grab: { mode: 'move' | 'l' | 'r'; x: number; a: number; b: number } | null = null;

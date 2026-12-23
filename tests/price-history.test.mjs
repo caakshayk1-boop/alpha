@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanRows, historySymbol, packHistory, priceHistory } from '../worker/price-history.mjs';
+import { cleanRows, historySymbol, packHistory, priceHistory, sinceListing } from '../worker/price-history.mjs';
+import { listedDay } from '../worker/listing-dates.mjs';
 import { unpackHistory } from '../sites/packages/ui/src/power-chart.ts';
 
 const rows = (...c) => c.map((x, i) => ({ day: 20000 + i, c: x }));
@@ -44,4 +45,18 @@ test('the route asks for daily rows by date, limits first, and says when the sou
     const no = await priceHistory(new Request('https://x.test/api/chart?s=TCS&span=max'), null, { limit: async () => new Response('', { status: 429 }) }); assert.equal(no.status, 429);
     globalThis.fetch = async () => new Response('', { status: 503 }); const down = await priceHistory(new Request('https://x.test/api/chart?s=TCS&span=2y')); assert.equal(down.status, 502); assert.equal(down.headers.get('cache-control'), 'no-store');
   } finally { globalThis.fetch = real; }
+});
+
+test('prices before the listing date stay when they were really traded, and go when the listing began something new', () => {
+  const rows = (c, v = 10) => c.map((x, i) => ({ day: 100 + i, c: x, v })), days = (r) => r.map((x) => x.day);
+  assert.equal(sinceListing(rows([10, 10.5, 11, 11.2]), 102).length, 4, 'traded on NSE before it was formally listed');
+  assert.deepEqual(days(sinceListing(rows([10, 10.5, 6, 6.1]), 102)), [102, 103], 'a demerged company starts at its own listing');
+  assert.equal(sinceListing(rows([10, 10.5, 12.7, 12.8]), 102).length, 4, 'a fifth up on the day is no proof of a new company');
+  assert.deepEqual(days(sinceListing([...rows([10, 11]), { day: 102, c: 11, v: 0 }, { day: 103, c: 11, v: 0 }, { day: 104, c: 13, v: 5 }], 104)), [100, 101, 104], 'a suspension is not drawn as a flat price');
+  assert.deepEqual(days(sinceListing([...rows([10, 10], 0), ...rows([10, 11, 12]).map((x) => ({ ...x, day: x.day + 2 }))], 103)), [102, 103, 104], 'days on which nothing traded are not history');
+  assert.deepEqual(days(sinceListing([...rows([10, 11]), { day: 102, c: 11.5, v: 900 }, { day: 103, c: 11.6, v: 800 }], 102)), [102, 103], 'thin rows before a first listing are another security');
+  const all = rows([10, 6]); assert.equal(sinceListing(all, null), all); assert.equal(sinceListing(all, 90), all); assert.equal(sinceListing(all, 500), all, 'a date past every price changes nothing');
+});
+test('listing dates come from NSE\'s list', () => {
+  const iso = (s) => new Date(listedDay(s) * 864e5).toISOString().slice(0, 10); assert.equal(iso('TCS'), '2004-08-25'); assert.equal(iso('BAJAJ-AUTO'), '2008-05-26'); assert.equal(listedDay('NOT-A-SHARE'), null);
 });

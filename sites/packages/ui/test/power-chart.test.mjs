@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { autoUnit, barsOf, dayNo, factsOf, hourSet, pickRows, rangeStart, renderStatic, signedPct, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
+import { autoUnit, barsOf, dayNo, factsOf, hourSet, listingWords, pickRows, rangeStart, renderStatic, signedPct, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
 
 const day = (iso) => Date.parse(`${iso}T10:00:00Z`) / 1000;
 const span = (from, n, f = (i) => 100 + i) => ({ t: Array.from({ length: n }, (_, i) => day(from) + i * 86400), c: Array.from({ length: n }, (_, i) => f(i)) });
@@ -43,6 +43,10 @@ test('the latest trade moves today and nothing else', () => {
 test('a packed history that is not one is refused', () => {
   for (const x of [null, {}, { ok: false }, { ok: true, k: 100, d: [1], c: [1] }, { ok: true, k: 100, d: [1, 1], c: [1] }]) assert.equal(unpackHistory(x), null);
   assert.equal(dayNo(day('2026-01-05')), 20458); assert.equal(hourSet({}), null);
+});
+test('the listing date is told apart from the first price', () => {
+  const s = span('2016-10-05', 5), l = dayNo(s.t[0]); assert.equal(listingWords({ ...s, listed: l }), 'listed on NSE 5 Oct 2016');
+  assert.match(listingWords({ ...s, listed: l - 400 }), /but the source has no prices before 5 Oct 2016$/); assert.match(listingWords({ ...s, listed: l + 200 }), /it traded there before that$/); assert.equal(listingWords(s), '');
 });
 test('axis marks are round, and a wide price range is marked in equal percentages', () => {
   assert.deepEqual(ticksOf(98, 121, 4, false), [100, 110, 120]); assert.deepEqual(ticksOf(9, 1100, 5, true), [10, 20, 50, 100, 200, 500, 1000]); assert.equal(signedPct(-0.001), '0.00%');
