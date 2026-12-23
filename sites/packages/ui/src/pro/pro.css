@@ -9,8 +9,8 @@ html[data-pro]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button){pos
 html[data-pro]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]{background:transparent}
 html[data-pro] .tabbar-m .ico{transition:transform var(--pro-base) var(--pro-spring)}
 html[data-pro] .tabbar-m>:active .ico{transform:scale(.86)}
-html[data-pro] .tabbar-m>.pro-pop .ico{animation:pro-pop .5s var(--pro-spring)}
-html[data-pro] .tabbar-m .pro-pill{position:absolute;z-index:0;left:0;top:5px;bottom:5px;width:0;border-radius:16px;background:color-mix(in srgb,var(--aura) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aura) 32%,transparent);transition:transform .5s var(--pro-spring),width .5s var(--pro-spring),opacity var(--pro-base);pointer-events:none}
+html[data-pro] .tabbar-m>.pro-pop .ico{animation:pro-pop .28s var(--pro-out)}
+html[data-pro] .tabbar-m .pro-pill{position:absolute;z-index:0;left:0;top:5px;bottom:5px;width:0;border-radius:16px;background:color-mix(in srgb,var(--aura) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--aura) 32%,transparent);transition:transform .28s var(--pro-out),width .28s var(--pro-out),opacity var(--pro-base);pointer-events:none}
 
 /* Header: glass and a hairline once the page scrolls; the title tightens. */
 html[data-pro] .app-top.cmd{transition:background-color var(--pro-base),border-color var(--pro-base);border-bottom:1px solid transparent}
@@ -38,12 +38,12 @@ html[data-pro] .pro-since .pro-since-row b{font:600 16px/1.2 var(--font-mono,ui-
 html[data-pro] .pro-skel{display:inline-block;min-width:3em;height:.9em;border-radius:7px;vertical-align:-.08em;color:transparent!important;background:linear-gradient(100deg,var(--tile) 30%,color-mix(in oklab,var(--tile) 80%,var(--ink)) 50%,var(--tile) 70%) 0 0/300% 100%;animation:pro-shimmer 1.3s linear infinite}
 
 /* Entrances. */
-html[data-pro] .pro-enter{animation:pro-page .42s var(--pro-out) both}
+html[data-pro] .pro-enter{animation:pro-page .26s var(--pro-out) both}
 /* Waiting cards are only transparent: a transform here would widen the page's scroll range before they rise. */
 html[data-pro] .pro-wait{opacity:0}
-html[data-pro] .pro-in{animation:pro-rise .52s var(--pro-out) both;animation-delay:calc(var(--pro-i,0)*45ms)}
+html[data-pro] .pro-in{animation:pro-rise .28s var(--pro-out) both;animation-delay:calc(var(--pro-i,0)*25ms)}
 @keyframes pro-page{from{opacity:.001;transform:translateY(8px)}}
-@keyframes pro-rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
+@keyframes pro-rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes pro-pop{40%{transform:translateY(-3px) scale(1.12)}}
 @keyframes pro-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
 @media (prefers-reduced-motion:reduce){html[data-pro] *{animation:none!important;transition:none!important}html[data-pro] .pro-wait{opacity:1}}

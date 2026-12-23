@@ -4,7 +4,7 @@ export type Tab = 'today' | 'book' | 'screens' | 'record' | 'practice';
 export const TABS: { id: Tab; label: string; title: string; icon: string }[] = [
   { id: 'today', label: 'Ledger', title: 'The ledger', icon: 'ledger' },
   { id: 'book', label: 'Holdings', title: 'Holdings', icon: 'book' },
-  { id: 'screens', label: 'Screens', title: 'The four screens', icon: 'filter' },
+  { id: 'screens', label: 'Screens', title: 'Screens', icon: 'filter' },
   { id: 'record', label: 'Record', title: 'The record', icon: 'record' },
   { id: 'practice', label: 'Practice', title: 'Practice', icon: 'target' },
 ];

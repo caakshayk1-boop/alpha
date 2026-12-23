@@ -25,6 +25,15 @@ html:root[data-site] .app-col { width: 100%; max-width: calc(var(--max) + 2 * va
 html:root[data-site] .app-col > main { flex: 1; }
 html:root[data-site] .app-col .wrap { max-width: none; padding-inline: 0; }
 html:root[data-site] .app-col .mflow > .acct { margin-inline: 0; }
+/* 23 Dec 2026 audit. (1) A card that is also a .wrap lost its side padding to the rule above, so its text touched the border.
+   (2) The re-ordering wrapper (.mflow) dissolves the page head on a phone: its children then took the gutter a second time, and
+   nothing kept them apart, so titles ran into the first card. The column's own padding is the gutter; the gap spaces the parts. */
+html:root[data-site] .app-col main .wrap.pad { padding-inline: var(--s6, 24px); }
+@media (max-width: 760px) {
+  html:root[data-site] .app-col main .mflow { gap: 14px; }
+  html:root[data-site][data-site] .app-col main .mflow > .page-head > *, html:root[data-site][data-site] .app-col main .mflow > :not(.page-head) { margin: 0; }
+  html:root[data-site][data-site] .app-col main .mflow > .page-head > :first-child { margin-top: 10px; }
+}
 html:root[data-site] .app-col main > :is(section, header, div, article, aside, nav, p) + :is(section, div, article, aside) { margin-top: 14px; }
 @media (min-width: 900px) { html:root[data-site] .stage:has(> .app-col) { --gutter: 32px; } }
 

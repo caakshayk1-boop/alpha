@@ -1,0 +1,50 @@
+/* Smart stack. Colours, radii and type come from each site's own tokens. */
+.hub .smart-stack{min-width:0;container-type:inline-size;color:var(--ink)}
+.smart-stack .sk-head,.smart-stack .sk-nav,.smart-stack .sk-top,.smart-stack .sk-foot{display:flex;align-items:center;gap:8px}
+.smart-stack .sk-head,.smart-stack .sk-top,.smart-stack .sk-foot{justify-content:space-between}
+html[data-id] .hub .smart-stack .sk-head h2{margin:0;font-size:20px!important;line-height:1.2}
+.smart-stack .sk-dots{display:inline-flex;gap:5px;margin-right:4px}
+.smart-stack .sk-dots i{width:6px;height:6px;border-radius:3px;background:var(--ink-2);opacity:.35;transition:opacity 160ms ease-out}
+.smart-stack .sk-dots i[data-urgent]{background:var(--down)}
+.smart-stack .sk-dots i[data-on]{opacity:1}
+.smart-stack .sk-nav button{width:44px;height:44px;margin-left:-8px;display:grid;place-items:center;color:var(--ink)}
+.smart-stack .sk-nav button:disabled{opacity:.3;cursor:default}
+.smart-stack .sk-nav svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.smart-stack .sk-track{list-style:none;margin:0 -16px;padding:4px 16px 10px;display:grid;grid-auto-flow:column;grid-auto-columns:min(88%,360px);gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:16px;scrollbar-width:none}
+.smart-stack .sk-track::-webkit-scrollbar{display:none}
+.smart-stack .sk-track:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:14px}
+.hub .smart-stack .sk-card{scroll-snap-align:start;min-width:0;margin:0;padding:14px 16px 6px;display:flex;flex-direction:column;gap:8px}
+.hub .smart-stack .sk-card[data-urgent]{border-color:color-mix(in srgb,var(--down) 45%,var(--line))!important}
+html[data-id] .hub .smart-stack .sk-top h3{margin:0;font-size:16px!important;line-height:1.3;font-weight:650}
+.smart-stack .sk-top span{font:600 12px/1.3 var(--text);color:var(--ink-2);white-space:nowrap}
+.smart-stack .sk-card[data-urgent] .sk-top span{color:var(--down)}
+.smart-stack .sk-lead{font:500 13px/1.45 var(--text);color:var(--ink-2)}
+.smart-stack .sk-lead .money,.smart-stack .sk-lead .sk-big{display:block;font-size:22px;line-height:1.25;color:var(--ink);font-weight:680;font-variant-numeric:tabular-nums}
+.smart-stack .sk-lead [data-tone=up]{color:var(--up)}.smart-stack .sk-lead [data-tone=down]{color:var(--down)}
+.smart-stack .sk-rows{list-style:none;margin:0;padding:0}
+.smart-stack .sk-rows li+li{border-top:1px solid var(--line)}
+.smart-stack .sk-rows :is(button,div){width:100%;min-height:48px;padding:6px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;color:inherit}
+.smart-stack .sk-rows span{min-width:0;display:grid;gap:1px}
+.smart-stack .sk-rows b{font:650 14px/1.3 var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.smart-stack .sk-rows small{font:500 12px/1.35 var(--text);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.smart-stack .sk-rows strong{font:650 14px/1.3 var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.smart-stack .sk-rows strong[data-tone=up]{color:var(--up)}.smart-stack .sk-rows strong[data-tone=down]{color:var(--down)}
+.smart-stack .sk-empty{margin:0;font:500 14px/1.45 var(--text);color:var(--ink-2)}
+.smart-stack .sk-foot{margin-top:auto;min-height:44px;border-top:1px solid var(--line)}
+.smart-stack .sk-foot small{font:500 12px/1.35 var(--text);color:var(--ink-2);min-width:0}
+.smart-stack .sk-foot :is(a,button){flex:none;display:inline-flex;align-items:center;min-height:44px;font:650 13px/1 var(--text);color:var(--accent);text-decoration:none}
+/* Wide columns: every card in view, two to a row, so nothing hides behind a swipe */
+@container (min-width:620px){
+ .smart-stack .sk-nav{display:none}
+ .smart-stack .sk-track{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:0;padding:8px 0 0}
+ .smart-stack .sk-track>li:last-child:nth-child(odd){grid-column:1/-1}
+}
+/* The neighbour stands back a little and comes level as the finger brings it in */
+@media (prefers-reduced-motion:no-preference){
+ @supports (animation-timeline:view(inline)){
+  @container (max-width:619.9px){
+   .smart-stack .sk-card{animation:sk-near linear both;animation-timeline:view(inline);animation-range:entry 0% entry 100%}
+  }
+ }
+}
+@keyframes sk-near{from{transform:scale(.95)}to{transform:none}}

@@ -30,7 +30,7 @@
 .co-returns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; list-style: none; padding: 0; margin: 20px 0 0; max-width: 620px; }
 .co-returns li { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--paper-2); min-width: 0; }
 .co-returns b { font: 500 14px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
-.co-returns b.up, .kit-v.up, .co-peers .up { color: var(--pass); }
+.co-returns b.up, .kit-v.up, .co-peers .up { color: color-mix(in srgb, var(--pass) 90%, var(--ink)); }
 .co-returns b.down, .kit-v.down, .co-peers .down { color: var(--block); }
 .co-returns b.is-empty { font: 400 11px/1.2 var(--font-sans, Inter, system-ui); color: var(--ink-3); }
 .co-hero .co-act { margin-top: 20px; }
@@ -76,7 +76,7 @@
 .co-card .spokes-svg { max-width: 420px; }
 .co-card .spokes-cap { font: 400 12.5px/1.55 var(--font-sans, Inter, system-ui); color: var(--ink-3); margin: 8px 0; }
 .co-tbl th[scope="row"] { color: var(--ink-2); font-weight: 500; }
-.co-peers .co { display: inline-flex; flex-direction: column; text-decoration: none; color: var(--ink); }
+.co-peers .co { display: inline-flex; flex-direction: column; justify-content: center; min-height: 44px; text-decoration: none; color: var(--ink); }
 .co-peers .co small { font-size: 11.5px; color: var(--ink-3); }
 .co-peer-score { display: grid; grid-template-columns: minmax(60px, 160px) auto; align-items: center; gap: 12px; }
 .co-peer-score b { font: 500 12px/1 var(--font-mono); }
@@ -104,3 +104,6 @@
   .co-score { flex-direction: column; align-items: center; }
   .co-score-text { width: 100%; }
 }
+/* The quote's own line runs to two: its room is kept, so the page does not step down when the quote arrives. */
+.dossier-price ~ .asof { min-height: 2.9em; min-height: 2lh; }
+@media (max-width: 760px) { .dossier-price ~ .dossier-why { min-height: 2lh; } }

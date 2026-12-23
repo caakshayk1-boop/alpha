@@ -2,6 +2,7 @@ import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { markTotal } from '../lib/portfolio.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
+import { SmartStack, type StackCard } from '@askakshay/ui/components/SmartStack.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Tripwire, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed that ranks what needs a look,
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
@@ -173,7 +174,7 @@ export default function TwApp({ d }: { d: TwData }) {
         <div className="hub-view" key={tab}>
           {offline && <p className="hub-note" role="status">Offline. Showing the saved paper snapshot only.</p>}
           {tab === 'book' && prices}
-          {tab === 'today' && <Today {...p} prices={prices} now={now} quoteCheck={check} checkedAt={checkedAt} published={published} />}
+          {tab === 'today' && <Today {...p} now={now} quoteCheck={check} checkedAt={checkedAt} published={published} />}
           {tab === 'book' && <Book {...p} />}
           {tab === 'record' && <Record {...p} />}
           {tab === 'rules' && <Rules {...p} />}
@@ -220,7 +221,7 @@ function R({ r, big = false }: { r: number | null | undefined; big?: boolean }) 
 type Visit = { asOf: string | null; open: number; closes: number; r: number | null };
 // Since your last visit (19 Dec 2026, Pro shell): what this device saw on its last visit against tonight's book. Read once
 // per load and saved only when the page is hidden, so it stays on the device and a refresh never counts as a visit.
-function SinceVisit({ d }: { d: TwData }) {
+function useSinceVisit(d: TwData): StackCard | null {
   const [was, setWas] = useState<Visit | null>(null);
   useEffect(() => {
     const v = lastVisit<Visit>('tw:visit');
@@ -230,17 +231,11 @@ function SinceVisit({ d }: { d: TwData }) {
   if (!was) return null;
   const dr = d.book.totalR != null && was.r != null ? d.book.totalR - was.r : null;
   const closed = d.book.closes - was.closes;
-  return (
-    <section className="card pro-since" aria-labelledby="h-since">
-      <div className="card-head"><h2 id="h-since">Since your last visit</h2><span className="muted">{longDate(was.asOf)} to {longDate(d.asOf)}</span></div>
-      <ul className="pro-since-row">
-        <li><small>Closed result</small><b data-tone={toneR(dr)}>{dr == null ? 'No change' : fmtR(dr)}</b></li>
-        <li><small>New closes</small><b>{closed > 0 ? '+' + closed : closed}</b></li>
-        <li><small>Open positions</small><b>{was.open} to {d.open.length}</b></li>
-      </ul>
-      <p className="muted">Kept only on this device. Nothing is sent.</p>
-    </section>
-  );
+  return { id: 'visit', title: 'Since your last visit', count: `${longDate(was.asOf)} to ${longDate(d.asOf)}`, rows: [
+    { key: 'r', label: 'Closed result', value: dr == null ? 'No change' : fmtR(dr), tone: toneR(dr) },
+    { key: 'c', label: 'New closes', value: closed > 0 ? '+' + closed : String(closed) },
+    { key: 'o', label: 'Open positions', value: `${was.open} to ${d.open.length}` },
+  ], source: 'Kept only on this device' };
 }
 
 /* The night in one line (20 Dec 2026): what the three rules did at this close, as counts on a wire, read left to right. */
@@ -279,13 +274,34 @@ function Spread({ rs }: { rs: number[] }) {
   );
 }
 
-function Today(p: P & { prices: ReactNode; now: number | null; checkedAt: string | null; quoteCheck: Check; published: ReturnType<typeof usePublished> }) {
+function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck: Check; published: ReturnType<typeof usePublished> }) {
   const { d, published } = p;
   const count = (id: string) => d.queue.find((g) => g.id === id)?.items.length ?? 0;
   const [showAll, setShowAll] = useState(false);
   const cards = useMemo(() => feed(d, p.ticks), [d, p.ticks]);
   const altered = published.ledger && d.asOf && published.ledger > d.asOf;
   const quoteCount = d.open.filter((row) => positionTick(row, p.ticks[row.sym])).length;
+  const visit = useSinceVisit(d);
+  /* Tonight's stack: what sits nearest a line, and what moved in R since the recorded close. Paper observations, never an exit. */
+  const rowsR = d.open.map((x) => { const t = positionTick(x, p.ticks[x.sym]); const r = liveR(x, t?.px) ?? x.r; return { x, t, r, moved: t && r != null && x.r != null ? r - x.r : null }; });
+  const watch = rowsR.filter((y) => near(y.r, y.x)).sort((a, b) => (near(a.r, a.x) === 'stop' ? 0 : 1) - (near(b.r, b.x) === 'stop' ? 0 : 1) || Math.abs(b.r ?? 0) - Math.abs(a.r ?? 0));
+  const allLive = rowsR.length > 0 && rowsR.every((y) => y.moved != null);
+  const swing = allLive ? [...rowsR].sort((a, b) => Math.abs(b.moved!) - Math.abs(a.moved!)) : [...rowsR].filter((y) => y.r != null).sort((a, b) => Math.abs(b.r!) - Math.abs(a.r!));
+  const newest = Math.max(0, ...rowsR.map((y) => y.t?.t ?? 0));
+  const basis = allLive && newest ? `Yahoo Finance, ${p.phase === 'closed' ? 'last trades' : 'delayed'} · ${quoteStamp(newest)}` : `Published marks · ${longDate(d.asOf)} close`;
+  const soon = [...d.open].filter((x) => x.left != null).sort((a, b) => a.left! - b.left!);
+  const stack: StackCard[] = [
+    { id: 'near', title: 'Near a line', count: watch.length ? `${watch.length} of ${d.open.length}` : 'None', urgent: watch.some((y) => near(y.r, y.x) === 'stop'),
+      rows: watch.slice(0, 3).map(({ x, r }) => ({ key: x.id, label: x.sym, note: near(r, x) === 'stop' ? 'Near its stop' : 'Near its first target', value: fmtR(r), tone: toneR(r), onClick: () => p.open(x.sym, x.id) })),
+      empty: 'No open position is within a quarter R of its stop or first target.', source: basis, action: { label: 'Book', onClick: () => p.go('book') } },
+    { id: 'swing', title: allLive ? 'Moved most since the close' : 'Furthest from entry', count: `${d.open.length} open`,
+      rows: swing.slice(0, 3).map(({ x, r, moved }) => ({ key: x.id, label: x.sym, note: `${x.engine} · now ${fmtR(r)}`, value: fmtR(allLive ? Math.round(moved! * 100) / 100 : r), tone: toneR(allLive ? moved : r), onClick: () => p.open(x.sym, x.id) })),
+      empty: 'The book is empty tonight.', source: basis, action: { label: 'Book', onClick: () => p.go('book') } },
+    { id: 'time', title: 'Next time stops', rows: soon.slice(0, 3).map((x) => ({ key: x.id, label: x.sym, note: `${x.engine} · ${x.horizon}-session limit`, value: x.left! > 0 ? `${x.left} left` : 'Next close', onClick: () => p.open(x.sym, x.id) })),
+      empty: 'No position has a time stop ahead.', source: `Sessions after the ${longDate(d.asOf)} close`, action: { label: 'Rules', onClick: () => p.go('rules') } },
+    ...(visit ? [visit] : []),
+  ];
+  if (!watch.length) stack.push(stack.shift()!);
   const c = { skipped: count('skipped'), taken: count('taken'), closed: count('closed'), due: count('due') };
   /* Dates written by hand, not with toLocaleDateString: the server's and the phone's formats differ, and the page must match. */
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -307,7 +323,8 @@ function Today(p: P & { prices: ReactNode; now: number | null; checkedAt: string
       </section>
 
       <OpenValue {...p} />
-      {p.prices}
+      <SmartStack title="At a glance" cards={stack} ready={p.quoteCheck === 'ok' || p.quoteCheck === 'failed'} />
+      <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : settledBook(d.open,p.state)?'All open positions are priced at the latest published close.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
       <section className="card tw-rec" aria-labelledby="h-results">
         <div className="tw-rec-main">
           <h2 id="h-results" className="tw-label">Closed record</h2>
@@ -319,8 +336,6 @@ function Today(p: P & { prices: ReactNode; now: number | null; checkedAt: string
         <button className="link tw-link-button" type="button" onClick={() => p.go('record')}>Every close</button>
       </section>
 
-      <SinceVisit d={d} />
-
       <section aria-labelledby="h-feed" className="card feed">
         <div className="sec-head"><h2 id="h-feed">{nextShort ? `Queue for ${nextShort}` : 'What needs a look'}</h2><a className="link" href="/overview/">Full night</a></div>
         {!cards.length && <p className="muted">No pending actions, recorded changes or price warnings tonight.</p>}
@@ -331,13 +346,6 @@ function Today(p: P & { prices: ReactNode; now: number | null; checkedAt: string
         })}</ul>}
         {cards.length > 4 && <div className="rr-foot"><button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button><a href={d.asOf ? `/edition/${d.asOf}/` : '/edition/'}>Tonight's edition</a></div>}
       </section>
-
-      <section className="card" aria-labelledby="h-open-preview">
-        <div className="card-head"><h2 id="h-open-preview">Open book · {d.open.length}</h2><button className="link tw-link-button" type="button" onClick={() => p.go('book')}>Book</button></div>
-        <PosList {...p} limit={3} />
-        <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : settledBook(d.open,p.state)?'All open positions are priced at the latest published close.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
-      </section>
-
 
       <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
         summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />
@@ -354,10 +362,11 @@ function You(p: P) {
     ['/guardrails/start/', 'Set your limits', 'Five short questions, kept on this device'],
     ['/guardrails/review/', 'This month, reviewed', 'The month of the paper book, read the way a review is'],
   ];
+  const visit = useSinceVisit(p.d);
   return (
     <>
       <p className="lede">Your own layer over the public record. Nothing here leaves this device, and none of it changes the record.</p>
-      <SinceVisit d={p.d} />
+      {visit && <SmartStack title="Your visits" cards={[visit]} />}
       <ul className="tw-you">{links.map(([href, t, note]) => <li key={href}><a className="card" href={href}><b>{t}</b><small>{note}</small></a></li>)}</ul>
     </>
   );
@@ -442,7 +451,7 @@ function OpenValue({d,ticks,phase,state}:P) {
   return <section className="card hero" aria-label="Open paper book" data-market-total>
     <div className="hero-head"><span>{latestR==null?'Open book · recorded closes':phase==='closed'?'Open book · last trades':'Open book · delayed'}</span><span className="muted">{settled?rows.length:quoted}/{rows.length} {settled?"at close":"quotes"}</span></div>
     <div className="tw-hero-num" data-tone={toneR(displayR)}>{(displayR??0)>0&&<span className="hero-sign">+</span>}<Roll className="hero-num" value={displayR} dp={2}/><span className="hero-unit">R</span></div>
-    {estimate.delta!=null && <p className="hero-sub">{estimate.net!=null && <>Estimated open P&amp;L <b>{signed(estimate.net)}</b> · </>}{signed(estimate.delta)} since recorded marks</p>}
+    {estimate.delta!=null && <p className="hero-sub">{estimate.net!=null && <>Estimated open P&amp;L <b className="nowrap">{signed(estimate.net)}</b> · </>}<span className="nowrap">{signed(estimate.delta)}</span> since recorded marks</p>}
     {latestR!=null && <p className="muted">Yahoo Finance · {phase==='closed'?'last trades':'delayed'} · oldest {quoteStamp(Math.min(...rows.map(x=>x.t!)))}{estimate.net!=null?' · charges held at close':''}</p>}
     {settled && <p className="hero-sub">Market closed · {filed!=null?'Open P&L after modelled costs '+signed(filed):'All positions marked at the published close'}</p>}
     {!settled && latestR==null && <p className="muted">{phase==='auction'?'Auction in progress. ':''}Current total requires all positions. Showing recorded marks.</p>}

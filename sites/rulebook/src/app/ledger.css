@@ -38,3 +38,22 @@ html[data-id=ledger] .rb .hub-aside .pos-px{justify-self:end}
 .rb .hub-aside .pos-id b{font-size:14px}
 .rb .rb-practice b{font-size:18px;font-weight:640}
 @media(max-width:380px){.rb .scr-grid{grid-template-columns:1fr}.rb .rb-book{padding:13px}}
+/* the dated quote line runs to two in the narrow rail: its room is kept */
+.rb .hub-aside .pos-left{min-height:2lh}
+/* 23 Dec 2026: figures first. Sources and method fold under them; ledger entries are one ruled list. */
+.rb .rb-filed{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;align-items:baseline}
+.rb .rb-filed b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rb .rb-legend{display:flex;gap:16px;margin:0;font:500 12px/1.4 var(--text);color:var(--ink-2)}
+.rb .rb-legend span{display:inline-flex;align-items:center;gap:6px}
+.rb .rb-legend span::before{content:'';width:18px;border-top:2.5px solid var(--accent)}
+.rb .rb-legend [data-k=nifty]::before{border-top:2px dashed var(--ink-2)}
+.rb .rb-how{margin-top:10px;border-top:1px solid var(--line);font:500 13px/1.5 var(--text);color:var(--ink-2)}
+.rb .rb-how summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-weight:600}
+.rb .rb-how summary::-webkit-details-marker{display:none}
+.rb .rb-how summary::after{content:'+';font-size:18px;color:var(--accent)}
+.rb .rb-how[open] summary::after{content:'−'}
+.rb .rb-how p{margin:0 0 10px}
+.rb .rb-activity{list-style:none;margin:0;padding:4px 16px}
+.rb .rb-activity li+li{border-top:1px solid var(--line)}
+html[data-id=ledger] .hub.rb .rb-activity .fc{width:100%;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;padding:12px 0!important}
+html[data-id=ledger] .hub.rb .rb-activity .fc strong{font-size:15px}

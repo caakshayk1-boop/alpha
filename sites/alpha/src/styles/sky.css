@@ -405,3 +405,6 @@
   .stat-chip { min-height: 44px; align-items: center; }
   .mover-id { padding-block: 14px; margin-block: -14px; }
 }
+
+/* The desk is read from this browser after the page paints: its room is kept, so the footer does not jump (23 Dec 2026). */
+.obs-main:has(> astro-island > [data-desk-app]) { min-height: 76vh; min-height: 76dvh; }

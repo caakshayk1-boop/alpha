@@ -53,7 +53,7 @@ try {
 <section class="ticker-strip" transition:persist data-ticker-strip data-ticker-seg={segSeed} aria-label="Market ticker">
   <div class="wrap ticker-strip-in">
     <span class="ticker-strip-label" data-ticker-label>{initialLabel}</span>
-    <ul class="ticker-strip-items" role="list" data-ticker-items></ul>
+    <ul class="ticker-strip-items" role="list" tabindex="0" aria-label="Index levels and paper results" data-ticker-items></ul>
   </div>
 </section>
 <script src="../scripts/ticker-strip.ts"></script>

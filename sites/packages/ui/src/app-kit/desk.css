@@ -170,7 +170,7 @@ html:root[data-site] .tabbar-m[data-dock][data-dock] .tab-fab .ico { width:19px;
   .hub[data-desk] .desk-icon { display:none; }
   .hub[data-desk] .hero .hero-num { font-size:36px; }
   html:root[data-site] .tabbar-m[data-dock][data-dock] { left:5px; right:5px; padding:4px 1px; }
-  html:root[data-site] .tabbar-m[data-dock][data-dock] > :is(a,button) { font-size:10px; }
+  html:root[data-site] .tabbar-m[data-dock][data-dock] > :is(a,button) { font-size:11px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .hub[data-desk] *, .hub[data-desk] *::before,.hub[data-desk] *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }

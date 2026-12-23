@@ -169,7 +169,7 @@ export default function HubApp({ study }: { study?: Study }) {
         <header className="hub-top" ref={header}>
           <span className="desk-icon" aria-hidden="true">α</span>
           <div>
-            <p className="hub-kicker">Research · 1,000 companies</p>
+            <p className="hub-kicker">1,000 companies</p>
             <h1 className="hub-title">{tab === 'today' ? greeting(now) : active.title}</h1>
           </div>
           <div className="hub-actions">
@@ -262,7 +262,7 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
           </div>
         )}
         {p.watch.length > 0 && !cards.length && <div className="card quiet"><p>{p.stocks.length ? 'No changes surfaced for the names you follow.' : p.screenFailed ? 'The company list is unavailable.' : 'Loading your names…'}</p></div>}
-        {cards.map((c, i) => <FeedCard key={cardKey(c)} c={c} {...p} i={i} />)}
+        {cards.length > 0 && <ul className="nb-deck" role="list" tabIndex={0} aria-label={`${cards.length} updates on your names`}>{cards.map((c, i) => <li key={cardKey(c)}><FeedCard c={c} {...p} i={i} /></li>)}</ul>}
       </section>
 
       <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...p.stocks.map(s => s.sym)]}
@@ -312,7 +312,7 @@ function NotebookIndex(p: Ctx) {
               <span className="nb-card-no">No. {k + 1}</span>
               <ScoreRing v={s.comp} />
               <b className="nb-card-sym">{s.sym}</b>
-              <small className="nb-card-name">{s.name}</small>
+              {s.name.toUpperCase() !== s.sym && <small className="nb-card-name">{s.name}</small>}
               {lens !== 'results' && !q.live && <small className="nb-close">Close · {s.asOf || 'date unavailable'}</small>}
               <span className="nb-card-foot">{lens === 'results' && s.next
                 ? <span className="nb-card-date">Reports {new Date(s.next + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })}</span>
@@ -338,7 +338,6 @@ function ScoreRing({ v }: { v: number | null }) {
 function Companies(p: Ctx & { find: () => void }) {
   return (
     <>
-      <button type="button" className="nb-search" onClick={p.find}><Icon name="search" size={20} /><span>Search a company, ticker or sector</span><kbd>/</kbd></button>
       <nav className="nb-quick" aria-label="Company research">{[['/screen/', 'Full screen'], ['/compare/', 'Compare'], ['/calendar/', 'Results ahead'], ['/funds/', 'Funds']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
       <Screen {...p} />
     </>
@@ -428,21 +427,24 @@ function Screen(p: Ctx) {
   const show = (v: number | null) => v == null ? '—' : sort === 'pct' || sort === 'r1m' ? fmt.pct(v, 1) : sort === 'mcap' ? fmt.cr(v) : sort === 'roce' ? `${v.toFixed(1)}%` : sort === 'pe' ? v.toFixed(1) : Math.round(v).toString();
   return (
     <>
-      <section className="card screen-tools" aria-label="Sort and filter">
-        <PriceBasis close={published} change={setPublished} checkedAt={p.liveState?.checkedAt} />
-        <p className="muted">{published ? `Last published close · ${p.asOf ?? 'see dates below'}` : p.offline ? 'Offline · dated closes' : shownQuotes.size ? `${shownQuotes.size} delayed ${p.liveState?.phase==='closed'?'last trades':'quotes'} · other rows show dated closes` : p.liveState?.phase==='closed' && p.asOf && p.liveState.markSession===p.asOf ? 'Market closed · published closes · '+p.asOf : p.liveState?.checkedAt ? 'No newer quotes · dated closes' : 'Checking prices…'}</p>
-        <label className="screen-find"><Icon name="search" size={18} /><input value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder="Filter by name or symbol" aria-label="Filter by name or symbol" /></label>
+      <section className="screen-bar" aria-label="Sort and filter">
+        <div className="screen-line">
+          <label className="screen-find"><Icon name="search" size={18} /><input type="search" value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder="Filter this list" aria-label="Filter by name or symbol" /></label>
+          <label className="screen-pick"><span className="sr">Sector</span><select value={sector} onChange={(e) => setSector(e.currentTarget.value)}>{sectorsList.map((x) => <option key={x} value={x}>{x === 'All' ? 'All sectors' : x}</option>)}</select></label>
+        </div>
         <div className="seg seg-sm" role="tablist" aria-label="Sort by">{SORTS.map((x) => <button key={x.k} type="button" role="tab" aria-selected={sort === x.k} onClick={() => setSort(x.k)}>{x.label}</button>)}</div>
-        <label className="screen-sector">Sector<select value={sector} onChange={(e) => setSector(e.currentTarget.value)}>{sectorsList.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <p className="muted">{rows.length.toLocaleString('en-IN')} companies · scores and fundamentals · {p.asOf ?? 'date unavailable'}</p>
       </section>
+      <div className="screen-basis">
+        <PriceBasis close={published} change={setPublished} checkedAt={p.liveState?.checkedAt} />
+        <p className="muted">{rows.length.toLocaleString('en-IN')} companies · {published ? `Last published close · ${p.asOf ?? 'see dates below'}` : p.offline ? 'Offline · dated closes' : shownQuotes.size ? `${shownQuotes.size} delayed ${p.liveState?.phase==='closed'?'last trades':'quotes'} · other rows show dated closes` : p.liveState?.phase==='closed' && p.asOf && p.liveState.markSession===p.asOf ? 'Market closed · published closes · '+p.asOf : p.liveState?.checkedAt ? 'No newer quotes · dated closes' : 'Checking prices…'}</p>
+      </div>
       <section className="card list" aria-label="Companies">
         {!p.stocks.length && <p className="muted">{p.screenFailed ? 'Company screen unavailable.' : 'Loading companies…'}</p>}
         {rows.slice(0, shown).map(({ s, v }, k) => { const qq = quoteOf(s, shownQuotes.get(s.sym)); return (
           <div className="qrow" key={s.sym}>
             <button type="button" className="qrow-hit" onClick={() => p.open(s.sym)}>
               <span className="rank">{k + 1}</span>
-              <span className="qrow-name"><b>{s.sym}</b><small>{s.name}</small><small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
+              <span className="qrow-name"><b>{s.sym}</b>{s.name.toUpperCase() !== s.sym && <small>{s.name}</small>}<small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
               <span className="metric">{show(v)}</span>
               <span className="qrow-px"><Roll value={qq.px} /><Chg v={qq.pct} /></span>
             </button>
@@ -506,7 +508,7 @@ function SwipeRow({ s, ...p }: Ctx & { s: Stock; compact?: boolean }) {
         onPointerMove={(e) => { const g = d.current; if (!g || !el.current) return; g.dx = Math.min(0, e.clientX - g.x); if (g.dx < -8) { g.on = true; el.current.setAttribute('data-dragging', ''); el.current.style.transform = `translateX(${g.dx}px)`; } }}
         onPointerUp={end} onPointerCancel={end}>
         <button type="button" className="qrow-hit" onClick={() => { if (!el.current?.hasAttribute('data-dragging')) p.open(s.sym); }}>
-          <span className="qrow-name"><b>{s.sym}</b><small>{s.name}</small><small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
+          <span className="qrow-name"><b>{s.sym}</b>{s.name.toUpperCase() !== s.sym && <small>{s.name}</small>}<small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
           <span className="qrow-px"><Roll value={qq.px} /><Chg v={qq.pct} solid /></span>
         </button>
       </div>

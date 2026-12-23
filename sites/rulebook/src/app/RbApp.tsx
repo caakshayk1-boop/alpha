@@ -1,6 +1,7 @@
 import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
+import { SmartStack, type StackCard } from '@askakshay/ui/components/SmartStack.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Rulebook, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed of what needs attention,
    rolling figures, a sheet for each entry — over the Rulebook's paper ledger, baked in at build (data.ts). The only
@@ -110,7 +111,7 @@ export default function RbApp({ d }: { d: RbData }) {
 
         <main id="main" tabIndex={-1}>
         <div className="hub-view" key={tab}>
-          {(tab === 'today' || tab === 'book') && <PriceMap title="Holdings" rows={tiles} state={state} offline={offline} open={open} />}
+          {tab === 'book' && <PriceMap title="Holdings" rows={tiles} state={state} offline={offline} open={open} />}
           {tab === 'today' && <Today {...p} />}
           {tab === 'book' && <Book {...p} />}
           {tab === 'screens' && <Screens {...p} />}
@@ -159,7 +160,7 @@ function Money({ v, signed = true }: { v: number | null | undefined; signed?: bo
 type Visit = { asOf: string | null; equity: number | null; open: number; since: number | null };
 // Since your last visit (19 Dec 2026, Pro shell): this device's last view of the published account against tonight's. Read once per
 // load, saved only when the page is hidden, never sent anywhere.
-function SinceVisit({ d }: { d: RbData }) {
+function useSinceVisit(d: RbData): StackCard | null {
   const [was, setWas] = useState<Visit | null>(null);
   useEffect(() => {
     const v = lastVisit<Visit>('rb:visit');
@@ -168,17 +169,11 @@ function SinceVisit({ d }: { d: RbData }) {
   }, [d]);
   if (!was) return null;
   const moved = d.account.equity != null && was.equity != null ? d.account.equity - was.equity : null;
-  return (
-    <section className="card pro-since" aria-labelledby="h-since">
-      <div className="card-head"><h2 id="h-since">Since your last visit</h2><span className="muted">{was.asOf ? dmy(was.asOf) : ''} to {d.asOf ? dmy(d.asOf) : ''}</span></div>
-      <ul className="pro-since-row">
-        <li><small>Paper equity</small><Money v={moved} /></li>
-        <li><small>Since the record began</small><b>{was.since != null ? fmt.pct(was.since) : '–'} to {d.account.sinceStart != null ? fmt.pct(d.account.sinceStart) : '–'}</b></li>
-        <li><small>Open entries</small><b>{was.open} to {d.open.length}</b></li>
-      </ul>
-      <p className="muted">Kept only on this device. Nothing is sent.</p>
-    </section>
-  );
+  return { id: 'visit', title: 'Since your last visit', count: `${was.asOf ? dmy(was.asOf) : ''} to ${d.asOf ? dmy(d.asOf) : ''}`, rows: [
+    { key: 'eq', label: 'Paper equity', value: rs(moved, true), tone: tone(moved) },
+    { key: 'ret', label: 'Since the record began', value: `${was.since != null ? fmt.pct(was.since) : '–'} to ${d.account.sinceStart != null ? fmt.pct(d.account.sinceStart) : '–'}` },
+    { key: 'n', label: 'Open entries', value: `${was.open} to ${d.open.length}` },
+  ], source: 'Kept only on this device' };
 }
 
 /* The book against the Nifty 500 on one scale (20 Dec 2026): the ledger's own curve solid, the benchmark dashed. */
@@ -231,12 +226,33 @@ function Practice() {
 function Today(p: P) {
   const { d } = p;
   const cards = useMemo(() => feed(d, p.marks), [d, p.marks]);
+  const visit = useSinceVisit(d);
   const [showAll, setShowAll] = useState(false);
   const warnings = cards.filter((c) => c.kind === 'alert' || c.kind === 'due');
   const activity = cards.filter((c) => c.kind !== 'alert' && c.kind !== 'due');
   const estimate = useMemo(() => markedPortfolio(d, p.marks), [d, p.marks]);
   const settled=settledBook(d.open.map(x=>({mark:x.last,markDay:x.markDay})),p.state);
-  const curve = d.curve.flatMap(x => x.ret == null ? [] : [x.ret]);
+  const live = estimate.total > 0 && estimate.covered === estimate.total;
+  /* What moved the book: rupees since the published close where every entry has a later quote, else that close's own day move. */
+  const movers = d.open.flatMap((e) => {
+    const m = p.marks[e.id];
+    const v = live ? (m?.source === 'delayed' && e.qty != null && e.last != null ? e.qty * (m.px - e.last) : null) : e.closeMove ?? null;
+    return v == null || !Number.isFinite(v) ? [] : [{ e, v }];
+  }).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 3);
+  const due = warnings.length;
+  const stack: StackCard[] = [
+    { id: 'due', title: 'Due this week', count: due ? `${due} flagged` : 'None flagged', urgent: warnings.some((c) => c.kind === 'alert'),
+      rows: warnings.slice(0, 3).map((c) => { const e = d.open.find((x) => c.key.endsWith(x.id)); return { key: c.key, label: c.sym, note: screenName(d, c.screen),
+        value: c.flag === 'below-stop' ? 'At or below stop' : c.flag === 'near-stop' ? 'Near stop' : e?.exitBy ? `Out by ${dmy(e.exitBy).replace(/ \d{4}$/, '')}` : 'Limit ends',
+        tone: c.kind === 'alert' ? 'down' : undefined, onClick: () => p.open(c.sym, e?.id) }; }),
+      empty: 'No stop or time-limit warnings on the prices shown.', source: 'A warning records no exit', action: due > 3 ? { label: `All ${due}`, onClick: () => p.go('book') } : { label: 'Holdings', onClick: () => p.go('book') } },
+    { id: 'close', title: `Since the ${d.asOf ? dmy(d.asOf).replace(/ \d{4}$/, '') : 'ledger'} close`, count: live ? `${estimate.covered}/${estimate.total} entries` : undefined,
+      lead: p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : live ? <><b className="money" data-tone={tone(estimate.sinceClose)}>{rs(estimate.sinceClose, true)}</b>On open entries, before charges</> : settled ? 'Market closed. Largest moves at that close:' : p.checked ? `${estimate.covered ? `Quotes for ${estimate.covered} of ${estimate.total}; the total waits for all.` : 'No comparable later quotes available.'} Largest moves at that close:` : 'Checking for later quotes…',
+      rows: movers.map(({ e, v }) => ({ key: e.id, label: e.sym, note: screenName(d, e.screen), value: live ? rs(v, true) : fmt.pct(v), tone: tone(v), onClick: () => p.open(e.sym, e.id) })),
+      source: live ? `Yahoo Finance, delayed · ${estimate.stamp?.split(' – ').pop()}` : 'Published ledger marks', action: { label: 'Entries', href: '/calls/' } },
+    ...(visit ? [visit] : []),
+  ];
+  if (!due) stack.push(stack.shift()!);
   return (
     <>
       <section className="hero card rb-book" aria-label="Paper portfolio and dated statement">
@@ -244,39 +260,28 @@ function Today(p: P) {
         {estimate.equity!=null && <div data-market-total>
           <Roll className="hero-num rb-num" value={estimate.equity} dp={2} prefix="₹" />
           <p className="rb-basis"><Money v={estimate.sinceClose}/> since close · {estimate.covered}/{estimate.total} entries</p>
-          <p className="muted">Yahoo Finance · {estimate.stamp} · recorded cash and charges unchanged</p>
         </div>}
-        <p className="rb-basis">Book value at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges · {d.account.exact ? 'reconciled' : 'as filed'}</p>
-        {estimate.equity!=null ? <b>{rs(d.account.equity)}</b> : <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />}
+        {estimate.equity!=null ? <p className="rb-basis rb-filed"><span>Book value at the {dmy(d.asOf)} close, after charges</span><b>{rs(d.account.equity)}</b></p> : <p className="rb-basis">Book value at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges</p>}
+        {estimate.equity!=null ? null : <Roll className="hero-num rb-num" value={d.account.equity} dp={0} prefix="₹" />}
         <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
         <LedgerCurve pts={d.curve} />
-        <p className="hero-cap">The book (solid) and the Nifty 500 (dashed), return on the starting capital{d.capital ? ` of ${rs(d.capital)}` : ''}, close by close, after charges</p>
+        <p className="rb-legend"><span data-k="book">The book</span><span data-k="nifty">Nifty 500</span></p>
         <ul className="rb-split" aria-label="Where the book stands">
           <li><span>In shares · {d.open.length} {d.open.length === 1 ? 'holding' : 'holdings'}{d.waiting.length > 0 ? `, ${d.waiting.length} waiting` : ''}</span><b>{rs(d.account.shares)}</b></li>
           <li><span>Cash</span><b>{rs(d.account.cash)}</b></li>
           {reconciles(d) && <li className="rb-total"><span>Book value</span><b>{rs(d.account.equity)}</b></li>}
           <li className="rb-pl"><span>Open P&amp;L, after charges</span><Money v={d.account.openNet} /></li>
         </ul>
+        <details className="rb-how"><summary>How these figures are made</summary>
+          <p>The book value is the paper ledger at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges, {d.account.exact ? 'reconciled' : 'as filed'}. The curve is its return on the starting capital{d.capital ? ` of ${rs(d.capital)}` : ''}, close by close, beside the Nifty 500.</p>
+          {estimate.equity!=null && <p>The estimate above it reprices {estimate.covered} of {estimate.total} entries with delayed Yahoo Finance quotes, {estimate.stamp}. Recorded cash and charges do not change.</p>}
+        </details>
       </section>
 
-      <section className="card rb-open-summary" aria-labelledby="h-marks">
-        <div className="card-head"><h2 id="h-marks">Since the {d.asOf ? dmy(d.asOf) : 'ledger'} close</h2><a className="link" href="/calls/">View entries</a></div>
-        <p className="rb-basis">Move on the open entries after the open P&amp;L above · before charges {!p.offline && estimate.total > 0 && !p.checked ? <span className="pro-skel" role="status" aria-label="Checking for later quotes">₹0,00,000</span> : settled ? <b>Market closed</b> : <Money v={estimate.sinceClose} />}</p>
-        <p className="muted">{p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `${estimate.covered} of ${estimate.total} entries · Yahoo Finance, delayed and unofficial. ${estimate.value == null ? 'Total withheld because coverage is incomplete. ' : ''}${estimate.stamp}` : settled ? `No comparable later quotes available. All ${d.open.length} entries are priced at the ${dmy(d.asOf)} close.` : 'No comparable later quotes available. The dated ledger marks still stand.'}</p>
-      </section>
-
-      <SinceVisit d={d} />
+      <SmartStack title="At a glance" cards={stack} ready={p.checked || p.offline} />
 
       <Desk names={[...warnings.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
         summary={warnings.length ? 'Review ' + new Set(warnings.map(c => c.sym)).size + ' flagged companies' : 'Review the paper portfolio'} open={p.open} />
-
-      <section aria-labelledby="h-feed" className="feed">
-        <div className="sec-head"><h2 id="h-feed">Due this week</h2><span className="muted">{warnings.length} flagged</span></div>
-        <p className="hub-note rb-basis">Price warnings use the dated source shown on each card. A warning does not record an exit.</p>
-        {!warnings.length && <div className="card quiet"><p>No stop or time-limit warnings on the prices shown.</p></div>}
-        {(showAll ? warnings : warnings.slice(0, 3)).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
-        {warnings.length > 3 && <button type="button" className="link desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + warnings.length + ' warnings'}</button>}
-      </section>
 
       <section aria-labelledby="h-scr">
         <div className="sec-head"><h2 id="h-scr">Four screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>Compare</button></div>
@@ -297,7 +302,8 @@ function Today(p: P) {
 
       {activity.length > 0 && <section aria-labelledby="h-activity" className="feed">
         <div className="sec-head"><h2 id="h-activity">Ledger entries</h2></div>
-        {activity.slice(0, 5).map((c) => <FeedCard key={c.key} c={c} d={d} open={p.open} />)}
+        <ul className="card rb-activity" role="list">{(showAll ? activity : activity.slice(0, 4)).map((c) => <li key={c.key}><FeedCard c={c} d={d} open={p.open} /></li>)}</ul>
+        {activity.length > 4 && <button type="button" className="link desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : `Show all ${activity.length}`}</button>}
       </section>}
 
     </>

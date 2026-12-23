@@ -27,7 +27,7 @@ await pg.locator('nav.tabbar-m button').first().waitFor();
 assert.equal(await pg.locator('nav.tabbar-m button').count(),5);
 assert.match(await pg.locator('.hero').first().innerText(),/Book value at the .* close, after charges/i);
 assert.equal(await pg.locator('.scr-grid .scr').count(),4);
-assert.match(await pg.locator('.rb-open-summary').innerText(),/Since the .* close[\s\S]*after the open P&L above · before charges/); // 21 Dec 2026: one P&L; this card is the move since it
+assert.match(await pg.locator('.smart-stack').innerText(),/Due this week[\s\S]*A warning records no exit[\s\S]*Since the .* close/); // 23 Dec 2026: the attention cards share one stack
 if(await pg.locator('.rb .pos').count()) await pg.getByText('No comparable later quotes available.',{exact:false}).waitFor();
 assert.ok(await pg.getByRole('heading',{name:'Due this week'}).isVisible());
 await pg.locator('nav.tabbar-m button',{hasText:'Holdings'}).click();

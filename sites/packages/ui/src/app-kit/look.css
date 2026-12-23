@@ -122,6 +122,9 @@ html:root[data-site] main [data-clamp-open="1"] { position: relative; padding-bo
 html:root[data-site] .clamp-more { position: absolute; right: 0; bottom: 0; padding: 0 2px 0 3.2em; border: 0; font: 650 12.5px/1.55 var(--font-sans); color: var(--ink); cursor: pointer;
   background: linear-gradient(90deg, transparent, var(--clamp-bg, var(--paper)) 42%); }
 html:root[data-site] .clamp-more { font-size: inherit; line-height: inherit; }
+/* the word stays on its line; the finger gets 44 px */
+html:root[data-site] .clamp-more::after { content: ''; position: absolute; inset: -12px -8px; }
+@supports (overflow: clip) { html:root[data-site] main [data-clamp-done] { overflow: clip; overflow-clip-margin: 14px; } }
 html:root[data-site] [data-clamp-open="1"] > .clamp-more { background: none; padding-left: 0; }
 html:root[data-site] .clamp-more:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 
@@ -151,8 +154,7 @@ html:root[data-site] main :is(.kit-v, .acct b, .stat b) { font-family: var(--fon
 html:root[data-site] main :is(.kit-v, .acct b):is(.up, .down) { text-shadow: 0 0 22px color-mix(in srgb, currentColor 28%, transparent); }
 
 /* the live dot breathes; a fresh pill glows a little */
-html:root[data-site] .pill[data-fresh="fresh"] > i { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pass) 55%, transparent); animation: app-breathe 2.4s ease-out infinite; }
-@keyframes app-breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pass) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--pass) 0%, transparent); } }
+html:root[data-site] .pill[data-fresh="fresh"] > i { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pass) 55%, transparent); animation: none; }
 
 /* status pills: a quiet line with a coloured dot, like an app's sync state; a stale or failed feed keeps its warning colour */
 html:root[data-site] .pill { max-width: 100%; white-space: normal; text-transform: none; letter-spacing: 0; font: 600 12px/1.3 var(--font-sans); padding: 4px 11px 4px 9px; border-radius: 999px;
@@ -174,7 +176,7 @@ html:root[data-site] main table td { font-size: 13.5px; }
 
 /* a page arrives like an app screen: its first blocks rise in turn (transform and opacity only) */
 @media (prefers-reduced-motion: no-preference) {
-  html:root[data-site] main > :is(*:nth-child(-n+6)):not(script):not(style) { animation: app-rise 460ms var(--look-ease) both; }
+  html:root[data-site] main > :is(*:nth-child(-n+6)):not(script):not(style) { animation: app-rise 280ms var(--look-ease) both; }
   html:root[data-site] main > :nth-child(2) { animation-delay: 40ms; } html:root[data-site] main > :nth-child(3) { animation-delay: 80ms; }
   html:root[data-site] main > :nth-child(4) { animation-delay: 120ms; } html:root[data-site] main > :nth-child(5) { animation-delay: 160ms; } html:root[data-site] main > :nth-child(6) { animation-delay: 200ms; }
 }

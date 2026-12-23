@@ -63,7 +63,7 @@ body {
 .panel > header { border-bottom-color: color-mix(in srgb, white 7%, var(--line)); }
 .panel > footer { border-top-color: color-mix(in srgb, white 7%, var(--line)); }
 .tbl th { background: color-mix(in srgb, var(--surface-2) 78%, transparent); }
-.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; align-items: start; }
+.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; align-items: stretch; }
 .acct > div { background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0) 46%), var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-brd); border-radius: var(--r-m); box-shadow: var(--glass-elev); }
 .rule-nums { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
 .rule-nums > div { background: var(--glass-2); border: 1px solid var(--glass-brd); border-radius: var(--r-s); }
@@ -109,7 +109,7 @@ body {
 .eng-figs dd.up { color: var(--up); } .eng-figs dd.down { color: var(--down); }
 .eng-rate { color: var(--ink-3); font-size: var(--t-label); line-height: 1.5; border-top: 1px solid color-mix(in srgb, white 6%, var(--line)); padding-top: var(--s3); }
 .eng-rate b { color: var(--ink-2); font-weight: 600; }
-.eng-link { font-weight: 600; font-size: var(--t-small); color: var(--ink); text-decoration-color: var(--hue); text-underline-offset: 4px; }
+.eng-link { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; font-size: var(--t-small); color: var(--ink); text-decoration-color: var(--hue); text-underline-offset: 4px; }
 @media (max-width: 760px) { .eng-link { display: inline-block; padding-block: 12px; margin-block: -12px; } }
 
 /* ── the live ring: tonight's queue, settled against due. Static by design — a record figure does not move. ── */

@@ -7,8 +7,8 @@ const {rows,site,choice=false,title}=Astro.props;
 {rows.length>0 && <div data-market-list={site}>
   {title && <b>{title}</b>}
   {choice && <div class="q-choice" role="group" aria-label="Stock prices">
-    <button type="button" data-quote-mode="current" aria-pressed="true">Current</button>
-    <button type="button" data-quote-mode="close" aria-pressed="false">Last close</button>
+    <span class="q-switch"><button type="button" data-quote-mode="current" aria-pressed="true">Current</button>
+    <button type="button" data-quote-mode="close" aria-pressed="false">Last close</button></span>
     <small>Yahoo Finance · delayed · day move</small>
   </div>}
   <ul class="q-list" aria-label="Stock prices">{rows.map(x=><li data-market-row={JSON.stringify(x)}>
