@@ -465,7 +465,10 @@ const shortCat = (c) => {
   return null;
 };
 
-async function ipoLive() {
+async function ipoLive(ctx) {
+  const key = new Request('https://alpha.askakshay.com/__ipo_live_v1');
+  const hit = await caches.default.match(key);
+  if (hit) return withHeaders(hit);
   try {
     const r = await fetch('https://www.nseindia.com/api/ipo-current-issue', { headers: NSE_HEADERS, signal: AbortSignal.timeout(9000) });
     if (!r.ok) throw new Error(`NSE HTTP ${r.status}`);
@@ -491,9 +494,11 @@ async function ipoLive() {
           .filter((b) => b.cat && b.cat !== 'Total' && b.x !== null);
       } catch { /* an issue without a split keeps its headline multiple */ }
     }));
-    return withHeaders(new Response(JSON.stringify({ ok: true, at: new Date().toISOString(), source: 'NSE', issues }), {
+    const res = new Response(JSON.stringify({ ok: true, at: new Date().toISOString(), source: 'NSE', issues }), {
       headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300, s-maxage=900' },
-    }));
+    });
+    ctx.waitUntil(caches.default.put(key, res.clone()));      // a Worker's own answer is not cached by its headers alone
+    return withHeaders(res);
   } catch (e) {
     // 200 with ok:false: the page keeps working on the mirrored figures and says which it shows.
     return json({ ok: false, error: String(e.message || e), issues: [] }, 200, 'public, max-age=60');
@@ -585,7 +590,7 @@ async function chart(request, url, ctx) {
   const [range, interval] = RANGES[url.searchParams.get('r') || '1y'] || RANGES['1y'];
   if (!/^[A-Z0-9&-]{1,20}$/.test(sym)) return json({ ok: false, error: 'bad symbol' }, 400);
   const cache = caches.default;
-  const key = new Request(`https://alpha.askakshay.com/__chart_v1/${sym}/${range}`);
+  const key = new Request(`https://alpha.askakshay.com/__chart_v2/${sym}/${interval}/${range}`);
   const hit = await cache.match(key);
   if (hit) return withHeaders(hit);
   { const wait = await overLimit(request, 'history'); if (wait) return slowDown(wait); }
@@ -593,14 +598,17 @@ async function chart(request, url, ctx) {
   const fetched_at = new Date().toISOString();
   const [stock, nifty] = await Promise.all([yahooBars(`${sym}.NS`, range, interval).catch(() => null), yahooBars('^NSEI', range, interval).catch(() => null)]);
   if (!stock) return json({ ok: false, error: 'no price history for this symbol' }, 404);
+  // Daily and weekly bars pair with the Nifty by date. Hourly bars pair by the hour's own start: by date, every hour of a day
+  // would carry that day's last Nifty value. The newest bar is stamped with the last trade, so it falls back to its hour slot.
+  const slot = interval === '60m' ? (t) => Math.floor((t - 900) / 3600) : (t) => Math.floor(t / 86400);      // sessions open at 03:45 UTC
   const nmap = new Map();
-  if (nifty) nifty.t.forEach((t, i) => { if (nifty.c[i] > 0) nmap.set(Math.floor(t / 86400), nifty.c[i]); });
+  if (nifty) nifty.t.forEach((t, i) => { if (nifty.c[i] > 0) nmap.set(slot(t), nifty.c[i]); });
   const out = { ok: true, sym, range, interval, fetched_at, t: [], o: [], h: [], l: [], c: [], v: [], nifty: [] };
   const r2 = (x) => Math.round(x * 100) / 100;
   stock.t.forEach((t, i) => {
     if (!(stock.o[i] > 0 && stock.h[i] > 0 && stock.l[i] > 0 && stock.c[i] > 0)) return;
     out.t.push(t); out.o.push(r2(stock.o[i])); out.h.push(r2(stock.h[i])); out.l.push(r2(stock.l[i])); out.c.push(r2(stock.c[i])); out.v.push(Number.isFinite(stock.v?.[i]) && stock.v[i] >= 0 ? Math.round(stock.v[i]) : null);   // missing stays missing, never 0
-    out.nifty.push(nmap.has(Math.floor(t / 86400)) ? r2(nmap.get(Math.floor(t / 86400))) : null);
+    out.nifty.push(nmap.has(slot(t)) ? r2(nmap.get(slot(t))) : null);
   });
   if (out.t.length < 10) return json({ ok: false, error: 'too little history' }, 404);
   const res = json(out, 200, 'public, max-age=300, s-maxage=900');
@@ -920,7 +928,7 @@ export default {
       return chart(request, url, ctx);
     }
     if (url.pathname === '/api/ipo-live' || url.pathname === '/api/ipo-live/') {
-      return ipoLive();
+      return ipoLive(ctx);
     }
     if (url.pathname === '/api/explain' || url.pathname === '/api/explain/') {
       return explain(request, env, url);
