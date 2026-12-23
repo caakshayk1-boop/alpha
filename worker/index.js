@@ -12,6 +12,7 @@ import { marketRoute, overLimit, slowDown } from './market.js';
 import { ticker } from './ticker.js';
 import { priceHistory } from './price-history.mjs';
 import { familyPosition } from './positions.mjs';
+import { lastSession, sessionsBetween } from './alpha-calendar.ts';
 import { makeMarketTicker } from './market-ticker.mjs';
 import { equityQuoteCache } from './quote-cache.js';
 import { Waitlist, waitlist } from './waitlist.js';
@@ -953,7 +954,7 @@ export default {
       return family(ctx);
     }
     if (url.pathname === '/api/position' || url.pathname === '/api/position/') {
-      return withHeaders(await familyPosition(request, ctx));
+      return withHeaders(await familyPosition(request, ctx, { calendar: { lastSession, sessionsBetween } }));
     }
     if (url.pathname === '/api/hub' || url.pathname === '/api/hub/') {
       return hub(ctx);

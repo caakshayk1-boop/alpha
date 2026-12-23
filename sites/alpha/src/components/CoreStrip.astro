@@ -1,4 +1,5 @@
 ---
+import '../../../../worker/alpha-calendar.ts';
 import HeroStrip from '@askakshay/ui/components/HeroStrip.astro';
 import FreshnessBadge from '@askakshay/ui/components/FreshnessBadge.astro';
 import { normaliseTicker, quoteText, changeText } from '@askakshay/ui/components/market-ticker.mjs';
@@ -25,6 +26,7 @@ const items = [
   ...(nifty?.value != null ? [{ figure: quoteText(nifty), label: `Nifty 50${nifty.change != null ? ` · ${changeText(nifty.change)}` : ''}`, href: '/markets/' }] : []),
 ];
 ---
+<script>import '../../../../worker/alpha-calendar.ts';</script>
 <HeroStrip label="Alpha's core state: this edition's breadth, screened count, 52-week highs and the Nifty" lead="The desk" items={items}>
     <FreshnessBadge at={v.asOf} source="Alpha screen" />
   </HeroStrip>

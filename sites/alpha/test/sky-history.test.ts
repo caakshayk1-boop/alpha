@@ -23,7 +23,11 @@ test('use exact close and exact same-series prior session, never a recent close,
 test('allow calendar-verified weekend and official holiday gaps, not uncovered years or unmodeled Sunday sessions', () => {
   assert.equal(confirmedSkyPrior('2026-11-30'),'2026-11-27');
   assert.equal(confirmedSkyPrior('2026-11-25'),'2026-11-23');
-  for (const d of ['2025-12-26','2026-01-01','2026-02-01','2026-02-02','2026-02-30','2026-11-08','2026-11-09','2026-11-24','2027-01-04']) {
+  // NSE/CMTR/78111 covers 2027: across the year end, and across Republic Day.
+  assert.equal(confirmedSkyPrior('2027-01-01'),'2026-12-31');
+  assert.equal(confirmedSkyPrior('2027-01-04'),'2027-01-01');
+  assert.equal(confirmedSkyPrior('2027-01-27'),'2027-01-25');
+  for (const d of ['2025-12-26','2026-01-01','2026-02-01','2026-02-02','2026-02-30','2026-11-08','2026-11-09','2026-11-24','2027-01-26','2027-11-01','2028-01-03']) {
     assert.equal(confirmedSkyPrior(d),null,d);
   }
   const exact2025 = closeOf(['2025-12-23','2025-12-24'],[12,14]);

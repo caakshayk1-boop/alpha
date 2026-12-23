@@ -13,6 +13,7 @@ def check(name, cond, detail=""):
 
 check("20 Oct 2026 (Dussehra) is not a session", not S.is_session(date(2026, 10, 20)))
 check("21 Oct 2026 is a session", S.is_session(date(2026, 10, 21)))
+check("2027: Republic Day is shut, 1 January is a session", not S.is_session(date(2027, 1, 26)) and S.is_session(date(2027, 1, 1)))
 check("before the close, the last finished session is the previous one", S.last_finished_session(datetime(2026, 10, 21, 14, 0, tzinfo=S.IST)) == date(2026, 10, 19))
 check("after 16:30 IST it is today", S.last_finished_session(datetime(2026, 10, 21, 22, 30, tzinfo=S.IST)) == date(2026, 10, 21))
 check("on a Saturday it is Friday", S.last_finished_session(datetime(2026, 10, 24, 10, 0, tzinfo=S.IST)) == date(2026, 10, 23))

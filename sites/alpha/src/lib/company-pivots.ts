@@ -1,5 +1,5 @@
 import { chartBars, type ChartFeed } from './chart-periods.ts';
-import { calendarNote, lastFinishedSession } from '../../../../apps/tripwire/src/calendar.ts';
+import { calendarNote, lastFinishedSession } from '../../../../worker/alpha-calendar.ts';
 
 export type Pivots = { s1: number; r1: number; s2: number; r2: number };
 type Attempt = { status: 'ready'; day: string; levels: Pivots } |

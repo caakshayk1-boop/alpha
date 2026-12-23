@@ -1,4 +1,4 @@
-import { covered, isTradingDay, istClock, lastFinishedSession } from '../../../../apps/tripwire/src/calendar.ts';
+import { covered, isTradingDay, istClock, lastFinishedSession } from '../../../../worker/alpha-calendar.ts';
 import { FLOW_SCHEMA } from '../../../../apps/tripwire/src/fiidii.ts';
 
 interface FlowDay { date: string; fii: number; dii: number }

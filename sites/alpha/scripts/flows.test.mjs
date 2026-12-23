@@ -54,7 +54,9 @@ test('bad calendar dates, amounts and contradictory duplicates are withheld', ()
 test('month rollover does not claim a denominator without the NSE calendar', () => {
   const jan = flowMonths(parseFlows(report([row('2026-12-31', 1, -1), row('2027-01-01', 2, -2)])), Date.parse('2027-01-04T11:00Z'));
   assert.equal(jan.mtd.month, '2027-01');
-  assert.equal(jan.mtd.expected, null);
+  assert.equal(jan.mtd.expected, 2); assert.deepEqual(jan.mtd.missing, ['2027-01-04'], 'NSE/CMTR/78111 covers 2027: 1 and 4 January are sessions');
+  const past = flowMonths(parseFlows(report([row('2027-12-31', 1, -1), row('2028-01-03', 2, -2)])), Date.parse('2028-01-04T11:00Z'));
+  assert.equal(past.mtd.expected, null, 'no calendar for 2028 yet');
   assert.equal(jan.last.month, '2026-12');
   assert.equal(jan.last.dii, -1);
   const before = flowMonths(parseFlows(report([row('2026-12-01', 1, -1)])), Date.parse('2026-12-01T01:00Z'));

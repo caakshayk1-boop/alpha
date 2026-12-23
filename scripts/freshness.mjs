@@ -2,7 +2,7 @@
 // Why it exists (20 Nov 2026): the jobs in trading-dashboard that build the hub's feeds were switched off on 19 Nov and nothing noticed for two days; the uptime probe only checks that a feed
 // EXISTS. This one checks its date against the exchange calendar (apps/tripwire/src/calendar.ts: holidays are known, so a market holiday is not a false alarm).
 // Usage: node --experimental-strip-types scripts/freshness.mjs [hub-url]
-import { lastFinishedSession, sessionsBetween } from '../apps/tripwire/src/calendar.ts';
+import { lastFinishedSession, sessionsBetween } from '../worker/alpha-calendar.ts';
 
 const day = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 /** file: the hub path; read: the session date inside it; allow: sessions it may trail the newest finished session before it counts as stale.

@@ -1,4 +1,5 @@
 /** Delayed same-session equity snapshots, shared by the static page and React islands. */
+import '../../../../worker/alpha-calendar.ts';
 import { jsonQuote, quoteChannel, EQUITY_REFRESH_MS, istTime, quoteStamp, phaseNote } from '@askakshay/ui/nse-quotes';
 export { istTime, quoteStamp, phaseNote };
 export interface Live { px: number; prev: number | null; t: number; pct: number | null }

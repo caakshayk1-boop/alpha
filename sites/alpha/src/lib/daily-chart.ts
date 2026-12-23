@@ -1,4 +1,4 @@
-import { covered, isSpecialDay, isTradingDay, istClock, lastFinishedSession, prevSession } from '../../../../apps/tripwire/src/calendar.ts';
+import { covered, isSpecialDay, isTradingDay, istClock, lastFinishedSession, prevSession } from '../../../../worker/alpha-calendar.ts';
 
 export type DailyChart = { t: unknown[]; c: unknown[]; fetched_at?: unknown };
 const stamp = (x: unknown) => typeof x === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(x) ? Date.parse(x) : NaN;
