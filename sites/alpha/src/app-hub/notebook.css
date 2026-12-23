@@ -97,3 +97,5 @@ html[data-id=notebook] .hub .qrow-hit .qrow-name{min-width:0}
 html[data-id=notebook] .hub .qrow-name small{max-width:none}
 html[data-id=notebook] .hub .qrow-name small:last-child{white-space:normal;font-size:12px;line-height:1.35}
 html[data-id=notebook] .hub .list .qrow-px{min-width:78px}
+/* The large-cap strip's place is held while it loads, so the index below never moves. */
+html[data-id=notebook] .hub .nb-map-wait{height:168px;border-radius:14px;background:linear-gradient(var(--tile),var(--tile)) 0 54px/100% 92px no-repeat}

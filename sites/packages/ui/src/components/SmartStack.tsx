@@ -19,6 +19,9 @@ export function SmartStack({ title, cards, ready = true }: { title: string; card
   const rank = (id: string) => { const i = order.current.indexOf(id); return i < 0 ? 99 : i; };
   const list = ready ? [...cards].sort((a, b) => rank(a.id) - rank(b.id)) : cards;
   const n = list.length;
+  /* A browser keeps the snapped card in view when cards are re-ordered, which opened the stack on its last card once quotes
+     arrived. A new order is a new track, so it always opens on its first card. */
+  const trackKey = list.map((c) => c.id).join(' ');
 
   useEffect(() => {
     const el = track.current;
@@ -33,10 +36,11 @@ export function SmartStack({ title, cards, ready = true }: { title: string; card
       slides.forEach((s, i) => { const d = Math.abs(s.getBoundingClientRect().left - left); if (d < gap) { gap = d; best = i; } });
       setAt(end && el.scrollLeft > 4 ? slides.length - 1 : best);
     };
+    read();
     const on = () => { frame ||= requestAnimationFrame(read); };
     el.addEventListener('scroll', on, { passive: true });
     return () => { el.removeEventListener('scroll', on); cancelAnimationFrame(frame); };
-  }, [n]);
+  }, [trackKey]);
 
   if (!n) return null;
   const go = (to: number) => {
@@ -55,7 +59,7 @@ export function SmartStack({ title, cards, ready = true }: { title: string; card
           <button type="button" aria-label="Next card" disabled={at >= n - 1} onClick={() => go(at + 1)}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>
         </div>}
       </div>
-      <ul className="sk-track" ref={track} role="list" tabIndex={0} aria-label={`${title}, ${n} cards`}>
+      <ul className="sk-track" key={trackKey} ref={track} role="list" tabIndex={0} aria-label={`${title}, ${n} cards`}>
         {list.map((c) => (
           <li key={c.id} className="card sk-card" data-urgent={c.urgent || undefined}>
             <div className="sk-top"><h3>{c.title}</h3>{c.count && <span>{c.count}</span>}</div>

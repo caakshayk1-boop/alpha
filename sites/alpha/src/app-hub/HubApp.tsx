@@ -247,6 +247,7 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
       <button type="button" className="nb-search" onClick={p.find}><Icon name="search" size={20} /><span>Search a company, ticker or sector</span><kbd>/</kbd></button>
       <nav className="nb-quick" aria-label="Quick research">{QUICK.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
 
+      {!tiles.length && !p.screenFailed && <div className="price-map nb-map-wait" aria-hidden="true" />}
       <PriceMap title="Large caps" rows={tiles} open={p.open} state={p.liveState} offline={p.offline} largeCaps />
       <NotebookIndex {...p} />
 
