@@ -111,7 +111,7 @@ export function proShell(options = {}) {
     }
   }
 
-  // Headline figures count up over 650 ms the first time a page shows them. Formats are kept exactly.
+  // Headline figures count up over 300 ms the first time a page shows them. Formats are kept exactly.
   function count() {
     if (still()) return
     for (const el of document.querySelectorAll(cfg.figures)) {
@@ -122,7 +122,7 @@ export function proShell(options = {}) {
       const end = p.value, start = end * 0.92, t0 = performance.now(), final = el.textContent
       const step = now => {
         if (!el.isConnected) return
-        const k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3)
+        const k = Math.min(1, (now - t0) / 300), e = 1 - Math.pow(1 - k, 3)
         el.textContent = k < 1 ? drawFigure(p, start + (end - start) * e) : final
         if (k < 1) requestAnimationFrame(step)
       }

@@ -31,8 +31,7 @@ body .sessionbar{position:static;background:var(--bg);border:0;box-shadow:none}
 .marketTime strong{font-weight:700;color:var(--text)}
 .nightStatus .late,.late strong{color:var(--warn)}
 .pin{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
-.pin.active{background:var(--pos);box-shadow:0 0 0 4px #40dfac1a;animation:radarDot 2.1s ease-in-out infinite}
-@keyframes radarDot{50%{box-shadow:0 0 0 6px transparent}}
+.pin.active{background:var(--pos);box-shadow:0 0 0 4px #40dfac1a}
 .miniControl{font:600 14px var(--body);color:var(--text);border-radius:12px}
 .miniControl:hover,.nightRow:hover,.watchItem:hover,.cluster:hover{background:var(--shade)}
 [data-page=home] main.wrap{padding:0}
