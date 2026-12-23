@@ -1,10 +1,9 @@
 
-:root{--pro-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 20.5%,1.043 24.4%,1.035 28.6%,1.007 38.6%,.997 47.9%,1);--pro-out:cubic-bezier(.2,.8,.25,1);--pro-base:260ms;--pro-r:22px;--pro-bar:64px;--glass:color-mix(in oklab,var(--surface-1) 74%,transparent);--edge:color-mix(in oklab,var(--line) 88%,transparent)}
+:root{--pro-spring:linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 20.5%,1.043 24.4%,1.035 28.6%,1.007 38.6%,.997 47.9%,1);--pro-out:cubic-bezier(.2,.8,.25,1);--pro-base:260ms;--pro-r:22px;--pro-bar:64px;--glass:var(--surface-1);--edge:color-mix(in oklab,var(--line) 88%,transparent)}
 html.pro body{background:radial-gradient(70% 42% at 100% -6%,color-mix(in oklab,var(--accent) 17%,transparent),transparent 70%) fixed no-repeat,radial-gradient(60% 40% at -10% 4%,color-mix(in oklab,#4fb6ff 11%,transparent),transparent 70%) fixed no-repeat,radial-gradient(80% 50% at 50% 115%,color-mix(in oklab,var(--accent) 7%,transparent),transparent 70%) fixed no-repeat var(--bg)}
 html.pro body header[data-pro-header]{background:transparent;backdrop-filter:none;border-bottom:1px solid transparent;transition:background-color var(--pro-base),border-color var(--pro-base)}
 html.pro.pro-scrolled body header[data-pro-header]{background:var(--bg);border-bottom-color:var(--edge)}
-/* A filter here would carry the fixed side rail along, so only phones blur. */
-@media(max-width:999.9px){html.pro.pro-scrolled body header[data-pro-header]{background:color-mix(in oklab,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7)}}
+/* Solid, so nothing under the bar shows through it (owner, 23 Dec 2026). */
 html.pro .top{height:72px;gap:12px}
 html.pro .top .brand{display:flex;align-items:center;gap:12px;min-width:0;font:inherit;letter-spacing:0}
 .pro-mark{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:13px;background:linear-gradient(145deg,color-mix(in oklab,var(--accent) 90%,#fff),color-mix(in oklab,var(--accent) 60%,#000));box-shadow:inset 0 1px 0 #fff6,0 8px 22px -10px var(--accent)}
@@ -31,7 +30,8 @@ html.pro .nightStatus .miniControl span{display:none}
 html.pro body{padding-bottom:calc(var(--pro-bar) + 24px + env(safe-area-inset-bottom))}
 html.pro .pagehead h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html.pro .pagehead{margin:6px 0 14px}
-html.pro .dock[data-pro-tabs]{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;height:var(--pro-bar);padding:6px;gap:2px;border-radius:26px;border:1px solid var(--edge);background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 18px 40px -18px #000c,inset 0 1px 0 #ffffff14}
+html.pro .dock[data-pro-tabs]{left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:auto;height:var(--pro-bar);padding:6px;gap:2px;border-radius:26px;border:1px solid var(--edge);background:var(--glass);box-shadow:0 18px 40px -18px #000c,inset 0 1px 0 #ffffff14}
+html.pro body:after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--pro-bar) + 30px + env(safe-area-inset-bottom));z-index:9;pointer-events:none;background:linear-gradient(transparent,var(--bg) 18px)}
 html.pro .dock[data-pro-tabs] a{position:relative;z-index:1;min-height:0;gap:3px;border-radius:20px;font:600 11px/1.1 var(--body);transition:color var(--pro-base)}
 html.pro .dock a:after{display:none}
 html.pro .dock a svg{width:22px;height:22px;transition:transform var(--pro-base) var(--pro-spring)}
