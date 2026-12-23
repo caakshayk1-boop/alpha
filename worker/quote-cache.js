@@ -1,5 +1,5 @@
 import { quoteClock } from '../sites/packages/ui/src/nse-quotes.mjs';
-import { istClock } from './alpha-calendar.ts';
+import { istClock } from '../apps/tripwire/src/calendar.ts';
 
 /** Partition by market phase so a pre-open miss can never occupy the opening key. */
 export function equityQuoteCache(now, newest = 0) {

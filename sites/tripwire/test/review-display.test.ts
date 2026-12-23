@@ -41,7 +41,8 @@ test('session gaps skip known holidays and weekends; unknown years are not guess
   assert.deepEqual(unrecordedSessions(['2026-11-23', '2026-11-26', '2026-11-26']), ['2026-11-25']);
   assert.deepEqual(unrecordedSessions(['2026-11-27', '2026-11-30']), []);
   assert.equal(unrecordedSessions(['2026-02-31', '2026-12-01']), null);
-  assert.equal(unrecordedSessions(['2026-12-31', '2027-01-04']), null);
+  assert.deepEqual(unrecordedSessions(['2026-12-31', '2027-01-04']), ['2027-01-01']);
+  assert.equal(unrecordedSessions(['2027-12-31', '2028-01-04']), null);
 });
 test('unselected observations cannot be called open, and minimum is inclusive', () => {
   assert.equal(bookSelectionLabel(undefined, false), 'Not selected');

@@ -123,7 +123,8 @@ test('a receipt pending pre-open is not a fill; holiday/weekend and unverified y
   assert.equal(entryTiming(pending, pick.asOf).state, 'waiting');
   assert.equal(planAutoBook(pending).taken.length, 0);
   assert.equal(intendedOpen('2026-12-24')?.day, '2026-12-28'); // Dec 25 exchange holiday, then weekend
-  assert.equal(intendedOpen('2026-12-31'), null);              // no confirmed 2027 calendar
+  assert.equal(intendedOpen('2026-12-31')?.day, '2027-01-01'); // the year end is not a gap: NSE/CMTR/78111
+  assert.equal(intendedOpen('2027-12-31'), null);              // no confirmed 2028 calendar
   assert.equal(intendedOpen('2026-12-25'), null);              // not an ordinary signal day
 });
 test('December 1 correction leaves exact observations and old selected slots, without recognising a result or changing unrelated picks', () => {

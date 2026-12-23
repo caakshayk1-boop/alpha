@@ -76,3 +76,13 @@ test('new weekly entry is required on its own stage and remains required in the 
   const s=stage(raw,[r(d2,['OPEN','S00'])])!;
   assert.ok(s.steps[0].ledger.picks.some(x=>x.symbol==='S00' && x.fills[0].date===d2));
 });
+
+test('the first session of 2027 follows the last of 2026, and a holiday inside 2027 is not a missing close',() => {
+  const y=['2026-12-31','2027-01-01'], h=['2027-01-25','2027-01-27'];
+  for (const [from,to] of [y,h]) {
+    const start=buildNext(emptyLedger('signal-close'),{as_of:from,built_on:from,runs:[r(from)],bars:{OPEN:{[from]:bar(100)}},benchmark_close:1000}), end=`${to}T11:25:00Z`;
+    const raw: BarsFile={benchmark:{[from]:1000,[to]:1001},benchmark_symbol:'^CRSLDX',bars:Object.fromEntries(names.map(s=>[s,{[from]:bar(100),[to]:bar(102)}])),missing:[],fetched_at:end,fetch_started_at:end};
+    const s=stageLedger(start,raw,[],Date.parse(end)+3600000,(sym)=>sym==='OPEN'?{date:from,c:100}:null)!;
+    assert.deepEqual(s.steps.map(x=>x.date),[to]); assert.equal(s.next.as_of,to);
+  }
+});

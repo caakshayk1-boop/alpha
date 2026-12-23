@@ -15,8 +15,8 @@ from datetime import date, datetime, timedelta, timezone
 import pandas as pd
 
 IST = timezone(timedelta(hours=5, minutes=30))
-_CONFIGS = pathlib.Path(__file__).resolve().parent.parent / "configs"      # 2027 is a file of its own: see its "used_by"
-HOLIDAYS = {d for f in ("nse_holidays.json", "nse_holidays_2027.json") for days in json.loads((_CONFIGS / f).read_text())["weekday_holidays"].values() for d in days}
+_CAL = json.loads((pathlib.Path(__file__).resolve().parent.parent / "configs" / "nse_holidays.json").read_text())
+HOLIDAYS = {d for days in _CAL["weekday_holidays"].values() for d in days}
 CLOSE_DONE = (16, 30)          # after 16:30 IST today's session counts as finished
 
 

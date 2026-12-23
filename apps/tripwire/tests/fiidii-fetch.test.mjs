@@ -49,7 +49,7 @@ test('mismatched dates and a buy/sell net discrepancy are refused', async () => 
 });
 test('no approved calendar and an exhausted time budget make no calls', async () => {
   const fetcher = async () => assert.fail('network not expected');
-  assert.equal((await collectFiidii({ fetcher, now: Date.parse('2027-01-11T12:00Z') })).day, null);
+  assert.equal((await collectFiidii({ fetcher, now: Date.parse('2028-01-11T12:00Z') })).day, null);
   assert.equal((await collectFiidii({ fetcher, now, budgetMs: 0 })).day, null);
 });
 test('invalid on-disk shape never gets replaced', async () => {

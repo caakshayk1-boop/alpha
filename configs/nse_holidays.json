@@ -1,5 +1,5 @@
 {
- "source": "NSE circular NSE/CMTR/71775 (Trading holidays for the calendar year 2026) and NSE's holidays page (15 Jan 2026 municipal election closure); BSE lists the same dates",
+ "source": "NSE circular NSE/CMTR/71775 (Trading holidays for the calendar year 2026) and NSE's holidays page (15 Jan 2026 municipal election closure); 2027: NSE circular NSE/CMTR/78111, 22 Dec 2026. BSE lists the same dates",
  "segment": "Equities",
  "weekday_holidays": {
   "2026": [
@@ -19,6 +19,18 @@
    "2026-11-10",
    "2026-11-24",
    "2026-12-25"
+  ],
+  "2027": [
+   "2027-01-26",
+   "2027-03-10",
+   "2027-03-22",
+   "2027-03-26",
+   "2027-04-14",
+   "2027-04-15",
+   "2027-04-19",
+   "2027-05-17",
+   "2027-06-16",
+   "2027-10-29"
   ]
  }
 }

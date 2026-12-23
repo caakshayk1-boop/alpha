@@ -63,5 +63,5 @@ test('livePrice carries the word: after the close the same quote that was Live i
 });
 test('holidays: ONE statement, built from calendar.ts, says they are modelled and never says they are not', () => {
   const s = holidayStatement(); assert.match(s, /Exchange holidays are modelled/); assert.ok(s.includes(CALENDAR.version)); assert.ok(s.includes(`${Object.keys(HOLIDAYS).length} NSE`));
-  assert.doesNotMatch(s, /not modelled\.|are not modelled/); assert.match(s, /covers 2026 only/);
+  assert.doesNotMatch(s, /not modelled\.|are not modelled/); assert.match(s, /covers 2026 and 2027 only/);
 });

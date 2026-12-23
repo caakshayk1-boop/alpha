@@ -21,5 +21,6 @@ test('entry, exit, stop and result are the ledger\'s own', () => {
 test('the last session is the one the ledger closes a timed-out position on', () => {
   const timed = all.filter((p) => p.state === 'closed' && /^Time exit after \d+ sessions$/.test(p.exit!.why)); assert.ok(timed.length > 5);
   for (const p of timed) assert.equal(lastSession(p.entry!.day, Number(/\d+/.exec(p.exit!.why)![0])), p.exit!.day, p.id);
-  assert.equal(lastSession('2026-12-15', 60), null, 'no date is named past the published holiday calendar');
+  assert.equal(lastSession('2026-12-15', 60), '2027-03-11', 'across the year end, Republic Day and Id-Ul-Fitr');
+  assert.equal(lastSession('2027-12-15', 60), null, 'no date is named past the published holiday calendar');
 });

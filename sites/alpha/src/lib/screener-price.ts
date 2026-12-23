@@ -1,4 +1,4 @@
-import { istClock, isTradingDay, prevSession } from '../../../../worker/alpha-calendar.ts';
+import { istClock, isTradingDay, prevSession } from '../../../../apps/tripwire/src/calendar.ts';
 import { longDate } from './format.ts';
 export type Quote = {px:number; t:number; prev:number|null; pct:number|null};
 export function moreRecentScreenPrice(quote:Quote|undefined, published:number|null, publishedDay:string|null|undefined, session:string|undefined, flagged=false) {

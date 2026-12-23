@@ -2,8 +2,7 @@
 // PORTED VERBATIM from apps/tripwire/worker.js (parseIntraday, parseSpark, sparkMany, parseChart, chartOne, the limiter and the coalescer), so every response has Tripwire's exact shape and ApexPro can switch hosts without an adapter. tests/market-parity.test.mjs runs both copies over the same fixtures and fails if they drift.
 // All upstream data is Yahoo Finance, delayed and unofficial; no secrets, no storage. Limits are best-effort (the edge cache), the same as Tripwire's.
 import NSE_CALENDAR from '../configs/nse_holidays.json' with { type: 'json' };
-import NSE_2027 from '../configs/nse_holidays_2027.json' with { type: 'json' };
-const NSE_HOLIDAYS = new Set([...Object.values(NSE_CALENDAR.weekday_holidays ?? {}).flat(), ...Object.keys(NSE_2027.weekday_holidays['2027'])]);
+const NSE_HOLIDAYS = new Set(Object.values(NSE_CALENDAR.weekday_holidays ?? {}).flat());
 const SYM = /^[A-Z0-9&-]{1,20}$/;
 const MAX_RAW_LIST = 1400;
 // Macro instruments, by the name the app uses. Yahoo's symbols: COMEX futures for gold, silver, WTI; ICE for Brent; spot FX; Bitcoin in dollars.

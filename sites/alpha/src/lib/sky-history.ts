@@ -1,4 +1,4 @@
-import { covered, isTradingDay, prevSession, SPECIAL } from '../../../../worker/alpha-calendar.ts';
+import { covered, isTradingDay, prevSession, SPECIAL } from '../../../../apps/tripwire/src/calendar.ts';
 import { averageAt, chartBars, rsiAt, type ChartFeed } from './chart-periods.ts';
 
 export interface SkyHistory {

@@ -13,7 +13,8 @@ test('freshness distinguishes the publish date, a newer edition, calendar gaps a
   assert.equal(sourceFreshness('2026-12-09', time('2026-12-10T11:00:00Z')), 'Older than the latest finished session');
   assert.equal(sourceFreshness('2026-12-09', time('2026-12-10T11:00:00Z'), '2026-12-10'), 'Newer edition published');
   assert.equal(sourceFreshness('2026-12-24', time('2026-12-25T12:00:00Z')), 'Latest finished session');
-  assert.equal(sourceFreshness('2026-12-31', time('2027-01-01T12:00:00Z')), 'Calendar unverified');
+  assert.equal(sourceFreshness('2026-12-31', time('2027-01-01T08:00:00Z')), 'Latest finished session');
+  assert.equal(sourceFreshness('2027-12-31', time('2028-01-03T12:00:00Z')), 'Calendar unverified');
   assert.equal(marketOpen(time('2026-12-25T06:00:00Z')), false);
 });
 
