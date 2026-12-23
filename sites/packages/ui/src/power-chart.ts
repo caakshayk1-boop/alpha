@@ -196,9 +196,22 @@ function domainOf(z: Scene, a: number, b: number): { lo: number; hi: number } {
   const r = hi - lo; return { lo: lo - r * foot, hi: hi + r * 0.07 };
 }
 const maCache = new WeakMap<PriceSet, Record<string, Num[]>>();
-const layerValues = (s: PriceSet, id: string): Num[] => { let m = maCache.get(s); if (!m) maCache.set(s, (m = {})); return (m[id] ??= id === 'rsi' ? rsiAt(s.c) : smaAt(s.c, id === 'ma20' ? 20 : 200)); };
+const layerValues = (s: PriceSet, id: string): Num[] => { let m = maCache.get(s); if (!m) maCache.set(s, (m = {})); return (m[id] ??= smaAt(s.c, id === 'ma20' ? 20 : 200)); };
 const barCache = new WeakMap<PriceSet, Partial<Record<Unit, Bar[]>>>();
 const unitBars = (s: PriceSet, u: Unit) => { let m = barCache.get(s); if (!m) barCache.set(s, (m = {})); return (m[u] ??= barsOf(s, u)); };
+
+/** The rows a stepped line joins: where the window begins, then each week's or month's last close. Null for a daily line. */
+const lineRows = (z: Scene, a: number, b: number): number[] | null => (z.candles || !isStep(z.unit) || z.unit === 'day' || z.set === 'day' || z.set === 'hour' ? null : [...new Set([a, ...unitBars(z.s, z.unit).filter((x) => x.i1 >= a && x.i0 <= b).map((x) => Math.min(x.i1, b))])]);
+const barAt = (z: Scene, i: number) => unitBars(z.s, z.unit).find((x) => x.i0 <= i && x.i1 >= i);
+const stepRow = (z: Scene, i: number, last: number) => Math.min(barAt(z, i)?.i1 ?? i, last);
+/* RSI is worked out on the interval in view: weekly closes for a weekly chart, monthly for a monthly one or anything coarser. */
+const rsiUnit = (z: Scene): Step => (isStep(z.unit) ? z.unit : 'month');
+const rsiCache = new WeakMap<PriceSet, Partial<Record<Step, Num[]>>>();
+export const barRsi = (s: PriceSet, u: Step): Num[] => { let m = rsiCache.get(s); if (!m) rsiCache.set(s, (m = {})); return (m[u] ??= rsiAt(unitBars(s, u).map((x) => x.c))); };
+const rsiAtBar = (z: Scene, x: Bar) => (z.candles && rsiUnit(z) === z.unit ? (x.i0 + x.i1) / 2 : x.i1);
+/** The reading that stands at a row: its own bar's, or the last finished one before it when the window ends inside a bar. */
+const rsiOf = (z: Scene, i: number): Num => { const u = rsiUnit(z), bars = unitBars(z.s, u); let k = bars.findIndex((x) => x.i0 <= i && x.i1 >= i); if (k >= 0 && bars[k].i1 > i) k--; return k < 0 ? null : barRsi(z.s, u)[k]; };
+const rsiTag = (z: Scene, y: number, v: number) => `<g class="pc-tag pc-rsiv"><rect x="${n1(z.w - z.gut + 5)}" y="${n1(y - 9.5)}" width="${n1(Math.min(34, z.gut - 6))}" height="19" rx="5"/><text x="${n1(z.w - z.gut + 10)}" y="${n1(y + 4)}">${v.toFixed(0)}</text></g>`;
 
 function draw(z: Scene, V: View): string {
   const { s, o, on, id } = z, W = z.w - z.gut, X = (i: number) => scaleX(i, V, z), Y = (v: number) => scaleY(v, V, z);
@@ -213,11 +226,11 @@ function draw(z: Scene, V: View): string {
   const placed: typeof tags = []; for (const t of tags) if (t.y >= -2 && t.y <= z.plot + 2 && !placed.some((q) => Math.abs(q.y - t.y) < 19)) placed.push(t);
   for (const v of ticksOf(V.lo, V.hi, z.plot > 300 ? 5 : 4, z.log)) { const y = Y(v); if (y < 2 || y > z.plot - 2) continue; g += `<line class="pc-grid" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; if (!placed.some((q) => Math.abs(q.y - y) < 17)) gutter += `<text class="pc-ax" x="${n1(W + 10)}" y="${n1(y + 4)}">${esc(o.axis(v))}</text>`; }
   const volume = on('volume') && s.v?.some(fin);
-  if (volume) { const u = z.candles ? z.unit : autoUnit(V.b - V.a, W, 3), bars = unitBars(s, u).filter((x) => x.i1 >= a && x.i0 <= b), top = bars.reduce((m, x) => Math.max(m, x.v ?? 0), 0) || 1, cell = W / Math.max(1, (V.b - V.a) / UNIT_DAYS[u]); g += `<g clip-path="url(#${id}-p)">` + bars.map((x) => (x.v ? `<rect class="pc-vol" x="${n1((X(x.i0) + X(x.i1)) / 2 - cell * 0.32)}" width="${n1(Math.max(0.8, cell * 0.64))}" y="${n1(z.plot - (x.v / top) * z.plot * 0.17)}" height="${n1((x.v / top) * z.plot * 0.17)}"/>` : '')).join('') + '</g>'; }
+  if (volume) { const u = z.candles || z.unit !== 'day' ? z.unit : autoUnit(V.b - V.a, W, 3), bars = unitBars(s, u).filter((x) => x.i1 >= a && x.i0 <= b), top = bars.reduce((m, x) => Math.max(m, x.v ?? 0), 0) || 1, cell = W / Math.max(1, (V.b - V.a) / UNIT_DAYS[u]); g += `<g clip-path="url(#${id}-p)">` + bars.map((x) => (x.v ? `<rect class="pc-vol" x="${n1((X(x.i0) + X(x.i1)) / 2 - cell * 0.32)}" width="${n1(Math.max(0.8, cell * 0.64))}" y="${n1(z.plot - (x.v / top) * z.plot * 0.17)}" height="${n1((x.v / top) * z.plot * 0.17)}"/>` : '')).join('') + '</g>'; }
   /* The Waterline. */
   g += `<line class="pc-water" x1="0" x2="${n1(W)}" y1="${n1(wy)}" y2="${n1(wy)}"/>`;
   if (on('levels')) for (const l of o.levels) { const y = Y(l.value); if (y >= 0 && y <= z.plot) g += `<line class="pc-level lv-${l.tone}" x1="0" x2="${n1(W)}" y1="${n1(y)}" y2="${n1(y)}"/>`; }
-  const rows = pickRows(s.c, a, b, Math.max(60, Math.round(W / 2.8)));
+  const most = Math.max(60, Math.round(W / 2.8)), steps = lineRows(z, a, b), rows = steps ? pickRows(steps.map((i) => s.c[i]), 0, steps.length - 1, most).map((k) => steps[k]) : pickRows(s.c, a, b, most);
   g += `<g clip-path="url(#${id}-p)">`;
   if (on('compare') && s.bench) g += `<path class="pc-bench" d="${pathOf(rows, (i) => s.bench?.[i] ?? null, X, Y)}"/>`;
   let hiAt = a, loAt = a, hv = -Infinity, lv = Infinity;
@@ -234,7 +247,7 @@ function draw(z: Scene, V: View): string {
   } else {
     const d = pathOf(rows, (i) => s.c[i], X, Y), area = `${d}L${n1(X(rows[rows.length - 1]))},${n1(wy)}L${n1(X(rows[0]))},${n1(wy)}Z`;
     g += `<path d="${area}" fill="url(#${id}-gu)" clip-path="url(#${id}-u)"/><path d="${area}" fill="url(#${id}-gd)" clip-path="url(#${id}-d)"/><path class="pc-line up" d="${d}" clip-path="url(#${id}-u)"/><path class="pc-line down" d="${d}" clip-path="url(#${id}-d)"/>`;
-    for (let i = ia; i <= ib; i++) { if (s.c[i] > hv) { hv = s.c[i]; hiAt = i; } if (s.c[i] < lv) { lv = s.c[i]; loAt = i; } }
+    for (const i of steps ?? Array.from({ length: ib - ia + 1 }, (_, k) => ia + k)) { if (i < ia || i > ib) continue; if (s.c[i] > hv) { hv = s.c[i]; hiAt = i; } if (s.c[i] < lv) { lv = s.c[i]; loAt = i; } }
   }
   if (z.set !== 'day' && z.set !== 'hour') for (const k of ['ma20', 'ma200']) if (on(k)) g += `<path class="pc-ma ${k}" d="${pathOf(rows, (i) => layerValues(s, k)[i], X, Y)}"/>`;
   g += '</g>'; if (on('levels')) {
@@ -245,14 +258,19 @@ function draw(z: Scene, V: View): string {
     if (seen.some((q, i) => i > 0 && q.y - seen[i - 1].y < 14)) g += `<text class="pc-lvt" x="2" y="${n1(Math.max(10, seen[0].y - 6))}">${esc(o.levelsLabel ?? 'Levels')}</text>`;
     else for (const { l, y } of seen) g += `<text class="pc-lvt lv-${l.tone}" x="2" y="${n1(y - 5)}">${esc(l.label)}</text>`;
   }
-  if (z.candles) g += `<text class="pc-lvt" x="2" y="${-TOP + 12}">One candle: ${UNIT_WORD[z.unit]}</text>`;
+  if (z.candles || steps) g += `<text class="pc-lvt" x="2" y="${-TOP + 12}">${z.candles ? `One candle: ${UNIT_WORD[z.unit]}` : `${STEP_NAME[z.unit as Step]} closes`}</text>`;
   /* The window's high and low, named on the chart. */
   if (o.unit === 'price' && ib - ia > 6) for (const [i, v, w] of [[hiAt, hv, 'High'], [loAt, lv, 'Low']] as const) { const x = X(i), y = Y(v), label = `${w} ${o.axis(v)}`, half = label.length * 3.1 + 4, tx = clamp(x, half, W - half), high = w === 'High'; if (i === ib && !z.candles) continue; if (tx < 150 && on('levels') && o.levels.some((q) => Math.abs(Y(q.value) - 5 - (high ? y - 9 : y + 17)) < 15)) continue; g += `<circle class="pc-hl" cx="${n1(x)}" cy="${n1(y)}" r="2.2"/><text class="pc-hlt" text-anchor="middle" x="${n1(tx)}" y="${n1(high ? y - 9 : Math.min(z.plot - 3, y + 17))}">${esc(label)}</text>`; }
-  if (on('markers') && z.set !== 'day') for (const m of o.markers) { const i = rowOn(s, m.date); if (i < ia || i > ib || i < 0) continue; const x = X(i), below = m.tone !== 'exit', y = Y(below ? (z.candles ? s.l?.[i] ?? s.c[i] : s.c[i]) : (z.candles ? s.h?.[i] ?? s.c[i] : s.c[i])) + (below ? 7 : -7), cy = clamp(y + (below ? 11 : -11), 8, z.plot - 8); g += `<g class="pc-mk mk-${m.tone}"><path d="M${n1(x)},${n1(y)}l-4,${below ? 5 : -5}h8z"/><rect x="${n1(x - 7.5)}" y="${n1(cy - 7.5)}" width="15" height="15" rx="4"/><text x="${n1(x)}" y="${n1(cy + 3.6)}" text-anchor="middle">${m.tone === 'entry' ? 'B' : m.tone === 'exit' ? 'S' : 'T'}</text></g>`; }
+  if (on('markers') && z.set !== 'day') for (const m of o.markers) { let i = rowOn(s, m.date); if (i < ia || i > ib || i < 0) continue; if (steps) i = stepRow(z, i, ib); const x = X(i), below = m.tone !== 'exit', y = Y(below ? (z.candles ? s.l?.[i] ?? s.c[i] : s.c[i]) : (z.candles ? s.h?.[i] ?? s.c[i] : s.c[i])) + (below ? 7 : -7), cy = clamp(y + (below ? 11 : -11), 8, z.plot - 8); g += `<g class="pc-mk mk-${m.tone}"><path d="M${n1(x)},${n1(y)}l-4,${below ? 5 : -5}h8z"/><rect x="${n1(x - 7.5)}" y="${n1(cy - 7.5)}" width="15" height="15" rx="4"/><text x="${n1(x)}" y="${n1(cy + 3.6)}" text-anchor="middle">${m.tone === 'entry' ? 'B' : m.tone === 'exit' ? 'S' : 'T'}</text></g>`; }
   if (!z.candles) g += `<circle class="pc-halo ${last >= z.base ? 'up' : 'down'}" cx="${n1(X(Math.min(ib, V.b)))}" cy="${n1(ly)}" r="8"/><circle class="pc-end ${last >= z.base ? 'up' : 'down'}" cx="${n1(X(Math.min(ib, V.b)))}" cy="${n1(ly)}" r="4"/>`;
   if (on('rsi') && z.set !== 'day' && z.set !== 'hour') {
-    const T = z.rsiTop, H = RSI_H - 14, ry = (v: number) => T + H - (v / 100) * H, r = layerValues(s, 'rsi');
-    g += `<rect class="pc-rsib" x="0" width="${n1(W)}" y="${n1(ry(70))}" height="${n1(ry(30) - ry(70))}" rx="3"/><path class="pc-rsi" d="${pathOf(rows, (i) => r[i], X, ry)}"/><text class="pc-ax" x="${n1(W + 10)}" y="${n1(ry(70) + 4)}">70</text><text class="pc-ax" x="${n1(W + 10)}" y="${n1(ry(30) + 4)}">30</text><text class="pc-lvt" x="2" y="${n1(T + 9)}">RSI (14), daily</text>`;
+    const T = z.rsiTop, H = RSI_H - 14, ry = (v: number) => T + H - (v / 100) * H, u = rsiUnit(z), bars = unitBars(s, u), r = barRsi(s, u), pts: [number, number][] = [], X0 = X(V.a) - 1;
+    for (let k = 0; k < bars.length; k++) { const v = r[k], x = X(rsiAtBar(z, bars[k])); if (v != null && bars[k].i1 >= a && bars[k].i1 <= b && x >= X0) pts.push([x, ry(v)]); }
+    const d = pts.map(([x, y], k) => `${k ? 'L' : 'M'}${n1(x)},${n1(y)}`).join(''), now = rsiOf(z, ib), end = pts[pts.length - 1];
+    if (d) g += `<rect class="pc-rsib" x="0" width="${n1(W)}" y="${n1(ry(70))}" height="${n1(ry(30) - ry(70))}" rx="3"/><path class="pc-rsi" clip-path="url(#${id}-r)" d="${d}"/><clipPath id="${id}-r"><rect x="0" y="${n1(T)}" width="${n1(W + 4)}" height="${H}"/></clipPath>`;
+    if (d) for (const m of [70, 30]) if (now == null || Math.abs(ry(m) - ry(now)) > 16) gutter += `<text class="pc-ax" x="${n1(W + 10)}" y="${n1(ry(m) + 4)}">${m}</text>`;
+    if (now != null && end) gutter += `<circle class="pc-rsid" cx="${n1(end[0])}" cy="${n1(end[1])}" r="3"/>${rsiTag(z, ry(now), now)}`;
+    g += `<text class="pc-lvt" x="2" y="${n1(d ? T - 2 : T + 9)}">${bars.length < 15 ? `RSI needs 15 ${u}s of prices; there are ${bars.length} so far` : `RSI (14), ${STEP_NAME[u].toLowerCase()}`}</text>`;
   }
   let edge = -Infinity; const fy = z.h - TOP - 6;
   for (const t of dateTicks(s, ia, ib, Math.floor(W / 58), z.set === 'day')) { const x = X(t.i), half = t.text.length * 3.2; if (x - half < edge + 10 || x + half > W + 8 || x - half < -2) continue; edge = x + half; g += `<text class="pc-ax" text-anchor="middle" x="${n1(x)}" y="${n1(fy)}">${esc(t.text)}</text>`; }
@@ -286,6 +304,14 @@ export function offered(ranges: RangeId[], data: Partial<Record<SetId, PriceSet>
   const fits = (r: RangeId) => r === '1D' || r === 'MAX' || (s ? rangeStart(s, r) > 0 : !part || !fin(part.first) || rangeFrom(dayNo(part.t[part.t.length - 1]), r) > part.first);
   const young = ranges.includes('6M') && !fits('6M'); return ALL.filter((r) => (ranges.includes(r) || (young && (r === '1W' || r === '3M'))) && fits(r));
 }
+/** The intervals with a button. One that would leave a share fewer than six points waits until the share is older. */
+const FEWEST = 6;
+export type Step = 'day' | 'week' | 'month';
+const STEPS: Step[] = ['day', 'week', 'month'], STEP_NAME: Record<Step, string> = { day: 'Daily', week: 'Weekly', month: 'Monthly' };
+const isStep = (u: unknown): u is Step => STEPS.includes(u as Step);
+export function offeredSteps(data: Partial<Record<SetId, PriceSet>> | undefined): Step[] {
+  const s = data?.full ?? (isWhole(data?.short) ? data.short : undefined); return s ? STEPS.filter((u) => u === 'day' || s.c.length / UNIT_DAYS[u] >= FEWEST) : STEPS;
+}
 const isYoung = (o: Resolved) => o.ranges.includes('6M') && !offered(o.ranges, o.data).includes('6M');
 const RANGE_WORD: Record<RangeId, string> = { '1D': 'today', '1W': 'in 1 week', '1M': 'in 1 month', '3M': 'in 3 months', '6M': 'in 6 months', '1Y': 'in 1 year', '5Y': 'in 5 years', MAX: 'since the start' };
 const RANGE_NAME: Record<RangeId, string> = { '1D': 'One day', '1W': 'One week', '1M': 'One month', '3M': 'Three months', '6M': 'Six months', '1Y': 'One year', '5Y': 'Five years', MAX: 'Since the start' };
@@ -302,7 +328,8 @@ function shell(o: Resolved, inner: { read: string; plot: string; facts: string; 
     + '<div class="pc-opts" hidden></div>'
     + `<div class="pc-plot"><svg viewBox="0 0 ${vb[0]} ${vb[1]}" role="img" aria-label="${esc(o.name)} chart"><g class="pc-main" transform="translate(0,${TOP})">${inner.plot}</g><g class="pc-over" transform="translate(0,${TOP})"></g></svg><input class="pc-scrub" type="range" min="0" max="1" value="1" aria-label="Read ${esc(o.name)} point by point"><div class="pc-msg" role="status" hidden></div></div>`
     + (candles ? `<div class="pc-lifebox" aria-hidden="true"><svg preserveAspectRatio="none">${inner.life}</svg><span class="pc-y0"></span><div class="pc-win" hidden><i></i><i></i></div></div>` : '')
-    + (o.ranges.length > 1 ? `<div class="pc-ranges" role="group" aria-label="Period">${ALL.filter((r) => o.ranges.includes(r) || (o.ranges.includes('6M') && (r === '1W' || r === '3M'))).map((r) => `<button type="button" data-pc-range="${r}"${offered(o.ranges, o.data).includes(r) ? '' : ' hidden'} aria-pressed="${r === o.range}" aria-label="${RANGE_NAME[r]}">${r === 'MAX' ? 'Max' : r}</button>`).join('')}</div>` : '')
+    + '<div class="pc-bar">' + (o.ranges.length > 1 ? `<div class="pc-ranges" role="group" aria-label="Period">${ALL.filter((r) => o.ranges.includes(r) || (o.ranges.includes('6M') && (r === '1W' || r === '3M'))).map((r) => `<button type="button" data-pc-range="${r}"${offered(o.ranges, o.data).includes(r) ? '' : ' hidden'} aria-pressed="${r === o.range}" aria-label="${RANGE_NAME[r]}">${r === 'MAX' ? 'Max' : r}</button>`).join('')}</div>` : '')
+    + (candles ? `<div class="pc-steps"><div class="pc-seg" role="group" aria-label="Interval">${STEPS.map((u) => `<button type="button" data-pc-step="${u}"${offeredSteps(o.data).includes(u) ? '' : ' hidden'} aria-pressed="${u === 'day' && o.range !== '1D'}">${STEP_NAME[u]}</button>`).join('')}</div><button type="button" class="pc-btn pc-rsibtn" data-pc-rsi aria-pressed="false">RSI</button></div>` : '') + '</div>'
     + `<dl class="pc-facts">${inner.facts}</dl><div class="pc-src"></div><div class="pc-sr" role="status"></div>`;
 }
 const fact = (k: string, v: string, cls = '') => `<div><dt>${esc(k)}</dt><dd class="${cls}">${esc(v)}</dd></div>`;
@@ -314,8 +341,10 @@ function sceneOf(o: Resolved, s: PriceSet, set: SetId, w: number, h: number, st:
   let lo = Infinity, hi = -Infinity; for (let i = Math.max(0, Math.ceil(a)); i <= Math.min(s.c.length - 1, b); i++) { lo = Math.min(lo, s.c[i]); hi = Math.max(hi, s.c[i]); }
   const log = !isCurve(o) && lo > 0 && (st.log ?? hi / lo > 6);
   const labels = [hi, lo, base, ...(st.on('levels') ? o.levels.map((l) => l.value) : [])].filter(fin).map((v) => o.axis(v).length), gut = clamp(Math.max(3, ...labels) * 6.9 + 13, 40, 84);
-  const px = w < 480 ? 4.6 : 5, rows = b - a + 1, unit: Unit = set === 'hour' ? (st.unit === 'h4' ? 'h4' : 'h1') : st.unit !== 'auto' && st.unit !== 'h1' && st.unit !== 'h4' && (rows / UNIT_DAYS[st.unit]) * 1.4 <= w - gut ? st.unit : autoUnit(rows, w - gut, px);
-  return { s, set, w, h, gut, plot, rsiTop: plot + 14, candles: st.candles && !isCurve(o) && set !== 'day' && hasCandles(s), unit, log, base, on: st.on, o, id: st.id };
+  const px = w < 480 ? 4.6 : 5, rows = b - a + 1, drawsCandles = st.candles && !isCurve(o) && set !== 'day' && hasCandles(s), stepped = isStep(st.unit) && !isCurve(o) && set !== 'day' && set !== 'hour';
+  /* A line keeps to the interval that was asked for while it still has six points; left alone it is daily. */
+  const unit: Unit = !drawsCandles && set !== 'hour' ? (stepped && rows / UNIT_DAYS[st.unit as Step] >= FEWEST ? st.unit as Step : 'day') : set === 'hour' ? (st.unit === 'h4' ? 'h4' : 'h1') : st.unit !== 'auto' && st.unit !== 'h1' && st.unit !== 'h4' && (rows / UNIT_DAYS[st.unit]) * 1.4 <= w - gut && rows / UNIT_DAYS[st.unit] >= FEWEST ? st.unit : autoUnit(rows, w - gut, px);
+  return { s, set, w, h, gut, plot, rsiTop: plot + 14, candles: drawsCandles, unit, log, base, on: st.on, o, id: st.id };
 }
 const pickData = (o: Resolved, r: RangeId): [SetId, PriceSet] | null => { for (const k of isCurve(o) ? (['full'] as SetId[]) : (r === '5Y' || r === 'MAX') && isWhole(o.data?.short) ? (['full', 'short'] as SetId[]) : setsFor(r)) { const s = o.data?.[k]; if (s && s.c.length > 1) return [k, s]; } return null; };
 const viewOf = (z: Scene, a: number, b: number): View => { const pad = z.candles ? 0.6 : 0; return { a: a - pad, b: b + pad, ...domainOf(z, a, b) }; };
@@ -328,7 +357,7 @@ function readout(z: Scene | null, o: Resolved, r: RangeId | null, at: number | n
   const word = at != null ? (intr ? 'from the previous close' : `since ${dmy(dayNo(s.t[a]))}`) : r === null ? `${dmy(dayNo(s.t[a]))} to ${dmy(dayNo(s.t[b]))}` : intr && !fin(s.prev) ? 'since the first price' : r === 'MAX' || first ? sinceStart(s) : RANGE_WORD[r];
   let sub: string;
   if (z.candles) { const x = unitBars(s, z.unit).find((q) => q.i0 <= i && q.i1 >= i) as Bar; const c0 = civil(dayNo(s.t[x.i0])), name = z.unit === 'week' ? `${dmy(dayNo(s.t[x.i0]))}` : z.unit === 'month' ? `${MON[c0.m]} ${c0.y}` : z.unit === 'quarter' ? `${MON[c0.m - (c0.m % 3)]} to ${MON[c0.m - (c0.m % 3) + 2]} ${c0.y}` : z.unit === 'year' ? String(c0.y) : when; const f = o.axis; sub = `${esc(name)}${x.o == null ? ' · close only' : ` <span class="pc-ohlc"><i>O</i> ${esc(f(x.o))} <i>H</i> ${esc(f(x.h as number))} <i>L</i> ${esc(f(x.l as number))} <i>C</i> ${esc(f(x.c))}</span>`}`; }
-  else if (at != null) { const d = i > 0 ? (v / s.c[i - 1] - 1) * 100 : null, m = z.on('markers') && !intr ? o.markers.filter((q) => rowOn(s, q.date) === i).map((q) => q.label).join(', ') : ''; sub = `${esc(when)}${intr || d == null ? '' : ` · day ${signedPct(d)}`}${z.on('volume') && s.v?.[i] ? ` · ${shares(s.v[i] as number)} shares` : ''}${m ? ` · <b>${esc(m)}</b>` : ''}`; }
+  else if (at != null) { const bar = isStep(z.unit) && z.unit !== 'day' && !intr && z.set !== 'hour' ? barAt(z, i) : undefined, prev = bar ? bar.i0 - 1 : i - 1, d = prev >= 0 ? (v / s.c[prev] - 1) * 100 : null, held = bar ? bar.v : s.v?.[i], m = z.on('markers') && !intr ? o.markers.filter((q) => { const k = rowOn(s, q.date); return bar ? k >= bar.i0 && k <= i : k === i; }).map((q) => q.label).join(', ') : ''; sub = `${esc(when)}${intr || d == null ? '' : ` · ${bar ? z.unit : 'day'} ${signedPct(d)}`}${z.on('volume') && held ? ` · ${shares(held)} shares` : ''}${m ? ` · <b>${esc(m)}</b>` : ''}`; }
   else if (o.size === 'sheet' && !intr && z.set !== 'hour') sub = `${esc(o.format(z.base))} to ${esc(o.format(v))} · ${s.forming ? 'so far on' : 'close of'} ${esc(when)}`;
   else sub = `${s.forming && !intr ? 'So far today' : intr ? (o.size === 'sheet' ? `Last price ${esc(o.format(v))}` : 'Last price') : 'Close'} · ${esc(when)}`;
   const move = `<span class="pc-chg ${toneOf(ch)}">${ch < 0 ? '▼' : ch > 0 ? '▲' : ''} ${signedPct(ch)}</span><span class="pc-word">${esc(word)}</span>`;
@@ -364,17 +393,18 @@ export function renderStatic(options: ChartOptions, w = 720, h?: number): string
 let serial = 0;
 export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart {
   let o = resolve(options); const id = `pc-${++serial}`, reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const layerIds = () => [...(isCurve(o) ? [] : ['volume', 'ma20', 'ma200', 'rsi']), ...(o.data?.full?.bench ? ['compare'] : []), ...(o.levels.length ? ['levels'] : []), ...(o.markers.length ? ['markers'] : [])];
+  const layerIds = () => [...(isCurve(o) ? [] : ['volume', 'ma20', 'ma200']), ...(o.data?.full?.bench ? ['compare'] : []), ...(o.levels.length ? ['levels'] : []), ...(o.markers.length ? ['markers'] : [])];
   const read = (k?: string) => { try { return k ? localStorage.getItem(k) : null; } catch { return null; } };
   const keep = (k: string | undefined, v: unknown) => { if (k) try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* the choice lasts for this visit */ } };
-  let prefs = parseLayerPrefs(read(o.layersKey), ['volume', 'ma20', 'ma200', 'rsi', 'compare', 'levels', 'markers']);
+  /* RSI is asked for each time (owner, 23 Dec 2026): it is never kept, and one kept before this is not read. */
+  let prefs = parseLayerPrefs(read(o.layersKey), ['volume', 'ma20', 'ma200', 'compare', 'levels', 'markers']), rsi = false;
   let kind: 'line' | 'candles' = 'line'; try { const j = JSON.parse(read(o.styleKey) ?? 'null') as { version?: number; kind?: string }; if (j?.version === 1 && j.kind === 'candles') kind = 'candles'; } catch { /* no kept style */ }
   let range: RangeId | null = o.range ?? (o.ranges.includes('1Y') ? '1Y' : o.ranges[o.ranges.length - 1]), wanted: RangeId = range, unit: Unit | 'auto' = 'auto', log: boolean | null = null;
   let win: [number, number] | null = null;            // rows [a, b] of the drawn set
   let z: Scene | null = null, shown: View | null = null, target: View | null = null, raf = 0, hover: number | null = null, gauge: [number, number] | null = null, dead = false;
   const flights = new Map<SetId, AbortController>(), failed = new Set<SetId>();
   const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection; const metered = !!net?.saveData || /2g/.test(net?.effectiveType ?? '');
-  const on = (k: string) => layerIds().includes(k) && layerOn(prefs, o.defaultLayers ?? [], k);
+  const on = (k: string) => (k === 'rsi' ? rsi && !isCurve(o) : layerIds().includes(k) && layerOn(prefs, o.defaultLayers ?? [], k));
   host.classList.add('pc', `pc-${o.size}`); host.classList.toggle('pc-curve', isCurve(o)); host.innerHTML = shell(o, { read: readout(null, o, range, null, 0, 0), plot: '', facts: factsHtml(null, o, 0, 0), life: '' }, [720, 340]);
   const $ = <T extends Element = HTMLElement>(q: string) => host.querySelector(q) as T;
   const plot = $('.pc-plot'), svg = $<SVGSVGElement>('.pc-plot svg'), main = $<SVGGElement>('.pc-main'), over = $<SVGGElement>('.pc-over'), scrub = $<HTMLInputElement>('.pc-scrub'), msg = $('.pc-msg'), life = $('.pc-lifebox') as HTMLElement | null, lens = $('.pc-win') as HTMLElement | null, opts = $('.pc-opts');
@@ -399,6 +429,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   function fitRanges() {
     if (isCurve(o)) return; const list = offered(o.ranges, o.data); host.querySelectorAll<HTMLElement>('[data-pc-range]').forEach((x) => { x.hidden = !list.includes(x.dataset.pcRange as RangeId); });
     if (range !== null && !list.includes(range)) wanted = range = 'MAX'; host.classList.toggle('pc-young', isYoung(o));
+    const steps = offeredSteps(o.data); host.querySelectorAll<HTMLElement>('[data-pc-step]').forEach((x) => { x.hidden = !steps.includes(x.dataset.pcStep as Step); }); if (isStep(unit) && !steps.includes(unit)) unit = 'auto';
   }
   function paint(glide = false) {
     fitRanges();
@@ -433,20 +464,26 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   function marks() {
     host.querySelectorAll<HTMLElement>('[data-pc-range]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pcRange === range && unit !== 'h1' && unit !== 'h4')));
     host.querySelectorAll<HTMLElement>('[data-pc-kind]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pcKind === kind)));
-    svg.setAttribute('aria-label', z && win ? `${o.name}, ${z.candles ? `candles of ${UNIT_WORD[z.unit]}` : 'line'}, ${dmy(dayNo(z.s.t[win[0]]))} to ${dmy(dayNo(z.s.t[win[1]]))}, from ${o.format(z.s.c[win[0]])} to ${o.format(z.s.c[win[1]])}` : `${o.name} chart, loading`);
+    /* The interval button that is lit is the one on the chart: where a period is too short for weeks, the chart is daily and says so. */
+    const waiting = plot.classList.contains('busy'), drawn = z && !waiting ? (z.set === 'day' || z.set === 'hour' ? '' : z.unit) : isStep(unit) ? unit : range === '1D' ? '' : 'day';
+    host.querySelectorAll<HTMLElement>('[data-pc-step]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pcStep === drawn)));
+    $('[data-pc-rsi]')?.setAttribute('aria-pressed', String(rsi && (waiting || !z || (z.set !== 'day' && z.set !== 'hour'))));
+    svg.setAttribute('aria-label', z && win ? `${o.name}, ${z.candles ? `candles of ${UNIT_WORD[z.unit]}` : isStep(z.unit) && z.unit !== 'day' ? `${z.unit}ly line` : 'line'}, ${dmy(dayNo(z.s.t[win[0]]))} to ${dmy(dayNo(z.s.t[win[1]]))}, from ${o.format(z.s.c[win[0]])} to ${o.format(z.s.c[win[1]])}` : `${o.name} chart, loading`);
   }
 
   /* ── Crosshair and measuring ── */
   const rowAtX = (clientX: number) => { if (!z || !shown || !win) return 0; const r = plot.getBoundingClientRect(), W = z.w - z.gut; return clamp(Math.round(shown.a + ((clientX - r.left) / W) * (shown.b - shown.a)), win[0], win[1]); };
+  const stepped = () => !!z && !z.candles && isStep(z.unit) && z.unit !== 'day' && z.set !== 'day' && z.set !== 'hour';
   function point(i: number | null) {
     if (!z || !shown || !win) return; hover = i; gauge = null; plot.classList.toggle('reading', i != null); if (i == null) { over.innerHTML = ''; scrub.value = scrub.max; words(); return; }
     const W = z.w - z.gut; let at = i; if (z.candles) { const bar = unitBars(z.s, z.unit).find((q) => q.i0 <= i && q.i1 >= i); if (bar) { at = clamp((bar.i0 + bar.i1) / 2, win[0] - 0.4, win[1] + 0.4); hover = bar.i1 > win[1] ? win[1] : bar.i1; } }
-    const v = z.s.c[hover as number], x = scaleX(at, shown, z), y = scaleY(v, shown, z), intr = z.set === 'day', tag = intr ? clock(z.s.t[i]) : dmy(dayNo(z.s.t[hover as number])), half = tag.length * 3.3 + 7, tx = clamp(x, half, W - half), tone = v >= z.base ? 'up' : 'down';
-    over.innerHTML = `${z.candles ? '' : `<rect class="pc-veil" x="${n1(x)}" y="${-TOP}" width="${n1(Math.max(0, W - x + 9))}" height="${n1(z.plot + TOP)}"/>`}<line class="pc-hair" x1="${n1(x)}" x2="${n1(x)}" y1="${-TOP + 2}" y2="${n1(z.plot + (host.classList.contains('has-rsi') ? RSI_H : 0))}"/>${z.candles ? '' : `<circle class="pc-end ${tone}" cx="${n1(x)}" cy="${n1(y)}" r="5"/>`}<g class="pc-tag ink"><rect x="${n1(W + 5)}" y="${n1(clamp(y, 0, z.plot) - 9.5)}" width="${n1(z.gut - 6)}" height="19" rx="5"/><text x="${n1(W + 10)}" y="${n1(clamp(y, 0, z.plot) + 4)}">${esc(o.axis(v))}</text></g><g class="pc-tag ink"><rect x="${n1(tx - half)}" y="${n1(z.h - TOP - 20)}" width="${n1(half * 2)}" height="19" rx="5"/><text text-anchor="middle" x="${n1(tx)}" y="${n1(z.h - TOP - 6.5)}">${esc(tag)}</text></g>`;
-    scrub.value = String((hover as number) - win[0]); words(); scrub.setAttribute('aria-valuetext', `${tag}, ${o.format(v)}`);
+    else if (stepped()) hover = at = i === win[0] ? i : stepRow(z, i, win[1]);
+    const v = z.s.c[hover as number], x = scaleX(at, shown, z), y = scaleY(v, shown, z), intr = z.set === 'day', rv = rsi && !intr && z.set !== 'hour' ? rsiOf(z, hover as number) : null, ry = (q: number) => z!.rsiTop + (RSI_H - 14) * (1 - q / 100), tag = intr ? clock(z.s.t[i]) : dmy(dayNo(z.s.t[hover as number])), half = tag.length * 3.3 + 7, tx = clamp(x, half, W - half), tone = v >= z.base ? 'up' : 'down';
+    over.innerHTML = `${z.candles ? '' : `<rect class="pc-veil" x="${n1(x)}" y="${-TOP}" width="${n1(Math.max(0, W - x + 9))}" height="${n1(z.plot + TOP)}"/>`}<line class="pc-hair" x1="${n1(x)}" x2="${n1(x)}" y1="${-TOP + 2}" y2="${n1(z.plot + (host.classList.contains('has-rsi') ? RSI_H : 0))}"/>${z.candles ? '' : `<circle class="pc-end ${tone}" cx="${n1(x)}" cy="${n1(y)}" r="5"/>`}<g class="pc-tag ink"><rect x="${n1(W + 5)}" y="${n1(clamp(y, 0, z.plot) - 9.5)}" width="${n1(z.gut - 6)}" height="19" rx="5"/><text x="${n1(W + 10)}" y="${n1(clamp(y, 0, z.plot) + 4)}">${esc(o.axis(v))}</text></g>${rv == null ? '' : `<circle class="pc-rsid" cx="${n1(x)}" cy="${n1(ry(rv))}" r="4"/>${rsiTag(z, ry(rv), rv)}`}<g class="pc-tag ink"><rect x="${n1(tx - half)}" y="${n1(z.h - TOP - 20)}" width="${n1(half * 2)}" height="19" rx="5"/><text text-anchor="middle" x="${n1(tx)}" y="${n1(z.h - TOP - 6.5)}">${esc(tag)}</text></g>`;
+    scrub.value = String((hover as number) - win[0]); words(); scrub.setAttribute('aria-valuetext', `${tag}, ${o.format(v)}${rv == null ? '' : `, RSI ${rv.toFixed(0)}`}`);
   }
   function measure(i: number, j: number) {
-    if (!z || !shown || !win || i === j) return; const [p, q] = i < j ? [i, j] : [j, i]; gauge = [p, q]; hover = null; const W = z.w - z.gut, s = z.s, x0 = scaleX(p, shown, z), x1 = scaleX(q, shown, z), curve = isCurve(o), d = curve ? s.c[q] - s.c[p] : (s.c[q] / s.c[p] - 1) * 100, tone = toneOf(d);
+    if (!z || !shown || !win || i === j) return; if (stepped()) { i = i === win[0] ? i : stepRow(z, i, win[1]); j = j === win[0] ? j : stepRow(z, j, win[1]); if (i === j) return; } const [p, q] = i < j ? [i, j] : [j, i]; gauge = [p, q]; hover = null; const W = z.w - z.gut, s = z.s, x0 = scaleX(p, shown, z), x1 = scaleX(q, shown, z), curve = isCurve(o), d = curve ? s.c[q] - s.c[p] : (s.c[q] / s.c[p] - 1) * 100, tone = toneOf(d);
     const days = dayNo(s.t[q]) - dayNo(s.t[p]), span = z.set === 'day' ? `${Math.round((s.t[q] - s.t[p]) / 60)} min` : days >= 730 ? `${(days / 365.25).toFixed(1)} years` : `${days} day${days === 1 ? '' : 's'}`, text = `${curve ? o.format(d) : signedPct(d)} · ${span}`, half = text.length * 3.7 + 11, tx = clamp((x0 + x1) / 2, half, W - half);
     plot.classList.add('reading'); over.innerHTML = `<rect class="pc-gauge ${tone}" x="${n1(x0)}" width="${n1(x1 - x0)}" y="${-TOP}" height="${n1(z.plot + TOP)}"/>${[[p, x0], [q, x1]].map(([k, x]) => `<line class="pc-hair" x1="${n1(x)}" x2="${n1(x)}" y1="${-TOP}" y2="${n1(z!.plot)}"/><circle class="pc-end ${tone}" cx="${n1(x)}" cy="${n1(scaleY(s.c[k], shown!, z!))}" r="4.5"/>`).join('')}<g class="pc-meas ${tone}"><rect x="${n1(tx - half)}" y="${-TOP + 1}" width="${n1(half * 2)}" height="24" rx="12"/><text text-anchor="middle" x="${n1(tx)}" y="${-TOP + 17}">${esc(text)}</text></g>`;
     $('.pc-sub').textContent = `${dmy(dayNo(s.t[p]))} ${o.format(s.c[p])} to ${dmy(dayNo(s.t[q]))} ${o.format(s.c[q])}`;
@@ -457,7 +494,8 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   const up = (e: PointerEvent) => { fingers.delete(e.pointerId); anchor = null; if (e.pointerType !== 'mouse' && fingers.size === 0) point(null); };
   const leave = (e: PointerEvent) => { if (e.pointerType === 'mouse' && anchor == null) point(null); };
   plot.addEventListener('pointerdown', down); plot.addEventListener('pointermove', move); plot.addEventListener('pointerup', up); plot.addEventListener('pointercancel', up); plot.addEventListener('pointerleave', leave);
-  scrub.addEventListener('input', () => { if (win) point(win[0] + Number(scrub.value)); }); scrub.addEventListener('blur', () => point(null));
+  /* One key press back from a week or a month is the one before it, not a day inside the same one. */
+  scrub.addEventListener('input', () => { if (!z || !win) return; let i = win[0] + Number(scrub.value); if (hover != null && i === hover - 1 && (z.candles || stepped())) i = Math.max(win[0], (barAt(z, hover)?.i0 ?? hover) - 1); point(i); }); scrub.addEventListener('blur', () => point(null));
   scrub.addEventListener('keydown', (e) => { if (e.key === '+' || e.key === '=') zoom(0.7, hover); else if (e.key === '-') zoom(1.4, hover); else if (e.key === 'Escape' && (hover != null || gauge)) { e.stopPropagation(); point(null); } });
 
   /* ── Moving the window ── */
@@ -478,7 +516,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   }
 
   /* ── Choices ── */
-  const NAMES: Record<string, string> = { volume: 'Volume', ma20: '20-day average', ma200: '200-day average', rsi: 'RSI (14)' };
+  const NAMES: Record<string, string> = { volume: 'Volume', ma20: '20-day average', ma200: '200-day average' };
   function drawOpts() {
     const label = (k: string) => (k === 'levels' ? o.levelsLabel ?? 'Levels' : k === 'markers' ? o.markersLabel ?? 'Events' : k === 'compare' ? o.benchLabel ?? 'Benchmark' : NAMES[k]);
     const sizes: (Unit | 'auto')[] = ['auto', ...(o.hours ? ['h1', 'h4'] as Unit[] : []), ...UNITS];
@@ -488,13 +526,25 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   const click = (e: Event) => {
     const t = (e.target as Element).closest<HTMLElement>('button'); if (!t || !host.contains(t)) return; const d = t.dataset;
     if (d.pcRange) { const r = d.pcRange as RangeId; if (unit === 'h1' || unit === 'h4') unit = 'auto'; wanted = range = r; for (const k of setsFor(r)) failed.delete(k); const s = z?.set; if (!pickData(o, r)) { pend(r); return; } paint(s === 'short' || s === 'full'); report(); }
+    else if (d.pcStep) step(d.pcStep as Step);
+    else if ('pcRsi' in d) { const seen = t.getAttribute('aria-pressed') === 'true'; rsi = !seen; if (rsi && (z?.set === 'day' || range === '1D')) go('6M'); else { if (unit === 'h1' || unit === 'h4') unit = 'auto'; swap(); } if (rsi && z && isStep(z.unit) && z.unit !== 'day') need('full', true); say(rsi ? 'RSI shown' : 'RSI hidden'); }
     else if (d.pcKind) { kind = d.pcKind as typeof kind; keep(o.styleKey, { version: 1, kind }); if (kind === 'line' && (unit === 'h1' || unit === 'h4')) unit = 'auto'; swap(); if (kind === 'candles' && z?.set === 'day') say('One day has no open, high and low for each price, so it stays a line. Choose a longer period for candles.'); }
     else if ('pcOpts' in d) { const open = opts.hidden; opts.hidden = !open; t.setAttribute('aria-expanded', String(open)); if (open) drawOpts(); }
     else if ('pcFull' in d) full();
     else if (d.pcRetry) { failed.delete(d.pcRetry as SetId); msg.hidden = true; paint(); }
   };
+  /** Go to a period, or to the longest one there is when the share is younger. */
+  function go(r: RangeId) { const list = offered(o.ranges, o.data); wanted = range = list.includes(r) ? r : list[list.length - 1]; for (const k of setsFor(range)) failed.delete(k); if (pickData(o, range)) swap(); else pend(range); }
+  /** Daily, weekly or monthly. The period stays when it suits the interval. When it holds too few points to read, or more candles
+   *  than fit, it moves to the one that does: six months of days, a year of weeks, five years of months. */
+  function step(u: Step) {
+    unit = u; const days = daily() && win ? win[1] - win[0] + 1 : 0, bars = days / UNIT_DAYS[u], whole = range === 'MAX' && z?.set === 'full';
+    const few = u !== 'day' && bars < 20 && !(whole && isYoung(o)), many = kind === 'candles' && !!z && bars * 2.6 > z.w - z.gut;
+    if (!days || few || many) go(u === 'day' ? '6M' : u === 'week' ? '1Y' : '5Y'); else swap();
+    if (rsi && u !== 'day') need('full', true); say(`${STEP_NAME[u]} ${kind === 'candles' ? 'candles' : 'closes'}${range ? `, ${RANGE_NAME[range].toLowerCase()}` : ''}`); if (!opts.hidden) drawOpts();
+  }
   /** The old picture stays, dimmed, while a longer history loads. */
-  function pend(r: RangeId) { marks(); const k = setsFor(r).at(-1) as SetId; plot.classList.add('busy'); if ($('.pc-sub')) $('.pc-sub').textContent = k === 'full' ? 'Loading the whole history…' : 'Loading prices…'; need(k); if (failed.has(k)) paint(); }
+  function pend(r: RangeId) { const k = setsFor(r).at(-1) as SetId; plot.classList.add('busy'); marks(); if ($('.pc-sub')) $('.pc-sub').textContent = k === 'full' ? 'Loading the whole history…' : 'Loading prices…'; need(k); if (failed.has(k)) paint(); }
   function report() { if (z && win) say(`${range ? RANGE_NAME[range] : 'Window'}: ${o.format(z.s.c[win[0]])} to ${o.format(z.s.c[win[1]])}${isCurve(o) ? '' : `, ${signedPct((z.s.c[win[1]] / z.base - 1) * 100)}`}`); }
   function swap() { paint(); if (!reduced()) main.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
   const change = (e: Event) => { const t = e.target as HTMLInputElement & HTMLSelectElement; if (t.dataset.pcLayer) { prefs = { ...prefs, [t.dataset.pcLayer]: t.checked }; keep(o.layersKey, { version: 1, layers: prefs }); swap(); } else if ('pcLog' in t.dataset) { log = t.checked; swap(); } else if ('pcUnit' in t.dataset) { unit = t.value as Unit | 'auto'; if (unit !== 'auto') { kind = 'candles'; if (z?.set === 'day' && unit !== 'h1' && unit !== 'h4') range = '6M'; } swap(); if (z && unit !== 'auto' && z.unit !== unit) say(`Too many candles of ${UNIT_WORD[unit]} for this period; showing ${UNIT_WORD[z.unit]}.`); } };

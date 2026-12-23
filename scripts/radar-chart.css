@@ -1,7 +1,7 @@
 /* Radar's dress for the family's chart: its own tokens, and the frames it sits in. */
 .pc,.pp{--ink:var(--ink-1);--card:var(--surface-1);--font-sans:var(--body);--font-display:var(--title);--chart-grid:var(--line);--chart-up:var(--pos);--chart-down:var(--neg);--chart-ma:#d08a1e;--chart-ma-2:#4c8df0;--chart-rsi:#a27bea}
-.inside #history{background:var(--surface-1);border:1px solid var(--line);border-radius:18px;padding:14px;margin:16px 0;min-height:607px}
+.inside #history{background:var(--surface-1);border:1px solid var(--line);border-radius:18px;padding:14px;margin:16px 0;min-height:665px}
 .inside .chartSlot{margin:14px 0}
-.chartSlot{min-height:577px}@media(max-width:420px){.inside #history{min-height:650px}}@media(max-width:370px){.chartSlot{min-height:620px}}.vista .chartSlot{margin-top:12px}
+.chartSlot{min-height:635px}@media(max-width:420px){.inside #history{min-height:708px}}@media(max-width:370px){.chartSlot{min-height:678px}}.vista .chartSlot{margin-top:12px}
 /* On the Markets card stack the chart's card is as tall as the chart. */
 .stackstage:has(>.face-chart:not(.leaving)){height:auto}.stackstage>.face-chart:not(.leaving){position:relative;inset:auto}.face-chart .vista{height:auto;overflow:visible}.stackgrid{align-items:start}

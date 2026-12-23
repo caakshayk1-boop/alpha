@@ -495,6 +495,11 @@ static pages print `renderStatic()`, and Radar carries a built copy (`scripts/bu
   per site (`<site>-chart-style-v1`). A candle needs a published open, high and low: none is ever made
   from closes, and one session, which has closes only, stays a line and says so. The candle size is
   chosen to fit the width, is named on the chart, and can be set under Options.
+- **Interval.** Daily, Weekly and Monthly, for the line and for candles. If the period holds too few points
+  for the interval, or more candles than fit, it moves to six months, one year or five years. The lit button is
+  always the interval that is drawn.
+- **RSI.** One button, off on every chart that opens; the choice is never kept (owner, 23 Dec 2026). It is
+  worked out on the interval in view, and names it.
 - **Periods.** 1D, 1M, 6M, 1Y, 5Y and Max. Max starts at the first price the source holds. When the
   highest price is six times the lowest or more, equal steps are equal percentages, and the chart says so.
 - **Lifeline.** The strip under the chart is the whole history. Its window can be moved and resized.

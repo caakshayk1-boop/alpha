@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { autoUnit, barsOf, dayNo, factsOf, hourSet, listingWords, offered, pickRows, rangeStart, renderStatic, signedPct, startsHigh, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
+import { rsiAt } from '../src/chart-series.ts';
+import { autoUnit, barRsi, barsOf, dayNo, factsOf, hourSet, listingWords, offered, offeredSteps, pickRows, rangeStart, renderStatic, signedPct, startsHigh, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
 
 const day = (iso) => Date.parse(`${iso}T10:00:00Z`) / 1000;
 const span = (from, n, f = (i) => 100 + i) => ({ t: Array.from({ length: n }, (_, i) => day(from) + i * 86400), c: Array.from({ length: n }, (_, i) => f(i)) });
@@ -71,4 +72,19 @@ test('a young share says since which day, and a sheet does not repeat the price 
   assert.match(sheet, /data-pc-range="1Y" hidden/); assert.doesNotMatch(sheet, /data-pc-range="1M" hidden/);
   assert.match(renderStatic({ name: 'X', range: 'MAX', data: { full: span('2015-01-01', 4000) } }), /since 2015</);
   assert.equal(startsHigh(span('2026-01-01', 100, (i) => 200 - i), 0.4), true); assert.equal(startsHigh(span('2026-01-01', 100), 0.4), false);
+});
+test('daily, weekly and monthly are offered while they have six points to draw', () => {
+  assert.deepEqual(offeredSteps({ full: span('2015-01-01', 4000) }), ['day', 'week', 'month']); assert.deepEqual(offeredSteps(undefined), ['day', 'week', 'month'], 'not known yet');
+  assert.deepEqual(offeredSteps({ short: span('2026-10-28', 39) }), ['day', 'week'], 'Jio Platforms, 39 sessions old'); assert.deepEqual(offeredSteps({ full: span('2026-12-10', 9) }), ['day']);
+});
+test('RSI follows the interval: a weekly chart reads weekly closes', () => {
+  const s = span('2020-01-01', 900, (i) => 100 + Math.sin(i / 11) * 20 + i / 30), weeks = barsOf(s, 'week');
+  assert.equal(barRsi(s, 'week').length, weeks.length); assert.deepEqual(barRsi(s, 'week'), rsiAt(weeks.map((x) => x.c))); assert.deepEqual(barRsi(s, 'day'), rsiAt(s.c));
+  assert.equal(barRsi(s, 'week')[13], null); assert.notEqual(barRsi(s, 'week')[14], null, 'the first reading needs fifteen weeks'); assert.notEqual(barRsi(s, 'week').at(-1), barRsi(s, 'day').at(-1));
+});
+test('RSI is off until its button is pressed, whatever was kept before', () => {
+  const html = renderStatic({ name: 'X', range: '1Y', data: { full: span('2015-01-01', 4000) } });
+  assert.match(html, /data-pc-rsi aria-pressed="false">RSI</); assert.doesNotMatch(html, /class="pc-rsi"|RSI \(14\)/); assert.match(html, /data-pc-step="day" aria-pressed="true">Daily/); assert.match(html, /data-pc-step="month" aria-pressed="false">Monthly/);
+  const source = readFileSync(new URL('../src/power-chart.ts', import.meta.url), 'utf8'); assert.match(source, /parseLayerPrefs\(read\(o\.layersKey\), \[(?![^\]]*'rsi')/, 'a choice kept from an earlier visit is not read');
+  assert.doesNotMatch(renderStatic({ name: 'Curve', unit: 'value', data: { full: span('2025-01-01', 50) } }), /data-pc-step|data-pc-rsi/, 'a running total has neither');
 });
