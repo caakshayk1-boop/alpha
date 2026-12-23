@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {overlay,checkTargets,clock} from '../dist/session.mjs'
+import {CALENDAR,HOLIDAYS,SPECIAL,covered,lastFinishedSession} from '../dist/calendar.mjs'
 import worker from '../worker.mjs'
 const now=Date.parse('2026-12-14T13:12:00+05:30'), t=now/1000, rows=[{sym:'TCS',price:98},{sym:'B'}],s={date:'2026-12-11',rows}
 test('fresh session supersedes only eligible prices, screen untouched',()=>{
@@ -28,4 +29,12 @@ test('partial quote feed and history validation',async()=>{
  assert.equal((await get('history?s=ABC,DEF')).status,400)
  const packet=await (await get('session')).json()
  assert.equal(packet.count,1);assert.ok(packet.quotes.TCS)
+})
+test('2027 follows NSE/CMTR/78111: known hours, ten weekday holidays, unknown again in 2028',()=>{
+ assert.equal(clock(Date.parse('2027-01-01T05:00Z')).phase,'Session');assert.equal(clock(Date.parse('2027-01-01T03:00Z')).session,'2026-12-31')
+ const days=Object.keys(HOLIDAYS).filter(d=>d>'2027')
+ assert.deepEqual(days,['2027-01-26','2027-03-10','2027-03-22','2027-03-26','2027-04-14','2027-04-15','2027-04-19','2027-05-17','2027-06-16','2027-10-29'])
+ for(const d of days){const c=clock(Date.parse(d+'T05:00Z'));assert.equal(c.active,false,d);assert.equal(c.phase,'Closed',d);assert.ok(c.session<d,d)}
+ assert.equal(lastFinishedSession(Date.parse('2027-01-26T14:00Z')),'2027-01-25');assert.ok(SPECIAL['2027-10-29'])
+ assert.equal(CALENDAR.through,'2027-12-31');assert.equal(covered('2028-01-03'),false);assert.equal(clock(Date.parse('2028-01-03T05:00Z')).phase,'Indicative hours')
 })
