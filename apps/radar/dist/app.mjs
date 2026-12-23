@@ -315,9 +315,9 @@ function extraStyles(){
  }
 }
 for(const event of ['pointerdown','focusin'])document.addEventListener(event,extraStyles,{once:true,passive:true})
+if(page!=='home')extraStyles()
 function render(){
  if(page!=='home')extraStyles()
- 
  applyTheme();document.body.dataset.page=page;document.body.classList.toggle('still',reduced());document.body.classList.toggle('calm',mode==='calm')
  let pages={home:nextHome,markets,strategies,news:newsPage,watch}
  if(!Object.hasOwn(pages,page))page='home'
