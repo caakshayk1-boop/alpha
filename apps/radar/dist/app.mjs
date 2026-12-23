@@ -514,8 +514,9 @@ function show(k,v,replace=false){
  markRoute(replace)
  panel.setAttribute('aria-label',editionLink(k,v)?editionTitle(k,v):'Radar details')
  const share=editionLink(k,v)?btn('shareLink',snapIcon+'Share link','shareLink','Share link'):''
- panel.innerHTML=`<div class="modalhead">${focusList.length>1?btn('back','Back','link'):'<b>Radar</b>'}${share}${btn('close',ic('X'),'ib','Close')}</div><div class="inside">${detail(k,v)}</div><div id="feedback" role="status"></div>`
+ panel.innerHTML=`<div class="modalhead">${focusList.length>1?btn('back','Back','link'):'<b>Radar</b>'}${share}${btn('close',ic('X'),'ib','Close')}</div><div class="inside" tabindex="-1" autofocus>${detail(k,v)}</div><div id="feedback" role="status"></div>`
  if(!panel.open)panel.showModal()
+ else $('#panel .inside').focus({preventScroll:true})
  panel.scrollTop=0
  if(fresh||entering||restoring)motion.panelIn(k,v,fresh,entering)
  if($('#lookup'))$('#lookup').focus()
@@ -1428,6 +1429,13 @@ function syncWidget(selector,html){
  const buf=document.createElement('div')
  buf.innerHTML=html
  const fresh=buf.firstElementChild
+ // The launcher stays put, so a quote does not shut its open menu.
+ const dock=out.querySelector('gitx-dock')
+ if(dock){
+ const row=dock.parentElement,next=[...fresh.firstElementChild.children],old=[...row.children].filter(x=>x!==dock)
+ if(old.length===next.length&&old.every((x,i)=>x.outerHTML===next[i].outerHTML))return
+ old.forEach(x=>x.remove());dock.before(...next);return
+ }
  if(out.innerHTML!==fresh.innerHTML)out.replaceWith(fresh)
 }
 function refreshSurface(full=true){
@@ -1904,15 +1912,6 @@ function journal(){
 }
 function strategies(){return showArchive?btn('archive','← Session log','link')+libraryView():
  `<div class="lineTop bookIntro"><h1>Paper books</h1>${term('risk')} ${term('pnl')}</div>`+departments()+journal()+publisher()}
-function sessionPanel(){
- const day=ledgerDate(D.daily,D.weekly),g=logRows(day)
- const key=['Plans','Entries','Exits','Targets'].find(k=>g[k].length)||'Plans'
- return `<section class="terminalBox activity">${paper}<div class="hd"><h2>Session log</h2><a href="#strategies" class="link">${date(day)} ${arrow(-45,16)}</a></div>
- <div class="counts">${logSummary(g)}</div>
- <div class="tlabel">${key==='Plans'?'Recorded plans':key} <span>${day>D.daily.date||day>D.weekly.date?'Updating':'Paper ledger'}</span></div>
- ${g[key].slice(0,3).map(o=>eventCard(o,true)).join('')||'<p>Waiting for published entries or exits.</p>'}
- ${btn('log:'+key,'View session '+arrow(0,16),'txtlink')}</section>`
-}
 function marketPanel(){
  const k='r'+wallPeriod.toLowerCase()
  return `<section class="terminalBox wall"><div class="hd"><h2>Heatmap</h2>${tabs(['1D','1W','1M'],'wall',wallPeriod)}${btn('fullMap','Expand '+arrow(-45,15),'link')}</div>
@@ -1942,7 +1941,7 @@ document.addEventListener('change',e=>{if(e.target.id==='logDate'){logDay=e.targ
 function notifyMoves(previous){
  if(!live||!view.c.active||!flashes||fxCold||panel.open||!previous||Date.now()-lastFlash<25000)return
  const strong=jumps(previous,stocks).filter(x=>Date.now()/1000-x.ts<120)
- const alert=strong.find(x=>saved.has(x.sym))||strong[0]
+ const alert=strong.find(x=>saved.has(x.sym))
  if(alert){lastFlash=Date.now();toast(`${alert.sym}  ${pct(alert.delta)} since previous tick · ${timeOf(alert.ts,true)} IST`)}
 }
 function patchMap(oldMap,newMap){
