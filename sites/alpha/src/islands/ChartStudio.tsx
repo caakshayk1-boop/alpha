@@ -22,7 +22,7 @@ export default function ChartStudio({ sym, price, priceAsOf, high52, low52 }: {
   const live = priceFor(usePriceState(), sym, price ?? null, priceAsOf);
   return (
     <figure className="panel alpha-price cs-panel" aria-label={`Full price chart for ${sym}`}>
-      <PowerChart name={sym} size="wide" load={load} live={live} range="1Y" hours levels={held ? layers.levels : levels} levelsLabel={held ? 'Entry, stop and targets' : '52-week high and low'} markers={layers.markers} markersLabel="Paper buys and sells" defaultLayers={held ? HELD : PLAIN} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
+      <PowerChart name={sym} size="wide" load={load} live={live} range="1Y" hours levels={held ? layers.levels : levels} levelsLabel={held ? layers.levelsLabel : '52-week high and low'} markers={layers.markers} markersLabel="Paper buys and sells" defaultLayers={held ? HELD : PLAIN} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
       <figcaption className="asof">Drag across the chart to measure any stretch. Drag the strip under it to move through the whole history. 1-hour and 4-hour candles are in Options; the source keeps one month of them.</figcaption>
       <PositionSummary state={pos} live={live} />
     </figure>

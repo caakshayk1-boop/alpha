@@ -10,7 +10,7 @@ import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
 /* The company chart is the family's one chart (packages/ui power-chart.ts): line first, candles as a choice, one month to the
    whole life since listing. The strip above it keeps its own two-year daily feed, because its pivots need a verified, completed
    session with the time it was observed; the chart reads the packed history. */
-const POSITION_LAYERS={levelsLabel:'Entry, stop and targets',markersLabel:'Paper buys and sells',defaultLayers:['levels','markers']};
+const POSITION_LAYERS={markersLabel:'Paper buys and sells',defaultLayers:['levels','markers']};
 export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotDay:string|null;facts?:PriceFacts}){
   const [data,setData]=useState<ChartFeed|null>(null), [error,setError]=useState(false);
   useEffect(()=>{

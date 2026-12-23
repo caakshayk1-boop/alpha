@@ -52,7 +52,7 @@ export async function fetchPositions(sym: string, signal?: AbortSignal): Promise
 }
 
 /** The chart's own layers for these positions: every fill as a marker; the lines of the one shown first. */
-export function positionLayers(list: readonly PaperPosition[], focus?: string | null): { levels: Level[]; markers: Marker[] } {
+export function positionLayers(list: readonly PaperPosition[], focus?: string | null): { levels: Level[]; markers: Marker[]; levelsLabel: string } {
   const seen = new Set<string>(), markers: Marker[] = [], both = new Set(list.map((p) => p.book)).size > 1;
   const add = (date: string, label: string, t: Marker['tone']) => { const k = `${date}|${label}`; if (!seen.has(k)) { seen.add(k); markers.push({ date, label, tone: t }); } };
   for (const p of list) {
@@ -67,7 +67,10 @@ export function positionLayers(list: readonly PaperPosition[], focus?: string | 
     if (p.state === 'open') { if (fin(p.stop) && p.stop !== p.entry.px) levels.push({ value: p.stop, label: 'Stop', tone: 'stop' }); p.targets?.forEach((t, i) => { if (!t.hit) levels.push({ value: t.px, label: p.targets!.length > 1 ? `Target ${i + 1}` : 'Target', tone: 'target' }); }); }
     else if (fin(p.exit?.px)) levels.push({ value: p.exit!.px as number, label: 'Exit', tone: 'ref' });
   }
-  return { levels, markers: markers.sort((a, b) => a.date.localeCompare(b.date)) };
+  // Named after the lines that are really there: a closed trade has no stop or target left.
+  const aims = levels.filter((l) => l.tone === 'target').length, parts = [...levels.filter((l) => l.tone !== 'target').map((l, i) => (i ? l.label.toLowerCase() : l.label)), ...(aims ? [aims > 1 ? 'targets' : 'target'] : [])];
+  const levelsLabel = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? 'Entry, stop and targets';
+  return { levels, levelsLabel, markers: markers.sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
 /** The live price, only when it is later than the ledger's mark and close enough to it to be the same share count (a split halves it). */

@@ -410,9 +410,9 @@ function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
         {matches.map((row, i) => <option key={row.id} value={row.id}>{i + 1} · {screenName(d, row.screen)} · {dmy(row.entry)}</option>)}
       </select></label>}
       <Research sym={sym} key={sym} />
-      {e && mark && <><div className="ss-price"><Roll value={px} prefix="₹" /><span className="r-big" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></div><p className="rb-basis">{markLabel(mark)}{mark.source === 'delayed' ? ' · Yahoo Finance, unofficial' : ''}</p></>}
+      {e && mark && <><div className="ss-price"><Roll value={px} prefix="₹" /><span className="r-big" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></div><p className="rb-basis">{m && <>{fmt.pct(m.pct)} is since entry, before charges<br /></>}{markLabel(mark)}{mark.source === 'delayed' ? ' · Yahoo Finance, unofficial' : ''}</p></>}
       <div className="ss-chart">
-        <PowerChart id={sym} name={sym} size="sheet" range="6M" load={load} live={live} levels={layers.levels} levelsLabel="Entry, stop and target" markers={layers.markers} markersLabel="Fills and exits" defaultLayers={['levels', 'markers']} layersKey="rulebook-chart-layers-v1" styleKey="rulebook-chart-style-v1" />
+        <PowerChart id={sym} name={sym} size="sheet" range="6M" load={load} live={live} levels={layers.levels} levelsLabel={layers.levelsLabel} markers={layers.markers} markersLabel="Fills and exits" defaultLayers={['levels', 'markers']} layersKey="rulebook-chart-layers-v1" styleKey="rulebook-chart-style-v1" />
       </div>
       <PositionSummary state={pos} live={live} focus={e?.id} books={['Rulebook']} noLink />
       {e && (

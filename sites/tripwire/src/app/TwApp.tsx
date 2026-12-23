@@ -500,9 +500,9 @@ function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
         {matches.map((row, i) => <option key={row.id} value={row.id}>{i + 1} · {row.engine} · {longDate(row.asOf)}</option>)}
       </select></label>}
       <Research sym={sym} key={sym} />
-      {x && <><div className="ss-price"><Roll value={px} prefix="₹" className="ss-px" /><R r={r} big /></div><p className="muted">{tk ? tickBasis(tk, phase) + ' · before costs' : closeBasis(x.markDay)}</p></>}
+      {x && <><div className="ss-price"><Roll value={px} prefix="₹" className="ss-px" /><R r={r} big /></div><p className="muted">{r != null && <>{fmtR(r)} is since entry; 1R is the amount risked down to the first stop<br /></>}{tk ? tickBasis(tk, phase) + ' · before costs' : closeBasis(x.markDay)}</p></>}
       <div className="ss-chart">
-        <PowerChart id={sym} name={sym} size="sheet" range="6M" load={load} live={live} levels={layers.levels} levelsLabel="Entry, stop and targets" markers={layers.markers} markersLabel="Fills and exits" defaultLayers={['levels', 'markers']} layersKey="tripwire-chart-layers-v1" styleKey="tripwire-chart-style-v1" />
+        <PowerChart id={sym} name={sym} size="sheet" range="6M" load={load} live={live} levels={layers.levels} levelsLabel={layers.levelsLabel} markers={layers.markers} markersLabel="Fills and exits" defaultLayers={['levels', 'markers']} layersKey="tripwire-chart-layers-v1" styleKey="tripwire-chart-style-v1" />
       </div>
       <PositionSummary state={pos} live={live} focus={x?.id} books={['Tripwire']} noLink />
       {pos.failed && closed.length > 0 && (

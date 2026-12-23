@@ -17,7 +17,8 @@ test('the chart gets the lines of the position shown first, and every fill', () 
   assert.deepEqual(levels.map((l) => [l.label, l.value]), [['Entry', 102], ['Stop', 95], ['Target 1', 110], ['Target 2', 120]]);
   assert.deepEqual(markers.map((m) => [m.date, m.tone]), [['2026-10-01', 'entry'], ['2026-11-02', 'exit'], ['2026-12-04', 'entry']]);
   assert.deepEqual(positionLayers([closed]).levels.map((l) => l.label), ['Entry', 'Exit']);
-  assert.deepEqual(positionLayers([missed]), { levels: [], markers: [] });
+  assert.deepEqual(positionLayers([missed]), { levels: [], markers: [], levelsLabel: 'Entry, stop and targets' });
+  assert.equal(positionLayers([closed]).levelsLabel, 'Entry and exit', 'a closed trade has no stop or target left'); assert.match(positionLayers([open]).levelsLabel, /^Entry, stop and targets?$/);
   const half = { ...open, stop: 102, targets: [{ px: 110, hit: '2026-12-15' }, { px: 120, hit: null }] };
   assert.deepEqual(positionLayers([half]).levels.map((l) => l.label), ['Entry', 'Target 2'], 'a target already reached is a fill, and a stop at the entry price is one line');
 });
