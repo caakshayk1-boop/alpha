@@ -115,7 +115,9 @@ console.log('Radar paper verified',JSON.stringify(breadth(s.rows)),JSON.stringif
 
 for(const path of ['/company/HDFCBANK','/scans/coil','/brief/'+s.date,'/books/tripwire','/books/rulebook']){
  const url='https://radar.askakshay.com'+path
- const html=await (await fetch(url)).text()
+ // One edge can serve the previous release for some seconds after the new one is up: wait for this version, then judge.
+ let html=''
+ for(let i=0;i<8;i++){html=await (await fetch(url)).text();if(html.includes('src="/app.mjs?v='+appV+'"'))break;await wait(5000)}
  if(!map.includes('<loc>'+url+'</loc>')||!html.includes('rel="canonical" href="'+url+'"')||!html.includes('property="og:image"'))throw Error('Missing public page '+path)
  if(html.includes('<base ')||html.includes('="./')||!html.includes('src="/app.mjs?v='+appV+'"'))throw Error('Nested route assets '+path)
  const link=html.match(/<meta property="og:image" content="([^"]+)"/)[1]
