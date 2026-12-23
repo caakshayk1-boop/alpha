@@ -23,6 +23,7 @@ export interface PriceSet {
   /** The previous close: a session chart's waterline. */ prev?: number | null;
   forming?: boolean; dropped?: number; from?: number | null;
   /** The day NSE listed the share, as days since 1970. */ listed?: number | null;
+  /** The source's first day for the share, as days since 1970, when this set may be only the end of its history. */ first?: number | null;
 }
 export interface Level { value: number; label: string; tone: 'entry' | 'stop' | 'target' | 'ref' }
 export interface Marker { date: string; label: string; tone: 'entry' | 'exit' | 'info' }
@@ -59,7 +60,7 @@ const shares = (v: number) => (v >= 1e7 ? `${(v / 1e7).toFixed(2)} Cr` : v >= 1e
 
 /** The packed history of /api/chart?span=… (worker/price-history.mjs) as a set; null when it is not one. */
 export function unpackHistory(j: unknown): PriceSet | null {
-  const p = j as { ok?: boolean; k?: number; d?: number[]; c?: number[]; o?: Num[]; h?: Num[]; l?: Num[]; v?: Num[]; forming?: boolean; dropped?: number; from?: number; listed?: number };
+  const p = j as { ok?: boolean; k?: number; d?: number[]; c?: number[]; o?: Num[]; h?: Num[]; l?: Num[]; v?: Num[]; forming?: boolean; dropped?: number; from?: number; listed?: number; first?: number };
   if (!p?.ok || !fin(p.k) || !Array.isArray(p.d) || !Array.isArray(p.c) || p.d.length !== p.c.length || p.d.length < 2) return null;
   const s = { t: [] as number[], c: [] as number[], o: [] as Num[], h: [] as Num[], l: [] as Num[], v: [] as Num[] }; let d = 0, c = 0;
   for (let i = 0; i < p.d.length; i++) {
@@ -69,7 +70,7 @@ export function unpackHistory(j: unknown): PriceSet | null {
     else { s.o.push(null); s.h.push(null); s.l.push(null); }
     s.v.push(p.v?.[i] ?? null);
   }
-  return { ...s, forming: !!p.forming, dropped: p.dropped ?? 0, from: p.from ?? null, listed: p.listed ?? null };
+  return { ...s, forming: !!p.forming, dropped: p.dropped ?? 0, from: p.from ?? null, listed: p.listed ?? null, first: p.first ?? null };
 }
 /** Fetch one packed span from the site's own Worker. */
 export async function fetchHistory(sym: string, set: SetId, signal?: AbortSignal, path = '/api/chart'): Promise<PriceSet | null> {
@@ -124,12 +125,15 @@ const UNIT_DAYS: Record<Unit, number> = { h1: 1, h4: 1, day: 1, week: 4.8, month
 /** The finest candle that still leaves each one `px` wide. */
 export const autoUnit = (rows: number, width: number, px: number): Unit => UNITS.find((u) => (rows / UNIT_DAYS[u]) * px <= width) ?? 'year';
 
+/** The day a range reaches back to: the same date in an earlier month, or that month's last day. */
+function rangeFrom(end: number, id: Exclude<RangeId, 'MAX' | '1D'>): number {
+  if (id === '1W') return end - 7; const c = civil(end), m = c.y * 12 + c.m - { '1M': 1, '3M': 3, '6M': 6, '1Y': 12, '5Y': 60 }[id], y = Math.floor(m / 12), mm = m % 12;
+  return Math.floor(Date.UTC(y, mm, Math.min(c.d, new Date(Date.UTC(y, mm + 1, 0)).getUTCDate())) / 864e5);
+}
 /** Where a range starts: the last row on or before that calendar date, so "1Y" is measured from the close a year ago. */
 export function rangeStart(s: PriceSet, id: RangeId): number {
   const last = s.t.length - 1; if (id === 'MAX' || id === '1D') return 0;
-  const end = dayNo(s.t[last]), c = civil(end); let from: number;
-  if (id === '1W') from = end - 7;
-  else { const back = { '1M': 1, '3M': 3, '6M': 6, '1Y': 12, '5Y': 60 }[id]; const m = c.y * 12 + c.m - back, y = Math.floor(m / 12), mm = m % 12; from = Math.floor(Date.UTC(y, mm, Math.min(c.d, new Date(Date.UTC(y, mm + 1, 0)).getUTCDate())) / 864e5); }
+  const from = rangeFrom(dayNo(s.t[last]), id);
   let lo = 0, hi = last; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (dayNo(s.t[mid]) <= from) lo = mid; else hi = mid - 1; }
   return Math.min(lo, last - 1);
 }
@@ -258,6 +262,8 @@ function draw(z: Scene, V: View): string {
 /** The row a dated event sits on: the first row on or after its day, so a weekend date lands on the next session. */
 const rowOn = (s: PriceSet, date: string) => { const d = Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5); if (!Number.isFinite(d) || d < dayNo(s.t[0])) return -1; let lo = 0, hi = s.t.length; while (lo < hi) { const m = (lo + hi) >> 1; if (dayNo(s.t[m]) < d) lo = m + 1; else hi = m; } return lo < s.t.length ? lo : -1; };
 
+/** True when the first part of the strip's line runs through its upper half, where the date would sit on it. */
+export function startsHigh(s: PriceSet, share: number): boolean { const lo = Math.min(...s.c), hi = Math.max(...s.c), n = Math.max(2, Math.ceil(s.c.length * clamp(share, 0, 1))), log = lo > 0 && hi / lo > 8, f = (v: number) => (hi === lo ? 0.5 : log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo)); let sum = 0; for (let i = 0; i < n; i++) sum += f(s.c[i]); return sum / n > 0.5; }
 function lifeline(s: PriceSet, w: number, h: number): string {
   const n = s.c.length, lo = Math.min(...s.c), hi = Math.max(...s.c), log = lo > 0 && hi / lo > 8, f = (v: number) => (hi === lo ? 0.5 : log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo));
   const d = pathOf(pickRows(s.c, 0, n - 1, Math.round(w / 2)), (i) => s.c[i], (i) => (i / (n - 1)) * w, (v) => h - 5 - f(v) * (h - 10)); return `<path class="pc-life" d="${d}L${n1(w)},${h}L0,${h}Z"/><path class="pc-lifel" d="${d}"/>`;
@@ -268,6 +274,19 @@ const ICON = {
   opts: '<path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', close: '<path d="m6 6 12 12M18 6 6 18"/>',
 };
 const icon = (k: keyof typeof ICON) => `<svg class="pc-i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+const ALL: RangeId[] = ['1D', '1W', '1M', '3M', '6M', '1Y', '5Y', 'MAX'];
+/** Two years are asked for in the short set, so one that spans clearly less is the whole history. */
+const isWhole = (s: PriceSet | undefined): s is PriceSet => !!s && s.t.length > 1 && dayNo(s.t[s.t.length - 1]) - dayNo(s.t[0]) < 690;
+/** The periods worth a button. One that reaches back past the first price would draw the same picture as Max, so it goes; a share
+ *  too young for six months gets one week and three months in their place, as far as they fit. Until the history's start is known,
+ *  every period stands. */
+export function offered(ranges: RangeId[], data: Partial<Record<SetId, PriceSet>> | undefined): RangeId[] {
+  if (!ranges.includes('MAX')) return ranges;
+  const s = data?.full ?? (isWhole(data?.short) ? data.short : undefined), part = data?.short;
+  const fits = (r: RangeId) => r === '1D' || r === 'MAX' || (s ? rangeStart(s, r) > 0 : !part || !fin(part.first) || rangeFrom(dayNo(part.t[part.t.length - 1]), r) > part.first);
+  const young = ranges.includes('6M') && !fits('6M'); return ALL.filter((r) => (ranges.includes(r) || (young && (r === '1W' || r === '3M'))) && fits(r));
+}
+const isYoung = (o: Resolved) => o.ranges.includes('6M') && !offered(o.ranges, o.data).includes('6M');
 const RANGE_WORD: Record<RangeId, string> = { '1D': 'today', '1W': 'in 1 week', '1M': 'in 1 month', '3M': 'in 3 months', '6M': 'in 6 months', '1Y': 'in 1 year', '5Y': 'in 5 years', MAX: 'since the start' };
 const RANGE_NAME: Record<RangeId, string> = { '1D': 'One day', '1W': 'One week', '1M': 'One month', '3M': 'Three months', '6M': 'Six months', '1Y': 'One year', '5Y': 'Five years', MAX: 'Since the start' };
 
@@ -283,7 +302,7 @@ function shell(o: Resolved, inner: { read: string; plot: string; facts: string; 
     + '<div class="pc-opts" hidden></div>'
     + `<div class="pc-plot"><svg viewBox="0 0 ${vb[0]} ${vb[1]}" role="img" aria-label="${esc(o.name)} chart"><g class="pc-main" transform="translate(0,${TOP})">${inner.plot}</g><g class="pc-over" transform="translate(0,${TOP})"></g></svg><input class="pc-scrub" type="range" min="0" max="1" value="1" aria-label="Read ${esc(o.name)} point by point"><div class="pc-msg" role="status" hidden></div></div>`
     + (candles ? `<div class="pc-lifebox" aria-hidden="true"><svg preserveAspectRatio="none">${inner.life}</svg><span class="pc-y0"></span><div class="pc-win" hidden><i></i><i></i></div></div>` : '')
-    + (o.ranges.length > 1 ? `<div class="pc-ranges" role="group" aria-label="Period">${o.ranges.map((r) => `<button type="button" data-pc-range="${r}" aria-pressed="${r === o.range}" aria-label="${RANGE_NAME[r]}">${r === 'MAX' ? 'Max' : r}</button>`).join('')}</div>` : '')
+    + (o.ranges.length > 1 ? `<div class="pc-ranges" role="group" aria-label="Period">${ALL.filter((r) => o.ranges.includes(r) || (o.ranges.includes('6M') && (r === '1W' || r === '3M'))).map((r) => `<button type="button" data-pc-range="${r}"${offered(o.ranges, o.data).includes(r) ? '' : ' hidden'} aria-pressed="${r === o.range}" aria-label="${RANGE_NAME[r]}">${r === 'MAX' ? 'Max' : r}</button>`).join('')}</div>` : '')
     + `<dl class="pc-facts">${inner.facts}</dl><div class="pc-src"></div><div class="pc-sr" role="status"></div>`;
 }
 const fact = (k: string, v: string, cls = '') => `<div><dt>${esc(k)}</dt><dd class="${cls}">${esc(v)}</dd></div>`;
@@ -298,7 +317,7 @@ function sceneOf(o: Resolved, s: PriceSet, set: SetId, w: number, h: number, st:
   const px = w < 480 ? 4.6 : 5, rows = b - a + 1, unit: Unit = set === 'hour' ? (st.unit === 'h4' ? 'h4' : 'h1') : st.unit !== 'auto' && st.unit !== 'h1' && st.unit !== 'h4' && (rows / UNIT_DAYS[st.unit]) * 1.4 <= w - gut ? st.unit : autoUnit(rows, w - gut, px);
   return { s, set, w, h, gut, plot, rsiTop: plot + 14, candles: st.candles && !isCurve(o) && set !== 'day' && hasCandles(s), unit, log, base, on: st.on, o, id: st.id };
 }
-const pickData = (o: Resolved, r: RangeId): [SetId, PriceSet] | null => { for (const k of isCurve(o) ? (['full'] as SetId[]) : setsFor(r)) { const s = o.data?.[k]; if (s && s.c.length > 1) return [k, s]; } return null; };
+const pickData = (o: Resolved, r: RangeId): [SetId, PriceSet] | null => { for (const k of isCurve(o) ? (['full'] as SetId[]) : (r === '5Y' || r === 'MAX') && isWhole(o.data?.short) ? (['full', 'short'] as SetId[]) : setsFor(r)) { const s = o.data?.[k]; if (s && s.c.length > 1) return [k, s]; } return null; };
 const viewOf = (z: Scene, a: number, b: number): View => { const pad = z.candles ? 0.6 : 0; return { a: a - pad, b: b + pad, ...domainOf(z, a, b) }; };
 
 function readout(z: Scene | null, o: Resolved, r: RangeId | null, at: number | null, a: number, b: number): string {
@@ -306,13 +325,19 @@ function readout(z: Scene | null, o: Resolved, r: RangeId | null, at: number | n
   const { s } = z, i = at ?? b, v = s.c[i], intr = z.set === 'day', when = intr || z.set === 'hour' ? `${dmy(dayNo(s.t[i]))}, ${clock(s.t[i])}` : dmy(dayNo(s.t[i]));
   if (isCurve(o)) { const bench = z.on('compare') ? s.bench?.[i] : null, x = o.extra?.(i); return `<div class="pc-now"><b class="${toneOf(v)}">${esc(o.format(v))}</b><span class="pc-word">${esc(o.seriesLabel)}</span>${bench != null ? `<span class="pc-word">${esc(o.benchLabel ?? 'Benchmark')} ${esc(o.format(bench))}</span>` : ''}</div><div class="pc-sub">${esc(when)}${x ? ` · ${esc(x[0])} <b>${esc(x[1])}</b>` : ''}</div>`; }
   const ch = (v / z.base - 1) * 100, first = !intr && r !== 'MAX' && a === 0 && r != null && rangeShort(s, r);
-  const word = at != null ? (intr ? 'from the previous close' : `since ${dmy(dayNo(s.t[a]))}`) : r === null ? `${dmy(dayNo(s.t[a]))} to ${dmy(dayNo(s.t[b]))}` : intr && !fin(s.prev) ? 'since the first price' : r === 'MAX' || first ? `since ${civil(dayNo(s.t[0])).y}` : RANGE_WORD[r];
+  const word = at != null ? (intr ? 'from the previous close' : `since ${dmy(dayNo(s.t[a]))}`) : r === null ? `${dmy(dayNo(s.t[a]))} to ${dmy(dayNo(s.t[b]))}` : intr && !fin(s.prev) ? 'since the first price' : r === 'MAX' || first ? sinceStart(s) : RANGE_WORD[r];
   let sub: string;
   if (z.candles) { const x = unitBars(s, z.unit).find((q) => q.i0 <= i && q.i1 >= i) as Bar; const c0 = civil(dayNo(s.t[x.i0])), name = z.unit === 'week' ? `${dmy(dayNo(s.t[x.i0]))}` : z.unit === 'month' ? `${MON[c0.m]} ${c0.y}` : z.unit === 'quarter' ? `${MON[c0.m - (c0.m % 3)]} to ${MON[c0.m - (c0.m % 3) + 2]} ${c0.y}` : z.unit === 'year' ? String(c0.y) : when; const f = o.axis; sub = `${esc(name)}${x.o == null ? ' · close only' : ` <span class="pc-ohlc"><i>O</i> ${esc(f(x.o))} <i>H</i> ${esc(f(x.h as number))} <i>L</i> ${esc(f(x.l as number))} <i>C</i> ${esc(f(x.c))}</span>`}`; }
   else if (at != null) { const d = i > 0 ? (v / s.c[i - 1] - 1) * 100 : null, m = z.on('markers') && !intr ? o.markers.filter((q) => rowOn(s, q.date) === i).map((q) => q.label).join(', ') : ''; sub = `${esc(when)}${intr || d == null ? '' : ` · day ${signedPct(d)}`}${z.on('volume') && s.v?.[i] ? ` · ${shares(s.v[i] as number)} shares` : ''}${m ? ` · <b>${esc(m)}</b>` : ''}`; }
-  else sub = `${s.forming && !intr ? 'So far today' : intr ? 'Last price' : 'Close'} · ${esc(when)}`;
-  return `<div class="pc-now"><b>${esc(o.format(v))}</b><span class="pc-chg ${toneOf(ch)}">${ch < 0 ? '▼' : ch > 0 ? '▲' : ''} ${signedPct(ch).replace(/^[+−]/, (x) => x)}</span><span class="pc-word">${esc(word)}</span></div><div class="pc-sub">${sub}</div>`;
+  else if (o.size === 'sheet' && !intr && z.set !== 'hour') sub = `${esc(o.format(z.base))} to ${esc(o.format(v))} · ${s.forming ? 'so far on' : 'close of'} ${esc(when)}`;
+  else sub = `${s.forming && !intr ? 'So far today' : intr ? (o.size === 'sheet' ? `Last price ${esc(o.format(v))}` : 'Last price') : 'Close'} · ${esc(when)}`;
+  const move = `<span class="pc-chg ${toneOf(ch)}">${ch < 0 ? '▼' : ch > 0 ? '▲' : ''} ${signedPct(ch)}</span><span class="pc-word">${esc(word)}</span>`;
+  /* A sheet shows the price just above, so at rest the chart leads with what the period did. A point being read shows its own price. */
+  if (o.size === 'sheet' && at == null) return `<div class="pc-now lead">${move}</div><div class="pc-sub">${sub}</div>`;
+  return `<div class="pc-now"><b>${esc(o.format(v))}</b>${move}</div><div class="pc-sub">${sub}</div>`;
 }
+/** Since the first price: the day while that still says something, the year alone for a long history. */
+const sinceStart = (s: PriceSet) => { const d = dayNo(s.t[0]); return `since ${dayNo(s.t[s.t.length - 1]) - d < 1096 ? dmy(d) : civil(d).y}`; };
 /** True when the history is younger than the range, so the words say since when instead. */
 const rangeShort = (s: PriceSet, r: RangeId) => { const days = { '1D': 0, '1W': 5, '1M': 25, '3M': 85, '6M': 175, '1Y': 355, '5Y': 1810, MAX: 0 }[r]; return dayNo(s.t[s.t.length - 1]) - dayNo(s.t[0]) < days; };
 function factsHtml(z: Scene | null, o: Resolved, a: number, b: number): string {
@@ -370,7 +395,13 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   const active = (): [SetId, PriceSet] | null => { if (unit === 'h1' || unit === 'h4') { const h = o.data?.hour; return h ? ['hour', h] : null; } if (range === null) { const s = o.data?.full ? 'full' : 'short'; return o.data?.[s] ? [s, o.data[s] as PriceSet] : null; } return pickData(o, range); };
 
   /* ── Painting ── */
+  /** Offer only the periods the history can fill. A choice it cannot fill becomes Max, which is what it would have drawn. */
+  function fitRanges() {
+    if (isCurve(o)) return; const list = offered(o.ranges, o.data); host.querySelectorAll<HTMLElement>('[data-pc-range]').forEach((x) => { x.hidden = !list.includes(x.dataset.pcRange as RangeId); });
+    if (range !== null && !list.includes(range)) wanted = range = 'MAX'; host.classList.toggle('pc-young', isYoung(o));
+  }
   function paint(glide = false) {
+    fitRanges();
     const got = active(), hourly = unit === 'h1' || unit === 'h4', wants: SetId = hourly ? 'hour' : isCurve(o) ? 'full' : range === null ? 'full' : setsFor(range).at(-1) as SetId;
     if (!got) {
       if (!failed.has(wants)) need(wants);
@@ -390,7 +421,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
     if (glide && shown && was && !reduced() && !document.hidden) { let from = shown; if (was.s !== s) { const sh = s.c.length - was.s.c.length; from = { ...from, a: from.a + sh, b: from.b + sh }; } if (z.log) from = { ...from, lo: Math.max(from.lo, target.lo * 1e-3) }; tween(from, target); }
     else { cancelAnimationFrame(raf); shown = target; main.innerHTML = draw(z, shown); }
     hover = null; gauge = null; over.innerHTML = ''; scrub.max = String(b - a); scrub.value = scrub.max; plot.classList.remove('reading');
-    $('.pc-facts').innerHTML = factsHtml(z, o, a, b); $('.pc-src').textContent = sourceLine(z, o, kind === 'candles', z.set === 'full' && a <= 1); words(); marks(); placeLens();
+    $('.pc-facts').innerHTML = factsHtml(z, o, a, b); $('.pc-src').textContent = sourceLine(z, o, kind === 'candles', (z.set === 'full' || (z.set === 'short' && isWhole(s))) && a <= 1); words(); marks(); placeLens();
   }
   function tween(from: View, to: View) {
     cancelAnimationFrame(raf); const t0 = performance.now(), mix = (p: number, q: number, e: number) => p + (q - p) * e, geo = (p: number, q: number, e: number) => (z?.log && p > 0 && q > 0 ? Math.exp(mix(Math.log(p), Math.log(q), e)) : mix(p, q, e));
@@ -437,7 +468,7 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   plot.addEventListener('wheel', wheel, { passive: false });
   /* The strip waits for the whole history, so it is drawn once. It shows the shorter one only when the whole is not coming. */
   const lifeSet = () => o.data?.full ?? (metered || failed.has('full') || !o.load ? o.data?.short : undefined);
-  function drawLife() { const s = lifeSet(); if (!life || !s) return; const w = life.clientWidth || 600, h = life.clientHeight || 44, g = life.querySelector('svg') as SVGSVGElement; g.setAttribute('viewBox', `0 0 ${w} ${h}`); g.innerHTML = lifeline(s, w, h); $('.pc-y0').textContent = fin(s.listed) && Math.abs(dayNo(s.t[0]) - s.listed) <= 10 ? `Listed ${dmy(s.listed)}` : `Since ${civil(dayNo(s.t[0])).y}`; placeLens(); }
+  function drawLife() { const s = lifeSet(); if (!life || !s) return; const w = life.clientWidth || 600, h = life.clientHeight || 44, g = life.querySelector('svg') as SVGSVGElement; g.setAttribute('viewBox', `0 0 ${w} ${h}`); g.innerHTML = lifeline(s, w, h); $('.pc-y0').textContent = fin(s.listed) && Math.abs(dayNo(s.t[0]) - s.listed) <= 10 ? `Listed ${dmy(s.listed)}` : `Since ${civil(dayNo(s.t[0])).y}`; $('.pc-y0').classList.toggle('foot', startsHigh(s, 150 / w)); placeLens(); }
   function placeLens() { const s = lifeSet(); if (!lens || !life || !s) { return; } lens.hidden = false; const n = s.c.length - 1; let a = n - 1, b = n; if (z && win && z.set !== 'day' && z.set !== 'hour') { const sh = s.c.length - z.s.c.length; a = win[0] + sh; b = win[1] + sh; } lens.style.left = `${(Math.max(0, a) / n) * 100}%`; lens.style.right = `${100 - (b / n) * 100}%`; }
   if (life && lens) {
     let grab: { mode: 'move' | 'l' | 'r'; x: number; a: number; b: number } | null = null;

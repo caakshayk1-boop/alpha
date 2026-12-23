@@ -60,3 +60,8 @@ test('prices before the listing date stay when they were really traded, and go w
 test('listing dates come from NSE\'s list', () => {
   const iso = (s) => new Date(listedDay(s) * 864e5).toISOString().slice(0, 10); assert.equal(iso('TCS'), '2004-08-25'); assert.equal(iso('BAJAJ-AUTO'), '2008-05-26'); assert.equal(listedDay('NOT-A-SHARE'), null);
 });
+test("the source's first day travels with two years of prices, and only when it is a real, earlier day", () => {
+  const days = [[10, 11, 9, 10], [10, 11, 9, 10], [10, 11, 9, 10]], at = (firstTradeDate) => packHistory({ ...yahoo(days), meta: { gmtoffset: 19800, firstTradeDate } }, T0 * 1000 + 9 * 864e5).first;
+  const d0 = Math.floor((T0 + 19800) / DAY); assert.equal(at(T0 - 900 * DAY), d0 - 900); assert.equal(at(T0), d0);
+  for (const bad of [undefined, null, NaN, 0, T0 + 5 * DAY]) assert.equal(at(bad), undefined, String(bad));
+});

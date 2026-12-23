@@ -585,7 +585,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
       <Research sym={sym} key={sym} />
       <div className="ss-price"><Roll value={qq?.px} prefix="₹" /><Chg v={qq?.pct} solid /></div>
       {why.length > 0 && <p className="ss-why">{why.join(' · ')}</p>}
-      <p className="muted">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</p>
+      <p className="ss-why">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</p>
 
       <PowerChart id={sym} name={sym} size="sheet" range="1D" data={session} load={chartLoad} live={tick} {...layers} markersLabel="Paper buys and sells" defaultLayers={POSITION_LAYERS} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
       <PositionSummary state={pos} live={tick} />

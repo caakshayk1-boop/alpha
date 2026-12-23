@@ -109,7 +109,7 @@ test('price basis distinguishes delayed quotes, prior session and distinct publi
   assert.match(quoteBasis(trade, '2026-12-09'), /^Delayed quote /);
   assert.match(quoteBasis(null), /time not reported/);
   assert.match(closeBasis('2026-12-09', '2026-12-10'), /^Older screen close/);
-  assert.match(closeBasis('2026-12-09', '2026-12-09'), /^Published screen close/);
+  assert.equal(closeBasis('2026-12-09', '2026-12-09'), 'Published screen close · 9 Dec 2026 · Alpha screen');
   assert.match(closeBasis('2026-12-09', '2026-12-09', true), /^Older screen close/);
   assert.match(closeBasis(null), /date not reported/);
 });

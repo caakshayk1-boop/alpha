@@ -79,6 +79,8 @@ export function packHistory(res, nowMs = Date.now(), listed = null) {
   // Today's row is still moving until the NSE close is in; an instrument that trades round the clock moves all day.
   out.forming = rows.at(-1).day === today && (zone !== 19800 || mins < 15 * 60 + 45);
   if (dropped) out.dropped = dropped; if (from !== null && rows[0].day === from) out.from = from; if (listed !== null) out.listed = listed;
+  // The source's own first day, so a page holding two years knows at once whether five would show more.
+  const first = Math.floor((res?.meta?.firstTradeDate + zone) / 86400); if (first > 0 && first <= rows[0].day) out.first = first;
   return out;
 }
 
@@ -89,7 +91,7 @@ export async function priceHistory(request, ctx, { limit = async () => null, hea
   const reply = (o, status, cc) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', ...headers, 'cache-control': cc } });
   const s = (url.searchParams.get('s') || '').toUpperCase().trim(), y = historySymbol(s);
   if (!y || !SPANS.includes(span)) return reply({ ok: false, error: 'bad request' }, 400, 'no-store');
-  const cache = typeof caches !== 'undefined' ? caches.default : null, key = new Request(`https://history.internal/v2/${span}/${encodeURIComponent(s)}`);
+  const cache = typeof caches !== 'undefined' ? caches.default : null, key = new Request(`https://history.internal/v3/${span}/${encodeURIComponent(s)}`);
   const hit = cache && await cache.match(key); if (hit) return new Response(hit.body, { status: hit.status, headers: hit.headers });
   const refused = await limit(); if (refused) return refused;
   const now = Date.now(), day = Math.floor(now / 1000) + 86400;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { autoUnit, barsOf, dayNo, factsOf, hourSet, listingWords, pickRows, rangeStart, renderStatic, signedPct, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
+import { autoUnit, barsOf, dayNo, factsOf, hourSet, listingWords, offered, pickRows, rangeStart, renderStatic, signedPct, startsHigh, ticksOf, unpackHistory, withLive } from '../src/power-chart.ts';
 
 const day = (iso) => Date.parse(`${iso}T10:00:00Z`) / 1000;
 const span = (from, n, f = (i) => 100 + i) => ({ t: Array.from({ length: n }, (_, i) => day(from) + i * 86400), c: Array.from({ length: n }, (_, i) => f(i)) });
@@ -55,4 +55,20 @@ test('the printed chart rests on a line with nothing switched on, and names itse
   const html = renderStatic({ name: 'A<b>', range: 'MAX', data: { full: { ...span('2024-01-01', 700), o: span('2024-01-01', 700).c } }, levels: [{ value: 120, label: 'Stop', tone: 'stop' }] });
   assert.match(html, /aria-pressed="true"[^>]*>[^]*?Line/); assert.doesNotMatch(html, /A<b>/); assert.doesNotMatch(html, /style="/, 'the sites\' security policy forbids inline styles'); assert.doesNotMatch(html, />Stop/, 'levels are off unless the surface names them');
   assert.match(renderStatic({ name: 'X', range: 'MAX', data: {} }), /pc-plot/, 'with no data yet it still holds its place');
+});
+test('a period that would draw the same picture as Max has no button', () => {
+  const six = ['1D', '1M', '6M', '1Y', '5Y', 'MAX'], of = (from, n, set = 'full') => offered(six, { [set]: span(from, n) });
+  assert.deepEqual(of('2026-10-28', 57), ['1D', '1W', '1M', 'MAX'], 'Jio Platforms, eight weeks after it listed'); assert.deepEqual(of('2026-10-28', 57, 'short'), ['1D', '1W', '1M', 'MAX'], 'two years were asked for and eight weeks came: that is all there is');
+  assert.deepEqual(of('2026-10-28', 5), ['1D', 'MAX']); assert.deepEqual(of('2026-08-01', 130), ['1D', '1W', '1M', '3M', 'MAX']); assert.deepEqual(of('2026-01-01', 240), ['1D', '1M', '6M', 'MAX']);
+  assert.deepEqual(of('2024-01-01', 1000), ['1D', '1M', '6M', '1Y', 'MAX']); assert.deepEqual(of('2015-01-01', 4000), six);
+  const two = span('2024-12-20', 730), first = dayNo(two.t[0]) - 300; assert.deepEqual(offered(six, { short: two }), six, 'not known yet: every period stands');
+  assert.deepEqual(offered(six, { short: { ...two, first } }), ['1D', '1M', '6M', '1Y', 'MAX']); assert.deepEqual(offered(six, { short: { ...two, first: first - 3000 } }), six);
+  assert.deepEqual(offered(six, undefined), six); assert.deepEqual(offered(['1Y'], { full: span('2026-10-28', 9) }), ['1Y'], 'without Max there is nothing to fall back on');
+});
+test('a young share says since which day, and a sheet does not repeat the price above it', () => {
+  const data = { full: span('2026-10-28', 57, (i) => 1417.5 - i) }, sheet = renderStatic({ name: 'JPL', size: 'sheet', range: 'MAX', data }), page = renderStatic({ name: 'JPL', range: 'MAX', data });
+  assert.match(sheet, /since 28 Oct 2026/); assert.match(sheet, /₹1,417\.50 to ₹1,361\.50 · close of 23 Dec 2026/); assert.doesNotMatch(sheet, /pc-now[^>]*><b>/); assert.match(page, /pc-now"><b>₹1,361\.50/);
+  assert.match(sheet, /data-pc-range="1Y" hidden/); assert.doesNotMatch(sheet, /data-pc-range="1M" hidden/);
+  assert.match(renderStatic({ name: 'X', range: 'MAX', data: { full: span('2015-01-01', 4000) } }), /since 2015</);
+  assert.equal(startsHigh(span('2026-01-01', 100, (i) => 200 - i), 0.4), true); assert.equal(startsHigh(span('2026-01-01', 100), 0.4), false);
 });
