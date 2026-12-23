@@ -42,7 +42,17 @@ check('sw.js: revalidated (no-cache or no-store)', /no-cache|no-store/.test(sw.h
 const page = await (await get(`${base}/`)).text();
 // Hashed build assets: /_astro/ for the Astro site served since 2 Dec 2026; /_next/static/ kept for the old export.
 const asset = page.match(/\/(?:_astro|_next\/static)\/[^"'\s>]+\.(?:js|css)/)?.[0];
-if (asset) { const a = await get(`${base}${asset}`); check(`Hashed asset ${asset.split('/').slice(0, 2).join('/')}/: immutable for a year`, /max-age=31536000/.test(a.headers.get('cache-control') || '') && /immutable/.test(a.headers.get('cache-control') || ''), a.headers.get('cache-control')); }
+// Hashed files are revalidated, not kept for a year: a missing module can receive the same header, and a stored 404 or HTML page
+// broke the price controls (902a63a, 22 Dec 2026). sites/alpha/public/sw.js keeps the good copies for repeat visits instead.
+if (asset) {
+  const dir = asset.split('/').slice(0, 2).join('/');
+  const revalidated = (r) => /no-cache|no-store/.test(r.headers.get('cache-control') || '') && !/immutable/.test(r.headers.get('cache-control') || '');
+  const a = await get(`${base}${asset}`), type = a.headers.get('content-type') || '';
+  check(`Hashed asset ${dir}/: served as a script or stylesheet`, a.status === 200 && /javascript|text\/css/.test(type), `${a.status} ${type}`);
+  check(`Hashed asset ${dir}/: revalidated (no-cache)`, revalidated(a), a.headers.get('cache-control') || 'none');
+  const gone = await get(`${base}${dir}/not-a-real-file.js`);
+  check(`Missing asset ${dir}/: 404 that no browser keeps`, gone.status === 404 && revalidated(gone), `${gone.status} ${gone.headers.get('cache-control') || 'none'}`);
+}
 else check('Hashed asset found on /', false, 'no /_astro/ or /_next/static/ script or stylesheet in the page');
 for (const sub of /localhost|127\.0\.0\.1/.test(base) ? [] : ['signal', 'gems', 'vision']) {
   const host = base.replace('://alpha.', `://${sub}.`);
