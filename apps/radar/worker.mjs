@@ -144,6 +144,7 @@ async function handle(request,env){
  if(path==='/api/session')return await quotes(env)
  if(path==='/api/history')return await history(env,new URL(request.url).searchParams.get('s'))
  if(path==='/api/chart'||path==='/api/intraday')return await priceChart(env,path.slice(5),new URL(request.url).searchParams)
+ if(path==='/api/position')return await paperPosition(env,new URL(request.url).searchParams.get('s')||'')
  if(path==='/api/headlines')return await headlines(env)
  if(path==='/api/book')return await tripwireBook(env)
  if(path==='/api/synopsis')return await synopsis(env,new URL(request.url).searchParams.get('mode')==='session')
@@ -245,6 +246,25 @@ async function priceChart(env,kind,q){
  const body=await call(env,'TRIPWIRE',kind+'?s='+encodeURIComponent(s)+(kind==='chart'?'&span='+span:''),20000)
  if(!body?.ok)throw Error('upstream')
  return json(body,kind==='chart'?300:45)
+ },true)
+}
+// What the two paper books did with one share, for the summary under its chart. Alpha joins the books. Radar does not publish
+// trading levels, so only what already happened leaves here: the trigger, the fills, the exit and the result. The planned stop
+// and targets stay on the book's own page, which every card links to.
+const dayWords=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+export function positionView(p){
+ const {id,book,rule,state,signal,signalPx,entry,exit,mark,qty,put,held,result,why,note,href}=p,half=p.targets?.length>1&&p.targets[0].hit?p.targets[0]:null
+ const out={id,book,rule,state,signal,signalPx,entry,exit,mark,qty,put,held,result,why,note,href}
+ if(state==='closed'&&half)out.targets=p.targets.filter(t=>t.hit)
+ if(state==='open')out.stopNote=(half?'Half was sold at the first target on '+dayWords(half.hit)+' at ₹'+half.px.toLocaleString('en-IN',{minimumFractionDigits:2})+'. ':'')+'The planned stop and target are in the full record, linked below'
+ return out
+}
+async function paperPosition(env,s){
+ if(!symbol.test(s))return json({error:'Invalid symbol'},0,400)
+ return cache('position-v1/'+encodeURIComponent(s),async()=>{
+ const body=await call(env,'ALPHA','position?s='+encodeURIComponent(s),9000)
+ if(!body?.ok||!Array.isArray(body.positions))throw Error('upstream')
+ return json({ok:true,sym:s,positions:body.positions.map(positionView),missing:Array.isArray(body.missing)?body.missing:[]},body.missing?.length?20:120)
  },true)
 }
 const channels=[

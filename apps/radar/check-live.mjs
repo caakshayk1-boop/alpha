@@ -49,6 +49,13 @@ for(const q of ['RELIANCE&span=max','%5ENIFTY&span=2y']){
  if(!x.ok||x.d?.length<(q.includes('max')?5000:300)||!x.o.some(v=>v!==null))throw Error('Price history is short: '+q)
  console.log('Radar chart check',q,x.d.length,'days')
 }
+// The summary under the chart: both paper books answered, and no planned stop or target left Radar.
+{
+ const x=await read('position?s=CUPID')
+ if(!x.ok||!Array.isArray(x.positions)||x.missing.length)throw Error('Paper positions did not answer')
+ if(x.positions.some(v=>'stop' in v||v.state==='open'&&'targets' in v))throw Error('A planned trading level is published')
+ console.log('Radar position check',x.positions.length,'rows')
+}
 for(const f of ['tokens.css','night.mjs','card.mjs','assets/maskable.png','stack.css','stacks.mjs','prism.css','atlas.mjs','quant.mjs','quant-worker.mjs','assets/fold.svg','assets/grain.svg','edition.css','assets/it.woff2','terminal.css','journal.mjs','snapshot.mjs','briefing.mjs','research.mjs','studio.css','assets/bricolage-grotesque.woff2','assets/instrument-sans.woff2','motion.mjs','lens.mjs','power-chart.mjs','power-chart.css']){
  const r=await fetch('https://radar.askakshay.com/'+f)
  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Missing '+f)

@@ -343,7 +343,7 @@ function company(s){
  let x=by.get(s),data=all.filter(z=>z.sym===s),news=events.filter(v=>!v.archived&&v.syms.includes(s)&&new Date(v.date).getTime()>=Date.now()-86400000)
  let range=x&&[x.price,x.low52,x.high52].every(finite)&&x.low52<x.high52&&x.price<=x.high52&&x.price>=x.low52
  return `${paper}<div class="hd">${symTitle(s)}${star(s)}</div>${x?`<div id="companyQuote" data-sym="${esc(s)}">${quoteDOM(x)}</div><div class="scanbuttons">${btn('report:'+s,snapIcon+'One-pager','primary')}${btn('research:'+s,ic('Sparkles',16)+'Research desk','soft')}</div>${toolsFor(s)}
- ${explain('stock')}<div id="history"><small>Loading price history…</small></div>
+ ${explain('stock')}<div id="history"><small>Loading price history…</small></div><section class="pp" id="paper" aria-label="Paper position"></section>
  <small>Reference data · ${date(D.screen.date,true)}</small>
  <h3>${term('range')}</h3>${range?`<div class="range"><i style="left:${(x.price-x.low52)/(x.high52-x.low52)*100}%"></i></div>`:''}<div class="hd">${ru(x.low52)}<span>${ru(x.high52)}</span></div>
  ${val(term('average'),ru(x.sma200))}${val('One month',price(x.r1m))}${val('One year',price(x.r1y))}${val(term('cap'),finite(x.mcap_cr)?ru(x.mcap_cr)+' Cr':'—')}${val(term('pe'),fmt(x.pe))}${val(term('volume'),finite(x.vol_spike)?fmt(x.vol_spike)+'×':'—')}${val(term('roce'),finite(x.roce)?fmt(x.roce,1)+'%':'—')}${val(term('rsi'),fmt(x.rsi,1))}`:'<p>Price unavailable in this screen.</p>'}
@@ -982,12 +982,30 @@ async function loadChart(s){
  if(!box.isConnected)return
  const host=document.createElement('div'),x=by.get(s)
  box.replaceChildren(host)
- stockChart={s,chart:k.mountChart(host,{name:s,size:'sheet',range:'1D',load:k.priceLoader(s),live:x?.ts?{px:x.price,t:x.ts}:null,...chartKeys})}
+ stockChart={s,chart:k.mountChart(host,{name:s,size:'sheet',range:'1D',load:k.priceLoader(s),live:x?.ts?{px:x.price,t:x.ts}:null,defaultLayers:['levels','markers'],...chartKeys})}
  }catch{box.innerHTML=chartGone('retryChart:'+s)}
+ loadPaper(s)
+}
+// What the two paper books did with this share, under its chart, with every fill marked on it.
+let paperView=null
+async function loadPaper(s){
+ const box=$('#paper')
+ if(!box)return
+ try{
+ const k=await chartKit(),got=await k.fetchPositions(s,AbortSignal.timeout(12000))
+ if(!box.isConnected)return
+ paperView={s,k,...got};drawPaper()
+ if(stockChart?.s===s)stockChart.chart.update({...k.positionLayers(got.list),levelsLabel:'Entry and exit',markersLabel:'Paper buys and sells'})
+ }catch{if(box.isConnected)box.innerHTML='<h3 class="pp-h">Paper position</h3><p class="pp-none">The paper books did not answer. '+btn('retryPaper:'+s,'Retry','link')+'</p>'}
+}
+function drawPaper(){
+ const box=$('#paper'),p=paperView,x=by.get(p?.s)
+ if(!box?.isConnected||!p)return
+ p.k.paintPosition(box,p.k.positionHtml(p.list,{live:x?.ts?{px:x.price,t:x.ts}:null},p.missing))
 }
 function followChart(s){
  const x=by.get(s)
- if(stockChart?.s===s&&x?.ts&&stockChart.last!==x.ts){stockChart.last=x.ts;stockChart.chart.update({live:{px:x.price,t:x.ts}})}
+ if(stockChart?.s===s&&x?.ts&&stockChart.last!==x.ts){stockChart.last=x.ts;stockChart.chart.update({live:{px:x.price,t:x.ts}});if(paperView?.s===s)drawPaper()}
 }
 // Leave the active input, chart scrubber or drag target in place while prints change.
 function refreshReadings(){
@@ -1236,6 +1254,7 @@ function editDesk(k,v){
  save('lots',lots);render();show('portfolio','',true);break}
  case 'retryIndex':indexChart=null;placeIndex();break
  case 'retryChart':loadChart(v);break
+ case 'retryPaper':loadPaper(v);break
  default:return false
  }
  return true
