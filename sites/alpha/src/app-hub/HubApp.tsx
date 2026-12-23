@@ -169,7 +169,7 @@ export default function HubApp({ study }: { study?: Study }) {
         <header className="hub-top" ref={header}>
           <span className="desk-icon" aria-hidden="true">α</span>
           <div>
-            <p className="hub-kicker">Research · 1,000 companies</p>
+            <p className="hub-kicker">1,000 companies</p>
             <h1 className="hub-title">{tab === 'today' ? greeting(now) : active.title}</h1>
           </div>
           <div className="hub-actions">

@@ -39,10 +39,10 @@ const count = (n: number | null, word: string) => (n == null ? '' : `${n} ${word
       {t.total == null && <span class="pg-alt">Withheld until both parts below have a dated value.</span>}
     </div>
     <dl class="pg-parts">
-      <div><dt>Open, not yet booked</dt><dd data-tone={tone(t.open)}>{amount(t.open)}</dd><small>{[count(open.n, 'open'), open.alt].filter(Boolean).join(' · ')}</small></div>
-      <div><dt>Booked, from closed trades</dt><dd data-tone={tone(t.booked)}>{amount(t.booked)}</dd><small>{[count(booked.n, 'closed'), booked.alt].filter(Boolean).join(' · ')}</small></div>
-      {day && <div><dt>Since the previous close</dt><dd data-tone={tone(day.value)}>{amount(day.value)}</dd><small>{day.label}</small></div>}
-      {win && <div><dt>Win rate, closed trades</dt><dd>{win.text}</dd><small>{win.note}</small></div>}
+      <div><dt>Open, not yet booked</dt><dd data-tone={tone(t.open)}>{amount(t.open)}</dd><dd class="pg-sub">{[count(open.n, 'open'), open.alt].filter(Boolean).join(' · ')}</dd></div>
+      <div><dt>Booked, from closed trades</dt><dd data-tone={tone(t.booked)}>{amount(t.booked)}</dd><dd class="pg-sub">{[count(booked.n, 'closed'), booked.alt].filter(Boolean).join(' · ')}</dd></div>
+      {day && <div><dt>Since the previous close</dt><dd data-tone={tone(day.value)}>{amount(day.value)}</dd><dd class="pg-sub">{day.label}</dd></div>}
+      {win && <div><dt>Win rate, closed trades</dt><dd>{win.text}</dd><dd class="pg-sub">{win.note}</dd></div>}
     </dl>
   </div>
   {bar && <div class="pg-bar" role="img" aria-label={`Of the total's size, open is ${bar.open}% (${amount(t.open)}) and booked is ${bar.booked}% (${amount(t.booked)})`}>

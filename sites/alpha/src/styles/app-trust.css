@@ -18,7 +18,7 @@ html { scroll-padding-block-start: calc(var(--alpha-head-height, 116px) + 10px);
 .hub .alpha-explore .sec-head .link { flex: none; }
 .hub .alpha-trip-limit { flex-basis: 100%; }
 .hub .chip { display: inline-grid; grid-template-columns: repeat(3, auto); justify-content: start; white-space: normal; }
-.hub .alpha-chip-basis { grid-column: 1/-1; opacity: .9; font: 500 10px/1.3 var(--text); }
+.hub .alpha-chip-basis { grid-column: 1/-1; opacity: .9; font: 500 11px/1.3 var(--text); }
 @media (max-width: 380px) {
   .hub .tabbar-m button span { font-size: 10px; }
   .hub .hub-title { font-size: clamp(24px, 8vw, 30px); }

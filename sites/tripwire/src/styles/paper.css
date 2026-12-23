@@ -21,7 +21,7 @@
 .panel > header { border-bottom-color: var(--line); }
 .panel > footer { border-top-color: var(--line); }
 .tbl th { background: var(--surface-2); }
-.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; align-items: start; }
+.acct { background: transparent; border: 0; gap: var(--s3); overflow: visible; align-items: stretch; }
 .acct > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--elev-1); }
 .rule-nums { background: transparent; border: 0; gap: var(--s3); overflow: visible; }
 .rule-nums > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-s); }
@@ -68,7 +68,7 @@
 .eng-figs dd.up { color: var(--up); } .eng-figs dd.down { color: var(--down); }
 .eng-rate { color: var(--ink-3); font-size: var(--t-label); line-height: 1.5; border-top: 1px solid var(--line); padding-top: var(--s3); }
 .eng-rate b { color: var(--ink-2); font-weight: 600; }
-.eng-link { font-weight: 600; font-size: var(--t-small); color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 4px; }
+.eng-link { display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; font-size: var(--t-small); color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 4px; }
 /* On a phone the engine cards' links take the family's padding trick (§8.7): a 44px hit area,
    the card's layout exactly where it was. */
 @media (max-width: 760px) { .eng-link { display: inline-block; padding-block: 12px; margin-block: -12px; } }
@@ -285,7 +285,7 @@
 .replay-stop { stroke: var(--down); stroke-width: 1; stroke-dasharray: 5 4; }
 .replay-pt { fill: var(--paper); stroke: var(--accent); stroke-width: 1.8; }
 .replay-pt-label { font: 600 11px var(--font-mono); fill: var(--ink); }
-.replay-day-label, .replay-stop-label { font: 500 10.5px var(--font-mono); fill: var(--ink-3); }
+.replay-day-label, .replay-stop-label { font: 500 11.5px var(--font-mono); fill: var(--ink-3); }
 .replay-stop-label { fill: var(--down); }
 .replay-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s8); }
 .replay-steps li { display: grid; gap: 1px; }

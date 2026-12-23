@@ -38,3 +38,5 @@ html[data-id=ledger] .rb .hub-aside .pos-px{justify-self:end}
 .rb .hub-aside .pos-id b{font-size:14px}
 .rb .rb-practice b{font-size:18px;font-weight:640}
 @media(max-width:380px){.rb .scr-grid{grid-template-columns:1fr}.rb .rb-book{padding:13px}}
+/* the dated quote line runs to two in the narrow rail: its room is kept */
+.rb .hub-aside .pos-left{min-height:2lh}

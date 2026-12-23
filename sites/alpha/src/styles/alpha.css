@@ -234,7 +234,7 @@
 /* The same stacking in the Compare table's price row (Wave 4B). */
 .cmp-t td .asof { display: block; margin-top: 2px; }
 .results > header { flex-wrap: wrap; }
-.sortbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; min-height: 32px; }
+.sortbtn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; min-height: 32px; min-width: 32px; text-align: inherit; }
 /* On a phone the sort buttons are targets, not table furniture: they meet the 44px floor, and the
    compare switch sized to match them follows (§8.7). Desktop keeps the table's own 32px pair. */
 @media (max-width: 760px) { .sortbtn { min-height: 44px; } .cmp-add { min-height: 44px; } }

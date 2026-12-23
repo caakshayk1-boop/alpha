@@ -9,7 +9,7 @@ html[data-id=tripwire] .tw .hub-top{padding-block:10px !important;border-bottom:
 html[data-id=tripwire] .tw .hub-top .desk-icon{width:34px !important;height:34px !important}
 html[data-id=tripwire][data-look=radar]:not(.pro-scrolled) .tw .hub-top .hub-title,html[data-id=tripwire] .tw .hub-top .hub-title{font:600 19px/1.1 var(--font-mono) !important;letter-spacing:.14em !important}
 html[data-id=tripwire] .tw .hub-top .hub-title::after{content:'';display:inline-block;width:.55em;height:1em;margin-left:6px;vertical-align:-2px;background:var(--accent);animation:tw-caret 1.1s steps(1) infinite}
-html[data-id=tripwire] .tw .hub-kicker{font-size:10.5px !important;color:var(--accent) !important}
+html[data-id=tripwire] .tw .hub-kicker{font-size:11.5px !important;color:var(--accent) !important}
 html[data-id=tripwire] .tw .hub-find{width:36px !important;height:36px !important;border-radius:4px !important}
 @keyframes tw-caret{50%{opacity:0}}
 html[data-id=tripwire] .tw .pro-status{height:26px !important;padding:0 10px !important;border-radius:3px !important}
@@ -38,7 +38,7 @@ html[data-id=tripwire] .tw .tw-wire li[data-k=due]{color:color-mix(in oklab,var(
 @keyframes tw-drop{from{transform:scaleY(0)}}
 /* The next close */
 html[data-id=tripwire] .tw .tw-next{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 10px;padding:9px 12px;border:1px dashed color-mix(in oklab,var(--accent) 45%,var(--line));border-radius:3px;font:500 12px/1.35 var(--font-mono)}
-html[data-id=tripwire] .tw .tw-next span{color:var(--ink-2);text-transform:uppercase;letter-spacing:.1em;font-size:10.5px}
+html[data-id=tripwire] .tw .tw-next span{color:var(--ink-2);text-transform:uppercase;letter-spacing:.1em;font-size:11.5px}
 html[data-id=tripwire] .tw .tw-next b{font-weight:600;color:var(--ink)}
 html[data-id=tripwire] .tw .tw-next time{margin-left:auto;color:var(--accent);font-weight:600}
 html[data-id=tripwire] .tw .tw-next[data-state=passed] b{font-weight:500;color:var(--ink-2)}
@@ -61,7 +61,7 @@ html[data-id=tripwire] .tw .rr-row .rr-val>b{font:600 14px/1.2 var(--font-mono) 
 html[data-id=tripwire]:root[data-site] .tw .tabbar-m[data-dock][data-dock]{left:0 !important;right:0 !important;bottom:0 !important;height:calc(58px + env(safe-area-inset-bottom,0px)) !important;padding:0 0 env(safe-area-inset-bottom,0px) !important;border:0 !important;border-top:1px solid color-mix(in oklab,var(--accent) 45%,var(--line)) !important;border-radius:0 !important;background:var(--bg) !important;box-shadow:0 -12px 30px -18px #000 !important}
 html[data-id=tripwire]:root[data-site] .tw .tabbar-m[data-dock][data-dock]>:is(a,button){border-radius:0 !important;background:transparent !important;color:var(--ink-2) !important;border-right:1px solid var(--line)}
 html[data-id=tripwire]:root[data-site] .tw .tabbar-m[data-dock][data-dock]>:last-child{border-right:0}
-html[data-id=tripwire]:root[data-site] .tw .tabbar-m[data-dock][data-dock]>:is(a,button) span{font:500 10px/1 var(--font-mono) !important;letter-spacing:.1em;text-transform:uppercase}
+html[data-id=tripwire]:root[data-site] .tw .tabbar-m[data-dock][data-dock]>:is(a,button) span{font:500 11px/1 var(--font-mono) !important;letter-spacing:.04em;text-transform:uppercase}
 html[data-id=tripwire]:root[data-site] .tw .tabbar-m[data-dock][data-dock]>[aria-current]{background:var(--accent) !important;color:var(--bg) !important}
 html[data-id=tripwire]:root[data-site] .tw .tabbar-m[data-dock][data-dock]>[aria-current]::after{display:none !important}
 html[data-id=tripwire] .tw .tabbar-m .pro-pill{display:none !important}
@@ -69,7 +69,7 @@ html[data-id=tripwire] .tw .tabbar-m .pro-pill{display:none !important}
 /* ───────── Wide screens: a console sidebar ───────── */
 html[data-id=tripwire] .tw .hub-rail{counter-reset:tw-i;background:color-mix(in oklab,var(--bg) 70%,#000) !important;border-right:1px solid var(--line)}
 html[data-id=tripwire] .tw .hub-rail .hub-tab{counter-increment:tw-i;border-radius:3px !important;font:500 13px/1 var(--font-mono) !important;letter-spacing:.08em;text-transform:uppercase}
-html[data-id=tripwire] .tw .hub-rail .hub-tab::after{content:'0' counter(tw-i);margin-left:auto;font-size:10.5px;color:var(--ink-2)}
+html[data-id=tripwire] .tw .hub-rail .hub-tab::after{content:'0' counter(tw-i);margin-left:auto;font-size:11.5px;color:var(--ink-2)}
 html[data-id=tripwire] .tw .hub-rail .hub-tab[aria-current]{background:var(--accent) !important;color:var(--bg) !important}
 html[data-id=tripwire] .tw .hub-rail .hub-tab[aria-current]::after{color:var(--bg)}
 html[data-id=tripwire] .tw .hub-rail .hub-go{border-radius:3px !important;box-shadow:none !important}

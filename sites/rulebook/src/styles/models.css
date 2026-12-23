@@ -24,7 +24,7 @@
 .model-since { margin: 0; }
 .model-desc { font-size: var(--t-body); color: var(--ink-2); }
 .model-honesty { display: block; margin-top: 2px; color: var(--ink-3); }
-.model-more { font-size: var(--t-small); font-weight: 600; color: var(--hue); }
+.model-more { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; font-size: var(--t-small); font-weight: 600; color: var(--hue); }
 .model-more::after { content: " →"; }
 
 /* ── entrance: a staggered fade/rise cascade, hero first, then the wall. Retimed in the app-feel

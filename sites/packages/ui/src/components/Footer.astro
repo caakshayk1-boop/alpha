@@ -46,6 +46,7 @@ const s = status ? statusWord(status.asOf ?? null, { live: status.live ?? false 
 .site-status-line .pill { flex: none; }
 .site-status-note { color: var(--ink-2); }
 .site-status-line .gen-note { flex-basis: 100%; color: var(--ink-2); }
-.site-status-link { text-underline-offset: .2em; }
+.site-status-link { display: inline-flex; align-items: center; min-height: 32px; text-underline-offset: .2em; }
+@media (pointer: coarse) { .site-footer nav a, .site-footer .site-footer-name a, .site-status-link { display: inline-flex; align-items: center; min-height: 44px; } }
 @media (max-width: 640px) { .site-footer .wrap { grid-template-columns: minmax(0, 1fr); } }
 </style>

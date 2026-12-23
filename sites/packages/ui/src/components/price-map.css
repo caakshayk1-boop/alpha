@@ -14,6 +14,7 @@ html[data-id] .hub .pm-head h2{font-size:20px!important;line-height:1.2;margin:0
 .price-map .pm-filters select{min-width:110px;max-width:100%;flex:1}
 .price-map .pm-filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .price-map :is(.pm-info,.pm-summary){justify-content:space-between;flex-wrap:wrap;gap:0 8px;margin-top:8px}
+.price-map .pm-info{min-height:1.45em}.price-map .pm-info span{white-space:nowrap}
 .price-map .pm-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:10px}
 .price-map .pm-tile{--gain:#087b63;--loss:#bf3652;--wash:var(--line);--depth:12%;display:grid;justify-items:start;align-content:center;gap:3px;min-height:78px;min-width:0;border:1px solid color-mix(in srgb,var(--wash) 23%,var(--line));border-radius:11px;background:color-mix(in srgb,var(--wash) var(--depth),var(--card));padding:9px 8px;overflow:hidden;transition:background-color .22s,border-color .16s}
 html[data-theme=dark] .price-map .pm-tile{--gain:#3ee1ad;--loss:#ff788c}

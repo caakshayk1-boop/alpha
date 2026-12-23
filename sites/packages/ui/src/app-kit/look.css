@@ -122,6 +122,9 @@ html:root[data-site] main [data-clamp-open="1"] { position: relative; padding-bo
 html:root[data-site] .clamp-more { position: absolute; right: 0; bottom: 0; padding: 0 2px 0 3.2em; border: 0; font: 650 12.5px/1.55 var(--font-sans); color: var(--ink); cursor: pointer;
   background: linear-gradient(90deg, transparent, var(--clamp-bg, var(--paper)) 42%); }
 html:root[data-site] .clamp-more { font-size: inherit; line-height: inherit; }
+/* the word stays on its line; the finger gets 44 px */
+html:root[data-site] .clamp-more::after { content: ''; position: absolute; inset: -12px -8px; }
+@supports (overflow: clip) { html:root[data-site] main [data-clamp-done] { overflow: clip; overflow-clip-margin: 14px; } }
 html:root[data-site] [data-clamp-open="1"] > .clamp-more { background: none; padding-left: 0; }
 html:root[data-site] .clamp-more:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 
