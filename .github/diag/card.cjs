@@ -17,7 +17,7 @@ const PAGES = [
   }
   if (process.env.RADAR) { try { const r = await fetch(process.env.RADAR + '/api/pnl'); log.push(`DATA radar ${r.status} ${(await r.text()).slice(0, 600)}`); } catch (e) { log.push(`DATA radar err ${e.message}`); } }
   const b = await webkit.launch();
-  const shots = [...PAGES]; if (process.env.RADAR) shots.push(['radar', '/', '.pnlSum', 'radar-books']);
+  const shots = [...PAGES]; if (process.env.RADAR) shots.push(['radar', '/books', '.pnlSum', 'radar-books']);
   for (const [s, path, sel, name] of shots) for (const theme of ['dark', 'light']) {
     const c = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme });
     await c.addInitScript((t) => { try { localStorage.setItem('pro:theme', t); localStorage.setItem('theme', t === 'dark' ? 'Dark' : 'Light'); } catch {} }, theme);
@@ -27,9 +27,8 @@ const PAGES = [
     try {
       const url = s === 'radar' ? process.env.RADAR + path : host(s) + path;
       await pg.goto(url, { waitUntil: 'networkidle', timeout: 45000 });
-      if (s === 'radar') { await pg.locator('.dock button, nav button').filter({ hasText: /Books|Strateg/ }).first().click().catch(() => {}); await pg.waitForTimeout(2500); }
       const el = pg.locator(sel).first(); await el.waitFor({ timeout: 20000 });
-      if (s === 'alpha' || s === 'radar') await pg.waitForFunction((q) => !/Reading each book/.test(document.querySelector(q)?.textContent || ''), sel, { timeout: 15000 }).catch(() => {});
+      if (s === 'alpha' || s === 'radar') await pg.waitForFunction((q) => !/Reading each book|^\s*$/.test(document.querySelector(q)?.textContent || ''), sel, { timeout: 15000 }).catch(() => {});
       await el.scrollIntoViewIfNeeded(); await pg.waitForTimeout(700);
       const over = await pg.evaluate(() => document.documentElement.scrollWidth);
       await el.screenshot({ path: `shots/${name}-${theme}.jpg`, type: 'jpeg', quality: 72 });
