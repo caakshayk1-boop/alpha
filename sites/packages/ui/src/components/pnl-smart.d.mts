@@ -1,0 +1,14 @@
+export function shortDate(iso: string | null | undefined): string | null;
+export function rupeesShort(v: number | null | undefined): string;
+export function rText(v: number | null | undefined): string;
+export function money(v: number | null | undefined): string;
+export function tone(v: number | null | undefined): 'up' | 'down' | 'flat';
+export function sparkPath(points: ([string, number] | { value: number })[], h?: number): { d: string; zero: number | null; last: { x: number; y: number }; tone: string } | null;
+export function drivers(positions: any[], k?: number): { up: any[]; down: any[] };
+export function curveStats(points: any[]): any;
+export function checks(x: any): { what: string; ok: boolean | null; detail: string }[];
+export function readLine(v: any, short?: boolean): string;
+export function smartPnl(input: any): any;
+export function brief(v: any, meta: { site: string; name: string; href?: string | null }): any;
+export function isBrief(b: unknown): boolean;
+export function isNum(v: unknown): v is number;

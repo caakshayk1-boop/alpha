@@ -11,6 +11,8 @@ export interface Waiting { sym: string; screen: string }
 export interface ScreenCard { prices?: import('@askakshay/ui/components/price-list.ts').CloseRow[]; id: string; name: string; short: string; rule: string; open: number; net: number | null; listed: number | null; runDate: string | null }
 export interface RbData {
   asOf: string | null; capital: number | null;
+  /** The smart P&L's compact form (lib/pnl-smart.ts), the same figures /calls/ and /record/ render. */
+  pnl?: import('@askakshay/ui/components/PnlBrief.tsx').Brief | null;
   account: { equity: number | null; exact: boolean; cash: number | null; shares: number | null; sinceStart: number | null; bench: number | null; bookedNet: number | null; openNet: number | null };
   curve: { d: string; ret: number | null; bench: number | null }[];
   screens: ScreenCard[]; open: Entry[]; waiting: Waiting[]; closed: Closed[];
