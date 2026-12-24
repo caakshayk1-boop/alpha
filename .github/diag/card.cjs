@@ -2,7 +2,7 @@
 const { webkit } = require('playwright'); const fs = require('fs');
 const BASE = process.env.PNL_BASE || 'preview';
 const host = (s) => (BASE === 'live' ? `https://${s}.askakshay.com` : `https://${s}-preview.askakshay.workers.dev`);
-const PAGES = [
+const PAGES = process.env.ONLY_RADAR ? [] : [
   ['lockedfree', '/calls/', '.pnl-smart', 'lf-calls'],
   ['lockedfree', '/record/', '.pnl-smart', 'lf-record'],
   ['lockedfree', '/', '.rb-pnl', 'lf-home'],
@@ -20,7 +20,7 @@ const PAGES = [
   const shots = [...PAGES]; if (process.env.RADAR) shots.push(['radar', '/books', '.pnlSum', 'radar-books']);
   for (const [s, path, sel, name] of shots) for (const theme of ['dark', 'light']) {
     const c = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme });
-    await c.addInitScript((t) => { try { localStorage.setItem('pro:theme', t); localStorage.setItem('theme', t === 'dark' ? 'Dark' : 'Light'); } catch {} }, theme);
+    await c.addInitScript((t) => { try { localStorage.setItem('pro:theme', t); localStorage.setItem('rd:theme', JSON.stringify(t === 'dark' ? 'Dark' : 'Light')); } catch {} }, theme);
     const pg = await c.newPage(); const errs = [];
     pg.on('pageerror', (e) => errs.push(String(e.message).slice(0, 140)));
     pg.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 140)); });
