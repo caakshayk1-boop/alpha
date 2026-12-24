@@ -38,7 +38,7 @@ function build() {
     curve: curve.length ? { kind: 'booked', unit: 'R', label: 'Closed book in R, in exit order (the ledger files exits, not daily marks)',
       points: curve.map((p) => ({ date: p.day, value: p.cum })), target: sb.totalR, filedMax: fin(dd?.r) ? dd!.r : undefined,
       checkLabel: 'The closed-book curve ends at the booked R shown' } : undefined,
-    day: bookedToday.length && todayValue != null ? { value: todayValue, label: `Booked at the ${g.asOf ?? 'latest'} close, ${bookedToday.length} ${bookedToday.length === 1 ? 'close' : 'closes'}` } : null,
+    day: bookedToday.length && todayValue != null ? { value: todayValue, label: `${bookedToday.length} ${bookedToday.length === 1 ? 'position' : 'positions'} closed on ${g.asOf ?? 'the latest close'}` } : null,
     hit: g.win,
     edge: fin(sb.expectancy) ? { label: 'Average closed trade', value: `${sb.expectancy > 0 ? '+' : sb.expectancy < 0 ? '−' : ''}${Math.abs(sb.expectancy).toFixed(2)}R`, note: `The scoreboard's expectancy over ${sb.n} closes` } : null,
     r: { total: g.totalR, open: null, booked: fin(sb.totalR) ? sb.totalR : null },
