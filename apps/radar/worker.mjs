@@ -147,6 +147,7 @@ async function handle(request,env){
  if(path==='/api/position')return await paperPosition(env,new URL(request.url).searchParams.get('s')||'')
  if(path==='/api/headlines')return await headlines(env)
  if(path==='/api/book')return await tripwireBook(env)
+ if(path==='/api/pnl')return await booksPnl(env)
  if(path==='/api/synopsis')return await synopsis(env,new URL(request.url).searchParams.get('mode')==='session')
  let field=path.match(/^\/api\/feed\/([a-z]+)$/)?.[1]
  if(field&&Object.hasOwn(sources,field)){
@@ -335,6 +336,20 @@ async function research(env,url){
 // Tripwire's own paper-book headline (21 Dec 2026). Books used to show the sum of every research observation
 // (+139.49 R on 18 Dec) as Tripwire's result; the book itself stood at +24.66 R over 47 closes. Read from the
 // figure Tripwire publishes, never recomputed here; when it cannot be read the app says what it shows instead.
+// Both paper books' smart P&L summaries (24 Dec 2026), as Alpha's /api/pnl reads them from each book's own /data/pnl.json. Read
+// through the Alpha binding so Radar and Alpha show the same figures; nothing is recomputed here, and a book Alpha could not read
+// stays missing. Only the fields the card shows pass through.
+function booksPnl(env){
+ return cache('books-pnl-v1/'+Math.floor(Date.now()/300000),async()=>{
+  const r=await env.ALPHA.fetch(new Request('https://alpha.askakshay.com/api/pnl',{signal:AbortSignal.timeout(9000)}))
+  if(!r.ok)throw Error('upstream')
+  const j=await r.json()
+  if(j?.schema!=='pnl-books/1'||!Array.isArray(j.books))throw Error('shape')
+  const n=x=>x===null||Number.isFinite(x),pick=b=>({site:String(b.site),name:String(b.name).slice(0,40),href:/^https:\/\/(lockedfree|tripwire)\.askakshay\.com\//.test(b.href||'')?b.href:null,asOf:b.asOf,total:b.total,share:b.share??null,capital:b.capital??null,r:b.r??null,open:b.open,booked:b.booked,day:b.day&&Number.isFinite(b.day.value)?{value:b.day.value,label:String(b.day.label||'').slice(0,120)}:null,fromPeak:b.fromPeak??null,drawdown:b.drawdown??null,hit:b.hit?{text:String(b.hit.text).slice(0,40),note:String(b.hit.note||'').slice(0,120)}:null,up:b.up??null,down:b.down??null,read:String(b.read).slice(0,600),reconciles:b.reconciles===true,mismatch:b.mismatch?String(b.mismatch).slice(0,400):null,curve:Array.isArray(b.curve)?b.curve.slice(-60):[],curveKind:b.curveKind??null})
+  const books=j.books.filter(b=>b?.schema==='pnl-brief/1'&&/^\d{4}-\d{2}-\d{2}$/.test(b.asOf||'')&&n(b.total)&&n(b.open?.value)&&n(b.booked?.value)&&typeof b.read==='string'&&typeof b.reconciles==='boolean').map(pick)
+  return json({books,missing:Array.isArray(j.missing)?j.missing.map(String):[]},300)
+ })
+}
 function tripwireBook(env){
  return cache('tripwire-book-v1/'+Math.floor(Date.now()/600000),async()=>{
   const r=await env.TRIPWIRE.fetch(new Request('https://tripwire.askakshay.com/data/book.json',{signal:AbortSignal.timeout(8000)}))
