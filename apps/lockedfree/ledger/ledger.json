@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-23",
- "built_on": "2026-12-23T11:44:52.066Z",
+ "as_of": "2026-12-24",
+ "built_on": "2026-12-24T11:46:40.963Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -6117,7 +6117,7 @@
    "screen_id": "conservative-quality",
    "symbol": "HCLTECH",
    "first_listed_run": "2026-11-27",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-27",
@@ -6150,11 +6150,43 @@
        "amount": 49.3451
       }
      ]
+    },
+    {
+     "date": "2026-12-24",
+     "side": "sell",
+     "qty": 231,
+     "price": 1394,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 322.014
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.5638
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.322
+      },
+      {
+       "kind": "gst",
+       "amount": 1.7794
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 1167.76,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 18,
@@ -6253,7 +6285,7 @@
    "screen_id": "quality-momentum",
    "symbol": "WELCORP",
    "first_listed_run": "2026-11-27",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-11-27",
@@ -6286,11 +6318,43 @@
        "amount": 49.3758
       }
      ]
+    },
+    {
+     "date": "2026-12-24",
+     "side": "sell",
+     "qty": 143,
+     "price": 2286.8,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 327.0124
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.7123
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.327
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8071
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 1726.43,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "time",
    "voided": null,
    "rule": {
     "stop_pct": 25,
@@ -11916,27 +11980,77 @@
    "unrealised": -103802.01,
    "open_n": 16,
    "benchmark_close": 23878.25
+  },
+  {
+   "date": "2026-12-24",
+   "screen_id": "conservative-quality",
+   "equity": -89787.4,
+   "committed": 3945575.47,
+   "realised": -39670.02,
+   "unrealised": -50117.38,
+   "open_n": 4,
+   "benchmark_close": 23664.05
+  },
+  {
+   "date": "2026-12-24",
+   "screen_id": "magic-formula",
+   "equity": -206883.19,
+   "committed": 3296757.65,
+   "realised": -142777.83,
+   "unrealised": -64105.36,
+   "open_n": 5,
+   "benchmark_close": 23664.05
+  },
+  {
+   "date": "2026-12-24",
+   "screen_id": "piotroski",
+   "equity": 95555.18,
+   "committed": 3283991.45,
+   "realised": 76109.04,
+   "unrealised": 19446.14,
+   "open_n": 4,
+   "benchmark_close": 23664.05
+  },
+  {
+   "date": "2026-12-24",
+   "screen_id": "quality-momentum",
+   "equity": 84733.8,
+   "committed": 3286782.45,
+   "realised": 113062.66,
+   "unrealised": -28328.86,
+   "open_n": 1,
+   "benchmark_close": 23664.05
+  },
+  {
+   "date": "2026-12-24",
+   "screen_id": "all",
+   "equity": -116381.61,
+   "committed": 13813107.02,
+   "realised": 6723.85,
+   "unrealised": -123105.46,
+   "open_n": 14,
+   "benchmark_close": 23664.05
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-23",
+   "as_of": "2026-12-24",
    "n_picks": 12,
-   "n_open": 5,
-   "n_closed": 7,
+   "n_open": 4,
+   "n_closed": 8,
    "n_void": 0,
-   "win_rate": 0.43,
+   "win_rate": 0.38,
    "expectancy_r": -0.08,
    "avg_win": 12852.83,
-   "avg_loss": -17634.04,
-   "max_drawdown": -103541.96,
+   "avg_loss": -15645.7,
+   "max_drawdown": -117459.02,
    "longest_losing_streak": 2,
-   "honesty": "n = 7 — too few to conclude anything"
+   "honesty": "n = 8 — too few to conclude anything"
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-23",
+   "as_of": "2026-12-24",
    "n_picks": 10,
    "n_open": 5,
    "n_closed": 5,
@@ -11945,13 +12059,13 @@
    "expectancy_r": -0.58,
    "avg_win": null,
    "avg_loss": -28555.57,
-   "max_drawdown": -187547.08,
+   "max_drawdown": -206883.19,
    "longest_losing_streak": 5,
    "honesty": "n = 5 — too few to conclude anything"
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-23",
+   "as_of": "2026-12-24",
    "n_picks": 10,
    "n_open": 4,
    "n_closed": 6,
@@ -11966,33 +12080,33 @@
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-23",
+   "as_of": "2026-12-24",
    "n_picks": 10,
-   "n_open": 2,
-   "n_closed": 8,
+   "n_open": 1,
+   "n_closed": 9,
    "n_void": 0,
-   "win_rate": 0.75,
-   "expectancy_r": 0.18,
+   "win_rate": 0.67,
+   "expectancy_r": 0.15,
    "avg_win": 31720.62,
-   "avg_loss": -37178.53,
+   "avg_loss": -25753.68,
    "max_drawdown": -149830.57,
    "longest_losing_streak": 2,
-   "honesty": "n = 8 — too few to conclude anything"
+   "honesty": "n = 9 — too few to conclude anything"
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-23",
+   "as_of": "2026-12-24",
    "n_picks": 42,
-   "n_open": 16,
-   "n_closed": 26,
+   "n_open": 14,
+   "n_closed": 28,
    "n_void": 0,
-   "win_rate": 0.5,
-   "expectancy_r": -0.03,
+   "win_rate": 0.46,
+   "expectancy_r": -0.04,
    "avg_win": 24576.95,
-   "avg_loss": -23244.63,
-   "max_drawdown": -354261.41,
+   "avg_loss": -20851.76,
+   "max_drawdown": -370020.24,
    "longest_losing_streak": 7,
-   "honesty": "n = 26 — too few to conclude anything"
+   "honesty": "n = 28 — too few to conclude anything"
   }
  ],
  "benchmark_start": {
