@@ -1,0 +1,49 @@
+---
+/* Smart P&L (24 Dec 2026, owner's ask): a plain read of the book written from its own figures, what changed at the latest close,
+   how far the book sits from its best, the closes that helped and hurt most, and the checks that tie every figure back to the
+   ledger. pnl-smart.mjs builds the view from figures the site already prints; this file only lays it out. Rendered inside
+   PnlGlance, under the total. No inline styles: the curve is SVG geometry (the sites' CSP refuses style attributes). */
+import { money, tone, rupeesShort, rText, shortDate, sparkPath } from './pnl-smart.mjs';
+import './pnl-smart.css';
+interface Props { v: any; asOf?: string | null }
+const { v, asOf = null } = Astro.props;
+const c = v.curve?.stats ?? null;
+const unit = v.curve?.unit ?? '₹';
+const fmtU = (x: number) => (unit === 'R' ? rText(x) : money(x));
+const spark = c ? sparkPath(c.points, 40) : null;
+const signed = (x: number) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${rupeesShort(x)}`;
+const row = (p: any) => `${p.group ?? ''}${p.group ? ' · ' : ''}${p.state === 'open' ? 'open' : 'closed'}${p.r != null ? ` · ${rText(p.r)}` : ''}`;
+const lead = v.groups[0], drag = v.groups.at(-1);
+---
+<section class="pnl-smart" aria-labelledby="ps-h" data-ok={v.ok ? 'yes' : 'no'}>
+  <header class="ps-head">
+    <h3 id="ps-h" class="ps-kicker">The read{asOf && <> · close of {asOf}</>}</h3>
+    <span class="ps-check" data-ok={v.ok ? 'yes' : 'no'}>{v.ok ? 'Every figure ties to the ledger' : 'A figure does not tie to the ledger'}</span>
+  </header>
+  {!v.ok && <p class="ps-warn" role="status"><b>Check failed.</b> {v.checks.filter((x: any) => x.ok === false).map((x: any) => `${x.what}: ${x.detail}.`).join(' ')} The figures are shown as filed.</p>}
+  <p class="ps-read">{v.read}</p>
+  <dl class="ps-tiles">
+    {v.day && <div><dt>{v.curve?.kind === 'total' ? 'Since the previous close' : 'Booked at the latest close'}</dt><dd data-tone={tone(v.day.value)}>{money(v.day.value)}</dd><dd class="ps-sub">{v.day.label}</dd></div>}
+    {c && v.curve.kind === 'total' && <div><dt>From the best close</dt><dd data-tone={tone(c.fromPeak)}>{c.fromPeak === 0 ? 'At its best' : money(c.fromPeak)}</dd><dd class="ps-sub">Best {signed(c.peak.value)} on {shortDate(c.peak.date)}{c.fromPeak < 0 && c.fromPeak === c.maxDrawdown.depth ? ', and the deepest fall so far' : ''}</dd></div>}
+    {c && !(v.curve.kind === 'total' && c.fromPeak === c.maxDrawdown.depth && c.fromPeak < 0) && <div><dt>{v.curve.kind === 'total' ? 'Deepest fall from a best close' : 'Deepest fall, closed book'}</dt><dd data-tone={c.maxDrawdown.depth < 0 ? 'down' : 'flat'}>{c.maxDrawdown.depth === 0 ? 'None yet' : fmtU(c.maxDrawdown.depth)}</dd><dd class="ps-sub">{c.maxDrawdown.depth === 0 ? 'No fall from a best point so far' : `${shortDate(c.maxDrawdown.from)} to ${shortDate(c.maxDrawdown.to)}`}</dd></div>}
+    {v.hit && <div><dt>Hit rate, closed</dt><dd>{v.hit.text}</dd><dd class="ps-sub">{v.hit.note}</dd></div>}
+    {v.edge && <div><dt>{v.edge.label}</dt><dd>{v.edge.value}</dd><dd class="ps-sub">{v.edge.note}</dd></div>}
+    {v.bench && <div><dt>Nifty 500, same span</dt><dd data-tone={tone(v.bench.pct)}>{v.bench.pct > 0 ? '+' : v.bench.pct < 0 ? '−' : ''}{Math.abs(v.bench.pct).toFixed(2)}%</dd><dd class="ps-sub">{shortDate(v.bench.from)} to {shortDate(v.bench.to)}, price index</dd></div>}
+  </dl>
+  {spark && <figure class="ps-curve">
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`${v.curve.label}: from ${shortDate(c.first)} to ${shortDate(c.last.date)}, last ${fmtU(c.last.value)}, best ${fmtU(c.peak.value)} on ${shortDate(c.peak.date)}`}>
+      {spark.zero != null && <line class="ps-zero" x1="0" x2="100" y1={spark.zero} y2={spark.zero} />}
+      <path class="ps-line" data-tone={spark.tone} d={spark.d} vector-effect="non-scaling-stroke" />
+    </svg>
+    <figcaption>{v.curve.label} · {c.n} points</figcaption>
+  </figure>}
+  {(v.drivers.up.length > 0 || v.drivers.down.length > 0) && <div class="ps-drivers">
+    <div><h4>Helped most</h4>{v.drivers.up.length ? <ol>{v.drivers.up.map((p: any) => <li><span><b>{p.sym}</b><small>{row(p)}</small></span><b data-tone="up">{money(p.value)}</b></li>)}</ol> : <p class="ps-sub">No position is ahead.</p>}</div>
+    <div><h4>Hurt most</h4>{v.drivers.down.length ? <ol>{v.drivers.down.map((p: any) => <li><span><b>{p.sym}</b><small>{row(p)}</small></span><b data-tone="down">{money(p.value)}</b></li>)}</ol> : <p class="ps-sub">No position is behind.</p>}</div>
+  </div>}
+  {lead && drag && lead !== drag && <p class="ps-groups"><span>Leading: <b>{lead.name}</b> <b data-tone={tone(lead.total)}>{money(lead.total)}</b></span><span>Lagging: <b>{drag.name}</b> <b data-tone={tone(drag.total)}>{money(drag.total)}</b></span></p>}
+  <details class="ps-how"><summary>How these figures are checked</summary>
+    <ul>{v.checks.map((x: any) => <li data-ok={x.ok === true ? 'yes' : x.ok === false ? 'no' : 'na'}><b>{x.ok === true ? 'Ties' : x.ok === false ? 'Does not tie' : 'Not measured'}.</b> {x.what}. {x.detail}.</li>)}</ul>
+    <p>The read is written by rules from these figures alone, not by an AI model, and says nothing about what comes next. Paper only, not advice.</p>
+  </details>
+</section>

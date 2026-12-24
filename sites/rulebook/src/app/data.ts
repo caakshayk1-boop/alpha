@@ -10,6 +10,7 @@ import { SCREENS } from '@rb/screens.ts';
 import { paperPnl } from '../lib/paper-pnl.ts';
 import { reconcileAccount } from '../lib/record-trust.ts';
 import type { RbData } from './logic.ts';
+import { rulebookSmart } from '../lib/pnl-smart.ts';
 
 const DAY = 86_400_000;
 export function appData(): RbData {
@@ -30,6 +31,7 @@ export function appData(): RbData {
   const latest = (id: string) => [...L.runs].filter((r) => r.screen_id === id).sort((a, b) => a.run_date.localeCompare(b.run_date)).at(-1);
   return {
     asOf: L.as_of, capital: L.config.capital ?? null,
+    pnl: { ...rulebookSmart().brief, href: '/calls/#paper-pnl' },
     account: { equity: exact ? bridge?.equity ?? null : bridge?.filedEquity ?? null, exact, cash: bridge?.cash ?? null, shares: bridge?.markedValue ?? null, sinceStart: last?.ret ?? null, bench: last?.bench ?? null, bookedNet: bridge?.bookedNet ?? null, openNet: bridge?.openNet ?? null },
     curve: pts.map((p) => ({ d: p.date, ret: p.ret, bench: p.bench })),
     screens: SCREENS.map((s) => {

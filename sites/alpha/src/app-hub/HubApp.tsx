@@ -2,6 +2,7 @@ import { PriceBasis } from '../islands/PriceBasis.tsx';
 import { priceFor } from '../islands/useLiveQuote.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
+import { PnlBrief, type Brief } from '@askakshay/ui/components/PnlBrief.tsx';
 /* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
    what changed on your names), Companies, Reads and Desk. The market itself (indices, sectors, movers, the brief, news)
    is Radar's job; Alpha links there instead of repeating it. A company opens as a sheet. Every figure is from this
@@ -273,9 +274,26 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
 
       <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...p.stocks.map(s => s.sym)]}
         summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />
+      <BooksPnl />
       <RadarCard />
     </>
   );
+}
+
+/* The paper books' smart P&L (24 Dec 2026, owner's ask): each book's own published summary via /api/pnl (worker/pnl.js), read once
+   when the home opens. A book that does not answer is named; nothing is filled in. */
+function BooksPnl() {
+  const [s, setS] = useState<{ state: 'loading' | 'ready' | 'failed'; books: Brief[]; missing: string[] }>({ state: 'loading', books: [], missing: [] });
+  useEffect(() => {
+    const c = new AbortController();
+    fetch('/api/pnl', { signal: c.signal }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j || !Array.isArray(j.books)) return setS({ state: 'failed', books: [], missing: [] });
+      const names: Record<string, string> = { lockedfree: 'Rulebook', tripwire: 'Tripwire' };
+      setS({ state: j.books.length ? 'ready' : 'failed', books: j.books, missing: (j.missing ?? []).map((m: string) => names[m] ?? m) });
+    }).catch((e) => { if (e?.name !== 'AbortError') setS({ state: 'failed', books: [], missing: [] }); });
+    return () => c.abort();
+  }, []);
+  return <PnlBrief title="Paper books, P&L" books={s.books} state={s.state} missing={s.missing} />;
 }
 
 /* The notebook's index (21 Dec 2026, owner: "all 4 same design"): the home opens on the companies themselves, not an

@@ -53,6 +53,7 @@ const count = (n: number | null, word: string) => (n == null ? '' : `${n} ${word
     </svg>
     <p class="pg-legend" aria-hidden="true"><span>Open {bar.open}%</span><span>Booked {bar.booked}%</span></p>
   </div>}
+  <slot name="smart" />
   {table.length > 0 && <div class="table-box pg-table" tabindex="0"><table class="tbl tbl-stack">
     <caption class="pg-caption">By {rowLabel.toLowerCase()}: open, booked and total</caption>
     <thead><tr><th scope="col">{rowLabel}</th><th scope="col" class="r">Open</th><th scope="col" class="r">Booked</th><th scope="col" class="r">Total</th>{table.some((x) => x.win) && <th scope="col" class="r">Win rate</th>}</tr></thead>

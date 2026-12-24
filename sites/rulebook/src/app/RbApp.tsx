@@ -3,6 +3,7 @@ import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { SmartStack, type StackCard } from '@askakshay/ui/components/SmartStack.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
+import { BookBrief } from '@askakshay/ui/components/PnlBrief.tsx';
 /* Rulebook, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed of what needs attention,
    rolling figures, a sheet for each entry — over the Rulebook's paper ledger, baked in at build (data.ts). The only
    live part is the delayed price from this site's /api/quotes, which re-marks each open entry's price move between
@@ -283,6 +284,8 @@ function Today(p: P) {
           {estimate.equity!=null && <p>The estimate above it reprices {estimate.covered} of {estimate.total} entries with delayed Yahoo Finance quotes, {estimate.stamp}. Recorded cash and charges do not change.</p>}
         </details>
       </section>
+
+      {d.pnl && <section className="card pnl-brief rb-pnl" aria-label="Smart P&L"><div className="card-head"><h2>Smart P&amp;L</h2></div><BookBrief b={d.pnl} linkLabel="Full P&L, screen by screen" /></section>}
 
       <SmartStack title="At a glance" cards={stack} ready={p.checked || p.offline} />
 

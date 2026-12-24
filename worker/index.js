@@ -16,6 +16,7 @@ import { makeMarketTicker } from './market-ticker.mjs';
 import { equityQuoteCache } from './quote-cache.js';
 import { Waitlist, waitlist } from './waitlist.js';
 import { readFamily, readHub, useMirror } from './family.js';
+import { readPnl } from './pnl.js';
 import { extractFeedDate } from './feed-date.js';
 import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, factsForWatchlist, noIdentifiedCause, parseSuggestions, validateEntities, validateFiling, validateThesis } from './askalpha.js';
 
@@ -843,6 +844,18 @@ async function hub(ctx) {
   return withHeaders(res);
 }
 
+// /api/pnl: each paper book's own smart P&L summary (worker/pnl.js). Cached 5 minutes; a read with a missing book is cached 1 minute.
+async function pnl(ctx) {
+  const key = new Request('https://alpha.askakshay.com/__pnl_v1');
+  const hit = await caches.default.match(key);
+  if (hit) return withHeaders(hit);
+  const body = await readPnl();
+  const age = body.missing.length ? 60 : 300;
+  const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${Math.min(age, 120)}, s-maxage=${age}` } });
+  ctx.waitUntil(caches.default.put(key, res.clone()));
+  return withHeaders(res);
+}
+
 // /api/rum: POST one sampled speed beacon (see rum.js; no identifiers), GET the 7-day 75th percentiles per route.
 async function rum(request, env, url, ctx) {
   if (!env.RUM) return json({ ok: false, error: 'speed measurements are not configured' }, 503);
@@ -954,6 +967,9 @@ export default {
     }
     if (url.pathname === '/api/position' || url.pathname === '/api/position/') {
       return withHeaders(await familyPosition(request, ctx));
+    }
+    if (url.pathname === '/api/pnl' || url.pathname === '/api/pnl/') {
+      return pnl(ctx);
     }
     if (url.pathname === '/api/hub' || url.pathname === '/api/hub/') {
       return hub(ctx);
