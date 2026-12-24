@@ -39,3 +39,4 @@ const PAGES = [
   }
   await b.close(); fs.writeFileSync('shots/log.txt', log.join('\n\n')); console.log(log.join('\n\n'));
 })();
+// run 2
