@@ -316,6 +316,8 @@ function extraStyles(){
 }
 for(const event of ['pointerdown','focusin'])document.addEventListener(event,extraStyles,{once:true,passive:true})
 if(page!=='home')extraStyles()
+let pnlHTML=''
+function mountPnl(){const pe=$('[data-pnl]');if(pe&&!pnlHTML)(render.pnl??=import('./pnl.mjs')).then(m=>m.mount(pe)).then(h=>{if(h){pnlHTML=h;const e=$('[data-pnl]');if(e&&!e.innerHTML.includes('pnlBook'))e.innerHTML=h}}).catch(()=>{})}
 function render(){
  if(page!=='home')extraStyles()
  applyTheme();document.body.dataset.page=page;document.body.classList.toggle('still',reduced());document.body.classList.toggle('calm',mode==='calm')
@@ -325,7 +327,7 @@ function render(){
  app.innerHTML=shell()+`<main class="wrap">${bodyContent()}</main><footer class="wrap"><span>Paper research only. Not advice. · Alpha close ${date(D.screen.date,true)}</span>${btn('settings',ic('Clock3',15)+'Data & sources','link')}</footer>`
 
  motion.mount();setIdentity()
- const pe=$('[data-pnl]');if(pe)(render.pnl??=import('./pnl.mjs')).then(m=>m.mount(pe)).catch(()=>{})
+ mountPnl()
  if(!render.pro)render.pro=import('./pro-shell.mjs').then(m=>m.proShell({tabs:'.dock',active:'[aria-current]',main:'#app > main',cards:'main :is(.slab,.card,.section,.pagehead+*,.marketTabs+section)',figures:'.indexTile .indexNumber .figure',watch:app,page:()=>page})).catch(()=>{})
  const stage=$('main'),changedPage=render.previous!==page;render.previous=page
  if(!reduced()&&changedPage){
@@ -1075,6 +1077,7 @@ function updateBody(){
  if(!panel.open&&indexChart?.host.isConnected){if(indexChart.host.contains(document.activeElement))indexChart.back=document.activeElement;indexChart.host.remove()}
  const focused=root.contains(document.activeElement)&&document.activeElement.dataset.act
  wrap.innerHTML=bodyContent()
+ setTimeout(mountPnl)
  const parts=[...root.children]
  if(parts.length!==wrap.children.length)root.replaceChildren(...wrap.childNodes)
  else [...wrap.children].forEach((node,i)=>{
@@ -2066,7 +2069,7 @@ function departments(){
  return btn('book:'+key,`<div class="deptMeta">${weekly?'Weekly quality':'Daily rules'} · ${date(when,true)} ${arrow(-45,19)}</div><h3>${label}</h3><strong class="${color(total)}">${v}</strong><small class="basis">Paper · ${basis}</small>${history?spark(history,true,true):''}
  <div class="deptFooter"><span>${summary}</span><span>${stats.Entries} entries · ${stats.Exits} exits</span></div>`,'deptCard')
  }
- return `<section class="department"><div class="prHead"><h2>Paper results</h2>${btn('bookList','All strategies '+arrow(-45,16),'pLink')}</div>${paper}<div data-pnl class="pnlSum"></div>
+ return `<section class="department"><div class="prHead"><h2>Paper results</h2>${btn('bookList','All strategies '+arrow(-45,16),'pLink')}</div>${paper}<div data-pnl class="pnlSum">${pnlHTML}</div>
  <div class="deptGrid">${tbook?card('d','Tripwire',tbook.asOf,tbook.closedR,null,tbook.closes+' closes · '+tbook.open+' open'):card('d','Tripwire',b.day,b.closedR+b.openR,D.book.map(x=>x.openR+x.closedR),b.open+' observations open · '+b.closed+' closed')}${card('w','Rulebook',w.date,w.equity,D.weekly.days.map(x=>x.equity),w.open_n+' open')}</div>
  <div class="departmentGate">${btn('gate','New paper entries <b class="'+(D.gate.on?'pos':'warn')+'">'+(D.gate.on?'open':'paused')+'</b> · '+date(D.gate.date)+arrow(-45,15))} <span>Rulebook follows separate weekly rules.</span></div>
  ${btn('blend',`<div><h3>Quality × Momentum</h3><small>Combined screen · No tested return</small></div><div class="weightBar"><i></i><span>70% Momentum</span><span>30% Near 52W high</span></div>${arrow(-45,22)}`,'combineLink')}</section>`

@@ -40,5 +40,7 @@ export async function mount(el){
  const j=await load()
  if(!el.isConnected)return
  const names={lockedfree:'Rulebook',tripwire:'Tripwire'}
- el.innerHTML=j?.books?.length?`<h3 class="pnlH">P&amp;L, the smart read</h3>${j.books.map(book).join('')}${j.missing?.length?`<p class="pnlWait">${j.missing.map(m=>esc(names[m]||m)).join(' and ')} did not answer just now.</p>`:''}<p class="pnlFoot">Each figure is the book’s own published P&amp;L; the read is written by rules from those figures. Paper, simulated. Not advice.</p>`:'<p class="pnlWait">The paper books’ P&amp;L did not load. The cards below still show each book.</p>'
+ const html=j?.books?.length?`<h3 class="pnlH">P&amp;L, the smart read</h3>${j.books.map(book).join('')}${j.missing?.length?`<p class="pnlWait">${j.missing.map(m=>esc(names[m]||m)).join(' and ')} did not answer just now.</p>`:''}<p class="pnlFoot">Each figure is the book’s own published P&amp;L; the read is written by rules from those figures. Paper, simulated. Not advice.</p>`:''
+ el.innerHTML=html||'<p class="pnlWait">The paper books’ P&amp;L did not load. The cards below still show each book.</p>'
+ return html
 }
