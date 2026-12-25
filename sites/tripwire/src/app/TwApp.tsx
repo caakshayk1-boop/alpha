@@ -157,7 +157,7 @@ export default function TwApp({ d }: { d: TwData }) {
         <a className="hub-go" href={ACTION.href}><Icon name={ACTION.icon} size={18} /><span>{ACTION.title}</span></a>
         <p className="hub-rail-label">More of Tripwire</p>
         <ul className="hub-more-rail">{MORE.filter(m => m.href !== ACTION.href).slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
-        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search names in the record</span></button>
+        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search the record</span></button>
       </nav>
 
       <main className="hub-main" id="main" tabIndex={-1}>

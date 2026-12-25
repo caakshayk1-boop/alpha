@@ -1,10 +1,12 @@
 {
-  // Review copy of the Rulebook (LockedFree) pages for Pro shell pull requests (19 Dec 2026): the built pages only, on workers.dev.
-  // No Worker code, so no subscriber store, rate limits or quote routes; live quotes show their offline states here.
+  // Review copy of the Rulebook (LockedFree) pages for Pro shell pull requests (19 Dec 2026): the built pages, on workers.dev.
+  // Its small Worker passes read-only data requests to the live site and the price stream to alpha-preview. No subscriber store.
   // Deployed only by lockedfree.yml on a pull request from a lockedfree-pro branch. lockedfree.askakshay.com is untouched.
   "name": "lockedfree-preview",
+  "main": "apps/lockedfree/preview-worker.js",
   "compatibility_date": "2026-05-01",
-  "assets": { "directory": "./sites/rulebook/dist", "not_found_handling": "404-page" },
+  "assets": { "directory": "./sites/rulebook/dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "services": [{ "binding": "STREAM_UPSTREAM", "service": "alpha-preview" }],
   "workers_dev": true,
   "preview_urls": false
 }

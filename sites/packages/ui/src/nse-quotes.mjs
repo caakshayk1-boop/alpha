@@ -97,6 +97,8 @@ export async function siteQuotes(site, symbols) {
 // or the device returned to the tab. Only a fresh request can populate a new session.
 // `stream` names the shares on show. Their trades are then pushed (tick-stream.mjs), pass the same checks as a polled price,
 // and the poll drops to a safety check once a minute. Without it, or with the stream down, nothing here changes.
+/** @param {(...a: any[]) => Promise<any>} fetchQuotes @param {number} interval
+ *  @param {{closePreview?: boolean, stream?: (() => string[]) | null, line?: any}} [options] */
 export function quoteChannel(fetchQuotes, interval, {closePreview = false, stream = null, line = stream && tickStream()} = {}) {
   let unwatch;
   const pushed = () => !!line && line.healthy();

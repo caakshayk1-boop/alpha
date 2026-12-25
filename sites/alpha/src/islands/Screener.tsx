@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PriceBasis } from './PriceBasis.tsx';
 import { subscribeScreenQuotes, quoteStamp, type LiveState } from './live.ts';
 import ScreenPrice from './ScreenPrice.tsx';
 import {editionDayMove,currentPrice} from '../lib/screener-price.ts';
 import {initialScreenView,readScreenView,saveScreenView,screenView,screenViewParams,type ScreenView} from '../lib/screen-view.ts';
+import {holdOrder, inOrder, type Held} from '../lib/hold-order.ts';
 import {longDate, num} from '../lib/format.ts';
 import {readCompare, toggleCompare, COMPARE_EVENT, COMPARE_MAX} from '../lib/compare-store.ts';
 
@@ -126,11 +127,14 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
   })??[],[data,quotes]);
   const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => r[2] ?? 'Unclassified'))].sort(), [data]);
   const col = COLS.find((c) => c.k === sort) ?? COLS[0];
-  const rows = useMemo(() => {
+  const order = useMemo(() => {
     const t = q.trim().toLowerCase();
     return base.filter((r) => (!sector || (r[2] ?? 'Unclassified') === sector) && (!size || r[3] === size) && (!t || r[0].toLowerCase().includes(t) || r[1].toLowerCase().includes(t)))
       .sort((a, b) => (b[col.i] == null ? -1 : 0) - (a[col.i] == null ? -1 : 0) || ((b[col.i] as number) ?? 0) - ((a[col.i] as number) ?? 0));
   }, [base, sector, size, q, col]);
+  const held = useRef<Held | null>(null);
+  held.current = holdOrder(held.current, [sector, size, q, col.k, publishedOnly, base.length, quotes.size > 0].join('|'), () => order.map((r) => r[0]), Date.now());
+  const rows = inOrder(order, (r) => r[0], held.current.ids);
   if (err && !data) return <div className="panel pad"><p role="status">The company list could not be loaded.</p><button type="button" className="btn" onClick={()=>window.dispatchEvent(new Event('askakshay:refresh-prices'))}>Try again</button></div>;
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const activePage = Math.min(page,pages-1);

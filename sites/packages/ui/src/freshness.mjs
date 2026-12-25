@@ -4,7 +4,11 @@
  *  all — is degraded. Nothing here estimates a date the data did not publish: a missing date is DEGRADED, never guessed.
  *  "Today" is read on the calendar every dated figure in the family lives on — Asia/Kolkata, the session calendar —
  *  never on UTC: a UTC today lags the session date by up to a day in the early IST hours and would call a four-day-old
- *  close "Fresh" until 05:30 IST. */
+ *  close "Fresh" until 05:30 IST.
+ *  25 Dec 2026: a close dated to the last finished session is fresh however many days that took. Thursday's close was called
+ *  stale all through the Monday after a Friday holiday, when no later close existed. */
+
+import { prevSession } from '../../../../apps/tripwire/src/calendar.ts';
 
 export const FRESHNESS_STATES = ['live', 'fresh', 'stale', 'degraded'];
 
@@ -41,7 +45,7 @@ export function freshnessOf(iso, { now = new Date(), live = false } = {}) {
   const age = freshnessAgeDays(iso, now);
   if (age == null) return { state: 'degraded', label: 'Date not published', ageDays: null };
   if (age < 0) return { state: 'degraded', label: 'Date in the future', ageDays: age };
-  if (age <= 3) return { state: 'fresh', label: 'Fresh', ageDays: age };
+  if (age <= 3 || iso.trim().slice(0, 10) >= prevSession(new Date(todayStartIST(now)).toISOString().slice(0, 10))) return { state: 'fresh', label: 'Fresh', ageDays: age };
   if (age <= 7) return { state: 'stale', label: 'Stale', ageDays: age };
   return { state: 'degraded', label: 'Degraded', ageDays: age };
 }

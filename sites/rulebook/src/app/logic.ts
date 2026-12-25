@@ -34,6 +34,12 @@ export function entryMark(e: Entry, state: QuoteState | null, now: number): Entr
   return { px: q.px, source: 'delayed', t: q.t, phase: state.phase };
 }
 
+/** Two marks read on one basis: the same ledger day, or trades within five minutes of each other. */
+export function sameBasis(a: EntryMark, b: EntryMark | null | undefined): boolean {
+  if (!b || a.px == null || a.source !== b.source) return false;
+  return a.source === 'ledger' && b.source === 'ledger' ? a.day === b.day
+    : a.source === 'delayed' && b.source === 'delayed' && a.phase === b.phase && Math.abs(a.t - b.t) <= 300;
+}
 export function markLabel(m: EntryMark): string {
   if (m.px == null) return 'No priced mark';
   if (m.source === 'ledger') return m.day ? `Published ledger mark · ${dmy(m.day)}` : 'Published ledger mark · date unavailable';
