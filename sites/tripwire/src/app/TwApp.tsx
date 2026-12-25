@@ -454,7 +454,7 @@ function OpenValue({d,ticks,phase,state}:P) {
   const signed=(n:number)=>(n<0?'−':n>0?'+':'')+'₹'+fmt.px(Math.abs(n));
   return <section className="card hero" aria-label="Open paper book" data-market-total>
     <div className="hero-head"><span>{latestR==null?'Open book · recorded closes':phase==='closed'?'Open book · last trades':'Open book · delayed'}</span><span className="muted">{settled?rows.length:quoted}/{rows.length} {settled?"at close":"quotes"}</span></div>
-    <div className="tw-hero-num" data-tone={toneR(displayR)}>{(displayR??0)>0&&<span className="hero-sign">+</span>}<Roll className="hero-num" value={displayR} dp={2}/><span className="hero-unit">R</span></div>
+    <div className="tw-hero-num" data-tone={toneR(displayR)}>{(displayR??0)>0&&<span className="hero-sign">+</span>}<Roll className="hero-num" value={displayR} dp={2}/><span className="hero-unit">R <small>before costs</small></span></div>
     {estimate.delta!=null && <p className="hero-sub">{estimate.net!=null && <>Estimated open P&amp;L <b className="nowrap">{signed(estimate.net)}</b> · </>}<span className="nowrap">{signed(estimate.delta)}</span> since recorded marks</p>}
     {latestR!=null && <p className="muted">Yahoo Finance · {phase==='closed'?'last trades':'delayed'} · oldest {quoteStamp(Math.min(...rows.map(x=>x.t!)))}{estimate.net!=null?' · charges held at close':''}</p>}
     {settled && <p className="hero-sub">Market closed · {filed!=null?'Open P&L after modelled costs '+signed(filed):'All positions marked at the published close'}</p>}

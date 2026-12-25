@@ -40,7 +40,8 @@ html:root[data-site] .app-col main > :is(section, header, div, article, aside, n
    keeps a readable line. */
 @media (min-width: 1180px) {
   html:root[data-site] .stage:has(> .app-col) { --max: 1080px; }
-  html:root[data-site] .app-col main :is(p, li, dd, blockquote):not(:is(table, .kit-tile, .card, .panel) *) { max-width: 78ch; }
+  html:root[data-site] .app-col main :is(p, li, dd, blockquote):not(:is(table, .kit-tile, .card, .panel) *, .edition-line) { max-width: 78ch; }
+  html:root[data-site][data-site] .app-col main p.wrap.wrap { margin: 0 0 14px; }
 }
 
 /* ── the screen header ── */

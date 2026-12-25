@@ -23,6 +23,7 @@ html:where([data-theme=dark]) .engine-code { color: #111214; }
 /* Astro's island wrapper rule, here because the CSP (style-src 'self') blocks the inline <style> Astro emits for it. */
 astro-island, astro-slot, astro-static-slot { display: contents; }
 .hero-unit { font: 650 clamp(26px, 7vw, 40px)/1 var(--display); color: var(--ink-2); }
+.hero-unit small { font-size: 14px; font-weight: 500; letter-spacing: 0; }
 .r-chip, .r-big { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .r-chip { font-size: 13.5px; padding: 3px 8px; border-radius: 8px; background: var(--tile); }
 .r-big { font: 650 clamp(24px, 6vw, 32px)/1 var(--display); }

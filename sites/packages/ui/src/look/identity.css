@@ -220,7 +220,7 @@ html[data-id=notebook]:not([data-theme=dark]) .hub .card:is(.hero,.today-lead){-
 
 /* ── Rulebook (23 Dec 2026): inner pages wear the home's own face: white rounded cards, round buttons, the floating tab bar. The
    square ruled boxes and flat dock that stood here belonged to an earlier home and read as a different app. ── */
-html[data-id=ledger][data-pro-pages] main :is(.card,.panel,.table-box,.kit-sec,.kit-tile,.smart-card,.verdict,.pg-hero,.notice,.callout,.edition-line,.acct>div,.pnl-glance){border-radius:var(--radius-card) !important;border:1px solid var(--line) !important}
+html[data-id=ledger][data-pro-pages] main :is(.card,.panel,.table-box,.kit-sec,.kit-tile,.smart-card,.verdict,.notice,.callout,.edition-line,.acct>div,.pnl-glance){border-radius:var(--radius-card) !important;border:1px solid var(--line) !important}
 html[data-id=ledger][data-pro-pages] main :is(.kit-tile,.acct>div,.pg-parts){border-radius:14px !important}
 html[data-id=ledger][data-pro-pages] main :is(table,.tbl) thead :is(th,td){border-bottom:1px solid color-mix(in oklab,var(--ink) 35%,var(--line)) !important}
 
