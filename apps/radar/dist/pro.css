@@ -68,7 +68,7 @@ body .scopeTip em.pos{color:#00694a}body .scopeTip em.neg{color:#b01f45}
 .scopeRead{display:grid;gap:20px;min-width:0}
 html.pro .scopeRead .indexTile{display:grid;grid-template-columns:100%;gap:6px;padding:0;background:none;text-align:left;border-radius:8px;overflow:visible}
 html.pro .indexTile>.lineTop{justify-content:flex-start;font:650 16px/1.2 var(--body);letter-spacing:0;color:var(--dim)}
-html.pro .indexTile :is(.indexNumber,.indexNumber .figure){font:730 clamp(46px,5.6vw,84px)/.96 var(--title);font-variation-settings:'opsz' 96;letter-spacing:-.05em;font-feature-settings:'tnum';white-space:nowrap;color:var(--text)}
+html.pro .indexTile :is(.indexNumber,.indexNumber .figure){font:730 clamp(46px,5.6vw,84px)/.96 var(--title);font-variation-settings:'opsz' 96;letter-spacing:-.022em;font-feature-settings:'tnum';white-space:nowrap;color:var(--text)}
 html.pro .indexTile .nightMove{display:flex;align-items:baseline;gap:10px;font:650 20px/1.3 var(--body);font-variant-numeric:tabular-nums}
 html.pro .indexTile .nightMove small{display:inline!important;margin:0;font:500 15px/1.3 var(--body);color:var(--dim)}
 html.pro .indexTile .indexLine{display:block;grid-column:auto;grid-row:auto;height:92px;margin:10px 0 2px}
