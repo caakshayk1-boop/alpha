@@ -27,7 +27,7 @@ function init() {
   });
   if (!rows.length) return;
   const symbols = rows.map((row) => row.sym);
-  unsubscribe = quoteChannel(() => siteQuotes('tripwire', symbols), PAPER_QUOTE_REFRESH_MS, { closePreview: true })((state: {
+  unsubscribe = quoteChannel(() => siteQuotes('tripwire', symbols), PAPER_QUOTE_REFRESH_MS, { closePreview: true, stream: () => symbols })((state: {
     markSession: string; phase: string; quotes: Map<string, {px: number; t: number; pct: number | null}>;
   }) => {
     const values:Position[]=[];

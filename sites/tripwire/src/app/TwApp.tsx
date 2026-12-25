@@ -62,7 +62,7 @@ function useTicks(syms: string[]) {
         if (latest) setCheckedAt((prior) => !prior || latest > prior ? latest : prior);
       }
       return rows;
-    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true })((next: QuoteState) => { if (!stopped) setState(next); });
+    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true, stream: () => (key ? key.split(',') : []) })((next: QuoteState) => { if (!stopped) setState(next); });
     return () => { stopped = true; unsubscribe(); };
   }, [key]);
   return { state, check, checkedAt };

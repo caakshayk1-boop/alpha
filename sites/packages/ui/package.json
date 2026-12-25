@@ -13,6 +13,7 @@
     "./position": "./src/position.ts",
     "./position.css": "./src/position.css",
     "./nse-quotes": "./src/nse-quotes.mjs",
+    "./tick-stream": "./src/tick-stream.mjs",
     "./trade-quotes": "./src/trade-quotes.mjs",
     "./storage": "./src/storage.mjs",
     "./freshness": "./src/freshness.mjs",

@@ -8,7 +8,7 @@ export function attachTradeQuotes(site, paint) {
   if (!symbols.length) return () => {};
   const last = new WeakMap();
   const closePreview = true;
-  const subscribe = quoteChannel(() => siteQuotes(site, symbols), PAPER_QUOTE_REFRESH_MS, {closePreview});
+  const subscribe = quoteChannel(() => siteQuotes(site, symbols), PAPER_QUOTE_REFRESH_MS, {closePreview, stream: () => symbols});
   return subscribe(state => {
     for (const el of prices) {
       // Position rows use only the mark accepted by the same calculation as the total.

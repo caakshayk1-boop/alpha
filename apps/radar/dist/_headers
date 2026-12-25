@@ -1,0 +1,17 @@
+/*
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https://raw.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Referrer-Policy: no-referrer
+  Permissions-Policy: microphone=(), camera=(), geolocation=()
+/sw.js
+  Cache-Control: no-cache
+/edition.json
+  Cache-Control: no-cache
+/*.mjs
+  Content-Type: text/javascript; charset=utf-8
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/*.css
+  Cache-Control: no-cache

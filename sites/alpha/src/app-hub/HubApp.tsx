@@ -332,7 +332,7 @@ function NotebookIndex(p: Ctx) {
         {p.stocks.length > 0 && !rows.length && <li className="nb-card-empty">{lens === 'results' ? 'No results dates in the next two weeks on the screen.' : 'No company moved this way on the latest prices.'}</li>}
         {rows.map(({ s, q }, k) => (
           <li key={s.sym}>
-            <button type="button" className="nb-card" title={q.live ? quoteBasis(q.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)} onClick={() => p.open(s.sym)}>
+            <button type="button" className="nb-card" data-sym={s.sym} title={q.live ? quoteBasis(q.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)} onClick={() => p.open(s.sym)}>
               <span className="nb-card-no">No. {k + 1}</span>
               <ScoreRing v={s.comp} />
               <b className="nb-card-sym">{s.sym}</b>
@@ -384,21 +384,21 @@ const heat = (v: number) => { const k = Math.max(-1, Math.min(1, v / 3)); return
 function FeedCard({ c, i, ...p }: Ctx & { c: Card; i: number }) {
   const style = { '--i': i } as CSSProperties;
   if (c.kind === 'trip') return (
-    <button type="button" className="card fc fc-trip" style={style} onClick={() => p.open(c.trip.sym)}>
+    <button type="button" className="card fc fc-trip" data-sym={c.trip.sym} style={style} onClick={() => p.open(c.trip.sym)}>
       <span className="fc-tag"><Icon name="trips" size={16} />Trip condition met</span>
       <strong>{c.trip.sym} {tripLabel(c.trip)}</strong>
       <span className="fc-big"><Roll value={c.px} prefix="₹" /></span><span className="muted">{p.live.get(c.trip.sym) ? quoteBasis(p.live.get(c.trip.sym)?.t, p.markSession) : closeBasis(p.bySym.get(c.trip.sym)?.asOf, p.asOf, p.bySym.get(c.trip.sym)?.priceStale)}</span>
     </button>
   );
   if (c.kind === 'mover') { const s = p.bySym.get(c.sym)!; return (
-    <button type="button" className="card fc" style={style} onClick={() => p.open(c.sym)}>
+    <button type="button" className="card fc" data-sym={c.sym} style={style} onClick={() => p.open(c.sym)}>
       <span className="fc-tag">{c.pct > 0 ? 'Big gain' : 'Big fall'} on a name you follow</span>
       <strong>{s.name}</strong>
       <span className="fc-row"><span className="fc-big"><Roll value={quoteOf(s, p.live.get(c.sym)).px} prefix="₹" /></span><Chg v={c.pct} solid /></span><span className="muted">{p.live.get(c.sym) ? quoteBasis(p.live.get(c.sym)?.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</span>
     </button>
   ); }
   if (c.kind === 'results') return (
-    <button type="button" className="card fc" style={style} onClick={() => p.open(c.sym)}>
+    <button type="button" className="card fc" data-sym={c.sym} style={style} onClick={() => p.open(c.sym)}>
       <span className="fc-tag">Results date</span>
       <strong>{p.bySym.get(c.sym)?.name ?? c.sym} reports on {new Date(c.date + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })}</strong>
     </button>
@@ -465,7 +465,7 @@ function Screen(p: Ctx) {
       <section className="card list" aria-label="Companies">
         {!p.stocks.length && <p className="muted">{p.screenFailed ? 'Company screen unavailable.' : 'Loading companies…'}</p>}
         {rows.slice(0, shown).map(({ s, v }, k) => { const qq = quoteOf(s, shownQuotes.get(s.sym)); return (
-          <div className="qrow" key={s.sym}>
+          <div className="qrow" key={s.sym} data-sym={s.sym}>
             <button type="button" className="qrow-hit" onClick={() => p.open(s.sym)}>
               <span className="rank">{k + 1}</span>
               <span className="qrow-name"><b>{s.sym}</b>{s.name.toUpperCase() !== s.sym && <small>{s.name}</small>}<small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
@@ -527,7 +527,7 @@ function SwipeRow({ s, ...p }: Ctx & { s: Stock; compact?: boolean }) {
   return (
     <div className="swipe">
       <span className="swipe-under" aria-hidden="true">Unfollow</span>
-      <div ref={el} className="qrow"
+      <div ref={el} className="qrow" data-sym={s.sym}
         onPointerDown={(e) => { if (e.pointerType !== 'mouse' && !d.current) d.current = { x: e.clientX, t: performance.now(), dx: 0, on: false }; }}
         onPointerMove={(e) => { const g = d.current; if (!g || !el.current) return; g.dx = Math.min(0, e.clientX - g.x); if (g.dx < -8) { g.on = true; el.current.setAttribute('data-dragging', ''); el.current.style.transform = `translateX(${g.dx}px)`; } }}
         onPointerUp={end} onPointerCancel={end}>
@@ -550,7 +550,7 @@ function Trips(p: Ctx) {
         {!p.trips.length && <p className="muted">A trip is a condition you set on a company: it rises above a price, falls below one, or moves a set % in a day. Open any company and tap “Set a trip”.</p>}
         <ul className="trips">
           {p.trips.map((t) => { const s = p.bySym.get(t.sym); const qq = s ? quoteOf(s, p.live.get(t.sym)) : null; const st = tripState(t, qq?.px ?? null, qq?.pct ?? null); return (
-            <li key={t.id} data-hit={st.hit || undefined}>
+            <li key={t.id} data-sym={t.sym} data-hit={st.hit || undefined}>
               <button type="button" className="trip-main" onClick={() => p.open(t.sym)}>
                 <span className="trip-state">{st.hit ? 'Condition met' : st.known ? 'Waiting' : 'No usable price'}</span>
                 <b>{t.sym} {tripLabel(t)}</b>
@@ -598,7 +598,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
   if (!s) return <div className="ss"><h2 className="ss-name">{sym}</h2><p className="muted">{p.screenFailed ? 'The company list is unavailable.' : p.stocks.length ? 'This company is not in the current published list.' : 'Loading company details…'}</p></div>;
   const following = p.watch.includes(sym);
   return (
-    <div className="ss">
+    <div className="ss" data-sym={sym}>
       <p className="ss-kicker">{sym} · {s.sector ?? 'Sector not published'}</p>
       <h2 className="ss-name">{s.name}</h2>
       <Research sym={sym} key={sym} />

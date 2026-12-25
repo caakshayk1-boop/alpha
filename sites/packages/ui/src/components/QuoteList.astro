@@ -55,7 +55,7 @@ const {rows,site,choice=false,title}=Astro.props;
       return {paint,symbols:lines.map(l=>l.x.sym)};
     });
     const syms=panels.flatMap(p=>p.symbols), site=groups[0].dataset.marketList;
-    const stop=quoteChannel(()=>siteQuotes(site,syms),EQUITY_REFRESH_MS,{closePreview:true})((state:MarketState)=>{
+    const stop=quoteChannel(()=>siteQuotes(site,syms),EQUITY_REFRESH_MS,{closePreview:true,stream:()=>syms})((state:MarketState)=>{
       latest=state;
       for(const p of panels)p.paint();
     });

@@ -36,3 +36,14 @@ __pycache__/
 # Members-only Rulebook editions live in a private repository (scripts/editions-store.sh), never in this public one.
 /apps/lockedfree/ledger/editions/*.json
 /apps/lockedfree/ledger/editions/.fixtures
+
+# Radar: written by apps/radar/prepare.mjs before each deploy.
+/apps/radar/dist/edition.json
+/apps/radar/dist/assets/bricolage-grotesque.woff2
+/apps/radar/dist/assets/instrument-sans.woff2
+/apps/radar/dist/assets/*.txt
+!/apps/radar/dist/assets/credits.txt
+/apps/radar/dist/assets/fold.svg
+/apps/radar/dist/assets/grain.svg
+/apps/radar/dist/assets/maskable.png
+/apps/radar/dist/assets/press.bin

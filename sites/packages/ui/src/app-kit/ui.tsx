@@ -19,19 +19,23 @@ export function useHydrated() {
   return h;
 }
 
-/** One text node per value. Keep the change flash without rendering ten copies of each digit. */
+/** A price that ticks: only the part of the figure that changed moves, up for a rise and down for a fall, and the rest holds still.
+ *  With pushed trades a page can change every second, so a whole-figure flash would never rest. The server and a first render are plain text. */
 export function Roll({ value, dp = 2, prefix = '', className = '' }: { value: number | null | undefined; dp?: number; prefix?: string; className?: string }) {
   const text = value == null || !Number.isFinite(value) ? '—' : prefix + fmt.px(value, dp);
-  const prev = useRef<number | null | undefined>(value);
-  const [flash, setFlash] = useState<'' | 'up' | 'down'>('');
-  useEffect(() => {
-    const p = prev.current; prev.current = value;
-    if (!fin(p) || !fin(value) || p === value) { setFlash(''); return; }
-    setFlash(value > p ? 'up' : 'down');
-    const id = window.setTimeout(() => setFlash(''), 900);
+  const prev = useRef<{ value: number | null | undefined; text: string }>({ value, text });
+  const [move, setMove] = useState<{ dir: 'up' | 'down'; from: number; text: string } | null>(null);
+  useLayoutEffect(() => {
+    const p = prev.current; prev.current = { value, text };
+    if (p.text === text) return;
+    if (!fin(p.value) || !fin(value) || p.text.length !== text.length) { setMove(null); return; }
+    let from = 0; while (p.text[from] === text[from]) from++;
+    setMove({ dir: value > p.value ? 'up' : 'down', from, text });
+    const id = window.setTimeout(() => setMove(null), 900);
     return () => window.clearTimeout(id);
-  }, [value]);
-  return <span className={`roll ${className}`} data-flash={flash || undefined}>{text}</span>;
+  }, [value, text]);
+  const on = move?.text === text ? move : null;
+  return <span className={`roll ${className}`} data-flash={on?.dir}>{on ? <>{text.slice(0, on.from)}<span className="roll-new" key={text}>{text.slice(on.from)}</span></> : text}</span>;
 }
 
 export function Chg({ v, dp = 2, solid = false }: { v: number | null | undefined; dp?: number; solid?: boolean }) {

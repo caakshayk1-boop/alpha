@@ -42,7 +42,7 @@ function useQuotes(syms: string[]) {
       const rows = await siteQuotes('rulebook', key.split(','));
       if (mounted) setChecked(true);
       return rows;
-    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true })(setState);
+    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true, stream: () => key.split(',') })(setState);
     return () => { mounted = false; stop(); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
   }, [key]);
   return { state: offline ? null : state, checked, offline };

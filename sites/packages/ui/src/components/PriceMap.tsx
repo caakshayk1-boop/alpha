@@ -71,7 +71,7 @@ export function PriceMap({title, rows, open, state, offline, largeCaps}: Props) 
         const stamp = x.t ? (lag ? 'Older · ' : '') + ist.format(x.t*1000) : x.px != null ? 'Close ' + dateOf(x.day) : 'Unavailable';
         const move = x.pct == null ? '—' : fmt.pct(x.pct);
         const text = x.sym + ' · ' + (x.px == null ? 'No price' : '₹' + fmt.px(x.px)) + ' · ' + move + ' · ' + stamp + (x.t ? ' IST' : '');
-        return <button type="button" className="pm-tile" key={x.sym} onClick={() => open(x.sym)}
+        return <button type="button" className="pm-tile" key={x.sym} data-sym={x.sym} onClick={() => open(x.sym)}
           data-side={x.pct == null || x.pct === 0 ? 'even' : x.pct > 0 ? 'up' : 'down'} data-level={level(x.pct)} title={text} aria-label={text}>
           <b>{x.sym}</b><Roll key={x.t ? 'trade' : 'close'} value={x.px} prefix="₹" /><strong>{move}</strong>
           <small>{stamp}</small>
