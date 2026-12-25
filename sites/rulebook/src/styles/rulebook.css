@@ -74,7 +74,7 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .scr-list { display: grid; gap: var(--s6); padding-bottom: var(--s4); }
 .scr-art { padding: var(--s8); display: grid; gap: var(--s6); scroll-margin-top: 90px; }
 .scr-top { display: flex; justify-content: space-between; gap: var(--s4); align-items: start; } .scr-top .t-standfirst { margin-top: var(--s2); }
-.scr-body { display: grid; gap: var(--s8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.scr-body { display: grid; gap: var(--s8); grid-template-columns: minmax(0, 1fr); }
 .scr-run, .scr-rules { display: grid; gap: var(--s3); align-content: start; }
 .scr-rules ol, .scr-rules ul { padding-left: 1.2em; display: grid; gap: var(--s2); }
 .scr-k { display: flex; flex-wrap: wrap; gap: var(--s6); } .scr-k b { font: 700 1.75rem/1 var(--font-display); margin-right: 4px; }

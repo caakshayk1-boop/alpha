@@ -7,5 +7,5 @@
   "assets": { "directory": "./sites/tripwire/dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/", "/index.html", "/api/*", "/data", "/data/*"] },
   "workers_dev": true,
   "preview_urls": false,
-  "services": [{ "binding": "MARKET_TICKER_UPSTREAM", "service": "alpha" }]
+  "services": [{ "binding": "MARKET_TICKER_UPSTREAM", "service": "alpha" }, { "binding": "STREAM_UPSTREAM", "service": "alpha-preview" }]
 }

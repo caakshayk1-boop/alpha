@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { PriceBasis } from './PriceBasis.tsx';
 import { subscribeScreenQuotes, quoteStamp, type LiveState } from './live.ts';
 import ScreenPrice from './ScreenPrice.tsx';
 import {editionDayMove,currentPrice} from '../lib/screener-price.ts';
 import {initialScreenView,readScreenView,saveScreenView,screenView,screenViewParams,type ScreenView} from '../lib/screen-view.ts';
+import {holdOrder, inOrder, type Held} from '../lib/hold-order.ts';
 import {longDate, num} from '../lib/format.ts';
 import {readCompare, toggleCompare, COMPARE_EVENT, COMPARE_MAX} from '../lib/compare-store.ts';
 
@@ -126,11 +127,14 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
   })??[],[data,quotes]);
   const sectors = useMemo(() => [...new Set((data?.rows ?? []).map((r) => r[2] ?? 'Unclassified'))].sort(), [data]);
   const col = COLS.find((c) => c.k === sort) ?? COLS[0];
-  const rows = useMemo(() => {
+  const order = useMemo(() => {
     const t = q.trim().toLowerCase();
     return base.filter((r) => (!sector || (r[2] ?? 'Unclassified') === sector) && (!size || r[3] === size) && (!t || r[0].toLowerCase().includes(t) || r[1].toLowerCase().includes(t)))
       .sort((a, b) => (b[col.i] == null ? -1 : 0) - (a[col.i] == null ? -1 : 0) || ((b[col.i] as number) ?? 0) - ((a[col.i] as number) ?? 0));
   }, [base, sector, size, q, col]);
+  const held = useRef<Held | null>(null);
+  held.current = holdOrder(held.current, [sector, size, q, col.k, publishedOnly, base.length, quotes.size > 0].join('|'), () => order.map((r) => r[0]), Date.now());
+  const rows = inOrder(order, (r) => r[0], held.current.ids);
   if (err && !data) return <div className="panel pad"><p role="status">The company list could not be loaded.</p><button type="button" className="btn" onClick={()=>window.dispatchEvent(new Event('askakshay:refresh-prices'))}>Try again</button></div>;
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const activePage = Math.min(page,pages-1);
@@ -160,9 +164,9 @@ export default function Screener({ coverage }: { coverage?: Coverage }) {
         </div>
         <div className="table-box" tabIndex={0} data-loading={!data || undefined}><table className="tbl">
           <thead><tr><th scope="col">Company</th><th scope="col">Sector</th><th scope="col" className="r">Price ₹</th>{COLS.map((c) => <th key={c.k} scope="col" className="r" aria-sort={sort === c.k ? 'descending' : undefined}><button type="button" className="sortbtn" aria-pressed={sort === c.k} onClick={() => updateView({sort:c.k})}>{c.label}</button></th>)}</tr></thead>
-          <tbody>{!data ? <tr><td colSpan={3 + COLS.length} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]}>
+          <tbody>{!data ? <tr><td colSpan={3 + COLS.length} className="asof">Loading the screen.</td></tr> : shown.map((r) => <tr key={r[0]} data-sym={r[0]}>
             <th scope="row"><a href={`/company/${slug(r[0])}/`} className="co"><b>{r[0]}</b><small>{r[1]}</small></a>{(() => { const inTray=traySyms.includes(r[0]); const trayFull=!inTray && traySyms.length>=COMPARE_MAX; return <button type="button" className="cmp-add" aria-pressed={inTray} disabled={trayFull} aria-label={inTray ? `Remove ${r[1]} from compare` : trayFull ? `The compare tray holds ${COMPARE_MAX}; remove one first` : `Add ${r[1]} to compare`} onClick={() => toggleCompare({sym:r[0],name:r[1]})}>{inTray ? 'In tray' : trayFull ? 'Tray full' : '+ Compare'}</button>; })()}</th>
-            <td className="sec"><span className="sec-chip">{r[2] ?? 'Unclassified'}</span></td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} editionDay={data.as_of} flagged={r[12]===true} afterHours={live?.phase==='closed'} /></td>
+            <td className="sec"><span className="sec-chip">{r[2] ?? 'Unclassified'}</span></td><td className="r"><ScreenPrice price={r[4]} quote={quotes.get(r[0])} close={r[11]} editionDay={data.as_of} flagged={r[12]===true} afterHours={live?.phase==='closed'} dated /></td>
             {COLS.map((c) => { const raw = (r as unknown as unknown[])[c.i]; const v = typeof raw === 'number' && Number.isFinite(raw) ? raw : null; return <td key={c.k} className={`r ${c.k === 'r1d' || c.k === 'r1m' ? cls(v) : ''}`}>{v == null ? <span className="empty-cell">{c.empty}</span>
               : c.k === 'comp' ? <span className="score-cell"><span className="score-track" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(0, v))}%` }}></i></span><b>{c.fmt(v)}</b></span>
               : c.k === 'r1d' ? <>{c.fmt(v)} <span className="move-word">{moveWordOf(v)}</span></>

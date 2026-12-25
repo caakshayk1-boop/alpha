@@ -885,3 +885,22 @@ The owner chose to rebuild all three websites and the data layer from scratch:
   - Full suites green: Tripwire 1059 pass / 0 fail / 4 skipped (baseline 1034 / 0 / 4), root 262, sites 157, lockedfree 195. `tsc -p apps/tripwire` clean.
   - Real-data checks (not tests): the gate backfill stamps all 324 live picks; no live ledger figure was recomputed or rewritten by any fix.
 - **Untouched:** the research replay's selection shape (`runEngine` keeps top-N and its historical funnel), every published historical figure, the Worker and its API, other products. NOT pushed and NOT deployed — shipping is a separate step.
+
+## 2026-12-25 · Pushed prices on all four apps, and Radar redesigned (on a branch; NOT deployed)
+
+- **Changed:**
+  - **Prices are pushed.** `worker/ticks.mjs` is a Durable Object on Alpha's Worker. It holds one connection to Yahoo Finance's public stream and sends each open page the new trades for the shares it shows, at most once a second. Tripwire, Rulebook and Radar pass `/api/stream` to it (`worker/stream-relay.mjs`). Polling stays as the fallback. A price is only ever a trade the source reported; nothing is filled in between trades.
+  - **Radar** is rebuilt around a scope: each dot is a company, placed by sector and by its move. One palette replaces eight stacked themes. Markets, News and Books are relaid as lists. Only the digits that change move.
+  - **Radar's source** now lives on this branch in `apps/radar` (it was only on `radar-app`), with its workflow.
+  - **Rulebook:** the book's line stopped short of the latest days on wide screens; fixed. The screens page uses its full width.
+  - **Alpha:** lists sorted by a price figure hold their order for 15 seconds. A results-ahead card was added. The company table shows a row's date only when it differs from the table's.
+  - **Tripwire:** the home page's open-book figure says "before costs", since the Book page shows the figure after costs.
+  - **All three:** wider data pages on wide screens; a close dated to the last finished session is no longer called stale after a holiday; display fonts come from a source that still serves them.
+  - **Review copies** share one stream held by `alpha-preview`; `lockedfree-preview` gained a small read-only Worker.
+- **Verified:**
+  - Unit suites: Radar 101, sites 450, root 325, Tripwire 1,075, LockedFree 221; none failed. Type checks, design lint, contrast, link audit and budgets pass. All eight Worker configs bundle.
+  - The stream ran end to end in the local Workers runtime against a stand-in source: one upstream connection for three pages, about one message a second, stale trades dropped, a foreign origin refused, upstream closed when the pages left.
+  - With the clock set to a trading Monday and mock trades, prices on all four apps changed about once a second with 0 to 1 polls.
+  - Browser route checks pass. axe: 0 serious or critical. With reduced motion, nothing moves.
+- **Not verified:** the real Yahoo stream (its host is blocked in this environment, and NSE was shut for Christmas). The app-install check passes only with Chromium's private-mode notice ignored. Alpha's audit still flags the shared app launcher's focus ring, which is drawn inside its shadow root where the audit cannot see it.
+- **Untouched:** the rules, the ledgers and published figures, saved data on readers' devices, the four live sites.

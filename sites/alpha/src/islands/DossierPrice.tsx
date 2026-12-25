@@ -38,7 +38,7 @@ export default function DossierPrice({ sym, price, closeDay, basisLabel, atHigh,
   const why = moveContext(move, atrPct, sectorMove, !!quote);
   return (
     <>
-      <div className="dossier-price">
+      <div className="dossier-price" data-sym={sym}>
         <span className={`t-figure${shown !== null ? '' : ' is-empty'}`} ref={priceRef} data-price-pulse data-price-basis={quote ? (afterHours ? 'last-trade' : 'delayed') : 'published'}>
           {shown !== null ? `₹${num(shown, 2)}` : 'No price published'}
         </span>

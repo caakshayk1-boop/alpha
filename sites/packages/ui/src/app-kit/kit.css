@@ -117,14 +117,11 @@ a.skip:focus { left: 8px; }
 
 /* figures */
 .roll { display: inline-flex; font-family: var(--display); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
-.roll-col { display: inline-block; height: 1.12em; overflow: hidden; width: 0.62em; text-align: center; }
-.roll-stack { display: flex; flex-direction: column; transition: transform 700ms var(--ease); }
-.roll-stack span { height: 1.12em; line-height: 1.12; }
-.roll-sym { line-height: 1.12; }
-.roll[data-flash='up'] { animation: flashUp 900ms ease-out; }
-.roll[data-flash='down'] { animation: flashDown 900ms ease-out; }
-@keyframes flashUp { from { color: var(--up); } }
-@keyframes flashDown { from { color: var(--down); } }
+.roll { white-space: pre; }
+/* A new price: only the digits that changed move, up for a rise and down for a fall, then settle back to the text colour. */
+.roll-new { display: inline-block; --from: .28em; --tone: var(--up); animation: rollIn 560ms var(--ease) both; }
+.roll[data-flash='down'] .roll-new { --from: -.28em; --tone: var(--down); }
+@keyframes rollIn { 0% { transform: translateY(var(--from)); opacity: .1; color: var(--tone); } 45% { transform: none; opacity: 1; } 70% { color: var(--tone); } }
 .chg { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 14px; }
 .chg[data-tone='up'] { color: var(--up); } .chg[data-tone='down'] { color: var(--down); } .chg[data-tone='flat'] { color: var(--ink-2); }
 .chg-solid { padding: 4px 9px; border-radius: 999px; }

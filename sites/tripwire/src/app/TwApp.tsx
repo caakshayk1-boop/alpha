@@ -62,7 +62,7 @@ function useTicks(syms: string[]) {
         if (latest) setCheckedAt((prior) => !prior || latest > prior ? latest : prior);
       }
       return rows;
-    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true })((next: QuoteState) => { if (!stopped) setState(next); });
+    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true, stream: () => (key ? key.split(',') : []) })((next: QuoteState) => { if (!stopped) setState(next); });
     return () => { stopped = true; unsubscribe(); };
   }, [key]);
   return { state, check, checkedAt };
@@ -157,7 +157,7 @@ export default function TwApp({ d }: { d: TwData }) {
         <a className="hub-go" href={ACTION.href}><Icon name={ACTION.icon} size={18} /><span>{ACTION.title}</span></a>
         <p className="hub-rail-label">More of Tripwire</p>
         <ul className="hub-more-rail">{MORE.filter(m => m.href !== ACTION.href).slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
-        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search names in the record</span></button>
+        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search the record</span></button>
       </nav>
 
       <main className="hub-main" id="main" tabIndex={-1}>
@@ -454,7 +454,7 @@ function OpenValue({d,ticks,phase,state}:P) {
   const signed=(n:number)=>(n<0?'−':n>0?'+':'')+'₹'+fmt.px(Math.abs(n));
   return <section className="card hero" aria-label="Open paper book" data-market-total>
     <div className="hero-head"><span>{latestR==null?'Open book · recorded closes':phase==='closed'?'Open book · last trades':'Open book · delayed'}</span><span className="muted">{settled?rows.length:quoted}/{rows.length} {settled?"at close":"quotes"}</span></div>
-    <div className="tw-hero-num" data-tone={toneR(displayR)}>{(displayR??0)>0&&<span className="hero-sign">+</span>}<Roll className="hero-num" value={displayR} dp={2}/><span className="hero-unit">R</span></div>
+    <div className="tw-hero-num" data-tone={toneR(displayR)}>{(displayR??0)>0&&<span className="hero-sign">+</span>}<Roll className="hero-num" value={displayR} dp={2}/><span className="hero-unit">R <small>before costs</small></span></div>
     {estimate.delta!=null && <p className="hero-sub">{estimate.net!=null && <>Estimated open P&amp;L <b className="nowrap">{signed(estimate.net)}</b> · </>}<span className="nowrap">{signed(estimate.delta)}</span> since recorded marks</p>}
     {latestR!=null && <p className="muted">Yahoo Finance · {phase==='closed'?'last trades':'delayed'} · oldest {quoteStamp(Math.min(...rows.map(x=>x.t!)))}{estimate.net!=null?' · charges held at close':''}</p>}
     {settled && <p className="hero-sub">Market closed · {filed!=null?'Open P&L after modelled costs '+signed(filed):'All positions marked at the published close'}</p>}

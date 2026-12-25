@@ -20,7 +20,8 @@ import { readPnl } from './pnl.js';
 import { extractFeedDate } from './feed-date.js';
 import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, factsForWatchlist, noIdentifiedCause, parseSuggestions, validateEntities, validateFiling, validateThesis } from './askalpha.js';
 
-export { Rum, Waitlist };
+import { Ticks, tickStream } from './ticks.mjs';
+export { Rum, Waitlist, Ticks };
 
 const RAW = 'https://raw.githubusercontent.com/caakshayk1-boop/trading-dashboard/main/docs';
 const SIGNAL_RAW = 'https://raw.githubusercontent.com/caakshayk1-boop/signal/main/public';
@@ -949,6 +950,9 @@ export default {
     }
     if (url.pathname === '/api/explain' || url.pathname === '/api/explain/') {
       return explain(request, env, url);
+    }
+    if (url.pathname === '/api/stream' || url.pathname === '/api/stream/') {
+      return tickStream(request, env, (r) => limitKey(r.headers.get('cf-connecting-ip')));                        // a WebSocket: the 101 goes back untouched
     }
     if (url.pathname === '/api/live' || url.pathname === '/api/live/') {
       return live(url, env, ctx);

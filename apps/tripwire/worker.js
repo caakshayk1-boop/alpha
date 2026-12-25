@@ -7,6 +7,7 @@ import { RESEARCH_PATH, researchBrief } from '../../worker/research-brief.mjs';
 // symbol. No secrets, no storage, no user data: the request carries only symbols.
 import { runPipeline, compactEvent } from './news/pipeline.js';
 import { relayMarketTicker } from '../../worker/market-ticker.mjs';
+import { relayStream } from '../../worker/stream-relay.mjs';
 import { priceHistory } from '../../worker/price-history.mjs';
 import { ownPosition } from '../../worker/positions.mjs';
 import { buildRegistry } from './news/entities.js';
@@ -607,6 +608,7 @@ export default {
       const cls = request.method === 'GET' ? ROUTE_CLASS[url.pathname.length > 5 ? url.pathname.replace(/\/$/, '') : url.pathname] : null;
       if (cls) { const wait = await overLimit(request, cls); if (wait) return slowDown(wait); }
     }
+    if (url.pathname === '/api/stream') return relayStream(request, env);   // pushed trades (worker/ticks.mjs)
     if (url.pathname === '/api/bars' || url.pathname === '/api/bars/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
       return bars(url, ctx);

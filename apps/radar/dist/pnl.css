@@ -1,0 +1,14 @@
+.pnlSum{display:grid;gap:14px;margin:4px 0 18px}
+.pnlH{margin:0;font:600 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.pnlBook{display:grid;gap:10px;padding:18px;border:1px solid var(--stroke);border-radius:13px;background:var(--card)}
+.pnlTop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.pnlTop span{display:grid}.pnlTop b{font:600 1.15rem var(--title)}.pnlTop small{color:var(--dim)}
+.pnlTie{display:inline-flex;align-items:center;gap:6px;color:var(--dim)}.pnlTie::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--pos)}.pnlBook[data-ok=no] .pnlTie::before{background:var(--neg)}
+.pnlHero{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:12px;align-items:center}.pnlHero>span{display:grid;gap:4px;min-width:0}
+.pnlHero strong{font:520 clamp(1.5rem,1.2rem + 1.2vw,1.9rem) var(--mono);letter-spacing:-.04em;overflow-wrap:anywhere}.pnlHero small{color:var(--dim);font-variant-numeric:tabular-nums}
+.pnlSpark{width:100%;height:40px}.pnlSpark path{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}.pnlSpark.pos path{stroke:var(--pos)}.pnlSpark.neg path{stroke:var(--neg)}.pnlSpark line{stroke:var(--stroke);stroke-dasharray:2 2;vector-effect:non-scaling-stroke}
+.pnlRead{margin:0;line-height:1.5;color:var(--text)}.pnlWarn{margin:0;color:var(--neg);font-size:.85rem}
+.pnlFacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--stroke);border:1px solid var(--stroke);border-radius:10px;overflow:hidden}
+.pnlFacts span{display:grid;gap:2px;padding:8px 10px;background:var(--card);min-width:0}.pnlFacts small{color:var(--dim);font-size:.75rem}.pnlFacts b{font:550 .95rem var(--mono);overflow-wrap:anywhere}
+.pnlMovers{margin:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.85rem;color:var(--dim)}.pnlMovers b{color:var(--text)}.pnlMovers b.pos{color:var(--pos)}.pnlMovers b.neg{color:var(--neg)}
+.pnlLink{font-weight:600;color:var(--accent)}.pnlWait,.pnlFoot{margin:0;color:var(--dim);font-size:.8rem}
+.pnlFacts span:last-child:nth-child(odd){grid-column:1/-1}@media(min-width:640px){.pnlFacts{grid-template-columns:repeat(4,minmax(0,1fr))}.pnlFacts span:last-child:nth-child(odd){grid-column:auto}.pnlFacts span:nth-child(3):last-child{grid-column:span 2}}

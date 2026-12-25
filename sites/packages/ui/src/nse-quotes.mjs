@@ -1,4 +1,5 @@
 import { istClock, isTradingDay, prevSession } from '../../../../apps/tripwire/src/calendar.ts';
+import { STREAM_POLL_MS, tickStream } from './tick-stream.mjs';
 
 // NSE cash equities: continuous trading ends at 15:30. The Dec 7 schedule includes
 // matching through 15:45 for eligible names only; without an eligibility or official
@@ -94,7 +95,13 @@ export async function siteQuotes(site, symbols) {
 }
 // Re-evaluate on the clock even if the last request failed, the market just closed,
 // or the device returned to the tab. Only a fresh request can populate a new session.
-export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {}) {
+// `stream` names the shares on show. Their trades are then pushed (tick-stream.mjs), pass the same checks as a polled price,
+// and the poll drops to a safety check once a minute. Without it, or with the stream down, nothing here changes.
+/** @param {(...a: any[]) => Promise<any>} fetchQuotes @param {number} interval
+ *  @param {{closePreview?: boolean, stream?: (() => string[]) | null, line?: any}} [options] */
+export function quoteChannel(fetchQuotes, interval, {closePreview = false, stream = null, line = stream && tickStream()} = {}) {
+  let unwatch;
+  const pushed = () => !!line && line.healthy();
   const listeners = new Set();
   const raw = new Map();
   let attempt = -Infinity, pending = false, timer, stamp = '', state, lastSuccessfulClose = null;
@@ -117,16 +124,29 @@ export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {})
     if (!force && same && quotes.size === state?.quotes.size
       && [...quotes].every(([symbol, q]) => { const p = state.quotes.get(symbol); return p?.t === q.t && p.px === q.px && p.prev === q.prev; })) return;
     const at = [...quotes.values()].reduce((n, q) => Math.max(n, q.t), 0) || null;
-    state = {...clock, markSession, quotes, at, checkedAt, received, fresh: quotes.size > 0, open: clock.phase === 'continuous'};
+    state = {...clock, markSession, quotes, at, checkedAt, received, fresh: quotes.size > 0, open: clock.phase === 'continuous', pushed: pushed()};
     for (const listener of listeners) {
       try { listener(state); } catch (error) { console.error('Quote view failed', error); }
     }
+  }
+  // Pushed trades: [name, price, previous close or null, trade time]. The polled previous close wins, so a day's move has one base.
+  function take(rows) {
+    const now = Date.now(), clock = quoteClock(now);
+    if (clock.phase === 'closed' || !state || state.markSession !== clock.session) return;
+    let changed = false;
+    for (const [symbol, px, prev, t] of rows) {
+      const prior = raw.get(symbol);
+      if (symbol[0] === '^' || !(px > 0) || !(t > 0) || t * 1000 > now + 2000 || istClock(t * 1000).day !== clock.session) continue;
+      if (prior && (t < prior[2] || (t === prior[2] && px === prior[0]))) continue;
+      raw.set(symbol, [px, prior?.[1] ?? prev, Math.min(t, Math.floor(now / 1000))]); changed = true;
+    }
+    if (changed) { checkedAt = now; publish(); }
   }
   async function tick() {
     publish();
     const closed = state.phase === 'closed';
     if (document.visibilityState === 'hidden' || globalThis.navigator?.onLine === false || (closed && !closePreview)
-      || pending || Date.now() - attempt < (closed ? 120000 : interval)
+      || pending || Date.now() - attempt < (closed ? 120000 : pushed() ? Math.max(interval, STREAM_POLL_MS) : interval)
       || (closed && lastSuccessfulClose === state.markSession && Date.now() - attempt < 600000)) return;
     pending = true;
     attempt = Date.now();
@@ -169,6 +189,7 @@ export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {})
       generation++; pending = false; state = undefined;
       attempt = -Infinity; stamp = ''; raw.clear(); lastSuccessfulClose = null;
       timer = window.setInterval(tick, 3000);
+      if (line) unwatch = line.watch(take, stream);
       document.addEventListener('visibilitychange', wake);
       for (const name of ['pageshow','online','focus','askakshay:refresh-prices']) window.addEventListener?.(name, wake);
       tick();
@@ -177,7 +198,7 @@ export function quoteChannel(fetchQuotes, interval, {closePreview = false} = {})
       listeners.delete(listener);
       if (listeners.size === 0) {
         generation++;
-        window.clearInterval(timer);
+        window.clearInterval(timer); unwatch?.(); unwatch = undefined;
         document.removeEventListener('visibilitychange', wake);
         for (const name of ['pageshow','online','focus','askakshay:refresh-prices']) window.removeEventListener?.(name, wake);
       }

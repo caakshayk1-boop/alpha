@@ -174,8 +174,11 @@ html[data-id=tripwire] main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){font-famil
 
 /* Rulebook: warm paper with a soft vignette; the book's line writes itself, the double rule draws, the due count breathes */
 html[data-id=ledger] body{background:radial-gradient(120% 70% at 50% -10%,transparent 55%,color-mix(in oklab,var(--brass) 10%,transparent)),repeating-linear-gradient(var(--bg) 0 31px,var(--lg-rule) 31px 32px) !important;background-attachment:fixed !important}
-html[data-id=ledger] .rb .rb-curve polyline{stroke-dasharray:1;animation:id-draw .34s .06s cubic-bezier(.2,.8,.2,1) both}
-html[data-id=ledger] .rb .rb-curve .rb-bench{stroke-dasharray:.012 .01;animation:id-fade .24s .12s ease-out both}
+/* The line writes itself by a wipe, not a dash. These strokes do not scale with the chart, so a dash is measured in screen
+   pixels: on a wide screen it ran out early and hid the book's last days (25 Dec 2026). */
+html[data-id=ledger] .rb .rb-curve polyline{animation:id-wipe .3s .06s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=ledger] .rb .rb-curve .rb-bench{stroke-dasharray:5 4;animation:id-fade .24s .12s ease-out both}
+@keyframes id-wipe{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -2% -20% 0)}}
 html[data-id=ledger] .rb .hero .rb-curve .rb-ret{stroke:var(--aura);stroke-width:2.6}
 html[data-id=ledger] .rb .hero .rb-curve .rb-bench{stroke:#ffffffa6}
 html[data-id=ledger] .rb .rb-split{animation:id-fade .24s .06s ease-out both}
@@ -217,7 +220,7 @@ html[data-id=notebook]:not([data-theme=dark]) .hub .card:is(.hero,.today-lead){-
 
 /* ── Rulebook (23 Dec 2026): inner pages wear the home's own face: white rounded cards, round buttons, the floating tab bar. The
    square ruled boxes and flat dock that stood here belonged to an earlier home and read as a different app. ── */
-html[data-id=ledger][data-pro-pages] main :is(.card,.panel,.table-box,.kit-sec,.kit-tile,.smart-card,.verdict,.pg-hero,.notice,.callout,.edition-line,.acct>div,.pnl-glance){border-radius:var(--radius-card) !important;border:1px solid var(--line) !important}
+html[data-id=ledger][data-pro-pages] main :is(.card,.panel,.table-box,.kit-sec,.kit-tile,.smart-card,.verdict,.notice,.callout,.edition-line,.acct>div,.pnl-glance){border-radius:var(--radius-card) !important;border:1px solid var(--line) !important}
 html[data-id=ledger][data-pro-pages] main :is(.kit-tile,.acct>div,.pg-parts){border-radius:14px !important}
 html[data-id=ledger][data-pro-pages] main :is(table,.tbl) thead :is(th,td){border-bottom:1px solid color-mix(in oklab,var(--ink) 35%,var(--line)) !important}
 
@@ -293,3 +296,6 @@ html[data-id] .pro-status::after,html[data-id=notebook] .nb-quick a::after{conte
 html[data-id] .pro-status::after{inset:-9px 0 -6px}
 html[data-id=notebook] .nb-quick{padding-block:6px;margin-block:6px 2px}
 html[data-id=notebook] .nb-quick a{position:relative}
+
+/* 25 Dec 2026: the rail's action is one solid accent with its own ink. The two-colour fade put dark text on dark violet. */
+html:root:is([data-id=notebook],[data-id=ledger]) .app-go{background:var(--accent);color:var(--surface);box-shadow:none}

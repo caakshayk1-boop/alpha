@@ -189,7 +189,7 @@ const navItems = [
           <p class="kit-sub">{f(r.rsi) ? `${heatWord ? `${heatWord[0].toUpperCase()}${heatWord.slice(1)}` : ''}${closeDay ? `, ${longDate(closeDay)}` : ''}` : 'Not published by the screen'}</p>
         </div>
         <div class="kit-tile" data-tone={closeMove === null ? 'mute' : closeMove > 0 ? 'up' : closeMove < 0 ? 'down' : 'mute'}>
-          <div class="co-tile-head"><p class="kit-k">Day move</p>{closeMove !== null && <button type="button" class="evidence-open" data-evidence-open="move" aria-expanded="false" aria-label="Explain the day’s move"><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
+          <div class="co-tile-head"><p class="kit-k">Move at close</p>{closeMove !== null && <button type="button" class="evidence-open" data-evidence-open="move" aria-expanded="false" aria-label="Explain the day’s move"><span class="evidence-open-glyph" aria-hidden="true">?</span></button>}</div>
           <p class={`kit-v${closeMove !== null ? ` ${dir(closeMove)}` : ' is-empty'}`}>{closeMove !== null ? pct(closeMove, 1) : 'Not published'}</p>
           <p class="kit-sub">{closeMove !== null ? `${basisLabel}, ${longDate(closeDay)}` : 'No move dated to the published close'}</p>
         </div>

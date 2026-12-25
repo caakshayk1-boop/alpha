@@ -42,7 +42,7 @@ export default function CompanyPriceStrip({sym, facts, snapshotDay, chart, loadE
     ['high52','52W high',facts.high], ['low52','52W low',facts.low], ['ma200','200-day MA',facts.ma200],
   ] as const;
   const pivots = [['s1','S1','Support 1'],['r1','R1','Resistance 1'],['s2','S2','Support 2'],['r2','R2','Resistance 2']] as const;
-  return <section className="panel company-price-strip" aria-label="Price and reference levels">
+  return <section className="panel company-price-strip" data-sym={sym} aria-label="Price and reference levels">
     <dl className="co-price-facts">
       <div data-price-fact="current"><dt>{quote ? (afterHours?'Last trade':'Delayed trade') : 'Screen price'}</dt><dd ref={priceRef} data-price-pulse>{money(quote?.px ?? (facts.asOf ? facts.price : null))}</dd></div>
       {market.map(([key,label,value]) => <div data-price-fact={key} key={key}><dt>{label}</dt><dd>{money(facts.asOf ? value : null)}</dd></div>)}

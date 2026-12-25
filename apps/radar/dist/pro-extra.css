@@ -1,0 +1,66 @@
+/* Radar Pro shell, rules that are not needed for the first paint of Today. */
+@media(hover:hover){html.pro main :is(.slab,.card):hover{border-color:color-mix(in oklab,var(--accent) 26%,var(--line));box-shadow:inset 0 1px 0 #ffffff14,0 16px 34px -24px #000}}
+@media(max-width:760px){dialog[open][data-pro-sheet]{animation:pro-sheet .42s var(--pro-spring)}}
+@keyframes pro-sheet{from{transform:translateY(40px);opacity:.2}}
+.pro-skel{display:inline-block;min-width:2.4em;height:.9em;border-radius:7px;vertical-align:-.08em;color:transparent!important;background:linear-gradient(100deg,var(--surface-2) 30%,color-mix(in oklab,var(--surface-2) 80%,var(--ink-1)) 50%,var(--surface-2) 70%) 0 0/300% 100%;animation:pro-shimmer 1.3s linear infinite}
+@keyframes pro-shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
+html[data-theme=light] .indexTile[data-pro-hero]{background:radial-gradient(130% 120% at 100% 0,color-mix(in oklab,var(--accent) 14%,transparent),transparent 58%),#fff}
+html.pro .local-tools{flex-wrap:wrap;gap:8px 12px;background:none}
+
+/* Stock lists keep the quote, change and time together at phone widths. */
+.scanBasis{margin:12px 0 16px;padding:10px 12px;border:1px solid color-mix(in srgb,currentColor 15%,transparent);border-radius:16px}
+.scanBasis .hd{margin:0 0 7px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.scanBasis .tabs button,.scanBasis .link{min-height:40px}
+.scanBasis>small,.inlinePrice small,#walletNow .keyrow small{display:block;font-size:.75rem;line-height:1.45;font-variant-numeric:tabular-nums;white-space:normal}
+.inlinePrice{display:block;min-width:0;line-height:1.35;font-size:1rem;letter-spacing:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.qPrice>.inlinePrice{font-size:clamp(1.4rem,6vw,2rem)}
+.qLine .inlinePrice{margin-top:6px;font-size:.9rem}
+.qLine .inlinePrice small{font-size:.73rem;margin-top:2px}
+#walletNow .keyrow{gap:10px;padding-block:14px;align-items:start}
+#walletNow .keyrow>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+#walletNow .keyrow>span:last-child{text-align:right}
+#walletNow .keyrow b{font-weight:650}
+@media(max-width:380px){.scanBasis{padding-inline:8px}.scanBasis .tabs button{padding-inline:9px}.qLine{grid-template-columns:minmax(0,1fr) 52px 52px}}
+
+/* Pages other than Today (25 Dec 2026). */
+html.pro .tabs{border-radius:12px;border:0;background:var(--surface-1);padding:4px}
+html.pro .card .tabs,html.pro .inside .tabs{background:none;padding:0}
+html.pro .tabs button{border:0;border-radius:9px;min-height:44px;font:600 15px var(--body)}
+html.pro .tabs button.active{background:var(--surface-2);color:var(--text);box-shadow:none}
+html.pro .badge,html.pro .leaderboard .badge{background:var(--surface-2);color:var(--ink-2);border-radius:50%;font:650 12px var(--body)}
+html.pro .leaderboard{display:block;padding:0;margin:0 0 28px;background:none;border:0}
+html.pro .leaderboard .tabs{display:inline-flex;border:0;margin:0 0 8px}
+html.pro .leaderboard .tabs button{flex:none;padding:0 18px}
+html.pro .leaderboard .prList{display:block;min-height:0}html.pro .leaderboard .stockrow{border-top:1px solid var(--line)}
+html.pro .department{margin-top:0}html.pro .prHead .learnTerm{margin-left:16px}html.pro .prHead .pLink{margin-left:auto}
+html.pro .stockrow .num{font:650 16px/1.3 var(--body);font-variant-numeric:tabular-nums}
+html.pro .stockrow .sym small,html.pro .leaderboard .sym small{font:500 14px/1.35 var(--body)}
+html.pro .leaderboard>small{display:block;border:0;font-size:14px}
+@media(min-width:1100px){html.pro #list:has(>.stockrow),html.pro .leaderboard .prList{display:grid;grid-template-columns:1fr 1fr;column-gap:44px}#list>:not(.stockrow){grid-column:1/-1}
+ html.pro .pnlSum{grid-template-columns:1fr 1fr}.pnlSum>:not(.pnlBook){grid-column:1/-1}}
+html.pro .scanCards button{border:0;border-radius:var(--r);background:var(--surface-1)}
+html.pro .scanCards button:hover{background:var(--surface-2)}
+html.pro .paperMark{font:500 14px/1.4 var(--body);letter-spacing:0;text-transform:none;border:0}
+html.pro .pnlH{font:600 15px/1.3 var(--body);letter-spacing:0;text-transform:none;color:var(--ink-2);margin:0}
+html.pro .pnlBook{border:0;border-radius:var(--r);padding:clamp(16px,2vw,24px);align-content:start}
+html.pro .pnlHero strong{font:700 clamp(28px,3vw,40px)/1.05 var(--title);letter-spacing:-.035em;font-feature-settings:'tnum'}
+html.pro .pnlSpark{height:64px}
+html.pro .pnlFacts{border:0;border-radius:0;background:none;gap:12px 20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+html.pro .pnlFacts span{padding:10px 0 0;background:none;border-top:1px solid var(--line)}html.pro .pnlFacts small{font-size:13px}html.pro .pnlFacts b{font:650 17px/1.3 var(--body);font-variant-numeric:tabular-nums}
+html.pro .pnlLink{justify-self:start;min-height:44px}html.pro .pnlRead{font-size:16px}html.pro .pnlFoot{font-size:14px}
+.bookRows{display:grid;margin:6px 0 12px}
+.bookRow{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:16px;align-items:center;min-height:64px;padding:10px 0;border-top:1px solid var(--line);text-align:left}
+.bookRow:hover b{color:var(--accent)}.bookRow b{font:650 17px/1.3 var(--body)}.bookRow strong{font:650 17px/1.3 var(--body);font-variant-numeric:tabular-nums}.bookRow>span+span{text-align:right}.bookRow small{font-size:14px}.bookRow svg{color:var(--accent)}
+html.pro .combineLink{background:var(--surface-1);color:var(--text);border-radius:var(--r)}html.pro .combineLink small{color:var(--ink-2)}html.pro .combineLink h3{font:680 22px/1.2 var(--title)}
+html.pro .counts button{border:0;border-radius:12px;background:var(--surface-1);font:550 14px var(--body);padding:14px 16px}html.pro .counts button.picked{background:var(--surface-2);box-shadow:inset 0 -3px var(--accent);color:var(--text)}html.pro .counts b{font:700 26px/1.1 var(--title)}
+html.pro .logbody>:is(section,aside){border:0;border-radius:var(--r);background:var(--surface-1)}
+html.pro .loghead h1{font:700 26px/1.2 var(--title)}
+html.pro .article.featured{border:0;background:var(--surface-1);border-radius:var(--r)}
+html.pro .featured .photo{filter:saturate(.8)}
+html.pro .newslist .article{min-height:76px;padding:14px 0}html.pro .newslist .article b{font:600 17px/1.35 var(--body)}html.pro .article small{font:500 13px/1.4 var(--body);color:var(--ink-2)}
+html.pro .books button{border-radius:var(--r)}
+@media(max-width:600px){.bookRow{grid-template-columns:minmax(0,1fr) auto}.bookRow svg{display:none}.bookRow>span+span small{max-width:15ch;margin-left:auto}}
+html.pro .leaderboard .stockrow{background:none}
+@media(max-width:760px){html.pro main .folio{grid-template-columns:1fr 1fr}html.pro main .folio button{padding:12px 14px}html.pro main .folio strong{font-size:20px}
+ html.pro .prHead{flex-wrap:wrap;gap:0 16px}html.pro .prHead h2{flex:1 1 60%}html.pro .prHead .learnTerm{margin:0;order:3}
+ html.pro .counts{gap:4px}html.pro .counts button{padding:12px 10px;font-size:13px}}

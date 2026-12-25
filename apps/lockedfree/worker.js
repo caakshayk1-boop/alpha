@@ -3,6 +3,7 @@ import { RESEARCH_PATH, researchBrief } from '../../worker/research-brief.mjs';
 // No prices, no accounts, no tracking. Nothing is sent by email from here. Admin export needs the ADMIN_TOKEN secret and is off without it.
 import { DurableObject } from 'cloudflare:workers';
 import { relayMarketTicker } from '../../worker/market-ticker.mjs';
+import { relayStream } from '../../worker/stream-relay.mjs';
 import { priceHistory } from '../../worker/price-history.mjs';
 import { ownPosition } from '../../worker/positions.mjs';
 const SYM = /^[A-Z0-9&-]{1,20}$/;
@@ -89,6 +90,7 @@ export default {
       for (const [k,v] of Object.entries(SEC)) if (k !== 'cache-control') h.set(k,v);
       return new Response(r.body,{status:r.status,headers:h});
     }
+    if (url.pathname === '/api/stream') return relayStream(req, env);       // pushed trades (worker/ticks.mjs)
     if (url.pathname === '/api/health') return json({ ok: true, at: new Date().toISOString() });
     if (url.pathname === '/api/subscribe' && req.method === 'POST') {
       const origin = req.headers.get('origin'); if (origin && !sameHost(origin, url.host)) return json({ error: 'Not allowed.' }, 403);   // "null" or a malformed Origin is refused, not a thrown exception

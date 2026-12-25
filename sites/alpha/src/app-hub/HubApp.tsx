@@ -8,6 +8,7 @@ import { PnlBrief, type Brief } from '@askakshay/ui/components/PnlBrief.tsx';
    is Radar's job; Alpha links there instead of repeating it. A company opens as a sheet. Every figure is from this
    site's own feeds; nothing is guessed. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { HOLD_MS, holdOrder, type Held } from '../lib/hold-order.ts';
 import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useTrips, useWatch, loadDay, type Quote, type Series } from './store.ts';
 import { plainDay } from '@askakshay/ui/components/price-list';
 import { feedCards, fmt, makeMatcher, quoteOf, search, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Stock, type Trip, type TripKind } from './rules.ts';
@@ -175,7 +176,7 @@ export default function HubApp({ study }: { study?: Study }) {
         <header className="hub-top" ref={header}>
           <span className="desk-icon" aria-hidden="true">α</span>
           <div>
-            <p className="hub-kicker">1,000 companies</p>
+            <p className="hub-kicker">{stocks.length ? stocks.length.toLocaleString('en-IN') : '1,000'} companies</p>
             <h1 className="hub-title">{tab === 'today' ? greeting(now) : active.title}</h1>
           </div>
           <div className="hub-actions">
@@ -198,7 +199,8 @@ export default function HubApp({ study }: { study?: Study }) {
       </main>
 
       <aside className="hub-aside" aria-label="My Names">
-        <WatchList {...ctx} compact />
+        <WatchList {...ctx} compact find={() => setFinding(true)} />
+        <ResultsAhead {...ctx} />
       </aside>
 
       <nav className="tabbar-m" data-dock="" aria-label="Alpha app tabs">
@@ -307,9 +309,20 @@ const LENS_NOTE: Record<Lens, string> = {
   fall: 'Largest moves down on the latest delayed quote or screen close.',
   results: 'Companies with a results date in the next two weeks, soonest first.',
 };
+function useHeld(ids: string[], key: string): string[] {
+  const held = useRef<Held | null>(null), [, wake] = useState(0);
+  const now = held.current = holdOrder(held.current, key, () => ids, Date.now());
+  const late = now.ids !== ids && now.ids.join() !== ids.join();
+  useEffect(() => {
+    if (!late) return;
+    const id = window.setTimeout(() => wake((n) => n + 1), Math.max(0, now.at + HOLD_MS - Date.now()));
+    return () => window.clearTimeout(id);
+  }, [late, now]);
+  return now.ids;
+}
 function NotebookIndex(p: Ctx) {
   const [lens, setLens] = useState<Lens>('score');
-  const rows = useMemo(() => {
+  const order = useMemo(() => {
     const all = p.stocks.map((s) => ({ s, q: quoteOf(s, p.live.get(s.sym)) }));
     if (lens === 'score') return all.filter((x) => x.s.comp != null).sort((a, b) => b.s.comp! - a.s.comp!).slice(0, 8);
     const comparable = p.live.size ? all.filter(x => x.q.live) : all;
@@ -320,6 +333,8 @@ function NotebookIndex(p: Ctx) {
     const until = new Date(p.now + 330 * 60_000 + 14 * 86_400_000).toISOString().slice(0, 10);
     return all.filter((x) => x.s.next && x.s.next >= today && x.s.next <= until).sort((a, b) => a.s.next!.localeCompare(b.s.next!) || (b.s.mcap ?? 0) - (a.s.mcap ?? 0)).slice(0, 8);
   }, [p.stocks, p.live, lens, p.now]);
+  const ids = useMemo(() => order.map((x) => x.s.sym), [order]);
+  const rows = useHeld(ids, `${lens}|${p.stocks.length}|${p.live.size > 0}`).flatMap((sym) => p.bySym.get(sym) ?? []).map((s) => ({ s, q: quoteOf(s, p.live.get(s.sym)) }));
   return (
     <section className="nb-index" aria-labelledby="h-index">
       <div className="sec-head"><h2 id="h-index">The index</h2><a className="link" href="/screen/">All {p.stocks.length ? p.stocks.length.toLocaleString('en-IN') : ''} companies</a></div>
@@ -332,7 +347,7 @@ function NotebookIndex(p: Ctx) {
         {p.stocks.length > 0 && !rows.length && <li className="nb-card-empty">{lens === 'results' ? 'No results dates in the next two weeks on the screen.' : 'No company moved this way on the latest prices.'}</li>}
         {rows.map(({ s, q }, k) => (
           <li key={s.sym}>
-            <button type="button" className="nb-card" title={q.live ? quoteBasis(q.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)} onClick={() => p.open(s.sym)}>
+            <button type="button" className="nb-card" data-sym={s.sym} title={q.live ? quoteBasis(q.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)} onClick={() => p.open(s.sym)}>
               <span className="nb-card-no">No. {k + 1}</span>
               <ScoreRing v={s.comp} />
               <b className="nb-card-sym">{s.sym}</b>
@@ -384,21 +399,21 @@ const heat = (v: number) => { const k = Math.max(-1, Math.min(1, v / 3)); return
 function FeedCard({ c, i, ...p }: Ctx & { c: Card; i: number }) {
   const style = { '--i': i } as CSSProperties;
   if (c.kind === 'trip') return (
-    <button type="button" className="card fc fc-trip" style={style} onClick={() => p.open(c.trip.sym)}>
+    <button type="button" className="card fc fc-trip" data-sym={c.trip.sym} style={style} onClick={() => p.open(c.trip.sym)}>
       <span className="fc-tag"><Icon name="trips" size={16} />Trip condition met</span>
       <strong>{c.trip.sym} {tripLabel(c.trip)}</strong>
       <span className="fc-big"><Roll value={c.px} prefix="₹" /></span><span className="muted">{p.live.get(c.trip.sym) ? quoteBasis(p.live.get(c.trip.sym)?.t, p.markSession) : closeBasis(p.bySym.get(c.trip.sym)?.asOf, p.asOf, p.bySym.get(c.trip.sym)?.priceStale)}</span>
     </button>
   );
   if (c.kind === 'mover') { const s = p.bySym.get(c.sym)!; return (
-    <button type="button" className="card fc" style={style} onClick={() => p.open(c.sym)}>
+    <button type="button" className="card fc" data-sym={c.sym} style={style} onClick={() => p.open(c.sym)}>
       <span className="fc-tag">{c.pct > 0 ? 'Big gain' : 'Big fall'} on a name you follow</span>
       <strong>{s.name}</strong>
       <span className="fc-row"><span className="fc-big"><Roll value={quoteOf(s, p.live.get(c.sym)).px} prefix="₹" /></span><Chg v={c.pct} solid /></span><span className="muted">{p.live.get(c.sym) ? quoteBasis(p.live.get(c.sym)?.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</span>
     </button>
   ); }
   if (c.kind === 'results') return (
-    <button type="button" className="card fc" style={style} onClick={() => p.open(c.sym)}>
+    <button type="button" className="card fc" data-sym={c.sym} style={style} onClick={() => p.open(c.sym)}>
       <span className="fc-tag">Results date</span>
       <strong>{p.bySym.get(c.sym)?.name ?? c.sym} reports on {new Date(c.date + 'T00:00:00Z').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })}</strong>
     </button>
@@ -438,15 +453,17 @@ function Screen(p: Ctx) {
   const [text, setText] = useState('');
   const [shown, setShown] = useState(40);
   const sectorsList = useMemo(() => ['All', ...[...new Set(p.stocks.map((s) => s.sector).filter((x): x is string => !!x))].sort()], [p.stocks]);
-  const rows = useMemo(() => {
+  const val = (s: Stock): number | null => sort === 'pct' ? quoteOf(s, shownQuotes.get(s.sym)).pct : sort === 'pe' ? (s.pe != null && s.pe > 0 ? s.pe : null) : s[sort as 'comp' | 'r1m' | 'mcap' | 'roce'];
+  const order = useMemo(() => {
     const t = text.trim().toUpperCase();
-    const val = (s: Stock): number | null => sort === 'pct' ? quoteOf(s, shownQuotes.get(s.sym)).pct : sort === 'pe' ? (s.pe != null && s.pe > 0 ? s.pe : null) : s[sort as 'comp' | 'r1m' | 'mcap' | 'roce'];
     const asc = SORTS.find((x) => x.k === sort)?.asc;
     return p.stocks
       .filter((s) => (sector === 'All' || s.sector === sector) && (!t || s.sym.includes(t) || s.name.toUpperCase().includes(t)))
       .map((s) => ({ s, v: val(s) }))
       .sort((a, b) => (a.v == null ? 1 : b.v == null ? -1 : asc ? a.v - b.v : b.v - a.v));
   }, [p.stocks, shownQuotes, sort, sector, text]);
+  const ids = useMemo(() => order.map((x) => x.s.sym), [order]);
+  const rows = useHeld(ids, [sort, sector, text, published, p.stocks.length, shownQuotes.size > 0].join('|')).flatMap((sym) => p.bySym.get(sym) ?? []).map((s) => ({ s, v: val(s) }));
   useEffect(() => setShown(40), [sort, sector, text]);
   const show = (v: number | null) => v == null ? '—' : sort === 'pct' || sort === 'r1m' ? fmt.pct(v, 1) : sort === 'mcap' ? fmt.cr(v) : sort === 'roce' ? `${v.toFixed(1)}%` : sort === 'pe' ? v.toFixed(1) : Math.round(v).toString();
   return (
@@ -465,7 +482,7 @@ function Screen(p: Ctx) {
       <section className="card list" aria-label="Companies">
         {!p.stocks.length && <p className="muted">{p.screenFailed ? 'Company screen unavailable.' : 'Loading companies…'}</p>}
         {rows.slice(0, shown).map(({ s, v }, k) => { const qq = quoteOf(s, shownQuotes.get(s.sym)); return (
-          <div className="qrow" key={s.sym}>
+          <div className="qrow" key={s.sym} data-sym={s.sym}>
             <button type="button" className="qrow-hit" onClick={() => p.open(s.sym)}>
               <span className="rank">{k + 1}</span>
               <span className="qrow-name"><b>{s.sym}</b>{s.name.toUpperCase() !== s.sym && <small>{s.name}</small>}<small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
@@ -502,12 +519,34 @@ function Watch(p: Ctx & { find: () => void }) {
     </>
   );
 }
-function WatchList(p: Ctx & { compact?: boolean }) {
+/** The side rail's second card on a wide screen: the next results dates, followed companies marked. */
+function ResultsAhead(p: Ctx) {
+  const rows = useMemo(() => {
+    if (!p.now) return [];
+    const today = new Date(p.now + 330 * 60_000).toISOString().slice(0, 10);
+    return p.stocks.filter((s) => s.next && s.next >= today)
+      .sort((a, b) => a.next!.localeCompare(b.next!) || (b.mcap ?? 0) - (a.mcap ?? 0)).slice(0, 7);
+  }, [p.stocks, p.now]);
+  if (!rows.length) return null;
+  return (
+    <section className="card list compact ahead" aria-labelledby="h-ahead">
+      <div className="card-head"><h2 id="h-ahead">Results ahead</h2></div>
+      <ul>{rows.map((s) => (
+        <li key={s.sym}><button type="button" onClick={() => p.open(s.sym)}>
+          <time dateTime={s.next!}><b>{Number(s.next!.slice(8))}</b>{new Date(s.next + 'T00:00:00Z').toLocaleDateString('en-IN', { month: 'short', timeZone: 'UTC' })}</time>
+          <span><b>{s.sym}</b><small>{p.watch.includes(s.sym) ? 'You follow this' : s.name.toUpperCase() !== s.sym ? s.name : s.sector}</small></span>
+        </button></li>
+      ))}</ul>
+    </section>
+  );
+}
+function WatchList(p: Ctx & { compact?: boolean; find?: () => void }) {
   const rows = p.watch.map((s) => p.bySym.get(s)).filter((s): s is Stock => !!s);
   return (
     <section className={`card list ${p.compact ? 'compact' : ''}`} aria-label="My Names">
       {p.compact && <div className="card-head"><h2>My Names</h2><button type="button" className="link" onClick={() => p.go('watch')}>Edit</button></div>}
       {!rows.length && <p className="muted">{p.compact ? 'Names you follow show here with dated prices.' : 'You do not follow any companies yet. Add one and its price, news and results date follow you around the app.'}</p>}
+      {!rows.length && p.find && <button type="button" className="link" onClick={p.find}>Find a company</button>}
       {rows.map((s) => <SwipeRow key={s.sym} s={s} {...p} />)}
     </section>
   );
@@ -527,7 +566,7 @@ function SwipeRow({ s, ...p }: Ctx & { s: Stock; compact?: boolean }) {
   return (
     <div className="swipe">
       <span className="swipe-under" aria-hidden="true">Unfollow</span>
-      <div ref={el} className="qrow"
+      <div ref={el} className="qrow" data-sym={s.sym}
         onPointerDown={(e) => { if (e.pointerType !== 'mouse' && !d.current) d.current = { x: e.clientX, t: performance.now(), dx: 0, on: false }; }}
         onPointerMove={(e) => { const g = d.current; if (!g || !el.current) return; g.dx = Math.min(0, e.clientX - g.x); if (g.dx < -8) { g.on = true; el.current.setAttribute('data-dragging', ''); el.current.style.transform = `translateX(${g.dx}px)`; } }}
         onPointerUp={end} onPointerCancel={end}>
@@ -550,7 +589,7 @@ function Trips(p: Ctx) {
         {!p.trips.length && <p className="muted">A trip is a condition you set on a company: it rises above a price, falls below one, or moves a set % in a day. Open any company and tap “Set a trip”.</p>}
         <ul className="trips">
           {p.trips.map((t) => { const s = p.bySym.get(t.sym); const qq = s ? quoteOf(s, p.live.get(t.sym)) : null; const st = tripState(t, qq?.px ?? null, qq?.pct ?? null); return (
-            <li key={t.id} data-hit={st.hit || undefined}>
+            <li key={t.id} data-sym={t.sym} data-hit={st.hit || undefined}>
               <button type="button" className="trip-main" onClick={() => p.open(t.sym)}>
                 <span className="trip-state">{st.hit ? 'Condition met' : st.known ? 'Waiting' : 'No usable price'}</span>
                 <b>{t.sym} {tripLabel(t)}</b>
@@ -598,7 +637,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
   if (!s) return <div className="ss"><h2 className="ss-name">{sym}</h2><p className="muted">{p.screenFailed ? 'The company list is unavailable.' : p.stocks.length ? 'This company is not in the current published list.' : 'Loading company details…'}</p></div>;
   const following = p.watch.includes(sym);
   return (
-    <div className="ss">
+    <div className="ss" data-sym={sym}>
       <p className="ss-kicker">{sym} · {s.sector ?? 'Sector not published'}</p>
       <h2 className="ss-name">{s.name}</h2>
       <Research sym={sym} key={sym} />

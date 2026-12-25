@@ -11,6 +11,10 @@ test('a close from the latest session is fresh; a weekend-old close is still fre
   assert.equal(freshnessAgeDays('2026-12-02', now), 1);
 });
 
+test('the last finished session is fresh across a long weekend, and stale once a later one has closed', () => {
+  assert.equal(freshnessOf('2026-12-24', { now: new Date('2026-12-28T06:00:00Z') }).state, 'fresh');
+  assert.equal(freshnessOf('2026-12-24', { now: new Date('2026-12-29T06:00:00Z') }).state, 'stale');
+});
 test('four to seven days is stale; older is degraded', () => {
   assert.equal(freshnessOf('2026-11-29', { now }).state, 'stale');
   assert.equal(freshnessOf('2026-11-26', { now }).state, 'stale');

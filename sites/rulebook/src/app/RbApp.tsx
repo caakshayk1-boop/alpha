@@ -10,7 +10,7 @@ import { BookBrief } from '@askakshay/ui/components/PnlBrief.tsx';
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Icon, Sheet, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
-import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, markedPortfolio, type RbData, type Entry, type EntryMarks, type QuoteState, type Card } from './logic.ts';
+import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, sameBasis, markedPortfolio, type RbData, type Entry, type EntryMark, type EntryMarks, type QuoteState, type Card } from './logic.ts';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
@@ -42,7 +42,7 @@ function useQuotes(syms: string[]) {
       const rows = await siteQuotes('rulebook', key.split(','));
       if (mounted) setChecked(true);
       return rows;
-    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true })(setState);
+    }, PAPER_QUOTE_REFRESH_MS, { closePreview: true, stream: () => key.split(',') })(setState);
     return () => { mounted = false; stop(); window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
   }, [key]);
   return { state: offline ? null : state, checked, offline };
@@ -97,7 +97,7 @@ export default function RbApp({ d }: { d: RbData }) {
         <a className="hub-go" href={ACTION.href}><Icon name={ACTION.icon} size={18} /><span>{ACTION.title}</span></a>
         <p className="hub-rail-label">More of the Rulebook</p>
         <ul className="hub-more-rail">{MORE.filter(m => m.href !== ACTION.href).slice(0, 8).map((m) => <li key={m.href}><a href={m.href}>{m.label}</a></li>)}<li><button type="button" onClick={() => setMore(true)}>Everything…</button></li></ul>
-        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search names in the book</span></button>
+        <button type="button" className="hub-find-rail" onClick={() => setFinding(true)}><Icon name="search" size={18} /><span>Search the book</span></button>
       </nav>
 
       <div className="hub-main">
@@ -194,8 +194,8 @@ function LedgerCurve({ pts }: { pts: RbData['curve'] }) {
   return (
     <svg className="rb-curve" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="The book's return against the Nifty 500's, close by close">
       <line x1="0" x2={W} y1={zero} y2={zero} className="rb-zero" />
-      <polyline points={line((x) => x.bench)} className="rb-bench" pathLength={1} />
-      <polyline points={line((x) => x.ret)} className="rb-ret" pathLength={1} />
+      <polyline points={line((x) => x.bench)} className="rb-bench" />
+      <polyline points={line((x) => x.ret)} className="rb-ret" />
     </svg>
   );
 }
@@ -332,9 +332,13 @@ function FeedCard({ c, d, open }: { c: Card; d: RbData; open: (s: string, id?: s
 /* ─────────────── Entries ─────────────── */
 function EntryList(p: P & { compact?: boolean }) {
   if (!p.d.open.length) return <p className="muted">No open entries at this close.</p>;
-  return <ul className="pos">{p.d.open.map((e) => <EntryRow key={e.id} e={e} {...p} />)}</ul>;
+  /* In the side list a basis every row shares is said once, above it; a row that differs still names its own. */
+  const marks = p.d.open.map((e) => p.marks[e.id] ?? entryMark(e, null, 0));
+  const newest = Math.max(...marks.map((m) => m.source === 'delayed' ? m.t : 0));
+  const usual = p.compact ? marks.find((m) => newest ? m.source === 'delayed' && m.t === newest : m.source === 'ledger') ?? null : null;
+  return <>{usual && <p className="muted pos-basis">{markLabel(usual)}</p>}<ul className="pos">{p.d.open.map((e) => <EntryRow key={e.id} e={e} {...p} usual={usual} />)}</ul></>;
 }
-function EntryRow({ e, d, marks, open, compact, state }: P & { e: Entry; compact?: boolean }) {
+function EntryRow({ e, d, marks, open, compact, state, usual }: P & { e: Entry; compact?: boolean; usual?: EntryMark | null }) {
   const mark = marks[e.id] ?? entryMark(e, null, 0);
   const px = mark.px;
   const dayMove=mark.source==='delayed' ? state?.quotes.get(e.sym)?.pct : e.closeMove;
@@ -348,7 +352,10 @@ function EntryRow({ e, d, marks, open, compact, state }: P & { e: Entry; compact
       <button type="button" onClick={() => open(e.sym, e.id)} data-flag={f || undefined}>
         <span className="pos-id"><b>{e.sym}</b>{!compact && <Tag d={d} id={e.screen} />}</span>
         <span className="pos-px"><Roll value={px} prefix="₹" /><span className="r-chip" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></span>
-        <small className="pos-left">{markLabel(mark)}{dayMove!=null?' · Day '+fmt.pct(dayMove):''}{f === 'below-stop' ? ' · At or below stop' : f === 'near-stop' ? ' · Near stop' : ''}</small>
+        {(() => {
+          const say = [!sameBasis(mark, usual) && markLabel(mark), dayMove != null && 'Day ' + fmt.pct(dayMove), f === 'below-stop' ? 'At or below stop' : f === 'near-stop' && 'Near stop'].filter(Boolean);
+          return say.length > 0 && <small className="pos-left">{say.join(' · ')}</small>;
+        })()}
         {!compact && <span className="pos-bar" aria-hidden="true"><i style={hyd ? { transform: `scaleX(${pos ?? 0})` } : undefined} /></span>}
         {!compact && <small className="pos-left">{left != null ? (left > 0 ? `Out by ${dmy(e.exitBy)} · ${left} ${left === 1 ? 'day' : 'days'} left` : 'The one-month limit ends at this close') : ''}</small>}
       </button>
