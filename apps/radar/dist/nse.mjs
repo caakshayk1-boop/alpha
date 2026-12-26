@@ -9,9 +9,9 @@ const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'
 const ord=n=>{n=Math.round(n);const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])},my=d=>/^\d{4}-\d{2}/.test(d||'')?M[+d.slice(5,7)-1]+' '+d.slice(0,4):''
 const ist=iso=>{const d=new Date(iso);return iso&&!isNaN(d)?d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}
 const NAMES={'NIFTY 50':'Nifty 50','NIFTY BANK':'Bank Nifty','NIFTY NEXT 50':'Nifty Next 50','NIFTY MIDCAP 100':'Midcap 100','NIFTY SMLCAP 100':'Smallcap 100','NIFTY 500':'Nifty 500','INDIA VIX':'India VIX'}
-let got=null,at=0
+let got=null,at=0,timer=0
 function load(){
- if(got&&Date.now()-at<120000)return got
+ if(got&&Date.now()-at<110000)return got
  at=Date.now();return got=fetch('/api/nse/market',{headers:{accept:'application/json'}}).then(r=>r.ok?r.json():null).catch(()=>null)
 }
 /** Pure. The tile's inner HTML from /api/nse/market, or '' when NSE gave nothing usable. */
@@ -28,7 +28,10 @@ export function tile(j){
   +(v&&fin(v.pe)?`<p class="nseVal">${esc(v.index)} P/E <b class="num">${num(v.pe)}</b>${fin(v.pe_pct)?`, ${ord(v.pe_pct)} percentile since ${my(v.from)} (median ${num(v.pe_median)})`:''} · P/B ${num(v.pb)} · Dividend yield ${num(v.dy)}%</p>`:'')
   +`<p class="nseFoot">${j.indices?.at?'NSE time '+esc(ist(j.indices.at))+'. ':''}${j.live?'Market open, refreshes every 2 minutes. ':'Market closed, last session shown. '}Information only, not for trading.</p>`
 }
-export async function mount(el){
+// keep(html) stores the latest tile for Radar's next full redraw. The timer refreshes whatever tile is on the page every two
+// minutes while the tab is visible, so the figures move during the session as the footer says.
+export async function mount(el,keep){
+ if(!timer&&keep)timer=setInterval(async()=>{if(document.hidden)return;const x=document.querySelector('[data-nse]');if(!x)return;const h=tile(await load());if(h&&x.isConnected){if(x.innerHTML!==h)x.innerHTML=h;keep(h)}},120000)
  if(!document.querySelector('link[data-nse-css]')){const l=document.createElement('link');l.rel='stylesheet';l.href='/nse.css?v=nse1';l.dataset.nseCss='';document.head.append(l)}
  if(!el.innerHTML)el.innerHTML='<p class="nseFoot">Reading NSE…</p>'
  const html=tile(await load())

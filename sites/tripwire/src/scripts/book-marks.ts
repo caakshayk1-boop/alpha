@@ -51,7 +51,7 @@ function init() {
       row.key = key;
       row.previous = q?.px ?? null;
     }
-    document.dispatchEvent(new CustomEvent(SHOWN_EVENT, { detail: { quotes: new Map(rows.flatMap((row) => { const q = paperQuoteFor(state, row, Date.now()); return q ? [[row.sym, q]] : []; })) } }));
+    document.dispatchEvent(new CustomEvent(SHOWN_EVENT, { detail: { source: 'book', quotes: new Map(rows.flatMap((row) => { const q = paperQuoteFor(state, row, Date.now()); return q ? [[row.sym, q]] : []; })) } }));
     const total=markTotal(values);
     const label=document.querySelector('[data-current-value]'),note=document.querySelector('[data-current-detail]');
     const signed=(n:number)=>(n>0?'+':n<0?'−':'')+'₹'+px(Math.abs(n));

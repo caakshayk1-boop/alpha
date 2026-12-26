@@ -34,3 +34,14 @@ test('ledger closes are compared only on the same day', async () => {
   assert.match(out, /Ledger close vs NSE's official close, 24 Dec: <b>1 of 2<\/b>/);
   assert.doesNotMatch(out, /nothing on this page to compare/);
 });
+
+test('shown prices merge by source, and a source replaces only its own earlier list', async () => {
+  const { mergeShown } = await import('../src/nse-live.mjs');
+  const by = new Map();
+  mergeShown(by, { source: 'rows', quotes: new Map([['A', { px: 1 }], ['B', { px: 2 }]]) });
+  let all = mergeShown(by, { source: 'figures', quotes: new Map([['C', { px: 3 }]]) });
+  assert.deepEqual([...all.keys()].sort(), ['A', 'B', 'C']);
+  all = mergeShown(by, { source: 'rows', quotes: new Map([['A', { px: 1 }]]) });   // B was rejected by its row on the next tick
+  assert.deepEqual([...all.keys()].sort(), ['A', 'C']);
+  assert.equal(mergeShown(by, { quotes: 'nope' }), null);
+});
