@@ -14,6 +14,8 @@ type Market = {
   valuation: { ok: boolean; index?: string; pe?: number | null; pe_pct?: number | null; pe_median?: number | null; pb?: number | null; dy?: number | null; from?: string | null };
 };
 const NAMES: Record<string, string> = { 'NIFTY 50': 'Nifty 50', 'NIFTY BANK': 'Bank Nifty', 'NIFTY NEXT 50': 'Nifty Next 50', 'NIFTY MIDCAP 100': 'Midcap 100', 'NIFTY SMLCAP 100': 'Smallcap 100', 'NIFTY 500': 'Nifty 500', 'INDIA VIX': 'India VIX' };
+const ord = (n: number) => { n = Math.round(n); const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const monthYear = (d?: string | null) => (d ? new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '');
 const day = (d?: string | null) => (d ? new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }) : '');
 
 export function NseMarket({ title = 'NSE market now' }: { title?: string }) {
@@ -56,7 +58,7 @@ export function NseMarket({ title = 'NSE market now' }: { title?: string }) {
         </div>
       )}
       {ready?.valuation.ok && ready.valuation.pe != null && (
-        <p className="nse-sub">{ready.valuation.index} P/E {fmtNum(ready.valuation.pe)} ({ready.valuation.pe_pct != null ? `${Math.round(ready.valuation.pe_pct)}th percentile` : 'percentile n/a'} since {day(ready.valuation.from)}, median {fmtNum(ready.valuation.pe_median ?? NaN)}) · P/B {fmtNum(ready.valuation.pb ?? NaN)} · Dividend yield {fmtNum(ready.valuation.dy ?? NaN)}%</p>
+        <p className="nse-sub">{ready.valuation.index} P/E {fmtNum(ready.valuation.pe)} ({ready.valuation.pe_pct != null ? `${ord(ready.valuation.pe_pct)} percentile` : 'percentile n/a'} since {monthYear(ready.valuation.from)}, median {fmtNum(ready.valuation.pe_median ?? NaN)}) · P/B {fmtNum(ready.valuation.pb ?? NaN)} · Dividend yield {fmtNum(ready.valuation.dy ?? NaN)}%</p>
       )}
       {ready && <p className="nse-foot">{ready.indices.at ? `NSE time ${istStamp(ready.indices.at)}. ` : ''}{ready.live ? 'Market open, refreshes every 2 minutes. ' : 'Market closed, last session shown. '}Information only, not for trading.</p>}
     </section>

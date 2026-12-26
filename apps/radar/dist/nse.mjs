@@ -6,6 +6,7 @@ const fin=Number.isFinite,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp
 const n2=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),n0=new Intl.NumberFormat('en-IN')
 const num=v=>fin(v)?n2.format(v):'—',pct=v=>fin(v)?(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2)+'%':'—',tone=v=>!fin(v)||v===0?'':v>0?'pos':'neg'
 const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],day=d=>/^\d{4}-\d{2}-\d{2}/.test(d||'')?(+d.slice(8,10))+' '+M[+d.slice(5,7)-1]:''
+const ord=n=>{n=Math.round(n);const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])},my=d=>/^\d{4}-\d{2}/.test(d||'')?M[+d.slice(5,7)-1]+' '+d.slice(0,4):''
 const ist=iso=>{const d=new Date(iso);return iso&&!isNaN(d)?d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):''}
 const NAMES={'NIFTY 50':'Nifty 50','NIFTY BANK':'Bank Nifty','NIFTY NEXT 50':'Nifty Next 50','NIFTY MIDCAP 100':'Midcap 100','NIFTY SMLCAP 100':'Smallcap 100','NIFTY 500':'Nifty 500','INDIA VIX':'India VIX'}
 let got=null,at=0
@@ -24,7 +25,7 @@ export function tile(j){
   +(rows?`<dl class="nseIx">${rows}</dl>`:'')
   +(total?`<div class="nseBreadth"><svg viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-label="${b.advances} rose, ${b.unchanged} flat, ${b.declines} fell"><rect class="up" x="0" y="0" height="8" width="${w(b.advances)}"/><rect class="flat" x="${w(b.advances)}" y="0" height="8" width="${w(b.unchanged)}"/><rect class="down" x="${w(b.advances)+w(b.unchanged)}" y="0" height="8" width="${w(b.declines)}"/></svg><small><span class="pos">${n0.format(b.advances)} rose</span> · <span class="neg">${n0.format(b.declines)} fell</span> · ${n0.format(b.unchanged)} flat · all NSE shares, close of ${day(b.date)}</small></div>`:'')
   +(mv&&(mv.gainers?.length||mv.losers?.length)?`<div class="nseMovers">${list('Nifty 50 up most',mv.gainers)}${list('Nifty 50 down most',mv.losers)}</div>`:'')
-  +(v&&fin(v.pe)?`<p class="nseVal">${esc(v.index)} P/E <b class="num">${num(v.pe)}</b>${fin(v.pe_pct)?`, ${Math.round(v.pe_pct)}th percentile since ${day(v.from)} (median ${num(v.pe_median)})`:''} · P/B ${num(v.pb)} · Dividend yield ${num(v.dy)}%</p>`:'')
+  +(v&&fin(v.pe)?`<p class="nseVal">${esc(v.index)} P/E <b class="num">${num(v.pe)}</b>${fin(v.pe_pct)?`, ${ord(v.pe_pct)} percentile since ${my(v.from)} (median ${num(v.pe_median)})`:''} · P/B ${num(v.pb)} · Dividend yield ${num(v.dy)}%</p>`:'')
   +`<p class="nseFoot">${j.indices?.at?'NSE time '+esc(ist(j.indices.at))+'. ':''}${j.live?'Market open, refreshes every 2 minutes. ':'Market closed, last session shown. '}Information only, not for trading.</p>`
 }
 export async function mount(el){
