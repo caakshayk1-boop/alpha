@@ -317,7 +317,8 @@ function extraStyles(){
 }
 for(const event of ['pointerdown','focusin'])document.addEventListener(event,extraStyles,{once:true,passive:true})
 if(page!=='home')extraStyles()
-let pnlHTML=''
+let pnlHTML='',nseHTML='',nseAt=0
+function mountNse(){const e=$('[data-nse]');if(!e||nseHTML&&Date.now()-nseAt<12e4)return;nseAt=Date.now();(render.nse??=import('./nse.mjs')).then(m=>m.mount(e)).then(h=>{if(h)nseHTML=h}).catch(()=>{})}
 function mountPnl(){const pe=$('[data-pnl]');if(pe&&!pnlHTML)(render.pnl??=import('./pnl.mjs')).then(m=>m.mount(pe)).then(h=>{if(h){pnlHTML=h;const e=$('[data-pnl]');if(e&&!e.innerHTML.includes('pnlBook'))e.innerHTML=h}}).catch(()=>{})}
 function render(){
  if(page!=='home')extraStyles()
@@ -328,7 +329,7 @@ function render(){
  app.innerHTML=shell()+`<main class="wrap">${bodyContent()}</main><footer class="wrap"><span>Paper research only. Not advice. · Alpha close ${date(D.screen.date,true)}</span>${btn('settings',ic('Clock3',15)+'Data & sources','link')}</footer>`
 
  motion.mount();setIdentity()
- mountPnl();placeScope()
+ mountPnl();mountNse();placeScope()
  if(!render.pro)render.pro=import('./pro-shell.mjs').then(m=>m.proShell({tabs:'.dock',active:'[aria-current]',main:'#app > main',cards:'main :is(.slab,.card,.section,.pagehead+*,.marketTabs+section):not(.scopeCard,.scopeRead *)',figures:'.never',watch:app,page:()=>page})).catch(()=>{})
  const stage=$('main'),changedPage=render.previous!==page;render.previous=page
  if(!reduced()&&changedPage){
@@ -2233,6 +2234,7 @@ function deskHome(){
  <section class="slab todayList"><div class="lineTop"><h2>Widest moves</h2>${btn('moreCompanies:markets','All companies '+arrow(0,16),'nightLink')}</div><small>1 day · ${briefDate()}</small>
  <div class="moveCols">${rows('Up',dailyMovers(1).slice(0,5))}${rows('Down',dailyMovers(-1).slice(0,5))}</div>
  ${personal?'':`<p class="starHint">${ic('Star',16)} Star ${3-total} ${total===2?'more company':total?'more companies':'companies'} to see your own list here. ${btn('search','Find a company','nightLink')}</p>`}</section>
+ <section class="slab nseTile" data-nse>${nseHTML}</section>
  <section class="slab sectorTile"><div class="lineTop"><h2>Sectors</h2>${btn('heat','Heatmap '+arrow(-45,14),'nightLink mapJump')}</div><small>Median one-day move, and how many companies · ${basis}</small>${sectorHeat()}</section>${sinceTile()}
  </div>`
 }

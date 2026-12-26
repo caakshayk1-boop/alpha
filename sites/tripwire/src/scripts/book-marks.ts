@@ -3,6 +3,7 @@ import { markTotal, type Position } from '../lib/portfolio.ts';
 import { clearPriceGlow, glowPrice, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { paperQuoteFor, tone } from '@askakshay/ui/components/paper-pnl.mjs';
 import { px } from '../lib/fmt.ts';
+import { mountNseCheck, SHOWN_EVENT } from '@askakshay/ui/nse-live';
 
 /* Quote context is separate from every ledger number and never touches table sort.
    Navigation-aware (Wave 4): each page the router lands on gets its own subscription for its own rows, and
@@ -27,7 +28,9 @@ function init() {
   });
   if (!rows.length) return;
   const symbols = rows.map((row) => row.sym);
-  unsubscribe = quoteChannel(() => siteQuotes('tripwire', symbols), PAPER_QUOTE_REFRESH_MS, { closePreview: true, stream: () => symbols })((state: {
+  // NSE's own delayed prices beside the table: a match count against the prices shown here (nse-live.mjs). Never feeds a figure.
+  const stopNse = mountNseCheck(symbols);
+  const stopQuotes = quoteChannel(() => siteQuotes('tripwire', symbols), PAPER_QUOTE_REFRESH_MS, { closePreview: true, stream: () => symbols })((state: {
     markSession: string; phase: string; quotes: Map<string, {px: number; t: number; pct: number | null}>;
   }) => {
     const values:Position[]=[];
@@ -48,6 +51,7 @@ function init() {
       row.key = key;
       row.previous = q?.px ?? null;
     }
+    document.dispatchEvent(new CustomEvent(SHOWN_EVENT, { detail: { quotes: new Map(rows.flatMap((row) => { const q = paperQuoteFor(state, row, Date.now()); return q ? [[row.sym, q]] : []; })) } }));
     const total=markTotal(values);
     const label=document.querySelector('[data-current-value]'),note=document.querySelector('[data-current-detail]');
     const signed=(n:number)=>(n>0?'+':n<0?'−':'')+'₹'+px(Math.abs(n));
@@ -61,6 +65,7 @@ function init() {
     if(note)note.textContent=total.covered+'/'+total.count+' comparable positions · '+(total.delta==null?'Showing recorded marks until all positions are priced.'
       :(total.net!=null?signed(total.delta)+' since recorded marks · ':'')+'Charges held at close · Yahoo Finance · delayed · oldest '+quoteStamp(total.oldest));
   });
+  unsubscribe = () => { stopNse(); stopQuotes?.(); };
 }
 init();
 document.addEventListener('astro:page-load', init);

@@ -8,6 +8,7 @@ import { RESEARCH_PATH, researchBrief } from '../../worker/research-brief.mjs';
 import { runPipeline, compactEvent } from './news/pipeline.js';
 import { relayMarketTicker } from '../../worker/market-ticker.mjs';
 import { relayStream } from '../../worker/stream-relay.mjs';
+import { relayNse } from '../../worker/nse.mjs';
 import { priceHistory } from '../../worker/price-history.mjs';
 import { ownPosition } from '../../worker/positions.mjs';
 import { buildRegistry } from './news/entities.js';
@@ -609,6 +610,7 @@ export default {
       if (cls) { const wait = await overLimit(request, cls); if (wait) return slowDown(wait); }
     }
     if (url.pathname === '/api/stream') return relayStream(request, env);   // pushed trades (worker/ticks.mjs)
+    if (url.pathname.startsWith('/api/nse/')) return relayNse(request, env);   // NSE delayed layer (worker/nse.mjs), held by Alpha
     if (url.pathname === '/api/bars' || url.pathname === '/api/bars/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
       return bars(url, ctx);

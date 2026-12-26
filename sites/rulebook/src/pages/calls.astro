@@ -71,7 +71,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
           <td data-pos-key="entered" data-pos-sort={t.entry ?? ''}>{t.entry ? dmy(t.entry) : 'pending'}</td>
           <td class="r" data-pos-key="qty" data-pos-sort={marked?.qty ?? ''}>{n0(marked?.qty)}</td>
           <td class="r" data-pos-key="entry" data-pos-sort={marked?.avgEntry ?? ''}>{px(marked?.avgEntry)}</td>
-          <td class="r" data-c="last" data-pos-key="last" data-pos-sort={input?.mark ?? ''}>
+          <td class="r" data-c="last" data-pos-key="last" data-pos-sort={input?.mark ?? ''} data-ledger-day={input?.markDay ?? undefined}>
             <span data-entry-ledger><span>{px(input?.mark)}</span>{input?.mark && <small>Ledger · {input.markDay ? dmy(input.markDay) : 'date not verified'}</small>}</span>
             {input && <span data-entry-quote hidden><span data-entry-figure></span><small data-entry-at></small><small data-entry-basis hidden></small></span>}
           </td>

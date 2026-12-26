@@ -21,6 +21,7 @@ import { extractFeedDate } from './feed-date.js';
 import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, factsForWatchlist, noIdentifiedCause, parseSuggestions, validateEntities, validateFiling, validateThesis } from './askalpha.js';
 
 import { Ticks, tickStream } from './ticks.mjs';
+import { nseRoute } from './nse-routes.mjs';
 export { Rum, Waitlist, Ticks };
 
 const RAW = 'https://raw.githubusercontent.com/caakshayk1-boop/trading-dashboard/main/docs';
@@ -933,6 +934,9 @@ export default {
       const snap = await env.ASSETS.fetch(request);
       // a company with neither a live slice nor a snapshot answers JSON, never the site's HTML 404 page under a .json name
       return snap.status === 200 ? withHeaders(new Response(snap.body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', 'x-shard': 'snapshot' } })) : json({ ok: false, error: 'unknown company' }, 404, 'public, max-age=60');
+    }
+    if (url.pathname.startsWith('/api/nse/')) {
+      return nseRoute(request, url, ctx);
     }
     if (url.pathname === '/api/px' || url.pathname === '/api/px/') {
       return px(request, url, ctx);

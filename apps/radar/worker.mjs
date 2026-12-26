@@ -5,6 +5,7 @@ import {instruments,validTick,overlay,clock} from './dist/session.mjs'
 import {sources,normal,loadRaw,sectors,breadth} from './dist/feed.mjs'
 import {onTopic} from './topics.mjs'
 import {relayStream} from '../../worker/stream-relay.mjs'
+import {relayNse} from '../../worker/nse.mjs'
 
 const pending=new Map()
 function json(obj,ttl=0,status=200){return Response.json(obj,{status,headers:{'cache-control':ttl?'public, max-age='+ttl:'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})}
@@ -140,6 +141,7 @@ async function handle(request,env){
  if(!['GET','HEAD'].includes(request.method))return json({error:'Read only'},0,405)
  if(path==='/api/health')return json({ok:true,app:'radar',sources:Object.keys(sources).length,ai:!!env.AI})
  if(path==='/api/stream')return relayStream(request,env)
+ if(path.startsWith('/api/nse/'))return relayNse(request,env)   // NSE delayed layer (worker/nse.mjs), held by Alpha
  try{
  if(path==='/api/research')return await research(env,new URL(request.url))
  if(path==='/api/tape')return await stream(env)
