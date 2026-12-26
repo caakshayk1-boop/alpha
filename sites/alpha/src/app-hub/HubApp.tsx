@@ -3,6 +3,7 @@ import { priceFor } from '../islands/useLiveQuote.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 import { PnlBrief, type Brief } from '@askakshay/ui/components/PnlBrief.tsx';
+import { NseMarket } from '@askakshay/ui/components/NseMarket';
 /* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
    what changed on your names), Companies, Reads and Desk. The market itself (indices, sectors, movers, the brief, news)
    is Radar's job; Alpha links there instead of repeating it. A company opens as a sheet. Every figure is from this
@@ -277,6 +278,7 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
       <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...p.stocks.map(s => s.sym)]}
         summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />
       <BooksPnl />
+      <NseMarket />
       <RadarCard />
     </>
   );

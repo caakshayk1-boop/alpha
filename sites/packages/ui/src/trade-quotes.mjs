@@ -1,3 +1,4 @@
+import { mountNseCheck } from './nse-live.mjs';
 import { clearPriceGlow, glowPrice, PAPER_QUOTE_REFRESH_MS, phaseNote, quoteChannel, quoteStamp, QUOTE_EVENT, siteQuotes } from './nse-quotes.mjs';
 
 export function attachTradeQuotes(site, paint) {
@@ -9,7 +10,9 @@ export function attachTradeQuotes(site, paint) {
   const last = new WeakMap();
   const closePreview = true;
   const subscribe = quoteChannel(() => siteQuotes(site, symbols), PAPER_QUOTE_REFRESH_MS, {closePreview, stream: () => symbols});
-  return subscribe(state => {
+  // NSE's own delayed prices, beside (never inside) the figures: a match count for the open names (nse-live.mjs).
+  const stopNse = mountNseCheck(symbols);
+  const stopQuotes = subscribe(state => {
     for (const el of prices) {
       // Position rows use only the mark accepted by the same calculation as the total.
       if (el.closest('[data-pos-row]')) continue;
@@ -34,4 +37,5 @@ export function attachTradeQuotes(site, paint) {
     if (document.querySelector('[data-paper-pnl-live]')) window.__paperQuoteState = state;
     document.dispatchEvent(new CustomEvent(QUOTE_EVENT, { detail: state }));
   });
+  return () => { stopNse(); stopQuotes?.(); };
 }

@@ -2,6 +2,7 @@
 import { ledgerNote, money, tone } from './paper-pnl.mjs';
 import SmartCard from './SmartCard.astro';
 import './paper-pnl.css';
+import './nse-live.css';
 interface Summary { count: number; measured: number; value: number | null; dates: string | null }
 interface Props {
   open: Summary;
@@ -34,6 +35,7 @@ const dates = open.dates ?? closed.dates;
           <p class="paper-estimate-value is-waiting" data-paper-estimate-value data-tone="flat">Awaiting delayed prices</p>
           <p class="asof" data-paper-estimate-note>Uses a comparable price for every open position or withholds the estimate. Does not book or close trades.</p>
         </div>}
+        {open.count > 0 && <div data-nse-check hidden aria-live="polite"></div>}
         <a href={openHref}>Review open positions</a>
         {inputs.length > 0 && <div hidden data-paper-pnl-input={JSON.stringify(inputs)}>{symbols.map((sym) => <span data-quote-symbol={sym}></span>)}</div>}
       </article>
