@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
  "as_of": "2026-12-24",
- "built_on": "2026-12-24T11:46:40.963Z",
+ "built_on": "2026-12-26T08:08:27.967Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -4177,6 +4177,711 @@
    "universe_n": 947,
    "not_scorable_n": 225,
    "judged_n": 722
+  },
+  {
+   "screen_id": "conservative-quality",
+   "run_date": "2026-12-24",
+   "passed": [
+    "3MINDIA",
+    "CAMS",
+    "CASTROLIND",
+    "CMPDI",
+    "COLPAL",
+    "HCLTECH",
+    "HYUNDAI",
+    "INFY",
+    "TENNIND"
+   ],
+   "listed": [
+    "CMPDI",
+    "CAMS",
+    "INFY",
+    "3MINDIA",
+    "TENNIND"
+   ],
+   "taken": [],
+   "skipped": [
+    {
+     "symbol": "3MINDIA",
+     "why": "4 positions are already running in Industrials; the book holds no more than that in one sector."
+    },
+    {
+     "symbol": "COLPAL",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "HCLTECH",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "HYUNDAI",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "INFY",
+     "why": "The same name is already held."
+    }
+   ],
+   "near_miss": [
+    {
+     "symbol": "ABBOTINDIA",
+     "failed_rule": "Cash flow covers profit in full",
+     "gap": "0.90× vs CFO ÷ profit ≥ 1.0×"
+    },
+    {
+     "symbol": "ACE",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "29% · 36% · 37% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "AJANTPHARM",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "29% · 32% · 31% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "AKUMS",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "14% · 12% · 0% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "APLAPOLLO",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "29% · 22% · 23% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "ARE&M",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "15% · 17% · 19% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "ASTRAL",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "18% · 19% · 23% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "ATUL",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "14% · 12% · 9% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "BALAMINES",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "11% · 12% · 18% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "BDL",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "13% · 19% · 23% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "BEL",
+     "failed_rule": "Cash flow covers profit in full",
+     "gap": "0.33× vs CFO ÷ profit ≥ 1.0×"
+    },
+    {
+     "symbol": "BERGEPAINT",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "22% · 26% · 29% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "BLUEJET",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "25% · 36% · 26% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "BRITANNIA",
+     "failed_rule": "Debt to equity is at most 0.1",
+     "gap": "0.27 vs ≤ 0.1"
+    },
+    {
+     "symbol": "BSOFT",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "20% · 21% · 28% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "CARTRADE",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "12% · 8% · 5% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "CHAMBLFERT",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "23% · 28% · 22% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "CIPLA",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "15% · 22% · 21% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "COFORGE",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "21% · 20% · 29% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "COHANCE",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "6% · 17% · 20% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "CONCOR",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "13% · 15% · 15% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "CROMPTON",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "-2% · 22% · 18% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "CUMMINSIND",
+     "failed_rule": "Cash flow covers profit in full",
+     "gap": "0.74× vs CFO ÷ profit ≥ 1.0×"
+    },
+    {
+     "symbol": "CYIENT",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "12% · 18% · 22% vs 3 of 3 years ≥ 30%"
+    },
+    {
+     "symbol": "DEEPINDS",
+     "failed_rule": "Return on capital employed was 30%+ in each of the last 3 years",
+     "gap": "7% · -1% · 10% vs 3 of 3 years ≥ 30%"
+    }
+   ],
+   "refused": [
+    "ABBOTINDIA",
+    "ACE",
+    "AJANTPHARM",
+    "AKUMS",
+    "APLAPOLLO",
+    "ARE&M",
+    "ASTRAL",
+    "ATUL",
+    "BALAMINES",
+    "BDL",
+    "BEL",
+    "BERGEPAINT",
+    "BLUEJET",
+    "BRITANNIA",
+    "BSOFT",
+    "CARTRADE",
+    "CHAMBLFERT",
+    "CIPLA",
+    "COFORGE",
+    "COHANCE",
+    "CONCOR",
+    "CROMPTON",
+    "CUMMINSIND",
+    "CYIENT",
+    "DEEPINDS"
+   ],
+   "universe_n": 940,
+   "not_scorable_n": 155,
+   "judged_n": 785
+  },
+  {
+   "screen_id": "magic-formula",
+   "run_date": "2026-12-24",
+   "passed": [
+    "BPCL",
+    "CHENNPETRO",
+    "COALINDIA",
+    "EMMVEE",
+    "HINDZINC",
+    "INFY",
+    "LALITHAA",
+    "NATIONALUM",
+    "VEDL",
+    "WAAREERTL"
+   ],
+   "listed": [
+    "CHENNPETRO",
+    "NATIONALUM",
+    "COALINDIA",
+    "WAAREERTL",
+    "INFY"
+   ],
+   "taken": [],
+   "skipped": [
+    {
+     "symbol": "BPCL",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "EMMVEE",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "HINDZINC",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "LALITHAA",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "VEDL",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    }
+   ],
+   "near_miss": [
+    {
+     "symbol": "CASTROLIND",
+     "failed_rule": "Among the best 10 by the source's combined rank, after the rules above",
+     "gap": "position 14 of 402 (feed rank 24) vs position ≤ 10"
+    },
+    {
+     "symbol": "INDUSTOWER",
+     "failed_rule": "Among the best 10 by the source's combined rank, after the rules above",
+     "gap": "position 15 of 402 (feed rank 25) vs position ≤ 10"
+    },
+    {
+     "symbol": "NMDC",
+     "failed_rule": "Among the best 10 by the source's combined rank, after the rules above",
+     "gap": "position 12 of 402 (feed rank 22) vs position ≤ 10"
+    },
+    {
+     "symbol": "TRANSRAILL",
+     "failed_rule": "Among the best 10 by the source's combined rank, after the rules above",
+     "gap": "position 13 of 402 (feed rank 23) vs position ≤ 10"
+    },
+    {
+     "symbol": "WAAREEENER",
+     "failed_rule": "Among the best 10 by the source's combined rank, after the rules above",
+     "gap": "position 11 of 402 (feed rank 21) vs position ≤ 10"
+    }
+   ],
+   "refused": [
+    "CASTROLIND",
+    "INDUSTOWER",
+    "NMDC",
+    "TRANSRAILL",
+    "WAAREEENER"
+   ],
+   "universe_n": 940,
+   "not_scorable_n": 0,
+   "judged_n": 402
+  },
+  {
+   "screen_id": "piotroski",
+   "run_date": "2026-12-24",
+   "passed": [
+    "ASTRAMICRO",
+    "ENRIN",
+    "GLAND",
+    "IPCALAB",
+    "MRF",
+    "PRIVISCL",
+    "PVRINOX",
+    "SHAILY"
+   ],
+   "listed": [
+    "ENRIN",
+    "SHAILY",
+    "ASTRAMICRO",
+    "GLAND",
+    "PRIVISCL"
+   ],
+   "taken": [],
+   "skipped": [
+    {
+     "symbol": "IPCALAB",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "MRF",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "PRIVISCL",
+     "why": "4 positions are already running in Basic Materials; the book holds no more than that in one sector."
+    },
+    {
+     "symbol": "PVRINOX",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    }
+   ],
+   "near_miss": [
+    {
+     "symbol": "APOLLOTYRE",
+     "failed_rule": "Current ratio improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "BEL",
+     "failed_rule": "Cash flow above net income",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "BHARTIHEXA",
+     "failed_rule": "Price is above its 200-day average",
+     "gap": "₹1,461.3 vs ₹1,546.1 vs close > 200-day"
+    },
+    {
+     "symbol": "BHEL",
+     "failed_rule": "Gross margin improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "BLS",
+     "failed_rule": "Gross margin improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "CASTROLIND",
+     "failed_rule": "Current ratio improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "DATAPATTNS",
+     "failed_rule": "Cash flow above net income",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "FORCEMOT",
+     "failed_rule": "Asset turnover improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "GLENMARK",
+     "failed_rule": "No new shares issued",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "HINDCOPPER",
+     "failed_rule": "Price is above its 200-day average",
+     "gap": "₹377.5 vs ₹492.4 vs close > 200-day"
+    },
+    {
+     "symbol": "HINDPETRO",
+     "failed_rule": "Asset turnover improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "IOC",
+     "failed_rule": "Asset turnover improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "JAYNECOIND",
+     "failed_rule": "Current ratio improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "LAURUSLABS",
+     "failed_rule": "No new shares issued",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "LEMONTREE",
+     "failed_rule": "Price is above its 200-day average",
+     "gap": "₹112.8 vs ₹113.0 vs close > 200-day"
+    },
+    {
+     "symbol": "NAVINFLUOR",
+     "failed_rule": "No new shares issued",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "NAZARA",
+     "failed_rule": "No new shares issued",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "PARAGMILK",
+     "failed_rule": "No new shares issued",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "PIDILITIND",
+     "failed_rule": "No new shares issued",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "PINELABS",
+     "failed_rule": "Price is above its 200-day average",
+     "gap": "₹157.8 vs ₹164.6 vs close > 200-day"
+    },
+    {
+     "symbol": "RADICO",
+     "failed_rule": "No new shares issued",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "RAMCOCEM",
+     "failed_rule": "Price is above its 200-day average",
+     "gap": "₹709.3 vs ₹884.6 vs close > 200-day"
+    },
+    {
+     "symbol": "SAMBHV",
+     "failed_rule": "Gross margin improved",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "SGMART",
+     "failed_rule": "No new shares issued",
+     "gap": "failed vs test passed (the feed gives each test's result, not its inputs)"
+    },
+    {
+     "symbol": "SPORTKING",
+     "failed_rule": "Liquid: trades at least ₹10 crore a day",
+     "gap": "₹8.9 cr vs feed flag and ≥ ₹10 cr"
+    }
+   ],
+   "refused": [
+    "APOLLOTYRE",
+    "BEL",
+    "BHARTIHEXA",
+    "BHEL",
+    "BLS",
+    "CASTROLIND",
+    "DATAPATTNS",
+    "FORCEMOT",
+    "GLENMARK",
+    "HINDCOPPER",
+    "HINDPETRO",
+    "IOC",
+    "JAYNECOIND",
+    "LAURUSLABS",
+    "LEMONTREE",
+    "NAVINFLUOR",
+    "NAZARA",
+    "PARAGMILK",
+    "PIDILITIND",
+    "PINELABS",
+    "RADICO",
+    "RAMCOCEM",
+    "SAMBHV",
+    "SGMART",
+    "SPORTKING"
+   ],
+   "universe_n": 940,
+   "not_scorable_n": 66,
+   "judged_n": 874
+  },
+  {
+   "screen_id": "quality-momentum",
+   "run_date": "2026-12-24",
+   "passed": [
+    "ACUTAAS",
+    "CEMPRO",
+    "CPPLUS",
+    "CUPID",
+    "DIVISLAB",
+    "INOXINDIA",
+    "KRISHANA",
+    "KRISHNADEF",
+    "QPOWER",
+    "RPEL",
+    "SKYGOLD",
+    "SUDEEPPHRM",
+    "WELCORP"
+   ],
+   "listed": [
+    "QPOWER",
+    "ACUTAAS",
+    "SUDEEPPHRM",
+    "CPPLUS",
+    "INOXINDIA"
+   ],
+   "taken": [
+    "ACUTAAS",
+    "CPPLUS",
+    "QPOWER",
+    "SUDEEPPHRM"
+   ],
+   "skipped": [
+    {
+     "symbol": "CEMPRO",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "DIVISLAB",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "INOXINDIA",
+     "why": "4 positions are already running in Industrials; the book holds no more than that in one sector."
+    },
+    {
+     "symbol": "KRISHANA",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "KRISHNADEF",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "RPEL",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "SKYGOLD",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    },
+    {
+     "symbol": "WELCORP",
+     "why": "Passed the rules but is outside this screen's 5 best by score, so it is not listed."
+    }
+   ],
+   "near_miss": [
+    {
+     "symbol": "ABB",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "40.1% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "ABBOTINDIA",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "-2.1% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "ACE",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "28.9% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "AEROFLEX",
+     "failed_rule": "Return on capital employed is at least 20%",
+     "gap": "16.7% vs ≥ 20%"
+    },
+    {
+     "symbol": "AETHER",
+     "failed_rule": "Return on capital employed is at least 20%",
+     "gap": "10.6% vs ≥ 20%"
+    },
+    {
+     "symbol": "AJANTPHARM",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "31.0% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "ANTHEM",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "45.1% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "APOLLO",
+     "failed_rule": "Return on capital employed is at least 20%",
+     "gap": "10.6% vs ≥ 20%"
+    },
+    {
+     "symbol": "ASTRAMICRO",
+     "failed_rule": "Return on capital employed is at least 20%",
+     "gap": "19.1% vs ≥ 20%"
+    },
+    {
+     "symbol": "AVALON",
+     "failed_rule": "Return on capital employed is at least 20%",
+     "gap": "18.7% vs ≥ 20%"
+    },
+    {
+     "symbol": "BEL",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "6.1% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "BHARTIARTL",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "2.5% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "BLS",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "-31.4% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "CENTUM",
+     "failed_rule": "Profit is at least 25% above two years ago (base positive)",
+     "gap": "₹-47 vs ₹2 cr vs profit ≥ 1.25× two years ago"
+    },
+    {
+     "symbol": "COFORGE",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "11.6% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "CORONA",
+     "failed_rule": "Liquid: trades at least ₹10 crore a day",
+     "gap": "₹4.8 cr vs feed flag and ≥ ₹10 cr"
+    },
+    {
+     "symbol": "DATAPATTNS",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "64.9% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "DIACABS",
+     "failed_rule": "Return on capital employed is at least 20%",
+     "gap": "10.3% vs ≥ 20%"
+    },
+    {
+     "symbol": "DOMS",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "-12.5% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "EICHERMOT",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "18.5% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "EMCURE",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "67.1% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "ENGINERSIN",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "51.3% vs ≥ 70.9%"
+    },
+    {
+     "symbol": "ENTERO",
+     "failed_rule": "Return on capital employed is at least 20%",
+     "gap": "10.1% vs ≥ 20%"
+    },
+    {
+     "symbol": "FILATEX",
+     "failed_rule": "Return on capital employed is at least 20%",
+     "gap": "15.5% vs ≥ 20%"
+    },
+    {
+     "symbol": "FORCEMOT",
+     "failed_rule": "12-1 month price momentum is in the top tenth of the universe",
+     "gap": "18.1% vs ≥ 70.9%"
+    }
+   ],
+   "refused": [
+    "ABB",
+    "ABBOTINDIA",
+    "ACE",
+    "AEROFLEX",
+    "AETHER",
+    "AJANTPHARM",
+    "ANTHEM",
+    "APOLLO",
+    "ASTRAMICRO",
+    "AVALON",
+    "BEL",
+    "BHARTIARTL",
+    "BLS",
+    "CENTUM",
+    "COFORGE",
+    "CORONA",
+    "DATAPATTNS",
+    "DIACABS",
+    "DOMS",
+    "EICHERMOT",
+    "EMCURE",
+    "ENGINERSIN",
+    "ENTERO",
+    "FILATEX",
+    "FORCEMOT"
+   ],
+   "universe_n": 940,
+   "not_scorable_n": 217,
+   "judged_n": 723
   }
  ],
  "picks": [
@@ -7259,6 +7964,214 @@
     "exit_on_drop": true,
     "max_months": 1
    }
+  },
+  {
+   "id": "quality-momentum:ACUTAAS:2026-12-24",
+   "screen_id": "quality-momentum",
+   "symbol": "ACUTAAS",
+   "first_listed_run": "2026-12-24",
+   "status": "open",
+   "fills": [
+    {
+     "date": "2026-12-24",
+     "side": "buy",
+     "qty": 72,
+     "price": 4540,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 326.88
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.7083
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3269
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8063
+      },
+      {
+       "kind": "stamp",
+       "amount": 49.032
+      }
+     ]
+    }
+   ],
+   "stop": 3405,
+   "exit_after": null,
+   "exit_reason": null,
+   "voided": null,
+   "rule": {
+    "stop_pct": 25,
+    "trailing": true,
+    "target_pct": 30,
+    "exit_on_drop": true,
+    "max_months": 1
+   }
+  },
+  {
+   "id": "quality-momentum:CPPLUS:2026-12-24",
+   "screen_id": "quality-momentum",
+   "symbol": "CPPLUS",
+   "first_listed_run": "2026-12-24",
+   "status": "open",
+   "fills": [
+    {
+     "date": "2026-12-24",
+     "side": "buy",
+     "qty": 75,
+     "price": 4393.8,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 329.535
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.7872
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3295
+      },
+      {
+       "kind": "gst",
+       "amount": 1.821
+      },
+      {
+       "kind": "stamp",
+       "amount": 49.4302
+      }
+     ]
+    }
+   ],
+   "stop": 3295.35,
+   "exit_after": null,
+   "exit_reason": null,
+   "voided": null,
+   "rule": {
+    "stop_pct": 25,
+    "trailing": true,
+    "target_pct": 30,
+    "exit_on_drop": true,
+    "max_months": 1
+   }
+  },
+  {
+   "id": "quality-momentum:QPOWER:2026-12-24",
+   "screen_id": "quality-momentum",
+   "symbol": "QPOWER",
+   "first_listed_run": "2026-12-24",
+   "status": "open",
+   "fills": [
+    {
+     "date": "2026-12-24",
+     "side": "buy",
+     "qty": 194,
+     "price": 1694.6,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 328.7524
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.7639
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3288
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8167
+      },
+      {
+       "kind": "stamp",
+       "amount": 49.3129
+      }
+     ]
+    }
+   ],
+   "stop": 1270.95,
+   "exit_after": null,
+   "exit_reason": null,
+   "voided": null,
+   "rule": {
+    "stop_pct": 25,
+    "trailing": true,
+    "target_pct": 30,
+    "exit_on_drop": true,
+    "max_months": 1
+   }
+  },
+  {
+   "id": "quality-momentum:SUDEEPPHRM:2026-12-24",
+   "screen_id": "quality-momentum",
+   "symbol": "SUDEEPPHRM",
+   "first_listed_run": "2026-12-24",
+   "status": "open",
+   "fills": [
+    {
+     "date": "2026-12-24",
+     "side": "buy",
+     "qty": 221,
+     "price": 1490.6,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 329.4226
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.7839
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3294
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8204
+      },
+      {
+       "kind": "stamp",
+       "amount": 49.4134
+      }
+     ]
+    }
+   ],
+   "stop": 1117.95,
+   "exit_after": null,
+   "exit_reason": null,
+   "voided": null,
+   "rule": {
+    "stop_pct": 25,
+    "trailing": true,
+    "target_pct": 30,
+    "exit_on_drop": true,
+    "max_months": 1
+   }
   }
  ],
  "voids": [],
@@ -7745,6 +8658,85 @@
     "RPEL",
     "SKYGOLD",
     "TDPOWERSYS",
+    "WELCORP"
+   ]
+  },
+  {
+   "screen_id": "conservative-quality",
+   "run_date": "2026-12-24",
+   "entered": [],
+   "exited": [
+    "PGHH"
+   ],
+   "still_in": [
+    "3MINDIA",
+    "CAMS",
+    "CASTROLIND",
+    "CMPDI",
+    "COLPAL",
+    "HCLTECH",
+    "HYUNDAI",
+    "INFY",
+    "TENNIND"
+   ]
+  },
+  {
+   "screen_id": "magic-formula",
+   "run_date": "2026-12-24",
+   "entered": [],
+   "exited": [],
+   "still_in": [
+    "BPCL",
+    "CHENNPETRO",
+    "COALINDIA",
+    "EMMVEE",
+    "HINDZINC",
+    "INFY",
+    "LALITHAA",
+    "NATIONALUM",
+    "VEDL",
+    "WAAREERTL"
+   ]
+  },
+  {
+   "screen_id": "piotroski",
+   "run_date": "2026-12-24",
+   "entered": [],
+   "exited": [
+    "LEMONTREE"
+   ],
+   "still_in": [
+    "ASTRAMICRO",
+    "ENRIN",
+    "GLAND",
+    "IPCALAB",
+    "MRF",
+    "PRIVISCL",
+    "PVRINOX",
+    "SHAILY"
+   ]
+  },
+  {
+   "screen_id": "quality-momentum",
+   "run_date": "2026-12-24",
+   "entered": [
+    "CEMPRO",
+    "KRISHANA",
+    "SUDEEPPHRM"
+   ],
+   "exited": [
+    "TDPOWERSYS"
+   ],
+   "still_in": [
+    "ACUTAAS",
+    "CPPLUS",
+    "CUPID",
+    "DIVISLAB",
+    "INOXINDIA",
+    "KRISHNADEF",
+    "QPOWER",
+    "RPEL",
+    "SKYGOLD",
     "WELCORP"
    ]
   }
@@ -10629,6 +11621,486 @@
    "symbol": "EICHERMOT",
    "refused_on": "2026-12-18",
    "price_at_refusal": 8411
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "ABBOTINDIA",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 26900
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "ACE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1323.2
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "AJANTPHARM",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 3312.8
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "AKUMS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 960.8
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "APLAPOLLO",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1600
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "ARE&M",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 697.95
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "ASTRAL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1132
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "ATUL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 4840
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "BALAMINES",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1599.1
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "BDL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1119.8
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "BEL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 412.4
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "BERGEPAINT",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 425.2
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "BLUEJET",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 483.05
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "BRITANNIA",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 4691.6
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "BSOFT",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 265.25
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "CARTRADE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2338.3
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "CHAMBLFERT",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 335.35
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "CIPLA",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1536.6
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "COFORGE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2180
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "COHANCE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 601.15
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "CONCOR",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 400
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "CROMPTON",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 216
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "CUMMINSIND",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 4219.7
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "CYIENT",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1474.2
+  },
+  {
+   "screen_id": "conservative-quality",
+   "symbol": "DEEPINDS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 597.8
+  },
+  {
+   "screen_id": "magic-formula",
+   "symbol": "CASTROLIND",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 189.41
+  },
+  {
+   "screen_id": "magic-formula",
+   "symbol": "INDUSTOWER",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 362.15
+  },
+  {
+   "screen_id": "magic-formula",
+   "symbol": "NMDC",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 65.1
+  },
+  {
+   "screen_id": "magic-formula",
+   "symbol": "TRANSRAILL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 381.45
+  },
+  {
+   "screen_id": "magic-formula",
+   "symbol": "WAAREEENER",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1924
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "APOLLOTYRE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 440.5
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "BEL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 412.4
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "BHARTIHEXA",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1461.3
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "BHEL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 451.6
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "BLS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 276.47
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "CASTROLIND",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 189.41
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "DATAPATTNS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 5225.6
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "FORCEMOT",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 26525
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "GLENMARK",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 3292.8
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "HINDCOPPER",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 377.5
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "HINDPETRO",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 393.2
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "IOC",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 146.69
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "JAYNECOIND",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 95.9
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "LAURUSLABS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2916
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "LEMONTREE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 112.8
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "NAVINFLUOR",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 12005
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "NAZARA",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 377.5
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "PARAGMILK",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 354.8
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "PIDILITIND",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1581
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "PINELABS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 157.84
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "RADICO",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 4235
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "RAMCOCEM",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 709.25
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "SAMBHV",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 183.31
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "SGMART",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 802.15
+  },
+  {
+   "screen_id": "piotroski",
+   "symbol": "SPORTKING",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 226.6
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "ABB",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 7570
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "ABBOTINDIA",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 26900
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "ACE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1323.2
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "AEROFLEX",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 531.1
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "AETHER",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2084.8
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "AJANTPHARM",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 3312.8
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "ANTHEM",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1068.2
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "APOLLO",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 413.65
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "ASTRAMICRO",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1892.5
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "AVALON",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2375.5
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "BEL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 412.4
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "BHARTIARTL",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1940
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "BLS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 276.47
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "CENTUM",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 5343.4
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "COFORGE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2180
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "CORONA",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2613
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "DATAPATTNS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 5225.6
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "DIACABS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 397.9
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "DOMS",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2237.3
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "EICHERMOT",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 8335
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "EMCURE",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 2235.7
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "ENGINERSIN",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 333.65
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "ENTERO",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 1746.2
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "FILATEX",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 102.96
+  },
+  {
+   "screen_id": "quality-momentum",
+   "symbol": "FORCEMOT",
+   "refused_on": "2026-12-24",
+   "price_at_refusal": 26525
   }
  ],
  "book_days": [
@@ -12014,22 +13486,44 @@
   {
    "date": "2026-12-24",
    "screen_id": "quality-momentum",
-   "equity": 84733.8,
-   "committed": 3286782.45,
+   "equity": 83174.41,
+   "committed": 4601372.45,
    "realised": 113062.66,
-   "unrealised": -28328.86,
-   "open_n": 1,
-   "benchmark_close": 23664.05
+   "unrealised": -29888.25,
+   "open_n": 5,
+   "benchmark_close": 23664.05,
+   "restated": {
+    "on": "2026-12-26T08:08:27.967Z",
+    "reason": "A weekly run dated this session was applied after the session's first book row was written; the row now counts its entries and exits.",
+    "was": {
+     "equity": 84733.8,
+     "committed": 3286782.45,
+     "realised": 113062.66,
+     "unrealised": -28328.86,
+     "open_n": 1
+    }
+   }
   },
   {
    "date": "2026-12-24",
    "screen_id": "all",
-   "equity": -116381.61,
-   "committed": 13813107.02,
+   "equity": -117941,
+   "committed": 15127697.02,
    "realised": 6723.85,
-   "unrealised": -123105.46,
-   "open_n": 14,
-   "benchmark_close": 23664.05
+   "unrealised": -124664.85,
+   "open_n": 18,
+   "benchmark_close": 23664.05,
+   "restated": {
+    "on": "2026-12-26T08:08:27.967Z",
+    "reason": "A weekly run dated this session was applied after the session's first book row was written; the row now counts its entries and exits.",
+    "was": {
+     "equity": -116381.61,
+     "committed": 13813107.02,
+     "realised": 6723.85,
+     "unrealised": -123105.46,
+     "open_n": 14
+    }
+   }
   }
  ],
  "aggregates": [
@@ -12081,8 +13575,8 @@
   {
    "screen_id": "quality-momentum",
    "as_of": "2026-12-24",
-   "n_picks": 10,
-   "n_open": 1,
+   "n_picks": 14,
+   "n_open": 5,
    "n_closed": 9,
    "n_void": 0,
    "win_rate": 0.67,
@@ -12096,15 +13590,15 @@
   {
    "screen_id": "all",
    "as_of": "2026-12-24",
-   "n_picks": 42,
-   "n_open": 14,
+   "n_picks": 46,
+   "n_open": 18,
    "n_closed": 28,
    "n_void": 0,
    "win_rate": 0.46,
    "expectancy_r": -0.04,
    "avg_win": 24576.95,
    "avg_loss": -20851.76,
-   "max_drawdown": -370020.24,
+   "max_drawdown": -371579.63,
    "longest_losing_streak": 7,
    "honesty": "n = 28 — too few to conclude anything"
   }
