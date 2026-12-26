@@ -63,11 +63,13 @@ async function getJSON(url, signal) {
 /** NSE quotes for up to 150 names, 50 a request. Answers { sym: quote } (possibly empty). */
 export async function nseQuotes(symbols, signal) {
   const list = [...new Set(symbols)].filter((s) => /^[A-Z0-9&-]{1,20}$/.test(s)).slice(0, 150);
-  const out = {};
+  const out = {}; let answered = false;
   for (let i = 0; i < list.length; i += 50) {
-    const j = await getJSON('/api/nse/quotes?s=' + encodeURIComponent(list.slice(i, i + 50).join(',')), signal).catch(() => null);
+    const j = await getJSON('/api/nse/quotes?s=' + encodeURIComponent(list.slice(i, i + 50).join(',')), signal);
+    if (j) answered = true;
     if (j?.quotes) Object.assign(out, j.quotes);
   }
+  if (!answered && list.length) throw new Error('NSE did not answer');
   return out;
 }
 
@@ -78,15 +80,19 @@ export async function nseQuotes(symbols, signal) {
  */
 export function mountNseCheck(symbols, { event = QUOTE_EVENT, every = 120_000 } = {}) {
   const hosts = [...document.querySelectorAll('[data-nse-check]')];
-  if (!hosts.length || !symbols.length) return () => {};
+  const names = [...new Set(symbols)].filter(Boolean);
+  if (!hosts.length || !names.length) return () => {};
   const ctl = new AbortController();
   let nse = null, shown = new Map(window.__paperQuoteState?.quotes ?? []);
+  const set = (html, state) => { for (const h of hosts) { h.hidden = false; h.dataset.nseState = state; if (h.innerHTML !== html) h.innerHTML = html; } };
+  const head = `<p class="nse-k"><span class="nse-dot" aria-hidden="true"></span>${NSE_TAG}</p>`;
+  set(head + '<p class="nse-foot">Reading NSE\u2019s prices for the open names\u2026</p>', 'reading');
   const paint = () => {
     if (!nse) return;
-    const html = checkHTML(compareQuotes(symbols, shown, nse), new Set(symbols).size);
-    for (const h of hosts) { h.hidden = !html; if (html && h.innerHTML !== html) h.innerHTML = html; }
+    const html = checkHTML(compareQuotes(names, shown, nse), names.length);
+    set(html || head + '<p class="nse-foot">NSE had no prices for these names just now. The figures above are unaffected.</p>', html ? 'ok' : 'empty');
   };
-  const load = () => nseQuotes(symbols, ctl.signal).then((q) => { nse = q; paint(); }).catch(() => {});
+  const load = () => nseQuotes(names, ctl.signal).then((q) => { nse = q; paint(); }).catch((e) => { if (e?.name !== 'AbortError' && !nse) set(head + '<p class="nse-foot">NSE did not answer just now. The figures above are unaffected.</p>', 'error'); });
   const onQuotes = (e) => { if (e?.detail?.quotes instanceof Map) { shown = e.detail.quotes; paint(); } };
   document.addEventListener(event, onQuotes);
   document.addEventListener(SHOWN_EVENT, onQuotes);

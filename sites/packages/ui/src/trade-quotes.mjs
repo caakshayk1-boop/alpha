@@ -6,12 +6,12 @@ export function attachTradeQuotes(site, paint) {
   const symbols = prices.map(el => el.dataset.quoteSymbol);
   const tradeRows = [...document.querySelectorAll('tr[data-live][data-entry],tr[data-live][data-pnl-id]')];
   for (const row of tradeRows) symbols.push(row.dataset.live);
-  if (!symbols.length) return () => {};
+  // NSE's own delayed prices, beside (never inside) the figures: a match count for the open names on the page (nse-live.mjs).
+  const stopNse = mountNseCheck([...symbols, ...[...document.querySelectorAll('tr[data-live]')].map(row => row.dataset.live)].filter(Boolean));
+  if (!symbols.length) return stopNse;
   const last = new WeakMap();
   const closePreview = true;
   const subscribe = quoteChannel(() => siteQuotes(site, symbols), PAPER_QUOTE_REFRESH_MS, {closePreview, stream: () => symbols});
-  // NSE's own delayed prices, beside (never inside) the figures: a match count for the open names (nse-live.mjs).
-  const stopNse = mountNseCheck(symbols);
   const stopQuotes = subscribe(state => {
     for (const el of prices) {
       // Position rows use only the mark accepted by the same calculation as the total.
