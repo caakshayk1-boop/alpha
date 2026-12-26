@@ -22,8 +22,17 @@ const PROTOCOL = '2025-03-26';
 const CACHE_ORIGIN = 'https://alpha.askakshay.com/__nse_v1';
 const TIMEOUT_MS = 8000;
 
-const sessions = new Map();   // server -> Promise<session id | ''>
-const inflight = new Map();   // cache key -> Promise<answer>
+// A promise must never outlive the request that made it (Workers refuses to settle it in another request), so only plain
+// strings are kept across requests: the open session ids. Pending work is shared only inside one request, keyed by its ctx.
+const sids = new Map();                 // server -> session id ('' when the server issues none)
+const perRequest = new WeakMap();       // ctx -> { sessions: Map<server, Promise>, inflight: Map<key, Promise> }
+const NO_CTX = {};
+function scope(ctx) {
+  const k = ctx && typeof ctx === 'object' ? ctx : NO_CTX;
+  let s = perRequest.get(k);
+  if (!s) { s = { sessions: new Map(), inflight: new Map() }; perRequest.set(k, s); }
+  return s;
+}
 
 /** Pure. An MCP HTTP answer (JSON or an SSE stream of JSON) -> the JSON-RPC message, or null. */
 export function parseRpc(text) {
@@ -61,14 +70,20 @@ async function openSession(server, fetcher) {
   return sid;
 }
 
+async function sessionId(server, fetcher, ctx) {
+  if (sids.has(server)) return sids.get(server);
+  const { sessions } = scope(ctx);
+  if (!sessions.has(server)) sessions.set(server, openSession(server, fetcher).then((sid) => { sids.set(server, sid); return sid; }).finally(() => sessions.delete(server)));
+  return sessions.get(server);
+}
+
 /** One JSON-RPC request on a server, with one fresh session on a session error. */
-export async function rpc(server, method, params, fetcher = fetch) {
+export async function rpc(server, method, params, fetcher = fetch, ctx) {
   if (!NSE[server]) throw new Error('unknown server');
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (!sessions.has(server)) sessions.set(server, openSession(server, fetcher).catch((e) => { sessions.delete(server); throw e; }));
-    const sid = await sessions.get(server);
+    const sid = await sessionId(server, fetcher, ctx);
     const r = await post(server, { jsonrpc: '2.0', id: 2, method, params }, sid, fetcher);
-    if ((r.status === 400 || r.status === 404) && attempt === 0) { sessions.delete(server); continue; }
+    if ((r.status === 400 || r.status === 404) && attempt === 0) { sids.delete(server); continue; }
     if (r.status >= 400) throw new Error(`${method} ${r.status}`);
     if (!r.msg) throw new Error(`${method} unreadable`);
     if (r.msg.error) throw new Error(`${method}: ${r.msg.error.message || 'error'}`);
@@ -84,6 +99,7 @@ export async function rpc(server, method, params, fetcher = fetch) {
 export async function cachedJob(id, ttl, fn, { ctx, cache = globalThis.caches?.default } = {}) {
   const req = new Request(`${CACHE_ORIGIN}/job/${encodeURIComponent(id)}`);
   if (cache) { const hit = await cache.match(req); if (hit) return hit.json(); }
+  const { inflight } = scope(ctx);
   if (inflight.has(req.url)) return inflight.get(req.url);
   const job = (async () => {
     try {
@@ -109,10 +125,11 @@ export async function nseTool(server, name, args = {}, { ttl = 60, ctx, fetcher 
   const key = keyFor(server, name, args);
   const fresh = new Request(key), last = new Request(key + '&__last=1');
   if (cache) { const hit = await cache.match(fresh); if (hit) return hit.json(); }
+  const { inflight } = scope(ctx);
   if (inflight.has(key)) return inflight.get(key);
   const job = (async () => {
     try {
-      const result = await (name === 'tools/list' ? rpc(server, 'tools/list', {}, fetcher) : rpc(server, 'tools/call', { name, arguments: args }, fetcher));
+      const result = await (name === 'tools/list' ? rpc(server, 'tools/list', {}, fetcher, ctx) : rpc(server, 'tools/call', { name, arguments: args }, fetcher, ctx));
       if (result && result.isError) throw new Error(String(toolData(result) || 'tool error').slice(0, 200));
       const body = { ok: true, data: name === 'tools/list' ? result : toolData(result), at: new Date().toISOString() };
       if (cache) {
