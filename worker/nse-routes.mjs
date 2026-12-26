@@ -61,6 +61,10 @@ export async function market(ctx, now = Date.now()) {
   const movers = part(mv, (d) => ({ index: 'NIFTY 50', gainers: (d?.gainers || []).map(mover).filter((r) => r.sym && r.ltp != null), losers: (d?.losers || []).map(mover).filter((r) => r.sym && r.ltp != null), at: d?.gainersUpdatedAt || null }));
   const breadth = part(br, (d) => ({ date: d?.date || null, advances: num(d?.advances), declines: num(d?.declines), unchanged: num(d?.unchanged), total: num(d?.total_stocks), ratio: num(d?.ad_ratio) }));
   const valuation = part(val, (d) => ({ index: d?.index || 'Nifty 50', date: d?.date || null, from: d?.window_from || null, pe: num(d?.pe?.current), pe_pct: num(d?.pe?.percentile), pe_median: num(d?.pe?.median), pb: num(d?.pb?.current), dy: num(d?.div_yield_pct?.current) }));
+  if (indices.ok && !indices.list.length) indices.ok = false;
+  if (movers.ok && !movers.gainers.length && !movers.losers.length) movers.ok = false;
+  if (breadth.ok && breadth.advances == null) breadth.ok = false;
+  if (valuation.ok && valuation.pe == null) valuation.ok = false;
   const ok = [indices, movers, breadth, valuation].some((p) => p.ok);
   return { ok, live: sessionLive(now), fetched_at: new Date(now).toISOString(), indices, movers, breadth, valuation };
 }
@@ -94,7 +98,15 @@ export async function quotes(url, ctx, now = Date.now()) {
   return { ...body, ...stamp };
 }
 
-export async function nseRoute(request, url, ctx, { preview = false } = {}) {
+const out = (body, maxAge = 30) => new Response(JSON.stringify({ ...LABEL, ...body }), {
+  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}`, 'access-control-allow-origin': '*' },
+});
+
+export async function nseRoute(request, url, ctx, opts = {}) {
+  try { return await route(request, url, ctx, opts); }
+  catch (e) { return out({ ok: false, error: 'NSE layer failed: ' + String(e?.message || e).slice(0, 200) }, 0); }
+}
+async function route(request, url, ctx, { preview = false } = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('GET only', { status: 405 });
   const path = url.pathname.replace(/\/+$/, '');
   if (path === '/api/nse/tools') {

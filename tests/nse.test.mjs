@@ -74,3 +74,19 @@ test('an end-of-day row becomes a dated close', async () => {
   assert.equal(closeOf({ symbol: 'bad sym', close: 1 }), null);
   assert.ok(MAX_QUOTES <= 30);
 });
+
+test('routes answer JSON end to end with a fake NSE', async () => {
+  const { nseRoute } = await import('../worker/nse-routes.mjs');
+  const saved = { caches: globalThis.caches, fetch: globalThis.fetch };
+  globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
+  globalThis.fetch = async (u, o) => { const b = JSON.parse(o.body); const res = b.method === 'tools/call' ? { content: [{ type: 'text', text: JSON.stringify(b.params.name === 'get_bulk_quote' ? { quotes: [{ symbol: 'INFY', close: 1083.5, prev_close: 1106, pct_change: -2.03, date: '2026-12-24' }] } : {}) }] } : {};
+    return new Response(b.id ? JSON.stringify({ jsonrpc: '2.0', id: b.id, result: res }) : '', { status: b.id ? 200 : 202, headers: { 'mcp-session-id': 'x' } }); };
+  try {
+    for (const p of ['/api/nse/quotes?s=INFY,TCS', '/api/nse/market', '/api/nse/nope']) {
+      const r = await nseRoute(new Request('https://a' + p), new URL('https://a' + p), { waitUntil() {} });
+      const j = await r.json();
+      assert.equal(j.delay, 'delayed 1–3 min', p);
+      if (p.includes('quotes') && !j.live) { assert.equal(j.quotes.INFY.px, 1083.5); assert.deepEqual(j.missing, ['TCS']); }
+    }
+  } finally { globalThis.caches = saved.caches; globalThis.fetch = saved.fetch; }
+});
