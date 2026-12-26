@@ -1,5 +1,5 @@
 // /api/nse/* on Alpha's Worker. See worker/nse.mjs for the source, its terms and the rules kept.
-import { nseTool, LABEL } from './nse.mjs';
+import { nseTool, cachedJob, LABEL } from './nse.mjs';
 import { istClock, isTradingDay } from '../apps/tripwire/src/calendar.ts';
 
 // Index names as NSE's live feed spells them, in the order pages show them.
@@ -65,25 +65,34 @@ export async function market(ctx, now = Date.now()) {
   return { ok, live: sessionLive(now), fetched_at: new Date(now).toISOString(), indices, movers, breadth, valuation };
 }
 
-export async function quotes(url, ctx, now = Date.now()) {
-  const syms = [...new Set((url.searchParams.get('s') || '').toUpperCase().split(',').map((x) => x.trim()).filter((x) => SYMBOL.test(x)))].slice(0, 50);
-  if (!syms.length) return { ok: false, error: 'no symbols' };
-  const ttl = sessionLive(now) ? 60 : 900;
-  const got = await pool(syms, 8, async (sym) => [sym, await nseTool('live', 'cm_get_stock_quote', { symbol: sym }, { ttl, ctx })]);
-  const out = {}, missing = [];
-  for (const [sym, r] of got) { const q = r.ok ? quoteOf(r.data) : null; if (q) out[sym] = q; else missing.push(sym); }
-  const body = { ok: Object.keys(out).length > 0, live: sessionLive(now), fetched_at: new Date(now).toISOString(), quotes: out, missing };
-  if (url.searchParams.get('close') === '1') {
-    const eod = await nseTool('eod', 'get_bulk_quote', { symbols: [...syms].sort() }, { ttl: 1800, ctx });
-    body.closes = eod.ok ? Object.fromEntries((eod.data?.quotes || []).filter((q) => q && SYMBOL.test(q.symbol || '') && num(q.close) != null).map((q) => [q.symbol, { close: num(q.close), date: q.date || null }])) : null;
-  }
-  return body;
+/** Pure. One get_bulk_quote row (end of day) -> our quote, or null. */
+export function closeOf(q) {
+  const px = num(q?.close);
+  if (!q || !SYMBOL.test(q.symbol || '') || px == null || px <= 0) return null;
+  return { px, prev: num(q.prev_close), pct: num(q.pct_change), open: num(q.open), high: num(q.high), low: num(q.low), volume: num(q.volume), t: /^\d{4}-\d{2}-\d{2}$/.test(q.date || '') ? `${q.date}T10:00:00.000Z` : null, close: true, date: q.date || null };
 }
+export const MAX_QUOTES = 30;   // a Worker request may make only so many upstream calls: pages ask for 30 names at a time
 
-
-const out = (body, maxAge = 30) => new Response(JSON.stringify({ ...LABEL, ...body }), {
-  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${maxAge}`, 'access-control-allow-origin': '*' },
-});
+// In the session: one live quote per name, fetched together and cached as one answer for 60 s. Outside it: NSE's official
+// end-of-day closes in one call (bhavcopy), cached 30 min. Either way a page's request costs a handful of upstream calls at most.
+export async function quotes(url, ctx, now = Date.now()) {
+  const syms = [...new Set((url.searchParams.get('s') || '').toUpperCase().split(',').map((x) => x.trim()).filter((x) => SYMBOL.test(x)))].sort().slice(0, MAX_QUOTES);
+  if (!syms.length) return { ok: false, error: 'no symbols' };
+  const live = sessionLive(now), stamp = { live, fetched_at: new Date(now).toISOString() };
+  if (!live) {
+    const eod = await nseTool('eod', 'get_bulk_quote', { symbols: syms }, { ttl: 1800, ctx });
+    const out = {};
+    if (eod.ok) for (const row of eod.data?.quotes || []) { const q = closeOf(row); if (q && syms.includes(row.symbol)) out[row.symbol] = q; }
+    return { ok: Object.keys(out).length > 0, ...stamp, basis: 'close', quotes: out, missing: syms.filter((s) => !out[s]), ...(eod.ok ? {} : { error: eod.error }) };
+  }
+  const body = await cachedJob(`live-quotes/${syms.join(',')}`, 60, async () => {
+    const got = await pool(syms, 6, async (sym) => [sym, await nseTool('live', 'cm_get_stock_quote', { symbol: sym }, { ttl: 60, ctx, cache: null })]);
+    const out = {};
+    for (const [sym, r] of got) { const q = r.ok ? quoteOf(r.data) : null; if (q) out[sym] = q; }
+    return { ok: Object.keys(out).length > 0, basis: 'intraday', quotes: out, missing: syms.filter((s) => !out[s]) };
+  }, { ctx });
+  return { ...body, ...stamp };
+}
 
 export async function nseRoute(request, url, ctx, { preview = false } = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('GET only', { status: 405 });

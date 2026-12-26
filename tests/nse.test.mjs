@@ -66,3 +66,11 @@ test('relay answers ok:false without an upstream and refuses writes', async () =
   const w = await relayNse(new Request('https://x/api/nse/market', { method: 'POST' }), { ALPHA: { fetch: () => new Response('{}') } });
   assert.equal(w.status, 405);
 });
+
+test('an end-of-day row becomes a dated close', async () => {
+  const { closeOf, MAX_QUOTES } = await import('../worker/nse-routes.mjs');
+  const q = closeOf({ symbol: 'TCS', close: 2474.9, prev_close: 2500, pct_change: -1, date: '2026-12-24' });
+  assert.equal(q.px, 2474.9); assert.equal(q.close, true); assert.equal(q.date, '2026-12-24'); assert.equal(q.t, '2026-12-24T10:00:00.000Z');
+  assert.equal(closeOf({ symbol: 'bad sym', close: 1 }), null);
+  assert.ok(MAX_QUOTES <= 30);
+});

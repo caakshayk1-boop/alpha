@@ -77,6 +77,28 @@ export async function rpc(server, method, params, fetcher = fetch) {
   throw new Error(`${method} failed`);
 }
 
+/**
+ * One cached JSON answer for a whole job (many tool calls), so a page's request costs one cache read and one write.
+ * fn() answers { ok, ... }; only ok answers are kept. Never throws.
+ */
+export async function cachedJob(id, ttl, fn, { ctx, cache = globalThis.caches?.default } = {}) {
+  const req = new Request(`${CACHE_ORIGIN}/job/${encodeURIComponent(id)}`);
+  if (cache) { const hit = await cache.match(req); if (hit) return hit.json(); }
+  if (inflight.has(req.url)) return inflight.get(req.url);
+  const job = (async () => {
+    try {
+      const body = await fn();
+      if (body?.ok && cache) {
+        const w = cache.put(req, new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } })).catch(() => {});
+        if (ctx?.waitUntil) ctx.waitUntil(w); else await w;
+      }
+      return body;
+    } catch (e) { return { ok: false, error: String(e.message || e).slice(0, 160) }; } finally { inflight.delete(req.url); }
+  })();
+  inflight.set(req.url, job);
+  return job;
+}
+
 const keyFor = (server, name, args) => `${CACHE_ORIGIN}/${server}/${encodeURIComponent(name)}?${new URLSearchParams(Object.entries(args || {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]))}`;
 
 /**

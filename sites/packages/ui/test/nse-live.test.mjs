@@ -23,3 +23,14 @@ test('formats India time and signed percentages', () => {
   assert.match(istStamp('2026-12-24T10:20:00.000Z'), /24 Dec, 3:50/);
   assert.equal(fmtPct(-0.96), '−0.96%'); assert.equal(fmtPct(1.2), '+1.20%');
 });
+
+test('ledger closes are compared only on the same day', async () => {
+  const { compareLedger, checkHTML: html } = await import('../src/nse-live.mjs');
+  const ledger = new Map([['A', { px: 100, day: '2026-12-24' }], ['B', { px: 50, day: '2026-12-23' }], ['C', { px: 10, day: '2026-12-24' }]]);
+  const nse = { A: { px: 100.2, close: true, date: '2026-12-24' }, B: { px: 60, close: true, date: '2026-12-24' }, C: { px: 11, close: true, date: '2026-12-24' } };
+  const led = compareLedger(['A', 'B', 'C'], ledger, nse);
+  assert.equal(led.checked, 2); assert.equal(led.agree, 1); assert.deepEqual(led.off.map((o) => o.sym), ['C']);
+  const out = html({ checked: 0, agree: 0, off: [], nseOnly: 3, latest: '' }, 3, led);
+  assert.match(out, /Ledger close vs NSE's official close, 24 Dec: <b>1 of 2<\/b>/);
+  assert.doesNotMatch(out, /nothing on this page to compare/);
+});

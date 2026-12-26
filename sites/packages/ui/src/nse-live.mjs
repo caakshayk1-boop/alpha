@@ -39,20 +39,62 @@ export function compareQuotes(symbols, shown, nse, tolerance = AGREE_PCT) {
   return { checked, agree, off, nseOnly, latest };
 }
 
+/**
+ * Pure. Compare the ledger's dated closes with NSE's official close for the same day. Only names whose ledger day equals NSE's
+ * close date are compared, so a ledger that has not yet run for the latest session is never called wrong.
+ * ledger: Map sym -> { px, day }   nse: { sym: { px, close, date } }
+ */
+export function compareLedger(symbols, ledger, nse, tolerance = AGREE_PCT) {
+  const off = []; let checked = 0, agree = 0, day = '';
+  for (const sym of new Set(symbols)) {
+    const n = nse?.[sym], l = ledger?.get?.(sym);
+    if (!n?.close || !l || !Number.isFinite(l.px) || l.px <= 0 || !n.date || l.day !== n.date) continue;
+    checked++; day = n.date;
+    const gap = (n.px / l.px - 1) * 100;
+    if (Math.abs(gap) <= tolerance) agree++; else off.push({ sym, shown: l.px, nse: n.px, gap });
+  }
+  off.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
+  return { checked, agree, off, day };
+}
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** Pure. The price-check block's inner HTML, or '' when NSE has nothing for these names. */
-export function checkHTML(cmp, total) {
+const offList = (off, a, b) => off.slice(0, 5).map((o) => `<li><b>${esc(o.sym)}</b><span>${a} ₹${fmtNum(o.shown)} · ${b} ₹${fmtNum(o.nse)}</span><em data-tone="${toneOf(o.gap)}">${fmtPct(o.gap)}</em></li>`).join('');
+const shortDay = (d) => (d ? new Date(d + 'T12:00:00+05:30').toLocaleDateString('en-IN', { ...IST, day: 'numeric', month: 'short' }) : '');
+
+/** Pure. The price-check block's inner HTML, or '' when NSE has nothing for these names. `led` is compareLedger's answer. */
+export function checkHTML(cmp, total, led = null) {
   const named = cmp.checked + cmp.nseOnly;
   if (!named) return '';
   const head = `<p class="nse-k"><span class="nse-dot" aria-hidden="true"></span>${NSE_TAG}</p>`;
   const when = cmp.latest ? ` NSE's last update ${esc(istStamp(cmp.latest))}.` : '';
-  let line;
-  if (cmp.checked) line = `<p class="nse-line"><b>${cmp.agree} of ${cmp.checked}</b> open names match NSE within ${AGREE_PCT}%.${when}</p>`;
-  else line = `<p class="nse-line">NSE prices for <b>${named} of ${total}</b> open names.${when} The page's own quotes are not showing, so there is nothing to compare yet.</p>`;
-  const rows = cmp.off.slice(0, 5).map((o) => `<li><b>${esc(o.sym)}</b><span>Shown ₹${fmtNum(o.shown)} · NSE ₹${fmtNum(o.nse)}</span><em data-tone="${toneOf(o.gap)}">${fmtPct(o.gap)}</em></li>`).join('');
-  const more = cmp.off.length > 5 ? `<p class="nse-foot">${cmp.off.length - 5} more differ.</p>` : '';
-  return head + line + (rows ? `<ul class="nse-off" role="list">${rows}</ul>` : '') + more + `<p class="nse-foot">${NSE_TERMS}</p>`;
+  const parts = [head];
+  if (cmp.checked) {
+    parts.push(`<p class="nse-line"><b>${cmp.agree} of ${cmp.checked}</b> prices shown here match NSE within ${AGREE_PCT}%.${when}</p>`);
+    const rows = offList(cmp.off, 'Shown', 'NSE');
+    if (rows) parts.push(`<ul class="nse-off" role="list">${rows}</ul>`);
+    if (cmp.off.length > 5) parts.push(`<p class="nse-foot">${cmp.off.length - 5} more differ.</p>`);
+  }
+  if (led?.checked) {
+    parts.push(`<p class="nse-line">Ledger close vs NSE's official close, ${esc(shortDay(led.day))}: <b>${led.agree} of ${led.checked}</b> match within ${AGREE_PCT}%.</p>`);
+    const rows = offList(led.off, 'Ledger', 'NSE');
+    if (rows) parts.push(`<ul class="nse-off" role="list">${rows}</ul>`);
+    if (led.off.length > 5) parts.push(`<p class="nse-foot">${led.off.length - 5} more differ.</p>`);
+  }
+  if (!cmp.checked && !led?.checked) parts.push(`<p class="nse-line">NSE prices for <b>${named} of ${total}</b> open names.${when} There is nothing on this page to compare them with yet.</p>`);
+  parts.push(`<p class="nse-foot">${NSE_TERMS}</p>`);
+  return parts.join('');
+}
+
+/** The ledger's dated marks on the page, read before any live price replaces them: each open row's last-price cell. */
+export function readLedger(doc = document) {
+  const out = new Map();
+  for (const cell of doc.querySelectorAll('[data-pos-key="last"][data-ledger-day], [data-pos-key="last"][data-book-mark]')) {
+    const sym = cell.closest('tr')?.dataset.live || cell.dataset.bookQuote;
+    const px = Number(cell.dataset.posSort), day = cell.dataset.ledgerDay || cell.dataset.bookMark;
+    if (sym && Number.isFinite(px) && px > 0 && /^\d{4}-\d{2}-\d{2}$/.test(day || '')) out.set(sym, { px, day });
+  }
+  return out;
 }
 
 async function getJSON(url, signal) {
@@ -60,12 +102,12 @@ async function getJSON(url, signal) {
   if (!r.ok) return null;
   return r.json().catch(() => null);
 }
-/** NSE quotes for up to 150 names, 50 a request. Answers { sym: quote } (possibly empty). */
+/** NSE quotes for up to 150 names, 30 a request (the Worker's limit). Answers { sym: quote } (possibly empty). */
 export async function nseQuotes(symbols, signal) {
   const list = [...new Set(symbols)].filter((s) => /^[A-Z0-9&-]{1,20}$/.test(s)).slice(0, 150);
   const out = {}; let answered = false;
-  for (let i = 0; i < list.length; i += 50) {
-    const j = await getJSON('/api/nse/quotes?s=' + encodeURIComponent(list.slice(i, i + 50).join(',')), signal);
+  for (let i = 0; i < list.length; i += 30) {
+    const j = await getJSON('/api/nse/quotes?s=' + encodeURIComponent(list.slice(i, i + 30).join(',')), signal);
     if (j) answered = true;
     if (j?.quotes) Object.assign(out, j.quotes);
   }
@@ -84,12 +126,13 @@ export function mountNseCheck(symbols, { event = QUOTE_EVENT, every = 120_000 } 
   if (!hosts.length || !names.length) return () => {};
   const ctl = new AbortController();
   let nse = null, shown = new Map(window.__paperQuoteState?.quotes ?? []);
+  const ledger = readLedger();
   const set = (html, state) => { for (const h of hosts) { h.hidden = false; h.dataset.nseState = state; if (h.innerHTML !== html) h.innerHTML = html; } };
   const head = `<p class="nse-k"><span class="nse-dot" aria-hidden="true"></span>${NSE_TAG}</p>`;
   set(head + '<p class="nse-foot">Reading NSE\u2019s prices for the open names\u2026</p>', 'reading');
   const paint = () => {
     if (!nse) return;
-    const html = checkHTML(compareQuotes(names, shown, nse), names.length);
+    const html = checkHTML(compareQuotes(names, shown, nse), names.length, compareLedger(names, ledger, nse));
     set(html || head + '<p class="nse-foot">NSE had no prices for these names just now. The figures above are unaffected.</p>', html ? 'ok' : 'empty');
   };
   const load = () => nseQuotes(names, ctl.signal).then((q) => { nse = q; paint(); }).catch((e) => { if (e?.name !== 'AbortError' && !nse) set(head + '<p class="nse-foot">NSE did not answer just now. The figures above are unaffected.</p>', 'error'); });
