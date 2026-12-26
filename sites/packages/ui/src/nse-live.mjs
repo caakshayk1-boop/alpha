@@ -2,12 +2,20 @@
    Reads Alpha's /api/nse/* (worker/nse.mjs), relayed by each site's Worker. Everything shown here is labelled
    "NSE · delayed 1–3 min" and stays beside, never inside, the ledger figures: no total, mark or row changes because of it.
    NSE's terms: information only, not for trading or commercial use. */
-import { QUOTE_EVENT } from './nse-quotes.mjs';
 export const NSE_TAG = 'NSE · delayed 1–3 min';
 export const NSE_TERMS = 'NSE data is for information only, not for trading. Ledger figures are unchanged.';
 export const AGREE_PCT = 0.5;
-/** Pages whose prices do not go through attachTradeQuotes (Tripwire's Book) announce what they show with this event. */
+/** Each page script announces the prices it actually shows with this event: detail { source, quotes: Map sym -> quote }.
+ *  Only these are compared, never the raw feed, because a row may reject a quote and keep its ledger mark. */
 export const SHOWN_EVENT = 'askakshay:nse-shown';
+/** Pure. One page script's announcement replaces that script's earlier one; the comparison uses all scripts' prices. */
+export function mergeShown(bySource, detail) {
+  if (!(detail?.quotes instanceof Map)) return null;
+  bySource.set(detail.source || 'page', detail.quotes);
+  const all = new Map();
+  for (const m of bySource.values()) for (const [k, v] of m) all.set(k, v);
+  return all;
+}
 
 const IST = { timeZone: 'Asia/Kolkata' };
 /** Pure. ISO time -> "24 Dec, 3:50 pm" in India time, or ''. */
@@ -120,12 +128,13 @@ export async function nseQuotes(symbols, signal) {
  * page's own delayed quotes when they change (QUOTE_EVENT carries them). Refreshes every 2 minutes while the page is open.
  * Returns a stop function.
  */
-export function mountNseCheck(symbols, { event = QUOTE_EVENT, every = 120_000 } = {}) {
+export function mountNseCheck(symbols, { every = 120_000 } = {}) {
   const hosts = [...document.querySelectorAll('[data-nse-check]')];
   const names = [...new Set(symbols)].filter(Boolean);
   if (!hosts.length || !names.length) return () => {};
   const ctl = new AbortController();
-  let nse = null, shown = new Map(window.__paperQuoteState?.quotes ?? []);
+  let nse = null, shown = new Map();
+  const bySource = new Map();
   const ledger = readLedger();
   const set = (html, state) => { for (const h of hosts) { h.hidden = false; h.dataset.nseState = state; if (h.innerHTML !== html) h.innerHTML = html; } };
   const head = `<p class="nse-k"><span class="nse-dot" aria-hidden="true"></span>${NSE_TAG}</p>`;
@@ -136,12 +145,11 @@ export function mountNseCheck(symbols, { event = QUOTE_EVENT, every = 120_000 } 
     set(html || head + '<p class="nse-foot">NSE had no prices for these names just now. The figures above are unaffected.</p>', html ? 'ok' : 'empty');
   };
   const load = () => nseQuotes(names, ctl.signal).then((q) => { nse = q; paint(); }).catch((e) => { if (e?.name !== 'AbortError' && !nse) set(head + '<p class="nse-foot">NSE did not answer just now. The figures above are unaffected.</p>', 'error'); });
-  const onQuotes = (e) => { if (e?.detail?.quotes instanceof Map) { shown = e.detail.quotes; paint(); } };
-  document.addEventListener(event, onQuotes);
+  const onQuotes = (e) => { const all = mergeShown(bySource, e?.detail); if (all) { shown = all; paint(); } };
   document.addEventListener(SHOWN_EVENT, onQuotes);
   load();
   const id = setInterval(() => { if (!document.hidden) load(); }, every);
-  return () => { ctl.abort(); clearInterval(id); document.removeEventListener(event, onQuotes); document.removeEventListener(SHOWN_EVENT, onQuotes); };
+  return () => { ctl.abort(); clearInterval(id); document.removeEventListener(SHOWN_EVENT, onQuotes); };
 }
 
 /** The market card's data: /api/nse/market (see worker/nse-routes.mjs for the shape). */

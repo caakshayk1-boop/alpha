@@ -2,6 +2,7 @@
 import { delayedOpenMark } from '@rb/paper-mark.ts';
 import { clearPriceGlow, glowPrice, quoteStamp } from '@askakshay/ui/nse-quotes';
 import { attachTradeQuotes } from '@askakshay/ui/trade-quotes';
+import { SHOWN_EVENT } from '@askakshay/ui/nse-live';
 import { paperQuoteFor, tone } from '@askakshay/ui/components/paper-pnl.mjs';
 import { openNetPercent, setPositionSort } from '@askakshay/ui/components/position-table.mjs';
 import { dir, pct, px, rsSigned } from '../lib/fmt.ts';
@@ -32,6 +33,7 @@ const rows = [...document.querySelectorAll<HTMLTableRowElement>('tr[data-live][d
 const stamp = document.querySelector<HTMLElement>('[data-live-stamp]');
 stopEntriesLive = attachTradeQuotes('rulebook', (state: { quotes: Map<string,{px:number;t:number;pct:number|null}>; phase: string; session: string; markSession: string }) => {
   let count = 0;
+  const shown = new Map<string, {px:number;t:number;pct:number|null}>();
   for (const row of rows) {
     const q = paperQuoteFor(state, row.input, Date.now());
     const m = q ? delayedOpenMark(row.input, q, state.markSession) : null;
@@ -44,6 +46,7 @@ stopEntriesLive = attachTradeQuotes('rulebook', (state: { quotes: Map<string,{px
     row.tr.classList.toggle('is-live', use && state.phase === 'continuous');
     if (use) {
       count++;
+      if (row.input.sym) shown.set(row.input.sym, q);
       row.price.textContent = px(q.px);
       row.price.dataset.posLastMove = q.pct == null ? 'unknown' : tone(q.pct);
       row.time.textContent = (state.phase === 'closed' ? 'Last trade · ' : 'Delayed · ') + quoteStamp(q.t);
@@ -68,6 +71,8 @@ stopEntriesLive = attachTradeQuotes('rulebook', (state: { quotes: Map<string,{px
     row.lastPrice = use ? q.px : null;
     row.basis = basis;
   }
+  // The NSE check compares only these accepted row prices, never a quote a row rejected (nse-live.mjs).
+  document.dispatchEvent(new CustomEvent(SHOWN_EVENT, { detail: { source: 'rows', quotes: shown } }));
   if (stamp && rows.length) {
     const basis = state.phase === 'closed' ? 'last trades (not the published close)' : 'delayed quotes';
     const text = count ? `${count} of ${rows.length} open rows use comparable ${basis}. Other rows keep their dated ledger values.`

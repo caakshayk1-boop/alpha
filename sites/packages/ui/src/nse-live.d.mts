@@ -11,7 +11,8 @@ export interface Comparison { checked: number; agree: number; off: { sym: string
 export declare function compareQuotes(symbols: string[], shown: Map<string, { px: number }>, nse: Record<string, NseQuote> | null, tolerance?: number): Comparison;
 export declare function checkHTML(cmp: Comparison, total: number, led?: LedgerComparison | null): string;
 export declare function nseQuotes(symbols: string[], signal?: AbortSignal): Promise<Record<string, NseQuote>>;
-export declare function mountNseCheck(symbols: string[], options?: { event?: string; every?: number }): () => void;
+export declare function mountNseCheck(symbols: string[], options?: { every?: number }): () => void;
+export declare function mergeShown(bySource: Map<string, Map<string, { px: number }>>, detail: { source?: string; quotes?: Map<string, { px: number }> } | null | undefined): Map<string, { px: number }> | null;
 export declare function nseMarket(signal?: AbortSignal): Promise<any>;
 export interface LedgerComparison { checked: number; agree: number; off: Comparison['off']; day: string }
 export declare function compareLedger(symbols: string[], ledger: Map<string, { px: number; day: string }>, nse: Record<string, NseQuote & { close?: boolean; date?: string | null }> | null, tolerance?: number): LedgerComparison;
