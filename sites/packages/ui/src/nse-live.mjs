@@ -6,6 +6,8 @@ import { QUOTE_EVENT } from './nse-quotes.mjs';
 export const NSE_TAG = 'NSE · delayed 1–3 min';
 export const NSE_TERMS = 'NSE data is for information only, not for trading. Ledger figures are unchanged.';
 export const AGREE_PCT = 0.5;
+/** Pages whose prices do not go through attachTradeQuotes (Tripwire's Book) announce what they show with this event. */
+export const SHOWN_EVENT = 'askakshay:nse-shown';
 
 const IST = { timeZone: 'Asia/Kolkata' };
 /** Pure. ISO time -> "24 Dec, 3:50 pm" in India time, or ''. */
@@ -87,9 +89,10 @@ export function mountNseCheck(symbols, { event = QUOTE_EVENT, every = 120_000 } 
   const load = () => nseQuotes(symbols, ctl.signal).then((q) => { nse = q; paint(); }).catch(() => {});
   const onQuotes = (e) => { if (e?.detail?.quotes instanceof Map) { shown = e.detail.quotes; paint(); } };
   document.addEventListener(event, onQuotes);
+  document.addEventListener(SHOWN_EVENT, onQuotes);
   load();
   const id = setInterval(() => { if (!document.hidden) load(); }, every);
-  return () => { ctl.abort(); clearInterval(id); document.removeEventListener(event, onQuotes); };
+  return () => { ctl.abort(); clearInterval(id); document.removeEventListener(event, onQuotes); document.removeEventListener(SHOWN_EVENT, onQuotes); };
 }
 
 /** The market card's data: /api/nse/market (see worker/nse-routes.mjs for the shape). */
