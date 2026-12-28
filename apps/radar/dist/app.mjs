@@ -1469,8 +1469,8 @@ async function rapid(){
  const c=clock()
  if(pendingQuotes)return c.active?pollTape():undefined
  if(c.active&&pack&&!quoteError&&ticks?.healthy()&&Date.now()-lastFull<15000)return
- if(!pack||c.active||quoteError||Date.now()-lastFull>=60000||c.active!==view.c.active)return poll()
- if(fastFail||Date.now()-lastTapeCheck>=9000)return pollTape()
+ if(!pack||c.active||quoteError||Date.now()-lastFull>=6e5||c.active!==view.c.active)return poll()
+ if(c.active&&(fastFail||Date.now()-lastTapeCheck>=9000))return pollTape()
 }
 // Trades pushed by /api/stream (worker/ticks.mjs) for what is on screen. The same checks as a polled price: a trade must be newer
 // than the one shown, the previous close always comes from the polled packet, and the session rules in session.mjs still decide.
@@ -1478,7 +1478,7 @@ let ticks=null,scopeView=null
 async function startTicks(){
  const {tickStream,visibleSymbols}=await import('./tick-stream.mjs')
  const shown=()=>{
-  if(!pack)return []
+  if(!pack||!clock().active)return []
   const out=new Set(Object.keys(instruments).filter(k=>pack.tape?.[k]).map(k=>'^'+k)),edge=innerHeight+200
   for(const el of (panel.open?panel:document).querySelectorAll('[data-quote^="₹"],[data-price-name]')){
    const y=el.getBoundingClientRect().top
@@ -2106,7 +2106,7 @@ function folio(){
  const tick=(k,n,t,stamp,ts=0)=>quote('folio-'+k,n,t,'folio-'+stamp,ts)
  const row=(action,name,number,when,cls='')=>btn(action,`<small>${name} <span>${when}</span></small><strong>${number}</strong>`,cls)
  return `<section class="folio" aria-label="Market figures">
- ${row(session?'instrument:NIFTY':'metric:0','Nifty 50',tick('nifty',v,fmt(v),day,session?q[2]:0)+` <em class="${color(diff)}">${pct(diff)}</em>`,session?(view.c.active?'Last trade · ':'Delayed · ')+timeOf(q[2],true)+' IST':'Close · '+date(day))}
+ ${row(session?'instrument:NIFTY':'metric:0','Nifty 50',tick('nifty',v,fmt(v),day,session?q[2]:0)+` <em class="${color(diff)}">${pct(diff)}</em>`,session?(view.c.active?'Delayed · ':'Last trade · ')+timeOf(q[2],true)+' IST':'Close · '+date(day))}
  ${row('breadth','Breadth',`<span class="pos">↑ ${tick('up',bre.up,fmt(bre.up,0),sessionDay())}</span> <span class="neg">↓ ${tick('down',bre.down,fmt(bre.down,0),sessionDay())}</span>`,date(sessionDay()))}
  ${['fii','dii'].map((key,i)=>row('metric:'+(2+i),key.toUpperCase()+' net',`<span class="${color(f[key])}">${tick(key,f[key],pnl(f[key]),f.date)}</span> <em>Cr</em>`,(f.date<sessionDay()?'Latest · ':'Flows · ')+date(f.date))).join('')}
  ${row('gate','Swing setups',`<span class="${g.on?'pos':'warn'}">${g.on?'Open':'Paused'}</span> <em>${g.on?g.passed+'/'+g.checks.length+' checks':['Trend','50-day','Breadth','VIX'][g.checks.findIndex(x=>!x.ok)]+' fails'}</em>`,'Gate · '+date(g.date),'gateCell')}
@@ -2147,7 +2147,7 @@ function indexData(){
  const intraday=session?sessionLine(pack?.lines?.NIFTY,q).map(p=>p[1]):[]
  const line=intraday.length>1?intraday:b.history.map(x=>x.nifty).filter(finite).slice(-20)
  const caption=intraday.length>1?'Intraday':line.length>1?line.length+' closes · '+date(b.nifty_date):'History unavailable'
- const when=session?(view.c.active?'Last trade · ':'Delayed · ')+date(day)+' · '+timeOf(q[2],true)+' IST':'Close · '+date(day,true)
+ const when=session?(view.c.active?'Delayed · ':'Last trade · ')+date(day)+' · '+timeOf(q[2],true)+' IST':'Close · '+date(day,true)
  return {level,diff,prev,day,session,ts:session?q[2]:0,line,caption,when}
 }
 function indexTile(){

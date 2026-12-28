@@ -64,3 +64,25 @@ test('The radar beam turns only while NSE is open, and says the market is closed
  assert.ok(/still\|\|!trading\?1/.test(src),'no opening sweep after hours')
  assert.ok(src.includes("'Market closed'"))
 })
+test('The sector strip can show the week and the month on a wider scale (28 Dec 2026)',async()=>{
+ const {place,PERIODS,distance}=await import('../dist/scope.mjs')
+ const {blips}=place(Array.from({length:6},(_,i)=>({sym:'S'+i,sector:'Tech',mcap_cr:100+i,r1d:i-3,r1w:2*i,r1m:-i,price:10})))
+ assert.equal(blips[0].w,0);assert.equal(blips[5].m,-5)
+ assert.deepEqual(Object.keys(PERIODS),['1D','1W','1M'])
+ // Each period's widest grid line lands inside the radar's scale.
+ for(const [f,grid] of Object.values(PERIODS))assert.ok(distance(Math.max(...grid)/f)<=1&&distance(Math.min(...grid)/f)>=0)
+ const src=readFileSync(new URL('../dist/scope.mjs',import.meta.url),'utf8')
+ assert.match(src,/class="scopePer"/);assert.match(src,/perBox\.hidden=!focusZone/)
+})
+test('My companies puts the Watchlist on the radar and dims the rest',()=>{
+ const src=readFileSync(new URL('../dist/scope.mjs',import.meta.url),'utf8')
+ assert.match(src,/mineBt\.hidden=!n\|\|zoomed\(\)/)
+ assert.match(src,/only\(\)&&!stars\.has\(o\.sym\)/)
+ assert.match(src,/if\(only\(\)\)want=mineRows/)
+})
+test('After the close Radar stops the fast checks, the stream and the NSE timer',()=>{
+ const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8'),nse=readFileSync(new URL('../dist/nse.mjs',import.meta.url),'utf8')
+ assert.match(app,/lastFull>=6e5/);assert.match(app,/if\(c\.active&&\(fastFail/);assert.match(app,/if\(!pack\|\|!clock\(\)\.active\)return \[\]/)
+ assert.match(nse,/document\.hidden\|\|!marketActiveNow\(\)/);assert.doesNotMatch(nse,/nseBreadth/)
+ assert.doesNotMatch(app,/view\.c\.active\?'Last trade · '/)
+})

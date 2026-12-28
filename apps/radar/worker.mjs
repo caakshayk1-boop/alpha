@@ -127,7 +127,7 @@ async function rank(env,statements,date,asOf){
  }catch(err){why=String(err?.message||'').match(/\b\d{3,6}\b/)?.[0]||'model-unavailable'}
  return json({date,asOf,source:'fallback',reason:why,text:null},asOf?60:900)
 }
-async function handle(request,env){
+async function handle(request,env,ctx){
  const {pathname:path}=new URL(request.url)
  if(/^\/(?:markets|news|watch|books|search|settings|learn\/[a-z]+|company\/[A-Z0-9%&-]{1,60}\/alert)\/?$/.test(path)){
  if(!['GET','HEAD'].includes(request.method))return new Response('Read only',{status:405})
@@ -150,7 +150,7 @@ async function handle(request,env){
  if(path==='/api/history')return await history(env,new URL(request.url).searchParams.get('s'))
  if(path==='/api/chart'||path==='/api/intraday')return await priceChart(env,path.slice(5),new URL(request.url).searchParams)
  if(path==='/api/position')return await paperPosition(env,new URL(request.url).searchParams.get('s')||'')
- if(path==='/api/headlines')return await headlines(env)
+ if(path==='/api/headlines')return await headlines(env,ctx)
  if(path==='/api/book')return await tripwireBook(env)
  if(path==='/api/pnl')return await booksPnl(env)
  if(path==='/api/synopsis')return await synopsis(env,new URL(request.url).searchParams.get('mode')==='session')
@@ -292,12 +292,30 @@ async function business([url,publisher]){
  return normal('news',items)
 }
 
-function headlines(env){
- return cache('headlines-v4',async()=>{
+// News freshness (28 Dec 2026). Building the list waits on seven outside feeds, which took several seconds when the 55-second
+// copy had expired, so News showed the stored feed (hours old) until it finished. The last list is now kept for six hours and
+// served at once while a fresh one builds in the background. The same story from two hosts (www.rbi.org.in and rbi.org.in)
+// counts once, so duplicates no longer take places in the hundred.
+const lastHeadlines=new Request('https://radar.askakshay.com/cache/v1/headlines-last')
+export const titleKey=t=>(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,80)
+export function freshList(all){
+ const seen=new Set()
+ return all.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).filter(x=>{const k=titleKey(x.title);if(seen.has(k))return false;seen.add(k);return true}).slice(0,100)
+}
+async function headlines(env,ctx){
+ const hit=await caches.default.match(new Request('https://radar.askakshay.com/cache/v1/headlines-v5'))
+ if(hit)return hit
+ const build=cache('headlines-v5',async()=>{
  const all=(await settled([...channels.map(business),call(env,'TRIPWIRE','news/catchup').then(v=>normal('wire',v)),call(env,'TRIPWIRE','news').then(v=>normal('wire',v))])).filter(Boolean).flat().filter(onTopic)
  if(!all.length)throw Error()
- return json(all.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,100),55)
+ const list=freshList(all)
+ await caches.default.put(lastHeadlines,json(list,21600)).catch(()=>{})
+ return json(list,55)
  })
+ const last=ctx&&await caches.default.match(lastHeadlines)
+ if(!last)return build
+ ctx.waitUntil(build.catch(()=>{}))
+ return new Response(last.body,{headers:{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})
 }
 
 import {questions,evidence} from './dist/research.mjs'

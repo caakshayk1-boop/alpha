@@ -16,3 +16,15 @@ test('News drops procedural notices, explainers and stories that only matched a 
  assert.ok(!t('ATHER ENERGY LIMITED Option Chain',['ATHERENERG']))
  assert.ok(!t('Delivery rider walks 20 km to return a lost wallet'))
 })
+test('News drops routine regulator notices and counts one story once (28 Dec 2026)',async()=>{
+ assert.ok(!t('Money Market Operations as on December 27, 2026'))
+ assert.ok(!t('Directions under Section 35A read with Section 56 of the Banking Regulation Act, 1949 - Innovative Co-operative Urban Bank Limited, New Delhi - Extension of Period'))
+ const {freshList}=await import('../worker.mjs')
+ const list=freshList([{title:'RBI cuts repo',date:'2026-12-28T10:00:00Z',url:'https://rbi.org.in/a'},{title:'RBI cuts repo',date:'2026-12-28T10:00:00Z',url:'https://www.rbi.org.in/a'},{title:'Nifty ends higher',date:'2026-12-28T11:00:00Z'}])
+ assert.deepEqual(list.map(x=>x.title),['Nifty ends higher','RBI cuts repo'])
+})
+test('News serves the last list at once while a fresh one builds',async()=>{
+ const src=(await import('node:fs')).readFileSync(new URL('../worker.mjs',import.meta.url),'utf8')
+ assert.match(src,/ctx\.waitUntil\(build/)
+ assert.match(src,/headlines\(env,ctx\)/)
+})
