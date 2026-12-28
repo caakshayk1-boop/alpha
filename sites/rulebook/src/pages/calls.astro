@@ -52,7 +52,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
   {book && <div class="wrap" data-mo="5"><p class="asof note">Account figures at the ledger close of {dmy(L.as_of)}.</p></div>}
   </div>
 
-  <TradePnl />
+  <TradePnl showEstimate />
 
   <section class="wrap chapter-lite" aria-labelledby="open-h">
     <h2 id="open-h" class="t-section">Open entries</h2>

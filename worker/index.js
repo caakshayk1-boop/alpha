@@ -22,6 +22,7 @@ import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, fa
 
 import { Ticks, tickStream } from './ticks.mjs';
 import { nseRoute } from './nse-routes.mjs';
+import { pnlLive } from './pnl-live.js';
 export { Rum, Waitlist, Ticks };
 
 const RAW = 'https://raw.githubusercontent.com/caakshayk1-boop/trading-dashboard/main/docs';
@@ -975,6 +976,9 @@ export default {
     }
     if (url.pathname === '/api/position' || url.pathname === '/api/position/') {
       return withHeaders(await familyPosition(request, ctx));
+    }
+    if (url.pathname === '/api/pnl-live' || url.pathname === '/api/pnl-live/') {
+      return withHeaders(await pnlLive(ctx));
     }
     if (url.pathname === '/api/pnl' || url.pathname === '/api/pnl/') {
       return pnl(ctx);
