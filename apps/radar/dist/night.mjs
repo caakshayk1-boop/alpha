@@ -67,7 +67,7 @@ export const terms={
  average:['200-day average','The mean closing price over 200 trading sessions.','An average of ₹90 means a ₹99 close is 10% above it.'],
  roce:['Return on capital','Operating profit as a percentage of capital employed.','₹15 in operating profit on ₹100 of capital gives 15%.'],
  rsi:['RSI','A momentum measure from 0 to 100 that compares recent gains and losses.','Equal average gains and losses give a reading of 50.'],
- gate:['New paper entries','Tripwire records new entries only when every market check passes.','When one check fails, new entries pause. Existing records can still close.'],
+ gate:['Swing market gate','New Swing setups are recorded only when every market check passes.','When one check fails, new entries pause. Existing records can still close.'],
  risk:['Risk units (R)','One R is the original amount at risk in a paper position.','If one R is ₹100, a gain of ₹50 is +0.5 R before costs.'],
  pnl:['Paper P&L','The gain or loss on a simulated position.','A ₹500 paper holding marked at ₹540 is up ₹40 before costs.'],
  median:['Sector median','The middle percentage change when the companies in a sector are sorted by performance.','For −1%, +2% and +6%, the median is +2%.'],

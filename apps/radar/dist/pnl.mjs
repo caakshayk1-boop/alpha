@@ -29,19 +29,19 @@ function loadLive(){
  liveAt=Date.now();return live=fetch('/api/pnl-live').then(r=>r.ok?r.json():null).catch(()=>null)
 }
 const hm=s=>fin(s)?new Date(s*1000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'}):''
-function liveLine(v,open){
+function liveLine(v,open,asOf){
  if(!v||!v.priced&&!open)return ''
  const tag=open?'Live · delayed':'Last trades · unofficial'
  if(!v.complete||!fin(v.liveTotal))return `<p class="pnlLive pnlLiveWait"><small>${tag}</small> ${v.priced} of ${v.n} open positions priced so far. The live estimate shows once every one has a price.</p>`
- return `<div class="pnlLive"><small>${tag}${v.newest?' · '+hm(v.newest):''}</small><p><b class="${tone(v.liveTotal)}">${money(v.liveTotal)}</b> in all · open <b class="${tone(v.liveOpen)}">${short(v.liveOpen)}</b> · <span class="${tone(v.delta)}">${short(v.delta)}</span> since the close</p><p class="pnlLiveNote">Estimate from ${v.priced} of ${v.n} open positions at delayed prices, before sell charges. The ledger figures above stay the record.</p></div>`
+ return `<div class="pnlLive"><small>${tag}${v.newest?' · '+hm(v.newest):''}</small><p><b class="${tone(v.liveTotal)}">${money(v.liveTotal)}</b> in all · open <b class="${tone(v.liveOpen)}">${short(v.liveOpen)}</b> · <span class="${tone(v.delta)}">${short(v.delta)}</span> since the ${day(asOf)} close</p><p class="pnlLiveNote">Estimate from ${v.priced} of ${v.n} open positions at delayed prices, before sell charges. The ledger figures above stay the record.</p></div>`
 }
 function book(b,lv,open){
  const alt=[fin(b.share)?sg(b.share)+Math.abs(b.share).toFixed(2)+'%':'',fin(b.r)?R(b.r):''].filter(Boolean).join(' · ')
  const dd=b.fromPeak?`<span><small>From best close</small><b class="${tone(b.fromPeak.value)}">${b.fromPeak.value===0?'At best':short(b.fromPeak.value)}</b></span>`:b.drawdown?`<span><small>Deepest fall</small><b class="neg">${b.drawdown.unit==='R'?R(b.drawdown.value):short(b.drawdown.value)}</b></span>`:''
  return `<article class="pnlBook" data-ok="${b.reconciles?'yes':'no'}">
  <div class="pnlTop"><span><b>${esc(b.name)}</b><small>Paper · close of ${day(b.asOf)}</small></span><small class="pnlTie">${b.reconciles?'Ties to its ledger':'Does not tie to its ledger'}</small></div>
- <div class="pnlHero"><span><strong class="${tone(b.total)}">${money(b.total)}</strong><small>${esc(alt)}${b.day?`${alt?' · ':''}<b class="${tone(b.day.value)}">${short(b.day.value)}</b> ${b.curveKind==='total'?'since previous close':'booked at the close'}`:''}</small></span>${spark(b.curve||[])}</div>
- ${liveLine(lv,open)}<p class="pnlRead">${esc(b.read)}</p>${!b.reconciles&&b.mismatch?`<p class="pnlWarn">${esc(b.mismatch)}</p>`:''}
+ <div class="pnlHero"><span><strong class="${tone(b.total)}">${money(b.total)}</strong><small>${esc(alt)}${b.day?`${alt?' · ':''}<b class="${tone(b.day.value)}">${short(b.day.value)}</b> ${b.curveKind==='total'?'on '+day(b.asOf):'booked on '+day(b.asOf)}`:''}</small></span>${spark(b.curve||[])}</div>
+ ${liveLine(lv,open,b.asOf)}<p class="pnlRead">${esc(b.read)}</p>${!b.reconciles&&b.mismatch?`<p class="pnlWarn">${esc(b.mismatch)}</p>`:''}
  <div class="pnlFacts"><span><small>Open · ${b.open.n}</small><b class="${tone(b.open.value)}">${short(b.open.value)}</b></span><span><small>Booked · ${b.booked.n}</small><b class="${tone(b.booked.value)}">${short(b.booked.value)}</b></span>${dd}${b.hit?`<span><small>Hit rate</small><b>${esc(b.hit.text)}</b></span>`:''}</div>
  ${b.up||b.down?`<p class="pnlMovers">${b.up?`<span>Helped most <b>${esc(b.up.sym)}</b> <b class="pos">${short(b.up.value)}</b></span>`:''}${b.down?`<span>Hurt most <b>${esc(b.down.sym)}</b> <b class="neg">${short(b.down.value)}</b></span>`:''}</p>`:''}
  ${b.href?`<a class="pnlLink" href="${esc(b.href)}" rel="noopener">Full P&amp;L on ${esc(b.name)}</a>`:''}
