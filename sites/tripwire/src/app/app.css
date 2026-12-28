@@ -182,3 +182,7 @@ html[data-look=radar] .hub[data-desk].tw .today-lead .muted { font-size: 13px; }
 .tw .tw-you{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .tw .tw-you a{display:grid;gap:3px;padding:14px 16px;text-decoration:none;color:var(--ink)}
 .tw .tw-you b{font:600 17px/1.2 var(--display)}.tw .tw-you small{color:var(--ink-2);font-size:13px}
+
+/* 28 Dec 2026: the night's counts are buttons that open their names in place (TwApp RunDetail). */
+.tw .tw-run-btn{display:grid;justify-items:center;gap:2px;width:100%;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
+.tw .tw-run-chev{display:none}

@@ -11,6 +11,7 @@ import { paperPnl } from '../lib/paper-pnl.ts';
 import { reconcileAccount } from '../lib/record-trust.ts';
 import type { RbData } from './logic.ts';
 import { rulebookSmart } from '../lib/pnl-smart.ts';
+import { rulebookFacts, rulebookReview } from '../lib/review.ts';
 
 const DAY = 86_400_000;
 export function appData(): RbData {
@@ -41,5 +42,6 @@ export function appData(): RbData {
     }),
     open, waiting: rows.filter((t) => t.status === 'pending').map((t) => ({ sym: t.symbol, screen: t.screen_id })), closed,
     stats: { n: st.n, wins: st.wins, best: st.best, worst: st.worst, avgHold: st.avgHold },
+    review: rulebookReview(rulebookFacts(rows, SCREENS, ruleText, L.config, L.as_of, [...L.runs].map((r) => r.run_date).sort()[0] ?? null)),
   };
 }
