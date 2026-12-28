@@ -150,3 +150,55 @@ test("on-demand brief uses supplied evidence and is cached in bookmarks and feed
   assert.equal(n, 1);
   assert(map.get("saved")[0].ai);
 });
+test("no-code browsers have independent bookmarks and valid old sessions retain theirs", async () => {
+  globalThis.FILES = {};
+  const { NewsDesk } = await import("./worker.mjs");
+  const { DatabaseSync } = await import("node:sqlite");
+  const sqlite = new DatabaseSync(":memory:");
+  const sql = {
+    exec: (q, ...args) => {
+      const stmt = sqlite.prepare(q);
+      if (stmt.columns().length) return { toArray: () => stmt.all(...args) };
+      return { rowsWritten: stmt.run(...args).changes };
+    },
+  };
+  const desk = new NewsDesk(
+    { storage: { sql, getAlarm: async () => Date.now() + 600000 } },
+    { LOGIN_DIGEST: "old" },
+  );
+  desk.db.set("feed", {
+    at: Date.now(),
+    success: Date.now(),
+    items: cluster([r]),
+  });
+  desk.db.set("saved", [{ id: "legacy" }]);
+  const call = (cookie = "", b) =>
+    desk.fetch(
+      new Request("https://test/api", {
+        headers: {
+          origin: "https://test",
+          cookie,
+          "content-type": "application/json",
+        },
+        method: b ? "POST" : "GET",
+        body: JSON.stringify(b),
+      }),
+    );
+  const a = await call();
+  assert.equal(a.status, 200);
+  assert.deepEqual((await a.json()).saved, []);
+  const cookie = a.headers.get("set-cookie").split(";")[0];
+  await call(cookie, { action: "save", id: r.link, on: true });
+  assert.equal((await (await call(cookie)).json()).saved[0].id, r.link);
+  assert.deepEqual((await (await call()).json()).saved, []);
+  const old = crypto.randomUUID() + crypto.randomUUID();
+  const id = Buffer.from(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(old)),
+  ).toString("hex");
+  desk.db.set("session:old:" + id, Date.now() + 20000);
+  assert.equal(
+    (await (await call("__Host-newsx=" + old)).json()).saved[0].id,
+    "legacy",
+  );
+  sqlite.close();
+});

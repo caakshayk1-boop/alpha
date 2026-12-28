@@ -17,8 +17,23 @@ const cookie = (token) => ({
     "__Host-newsx=" +
     token +
     "; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=" +
-    (token ? 2592000 : 0),
+    31536000,
 });
+function scoped(db, prefix) {
+  const name = (k) =>
+    k === "feed" ||
+    k === "push" ||
+    k.startsWith("fetch:") ||
+    k.startsWith("ai:")
+      ? k
+      : prefix + k;
+  return {
+    get: (k) => db.get(name(k)),
+    set: (k, v) => db.set(name(k), v),
+    once: (k, v) => db.once(name(k), v),
+    clean: db.clean,
+  };
+}
 export class NewsDesk {
   constructor(state, env) {
     this.env = env;
@@ -45,10 +60,15 @@ export class NewsDesk {
           k,
           JSON.stringify(v),
         ).rowsWritten,
+      subscriptions: () =>
+        sql
+          .exec("select k from store where k glob 'reader:*:sub' and v!='null'")
+          .toArray()
+          .map((r) => r.k.slice(0, -3)),
       remove: (k) => sql.exec("delete from store where k=?", k),
       clean: (t) =>
         sql.exec(
-          "delete from store where ((k like 'fetch:%' or k like 'ai:%' or k like 'slot:%' or k like 'sent:%' or k like 'attempt:%') and cast(v as integer) < ?) or (k like 'session:%' and cast(v as integer)<?)",
+          "delete from store where ((k like 'fetch:%' or k like 'ai:%' or k like 'slot:%' or k like 'sent:%' or k like 'attempt:%' or k like 'reader:%:sent:%' or k like 'reader:%:slot:%') and cast(v as integer) < ?) or (k like 'session:%' and cast(v as integer)<?)",
           t,
           Date.now(),
         ).rowsWritten,
@@ -63,6 +83,14 @@ export class NewsDesk {
       true,
     );
     if (!r.ok) throw Error("News refresh failed");
+    for (const prefix of this.db.subscriptions()) {
+      await service(
+        new Request("https://newsx.askakshay.com/api"),
+        { ...this.env, deliveryOnly: true },
+        scoped(this.db, prefix),
+        true,
+      );
+    }
   }
   async fetch(req) {
     const { env, db } = this;
@@ -72,44 +100,50 @@ export class NewsDesk {
     if (req.method === "POST" && req.headers.get("Origin") !== url.origin)
       return reply(403);
     if (Number(req.headers.get("content-length")) > 64000) return reply(413);
-    const token = req.headers
-      .get("cookie")
-      ?.match(/(?:^|;\s*)__Host-newsx=([a-f0-9-]{72})(?:;|$)/)?.[1];
-    const key =
-      "session:" + env.LOGIN_DIGEST + ":" + (token ? await hash(token) : "");
-    if (req.method === "POST" && req.headers.get("x-brief") === "out") {
-      db.remove(key);
-      return reply(200, cookie(""));
-    }
-    if (req.method === "POST" && req.headers.get("x-brief") === "in") {
-      const payload = await req.json().catch(() => ({}));
-      const ip = req.headers.get("CF-Connecting-IP") || "unknown";
-      const attempt =
-        "attempt:" + (await hash(ip)) + ":" + Math.floor(Date.now() / 600000);
-      const attempts = db.get(attempt) || 0;
-      if (attempts >= 10) return reply(429);
-      db.set(attempt, attempts + 1);
+    const token =
+      req.headers
+        .get("cookie")
+        ?.match(/(?:^|;\s*)__Host-newsx=([a-f0-9-]{72})(?:;|$)/)?.[1] ||
+      crypto.randomUUID() + crypto.randomUUID();
+    const id = await hash(token);
+    // Keep previously verified devices connected to their original data.
+    const legacy = "session:" + env.LOGIN_DIGEST + ":" + id;
+    const owner = db.get(legacy) > Date.now();
+    if (owner) db.set(legacy, Date.now() + 31536000000);
+    const reader = owner ? db : scoped(db, "reader:" + id + ":");
+    if (req.method === "POST") {
+      const body = await req.clone().text();
+      if (body.length > 64000) return reply(413);
+      let action;
+      try {
+        action = JSON.parse(body)?.action;
+      } catch {
+        return reply(400);
+      }
       if (
-        !env.LOGIN_DIGEST ||
-        (await hash(String(payload?.password || "").trim())) !==
-          env.LOGIN_DIGEST
+        !["save", "prefs", "push", "refresh", "ask", "brief"].includes(action)
       )
-        return reply(401);
-      const value = crypto.randomUUID() + crypto.randomUUID();
-      db.set(
-        "session:" + env.LOGIN_DIGEST + ":" + (await hash(value)),
-        Date.now() + 2592000000,
-      );
-      db.remove(attempt);
-      return reply(200, cookie(value));
+        return reply(400);
+      if (action === "ask" || action === "brief") {
+        const ip = await hash(req.headers.get("CF-Connecting-IP") || "unknown");
+        const bucket = "quota:" + Math.floor(Date.now() / 3600000);
+        const count = db.get(bucket + ip) || 0,
+          total = db.get(bucket) || 0;
+        if (count >= 30 || total >= 100)
+          return Response.json(
+            { error: "Hourly AI limit reached. Please try later." },
+            { status: 429 },
+          );
+        db.set(bucket + ip, count + 1);
+        db.set(bucket, total + 1);
+      }
     }
-    if (!token || db.get(key) <= Date.now()) return reply(401);
     let alarm = await this.storage.getAlarm();
     if (!alarm || alarm < Date.now() - 60000) {
       alarm = Date.now() + 600000;
       await this.storage.setAlarm(alarm);
     }
-    return service(
+    const result = await service(
       req,
       {
         AI: env.AI,
@@ -117,8 +151,10 @@ export class NewsDesk {
         CLAUDE_MODEL: env.CLAUDE_MODEL,
         alarm,
       },
-      db,
+      reader,
     );
+    result.headers.set("Set-Cookie", cookie(token)["Set-Cookie"]);
+    return result;
   }
 }
 function desk(env) {

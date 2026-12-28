@@ -137,10 +137,10 @@ export async function service(req, env, db, job = false) {
       weights: Object.fromEntries(
         topics.map((_, i) => [
           i,
-          Math.max(-5, Math.min(5, Number(weights[i]) || 0)),
+          Math.max(-5, Math.min(5, Number(weights?.[i]) || 0)),
         ]),
       ),
-      saved: saved.slice(0, 100),
+      saved: [],
       topics: b.topics,
       onboard: true,
     });
@@ -149,6 +149,8 @@ export async function service(req, env, db, job = false) {
   if (b.action === "push") {
     const sub = b.sub;
     if (sub) {
+      if (!URL.canParse(sub.endpoint) || !sub.keys?.auth || !sub.keys?.p256dh)
+        return json({}, 400);
       const u = new URL(sub.endpoint);
       if (
         u.protocol !== "https:" ||
@@ -194,6 +196,7 @@ export async function service(req, env, db, job = false) {
   if (b.action === "ask") {
     if (!env.ANTHROPIC_API_KEY && !env.AI)
       return json({ error: "AI is not connected." }, 503);
+    if (!Array.isArray(b.ids) || typeof b.q !== "string") return json({}, 400);
     const evidence = b.ids
       .slice(0, 10)
       .map((id) => rank(feed.items, p).find((s) => s.id === id))
@@ -217,6 +220,7 @@ export async function service(req, env, db, job = false) {
     }
   }
   if (
+    !env.deliveryOnly &&
     (feed.health?.length < feeds.length ||
       now - feed.at > (b.action === "refresh" ? 60000 : 540000)) &&
     (await db.once("fetch:" + Math.floor(now / 60000), now))
@@ -315,7 +319,7 @@ export async function service(req, env, db, job = false) {
   return json({
     foreground: true,
     alarm: env.alarm,
-    logout: true,
+
     prefs: p,
     items: sorted,
     health: feed.health,

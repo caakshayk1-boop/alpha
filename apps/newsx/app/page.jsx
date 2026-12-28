@@ -28,17 +28,16 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { topics } from "../topics.mjs";
-async function call(body, login) {
+async function call(body) {
   const r = await fetch("/api", {
     method: body ? "POST" : "GET",
     cache: "no-store",
     headers: {
       "content-type": "application/json",
-      ...(login ? { "x-brief": login } : {}),
     },
     body: JSON.stringify(body),
   });
-  if (r.status === 401) throw Error("Sign in");
+
   if (!r.ok)
     throw Error(
       (await r.json().catch(() => ({}))).error ||
@@ -78,8 +77,7 @@ export default function Home() {
     timer.current = setTimeout(() => N(""), 4000);
   }
   function fail(e) {
-    if (e.message === "Sign in") D(null);
-    else msg(e.message);
+    msg(e.message);
   }
   async function load(refresh = false) {
     L(true);
@@ -88,10 +86,6 @@ export default function Home() {
       const id = new URLSearchParams(location.search).get("story");
       if (id) d.items.sort((a, b) => Number(b.id === id) - Number(a.id === id));
       D(d);
-      if (!d.prefs.onboard) {
-        P(d.prefs);
-        V("Settings");
-      }
     } catch (e) {
       fail(e);
     } finally {
@@ -256,36 +250,8 @@ export default function Home() {
       <main>
         <section className="login">
           {logo}
-          {data === null ? (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                  await call({ password: e.target.password.value }, "in");
-                  load();
-                } catch {
-                  msg("Check your access code");
-                }
-              }}
-            >
-              <h1>Your private edition</h1>
-              <input
-                name="password"
-                type="password"
-                placeholder="Personal access code"
-                autoComplete="current-password"
-                required
-              />
-              <button className="solid">Sign in</button>
-            </form>
-          ) : (
-            <>
-              <p>
-                {busy ? "Gathering reports…" : "Unable to open your edition."}
-              </p>
-              {!busy && <button onClick={() => load()}>Retry</button>}
-            </>
-          )}
+          <p>{busy ? "Gathering reports…" : "Unable to open your edition."}</p>
+          {!busy && <button onClick={() => load()}>Retry</button>}
           {note}
         </section>
       </main>
@@ -649,16 +615,10 @@ export default function Home() {
                 Reset learning
               </button>
             </details>
-            {data.logout && (
-              <button
-                onClick={async () => {
-                  await call({}, "out");
-                  location.reload();
-                }}
-              >
-                Sign out
-              </button>
-            )}
+            <p>
+              Bookmarks and preferences belong to this browser. Clearing its
+              cookies starts a new edition.
+            </p>
           </section>
         ) : (
           <>
