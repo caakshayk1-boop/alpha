@@ -107,6 +107,13 @@ test('a stock whose single share costs more than the position size is voided wit
 test('BOOK SIZING (ADR-014): a call is sized to the Rs 3.3 lakh ticket, and only names in the run\'s taken list become picks', () => {
   const bars: Bars = { A: { '2026-11-17': bar(1, 1, 1, 100) }, B: { '2026-11-17': bar(1, 1, 1, 100) } };
   const L = step(emptyLedger(), '2026-11-17', [run('2026-11-17', ['A', 'B'], { taken: ['A'], skipped: [{ symbol: 'B', why: 'The book is full: 30 positions are running.' }] })], bars);
-  assert.equal(L.config.ticket, 330000); assert.equal(L.config.capital, 10000000); assert.equal(L.config.max_open, 30); assert.equal(L.picks.length, 1); assert.equal(L.picks[0].symbol, 'A'); assert.equal(L.picks[0].fills[0].qty, 3300); assert.equal(L.runs[0].skipped![0].symbol, 'B');
+  assert.equal(L.config.ticket, 500000); assert.equal(L.config.ticket_before, 330000, 'a fill before 29 Dec 2026 keeps the old size'); assert.equal(L.config.capital, 10000000); assert.equal(L.config.max_open, 20); assert.equal(L.picks.length, 1); assert.equal(L.picks[0].symbol, 'A'); assert.equal(L.picks[0].fills[0].qty, 3300); assert.equal(L.runs[0].skipped![0].symbol, 'B');
   assert.equal(L.transitions[0].entered.length, 2, 'both still count as listed by the screen');
+});
+
+test('SIZE (28 Dec 2026): a fill from 29 Dec 2026 takes the Rs 5 lakh ticket; one before keeps Rs 3.3 lakh', () => {
+  const bars: Bars = { A: { '2026-12-24': bar(1, 1, 1, 100) }, C: { '2027-01-01': bar(1, 1, 1, 100) } };
+  let L = step(emptyLedger(), '2026-12-24', [run('2026-12-24', ['A'], { taken: ['A'] })], bars);
+  L = step(L, '2027-01-01', [run('2027-01-01', ['A', 'C'], { taken: ['C'] })], bars);
+  assert.equal(L.picks.find((p) => p.symbol === 'A')!.fills[0].qty, 3300); assert.equal(L.picks.find((p) => p.symbol === 'C')!.fills[0].qty, 5000);
 });

@@ -32,7 +32,14 @@ export const bookRulesOf = (asOf: string): BookRules => (asOf >= BOOK_POLICY_FRO
 /** The rupees put into one pick under the rules of its night. */
 export const ticketFor = (p: { asOf: string; engine: string }, full: number): number => (bookRulesOf(p.asOf) === 'book-2' ? full * (TICKET_WEIGHT[p.engine] ?? 0.5) : full);
 export const TICKET = 100000;
-export interface AutoCfg { maxOpen: number; ticket: number }
+/** 28 Dec 2026, the sizing review (owner chose "As suggested"): the live tickets (₹25,000 Momentum, ₹50,000 Quality) cap the ₹50 lakh book near 20% in use.
+ *  Risk-based sizing runs ON PAPER beside the live book from PAPER_SIZING.from for four weeks, and switches only on his yes. A pick's quantity is the rupees it
+ *  may lose at its stop divided by the distance from the signal close to the stop, at most `maxPosition` rupees in one name, and a pick is refused when it
+ *  would take the capital in use past `capital`. Replayed on the two months to 24 Dec it made about ₹5.8 lakh against ₹1.2 lakh, with rupee swings about
+ *  ten times larger and most of the gain from Momentum, the engine that led in that market. The live book never uses it. */
+export interface RiskSizing { from: string; risk: Record<string, number>; maxPosition: number; capital: number }
+export const PAPER_SIZING: RiskSizing = { from: '2026-12-28', risk: { MOM: 20000, QLT: 10000 }, maxPosition: 500000, capital: 5_000_000 };
+export interface AutoCfg { maxOpen: number; ticket: number; sizing?: RiskSizing }
 export const DEFAULT_CFG: AutoCfg = { maxOpen: MAX_OPEN_NOW, ticket: TICKET };
 export interface AutoPos { pick: LedgerPick; qty: number; takenAt: number }
 export interface Refusal { pick: LedgerPick; why: string }
@@ -73,10 +80,13 @@ export function planAutoBook(l: Ledger, cfg: AutoCfg = DEFAULT_CFG): AutoPlan {
       if (timing.state === 'waiting' || timing.state === 'missed') { no(timing.reason); continue; }
       const held = [...taken.filter((t) => holdsSlot(l.outcomes[t.pick.id], night)), ...oldReservations.filter((t) => night <= t.through)];
       if (held.some((t) => t.pick.sym === p.sym)) { no('The same name is already held.'); continue; }
-      const ticket = ticketFor(p, cfg.ticket); const qty = Math.floor(ticket / p.ref);
-      if (!(p.ref > 0) || qty < 1) { no(`One share costs more than the ${inr0(ticket)} ticket.`); continue; }
+      const sz = cfg.sizing && p.asOf >= cfg.sizing.from ? cfg.sizing : null;
+      const ticket = ticketFor(p, cfg.ticket);
+      const qty = sz ? (p.ref > p.stop && p.stop > 0 ? Math.floor(Math.min((sz.risk[p.engine] ?? 0) / (p.ref - p.stop), sz.maxPosition / p.ref)) : 0) : Math.floor(ticket / p.ref);
+      if (!(p.ref > 0) || qty < 1) { no(sz ? 'No whole share fits the risk limit for this pick.' : `One share costs more than the ${inr0(ticket)} ticket.`); continue; }
       const cap = maxOpenFor(night, cfg); if (held.length >= cap) { no(`The book is full: ${cap} positions are running.`); continue; }
       if (bookRulesOf(p.asOf) === 'book-2' && p.sector && held.filter((t) => t.pick.sector === p.sector).length >= SECTOR_CAP) { no(`${SECTOR_CAP} positions are already running in ${p.sector}; the book holds no more than that in one sector.`); continue; }
+      if (sz && held.reduce((a, t) => a + ('qty' in t ? t.qty * t.pick.ref : 0), 0) + qty * p.ref > sz.capital) { no(`It would take the capital in use past ${inr0(sz.capital)}.`); continue; }
       taken.push({ pick: p, qty, takenAt: timing.state === 'ready' ? timing.taken : takenAtFor(night) });
       log.push({ day: night, kind: 'taken', sym: p.sym, engine: p.engine, id: p.id, text: `Taken: ${p.sym} (${p.engine}), ${qty} shares, about ${inr0(qty * p.ref)} at the signal close of ${inr0(p.ref)}, stop ${inr0(p.stop)}. Enters at the next open.` });
     }

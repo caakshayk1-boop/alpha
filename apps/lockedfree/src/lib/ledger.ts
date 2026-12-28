@@ -3,7 +3,7 @@
  *  next open after the first run where it no longer passes; initial risk (R) is measured to a fixed STOP_PCT below entry; a daily low at or under
  *  the stop exits at the stop, or at the open if it gapped through. Bars missing for a session leave the pick pending/open: nothing is invented. */
 import { evaluate, type Fill, r2 } from './accounting.ts';
-import { chargesFor, CHARGES_VERSION } from './charges.ts'; import { ruleFor, timeLimit, type ExitRule } from './exitrules.ts'; import { CAPITAL, MAX_OPEN, SECTOR_CAP, TICKET } from './book.ts'; import { PAUSED } from './screens.ts';
+import { chargesFor, CHARGES_VERSION } from './charges.ts'; import { ruleFor, timeLimit, type ExitRule } from './exitrules.ts'; import { CAPITAL, MAX_OPEN, SECTOR_CAP, SIZE_FROM, TICKET, TICKET_BEFORE } from './book.ts'; import { PAUSED } from './screens.ts';
 export const SCHEMA = 'rulebook-ledger/1';
 export const NOTIONAL = 100000, STOP_PCT = 20, SMALL_N = 30;   // NOTIONAL is the legacy position size, used only when a ledger's config has no ticket
 /** 'signal-close' (ADR-013, owner request): a pick fills at the CLOSE of the day it is listed, and a dropped pick exits at the close of the run that drops it. 'next-open' (ADR-006): the next session's open. */
@@ -30,7 +30,7 @@ export const dayPnl = (d: BookDay): number => d.equity;
 export interface Aggregate { screen_id: string; as_of: string; n_picks: number; n_open: number; n_closed: number; n_void: number; win_rate: number | null; expectancy_r: number | null;
   avg_win: number | null; avg_loss: number | null; max_drawdown: number; longest_losing_streak: number; honesty: string | null }
 export interface Ledger { schema: string; as_of: string | null; built_on: string | null;
-  config: { charges_version: string; stop_pct: number; notional: number; benchmark: string; entry_basis?: EntryBasis; capital?: number; ticket?: number; max_open?: number; sector_cap?: number };
+  config: { charges_version: string; stop_pct: number; notional: number; benchmark: string; entry_basis?: EntryBasis; capital?: number; ticket?: number; max_open?: number; sector_cap?: number; ticket_before?: number; size_from?: string };
   screens: { id: string; name: string; version: number; started_on: string }[]; runs: RunIn[]; picks: Pick[];
   voids: { pick_id: string; date: string; reason: string }[]; transitions: { screen_id: string; run_date: string; entered: string[]; exited: string[]; still_in: string[] }[];
   refusals: { screen_id: string; symbol: string; refused_on: string; price_at_refusal: number | null }[]; book_days: BookDay[]; aggregates: Aggregate[];
@@ -38,7 +38,7 @@ export interface Ledger { schema: string; as_of: string | null; built_on: string
   benchmark_start?: { date: string; close: number; source: string } }
 export interface Inputs { as_of: string; built_on: string; runs: RunIn[]; bars: Bars; benchmark_close: number | null; screens?: Ledger['screens'] }
 
-export const emptyLedger = (basis: EntryBasis = 'signal-close', ticket: number = TICKET): Ledger => ({ schema: SCHEMA, as_of: null, built_on: null, config: { charges_version: CHARGES_VERSION, stop_pct: STOP_PCT, notional: ticket, benchmark: '^CRSLDX (Nifty 500 price index, no dividends)', entry_basis: basis, capital: CAPITAL, ticket, max_open: MAX_OPEN, sector_cap: SECTOR_CAP },
+export const emptyLedger = (basis: EntryBasis = 'signal-close', ticket: number = TICKET): Ledger => ({ schema: SCHEMA, as_of: null, built_on: null, config: { charges_version: CHARGES_VERSION, stop_pct: STOP_PCT, notional: ticket, benchmark: '^CRSLDX (Nifty 500 price index, no dividends)', entry_basis: basis, capital: CAPITAL, ticket, max_open: MAX_OPEN, sector_cap: SECTOR_CAP, ...(ticket === TICKET ? { ticket_before: TICKET_BEFORE, size_from: SIZE_FROM } : {}) },
   screens: [], runs: [], picks: [], voids: [], transitions: [], refusals: [], book_days: [], aggregates: [] });
 
 /** Honesty label for any statistic. */
@@ -52,13 +52,15 @@ const sellFill = (date: string, qty: number, px: number): Fill => ({ date, side:
 /** One share costs more than the position size: the pick is voided with its reason (it stays on the record), never bought as an oversized single share. */
 function unaffordable(p: Pick, px: number, date: string, ticket: number): boolean { if (Math.floor(ticket / px) >= 1) return false; p.status = 'voided'; p.voided = { date, reason: `one share costs ₹${px.toLocaleString('en-IN')}, more than the ₹${ticket.toLocaleString('en-IN')} position size, so no whole share could be bought` }; return true; }
 /** Advance one pick through every bar it has not yet seen. Deterministic: depends only on the pick and the bars. */
-function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, basis: EntryBasis, ticket: number): void {
+/** The ticket a buy on `date` takes: positions bought from the ledger's size_from take its ticket, earlier ones its ticket_before (28 Dec 2026: ₹5 lakh from 29 Dec, ₹3.3 lakh before). */
+const sizeFor = (date: string, ticket: number, before: { from?: string; ticket?: number }): number => (before.from && before.ticket && date < before.from ? before.ticket : ticket);
+function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, basis: EntryBasis, ticket: number, before: { from?: string; ticket?: number } = {}): void {
   if (p.status === 'closed' || p.status === 'voided') return;
   const close = basis === 'signal-close', paused = PAUSED[p.screen_id];
   if (p.status === 'pending' && paused && p.first_listed_run >= paused.on) { p.status = 'voided'; p.voided = { date: paused.on, reason: 'its screen was paused before the entry fill' }; return; }
   if (p.status === 'pending') {
-    if (close) { const d = p.first_listed_run, b = bars?.[d]; if (!b || d > asOf || !(b.c > 0)) return; if (unaffordable(p, b.c, d, ticket)) return; p.fills.push(buyFill(d, b.c, ticket)); p.rule = ruleFor(p.screen_id); p.stop = r2(b.c * (1 - p.rule.stop_pct / 100)); p.status = 'open'; }
-    else { const d = dates(bars, p.first_listed_run)[0]; if (!d || d > asOf) return; const px = bars![d].o; if (!(px > 0)) return; if (unaffordable(p, px, d, ticket)) return; p.fills.push(buyFill(d, px, ticket)); p.rule = ruleFor(p.screen_id); p.stop = r2(px * (1 - p.rule.stop_pct / 100)); p.status = 'open'; }
+    if (close) { const d = p.first_listed_run, b = bars?.[d]; if (!b || d > asOf || !(b.c > 0)) return; const t = sizeFor(d, ticket, before); if (unaffordable(p, b.c, d, t)) return; p.fills.push(buyFill(d, b.c, t)); p.rule = ruleFor(p.screen_id); p.stop = r2(b.c * (1 - p.rule.stop_pct / 100)); p.status = 'open'; }
+    else { const d = dates(bars, p.first_listed_run)[0]; if (!d || d > asOf) return; const px = bars![d].o; if (!(px > 0)) return; const t = sizeFor(d, ticket, before); if (unaffordable(p, px, d, t)) return; p.fills.push(buyFill(d, px, t)); p.rule = ruleFor(p.screen_id); p.stop = r2(px * (1 - p.rule.stop_pct / 100)); p.status = 'open'; }
   }
   const entryDate = p.fills[0].date; const qty = p.fills.reduce((a, f) => a + (f.side === 'buy' ? f.qty : -f.qty), 0); const entryPx = p.fills[0].price;
   // Calls entered before ADR-017 get the rule of their screen once, before any of them had exited (n closed was 0); the fills are untouched
@@ -114,7 +116,7 @@ export function buildNext(prev: Ledger, inp: Inputs): Ledger {
     }
     for (const sym of run.refused ?? []) L.refusals.push({ screen_id: run.screen_id, symbol: sym, refused_on: run.run_date, price_at_refusal: inp.bars[sym]?.[run.run_date]?.c ?? null });
   }
-  const basis = L.config.entry_basis ?? 'next-open', ticket = L.config.ticket ?? NOTIONAL; for (const p of L.picks) { advance(p, inp.bars[p.symbol], inp.as_of, basis, ticket); if (p.status === 'voided' && p.voided && !L.voids.find((v) => v.pick_id === p.id)) L.voids.push({ pick_id: p.id, date: p.voided.date, reason: p.voided.reason }); }
+  const basis = L.config.entry_basis ?? 'next-open', ticket = L.config.ticket ?? NOTIONAL, before = { from: L.config.size_from, ticket: L.config.ticket_before }; for (const p of L.picks) { advance(p, inp.bars[p.symbol], inp.as_of, basis, ticket, before); if (p.status === 'voided' && p.voided && !L.voids.find((v) => v.pick_id === p.id)) L.voids.push({ pick_id: p.id, date: p.voided.date, reason: p.voided.reason }); }
   // book day: one append-only row per screen and for "all", for this as_of. A same-session rebuild that applied a new weekly run (the Friday nightly writes the
   // Friday row, then Friday's weekly run lands on Saturday and fills at Friday's close) restates that day's rows; any other existing row is never replaced.
   const ids = [...new Set(L.picks.map((p) => p.screen_id).concat(L.screens.map((s) => s.id)))].sort();
