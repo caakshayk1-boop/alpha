@@ -1,3 +1,5 @@
+import { script } from "../narration.mjs";
+import { Radio, Ribbon } from "./Radio.jsx";
 import { edition } from "../edition.mjs";
 import {
   ChevronLeft,
@@ -46,6 +48,7 @@ async function call(body) {
   return r.json();
 }
 export default function Home() {
+  const radio = useRef(null);
   const [data, D] = state(),
     [view, V] = state("Today"),
     [topic, T] = state(-1),
@@ -101,17 +104,16 @@ export default function Home() {
       .then((r) => r.pushManager?.getSubscription())
       .then((s) => U(!!s))
       .catch(() => {});
-    return () => window.speechSynthesis?.cancel();
   }, []);
   useEffect(() => {
-    if (!data || view === "Settings") return;
+    if (!data || playing || view === "Settings") return;
     const id = setInterval(() => {
       if (!document.hidden) load();
     }, 600000);
     return () => clearInterval(id);
-  }, [view, !!data]);
+  }, [view, !!data, playing]);
   function go(v) {
-    window.speechSynthesis?.cancel();
+    radio.current?.stop();
     H(false);
     V(v);
     C(0);
@@ -343,7 +345,7 @@ export default function Home() {
   function reset() {
     C(0);
     A("");
-    window.speechSynthesis?.cancel();
+    radio.current?.stop();
     H(false);
   }
   function selectTopic(i) {
@@ -352,6 +354,8 @@ export default function Home() {
   }
   function step(i) {
     if (i >= 0 && i < list.length) {
+      if (playing && !radio.current.jump(list[i].id))
+        radio.current.start(list, i);
       C(i);
       if (i > index) mark(current);
     }
@@ -439,25 +443,30 @@ export default function Home() {
       {topics[s.topic]} <span> · {age(s.at)}</span>
     </small>
   );
+  const spokenSeconds = Math.max(
+    1,
+    Math.ceil(
+      list
+        .slice(today ? index : 0)
+        .reduce((n, s) => n + script(s).split(/\s+/).length, 0) /
+        2.6 /
+        (Number(localStorage.nxSpeed) || 1),
+    ),
+  );
   function listen() {
-    if (!window.speechSynthesis)
-      return msg("Audio unavailable on this device.");
-    speechSynthesis.cancel();
-    if (playing) return H(false);
-    H(true);
-    list.forEach((s, i) => {
-      const u = new SpeechSynthesisUtterance(
-        s.title +
-          ". " +
-          (s.summary || "") +
-          (s.ai ? ". Why it matters. " + s.why : ""),
+    if (playing) radio.current?.reveal();
+    else radio.current.start(list, today ? index : 0);
+    if (today && innerWidth < 850)
+      requestAnimationFrame(() =>
+        document
+          .querySelector(".stack")
+          ?.scrollIntoView({
+            block: "start",
+            behavior: matchMedia("(prefers-reduced-motion:reduce)").matches
+              ? "instant"
+              : "smooth",
+          }),
       );
-      u.onend = () => {
-        if (i === list.length - 1) H(false);
-      };
-      u.onerror = () => H(false);
-      speechSynthesis.speak(u);
-    });
   }
   const settings = view === "Settings";
   const time = (t) =>
@@ -468,14 +477,28 @@ export default function Home() {
     });
   return (
     <div className={dark ? "dark" : ""}>
-      <main>
+      <main
+        className={(playing ? "withRadio " : "") + (today ? "editionHome" : "")}
+      >
+        <Radio
+          ref={radio}
+          onActive={H}
+          onStory={(s) => {
+            const i = list.findIndex((x) => x.id === s.id);
+            if (i >= 0) C(i);
+          }}
+          onRead={mark}
+        />
         <header>
           {logo}
           <div>
             <button
               aria-label="Refresh"
               disabled={busy}
-              onClick={() => load(true)}
+              onClick={() => {
+                if (playing) radio.current.stop();
+                load(true);
+              }}
             >
               <RefreshCw className={busy ? "spin" : ""} />
             </button>
@@ -616,6 +639,10 @@ export default function Home() {
               </button>
             </details>
             <p>
+              Listen uses synthetic narration. Tap Luna or Orion in the player
+              to switch voices. Speed and voice are remembered on this device.
+            </p>
+            <p>
               Bookmarks and preferences belong to this browser. Clearing its
               cookies starts a new edition.
             </p>
@@ -645,9 +672,19 @@ export default function Home() {
                         : "Ask NewsX"}
                 </h1>
                 {!!list.length && (
-                  <button className="play" onClick={listen}>
-                    {playing ? <Square /> : <Headphones />}
-                    {playing ? "Stop" : "Listen"}
+                  <button
+                    className="listenNow"
+                    aria-label={playing ? "Player" : "Listen"}
+                    onClick={listen}
+                  >
+                    <Headphones />
+                    <span>{playing ? "Player" : "Listen"}</span>
+                    {!playing && today && (
+                      <span className="estimate" aria-hidden="true">
+                        ~{Math.floor(spokenSeconds / 60)}:
+                        {String(spokenSeconds % 60).padStart(2, "0")}
+                      </span>
+                    )}
                   </button>
                 )}
               </div>
@@ -782,6 +819,7 @@ export default function Home() {
                           step(index + (b.clientX < a.clientX ? 1 : -1));
                       }}
                     >
+                      <Ribbon />
                       <div className="rail">
                         {list.map((s, i) => (
                           <button
@@ -835,6 +873,7 @@ export default function Home() {
                           <button
                             onClick={() => {
                               mark(current);
+                              if (playing) radio.current.stop();
                               C(0);
                             }}
                           >
@@ -846,7 +885,12 @@ export default function Home() {
                     </div>
                     <div className="row queue">
                       <h2>In this brief</h2>
-                      <span>
+                      <span className="counter">
+                        <em
+                          style={{
+                            "--angle": (completed / list.length) * 360 + "deg",
+                          }}
+                        />
                         {completed} of {list.length} read
                       </span>
                     </div>
@@ -981,6 +1025,16 @@ export default function Home() {
                     </div>
                   </div>
                   <h2>{focus.title}</h2>
+                  <button
+                    className="listenNow"
+                    onClick={() => {
+                      dialog.current.close();
+                      radio.current.start([focus], 0);
+                    }}
+                  >
+                    <Headphones />
+                    Listen to story
+                  </button>
                   {insight(focus)}
                   {problem && <p role="status">{problem}</p>}
                   <h3>
