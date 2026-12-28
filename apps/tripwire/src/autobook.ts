@@ -86,7 +86,7 @@ export function planAutoBook(l: Ledger, cfg: AutoCfg = DEFAULT_CFG): AutoPlan {
       if (!(p.ref > 0) || qty < 1) { no(sz ? 'No whole share fits the risk limit for this pick.' : `One share costs more than the ${inr0(ticket)} ticket.`); continue; }
       const cap = maxOpenFor(night, cfg); if (held.length >= cap) { no(`The book is full: ${cap} positions are running.`); continue; }
       if (bookRulesOf(p.asOf) === 'book-2' && p.sector && held.filter((t) => t.pick.sector === p.sector).length >= SECTOR_CAP) { no(`${SECTOR_CAP} positions are already running in ${p.sector}; the book holds no more than that in one sector.`); continue; }
-      if (sz && held.reduce((a, t) => a + t.qty * t.pick.ref, 0) + qty * p.ref > sz.capital) { no(`It would take the capital in use past ${inr0(sz.capital)}.`); continue; }
+      if (sz && held.reduce((a, t) => a + ('qty' in t ? t.qty * t.pick.ref : 0), 0) + qty * p.ref > sz.capital) { no(`It would take the capital in use past ${inr0(sz.capital)}.`); continue; }
       taken.push({ pick: p, qty, takenAt: timing.state === 'ready' ? timing.taken : takenAtFor(night) });
       log.push({ day: night, kind: 'taken', sym: p.sym, engine: p.engine, id: p.id, text: `Taken: ${p.sym} (${p.engine}), ${qty} shares, about ${inr0(qty * p.ref)} at the signal close of ${inr0(p.ref)}, stop ${inr0(p.stop)}. Enters at the next open.` });
     }
