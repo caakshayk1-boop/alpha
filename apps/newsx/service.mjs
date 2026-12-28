@@ -183,21 +183,18 @@ export async function service(req, env, db, job = false) {
     if (
       (env.ANTHROPIC_API_KEY || env.AI) &&
       selected.length &&
-      (await db.once("ai:" + Math.floor(now / 36e5), now))
+      (await db.once("ai:v2:" + Math.floor(now / 36e5), now))
     ) {
       try {
-        const result = JSON.parse(
-          (
-            await ai(
+        const raw=await ai(
               env,
-              "Return only a JSON array in input order of {summary,why}. Up to 60 words per summary. Give one specific relevance sentence for a retail FP&A manager and CA tracking NSE, Gulf careers, KL, Kolkata and content automation. No recommendations.",
+              "Return ONLY a valid JSON array in input order, one object per group, with exactly two string keys "summary" and "why". Up to 60 words per summary. Give one specific relevance sentence for a retail FP&A manager and CA tracking NSE, Gulf careers, KL, Kolkata and content automation. No recommendations.",
               selected.map((s) => s.sources.map((r) => [r.title, r.excerpt])),
-            )
-          ).replace(/\x60\x60\x60(json)?/g, ""),
-        );
+            );
+        const result=JSON.parse(raw.slice(raw.indexOf("["),raw.lastIndexOf("]")+1));
         selected.forEach((x, i) => {
           let a = result[i];
-          if (a?.summary && a.why)
+          if (typeof a?.summary==="string" && typeof a.why==="string")
             Object.assign(
               items.find((z) => z.id === x.id),
               {
@@ -207,7 +204,7 @@ export async function service(req, env, db, job = false) {
               },
             );
         });
-      } catch {}
+      } catch (e) {console.warn("Summary unavailable",e.name)}
     }
     feed = {
       items: items.slice(0, 420),
@@ -280,6 +277,7 @@ export async function service(req, env, db, job = false) {
   }
   return json({
     foreground: true,
+    alarm: env.alarm,
     logout: true,
     prefs: p,
     items: sorted,

@@ -22,6 +22,7 @@ const cookie = (token) => ({
 export class NewsDesk {
   constructor(state, env) {
     this.env = env;
+    this.storage = state.storage;
     const sql = state.storage.sql;
     sql.exec(
       "CREATE TABLE IF NOT EXISTS store (k TEXT PRIMARY KEY,v TEXT NOT NULL)",
@@ -53,10 +54,20 @@ export class NewsDesk {
         ).rowsWritten,
     };
   }
+  async alarm() {
+    await this.storage.setAlarm(Date.now() + 600000);
+    const r = await service(
+      new Request("https://newsx.askakshay.com/api"),
+      this.env,
+      this.db,
+      true,
+    );
+    if (!r.ok) throw Error("News refresh failed");
+  }
   async fetch(req) {
     const { env, db } = this;
     const url = new URL(req.url);
-    if (url.pathname === "/tick") return service(req, env, db, true);
+
     if (req.method !== "GET" && req.method !== "POST") return reply(405);
     if (req.method === "POST" && req.headers.get("Origin") !== url.origin)
       return reply(403);
@@ -93,21 +104,35 @@ export class NewsDesk {
       return reply(200, cookie(value));
     }
     if (!token || db.get(key) <= Date.now()) return reply(401);
-    return service(req, env, db);
+    let alarm = await this.storage.getAlarm();
+    if (!alarm || alarm < Date.now() - 60000) {
+      alarm = Date.now() + 600000;
+      await this.storage.setAlarm(alarm);
+    }
+    return service(
+      req,
+      {
+        AI: env.AI,
+        ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
+        CLAUDE_MODEL: env.CLAUDE_MODEL,
+        alarm,
+      },
+      db,
+    );
   }
 }
 function desk(env) {
   return env.DESK.get(env.DESK.idFromName("owner"));
 }
 export default {
-  async scheduled(event, env) {
-    const r = await desk(env).fetch("https://newsx.askakshay.com/tick");
-    if (!r.ok) throw Error("Refresh failed");
-    const result = await r.json();
-    console.log("NewsX refresh", result.stories, result.success);
-  },
   async fetch(req, env) {
-    const path = new URL(req.url).pathname;
+    const url = new URL(req.url);
+    if (url.hostname === "news.askakshay.com")
+      return Response.redirect(
+        "https://newsx.askakshay.com/" + url.search,
+        302,
+      );
+    const path = url.pathname;
     if (path === "/api") return desk(env).fetch(req);
     if (path === "/health") return Response.json({ app: "NewsX", ok: true });
     if (!Object.hasOwn(files, path))
