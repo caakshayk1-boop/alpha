@@ -4,7 +4,7 @@
 import type { PaperPosition } from '@askakshay/ui/position';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { callModels } from '@rb/callpage.ts';
-import { SCREENS } from '@rb/screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
 import { paperPnl } from './paper-pnl.ts';
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

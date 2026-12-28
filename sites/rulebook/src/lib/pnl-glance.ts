@@ -8,7 +8,7 @@ import { pnlSummary } from '@askakshay/ui/components/paper-pnl.mjs';
 import { sum } from '@askakshay/ui/components/pnl-glance.mjs';
 import { ledger } from '@rb/data.ts';
 import { agg, dmy } from '@rb/view.ts';
-import { SCREENS } from '@rb/screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
 import { SMALL_N } from '@rb/ledger.ts';
 import { paperPnl } from './paper-pnl.ts';
 import { closeOpenSummary } from './record-trust.ts';

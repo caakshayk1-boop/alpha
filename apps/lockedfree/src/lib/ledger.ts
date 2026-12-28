@@ -3,7 +3,7 @@
  *  next open after the first run where it no longer passes; initial risk (R) is measured to a fixed STOP_PCT below entry; a daily low at or under
  *  the stop exits at the stop, or at the open if it gapped through. Bars missing for a session leave the pick pending/open: nothing is invented. */
 import { evaluate, type Fill, r2 } from './accounting.ts';
-import { chargesFor, CHARGES_VERSION } from './charges.ts'; import { ruleFor, timeLimit, type ExitRule } from './exitrules.ts'; import { CAPITAL, MAX_OPEN, SECTOR_CAP, TICKET } from './book.ts';
+import { chargesFor, CHARGES_VERSION } from './charges.ts'; import { ruleFor, timeLimit, type ExitRule } from './exitrules.ts'; import { CAPITAL, MAX_OPEN, SECTOR_CAP, TICKET } from './book.ts'; import { PAUSED } from './screens.ts';
 export const SCHEMA = 'rulebook-ledger/1';
 export const NOTIONAL = 100000, STOP_PCT = 20, SMALL_N = 30;   // NOTIONAL is the legacy position size, used only when a ledger's config has no ticket
 /** 'signal-close' (ADR-013, owner request): a pick fills at the CLOSE of the day it is listed, and a dropped pick exits at the close of the run that drops it. 'next-open' (ADR-006): the next session's open. */
@@ -12,7 +12,7 @@ export interface Bar { o: number; h: number; l: number; c: number }
 export type Bars = Record<string, Record<string, Bar>>;       // symbol -> date -> bar (a missing date is missing)
 export interface RunIn { screen_id: string; run_date: string; passed: string[]; /** the passers the book took as entries (ADR-014); absent = every passer is taken */ taken?: string[]; /** the screen's own list (its best passers); v2 */ listed?: string[]; skipped?: { symbol: string; why: string }[]; near_miss?: { symbol: string; failed_rule: string; gap: string }[]; refused?: string[]; universe_n: number; not_scorable_n: number; /** the screen's own post-filter universe, when the run recorded it (absent on earlier runs) */ judged_n?: number }
 export interface Pick { id: string; screen_id: string; symbol: string; first_listed_run: string; status: 'pending' | 'open' | 'closed' | 'voided';
-  fills: Fill[]; stop: number | null; exit_after: string | null; exit_reason: 'dropped' | 'stop' | 'gap-stop' | 'target' | 'gap-target' | 'time' | null; /** the exit rule in force (ADR-017); added to a pick when it is entered */ rule?: ExitRule; voided: { date: string; reason: string } | null }
+  fills: Fill[]; stop: number | null; exit_after: string | null; exit_reason: 'dropped' | 'stop' | 'gap-stop' | 'target' | 'gap-target' | 'time' | 'paused' | null; /** the exit rule in force (ADR-017); added to a pick when it is entered */ rule?: ExitRule; voided: { date: string; reason: string } | null }
 /** One append-only row per screen (and 'all') per recorded day.
  *  NAMING WARNING (audit F3): `equity` is a legacy field name. Its value is the day's cumulative paper P&L (realised + unrealised),
  *  NOT the account value — for the 'all' row the account value is config.capital + equity, and BookState.equity in view.ts is the
@@ -54,7 +54,8 @@ function unaffordable(p: Pick, px: number, date: string, ticket: number): boolea
 /** Advance one pick through every bar it has not yet seen. Deterministic: depends only on the pick and the bars. */
 function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, basis: EntryBasis, ticket: number): void {
   if (p.status === 'closed' || p.status === 'voided') return;
-  const close = basis === 'signal-close';
+  const close = basis === 'signal-close', paused = PAUSED[p.screen_id];
+  if (p.status === 'pending' && paused && p.first_listed_run >= paused.on) { p.status = 'voided'; p.voided = { date: paused.on, reason: 'its screen was paused before the entry fill' }; return; }
   if (p.status === 'pending') {
     if (close) { const d = p.first_listed_run, b = bars?.[d]; if (!b || d > asOf || !(b.c > 0)) return; if (unaffordable(p, b.c, d, ticket)) return; p.fills.push(buyFill(d, b.c, ticket)); p.rule = ruleFor(p.screen_id); p.stop = r2(b.c * (1 - p.rule.stop_pct / 100)); p.status = 'open'; }
     else { const d = dates(bars, p.first_listed_run)[0]; if (!d || d > asOf) return; const px = bars![d].o; if (!(px > 0)) return; if (unaffordable(p, px, d, ticket)) return; p.fills.push(buyFill(d, px, ticket)); p.rule = ruleFor(p.screen_id); p.stop = r2(px * (1 - p.rule.stop_pct / 100)); p.status = 'open'; }
@@ -71,6 +72,7 @@ function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, b
     if (b.h >= target) { p.fills.push(sellFill(d, qty, Math.max(target, b.o))); p.status = 'closed'; p.exit_reason = b.o >= target ? 'gap-target' : 'target'; return; }
     if (p.exit_after && (close ? d >= p.exit_after : d > p.exit_after)) { p.fills.push(sellFill(d, qty, close ? b.c : b.o)); p.status = 'closed'; p.exit_reason = 'dropped'; return; }
     if (d >= limit) { p.fills.push(sellFill(d, qty, b.c)); p.status = 'closed'; p.exit_reason = 'time'; return; }
+    if (paused && d >= paused.on) { p.fills.push(sellFill(d, qty, b.c)); p.status = 'closed'; p.exit_reason = 'paused'; return; }   // the screen is paused: close at this session's close
     peak = Math.max(peak, b.c);
   }
 }
@@ -100,7 +102,8 @@ export function buildNext(prev: Ledger, inp: Inputs): Ledger {
     const priorRun = L.runs.filter((r) => r.screen_id === run.screen_id && r.run_date < run.run_date).pop();
     const before = new Set(priorRun?.passed ?? []), now = new Set(run.passed);
     L.transitions.push({ screen_id: run.screen_id, run_date: run.run_date, entered: [...now].filter((s) => !before.has(s)).sort(), exited: [...before].filter((s) => !now.has(s)).sort(), still_in: [...now].filter((s) => before.has(s)).sort() });
-    for (const sym of run.taken ?? run.passed) {
+    const pausedRun = PAUSED[run.screen_id] && run.run_date >= PAUSED[run.screen_id].on;   // a paused screen opens nothing new
+    for (const sym of pausedRun ? [] : run.taken ?? run.passed) {
       const live = L.picks.find((p) => p.screen_id === run.screen_id && p.symbol === sym && (p.status === 'pending' || p.status === 'open'));
       if (live) { live.exit_after = null; continue; }
       L.picks.push({ id: `${run.screen_id}:${sym}:${run.run_date}`, screen_id: run.screen_id, symbol: sym, first_listed_run: run.run_date, status: 'pending', fills: [], stop: null, exit_after: null, exit_reason: null, voided: null });
@@ -201,4 +204,24 @@ export function assertAppendOnly(prev: Ledger, next: Ledger): string[] {
     if ((p.status === 'closed' || p.status === 'voided') && n.status !== p.status) bad.push(`pick ${p.id} left ${p.status}`);
   }
   return bad;
+}
+
+/** The ledger as the site shows it (28 Dec 2026, owner: "remove from all the previous histories, imagining they did not exist"): a paused
+ *  screen's calls, runs, transitions, refusals, voids, book rows and aggregates are taken out of view, and the book's 'all' rows are rebuilt as
+ *  the sum of the screens that remain — the same sum bookRow makes, so the book reads as if the paused screen never ran. The stored file is
+ *  untouched and stays the full record. Pure and idempotent. */
+export function withoutPaused(L: Ledger): Ledger {
+  const gone = (sid: string) => !!PAUSED[sid];
+  if (!L.picks.some((p) => gone(p.screen_id)) && !L.runs.some((r) => gone(r.screen_id)) && !L.book_days.some((b) => gone(b.screen_id))) return L;
+  const goneIds = new Set(L.picks.filter((p) => gone(p.screen_id)).map((p) => p.id));
+  const rows = L.book_days.filter((b) => b.screen_id !== 'all' && !gone(b.screen_id));
+  const all = L.book_days.filter((b) => b.screen_id === 'all').map((a) => {
+    const same = rows.filter((b) => b.date === a.date), sum = (k: 'equity' | 'committed' | 'realised' | 'unrealised') => r2(same.reduce((x, b) => x + b[k], 0));
+    return { date: a.date, screen_id: 'all', equity: sum('equity'), committed: sum('committed'), realised: sum('realised'), unrealised: sum('unrealised'), open_n: same.reduce((x, b) => x + b.open_n, 0), benchmark_close: a.benchmark_close } as BookDay;
+  });
+  const V: Ledger = { ...L, screens: L.screens.filter((s) => !gone(s.id)), runs: L.runs.filter((r) => !gone(r.screen_id)), picks: L.picks.filter((p) => !gone(p.screen_id)),
+    voids: L.voids.filter((v) => !goneIds.has(v.pick_id)), transitions: L.transitions.filter((t) => !gone(t.screen_id)), refusals: L.refusals.filter((r) => !gone(r.screen_id)),
+    book_days: L.book_days.filter((b) => !gone(b.screen_id)).map((b) => (b.screen_id === 'all' ? all.find((a) => a.date === b.date)! : b)) };
+  V.aggregates = L.aggregates.filter((a) => !gone(a.screen_id)).map((a) => (a.screen_id === 'all' ? aggregate(V, 'all', { bars: {}, as_of: a.as_of }) : a));
+  return V;
 }

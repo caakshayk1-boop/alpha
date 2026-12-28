@@ -362,7 +362,7 @@ function ScreenDetail({ id, d, open, go }: P & { id: string }) {
     <div className="rb-scr-detail">
       <DetailPanel id="rb-scr-detail" title={s.name} groups={[{ key: 'o', label: 'open', count: xs.length }, { key: 'c', label: `closed, ${won} won`, count: cs.length }]} rows={rows} limit={8}
         foot={`Booked ${rs(booked, true)} after charges. Rule: ${s.rule}${s.runDate ? ` Last run ${dmy(s.runDate)}, ${s.listed ?? 0} listed.` : ''}`} />
-      <button type="button" className="link" onClick={() => go('screens')}>Compare all four screens</button>
+      <button type="button" className="link" onClick={() => go('screens')}>Compare all three screens</button>
     </div>
   );
 }

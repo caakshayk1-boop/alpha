@@ -10,7 +10,7 @@ import { ledger, markFn, prices } from '@rb/data.ts';
 import { callModels } from '@rb/callpage.ts';
 import { feedAvailable, loadFeed } from '@rb/feed.ts';
 import { runsFor } from '@rb/feedscreens.ts';
-import { SCREENS } from '@rb/screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
 
 export const nameSlug = (s: string) => s.replace(/&/g, '_');
 export const nameHref = (sym: string) => `/name/${nameSlug(sym)}/`;

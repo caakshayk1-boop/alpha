@@ -3,7 +3,7 @@ import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { ledger, markFn } from '@rb/data.ts';
 import { agg, bookState, dmy, heroSeries, signed } from '@rb/view.ts';
-import { SCREENS } from '@rb/screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
 import { rs, pct, dir } from '../lib/fmt.ts';
 import '../styles/ledger.css';
 import '../styles/models.css';
@@ -18,7 +18,7 @@ const book = bookState(L, mark);
 const since = new Map(L.screens.map((s) => [s.id, s.started_on]));
 const MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 'quality-momentum': 'QM', 'conservative-quality': 'CQ' };
 ---
-<Shell title="The models" description="The four screens that run Rulebook's paper book, on one wall: each model's method and scoreboard at the ledger close. Simulated." current="/models/">
+<Shell title="The models" description="The three screens that run Rulebook's paper book, on one wall: each model's method and scoreboard at the ledger close. Simulated." current="/models/">
   {/* Mobile fix (6 Dec 2026): on a phone the book's verdict line follows the title directly;
       the edition line and the standfirst drop below it. Every word stays, moved. */}
   <div class="mflow">

@@ -19,3 +19,10 @@ export const MAGIC: ScreenDef = { id: 'magic-formula', name: 'Magic Formula', ve
 export const QUALITY_MOMENTUM: ScreenDef = { id: 'quality-momentum', name: 'Quality + Momentum', version: 2, short: 'High-return, fast-growing companies whose price is already in the top tenth for momentum. All five rules must hold.' };
 export const CONSERVATIVE: ScreenDef = { id: 'conservative-quality', name: 'Conservative Quality', version: 2, short: 'Almost no debt, three years of 30%+ returns, profit fully backed by cash. Often very few names, sometimes none.' };
 export const SCREENS: ScreenDef[] = [PIOTROSKI, MAGIC, QUALITY_MOMENTUM, CONSERVATIVE];
+/** Screens the owner has paused (28 Dec 2026, after the two-month review: "magic formula, pause … both should be paused and closed … imagining they
+ *  did not exist"). A paused screen runs no more, opens nothing, and its open calls close at the first session close on or after `on`. Its rows stay in the
+ *  stored ledger file; every page reads the ledger through `withoutPaused` (ledger.ts), so the site shows the book as if the screen never ran. */
+export const PAUSED: Record<string, { on: string; why: string }> = {
+  'magic-formula': { on: '2026-12-28', why: 'Paused and closed by the owner on 28 Dec 2026 after the two-month review: none of its five closed calls made money.' },
+};
+export const ACTIVE_SCREENS: ScreenDef[] = SCREENS.filter((s) => !PAUSED[s.id]);

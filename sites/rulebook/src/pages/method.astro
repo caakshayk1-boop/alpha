@@ -9,7 +9,7 @@ const fees = sum(chargesFor("buy", 100, 100)) + sum(chargesFor("sell", 50, 120))
 const L = ledger();
 import archive from '@rbledger/snapshots/2026-11-17.json';
 import initial from '@rbledger/archive/v1-2026-11-17/ledger.json';
-import { SCREENS } from '@rb/screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
 /* The rules as gate cards (Batch 4): the same METHOD rule strings the Screens page prints, one card per
    rule, with each screen's latest published run as the card wall's state line. Wording is not paraphrased. */
 const GATE_MARKS: Record<string, string> = { piotroski: 'PF', 'magic-formula': 'MF', 'quality-momentum': 'QM', 'conservative-quality': 'CQ' };

@@ -29,7 +29,11 @@ assert "/sitemap.xml/ /sitemap.xml 301" in (DIST / "_redirects").read_text().spl
 expected = {"/", "/overview/", "/calls/", "/screens/", "/record/", "/models/", "/practice/", "/gate/", "/plan/", "/about/", "/method/", "/privacy/", "/terms/", "/status/"}
 # /stock/ and /screener/ moved to Alpha on 30 Nov 2026 (the Worker redirects them)
 # one page per paper call (22 Nov 2026): the slug mirrors callSlug in src/lib/callpage.ts, SYMBOL-entry-date-screen (the listing date while a call is pending)
+# A paused screen's calls are out of view on the site (28 Dec 2026, Magic Formula; src/lib/screens.ts PAUSED), so they have no page.
+PAUSED = {"magic-formula"}
 for pick in json.loads((APP / "ledger/ledger.json").read_text())["picks"]:
+    if pick["screen_id"] in PAUSED:
+        continue
     first = pick["fills"][0]["date"] if pick["fills"] else pick["first_listed_run"]
     expected.add(f"/call/{pick['symbol'].replace('&', '_')}-{first}-{pick['screen_id']}/")
 seen = set()
