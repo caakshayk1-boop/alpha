@@ -1,0 +1,242 @@
+import { XMLParser } from "fast-xml-parser";
+import * as he from "he";
+import { lens } from "./topics.mjs";
+const google = (q, c = "IN") =>
+  "https://news.google.com/rss/search?q=" +
+  encodeURIComponent(q + " when:3d") +
+  "&hl=en-" +
+  c +
+  "&gl=" +
+  c +
+  "&ceid=" +
+  c +
+  ":en";
+export const feeds = [
+  [0, "Indian Express", "https://indianexpress.com/section/india/feed/"],
+  [0, "The Hindu", "https://www.thehindu.com/news/national/feeder/default.rss"],
+  [1, "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"],
+  [1, "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
+  [
+    2,
+    "Economic Times",
+    "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
+  ],
+  [2, "Mint", "https://www.livemint.com/rss/markets"],
+  [
+    3,
+    "Gulf search",
+    google(
+      'Dubai hiring OR UAE jobs OR Saudi recruitment OR Dubai "FP&A"',
+      "AE",
+    ),
+  ],
+  [
+    4,
+    "TechCrunch",
+    "https://techcrunch.com/category/artificial-intelligence/feed/",
+  ],
+  [4, "AI search", google('Anthropic Claude OR "Claude Code"', "US")],
+  [5, "Retail Dive", "https://www.retaildive.com/feeds/news/"],
+  [
+    5,
+    "Retail search",
+    google(
+      '("retail sales" OR "retail earnings" OR "FP&A") (Malaysia OR India OR UAE)',
+    ),
+  ],
+  [
+    6,
+    "KL search",
+    google(
+      '"Kuala Lumpur" (transport OR economy OR traffic OR development)',
+      "MY",
+    ),
+  ],
+  [
+    7,
+    "Indian Express",
+    "https://indianexpress.com/section/cities/kolkata/feed/",
+  ],
+  [7, "Kolkata search", google("Kolkata metro OR Kolkata airport")],
+  [
+    7,
+    "Times of India",
+    "https://timesofindia.indiatimes.com/rssfeeds/-2128830821.cms",
+  ],
+  [
+    5,
+    "ET Retail",
+    "https://retail.economictimes.indiatimes.com/rss/topstories",
+  ],
+  [6, "Free Malaysia Today", "https://www.freemalaysiatoday.com/feed/"],
+  [4, "BBC Technology", "https://feeds.bbci.co.uk/news/technology/rss.xml"],
+  [
+    4,
+    "The Guardian",
+    "https://www.theguardian.com/technology/artificialintelligenceai/rss",
+  ],
+  [3, "Gulf hiring", google('"Dubai" "hiring" OR "UAE" "jobs"', "IN")],
+  [3, "Gulf careers", google("Dubai finance jobs", "US")],
+];
+const clean = (s) =>
+  he
+    .decode(String(s || ""))
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+const words = (s) =>
+  new Set(
+    s
+      .toLowerCase()
+      .match(/[\p{L}\d]+/gu)
+      ?.filter(
+        (w) =>
+          w.length > 2 &&
+          !/^(the|and|from|with|for|after|over|says|how|this|that|are|has|why|will|news)$/.test(
+            w,
+          ),
+      ),
+  );
+const cache = new Map();
+function tokens(a) {
+  if (cache.size > 1500) cache.clear();
+  if (!cache.has(a)) cache.set(a, words(a));
+  return cache.get(a);
+}
+export function match(a, b) {
+  if (a === b) return true;
+  let x = tokens(a),
+    y = tokens(b),
+    n = [...x].filter((w) => y.has(w)).length;
+  return n >= 4 && (2 * n) / (x.size + y.size) >= 0.64;
+}
+export function parse(xml, [topic, name, url], now = Date.now()) {
+  if (xml.length > 2500000 || /<!ENTITY/i.test(xml)) return [];
+  const items =
+    new XMLParser({
+      ignoreAttributes: false,
+      processEntities: false,
+      parseTagValue: false,
+    }).parse(xml)?.rss?.channel?.item || [];
+  return [items]
+    .flat()
+    .slice(0, topic === 3 || topic === 6 ? 100 : 18)
+    .flatMap((i) => {
+      const at = Date.parse(i.pubDate),
+        link = clean(i.link),
+        agg = url.includes("news.google.com"),
+        source = agg ? clean(i.source?.["#text"] || i.source || name) : name;
+      let title = clean(i.title).slice(0, 250);
+      if (agg && title.endsWith(" - " + source))
+        title = title.slice(0, -source.length - 3);
+      if (
+        topic === 3 &&
+        (!/Dubai|UAE|Emirates|Saudi|Riyadh|Gulf|Abu Dhabi/i.test(title) ||
+          !/hir(e|ing)|recruit|jobs?|vacanc|careers?|FP&A|employment|salar(y|ies)|workforce/i.test(
+            title,
+          ))
+      )
+        return [];
+      if (
+        name === "BBC Technology" &&
+        !/\bAI\b|artificial intelligence|anthropic|claude|openai/i.test(title)
+      )
+        return [];
+      if (topic === 4 && agg && !/anthropic|claude/i.test(title)) return [];
+      if (topic === 5 && agg && !/retail|FP&A|stores?|supermarket/i.test(title))
+        return [];
+      if (topic === 6 && !/kuala lumpur|klang valley|\bKL\b/i.test(title))
+        return [];
+      if (topic === 7 && agg && !/kolkata|calcutta/i.test(title)) return [];
+      if (
+        !title ||
+        !/^https:\/\//i.test(link) ||
+        !(at <= now + 300000 && at > now - 72 * 3600000)
+      )
+        return [];
+      return [
+        {
+          topic,
+          title,
+          at,
+          source,
+          link,
+          excerpt: agg
+            ? ""
+            : clean(i.description).split(" ").slice(0, 60).join(" "),
+          authority: agg ? 0.76 : 0.96,
+        },
+      ];
+    });
+}
+export async function collect() {
+  const lists = await Promise.all(
+    feeds.map(async (f) => {
+      try {
+        const r = await fetch(f[2], {
+          signal: AbortSignal.timeout(8500),
+          headers: {
+            Accept: "application/rss+xml,application/xml,text/xml,*/*",
+          },
+        });
+        if (r.ok) return parse(await r.text(), f);
+        await r.body?.cancel();
+      } catch {}
+      return [];
+    }),
+  );
+  return {
+    rows: lists.flat(),
+    health: lists.map((a, i) => [feeds[i][1], a.length]),
+  };
+}
+export function cluster(rows, old = []) {
+  const out = [];
+  for (const r of rows.sort(
+    (a, b) => b.authority - a.authority || b.at - a.at,
+  )) {
+    let s = out.find((x) => x.id === r.link || match(x.title, r.title));
+    if (!s) {
+      const prior = old.find((x) => x.id === r.link || match(x.title, r.title));
+      s = {
+        id: prior?.id || r.link,
+        title: r.title,
+        at: r.at,
+        topic: r.topic,
+        authority: r.authority,
+        sources: [],
+        summary: r.excerpt,
+        why: lens[r.topic],
+      };
+      if (prior?.ai && prior.title === r.title)
+        Object.assign(s, { ai: true, summary: prior.summary, why: prior.why });
+      out.push(s);
+    }
+    if (
+      !s.sources.some((x) => x.source.toLowerCase() === r.source.toLowerCase())
+    )
+      s.sources.push(r);
+  }
+  return out;
+}
+export function rank(list, p, now = Date.now()) {
+  return list
+    .filter((x) => p.topics.includes(x.topic) && now - x.at < 72 * 3600000)
+    .map((x) => {
+      const age = Math.max(0, now - x.at) / 36e5;
+      const score = Math.round(
+        100 *
+          x.authority *
+          Math.exp(-age / 24) *
+          Math.min(1, 0.93 + (p.weights[x.topic] || 0) * 0.035) *
+          [0, 0.73, 0.96, 1][Math.min(3, x.sources.length)],
+      );
+      return { ...x, score };
+    })
+    .sort((a, b) => b.score - a.score || b.at - a.at);
+}
+export function quiet(h, p) {
+  return p.start > p.end
+    ? h >= p.start || h < p.end
+    : h >= p.start && h < p.end;
+}

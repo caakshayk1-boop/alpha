@@ -1,0 +1,395 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  background: #f4f6fa;
+  color: #101e35;
+}
+body,
+.dark {
+  --bg: #f4f6fa;
+  --card: white;
+  --ink: #101e35;
+  --muted: #52657d;
+  --line: #dce4ed;
+  --green: #006679;
+  --wash: #e3f4f7;
+  --lime: #7ee5ec;
+}
+.dark {
+  --bg: #0c1320;
+  --card: #142135;
+  --ink: #eff6ff;
+  --muted: #afc1d5;
+  --line: #34425a;
+  --wash: #203349;
+  --green: var(--lime);
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: dark;
+}
+main {
+  max-width: 780px;
+  margin: auto;
+  min-height: 100dvh;
+  padding: 0 18px 120px;
+}
+header,
+header div,
+nav,
+.row,
+button,
+label,
+footer,
+.chips,
+.strip,
+summary {
+  display: flex;
+  align-items: center;
+}
+header,
+.row,
+label,
+nav {
+  justify-content: space-between;
+}
+header {
+  height: 78px;
+  border-bottom: 1px solid var(--line);
+}
+strong {
+  font: bold 30px Georgia;
+  letter-spacing: -1.6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+i {
+  width: 31px;
+  height: 31px;
+  background:
+    linear-gradient(
+      55deg,
+      transparent 40%,
+      currentColor 41% 58%,
+      transparent 59%
+    ),
+    linear-gradient(-55deg, transparent 40%, #00a8bb 41% 58%, transparent 59%);
+  display: block;
+}
+.avatar {
+  border-radius: 50%;
+  background: var(--lime);
+  color: #142139;
+  font-size: 14px;
+  padding: 9px;
+  margin-left: 8px;
+}
+button,
+summary {
+  cursor: pointer;
+  color: inherit;
+  font: 600 14px/1.2 inherit;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  gap: 7px;
+  border: 0;
+  background: none;
+  border-radius: 24px;
+  padding: 10px;
+  min-height: 42px;
+  justify-content: center;
+}
+button:hover,
+summary:hover {
+  opacity: 0.76;
+}
+button:disabled {
+  opacity: 0.45;
+}
+svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.8;
+  flex: none;
+}
+nav {
+  margin-top: 12px;
+  color: var(--muted);
+}
+nav [aria-pressed="true"] {
+  color: var(--green);
+  background: var(--wash);
+}
+section {
+  padding: 32px 0 18px;
+}
+small {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 0.03em;
+}
+small span,
+p,
+.end {
+  color: var(--muted);
+  font-weight: 400;
+}
+p {
+  margin: 6px 0 14px;
+}
+h1,
+h2 {
+  font-family: Georgia, serif;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+}
+h1 {
+  font-size: clamp(40px, 7vw, 56px);
+  margin: 6px 0;
+}
+h2 {
+  font-size: 27px;
+  margin: 8px 0 16px;
+}
+.intro p {
+  font-size: 14px;
+  margin: 4px 0;
+}
+.play,
+.solid,
+.chips [aria-pressed="true"],
+.strip [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+  padding-inline: 17px;
+}
+.solid {
+  width: 100%;
+  margin: 18px 0;
+  min-height: 50px;
+  font-size: 16px;
+}
+.strip {
+  overflow: auto;
+  scrollbar-width: none;
+  margin: 0 -18px;
+  padding: 0 18px 18px;
+  gap: 7px;
+}
+.strip button,
+.chips button {
+  border: 1px solid var(--line);
+  padding: 9px 15px;
+  white-space: nowrap;
+  min-height: 38px;
+}
+.chips {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 30px;
+}
+.panel,
+article,
+form {
+  padding: 18px 24px;
+  background: var(--card);
+  border-radius: 20px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+article {
+  padding-bottom: 8px;
+}
+article p {
+  color: inherit;
+  opacity: 0.88;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+.lead {
+  background:
+    radial-gradient(ellipse at 110% -20%, #19586e, transparent 55%), #101e35;
+  color: white;
+  --green: var(--lime);
+  --muted: #c3d8eb;
+  --line: #ffffff30;
+  --wash: #ffffff0d;
+  border: none;
+}
+.lead h2 {
+  font-size: clamp(30px, 5vw, 42px);
+}
+.lens {
+  background: var(--wash);
+  padding: 12px 15px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.lens b {
+  color: var(--green);
+  margin-right: 5px;
+}
+summary {
+  justify-content: start;
+  padding: 14px 0;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary svg:last-child {
+  width: 15px;
+}
+.source {
+  display: block;
+  padding-bottom: 14px;
+}
+footer,
+label {
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+footer button {
+  font-size: 13px;
+  color: var(--muted);
+  padding-inline: 6px;
+}
+footer button:last-child {
+  margin-left: auto;
+}
+label {
+  padding: 12px 0;
+}
+label:first-child {
+  border: 0;
+}
+select,
+input {
+  font: inherit;
+  padding: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: inherit;
+  border-radius: 10px;
+  max-width: 55%;
+}
+input {
+  max-width: none;
+  width: 100%;
+}
+.end {
+  text-align: center;
+}
+aside {
+  position: fixed;
+  bottom: 105px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 15px;
+  width: max-content;
+  max-width: 90vw;
+  z-index: 3;
+}
+.login {
+  max-width: 450px;
+  margin: auto;
+  padding-top: 15vh;
+}
+.login strong {
+  margin-bottom: 25px;
+}
+.spin {
+  animation: spin 1s infinite linear;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 620px) {
+  header {
+    height: 66px;
+  }
+  section {
+    padding-top: 22px;
+  }
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--card);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    z-index: 2;
+    border-top: 1px solid var(--line);
+  }
+  nav button {
+    flex-direction: column;
+    width: 20%;
+    font-size: 12px;
+    gap: 4px;
+    padding: 6px 0;
+    border-radius: 12px;
+  }
+  article {
+    padding: 12px 16px 5px;
+    margin-inline: -4px;
+  }
+  .panel {
+    padding: 10px 14px;
+  }
+  footer button {
+    gap: 4px;
+  }
+  small {
+    font-size: 12px;
+  }
+  .lead h2 {
+    font-size: 29px;
+  }
+  h2 {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+  }
+}
+
+.login {
+  padding: clamp(64px, 15vh, 155px) 8px 0;
+}
+.login form {
+  padding: 28px;
+  box-shadow: 0 18px 55px #10284b0c;
+}
+.login h1 {
+  font-size: 36px;
+  margin: 0 0 28px;
+}
+.login input {
+  padding: 15px;
+}
+.login button {
+  margin-bottom: 0;
+}

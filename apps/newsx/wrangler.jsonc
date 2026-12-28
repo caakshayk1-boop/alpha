@@ -1,0 +1,10 @@
+{
+"name":"newsx-askakshay","main":"dist/server/index.js","compatibility_date":"2026-05-01",
+"workers_dev":false,"preview_urls":false,
+"routes":[{"pattern":"newsx.askakshay.com","custom_domain":true}],
+"triggers":{"crons":["*/10 * * * *"]},
+"durable_objects":{"bindings":[{"name":"DESK","class_name":"NewsDesk"}]},
+"migrations":[{"tag":"v1","new_sqlite_classes":["NewsDesk"]}],
+"ai":{"binding":"AI"},
+"vars":{"LOGIN_DIGEST":"dde1dd3618ee8d685741ae4c69ca8713164a5e58eaa45f22e92f4e39a48401fb"}
+}
