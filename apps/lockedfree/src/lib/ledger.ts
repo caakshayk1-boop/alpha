@@ -52,9 +52,10 @@ const sellFill = (date: string, qty: number, px: number): Fill => ({ date, side:
 /** One share costs more than the position size: the pick is voided with its reason (it stays on the record), never bought as an oversized single share. */
 function unaffordable(p: Pick, px: number, date: string, ticket: number): boolean { if (Math.floor(ticket / px) >= 1) return false; p.status = 'voided'; p.voided = { date, reason: `one share costs ₹${px.toLocaleString('en-IN')}, more than the ₹${ticket.toLocaleString('en-IN')} position size, so no whole share could be bought` }; return true; }
 /** Advance one pick through every bar it has not yet seen. Deterministic: depends only on the pick and the bars. */
-/** The run dates on which a pick's screen listed (took) its name: what holdLimit reads to keep a still-listed name past one month. */
-export const listedRuns = (L: { runs: { screen_id: string; run_date: string; taken?: string[]; passed: string[] }[] }, p: { screen_id: string; symbol: string }): string[] =>
-  L.runs.filter((r) => r.screen_id === p.screen_id && (r.taken ?? r.passed).includes(p.symbol)).map((r) => r.run_date).sort();
+/** The run dates on which a pick's screen listed its name (its top five; the passing list on runs that kept no listed list): what holdLimit reads to keep a
+ *  still-listed name past one month. Not `taken`: a name already held is listed but not taken again, which is exactly the name to keep. */
+export const listedRuns = (L: { runs: { screen_id: string; run_date: string; listed?: string[]; passed: string[] }[] }, p: { screen_id: string; symbol: string }): string[] =>
+  L.runs.filter((r) => r.screen_id === p.screen_id && (r.listed ?? r.passed).includes(p.symbol)).map((r) => r.run_date).sort();
 /** The ticket a buy on `date` takes: positions bought from the ledger's size_from take its ticket, earlier ones its ticket_before (28 Dec 2026: ₹5 lakh from 29 Dec, ₹3.3 lakh before). */
 const sizeFor = (date: string, ticket: number, before: { from?: string; ticket?: number }): number => (before.from && before.ticket && date < before.from ? before.ticket : ticket);
 function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, basis: EntryBasis, ticket: number, before: { from?: string; ticket?: number } = {}, listed: readonly string[] = []): void {

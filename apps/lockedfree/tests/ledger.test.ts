@@ -125,3 +125,13 @@ test('HOLD (28 Dec 2026): at the one-month limit a name the screen still lists i
   assert.equal(holdLimit('2026-12-04', ['2026-12-04']), timeLimit('2026-12-04'), 'not listed again: the plain one-month limit');
   assert.equal(holdLimit('2026-11-17', ['2026-11-17', '2026-11-23']), timeLimit('2026-11-17'), 'a limit before 29 Dec 2026 keeps the old rule, so no closed result changes');
 });
+
+test('HOLD reads the screen\'s listed names, not the ones taken: a held name is listed but not taken again (ENRIN, 4 Dec 2026)', async () => {
+  const { listedRuns } = await import('../src/lib/ledger.ts');
+  const L = { runs: [
+    { screen_id: 'piotroski', run_date: '2026-12-04', listed: ['ENRIN'], taken: ['ENRIN'], passed: ['ENRIN'] },
+    { screen_id: 'piotroski', run_date: '2026-12-11', listed: ['ENRIN'], taken: [], passed: ['ENRIN'] },
+    { screen_id: 'piotroski', run_date: '2026-12-24', listed: ['ENRIN'], taken: [], passed: ['ENRIN'] },
+  ] };
+  assert.deepEqual(listedRuns(L, { screen_id: 'piotroski', symbol: 'ENRIN' }), ['2026-12-04', '2026-12-11', '2026-12-24']);
+});
