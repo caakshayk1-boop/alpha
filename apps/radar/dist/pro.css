@@ -70,7 +70,7 @@ body .scopeTip em.pos{color:#00694a}body .scopeTip em.neg{color:#b01f45}
 .scopeX{width:44px;height:44px;flex:none;border-radius:50%;color:#36535b;font-size:17px}.scopeX:hover{background:#06151a12}
 .scopePick ol{margin:0;padding:0;list-style:none;overflow-y:auto;overscroll-behavior:contain}
 .scopePick ol button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;width:100%;min-height:48px;padding:6px 14px;text-align:left;color:inherit;border-top:1px solid #06151a14}.scopePick li:first-child button{border-top:0}.scopePick ol button:active,.scopePick ol button:hover{background:#06151a10}
-.scopePick ol b{font:680 15px/1.25 var(--body)}.scopePick .m{text-align:right}.scopePick small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scopePick .p{color:#36535b;text-align:right;font-size:13px}
+.scopePick ol b{font:680 15px/1.25 var(--body)}.scopePick .m{text-align:right}.scopePick small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html .scopeCard div.scopePick.scopePick small{color:#36535b}.scopePick .p{color:#36535b;text-align:right;font-size:13px}
 .scopePick em{font-style:normal;font-weight:650}body .scopePick em.pos{color:#00694a}body .scopePick em.neg{color:#b01f45}
 .scopeMore{min-height:44px;padding:0 14px;border-top:1px solid #06151a1f;color:#00577a;font:650 14px var(--body);text-align:left}
 .scopeKey{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:center;margin:8px 0 0;font:500 13px/1.45 var(--body);color:var(--dim)}
