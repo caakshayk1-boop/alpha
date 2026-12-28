@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-24",
- "built_on": "2026-12-26T08:08:27.967Z",
+ "as_of": "2026-12-28",
+ "built_on": "2026-12-28T11:46:56.921Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -7264,7 +7264,7 @@
    "screen_id": "magic-formula",
    "symbol": "CHENNPETRO",
    "first_listed_run": "2026-12-11",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-12-11",
@@ -7297,11 +7297,43 @@
        "amount": 49.3416
       }
      ]
+    },
+    {
+     "date": "2026-12-28",
+     "side": "sell",
+     "qty": 280,
+     "price": 1136.8,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 318.304
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.4536
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3183
+      },
+      {
+       "kind": "gst",
+       "amount": 1.7589
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 998.58,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "paused",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -7556,7 +7588,7 @@
    "screen_id": "magic-formula",
    "symbol": "COALINDIA",
    "first_listed_run": "2026-12-18",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-12-18",
@@ -7589,11 +7621,43 @@
        "amount": 49.4891
       }
      ]
+    },
+    {
+     "date": "2026-12-28",
+     "side": "sell",
+     "qty": 850,
+     "price": 384.75,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 327.0375
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.713
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.327
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8072
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 329.93,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "paused",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -7608,7 +7672,7 @@
    "screen_id": "magic-formula",
    "symbol": "INFY",
    "first_listed_run": "2026-12-18",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-12-18",
@@ -7641,11 +7705,43 @@
        "amount": 49.4505
       }
      ]
+    },
+    {
+     "date": "2026-12-28",
+     "side": "sell",
+     "qty": 300,
+     "price": 1093.3,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 327.99
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.7413
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.328
+      },
+      {
+       "kind": "gst",
+       "amount": 1.8125
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 934.07,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "paused",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -7660,7 +7756,7 @@
    "screen_id": "magic-formula",
    "symbol": "NATIONALUM",
    "first_listed_run": "2026-12-18",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-12-18",
@@ -7693,11 +7789,43 @@
        "amount": 49.4841
       }
      ]
+    },
+    {
+     "date": "2026-12-28",
+     "side": "sell",
+     "qty": 1085,
+     "price": 292.9,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 317.7965
+      },
+      {
+       "kind": "exchange",
+       "amount": 9.4386
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.3178
+      },
+      {
+       "kind": "gst",
+       "amount": 1.7562
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 258.44,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "paused",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -7712,7 +7840,7 @@
    "screen_id": "magic-formula",
    "symbol": "WAAREERTL",
    "first_listed_run": "2026-12-18",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-12-18",
@@ -7745,11 +7873,43 @@
        "amount": 49.4482
       }
      ]
+    },
+    {
+     "date": "2026-12-28",
+     "side": "sell",
+     "qty": 477,
+     "price": 603.15,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 287.7026
+      },
+      {
+       "kind": "exchange",
+       "amount": 8.5448
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.2877
+      },
+      {
+       "kind": "gst",
+       "amount": 1.5898
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 587.44,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "paused",
    "voided": null,
    "rule": {
     "stop_pct": 15,
@@ -13526,12 +13686,62 @@
      "open_n": 14
     }
    }
+  },
+  {
+   "date": "2026-12-28",
+   "screen_id": "conservative-quality",
+   "equity": -49720.15,
+   "committed": 3945575.47,
+   "realised": -39670.02,
+   "unrealised": -10050.13,
+   "open_n": 4,
+   "benchmark_close": 23737.3
+  },
+  {
+   "date": "2026-12-28",
+   "screen_id": "magic-formula",
+   "equity": -215705.47,
+   "committed": 3296757.65,
+   "realised": -215705.47,
+   "unrealised": 0,
+   "open_n": 0,
+   "benchmark_close": 23737.3
+  },
+  {
+   "date": "2026-12-28",
+   "screen_id": "piotroski",
+   "equity": 87607.08,
+   "committed": 3283991.45,
+   "realised": 76109.04,
+   "unrealised": 11498.04,
+   "open_n": 4,
+   "benchmark_close": 23737.3
+  },
+  {
+   "date": "2026-12-28",
+   "screen_id": "quality-momentum",
+   "equity": 91346.71,
+   "committed": 4601372.45,
+   "realised": 113062.66,
+   "unrealised": -21715.95,
+   "open_n": 5,
+   "benchmark_close": 23737.3
+  },
+  {
+   "date": "2026-12-28",
+   "screen_id": "all",
+   "equity": -86471.83,
+   "committed": 15127697.02,
+   "realised": -66203.79,
+   "unrealised": -20268.04,
+   "open_n": 13,
+   "benchmark_close": 23737.3
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "n_picks": 12,
    "n_open": 4,
    "n_closed": 8,
@@ -13546,22 +13756,22 @@
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "n_picks": 10,
-   "n_open": 5,
-   "n_closed": 5,
+   "n_open": 0,
+   "n_closed": 10,
    "n_void": 0,
    "win_rate": 0,
-   "expectancy_r": -0.58,
+   "expectancy_r": -0.43,
    "avg_win": null,
-   "avg_loss": -28555.57,
-   "max_drawdown": -206883.19,
-   "longest_losing_streak": 5,
-   "honesty": "n = 5 — too few to conclude anything"
+   "avg_loss": -21570.55,
+   "max_drawdown": -215705.47,
+   "longest_losing_streak": 10,
+   "honesty": "n = 10 — too few to conclude anything"
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "n_picks": 10,
    "n_open": 4,
    "n_closed": 6,
@@ -13576,7 +13786,7 @@
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "n_picks": 14,
    "n_open": 5,
    "n_closed": 9,
@@ -13591,18 +13801,18 @@
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-24",
+   "as_of": "2026-12-28",
    "n_picks": 46,
-   "n_open": 18,
-   "n_closed": 28,
+   "n_open": 13,
+   "n_closed": 33,
    "n_void": 0,
-   "win_rate": 0.46,
-   "expectancy_r": -0.04,
+   "win_rate": 0.39,
+   "expectancy_r": -0.08,
    "avg_win": 24576.95,
-   "avg_loss": -20851.76,
+   "avg_loss": -19285.2,
    "max_drawdown": -371579.63,
    "longest_losing_streak": 7,
-   "honesty": "n = 28 — too few to conclude anything"
+   "honesty": null
   }
  ],
  "benchmark_start": {
