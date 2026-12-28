@@ -9,8 +9,8 @@
  *    - the pick was voided in the record.
  *  Size is the ticket divided by the signal close, rounded down. Entry, stop, time exit and costs are the tracker's, unchanged. */
 import type { Ledger, LedgerPick, Outcome } from './ledger.ts';
-import { entryTiming, SHADOW_ENGINES, takenAtFor } from './ledger.ts';
-import { ENGINES } from './quant.ts';
+import { entryTiming, RETIRED, SHADOW_ENGINES, takenAtFor } from './ledger.ts';
+
 
 /** The limit on positions running at once. Nights before MAX_OPEN_FROM are judged under 30, as they always were, so no earlier night is re-planned; the 3 Nov 2026 night and later are judged under 50.
  *  Either way a name already held is never taken twice. */
@@ -23,7 +23,9 @@ export const maxOpenFor = (night: string, cfg: { maxOpen: number }): number => (
  *  The weights follow what the back-test said on the day book-2 began and change only by a new version: Momentum, which the back-test did not support, takes a quarter ticket; Quality, which cannot be back-tested
  *  and is therefore on forward test, takes half. Results are kept in R (a multiple of the risk taken), which does not depend on ticket size, so the forward record that will judge the engines is untouched; only the rupee headline is smaller. */
 export const BOOK_POLICY_FROM = '2026-10-27';
-export const TICKET_WEIGHT: Record<string, number> = { MOM: 0.25, QLT: 0.5, ST: 0.25 };
+export const TICKET_WEIGHT: Record<string, number> = { MOM: 0.25, QLT: 0.5 };
+/** The weight a retired engine took while it ran, for the record's own wording only (Short-Term, retired 28 Dec 2026). */
+export const RETIRED_TICKET_WEIGHT: Record<string, number> = { ST: 0.25 };
 export const SECTOR_CAP = 4;
 export type BookRules = 'book-1' | 'book-2';
 export const bookRulesOf = (asOf: string): BookRules => (asOf >= BOOK_POLICY_FROM ? 'book-2' : 'book-1');
@@ -60,8 +62,7 @@ export function planAutoBook(l: Ledger, cfg: AutoCfg = DEFAULT_CFG): AutoPlan {
     for (const p of picks) {
       if (SHADOW_ENGINES.has(p.engine)) continue;   // item 0r: a shadow pick was never a book candidate; it is not refused, it is not considered
       const no = (why: string) => { refused.push({ pick: p, why }); log.push({ day: night, kind: 'refused', sym: p.sym, engine: p.engine, id: p.id, text: `Not taken: ${p.sym} (${p.engine}). ${why}` }); };
-      const gone = ENGINES.find((e) => e.id === p.engine && e.retired);
-      if (gone) { no(`${gone.name} is retired, and the entries it wrote before it was retired came from a rule bug.`); continue; }
+      if (RETIRED.has(p.engine)) continue;   // a retired engine is out of the book as if it never ran (Short-Term, 28 Dec 2026): not refused, not considered
       const voidWhy = l.voided?.[p.id];
       if (voidWhy) {
         const through = l.voidBookThrough?.[p.id];

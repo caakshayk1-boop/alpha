@@ -92,13 +92,15 @@ test('hub files: only the shared shape, only askakshay links, only symbols; anyt
   assert.equal(parseHubFile({ schema: 'other', tool: 'rulebook', headline: 'x' }, 'rulebook'), null);
 });
 
-test('the hub reads what Tripwire\'s three rules wrote from its public ledger, not from the Swing feed', () => {
+test('the hub reads what Tripwire\'s active rules wrote from its public ledger, not from the Swing feed', () => {
   const ledger = { schema: 'tripwire-ledger/1', days: [
     { asOf: '2026-11-27', engines: { MOM: { eligible: 450, passed: 30, picked: 5 } } },
     { asOf: '2026-11-30', engines: { MOM: { eligible: 459, passed: 39, picked: 5 }, QLT: { eligible: 459, passed: 19, picked: 5 }, ST: { eligible: 459, passed: 39, picked: 0 } } },
   ], outcomes: { a: { status: 'open' }, b: { status: 'open' }, c: { status: 'pending' }, d: { status: 'closed' }, e: { status: 'void' } } };
   const l = parseLedger({ ok: true, ledger });
-  assert.deepEqual(l, { asOf: '2026-11-30', rules: 3, fired: 2, entries: 10, eligible: 459, open: 2, pending: 1, closed: 1 });
+  assert.deepEqual(l, { asOf: '2026-11-30', rules: 2, fired: 2, entries: 10, eligible: 459, open: 2, pending: 1, closed: 1 }, 'Short-Term is retired: not counted as a rule');
+  const picks = [{ id: 'a', engine: 'MOM' }, { id: 'b', engine: 'ST' }, { id: 'c', engine: 'QLT' }, { id: 'd', engine: 'MOM-HOLD' }, { id: 'e', engine: 'MOM' }];
+  assert.deepEqual(parseLedger({ ledger: { ...ledger, picks } }), { asOf: '2026-11-30', rules: 2, fired: 2, entries: 10, eligible: 459, open: 1, pending: 1, closed: 0 }, 'retired and shadow entries are left out of the counts');
   assert.equal(parseLedger(null), null);
   assert.equal(parseLedger({ ledger: { schema: 'other' } }), null, 'another schema is unreadable, not empty');
   assert.equal(parseLedger({ ledger: { ...ledger, days: [] } }), null, 'no recorded night: unreadable, not zero');

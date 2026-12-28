@@ -22,7 +22,9 @@ export interface Ledger { schema: 'tripwire-ledger/1'; started: string; updated:
   voided?: Record<string, string>;
   /** A void can reserve its already-used slot for later nights already decided before the correction. Never a result or live slot. */
   voidBookThrough?: Record<string, string>;
-  correctionAudit?: { id: string; at: string; reason: string; sourceLedger: string; previousOutcome: Outcome }[] }
+  correctionAudit?: { id: string; at: string; reason: string; sourceLedger: string; previousOutcome: Outcome }[];
+  /** Display copies only (withoutRetired), never written: the full pick list as filed, so a sealed night's entry proof still verifies after the retired engines' picks are taken out of view. */
+  proofPicks?: LedgerPick[] }
 /** A dated correction to the forward record. Without `sym` it voids every pick that engine wrote that night (a rule bug); with `sym`, only that
  *  company's pick (a corporate action that broke its levels). It voids; it never edits a pick or an outcome. */
 export interface Correction { engine: string; asOf: string; sym?: string; reason: string; preserveBookThrough?: string }
@@ -150,7 +152,7 @@ export function evaluateLedger(l: Ledger, bars: Record<string, Bar[] | null>, ni
     // A wrongly missed night replays from scratch: its stored skip is not a position to preserve.
     const previous = wronglyMissed ? undefined : outcomes[p.id];
     // Item 0r Fix 4: a shadow pick replays by the trailing-stop variant, through the same position-integrity guards.
-    const v = SHADOW_ENGINES.has(p.engine)
+    const v = SHADOWS.some((x) => x.trail && x.id === p.engine)
       ? preservePosition(paper, b, null, l.cost, outcomeView(paper, previous), (pp, bb, _live, cc) => evaluateTrail(pp, bb, cc))
       : preservePosition(paper, b, null, l.cost, outcomeView(paper, previous));
     if (v.dataNote || (timing.state === 'ready' && (v.status === 'open' || v.status === 'closed') && (v.entryT == null || isoOf(v.entryT) !== timing.day))) continue;
@@ -214,22 +216,50 @@ export function voidOutcomes(l: Ledger): Ledger {
   const outcomes = { ...l.outcomes }; for (const id of ids) outcomes[id] = { status: 'void', final: true };
   return { ...l, outcomes };
 }
-/** An engine that has been retired is not part of any total or list shown to the reader; its rows stay in the stored record. */
-export const RETIRED = new Set(ENGINES.filter((e) => e.retired).map((e) => e.id as string));
-/** Item 0r Fix 4: shadow engines exist to be MEASURED, never traded or headlined. Their picks are recorded and
- *  replayed like any other, but every total, book, snapshot and observation excludes them; `summarizeLedger`
- *  reports them separately as `shadow`. The ledger's own assertions (ledgerchecks) still cover them. */
-export const SHADOW_ENGINES = new Set(['ST-TRAIL']);
-/** Mirror one night's Short-Term picks into the shadow book: for each live ST pick of `asOf`, a pick under the
- *  shadow engine's name with the same prices, horizon and targets, so the two replays differ ONLY in the exit rule.
- *  Idempotent; a voided pick is not mirrored; called by the nightly writer after the night is recorded and before
+/** Item 0r Fix 4, widened 28 Dec 2026: shadow engines exist to be MEASURED, never traded or headlined. Their picks are recorded and
+ *  replayed like any other, but every total, book, snapshot, observation and entry block excludes them; `summarizeLedger`
+ *  reports them separately in `shadows`. The ledger's own assertions (ledgerchecks) still cover them.
+ *    ST-TRAIL  Short-Term with a trailing stop after Target 1 (2 Dec 2026). Short-Term is retired, so this one is too.
+ *    MOM-HOLD  Momentum with no profit booking: no targets, only the stop and the time limit (two-month review, 28 Dec 2026).
+ *    QLT-HOLD  Quality with no profit booking and a stop 1.25 times as far below the signal close (same review). */
+export const SHADOWS: { id: string; of: string; title: string; stopMult?: number; noTargets?: boolean; trail?: boolean }[] = [
+  { id: 'ST-TRAIL', of: 'ST', title: 'Short-Term with a trailing stop (shadow)', trail: true },
+  { id: 'MOM-HOLD', of: 'MOM', title: 'Momentum with no profit booking (shadow)', noTargets: true },
+  { id: 'QLT-HOLD', of: 'QLT', title: 'Quality with no profit booking and a 1.25× stop (shadow)', noTargets: true, stopMult: 1.25 },
+];
+export const SHADOW_ENGINES = new Set(SHADOWS.map((x) => x.id));
+/** An engine that has been retired is not part of any total or list shown to the reader; its rows stay in the stored record.
+ *  A shadow of a retired engine is retired with it. */
+const RETIRED_ENGINES = new Set(ENGINES.filter((e) => e.retired).map((e) => e.id as string));
+export const RETIRED = new Set([...RETIRED_ENGINES, ...SHADOWS.filter((x) => RETIRED_ENGINES.has(x.of)).map((x) => x.id)]);
+/** The ledger as the site shows it (28 Dec 2026, owner: "remove from all the previous histories, imagining they did not exist"): a retired
+ *  engine's picks, outcomes, transitions and night counts are taken out of view, so every page reads as if it never ran. The stored file is
+ *  untouched and stays the full record; `proofPicks` keeps the filed list so each night's entry proof still verifies. Idempotent. */
+export function withoutRetired(l: Ledger): Ledger {
+  if (l.proofPicks) return l;
+  const keep = (id: string) => !RETIRED.has(id);
+  const picks = l.picks.filter((p) => keep(p.engine)); const ids = new Set(picks.map((p) => p.id));
+  const gone = l.picks.filter((p) => !ids.has(p.id)).map((p) => p.id); if (!gone.length) return l;
+  const outcomes = { ...l.outcomes }; for (const id of gone) delete outcomes[id];
+  const days = l.days.map((d) => ({ ...d, engines: Object.fromEntries(Object.entries(d.engines).filter(([k]) => keep(k))), ...(d.funnel ? { funnel: Object.fromEntries(Object.entries(d.funnel).filter(([k]) => keep(k))) } : {}) }));
+  const strip = <T,>(r: Record<string, T> | undefined) => (r ? Object.fromEntries(Object.entries(r).filter(([k]) => ids.has(k) || !l.picks.some((p) => p.id === k))) : r);
+  return { ...l, picks, outcomes, days, proofPicks: l.picks, transitions: l.transitions?.filter((t) => !gone.includes(t.id)),
+    voided: strip(l.voided), voidBookThrough: strip(l.voidBookThrough), correctionAudit: l.correctionAudit?.filter((c) => !gone.includes(c.id)) };
+}
+/** Mirror one night's live picks into their shadow books: for each live pick of `asOf` whose engine has a shadow that is not retired,
+ *  a pick under the shadow engine's name with the same prices and horizon, changed ONLY in the rule the shadow tests (its targets, its
+ *  stop distance). Idempotent; a voided pick is not mirrored; called by the nightly writer after the night is recorded and before
  *  the entry-proof payload is computed, so the seal covers the shadow picks too. */
 export function mirrorShadowPicks(l: Ledger, asOf: string): Ledger {
   const have = new Set(l.picks.map((p) => p.id)); const twins: LedgerPick[] = [];
   for (const p of l.picks) {
-    if (p.asOf !== asOf || p.engine !== 'ST' || l.voided?.[p.id]) continue;
-    const id = pickId(asOf, 'ST-TRAIL', p.sym); if (have.has(id)) continue;
-    twins.push({ ...p, id, engine: 'ST-TRAIL' });
+    if (p.asOf !== asOf || l.voided?.[p.id] || SHADOW_ENGINES.has(p.engine)) continue;
+    for (const sh of SHADOWS) {
+      if (sh.of !== p.engine || RETIRED.has(sh.id)) continue;
+      const id = pickId(asOf, sh.id, p.sym); if (have.has(id)) continue;
+      const stop = sh.stopMult ? Math.round((p.ref - (p.ref - p.stop) * sh.stopMult) * 100) / 100 : p.stop;
+      twins.push({ ...p, id, engine: sh.id, stop, ...(sh.noTargets ? { targets: null } : {}) });
+    }
   }
   return twins.length ? { ...l, picks: [...l.picks, ...twins] } : l;
 }
@@ -242,7 +272,7 @@ export interface EngineRecord { engine: string; days: number; picks: number; clo
   openUnrealisedR: number;
   /** distinct companies among the record's picks */
   uniqueSymbols: number }
-export function summarizeLedger(l: Ledger): { all: EngineRecord; engines: EngineRecord[]; shadow: EngineRecord; first: string | null; last: string | null } {
+export function summarizeLedger(l: Ledger): { all: EngineRecord; engines: EngineRecord[]; shadows: (EngineRecord & { title: string })[]; first: string | null; last: string | null } {
   const one = (engine: string | null, shadow = false): EngineRecord => {
     const ps = l.picks.filter((p) => (!engine || p.engine === engine) && !l.voided?.[p.id] && !RETIRED.has(p.engine) && (shadow ? SHADOW_ENGINES.has(p.engine) : !SHADOW_ENGINES.has(p.engine)));
     const pairs = ps.map((p) => ({ p, o: l.outcomes[p.id] })).filter((x) => !!x.o); const os = pairs.map((x) => x.o);
@@ -258,5 +288,5 @@ export function summarizeLedger(l: Ledger): { all: EngineRecord; engines: Engine
       openUnrealisedR: Math.round(os.filter((o) => o.status === 'open' && typeof o.r === 'number').reduce((s, o) => s + o.r!, 0) * 100) / 100,
       uniqueSymbols: new Set(ps.map((p) => p.sym)).size };
   };
-  return { all: one(null), engines: ENGINES.filter((e) => !e.retired).map((e) => e.id as string).map((e) => one(e)), shadow: { ...one(null, true), engine: 'ST-TRAIL' }, first: l.days[0]?.asOf ?? null, last: l.days[l.days.length - 1]?.asOf ?? null };
+  return { all: one(null), engines: ENGINES.filter((e) => !e.retired).map((e) => e.id as string).map((e) => one(e)), shadows: SHADOWS.filter((x) => !RETIRED.has(x.id)).map((x) => ({ ...one(x.id, true), title: x.title })), first: l.days[0]?.asOf ?? null, last: l.days[l.days.length - 1]?.asOf ?? null };
 }

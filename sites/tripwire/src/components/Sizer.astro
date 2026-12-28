@@ -9,7 +9,7 @@ import { longDate, n0 } from '../lib/fmt.ts';
    itself. It is framed as what it is: the paper book's arithmetic, shown so any position in the Book can be
    checked against it — not a suggestion for the reader's money. Without scripts the panel states the rule
    and waits for prices; the script (scripts/sizer.ts) does the sums as the fields change. */
-const engines = ENGINES.filter((e) => TICKET_WEIGHT[e.id] != null);
+const engines = ENGINES.filter((e) => TICKET_WEIGHT[e.id] != null && !e.retired);
 ---
 <section class="panel sizer" aria-labelledby="sizer-h" data-sizer>
   <header class="baro-head">

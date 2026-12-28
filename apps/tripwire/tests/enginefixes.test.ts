@@ -47,9 +47,9 @@ test('the ECLERX replay: four consecutive nights of re-picks collapse to the fir
 
 test('a break-even stop exit starts a cooldown; a target exit does not', () => {
   let l = emptyLedger('2026-10-25T00:00:00Z');
-  l = night(l, '2026-10-26', [run('ST', ['BE']), run('ST', ['TGT'])]);
-  l = stopOut(l, '2026-10-26', 'ST', 'BE', '2026-10-28', 'Stopped at break-even after Target 1');
-  l = stopOut(l, '2026-10-26', 'ST', 'TGT', '2026-10-28', 'Target 2');
+  l = night(l, '2026-10-26', [run('MOM', ['BE']), run('MOM', ['TGT'])]);
+  l = stopOut(l, '2026-10-26', 'MOM', 'BE', '2026-10-28', 'Stopped at break-even after Target 1');
+  l = stopOut(l, '2026-10-26', 'MOM', 'TGT', '2026-10-28', 'Target 2');
   const b = entryBlocks(l, '2026-10-29');
   assert.ok(b.cooldown.has('BE')); assert.ok(!b.cooldown.has('TGT'));
 });
@@ -296,35 +296,45 @@ import { snapshotOf } from '../src/booksnap.ts';
 import { observationsOf } from '../src/observations.ts';
 import { closedItems } from '../src/recordview.ts';
 
-test('each Short-Term pick of the night gains a shadow twin under its own engine name; nothing else is mirrored', () => {
+test('each live Momentum and Quality pick gains its shadow twin; a retired engine is not mirrored', () => {
   let l = emptyLedger('2026-10-25T00:00:00Z');
-  l = night(l, '2026-10-23', [run('ST', ['T']), run('MOM', ['M'])]);
+  l = night(l, '2026-10-23', [run('ST', ['T']), run('MOM', ['M']), run('QLT', ['Q'])]);
   const mirrored = mirrorShadowPicks(l, '2026-10-23');
-  const twin = mirrored.picks.find((p) => p.engine === 'ST-TRAIL');
-  assert.ok(twin); assert.equal(twin!.sym, 'T'); assert.equal(twin!.id, '2026-10-23|ST-TRAIL|T');
-  assert.equal(twin!.ref, 100); assert.equal(twin!.stop, 95);
-  assert.deepEqual(twin!.targets, mirrored.picks.find((p) => p.engine === 'ST')!.targets, 'the twin trades under the very targets the live pick was written with');
-  assert.equal(mirrored.picks.filter((p) => p.engine === 'MOM').length, 1, 'Momentum has no shadow');
+  assert.equal(mirrored.picks.some((p) => p.engine === 'ST-TRAIL'), false, 'Short-Term is retired, so its trailing-stop shadow writes nothing new');
+  const mh = mirrored.picks.find((p) => p.engine === 'MOM-HOLD')!, qh = mirrored.picks.find((p) => p.engine === 'QLT-HOLD')!;
+  assert.equal(mh.id, '2026-10-23|MOM-HOLD|M'); assert.equal(mh.ref, 100); assert.equal(mh.stop, 95); assert.equal(mh.targets, null, 'no profit booking: no targets');
+  assert.equal(qh.id, '2026-10-23|QLT-HOLD|Q'); assert.equal(qh.stop, 93.75, 'the stop sits 1.25 times as far below the signal close'); assert.equal(qh.targets, null);
   assert.equal(mirrorShadowPicks(mirrored, '2026-10-23'), mirrored, 'mirroring twice writes nothing new');
-  const voided = { ...l, voided: { '2026-10-23|ST|T': 'struck' } };
-  assert.equal(mirrorShadowPicks(voided, '2026-10-23').picks.some((p) => p.engine === 'ST-TRAIL'), false, 'a voided pick is not mirrored');
+  const voided = { ...l, voided: { '2026-10-23|MOM|M': 'struck' } };
+  assert.equal(mirrorShadowPicks(voided, '2026-10-23').picks.some((p) => p.engine === 'MOM-HOLD'), false, 'a voided pick is not mirrored');
 });
 
-test('the shadow twin replays by the trail, the live pick by the ladder, and the headlines count only the live one', () => {
+test('the shadow twin replays with no ladder, the live pick books at Target 1, and the headlines count only the live one', () => {
   let l = emptyLedger('2026-10-25T00:00:00Z');
-  l = night(l, '2026-10-23', [run('ST', ['T'])]);
+  l = night(l, '2026-10-23', [run('MOM', ['T'])]);
+  l = { ...l, picks: l.picks.map((p) => ({ ...p, horizon: 10, targets: { t1R: 1, t2R: 2 } })) };
   l = mirrorShadowPicks(l, '2026-10-23');
   const out = evaluateLedger(l, { T: tBars }, null, '2026-10-30T00:00:00Z');
-  const live = out.outcomes['2026-10-23|ST|T'], shadow = out.outcomes['2026-10-23|ST-TRAIL|T'];
-  assert.equal(live.status, 'open');
-  assert.equal(shadow.status, 'closed'); assert.equal(shadow.exit, 102); assert.equal(shadow.reason, 'Trailing stop after Target 1');
+  const live = out.outcomes['2026-10-23|MOM|T'], shadow = out.outcomes['2026-10-23|MOM-HOLD|T'];
+  assert.equal(live.t1Hit, true, 'the live ladder books half at Target 1');
+  assert.ok(!shadow.t1Hit, 'the shadow books nothing'); assert.equal(shadow.status, 'open');
   const s = summarizeLedger(out);
-  assert.equal(s.all.picks, 1); assert.equal(s.all.closed, 0);
-  assert.equal(s.shadow.picks, 1); assert.equal(s.shadow.closed, 1); assert.equal(s.shadow.totalR, shadow.r);
-  assert.ok(planAutoBook(out).taken.every((t) => t.pick.engine !== 'ST-TRAIL'), 'the book never takes a shadow pick');
-  assert.ok(!JSON.stringify(snapshotOf(out)).includes('ST-TRAIL'));
-  assert.ok(!JSON.stringify(observationsOf(out, planAutoBook(out))).includes('ST-TRAIL'), 'no observation is written for a shadow pick');
-  assert.ok(!JSON.stringify(closedItems(out)).includes('ST-TRAIL'), 'the record page never lists a shadow pick');
+  assert.equal(s.all.picks, 1);
+  const sh = s.shadows.find((x) => x.engine === 'MOM-HOLD')!; assert.equal(sh.picks, 1); assert.ok(/shadow/i.test(sh.title));
+  assert.equal(s.shadows.some((x) => x.engine === 'ST-TRAIL'), false, 'the retired engine\'s shadow is not reported');
+  assert.ok(planAutoBook(out).taken.every((t) => t.pick.engine !== 'MOM-HOLD'), 'the book never takes a shadow pick');
+  assert.ok(!JSON.stringify(snapshotOf(out)).includes('MOM-HOLD'));
+  assert.ok(!JSON.stringify(observationsOf(out, planAutoBook(out))).includes('MOM-HOLD'), 'no observation is written for a shadow pick');
+  assert.ok(!JSON.stringify(closedItems(out)).includes('MOM-HOLD'), 'the record page never lists a shadow pick');
+});
+
+test('a shadow or retired stop-out never blocks a live entry', () => {
+  let l = emptyLedger('2026-10-25T00:00:00Z');
+  l = night(l, '2026-10-26', [run('ST', ['RET']), run('MOM', ['SH'])]);
+  l = mirrorShadowPicks(l, '2026-10-26');
+  l = stopOut(l, '2026-10-26', 'ST', 'RET', '2026-10-27'); l = stopOut(l, '2026-10-26', 'MOM-HOLD', 'SH', '2026-10-27');
+  const b = entryBlocks(l, '2026-10-28');
+  assert.ok(!b.cooldown.has('RET') && !b.cooldown.has('SH'));
 });
 
 /* ---- S5: Fix 6 — per-engine scoreboard cards ---- */
@@ -348,9 +358,11 @@ test('scorecards carry profit factor, net-of-cost R, open unrealised R and the c
   assert.equal(mom.totalRNet, 0.85); assert.equal(mom.openUnrealisedR, 0.5); assert.equal(mom.uniqueSymbols, 2);
   assert.equal(qlt.profitFactor, 0); assert.equal(qlt.totalRNet, -1.05);
   assert.equal(book.totalRNet, -0.2); assert.equal(book.uniqueSymbols, 3); assert.equal(book.openUnrealisedR, 0.5);
-  assert.equal(st.profitFactor, null, 'no closes, no factor — not zero, not invented');
+  assert.equal(st, undefined, 'Short-Term is retired: no card');
+  assert.equal(cards.find((c) => c.engine === 'MOM-HOLD')!.profitFactor, null, 'no closes, no factor — not zero, not invented');
   assert.equal(book.winRate, null, 'the house withholding stands: under 30 closes the win rate is not shown');
-  assert.ok(cards.some((c) => c.engine === 'ST-TRAIL' && /shadow/i.test(c.title)), 'the shadow book gets its own labelled card');
+  assert.ok(cards.some((c) => c.engine === 'MOM-HOLD' && /shadow/i.test(c.title)) && cards.some((c) => c.engine === 'QLT-HOLD' && /shadow/i.test(c.title)), 'each shadow book gets its own labelled card');
+  assert.ok(!cards.some((c) => c.engine === 'ST-TRAIL'), 'a retired engine\'s shadow gets none');
 });
 
 test('a voided pick neither starts a cooldown nor counts toward the cap', () => {
@@ -361,4 +373,19 @@ test('a voided pick neither starts a cooldown nor counts toward the cap', () => 
   l = { ...l, voided: { [pickId('2026-10-05', 'MOM', 'VOIDCO')]: 'rule bug', [pickId('2026-10-06', 'MOM', 'VOIDCO')]: 'rule bug' } };
   const b = entryBlocks(l, '2026-10-08');
   assert.ok(!b.cooldown.has('VOIDCO')); assert.ok(!b.capped.get('MOM')?.has('VOIDCO'));
+});
+
+/* ---- 28 Dec 2026: the site's view without the retired engines ---- */
+import { readFileSync as readFile } from 'node:fs';
+import { applyCorrections, entryTiming, voidOutcomes, withoutRetired, RETIRED, type Correction } from '../src/ledger.ts';
+test('withoutRetired: no retired pick is left in view, every sealed night still verifies, and the book is unchanged', () => {
+  const raw = JSON.parse(readFile(new URL('../ledger/ledger.json', import.meta.url), 'utf8')) as Ledger;
+  const fixes = JSON.parse(readFile(new URL('../ledger/corrections.json', import.meta.url), 'utf8')) as Correction[];
+  const full = voidOutcomes(applyCorrections(raw, fixes)), view = withoutRetired(full);
+  assert.ok(view.picks.length < full.picks.length && !view.picks.some((p) => RETIRED.has(p.engine)));
+  assert.ok(view.days.every((d) => !Object.keys(d.engines).some((k) => RETIRED.has(k))));
+  for (const d of full.days) assert.deepEqual(entryTiming(view, d.asOf), entryTiming(full, d.asOf), `night ${d.asOf} reads the same`);
+  assert.deepEqual(planAutoBook(view).taken.map((t) => t.pick.id), planAutoBook(full).taken.map((t) => t.pick.id));
+  assert.equal(withoutRetired(view), view, 'idempotent');
+  assert.equal(raw.picks.length, JSON.parse(readFile(new URL('../ledger/ledger.json', import.meta.url), 'utf8')).picks.length, 'the stored file is untouched');
 });

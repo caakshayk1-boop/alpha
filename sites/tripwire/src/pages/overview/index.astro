@@ -61,14 +61,14 @@ const dueNext = openCards.filter((c) => c.left != null && c.left > 0).slice(0, 3
 const awaiting = book.filter((x) => x.state === 'awaiting').map((x) => ({ x, p: pickOf.get(x.pickId)! })).sort((a, b) => a.p.sym.localeCompare(b.p.sym));
 const dueGroup = queue?.groups.find((g) => g.id === 'due');
 ---
-<Shell title="Tripwire" description="Tripwire's control room: the three engines on one wall, tonight's queue with its reasons, and the paper book — every figure from the nightly ledger, paper only." current="/">
+<Shell title="Tripwire" description="Tripwire's control room: the two engines on one wall, tonight's queue with its reasons, and the paper book — every figure from the nightly ledger, paper only." current="/">
   {/* Tonight's queue (12 Dec 2026, owner: every page as an app screen): the night-band cover, whose ring, circles and tiles
       repeated Today's figures, gave way to the app's page head. What this page holds that Today does not stands first:
       the whole queue with its reasons and the review marks, then the engines, the book, the gate and the guardrails. */}
   <header class="wrap page-head tw-screen-head">
     <p class="t-label tw-eyebrow">{d ? `Control room · close of ${longDate(d.asOf)}` : 'Control room'}</p>
     <h1 class="t-page">Tonight's queue</h1>
-    <p class="t-standfirst">Every name the three rules touched at this close: what settled, what was taken, what was passed over and what falls due next. Paper only.</p>
+    <p class="t-standfirst">Every name the two rules touched at this close: what settled, what was taken, what was passed over and what falls due next. Paper only.</p>
     {queue && d && (
         <FreshStrip at={d.asOf} source="The nightly ledger" badge={false}>
           Next session <b>{longDate(queue.nextDay)}</b> · {n0(c!.due)} fall due{dueGroup && dueGroup.items.length > 0 ? <>: {dueGroup.items.slice(0, 3).map((i) => i.sym).join(' · ')}{dueGroup.items.length > 3 ? ` · and ${n0(dueGroup.items.length - 3)} more` : ''}</> : ''}

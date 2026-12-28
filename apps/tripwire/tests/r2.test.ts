@@ -96,10 +96,11 @@ test('macro: every instrument the app lists is one the Worker serves, formatted 
   assert.equal(fmtMacro(MACRO.find((m) => m.key === 'USDMYR')!, 4.2123), 'RM4.2123'); assert.equal(fmtMacro(MACRO.find((m) => m.key === 'BTC')!, 67890.4), '$67,890'); assert.equal(fmtMacro(MACRO[0], null), '—');
 });
 
-test('auto book: picks from a retired engine are not taken, and the log says why', () => {
+test('auto book: picks from a retired engine are not taken, and are not listed as refused either (as if the engine never ran)', () => {
   const lvt = pick('2026-10-23', 'TORNTPHARM', 4524, { engine: 'LVT', id: '2026-10-23|LVT|TORNTPHARM' });
-  const p = planAutoBook(ledger([lvt, pick('2026-10-23', 'AAA', 100)]));
-  assert.deepEqual(p.taken.map((t) => t.pick.sym), ['AAA']); assert.match(p.refused[0].why, /Steady uptrend is retired/);
+  const st = pick('2026-10-23', 'BBB', 100, { engine: 'ST', id: '2026-10-23|ST|BBB' });
+  const p = planAutoBook(ledger([lvt, st, pick('2026-10-23', 'AAA', 100)]));
+  assert.deepEqual(p.taken.map((t) => t.pick.sym), ['AAA']); assert.equal(p.refused.length, 0); assert.ok(!p.log.some((x) => x.engine === 'LVT' || x.engine === 'ST'));
 });
 
 import { rollDiff } from '../src/roll.ts';

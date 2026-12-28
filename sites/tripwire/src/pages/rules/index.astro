@@ -31,16 +31,16 @@ const current = new Map(engineScorecards(L, lv).map((c) => [c.id, c]));
     const correction = (Array.isArray(corrections) ? corrections : []).find((c) => c?.engine === e.id);
     return <article class={`panel rule ${e.retired ? 'retired' : ''}`} id={e.id} aria-labelledby={`${e.id}-h`}>
       <header class="rule-top"><div><h2 id={`${e.id}-h`} class="t-section">{e.name}</h2><p class="t-standfirst">{e.line}</p></div>
-        <span class="asof">{e.retired ? `Retired ${longDate(e.retired)}; its trades stay on the record` : `Holds up to ${e.horizon} sessions`}</span></header>
+        <span class="asof">{e.retired ? `Retired ${longDate(e.retired)}; its trades stay in the stored file, out of every figure` : `Holds up to ${e.horizon} sessions`}</span></header>
       <div class="rule-body">
-        <div><h3 class="t-heading">How it works</h3><ul>{how.map((x) => <li>{x}</li>)}</ul>{e.retired && correction && <p class="asof">Its filed entries were voided after a risk-grade filter bug. <a href="/record/#voids">Read the correction</a>.</p>}{!e.retired && <p class="asof"><b>{ev.word}.</b>{ev.state === 'unsupported' && e.id === 'MOM' && ' The published Momentum back-test lagged its equal-weight benchmark in the latest test period.'} <a href="/method/#evidence">See the evidence</a>.</p>}<p class="asof">Basis: {e.theory}. At most {e.top} observations per recorded night, {e.perSector} per sector.{TICKET_WEIGHT[e.id] ? ` Each takes ${Math.round(TICKET_WEIGHT[e.id] * 100)}% of a full ticket in the book.` : ''}</p></div>
+        <div><h3 class="t-heading">How it works</h3><ul>{how.map((x) => <li>{x}</li>)}</ul>{e.retired && <p class="asof">{e.retiredWhy}{e.id === 'LVT' && correction && <> <a href="/record/#voids">Read the correction</a>.</>}</p>}{!e.retired && <p class="asof"><b>{ev.word}.</b>{ev.state === 'unsupported' && e.id === 'MOM' && ' The published Momentum back-test lagged its equal-weight benchmark in the latest test period.'} <a href="/method/#evidence">See the evidence</a>.</p>}<p class="asof">Basis: {e.theory}. At most {e.top} observations per recorded night, {e.perSector} per sector.{TICKET_WEIGHT[e.id] && !e.retired ? ` Each takes ${Math.round(TICKET_WEIGHT[e.id] * 100)}% of a full ticket in the book.` : ''}</p></div>
         <div class="rule-nums">
           {!e.retired && <div><span class="asof">Last close, {longDate(d?.asOf)}</span><b>{f ? `${n0(f.passed)} passed, ${n0(f.picked)} observed` : 'not recorded'}</b><small>{eligibleLabel(f?.eligible, d?.asOf, screen)} eligible</small></div>}
           {/* The record itself lives on Engines (cards) and the Record (closes) — this page states the rules only,
               so the record block is one door line, not a restatement (purpose audit §1.2). */}
-          <p class="asof rule-record">{card
+          {!e.retired && <p class="asof rule-record">{card
             ? <>{e.name}’s record: <b>{r(card.net.value)}</b> over {n0(card.closed)} closes → <a href={`/engines/#x-${e.id}`}>Its card on the engines wall</a></>
-            : <>{e.name}’s record: {n0(s?.n ?? 0)} closes → <a href="/record/">The record</a></>}</p>
+            : <>{e.name}’s record: {n0(s?.n ?? 0)} closes → <a href="/record/">The record</a></>}</p>}
         </div>
       </div>
     </article>; })}</div>

@@ -12,7 +12,7 @@ const closed = (r: number, exitDay: string, o: Partial<Outcome> = {}): Outcome =
 const led = (picks: LedgerPick[], outcomes: Record<string, Outcome>, days: string[]): Ledger => ({ ...emptyLedger('2026-11-12T00:00:00Z'), days: days.map((asOf) => ({ asOf, recorded: `${asOf}T20:00:00Z`, engines: {} })), picks, outcomes });
 
 // the audited shape: four looks at ECLERX and one at LAURUSLABS resolve, but the book took only two positions (the first look at each)
-const E1 = pick('2026-10-28', 'ECLERX', 'QLT'), E2 = pick('2026-10-29', 'ECLERX', 'MOM'), E3 = pick('2026-10-30', 'ECLERX', 'QLT'), E4 = pick('2026-11-02', 'ECLERX', 'ST'), L1 = pick('2026-10-28', 'LAURUSLABS', 'QLT');
+const E1 = pick('2026-10-28', 'ECLERX', 'QLT'), E2 = pick('2026-10-29', 'ECLERX', 'MOM'), E3 = pick('2026-10-30', 'ECLERX', 'QLT'), E4 = pick('2026-11-02', 'ECLERX', 'MOM'), L1 = pick('2026-10-28', 'LAURUSLABS', 'QLT');
 const FIVE = led([E1, E2, E3, E4, L1], {
   [E1.id]: closed(-1.03, '2026-11-04'), [E2.id]: closed(-0.4, '2026-11-04'), [E3.id]: closed(-0.3, '2026-11-04'), [E4.id]: closed(-0.7, '2026-11-04'), [L1.id]: closed(2.21, '2026-11-05'),
 }, ['2026-10-28', '2026-10-29', '2026-10-30', '2026-11-02']);

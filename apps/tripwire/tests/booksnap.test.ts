@@ -15,7 +15,7 @@ function ledger(): Ledger {
       [picks[3].id]: { status: 'open', final: false, markDay: '2026-11-16' },              // no mark in R: counted as unmarked, adds nothing
       [picks[4].id]: { status: 'closed', final: true, exitDay: '2026-11-10', r: 9 },        // voided: out of every figure
       [picks[5].id]: { status: 'open', final: false, markDay: '2026-11-17', r: 7 },         // retired engine: out
-      [picks[6].id]: { status: 'closed', final: true, exitDay: '2026-11-12', r: 2.2 },
+      [picks[6].id]: { status: 'closed', final: true, exitDay: '2026-11-12', r: 2.2 },     // Short-Term, retired 28 Dec 2026: out
     } } as unknown as Ledger;
 }
 
@@ -23,8 +23,8 @@ test('the snapshot counts what summarizeLedger counts: voided and retired are ou
   const s = snapshotOf(ledger())!;
   assert.equal(s.day, '2026-11-17');
   assert.equal(s.open, 3); assert.equal(s.unmarked, 1); assert.equal(s.t1, 1);
-  assert.equal(s.openR, 1.25); assert.equal(s.closed, 2); assert.equal(s.closedR, 1.16);
-  assert.deepEqual(Object.keys(s.engines), ['MOM', 'QLT', 'ST']);
+  assert.equal(s.openR, 1.25); assert.equal(s.closed, 1); assert.equal(s.closedR, -1.04);
+  assert.deepEqual(Object.keys(s.engines), ['MOM', 'QLT']);
   assert.deepEqual(s.engines.MOM, { open: 2, openR: 1.25, t1: 1, closed: 0, closedR: 0 });
   assert.deepEqual(s.engines.QLT, { open: 1, openR: 0, t1: 0, closed: 1, closedR: -1.04 });
 });
@@ -43,7 +43,7 @@ test('append is write-once per day, ordered, and never rewrites a day', () => {
 });
 test('the series is closed R plus open R, per session', () => {
   const s = snapshotOf(ledger())!; const pts = bookSeries(appendSnapshot(emptySnapFile('2026-11-18'), s, 'x').file);
-  assert.deepEqual(pts, [{ day: '2026-11-17', closedR: 1.16, openR: 1.25, total: 2.41 }]);
+  assert.deepEqual(pts, [{ day: '2026-11-17', closedR: -1.04, openR: 1.25, total: 0.21 }]);
   assert.deepEqual(bookSeries(null), []);
   assert.deepEqual(bookSeries({ ok: false, error: 'x' } as never), [], 'an error envelope with no days is an empty series, not an exception');
 });

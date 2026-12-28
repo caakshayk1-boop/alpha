@@ -51,7 +51,7 @@ for (let i = 1; i < ends.length; i++) if (ends[i].y < ends[i - 1].y + 17) ends[i
 const cards = SIGNAL_ENGINES.map((def, i) => ({ def, card: byId.get(def.id)!, status: engineStatus(def.id, lv.lifecycles, sessions), i }));
 const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
 ---
-<Shell title="The engines" description="Tripwire's three rules on one wall: the paper book's running total in R, and each engine's card — its rule in its own words and its published record so far. Paper only." current="/engines/">
+<Shell title="The engines" description="Tripwire's two rules on one wall: the paper book's running total in R, and each engine's card — its rule in its own words and its published record so far. Paper only." current="/engines/">
   {/* Mobile fix (6 Dec 2026): on a phone the running-total card follows the title directly and
       the standfirst drops below it — the book's total is the page's first figure. */}
   <div class="mflow">
@@ -71,7 +71,7 @@ const firstDay = days[0] ?? null, lastCurveDay = days.at(-1) ?? null;
         {lastCurveDay && <FreshnessPill asOf={lastCurveDay} source="The nightly ledger" basis="Cumulative net R · closed positions in exit order" />}
       </header>
       {days.length > 1 ? <>
-        <svg class="x-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Running total of the paper book in R, from ${longDate(firstDay)} to ${longDate(lastCurveDay)}: the book ends at ${r(book.total)} over ${n0(sb.n)} closes. Momentum ends at ${r(curveOf.get('MOM')?.total)}, Short-Term at ${r(curveOf.get('ST')?.total)}, Quality at a fair price at ${r(curveOf.get('QLT')?.total)}.`}>
+        <svg class="x-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Running total of the paper book in R, from ${longDate(firstDay)} to ${longDate(lastCurveDay)}: the book ends at ${r(book.total)} over ${n0(sb.n)} closes. Momentum ends at ${r(curveOf.get('MOM')?.total)}, Quality at a fair price at ${r(curveOf.get('QLT')?.total)}.`}>
           <line class="zero" x1={PADL} x2={W - PADR} y1={g1(Y(0))} y2={g1(Y(0))} vector-effect="non-scaling-stroke" />
           {lines.map((l) => <path class={`x-line ${l.cls}`} d={pathOf(l.values)} stroke-dasharray={l.dash || undefined} fill="none" vector-effect="non-scaling-stroke" />)}
           {ends.map((l) => <text class="x-end" x={g1(W - PADR + 12)} y={g1(l.y + 4)}>{l.label} · {r(l.total)}</text>)}
