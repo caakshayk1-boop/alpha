@@ -92,3 +92,61 @@ test("owner store, daily limit, CSRF and push registration", async () => {
     1,
   );
 });
+import { edition } from "./edition.mjs";
+test("brief prioritises impact, balances topics and does not mutate ranking", () => {
+  const sample = (title, topic, score) => ({
+    title,
+    topic,
+    score,
+    sources: [r],
+  });
+  const list = [
+    sample("Stocks to buy", 1, 70),
+    sample("GST deadline extended", 1, 67),
+    sample("Summer in Europe", 2, 65),
+    sample("Inflation declines", 1, 64),
+  ];
+  assert.deepEqual(
+    edition(list, 2).map((x) => x.title),
+    ["GST deadline extended", "Summer in Europe"],
+  );
+  assert.equal(list[0].title, "Stocks to buy");
+  assert.equal(edition([], 3).length, 0);
+});
+test("on-demand brief uses supplied evidence and is cached in bookmarks and feed", async () => {
+  const x = cluster([r])[0];
+  const map = new Map([
+    ["feed", { at: Date.now(), items: [x] }],
+    ["saved", [{ ...x }]],
+  ]);
+  const db = { get: (k) => map.get(k), set: (k, v) => map.set(k, v) };
+  let n = 0;
+  const env = {
+    AI: {
+      run: async () => {
+        n++;
+        return {
+          response:
+            "The central bank left rates unchanged.\nWHY: Lending rates may stay stable.",
+        };
+      },
+    },
+  };
+  const call = async () =>
+    service(
+      new Request("https://test/api", {
+        method: "POST",
+        headers: { origin: "https://test", "content-type": "application/json" },
+        body: JSON.stringify({ action: "brief", id: x.id }),
+      }),
+      env,
+      db,
+    );
+  assert.equal(
+    (await (await call()).json()).why,
+    "Lending rates may stay stable.",
+  );
+  assert((await (await call()).json()).ai);
+  assert.equal(n, 1);
+  assert(map.get("saved")[0].ai);
+});

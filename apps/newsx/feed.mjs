@@ -209,7 +209,12 @@ export function cluster(rows, old = []) {
         why: lens[r.topic],
       };
       if (prior?.ai && prior.title === r.title)
-        Object.assign(s, { ai: true, summary: prior.summary, why: prior.why });
+        Object.assign(s, {
+          ai: true,
+          concise: prior.concise,
+          summary: prior.summary,
+          why: prior.why,
+        });
       out.push(s);
     }
     if (

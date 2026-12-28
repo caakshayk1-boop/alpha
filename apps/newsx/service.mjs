@@ -1,3 +1,4 @@
+import { edition } from "./edition.mjs";
 import { feeds, collect, cluster, rank, quiet } from "./feed.mjs";
 import { defaults, topics } from "./topics.mjs";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
@@ -46,6 +47,25 @@ async function ai(env, task, data) {
   });
   if (!res.ok) throw Error("AI unavailable");
   return (await res.json()).content[0].text;
+}
+async function summarize(env, x) {
+  const evidence = x.sources.slice(0, 3).map((r) => [r.title, r.excerpt]);
+  const raw = await ai(
+    env,
+    "Write a concise factual news brief in plain English, 18 to 32 words, leading with the change and any key number. Avoid repeating the headline. Do not add facts beyond the evidence. No heading or preamble. Then add a new line beginning WHY: with one specific consequence in at most 20 words explaining why this matters for a retail finance manager following India, Malaysia, Gulf hiring and AI. If the evidence is thin, keep the brief shorter.",
+    evidence,
+  );
+  const [brief, why] = raw
+    .trim()
+    .split(/\n+\s*\**why(?: it matters)?\**:\**\s*/i);
+  if (!brief || brief.length < 15 || !why?.trim())
+    throw Error("Incomplete brief");
+  Object.assign(x, {
+    ai: true,
+    concise: true,
+    summary: brief.trim().split(/\s+/).slice(0, 60).join(" "),
+    why: why?.trim().slice(0, 400) || x.why,
+  });
 }
 async function keys(db, env) {
   if (env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY)
@@ -143,12 +163,41 @@ export async function service(req, env, db, job = false) {
     return json({ ok: true });
   }
   let feed = (await db.get("feed")) || { items: [], at: 0, health: [] };
+  if (b.action === "brief") {
+    const saved = (await db.get("saved")) || [];
+    const story =
+      feed.items.find((x) => x.id === b.id) || saved.find((x) => x.id === b.id);
+    if (!story) return json({ error: "This report has expired." }, 404);
+    if (story.ai) return json(story);
+    if (!env.AI && !env.ANTHROPIC_API_KEY)
+      return json({ error: "AI offline" }, 503);
+    try {
+      await summarize(env, story);
+      for (const key of ["feed", "saved"]) {
+        const latest = await db.get(key);
+        const current = (key === "saved" ? latest : latest?.items)?.find(
+          (x) => x.id === story.id,
+        );
+        if (current && current.title === story.title) {
+          Object.assign(current, story);
+          await db.set(key, latest);
+        }
+      }
+      return json(story);
+    } catch {
+      return json(
+        { error: "Brief unavailable. Check the original report." },
+        503,
+      );
+    }
+  }
   if (b.action === "ask") {
     if (!env.ANTHROPIC_API_KEY && !env.AI)
       return json({ error: "AI is not connected." }, 503);
-    const evidence = rank(feed.items, p)
-      .filter((s) => b.ids.includes(s.id))
-      .slice(0, 10);
+    const evidence = b.ids
+      .slice(0, 10)
+      .map((id) => rank(feed.items, p).find((s) => s.id === id))
+      .filter(Boolean);
     try {
       return json({
         answer: await ai(
@@ -177,8 +226,8 @@ export async function service(req, env, db, job = false) {
     for (const x of feed.items)
       if (!items.some((y) => x.id === y.id) && now - x.at < 48 * 36e5)
         items.push(x);
-    const selected = rank(items, p)
-      .filter((x) => !x.ai)
+    const selected = edition(rank(items, p))
+      .filter((x) => !x.concise)
       .slice(0, 5);
     if (
       (env.ANTHROPIC_API_KEY || env.AI) &&
@@ -187,25 +236,9 @@ export async function service(req, env, db, job = false) {
     ) {
       await Promise.allSettled(
         selected.map(async (x) => {
-          const evidence = x.sources
-            .slice(0, 3)
-            .map((r) => [r.title, r.excerpt]);
-          const raw = await ai(
+          await summarize(
             env,
-            "Write a concise factual news brief in plain English, 30 to 60 words. Do not add facts beyond the evidence. No heading or preamble. Then add a new line beginning WHY: with one concrete reason this matters for a retail finance manager following India, Malaysia, Gulf hiring and AI. If the evidence is thin, keep the brief shorter.",
-            evidence,
-          );
-          const [brief, why] = raw
-            .trim()
-            .split(/\n+\s*\**why(?: it matters)?\**:\**\s*/i);
-          if (!brief || brief.length < 15) return;
-          Object.assign(
             items.find((z) => z.id === x.id),
-            {
-              ai: true,
-              summary: brief.trim().split(/\s+/).slice(0, 60).join(" "),
-              why: why?.trim().slice(0, 400) || x.why,
-            },
           );
         }),
       );

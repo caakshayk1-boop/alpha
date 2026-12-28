@@ -1,4 +1,12 @@
-"use client";
+import { edition } from "../edition.mjs";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  X,
+  Sparkles,
+} from "lucide-react";
+("use client");
 import React, { useState as state, useEffect, useRef } from "react";
 import {
   Bookmark,
@@ -50,6 +58,18 @@ export default function Home() {
     [busy, L] = state(false),
     [playing, H] = state(false),
     [push, U] = state(false);
+  const [cursor, C] = state(0),
+    [amount, setAmount] = state(() =>
+      [3, 5, 10].includes(+localStorage.nxSize) ? +localStorage.nxSize : 5,
+    ),
+    [seen, setSeen] = state(() => JSON.parse(localStorage.nxRead || "[]")),
+    [focus, setFocus] = state(null),
+    [unread, setUnread] = state(false),
+    [pending, setPending] = state(""),
+    [problem, setProblem] = state(""),
+    [saving, setSaving] = state(false),
+    [asking, setAsking] = state(false),
+    dialog = useRef();
   const touch = useRef(),
     timer = useRef();
   function msg(m) {
@@ -100,6 +120,8 @@ export default function Home() {
     window.speechSynthesis?.cancel();
     H(false);
     V(v);
+    C(0);
+    setUnread(false);
     T(-1);
     A("");
     Q("");
@@ -150,12 +172,15 @@ export default function Home() {
     }
   }
   async function save(s, on) {
+    setSaving(true);
     try {
       const r = await call({ action: "save", id: s.id, on });
       D((d) => ({ ...d, ...r }));
       msg(on ? "Saved to your reading list" : "Removed from saved");
     } catch (e) {
       fail(e);
+    } finally {
+      setSaving(false);
     }
   }
   function mute(i) {
@@ -265,54 +290,189 @@ export default function Home() {
         </section>
       </main>
     );
-  const all = view === "Saved" ? data.saved : data.items;
+  const today = view === "Today",
+    savedView = view === "Saved",
+    searching = view === "Search";
+  const all = savedView ? data.saved : data.items;
   const terms =
     q
       .toLowerCase()
-      .match(/[a-z0-9]+/g)
+      .match(/[\p{L}\d]+/gu)
       ?.filter(
         (w) =>
-          w.length > 1 &&
           ![
             "what",
             "the",
-            "for",
-            "about",
             "is",
             "in",
-            "how",
             "why",
-            "are",
             "did",
-            "has",
             "on",
+            "of",
             "to",
-            "today",
+            "are",
+            "about",
             "news",
+            "a",
+            "and",
+            "for",
+            "how",
           ].includes(w),
       ) || [];
-  const filtered = all.filter(
-    (s) =>
-      (topic < 0 || s.topic === topic) &&
-      (!terms.length ||
-        terms.some((w) =>
-          (s.title + " " + s.summary + " " + topics[s.topic])
-            .toLowerCase()
-            .includes(w),
-        )),
+  function matches(s) {
+    const t = [
+      s.title,
+      s.summary,
+      topics[s.topic],
+      ...s.sources.map((r) => r.source),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return terms.filter((w) => t.includes(w)).length;
+  }
+  const filtered = all
+    .filter(
+      (s) =>
+        (topic < 0 || s.topic === topic) &&
+        (!terms.length || matches(s)) &&
+        (!unread || !seen.includes(s.id)),
+    )
+    .sort((a, b) => matches(b) - matches(a));
+  const list = today
+    ? edition(filtered, amount)
+    : view === "Digest"
+      ? filtered.filter(
+          (s, i) => filtered.findIndex((x) => x.topic === s.topic) === i,
+        )
+      : filtered.slice(0, 100);
+  const target = new URLSearchParams(location.search).get("story");
+  if (today && target && filtered.find((x) => x.id === target)) {
+    const story = filtered.find((x) => x.id === target);
+    list.splice(
+      0,
+      list.length,
+      ...[story, ...list.filter((x) => x.id !== target)].slice(0, amount),
+    );
+  }
+  const index = Math.min(cursor, Math.max(0, list.length - 1)),
+    current = list[index];
+  const completed = list.filter((s) => seen.includes(s.id)).length;
+  const duration = Math.max(
+    1,
+    Math.ceil(
+      list.reduce(
+        (n, s) =>
+          n +
+          [s.title, s.summary, s.ai ? s.why : ""].join(" ").split(/\s+/).length,
+        0,
+      ) / 210,
+    ),
   );
-  const leads = filtered.filter(
-    (s, i) => filtered.findIndex((x) => x.topic === s.topic) === i,
+  function mark(s) {
+    if (seen.includes(s.id)) return;
+    const next = [s.id, ...seen].slice(0, 400);
+    setSeen(next);
+    localStorage.nxRead = JSON.stringify(next);
+  }
+  function reset() {
+    C(0);
+    A("");
+    window.speechSynthesis?.cancel();
+    H(false);
+  }
+  function selectTopic(i) {
+    reset();
+    T(i);
+  }
+  function step(i) {
+    if (i >= 0 && i < list.length) {
+      C(i);
+      if (i > index) mark(current);
+    }
+  }
+  function age(t) {
+    const n = Math.max(0, Math.floor((Date.now() - t) / 60000));
+    return n < 1
+      ? "Just now"
+      : n < 60
+        ? n + "m ago"
+        : n < 1440
+          ? Math.floor(n / 60) + "h ago"
+          : Math.floor(n / 1440) + "d ago";
+  }
+  function book(s) {
+    const yes = data.saved.some((x) => x.id === s.id);
+    return (
+      <button
+        className="book"
+        aria-label={yes ? "Remove bookmark" : "Bookmark"}
+        aria-pressed={yes}
+        disabled={saving}
+        onClick={() => save(s, !yes)}
+      >
+        <Bookmark fill={yes ? "currentColor" : "none"} />
+      </button>
+    );
+  }
+  function openStory(s) {
+    setFocus(s);
+    mark(s);
+    setProblem("");
+    dialog.current.showModal();
+    dialog.current.scrollTop = 0;
+  }
+  async function explain(s) {
+    setPending(s.id);
+    setProblem("");
+    try {
+      const item = await call({ action: "brief", id: s.id });
+      const merge = (arr) => arr.map((x) => (x.id === item.id ? item : x));
+      D((d) => ({ ...d, items: merge(d.items), saved: merge(d.saved) }));
+      setFocus((x) => (x?.id === s.id ? item : x));
+    } catch (e) {
+      setProblem(e.message);
+      fail(e);
+    } finally {
+      setPending("");
+    }
+  }
+  function insight(s) {
+    return (
+      <>
+        {s.summary && s.summary !== s.title && (
+          <p className="copy">{s.summary}</p>
+        )}
+        {s.ai ? (
+          <div className="impact">
+            <b>Why it matters</b>
+            {s.why}
+          </div>
+        ) : data.ai ? (
+          <button
+            className="explain"
+            disabled={!!pending}
+            onClick={() => explain(s)}
+          >
+            <Sparkles />
+            {pending === s.id ? "Reading reports…" : "Summarise & explain"}
+          </button>
+        ) : (
+          <div className="impact">
+            <b>Watch for</b>
+            {s.why}
+          </div>
+        )}
+      </>
+    );
+  }
+  const counts = p.topics
+    .map((i) => [i, all.filter((s) => s.topic === i).length])
+    .sort((a, b) => b[1] - a[1]);
+  const badges = (s) => (
+    <small>
+      {topics[s.topic]} <span> · {age(s.at)}</span>
+    </small>
   );
-  const edition = [...leads, ...filtered.filter((x) => !leads.includes(x))];
-  const list =
-    view === "Digest"
-      ? topics
-          .map((_, i) => filtered.find((s) => s.topic === i))
-          .filter(Boolean)
-      : view === "Today"
-        ? edition.slice(0, 12)
-        : filtered.slice(0, 100);
   function listen() {
     if (!window.speechSynthesis)
       return msg("Audio unavailable on this device.");
@@ -321,7 +481,10 @@ export default function Home() {
     H(true);
     list.forEach((s, i) => {
       const u = new SpeechSynthesisUtterance(
-        s.title + ". " + (s.summary || ""),
+        s.title +
+          ". " +
+          (s.summary || "") +
+          (s.ai ? ". Why it matters. " + s.why : ""),
       );
       u.onend = () => {
         if (i === list.length - 1) H(false);
@@ -465,9 +628,11 @@ export default function Home() {
                 Sources & ranking <ChevronDown />
               </summary>
               <p>
-                Scores combine topic feedback, age, direct or aggregated
-                sourcing and publisher count. Coverage may include syndicated
-                reports. Compare headlines for differences in framing.
+                The brief balances topic variety, major developments and
+                coverage. Alert scores combine topic feedback, age, direct or
+                aggregated sourcing and publisher count. Coverage may include
+                syndicated reports. Compare headlines for differences in
+                framing.
               </p>
               {data.health.map(([n, c], i) => (
                 <label key={i}>
@@ -503,13 +668,22 @@ export default function Home() {
                   .toLocaleDateString("en-GB", {
                     weekday: "long",
                     day: "numeric",
-                    month: "long",
+                    month: "short",
                     timeZone: p.zone,
                   })
-                  .toUpperCase()}
+                  .toUpperCase()}{" "}
+                · {data.at ? "UPDATED " + time(data.at) : "OFFLINE"}
               </small>
               <div className="row">
-                <h1>{view === "Today" ? "Your brief" : view}</h1>
+                <h1>
+                  {today
+                    ? "The briefing"
+                    : savedView
+                      ? "Bookmarks"
+                      : view === "Digest"
+                        ? "Across topics"
+                        : "Ask NewsX"}
+                </h1>
                 {!!list.length && (
                   <button className="play" onClick={listen}>
                     {playing ? <Square /> : <Headphones />}
@@ -517,25 +691,47 @@ export default function Home() {
                   </button>
                 )}
               </div>
-              <p>
-                {view === "Digest"
-                  ? "One lead story per topic"
-                  : view === "Saved"
-                    ? "Your reading list"
-                    : list.length + " stories"}{" "}
-                ·{" "}
-                {data.at
-                  ? "Checked " +
-                    time(data.at) +
-                    " " +
-                    p.zone.split("/")[1].replace("_", " ")
-                  : "Feeds unavailable"}
-              </p>
+              {today ? (
+                <div className="toolbar">
+                  <div className="seg">
+                    {[3, 5, 10].map((n) => (
+                      <button
+                        aria-pressed={amount === n}
+                        key={n}
+                        onClick={() => {
+                          reset();
+                          setAmount(n);
+                          localStorage.nxSize = n;
+                        }}
+                      >
+                        {n} stories
+                      </button>
+                    ))}
+                  </div>
+                  <span>
+                    {list.length ? "~" + duration + " min" : "No stories"}
+                  </span>
+                </div>
+              ) : (
+                <p>
+                  {savedView
+                    ? data.saved.length +
+                      " saved · " +
+                      data.saved.filter((s) => !seen.includes(s.id)).length +
+                      " unread on this device"
+                    : searching
+                      ? "Search headlines, publishers and topics."
+                      : "One leading report per topic"}
+                </p>
+              )}
             </section>
-            {view === "Search" && (
+            {(savedView || searching) && (
               <form
+                className="find"
                 onSubmit={async (e) => {
                   e.preventDefault();
+                  if (savedView || !q || !list.length || asking) return;
+                  setAsking(true);
                   try {
                     A(
                       (
@@ -548,180 +744,342 @@ export default function Home() {
                     );
                   } catch (e) {
                     fail(e);
+                  } finally {
+                    setAsking(false);
                   }
                 }}
               >
-                <input
-                  placeholder="Search topics or ask a question"
-                  value={q}
-                  onChange={(e) => {
-                    Q(e.target.value);
-                    A("");
-                  }}
-                />
-                {data.ai ? (
-                  <button disabled={!q || !list.length}>Ask NewsX</button>
-                ) : (
-                  <p>Keyword search · AI offline</p>
-                )}
+                <div className="row">
+                  <Search />
+                  <input
+                    type="search"
+                    disabled={asking}
+                    value={q}
+                    placeholder={
+                      savedView ? "Find a bookmark" : "What changed in India?"
+                    }
+                    onChange={(e) => {
+                      Q(e.target.value);
+                      reset();
+                    }}
+                  />
+                  {searching && data.ai && (
+                    <button
+                      className="play"
+                      disabled={asking || !q || !list.length}
+                    >
+                      {asking ? "Reading…" : "Ask"}
+                    </button>
+                  )}
+                </div>
                 {answer && <p>{answer}</p>}
               </form>
             )}
-            {view === "Today" && (
+            {(today || savedView) && (
               <div className="strip">
-                {[-1, ...p.topics].map((i) => (
+                {savedView && (
+                  <button
+                    aria-pressed={unread}
+                    onClick={() => {
+                      reset();
+                      setUnread(!unread);
+                    }}
+                  >
+                    Unread
+                  </button>
+                )}
+                {[
+                  -1,
+                  ...(savedView
+                    ? Array.from(new Set(all.map((x) => x.topic)))
+                    : p.topics),
+                ].map((i) => (
                   <button
                     key={i}
                     aria-pressed={i === topic}
-                    onClick={() => {
-                      T(i);
-                      speechSynthesis?.cancel();
-                      H(false);
-                    }}
+                    onClick={() => selectTopic(i)}
                   >
-                    {topics[i] || "For you"}
+                    {topics[i] || (today ? "For you" : "All saved")}
                   </button>
                 ))}
               </div>
             )}
-            {list.map((s, j) => {
-              const saved = data.saved.some((a) => a.id === s.id),
-                lead = !j && view === "Today";
-              return (
-                <article
-                  key={s.id}
-                  className={lead ? "lead" : ""}
-                  onTouchStart={(e) => (touch.current = e.touches[0])}
-                  onTouchEnd={(e) => {
-                    const t = e.changedTouches[0],
-                      dx = t.clientX - touch.current.clientX;
-                    if (
-                      Math.abs(t.clientY - touch.current.clientY) < 40 &&
-                      Math.abs(dx) > 100
-                    )
-                      dx > 0 ? save(s, !saved) : mute(s.topic);
-                  }}
-                >
-                  <div className="row">
-                    <small>
-                      {view === "Search" && "[" + (j + 1) + "] "}
-                      {topics[s.topic]}{" "}
-                      <span>
-                        {" "}
-                        ·{" "}
-                        {new Date(s.at).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                          timeZone: p.zone,
-                        })}{" "}
-                        · {time(s.at)}
-                      </span>
-                    </small>
-                    <button
-                      aria-label={saved ? "Unsave" : "Save"}
-                      onClick={() => save(s, !saved)}
+            <div className={today ? "grid" : "single"}>
+              <div>
+                {today && current && (
+                  <>
+                    <div
+                      className="stack"
+                      onTouchStart={(e) => (touch.current = e.touches[0])}
+                      onTouchEnd={(e) => {
+                        const a = touch.current,
+                          b = e.changedTouches[0];
+                        if (
+                          a &&
+                          Math.abs(a.clientY - b.clientY) < 45 &&
+                          Math.abs(a.clientX - b.clientX) > 65
+                        )
+                          step(index + (b.clientX < a.clientX ? 1 : -1));
+                      }}
                     >
-                      <Bookmark fill={saved ? "currentColor" : "none"} />
-                    </button>
+                      <div className="rail">
+                        {list.map((s, i) => (
+                          <button
+                            key={s.id}
+                            aria-label={"Story " + (i + 1)}
+                            aria-current={index === i}
+                            onClick={() => step(i)}
+                            className={seen.includes(s.id) ? "done" : ""}
+                          />
+                        ))}
+                      </div>
+                      <div className="reveal" key={current.id}>
+                        <div className="row">
+                          {badges(current)}
+                          {book(current)}
+                        </div>
+                        <h2>
+                          <button onClick={() => openStory(current)}>
+                            {current.title}
+                          </button>
+                        </h2>
+                        {insight(current)}
+                        <button
+                          className="by"
+                          onClick={() => openStory(current)}
+                        >
+                          <Layers />
+                          {current.sources.length > 1
+                            ? current.sources.length + " publishers"
+                            : current.sources[0].source}
+                          {current.ai ? " · AI brief" : ""}
+                          <ChevronDown />
+                        </button>
+                      </div>
+                      <div className="row controls">
+                        <button
+                          aria-label="Previous story"
+                          disabled={!index}
+                          onClick={() => step(index - 1)}
+                        >
+                          <ChevronLeft />
+                        </button>
+                        <span>
+                          {index + 1} / {list.length}
+                        </span>
+                        {index < list.length - 1 ? (
+                          <button onClick={() => step(index + 1)}>
+                            Next story <ChevronRight />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              mark(current);
+                              C(0);
+                            }}
+                          >
+                            <Check />
+                            Finish
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="row queue">
+                      <h2>In this brief</h2>
+                      <span>
+                        {completed} of {list.length} read
+                      </span>
+                    </div>
+                  </>
+                )}
+                <div className="rows">
+                  {list.map((s, j) => (
+                    <div
+                      key={s.id}
+                      className={
+                        "story " + (today && index === j ? "active" : "")
+                      }
+                    >
+                      <button className="headline" onClick={() => openStory(s)}>
+                        <div>
+                          {badges(s)}
+                          {seen.includes(s.id) && <Check aria-label="Read" />}
+                        </div>
+                        <b>
+                          {searching ? "[" + (j + 1) + "] " : ""}
+                          {s.title}
+                        </b>
+                        {view === "Digest" && s.summary && (
+                          <span>{s.summary}</span>
+                        )}
+                        <span>
+                          {s.sources[0].source}
+                          {s.sources.length > 1
+                            ? " +" + (s.sources.length - 1)
+                            : ""}
+                          {view === "Digest" && s.ai ? " · " + s.why : ""}
+                        </span>
+                      </button>
+                      {book(s)}
+                    </div>
+                  ))}
+                </div>
+                {!list.length && (
+                  <div className="panel end">
+                    {savedView && !all.length
+                      ? "Tap the bookmark on any story to keep it here."
+                      : q
+                        ? "No matches. Try a shorter phrase."
+                        : unread
+                          ? "You’re all caught up."
+                          : "No recent reports for this topic."}
                   </div>
-                  <h2>
+                )}
+                {topic === 3 && (
+                  <section className="panel">
+                    <small>GULF CAREERS</small>
+                    <h2>Search live vacancies</h2>
+                    <p>FP&amp;A manager roles on LinkedIn</p>
+                    <div className="chips">
+                      {["Dubai", "Riyadh", "Abu Dhabi", "Muscat"].map(
+                        (city) => (
+                          <a
+                            className="play"
+                            style={{ padding: 12, borderRadius: 24 }}
+                            key={city}
+                            rel="noreferrer"
+                            target="_blank"
+                            href={
+                              "https://www.linkedin.com/jobs/search/?keywords=FP%26A%20Manager&location=" +
+                              encodeURIComponent(city)
+                            }
+                          >
+                            {city}
+                          </a>
+                        ),
+                      )}
+                    </div>
+                  </section>
+                )}
+              </div>
+              {today && (
+                <div className="widgets">
+                  <button className="shelf" onClick={() => go("Saved")}>
+                    <Bookmark />
+                    <div>
+                      <small>BOOKMARKS</small>
+                      <b>{data.saved.length} saved</b>
+                      <span>
+                        {data.saved[0]?.title || "Keep a story for later"}
+                      </span>
+                    </div>
+                    <ChevronRight />
+                  </button>
+                  <div className="mix">
+                    <div className="row">
+                      <b>Topic mix</b>
+                      <span>{all.length} stories</span>
+                    </div>
+                    {counts.map(([i, n]) => (
+                      <button
+                        key={i}
+                        aria-pressed={topic === i}
+                        onClick={() => {
+                          selectTopic(topic === i ? -1 : i);
+                          window.scrollTo(0, 0);
+                        }}
+                      >
+                        <span>{topics[i]}</span>
+                        <meter value={n} min="0" max={counts[0][1] || 1} />
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <dialog
+              ref={dialog}
+              aria-label="Story details"
+              onClose={() => setFocus(null)}
+              onClick={(e) => {
+                if (e.target === dialog.current) dialog.current.close();
+              }}
+            >
+              {focus && (
+                <div className="sheet">
+                  <div className="row">
+                    {badges(focus)}
+                    <div className="tools">
+                      {book(focus)}
+                      <button
+                        aria-label="Close"
+                        onClick={() => dialog.current.close()}
+                      >
+                        <X />
+                      </button>
+                    </div>
+                  </div>
+                  <h2>{focus.title}</h2>
+                  {insight(focus)}
+                  {problem && <p role="status">{problem}</p>}
+                  <h3>
+                    {focus.ai ? "AI brief based on" : "Original coverage"} ·{" "}
+                    {focus.sources.length}
+                  </h3>
+                  {focus.sources.map((r) => (
                     <a
-                      href={s.sources[0].link}
+                      key={r.link}
+                      className="report"
+                      href={r.link}
                       target="_blank"
                       rel="noreferrer"
                     >
-                      {s.title}
+                      <b>
+                        {r.source} <ExternalLink />
+                      </b>
+                      {r.title}
                     </a>
-                  </h2>
-                  {s.summary && (
-                    <p>
-                      {s.ai ? "AI brief · " : ""}
-                      {s.summary}
-                    </p>
-                  )}
-                  <div className="lens">
-                    <b>{s.ai ? "Why it matters" : "Watch for"}</b> {s.why}
-                  </div>
-                  <details>
-                    <summary>
-                      <Layers />
-                      {s.sources.length > 1
-                        ? s.sources.length + " publishers"
-                        : s.sources[0].source}
-                      <ChevronDown />
-                    </summary>
-                    {s.sources.map((x) => (
-                      <a
-                        className="source"
-                        key={x.link}
-                        href={x.link}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <b>{x.source}</b> {x.title}
-                      </a>
-                    ))}
-                  </details>
+                  ))}
                   <footer>
                     <button
-                      onClick={() =>
+                      onClick={() => {
+                        dialog.current.close();
                         change({
                           ...p,
                           weights: {
                             ...p.weights,
-                            [s.topic]: Math.min(
+                            [focus.topic]: Math.min(
                               5,
-                              (p.weights[s.topic] || 0) + 1,
+                              (p.weights[focus.topic] || 0) + 1,
                             ),
                           },
-                        }).then(() => msg("Prioritising " + topics[s.topic]))
-                      }
+                        });
+                        msg("Prioritising " + topics[focus.topic]);
+                      }}
                     >
                       <Plus />
                       More like this
                     </button>
-                    <button onClick={() => mute(s.topic)}>
+                    <button
+                      onClick={() => {
+                        dialog.current.close();
+                        mute(focus.topic);
+                      }}
+                    >
                       <VolumeX />
                       Mute topic
                     </button>
-                    <button aria-label="Share card" onClick={() => share(s)}>
+                    <button
+                      aria-label="Share card"
+                      onClick={() => share(focus)}
+                    >
                       <Share2 />
                     </button>
                   </footer>
-                </article>
-              );
-            })}
-            {topic === 3 && (
-              <section className="panel">
-                <small>GULF CAREERS</small>
-                <h2>Search live vacancies</h2>
-                <p>FP&amp;A manager roles on LinkedIn</p>
-                <div className="chips">
-                  {["Dubai", "Riyadh", "Abu Dhabi", "Muscat"].map((city) => (
-                    <a
-                      className="play"
-                      style={{ padding: 12, borderRadius: 24 }}
-                      key={city}
-                      rel="noreferrer"
-                      target="_blank"
-                      href={
-                        "https://www.linkedin.com/jobs/search/?keywords=FP%26A%20Manager&location=" +
-                        encodeURIComponent(city)
-                      }
-                    >
-                      {city}
-                    </a>
-                  ))}
                 </div>
-              </section>
-            )}
-            <p className="end">
-              {list.length
-                ? "End of your edition"
-                : topic === 3
-                  ? "No recent hiring reports matched."
-                  : "No stories here yet"}
-            </p>
+              )}
+            </dialog>
           </>
         )}
         {note && <aside role="status">{note}</aside>}
