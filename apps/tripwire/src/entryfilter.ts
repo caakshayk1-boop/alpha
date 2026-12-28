@@ -5,16 +5,23 @@
  *            re-picked on four consecutive nights as it collapsed, because nothing anywhere remembered the stop.
  *  CAP       A symbol may be entered at most twice per engine in any rolling 30-day window. APLAPOLLO was entered four
  *            times in one engine inside a month; the third and fourth entries are the ones this rule refuses.
+ *            From CAP_BOOK_FROM (28 Dec 2026, owner: "Fix both") the count is the BOOK's entries only: the paper book's own trades
+ *            (planAutoBook) that were taken and not skipped at the open. Before it, every recorded pick counted, so a name the
+ *            book's sector cap kept refusing was re-picked into the record night after night, filled the counter and was locked
+ *            out for 30 days without the book ever holding it (103 of 136 refusals in the two months to 24 Dec). Earlier nights
+ *            keep the count they were written under.
  *
  *  Pure: the caller passes the ledger and the night being written. Voided picks count for nothing — a pick struck from
  *  the record neither starts a cooldown nor fills the cap. Sessions are the calendar's own count (`sessionsBetween`),
  *  the same sessions the ledger's freshness checks use. */
 import { sessionsBetween } from './calendar.ts';
 import { RETIRED, SHADOW_ENGINES, type Ledger } from './ledger.ts';
+import { planAutoBook } from './autobook.ts';
 
 export const COOLDOWN_SESSIONS = 10;
 export const CAP_PER_ENGINE = 2;
 export const CAP_WINDOW_DAYS = 30;
+export const CAP_BOOK_FROM = '2026-12-29';
 
 export interface CooldownBlock { exitDay: string; /** sessions of the cooldown still to run after tonight (0 on the last blocked night) */ sessionsLeft: number }
 export interface EntryBlocks {
@@ -44,8 +51,12 @@ export function entryBlocks(l: Ledger, asOf: string): EntryBlocks {
   const capped = new Map<string, Set<string>>();
   const from = minusDays(asOf, CAP_WINDOW_DAYS);
   const counts = new Map<string, number>();
+  const booked = asOf >= CAP_BOOK_FROM
+    ? new Set(planAutoBook(l).taken.filter((t) => { const st = l.outcomes[t.pick.id]?.status; return st !== 'skipped' && st !== 'void'; }).map((t) => t.pick.id))
+    : null;
   for (const p of l.picks) {
     if (!live(p) || p.asOf < from || p.asOf >= asOf) continue;
+    if (booked && !booked.has(p.id)) continue;
     const k = `${p.engine}|${p.sym}`;
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }

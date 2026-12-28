@@ -3,7 +3,7 @@
  *  next open after the first run where it no longer passes; initial risk (R) is measured to a fixed STOP_PCT below entry; a daily low at or under
  *  the stop exits at the stop, or at the open if it gapped through. Bars missing for a session leave the pick pending/open: nothing is invented. */
 import { evaluate, type Fill, r2 } from './accounting.ts';
-import { chargesFor, CHARGES_VERSION } from './charges.ts'; import { ruleFor, timeLimit, type ExitRule } from './exitrules.ts'; import { CAPITAL, MAX_OPEN, SECTOR_CAP, SIZE_FROM, TICKET, TICKET_BEFORE } from './book.ts'; import { PAUSED } from './screens.ts';
+import { chargesFor, CHARGES_VERSION } from './charges.ts'; import { holdLimit, ruleFor, type ExitRule } from './exitrules.ts'; import { CAPITAL, MAX_OPEN, SECTOR_CAP, SIZE_FROM, TICKET, TICKET_BEFORE } from './book.ts'; import { PAUSED } from './screens.ts';
 export const SCHEMA = 'rulebook-ledger/1';
 export const NOTIONAL = 100000, STOP_PCT = 20, SMALL_N = 30;   // NOTIONAL is the legacy position size, used only when a ledger's config has no ticket
 /** 'signal-close' (ADR-013, owner request): a pick fills at the CLOSE of the day it is listed, and a dropped pick exits at the close of the run that drops it. 'next-open' (ADR-006): the next session's open. */
@@ -52,9 +52,12 @@ const sellFill = (date: string, qty: number, px: number): Fill => ({ date, side:
 /** One share costs more than the position size: the pick is voided with its reason (it stays on the record), never bought as an oversized single share. */
 function unaffordable(p: Pick, px: number, date: string, ticket: number): boolean { if (Math.floor(ticket / px) >= 1) return false; p.status = 'voided'; p.voided = { date, reason: `one share costs ₹${px.toLocaleString('en-IN')}, more than the ₹${ticket.toLocaleString('en-IN')} position size, so no whole share could be bought` }; return true; }
 /** Advance one pick through every bar it has not yet seen. Deterministic: depends only on the pick and the bars. */
+/** The run dates on which a pick's screen listed (took) its name: what holdLimit reads to keep a still-listed name past one month. */
+export const listedRuns = (L: { runs: { screen_id: string; run_date: string; taken?: string[]; passed: string[] }[] }, p: { screen_id: string; symbol: string }): string[] =>
+  L.runs.filter((r) => r.screen_id === p.screen_id && (r.taken ?? r.passed).includes(p.symbol)).map((r) => r.run_date).sort();
 /** The ticket a buy on `date` takes: positions bought from the ledger's size_from take its ticket, earlier ones its ticket_before (28 Dec 2026: ₹5 lakh from 29 Dec, ₹3.3 lakh before). */
 const sizeFor = (date: string, ticket: number, before: { from?: string; ticket?: number }): number => (before.from && before.ticket && date < before.from ? before.ticket : ticket);
-function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, basis: EntryBasis, ticket: number, before: { from?: string; ticket?: number } = {}): void {
+function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, basis: EntryBasis, ticket: number, before: { from?: string; ticket?: number } = {}, listed: readonly string[] = []): void {
   if (p.status === 'closed' || p.status === 'voided') return;
   const close = basis === 'signal-close', paused = PAUSED[p.screen_id];
   if (p.status === 'pending' && paused && p.first_listed_run >= paused.on) { p.status = 'voided'; p.voided = { date: paused.on, reason: 'its screen was paused before the entry fill' }; return; }
@@ -65,7 +68,7 @@ function advance(p: Pick, bars: Record<string, Bar> | undefined, asOf: string, b
   const entryDate = p.fills[0].date; const qty = p.fills.reduce((a, f) => a + (f.side === 'buy' ? f.qty : -f.qty), 0); const entryPx = p.fills[0].price;
   // Calls entered before ADR-017 get the rule of their screen once, before any of them had exited (n closed was 0); the fills are untouched
   if (!p.rule) { p.rule = ruleFor(p.screen_id); p.stop = r2(entryPx * (1 - p.rule.stop_pct / 100)); }
-  const rule = p.rule, target = r2(entryPx * (1 + rule.target_pct / 100)), limit = timeLimit(entryDate); let peak = entryPx;
+  const rule = p.rule, target = r2(entryPx * (1 + rule.target_pct / 100)), limit = holdLimit(entryDate, listed); let peak = entryPx;
   // signal-close: the entry day itself cannot hit the stop (filled at its close); next-open: from the entry day (filled at its open, so its low can breach)
   for (const d of Object.keys(bars ?? {}).filter((x) => (close ? x > entryDate : x >= entryDate)).sort()) {
     if (d > asOf) break; const b = bars![d];
@@ -116,7 +119,7 @@ export function buildNext(prev: Ledger, inp: Inputs): Ledger {
     }
     for (const sym of run.refused ?? []) L.refusals.push({ screen_id: run.screen_id, symbol: sym, refused_on: run.run_date, price_at_refusal: inp.bars[sym]?.[run.run_date]?.c ?? null });
   }
-  const basis = L.config.entry_basis ?? 'next-open', ticket = L.config.ticket ?? NOTIONAL, before = { from: L.config.size_from, ticket: L.config.ticket_before }; for (const p of L.picks) { advance(p, inp.bars[p.symbol], inp.as_of, basis, ticket, before); if (p.status === 'voided' && p.voided && !L.voids.find((v) => v.pick_id === p.id)) L.voids.push({ pick_id: p.id, date: p.voided.date, reason: p.voided.reason }); }
+  const basis = L.config.entry_basis ?? 'next-open', ticket = L.config.ticket ?? NOTIONAL, before = { from: L.config.size_from, ticket: L.config.ticket_before }; for (const p of L.picks) { advance(p, inp.bars[p.symbol], inp.as_of, basis, ticket, before, listedRuns(L, p)); if (p.status === 'voided' && p.voided && !L.voids.find((v) => v.pick_id === p.id)) L.voids.push({ pick_id: p.id, date: p.voided.date, reason: p.voided.reason }); }
   // book day: one append-only row per screen and for "all", for this as_of. A same-session rebuild that applied a new weekly run (the Friday nightly writes the
   // Friday row, then Friday's weekly run lands on Saturday and fills at Friday's close) restates that day's rows; any other existing row is never replaced.
   const ids = [...new Set(L.picks.map((p) => p.screen_id).concat(L.screens.map((s) => s.id)))].sort();

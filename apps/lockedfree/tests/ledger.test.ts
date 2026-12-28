@@ -117,3 +117,11 @@ test('SIZE (28 Dec 2026): a fill from 29 Dec 2026 takes the Rs 5 lakh ticket; on
   L = step(L, '2027-01-01', [run('2027-01-01', ['A', 'C'], { taken: ['C'] })], bars);
   assert.equal(L.picks.find((p) => p.symbol === 'A')!.fills[0].qty, 3300); assert.equal(L.picks.find((p) => p.symbol === 'C')!.fills[0].qty, 5000);
 });
+
+test('HOLD (28 Dec 2026): at the one-month limit a name the screen still lists is kept, its month counted from the latest listing run; earlier limits are unchanged', async () => {
+  const { holdLimit, timeLimit, HOLD_FROM } = await import('../src/lib/exitrules.ts');
+  assert.equal(HOLD_FROM, '2026-12-29');
+  assert.equal(holdLimit('2026-12-04', ['2026-12-04', '2026-12-11', '2026-12-18', '2026-12-24']), timeLimit('2026-12-24'), 'still listed on 24 Dec: held to one month after that run');
+  assert.equal(holdLimit('2026-12-04', ['2026-12-04']), timeLimit('2026-12-04'), 'not listed again: the plain one-month limit');
+  assert.equal(holdLimit('2026-11-17', ['2026-11-17', '2026-11-23']), timeLimit('2026-11-17'), 'a limit before 29 Dec 2026 keeps the old rule, so no closed result changes');
+});

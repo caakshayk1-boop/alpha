@@ -428,3 +428,19 @@ test('the paper sizing sizes a pick from its night on by the rupees at its stop,
   const c = q(paper, 'C').pick; assert.equal(q(paper, 'C').qty, Math.floor(Math.min(10000 / (c.ref - c.stop), 500000 / c.ref)));
   assert.ok(q(live, 'B').qty * b.ref <= 25000, 'the live book keeps its quarter ticket');
 });
+
+/* ---- 28 Dec 2026 ("Fix both"): the per-symbol cap counts the book's own entries only, from CAP_BOOK_FROM ---- */
+import { entryBlocks as blocksOf, CAP_BOOK_FROM } from '../src/entryfilter.ts';
+test('from 29 Dec 2026 a name the book never took does not fill the cap; before then every recorded pick still counts', () => {
+  assert.equal(CAP_BOOK_FROM, '2026-12-29');
+  // two record picks of X that the book did not take (no entry receipt, so the book refuses them)
+  let l = emptyLedger('2026-12-28T00:00:00Z');
+  l = night(l, '2026-12-29', [run('MOM', ['X'])]);
+  l = night(l, '2026-12-30', [run('MOM', ['X'])]);
+  assert.ok(!blocksOf(l, '2026-12-31').capped.get('MOM')?.has('X'), 'the record picked X twice, the book held it never: X stays eligible');
+  // an earlier night keeps the old count
+  let o = emptyLedger('2026-10-20T00:00:00Z');
+  o = night(o, '2026-10-23', [run('MOM', ['Y'])]);
+  o = night(o, '2026-10-26', [run('MOM', ['Y'])]);
+  assert.ok(blocksOf(o, '2026-10-27').capped.get('MOM')?.has('Y'));
+});
