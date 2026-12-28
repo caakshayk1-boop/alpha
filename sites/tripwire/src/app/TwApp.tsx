@@ -369,8 +369,9 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
 /* The night's counts, opened in place (28 Dec 2026, owner: "when I click anything from this summary it should show details
    below here itself"). Each line lists its names from the same queue and open book the page already holds; nothing is fetched. */
 const SKIP_WHY: [RegExp, string][] = [
-  [/in one sector|sector;/i, 'Sector already holds 4'], [/already held/i, 'Name already held'], [/book is full/i, 'Book full'],
-  [/stop would sit|wide/i, 'Stop too wide'], [/were already written by this rule|already written/i, "Rule's 2-per-sector limit"],
+  [/Already open or awaiting entry/i, 'Already open or waiting'], [/below the 90 threshold/i, 'Score below 90'], [/Per-symbol cap/i, 'Entered twice in 30 days'],
+  [/outside the ranked shortlist/i, 'Outside the shortlist'], [/in one sector/i, 'Sector already holds 4'], [/already held/i, 'Name already held'], [/book is full/i, 'Book full'],
+  [/Stop must be within|stop would sit/i, 'Stop too wide'], [/cooldown/i, 'Cooling off after a stop'], [/were already written by this rule/i, "Rule's 2-per-sector limit"],
   [/above the signal close/i, 'Gapped up at the open'], [/at or below the stop/i, 'Opened at the stop'], [/Missed entry|Research only|receipt/i, 'Missed entry window'],
   [/retired|Voided/i, 'Voided or retired'], [/costs more/i, 'One share above the ticket'],
 ];
