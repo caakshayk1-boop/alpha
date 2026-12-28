@@ -26,8 +26,8 @@ await pg.locator('nav.tabbar-m button').first().waitFor();
 // 20 Dec 2026, the ledger book: five tabs, the book value against the Nifty 500, the four screens, what is due this week.
 assert.equal(await pg.locator('nav.tabbar-m button').count(),5);
 assert.match(await pg.locator('.hero').first().innerText(),/Book value at the .* close, after charges/i);
-assert.equal(await pg.locator('.scr-grid .scr').count(),4);
-assert.match(await pg.locator('.smart-stack').innerText(),/Due this week[\s\S]*A warning records no exit[\s\S]*Since the .* close/); // 23 Dec 2026: the attention cards share one stack
+assert.equal(await pg.locator('.scr-grid .scr').count(),3); // 28 Dec 2026: Magic Formula paused, three screens run
+assert.match(await pg.locator('.smart-stack').innerText(),/Due this week[\s\S]*A warning records no exit[\s\S]*Since the .* close|Since the .* close[\s\S]*Due this week[\s\S]*A warning records no exit/); // with nothing flagged the due card moves to the end (RbApp), as after 28 Dec 2026 // 23 Dec 2026: the attention cards share one stack
 // The card says one thing while the market is open and another once the close it was built on is the latest one, so this check sets
 // the clock instead of taking the hour it happens to run at (every evening's run failed on that, 23 Dec 2026).
 const paper=JSON.parse(fs.readFileSync(path.join(DIST,'data/positions.json'))),held=Object.values(paper.bySym).flat().filter(p=>p.state==='open');

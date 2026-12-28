@@ -83,8 +83,9 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     // 12 Dec 2026: the night-band cover gave way to the app's page head; the page is named for what it holds.
     assert.match(await pg.locator('h1').innerText(), /Tonight's queue/i);
     assert.match(await pg.locator('.tw-eyebrow').innerText(), /control room/i);
-    assert.equal(await pg.locator('[data-wall-card]').count(), 3);
-    assert.deepEqual(await pg.locator('[data-wall-card]').evaluateAll((els) => els.map((el) => el.dataset.wallCard).sort()), ['MOM', 'QLT', 'ST']);
+    // 28 Dec 2026: Short-Term retired, so the wall holds the two running engines.
+    assert.equal(await pg.locator('[data-wall-card]').count(), 2);
+    assert.deepEqual(await pg.locator('[data-wall-card]').evaluateAll((els) => els.map((el) => el.dataset.wallCard).sort()), ['MOM', 'QLT']);
     // AOTP-Clean Wave 2 (6 Dec 2026): the status line's panel is restructured into the hero's
     // gate ring (ledger S2/R6) — the chip and the gate sentence stand in the hero's gate line,
     // under the same data-gate-region hooks gate-live.ts restates.
@@ -147,7 +148,7 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
       assert.equal(await pg.locator('[data-paper-pnl-value]').innerText(), total);
       await pg.clock.setFixedTime(new Date());
     }
-    // the Record: same-page navigation, four selected-book scorecards and distinct historical/live figures
+    // the Record: same-page navigation, three selected-book scorecards and distinct historical/live figures
     for (const width of [390, 1280]) {
       await pg.setViewportSize({ width, height: 800 });
       await pg.goto(base + '/record/');
@@ -158,7 +159,7 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
           >= document.querySelector('.cmd').getBoundingClientRect().bottom + 8, anchor);
       }
     }
-    assert.deepEqual(await pg.locator('[data-engine-card]').evaluateAll((els) => els.map((el) => el.dataset.engineCard).sort()), ['ALL', 'MOM', 'QLT', 'ST']);
+    assert.deepEqual(await pg.locator('[data-engine-card]').evaluateAll((els) => els.map((el) => el.dataset.engineCard).sort()), ['ALL', 'MOM', 'QLT']);   // Short-Term retired 28 Dec 2026
     assert.equal(await pg.locator('.paper-pnl').count(), 1);
     // The ALL statement's contract (Console rebuild, 5 Dec 2026): the folded SmartCard head carries the
     // book's net and close count with the win-rate state; the body carries the statement itself — the

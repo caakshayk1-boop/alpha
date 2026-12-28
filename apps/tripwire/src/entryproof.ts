@@ -7,7 +7,7 @@ import type { Day, Ledger } from './ledger.ts';
  *  their hashes still match. */
 export const entryProofPayload = (ledger: Ledger, d: Day) => JSON.stringify({
   schema: 'tripwire-entry-proof/1', asOf: d.asOf, recorded: d.recorded, rules: d.rules, entryInput: d.entryInput,
-  picks: ledger.picks.filter((p) => p.asOf === d.asOf).map(({ gateOn: _annotation, ...selection }) => selection),
+  picks: (ledger.proofPicks ?? ledger.picks).filter((p) => p.asOf === d.asOf).map(({ gateOn: _annotation, ...selection }) => selection),
 });
 
 // Small FIPS 180-4 SHA-256 for synchronous, identical validation in the writer, the static build and browser book.

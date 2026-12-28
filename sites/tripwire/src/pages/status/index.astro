@@ -15,7 +15,7 @@ const describeCoverage = coverage ? [
   coverage.stale ? `${coverage.stale.toLocaleString('en-IN')} flagged stale` : '',
   coverage.undated ? `${coverage.undated.toLocaleString('en-IN')} undated` : '',
 ].filter(Boolean).join(' · ') + '.' : 'Date comes from the screen header; per-row dates are not available in this build.';
-const swingLead = 'The separate Swing feed; archived gate results do not trigger Tripwire’s three rules.';
+const swingLead = 'The separate Swing feed; archived gate results do not trigger Tripwire’s rules.';
 const swingGateSentence = s?.gate ? ` Its gate is ${s.gate.on ? 'on' : 'off'} at the close of ${longDate(s.gate.date)} — ${s.gate.passed} of ${s.gate.checks?.length ?? 0} checks passed.` : ' It has not published a gate state.';
 const swingNote = swingLead + swingGateSentence;
 const missing = unrecordedSessions(L.days.map((day) => day.asOf));

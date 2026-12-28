@@ -17,6 +17,8 @@ export interface RbData {
   curve: { d: string; ret: number | null; bench: number | null }[];
   screens: ScreenCard[]; open: Entry[]; waiting: Waiting[]; closed: Closed[];
   stats: { n: number; wins: number; best: number | null; worst: number | null; avgHold: number | null };
+  /** The two-month review (lib/review.ts): live ledger figures plus a dated back-test. */
+  review?: import('@askakshay/ui/components/ReviewCard.tsx').Review;
 }
 export interface Quote { px: number; t: number; pct?: number | null }
 export interface QuoteState { checkedAt?: number; received?: number; phase: string; session: string; markSession: string; quotes: Map<string, Quote> }

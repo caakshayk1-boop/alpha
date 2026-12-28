@@ -3,6 +3,7 @@ import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { markTotal } from '../lib/portfolio.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { SmartStack, type StackCard } from '@askakshay/ui/components/SmartStack.tsx';
+import { DetailPanel, ReviewCard, type DetailGroup, type DetailRow } from '@askakshay/ui/components/ReviewCard.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 /* Tripwire, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed that ranks what needs a look,
    rolling figures, sheets for each name — over Tripwire's own nightly ledger. The ledger's figures are baked in at
@@ -184,7 +185,7 @@ export default function TwApp({ d }: { d: TwData }) {
           {tab === 'rules' && <Rules {...p} />}
           {tab === 'you' && <You {...p} />}
         </div>
-        <p className="hub-foot">A paper record of three written rules: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the record is kept</a> · <a href="/privacy/">Privacy</a></p>
+        <p className="hub-foot">A paper record of two written rules: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the record is kept</a> · <a href="/privacy/">Privacy</a></p>
       </main>
 
       <aside className="hub-aside" aria-label="Open paper positions preview">
@@ -307,6 +308,7 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   ];
   if (!watch.length) stack.push(stack.shift()!);
   const c = { skipped: count('skipped'), taken: count('taken'), closed: count('closed'), due: count('due') };
+  const [runOpen, setRunOpen] = useState<string | null>(null);
   /* Dates written by hand, not with toLocaleDateString: the server's and the phone's formats differ, and the page must match. */
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dm = (iso: string) => { const t = new Date(iso + 'T00:00:00Z'); return `${t.getUTCDate()} ${MON[t.getUTCMonth()]}`; };
@@ -317,15 +319,22 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
       <section className="card tw-night" aria-labelledby="h-run">
         <p className="tw-night-head"><span>{night ? `Night of ${night}` : 'No recorded rule run'}</span><b><i aria-hidden="true" />Rules ran</b></p>
         <h2 id="h-run" className="tw-night-line">{nightLine(c, nextShort)}</h2>
-        <ol className="tw-wire tw-run-counts" aria-label="What the recorded rules changed at this close">
+        <ol className="tw-wire tw-run-counts" aria-label="What the recorded rules changed at this close. Tap a line for its names.">
           {([['skipped', c.skipped, 'skipped'], ['taken', c.taken, 'entered'], ['closed', c.closed, 'closed'], ['due', c.due, 'pending'], ['open', d.open.length, 'open']] as const).map(([k, v, label]) => (
-            <li key={k} data-k={k}><i aria-hidden="true" /><b>{v}</b><span>{label}</span><svg className="tw-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width={Math.max(1.5, (v / Math.max(1, c.skipped, c.taken, c.closed, c.due, d.open.length)) * 100).toFixed(1)} height="6" /></svg></li>
+            <li key={k} data-k={k} data-open={runOpen === k || undefined}>
+              <button type="button" className="tw-run-btn" aria-expanded={runOpen === k} aria-controls={`run-${k}`} onClick={() => setRunOpen(runOpen === k ? null : k)}>
+                <i aria-hidden="true" /><b>{v}</b><span>{label}</span><svg className="tw-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width={Math.max(1.5, (v / Math.max(1, c.skipped, c.taken, c.closed, c.due, d.open.length)) * 100).toFixed(1)} height="6" /></svg>
+                <svg className="tw-run-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+              {runOpen === k && <RunDetail k={k} {...p} />}
+            </li>
           ))}
         </ol>
         <NextClose next={d.nextDay} now={p.now} />
         <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}{stamp(d.ledgerUpdated) ? ` · Ledger file updated ${stamp(d.ledgerUpdated)}.` : ''}</p>
       </section>
 
+      {d.review && <ReviewCard review={d.review} id="tw-review" />}
       <OpenValue {...p} />
       <SmartStack title="At a glance" cards={stack} ready={p.quoteCheck === 'ok' || p.quoteCheck === 'failed'} />
       <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : settledBook(d.open,p.state)?'All open positions are priced at the latest published close.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
@@ -355,6 +364,36 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />
     </>
   );
+}
+
+/* The night's counts, opened in place (28 Dec 2026, owner: "when I click anything from this summary it should show details
+   below here itself"). Each line lists its names from the same queue and open book the page already holds; nothing is fetched. */
+const SKIP_WHY: [RegExp, string][] = [
+  [/Already open or awaiting entry/i, 'Already open or waiting'], [/below the 90 threshold/i, 'Score below 90'], [/Per-symbol cap/i, 'Entered twice in 30 days'],
+  [/outside the ranked shortlist/i, 'Outside the shortlist'], [/in one sector/i, 'Sector already holds 4'], [/already held/i, 'Name already held'], [/book is full/i, 'Book full'],
+  [/Stop must be within|stop would sit/i, 'Stop too wide'], [/cooldown/i, 'Cooling off after a stop'], [/were already written by this rule/i, "Rule's 2-per-sector limit"],
+  [/above the signal close/i, 'Gapped up at the open'], [/at or below the stop/i, 'Opened at the stop'], [/Missed entry|Research only|receipt/i, 'Missed entry window'],
+  [/retired|Voided/i, 'Voided or retired'], [/costs more/i, 'One share above the ticket'],
+];
+const whyOf = (detail: string) => SKIP_WHY.find(([re]) => re.test(detail))?.[1] ?? 'Other reason';
+function RunDetail({ k, d, ticks, open }: P & { k: string }) {
+  const items = d.queue.find((g) => g.id === k)?.items ?? [];
+  const notes = d.queue.find((g) => g.id === k)?.notes ?? [];
+  const eng = (e: string) => ENG_NAME[e] ?? e;
+  const by = (keys: string[]): DetailGroup[] => { const m = new Map<string, number>(); for (const x of keys) m.set(x, (m.get(x) ?? 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ key: label, label, count })); };
+  if (k === 'open') {
+    const rows = d.open.map((x) => { const r = liveR(x, positionTick(x, ticks[x.sym])?.px) ?? x.r; return { x, r }; }).sort((a, b) => (b.r ?? -99) - (a.r ?? -99));
+    const sum = rows.reduce((a, y) => a + (y.r ?? 0), 0);
+    return <DetailPanel id="run-open" title="Open positions" groups={by(d.open.map((x) => eng(x.engine)))} limit={10}
+      rows={rows.map(({ x, r }) => ({ key: x.id, label: x.sym, note: `${eng(x.engine)} · ${x.left != null ? (x.left > 0 ? `${x.left} of ${x.horizon} sessions left` : 'time exit at the next close') : 'awaiting entry'}${x.t1Hit ? ' · first target filled' : ''}`, value: fmtR(r), tone: toneR(r), onClick: () => open(x.sym, x.id) }))}
+      foot={`Open book ${fmtR(Math.round(sum * 100) / 100)} before costs${d.book.deployedInr != null ? ` · ₹${fmt.px(d.book.deployedInr, 0)} in use` : ''}. Tap a name for its chart and levels.`} empty="The book is empty tonight." />;
+  }
+  const rows: DetailRow[] = items.map((it, i) => ({ key: it.sym + it.engine + i, label: it.sym, note: `${eng(it.engine)} · ${it.detail}`, value: typeof it.r === 'number' ? fmtR(it.r) : undefined, tone: typeof it.r === 'number' ? toneR(it.r) : undefined, onClick: () => open(it.sym) }));
+  if (k === 'skipped') return <DetailPanel id="run-skipped" title="Passed over tonight" groups={by(items.map((it) => whyOf(it.detail)))} rows={rows} foot={[...notes, 'Passed over means a rule named it but the book did not take it, with the reason filed.'].join(' ')} />;
+  if (k === 'closed') { const rs = items.map((it) => it.r).filter((r): r is number => typeof r === 'number'); const net = rs.reduce((a, r) => a + r, 0);
+    return <DetailPanel id="run-closed" title="Closed at this close" groups={by(items.map((it) => (it.r ?? 0) > 0 ? 'Won' : 'Lost or flat'))} rows={rows} foot={rs.length ? `Net ${fmtR(Math.round(net * 100) / 100)} on these closes, after costs.` : undefined} />; }
+  if (k === 'taken') return <DetailPanel id="run-taken" title="Entered the book tonight" groups={by(items.map((it) => eng(it.engine)))} rows={rows} empty="No new name entered the book at this close." />;
+  return <DetailPanel id="run-due" title="Pending at the next session" groups={by(items.map((it) => /time exit/.test(it.detail) ? 'Time exit due' : 'Waiting to enter'))} rows={rows} empty="Nothing waits for the next session." />;
 }
 
 /* ─────────────── You ─────────────── */
@@ -566,6 +605,7 @@ function Rules(p: P) {
   return (
     <>
       <p className="lede">Three written rules run on every close. Each names its stocks, its stop and its time limit before the next open, and the record keeps every result, good or bad.</p>
+      {p.d.review && <ReviewCard review={p.d.review} id="tw-review-rules" />}
       <PriceChoice close={close} change={setClose}/>
       {p.d.engines.map((e, i) => (
         <section key={e.id} className="card rule" aria-labelledby={`h-${e.id}`}>

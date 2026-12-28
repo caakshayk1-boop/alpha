@@ -46,8 +46,8 @@ test('public pages: a readable date, share tags, legal redirects, a nightly feed
   for (const t of ['og:title', 'og:description', 'og:image', 'twitter:card', 'theme-color', 'rel="icon"', 'application/atom+xml']) assert.ok(rec.includes(t), t);
   for (const p of ['privacy', 'terms']) { const h = readFileSync(join(dist, p, 'index.html'), 'utf8'); assert.ok(h.includes(`http-equiv="refresh" content="0;url=/#/${p}"`) && h.includes('noindex')); }
   const feed = readFileSync(join(dist, 'feed.xml'), 'utf8'); const entries = feed.match(/<entry>/g)!.length;
-  assert.equal(entries, Math.min(30, led.days.length)); assert.equal((feed.match(/<\/entry>/g) ?? []).length, entries); assert.ok(feed.startsWith('<?xml') && feed.includes('<feed xmlns="http://www.w3.org/2005/Atom">') && !/LVT/.test(feed), 'retired engines are not in the feed');
-  const newest = [...led.days].sort((a, b) => b.asOf.localeCompare(a.asOf))[0]; const n = ['MOM', 'QLT', 'ST'].reduce((a, e) => a + (newest.engines[e]?.picked ?? 0), 0);
+  assert.equal(entries, Math.min(30, led.days.length)); assert.equal((feed.match(/<\/entry>/g) ?? []).length, entries); assert.ok(feed.startsWith('<?xml') && feed.includes('<feed xmlns="http://www.w3.org/2005/Atom">') && !/LVT|Short-Term/.test(feed), 'retired engines are not in the feed');
+  const newest = [...led.days].sort((a, b) => b.asOf.localeCompare(a.asOf))[0]; const n = ['MOM', 'QLT'].reduce((a, e) => a + (newest.engines[e]?.picked ?? 0), 0);
   assert.ok(feed.includes(`Night of ${dayLong(newest.asOf)}: ${n} observation${n === 1 ? '' : 's'} recorded`), 'the newest entry states the count the ledger holds');
   const sm = readFileSync(join(dist, 'sitemap.xml'), 'utf8'); assert.ok(sm.includes('/record/') && !sm.includes('privacy') && !sm.includes('feed'));
 });

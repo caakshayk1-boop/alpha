@@ -54,7 +54,7 @@ test('distributions count only closed, engine-owned lifecycles with a recorded R
 
 test('sizer mirrors the auto-book: ticket split by weight, shares floored at the reference price', () => {
   assert.equal(TICKET, 100000);
-  assert.deepEqual([TICKET_WEIGHT.MOM, TICKET_WEIGHT.ST, TICKET_WEIGHT.QLT], [0.25, 0.25, 0.5]);
+  assert.deepEqual(TICKET_WEIGHT, { MOM: 0.25, QLT: 0.5 });   // Short-Term retired 28 Dec 2026
   const s = sizePosition({ ticket: 100000, engine: 'MOM', ref: 730.18, stop: 690 });
   assert.ok(s); assert.equal(s!.allocation, 25000);
   assert.equal(s!.shares, 34); // floor(25000 / 730.18)
@@ -66,7 +66,7 @@ test('sizer mirrors the auto-book: ticket split by weight, shares floored at the
 });
 
 test('sizer: one share dearer than the allocation is the book\u2019s refusal; a stop at the price plans no risk', () => {
-  const dear = sizePosition({ ticket: 100000, engine: 'ST', ref: 26000, stop: 25000 });
+  const dear = sizePosition({ ticket: 100000, engine: 'MOM', ref: 26000, stop: 25000 });
   assert.equal(dear!.shares, 0); assert.equal(dear!.tooDear, true); assert.equal(dear!.plannedRisk, null);
   const flat = sizePosition({ ticket: 100000, engine: 'QLT', ref: 100, stop: 100 });
   assert.equal(flat!.riskPerShare, null); assert.equal(flat!.plannedRisk, null);

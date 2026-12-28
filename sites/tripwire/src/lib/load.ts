@@ -2,7 +2,7 @@
  *  figure is computed by Tripwire's own modules (planAutoBook, buildLedgerView, scoreboard, sitOutLog), imported unchanged. */
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { applyCorrections, voidOutcomes, type Correction, type Ledger } from '@tw/ledger.ts';
+import { applyCorrections, voidOutcomes, withoutRetired, type Correction, type Ledger } from '@tw/ledger.ts';
 import { planAutoBook } from '@tw/autobook.ts';
 import { buildLedgerView } from '@tw/ledgerview.ts';
 import { openMarkCoverage } from './book-provenance.ts';
@@ -14,7 +14,8 @@ function build() {
   const raw = read<Ledger>('ledger/ledger.json');
   if (!raw) throw new Error('apps/tripwire/ledger/ledger.json is missing');
   const corrections = read<Correction[]>('ledger/corrections.json');
-  const L = voidOutcomes(applyCorrections(raw, corrections ?? []));
+  // Retired engines out of view on every page (28 Dec 2026); the stored file and the /data download keep the full record.
+  const L = withoutRetired(voidOutcomes(applyCorrections(raw, corrections ?? [])));
   const plan = planAutoBook(L), lv = buildLedgerView(L, plan), sb = scoreboard(L, plan, lv), so = sitOutLog(L, plan);
   return { L, plan, lv, sb, so, corrections, markCoverage: openMarkCoverage(L, lv) };
 }

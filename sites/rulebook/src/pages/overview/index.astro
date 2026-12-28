@@ -11,7 +11,7 @@ import '../../styles/hero.css';
 import { ledger, markFn, prices } from '@rb/data.ts';
 import { callModels } from '@rb/callpage.ts';
 import { dmy, tradeRows } from '@rb/view.ts';
-import { SCREENS } from '@rb/screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
 import { rsSigned, pct, dir } from '../../lib/fmt.ts';
 import FreshnessPill from '@askakshay/ui/components/FreshnessPill.astro';
 const DAY = 86_400_000;
@@ -110,7 +110,7 @@ const latestRun = L.runs.at(-1)?.run_date;
     </div>
   </section>
 
-  <Chapter id="wall-h" title="The four screens" sub={`Open entries and net result per screen at the ledger close of ${dmy(L.as_of)}, after charges.${latestRun ? ` Latest lists dated ${dmy(latestRun)}.` : ''}`} action={{ href: '/screens/', label: 'All four, in full' }}>
+  <Chapter id="wall-h" title="The three screens" sub={`Open entries and net result per screen at the ledger close of ${dmy(L.as_of)}, after charges.${latestRun ? ` Latest lists dated ${dmy(latestRun)}.` : ''}`} action={{ href: '/screens/', label: 'All four, in full' }}>
     <div class="panel wall-lines">{wall.map(({ s, openN, net }) => <a class="wall-line" href={`/screens/#${s.id}`}>
       <span class="wall-name">{s.name}</span>
       <span class="wall-fig">{openN} open · net <b class={net != null ? dir(net) : ''}>{net != null ? rsSigned(net, 2) : '—'}</b></span>

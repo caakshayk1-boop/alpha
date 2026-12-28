@@ -9,6 +9,7 @@ import { buildTodayQueue } from '../lib/today-queue.ts';
 import { bookDepth } from '../lib/guardrail-facts.ts';
 import { ENGINES, SIGNAL_ENGINES } from '@tw/quant.ts';
 import { targetsFor } from '@tw/exits.ts';
+import { reviewFacts, tripwireReview } from '../lib/review.ts';
 import { liveR, type TwData, type OpenPos, type ClosedPos } from './logic.ts';
 
 const ladder = (p: Parameters<typeof targetsFor>[0]) => { const t = targetsFor(p); return { t1R: t?.t1R ?? null, t2R: t?.t2R ?? null }; };
@@ -54,7 +55,8 @@ export function appData(): TwData {
     gateUpdated: swing?.generated ?? null,
     book: { totalR: sb.totalR, closes: sb.n, closedN: book.filter((x) => x.state === 'closed').length, decided, open: lv.open, awaiting: book.filter((x) => x.state === 'awaiting').length, deployedInr, winRate: sb.winRate, expectancy: sb.expectancy, needed: sb.needed },
     engines: SIGNAL_ENGINES.map((e) => { const ln = sb.engines.find((x) => x.engine === e.id); return { id: e.id, name: e.name, line: e.line, horizon: e.horizon, queued: queued.get(e.id) ?? 0, n: ln?.n ?? 0, totalR: ln?.totalR ?? null, winRate: ln?.winRate ?? null, avgR: ln?.avgR ?? null }; }),
-    queue: (q?.groups ?? []).map((grp) => ({ id: grp.id, title: grp.title, items: grp.items })),
+    queue: (q?.groups ?? []).map((grp) => ({ id: grp.id, title: grp.title, items: grp.items, notes: grp.notes })),
+    review: tripwireReview(reviewFacts(L, plan)),
     open, closed: closedAll, curve,
   };
 }

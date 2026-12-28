@@ -79,14 +79,18 @@ export function parseTripwire(j) {
 }
 
 /** Tripwire's public ledger (its /api/ledger, tripwire-ledger/1): the latest recorded night (how many rules wrote entries, how many entries,
- *  from how many eligible companies) and how many entries are open or awaiting confirmation now. This is what the three rules did; the
+ *  from how many eligible companies) and how many entries are open or awaiting confirmation now. This is what the active rules did; the
  *  Swing feed (/data/signals.json) is a separate rule book with its own gate. Counts that cannot be read are null, never zero. Pure. */
+/** The Tripwire rules that are running; everything else in its public ledger is kept there as record only. */
+export const TW_ACTIVE = new Set(['MOM', 'QLT']);
 export function parseLedger(j) {
   const L = j && typeof j === 'object' && j.ledger ? j.ledger : j;
   if (!L || L.schema !== 'tripwire-ledger/1' || !Array.isArray(L.days) || !L.days.length || !L.outcomes || typeof L.outcomes !== 'object') return null;
   const last = [...L.days].sort((a, b) => String(a.asOf).localeCompare(String(b.asOf))).at(-1);
-  const eng = Object.values(last.engines ?? {}).filter((e) => e && Number.isInteger(e.picked));
-  const outs = Object.values(L.outcomes);
+  const eng = Object.entries(last.engines ?? {}).filter(([k, e]) => TW_ACTIVE.has(k) && e && Number.isInteger(e.picked)).map(([, e]) => e);
+  // Active rules only (28 Dec 2026): a retired rule (Short-Term, Steady uptrend) and the shadow books are left out, as on Tripwire itself.
+  const live = Array.isArray(L.picks) ? new Set(L.picks.filter((p) => p && TW_ACTIVE.has(p.engine) && !L.voided?.[p.id]).map((p) => p.id)) : null;
+  const outs = Object.entries(L.outcomes).filter(([id]) => !live || live.has(id)).map(([, o]) => o);
   const count = (st) => outs.filter((o) => o && o.status === st).length;
   return {
     asOf: day(last.asOf),

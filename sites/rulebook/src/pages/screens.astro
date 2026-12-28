@@ -7,7 +7,7 @@ import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import { ledger, markFn } from '@rb/data.ts';
 import { agg, dmy, tradeRows } from '@rb/view.ts';
 import { feedAvailable, loadFeed } from '@rb/feed.ts';
-import { SCREENS } from '@rb/screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
 import { METHOD, COMMON } from '@rb/methodology.ts';
 import { ruleText } from '@rb/exitrules.ts';
 import { RATES, CHARGES_VERSION } from '@rb/charges.ts';
@@ -57,9 +57,9 @@ const judgedOf = (r: (typeof runs)[number]): number | null => (r ? r.judged_n ??
 const ntTotal = notTaken.reduce((a, g) => a + g.rows.length, 0);
 const listedLeftTotal = notTaken.reduce((a, g) => a + g.listedLeft.length, 0);
 ---
-<Shell title="The four screens" description="Rulebook's four published screens: their rules, origins and weaknesses, the latest run of each, and every name passed over with the reason." current="/screens/">
-  <section class="wrap page-head"><h1 class="t-page">The four screens</h1>
-    <p class="t-standfirst">The four screens use Friday’s close for the weekly list, normally published on Saturday. Daily market prices do not rerun the screens. Each lists at most five passing stocks; the book takes what fits its limits. If nothing passes, the paper account stays in cash.</p>
+<Shell title="The three screens" description="Rulebook's three running screens: their rules, origins and weaknesses, the latest run of each, and every name passed over with the reason." current="/screens/">
+  <section class="wrap page-head"><h1 class="t-page">The three screens</h1>
+    <p class="t-standfirst">The three screens use Friday’s close for the weekly list, normally published on Saturday. Daily market prices do not rerun the screens. Each lists at most five passing stocks; the book takes what fits its limits. If nothing passes, the paper account stays in cash.</p>
     <p class="asof">{feed ? `The source feed contains ${feed.rows.length} covered companies as of ${dmy(feed.asOf)}. Each archived run reports its own dated universe after the ₹2,000 crore base cut-off; the other screening rules apply after that.` : 'Each archived universe belongs to its own dated run, not today’s feed.'}</p><nav class="toc" aria-label="Screens">{SCREENS.map((s) => <a href={`#${s.id}`} data-scr-tab={s.id}>{s.name}</a>)}<a href="#not-taken">Not taken</a><a href="#runs">Every run</a></nav></section>
 
   <div class="wrap scr-list">{SCREENS.map((s, i) => { const r = runs[i], m = METHOD[s.id], a = agg(L, s.id), listed = r ? r.listed ?? r.passed : [];

@@ -10,7 +10,7 @@
  *  the record neither starts a cooldown nor fills the cap. Sessions are the calendar's own count (`sessionsBetween`),
  *  the same sessions the ledger's freshness checks use. */
 import { sessionsBetween } from './calendar.ts';
-import type { Ledger } from './ledger.ts';
+import { RETIRED, SHADOW_ENGINES, type Ledger } from './ledger.ts';
 
 export const COOLDOWN_SESSIONS = 10;
 export const CAP_PER_ENGINE = 2;
@@ -30,8 +30,10 @@ const minusDays = (d: string, n: number): string => new Date(Date.parse(`${d}T00
 
 export function entryBlocks(l: Ledger, asOf: string): EntryBlocks {
   const cooldown = new Map<string, CooldownBlock>();
+  // A shadow or retired engine's trades never block a live entry (28 Dec 2026): a shadow tests a different exit, and a retired engine is out of the book.
+  const live = (p: Ledger['picks'][number]) => !l.voided?.[p.id] && !SHADOW_ENGINES.has(p.engine) && !RETIRED.has(p.engine);
   for (const p of l.picks) {
-    if (l.voided?.[p.id]) continue;
+    if (!live(p)) continue;
     const o = l.outcomes[p.id];
     if (!o || o.status !== 'closed' || !o.exitDay || !o.reason || !STOP_EXIT.test(o.reason) || o.exitDay > asOf) continue;
     const elapsed = sessionsBetween(o.exitDay, asOf);
@@ -43,7 +45,7 @@ export function entryBlocks(l: Ledger, asOf: string): EntryBlocks {
   const from = minusDays(asOf, CAP_WINDOW_DAYS);
   const counts = new Map<string, number>();
   for (const p of l.picks) {
-    if (l.voided?.[p.id] || p.asOf < from || p.asOf >= asOf) continue;
+    if (!live(p) || p.asOf < from || p.asOf >= asOf) continue;
     const k = `${p.engine}|${p.sym}`;
     counts.set(k, (counts.get(k) ?? 0) + 1);
   }

@@ -13,13 +13,15 @@ const json = async <T,>(url: string, ms = 20000): Promise<T | null> => { try { c
 interface TripwireObservation { sym: string; id: string; engine: string; asOf: string; rank: number; score: number; ref: number; stop: number }
 interface PublicTripwireLedger { schema?: string; days?: { asOf: string; engines: Record<string, { picked: number }> }[]; picks?: TripwireObservation[]; outcomes?: Record<string, { status: string }>; voided?: Record<string, unknown> }
 let ledgerP: Promise<PublicTripwireLedger | null> | null = null;
+/** Tripwire's running rules (28 Dec 2026: Short-Term retired). Retired rules and shadow books stay in its public ledger as record only, out of every figure here. */
+const TW_ACTIVE = new Set(['MOM', 'QLT']);
 const publicLedger = () => ledgerP ??= json<{ ledger?: PublicTripwireLedger }>('https://tripwire.askakshay.com/api/ledger').then(j => j?.ledger?.schema === 'tripwire-ledger/1' ? j.ledger : null);
 /** What Tripwire's rules observed at the last recorded close, not positions selected by the paper book. */
 export async function tripwireNight() {
   const L = await publicLedger();
   if (!Array.isArray(L?.days) || !L.days.length) return null;
   const last = [...L.days].sort((a, b) => a.asOf.localeCompare(b.asOf)).at(-1)!;
-  const engines = Object.values(last.engines ?? {});
+  const engines = Object.entries(last.engines ?? {}).filter(([k]) => TW_ACTIVE.has(k)).map(([, e]) => e);
   if (!engines.length || engines.some(e => !Number.isInteger(e?.picked) || e.picked < 0)) return null;
   return { asOf: last.asOf, rules: engines.length, fired: engines.filter(e => e.picked > 0).length,
     observations: engines.reduce((a, e) => a + e.picked, 0) };
@@ -55,7 +57,7 @@ export const tripwireBySym = () => (twP ??= (async () => {
   const L = await publicLedger();
   if (!Array.isArray(L?.picks)) return null;
   const m = new Map<string, Omit<TripwireObservation, 'id' | 'sym'> & { status: string }>();
-  for (const p of [...L.picks].sort((a, b) => a.asOf.localeCompare(b.asOf))) {
+  for (const p of [...L.picks].filter((p) => TW_ACTIVE.has(p.engine)).sort((a, b) => a.asOf.localeCompare(b.asOf))) {
     m.set(p.sym, { engine: p.engine, asOf: p.asOf, rank: p.rank, score: p.score, ref: p.ref, stop: p.stop,
       status: L.voided?.[p.id] ? 'voided' : L.outcomes?.[p.id]?.status ?? 'not reported' });
   }

@@ -4,7 +4,7 @@ import { useAppState } from './app.tsx';
 import { planAutoBook } from './autobook.ts';
 import { lastFinishedSession } from './calendar.ts';
 import { runSignalEngines } from './signalengine.ts';
-import type { Q } from './quant.ts';
+import { engineDef, type Q } from './quant.ts';
 const cache = new WeakMap<object, Map<string, ReturnType<typeof runSignalEngines>>>();
 export function useEngines() {
   const scr = useScreen(); const ledger = useLedger(); const s = useAppState(); const expected = lastFinishedSession();
@@ -17,7 +17,8 @@ export function useEngines() {
   // Rows that are stale WITHIN the dataset still never vote, and the nightly recorder stays strict about the expected session.
   const behind = !!scr.data && scr.data.as_of < expected; const evalDay = scr.data ? (behind ? scr.data.as_of : expected) : expected;
   const key = JSON.stringify([evalDay, s.signalAgreement, [...held].sort()]);
-  const out = useMemo(() => { if (!scr.data) return null; let variants = cache.get(scr.data); if (!variants) { variants = new Map(); cache.set(scr.data, variants); } let r = variants.get(key); if (!r) { r = runSignalEngines(scr.data.rows as Q[], scr.data.as_of, evalDay, s.signalAgreement, held); variants.set(key, r); } return r; }, [scr.data, key]);
+  // A retired engine shows no new picks.
+  const out = useMemo(() => { if (!scr.data) return null; let variants = cache.get(scr.data); if (!variants) { variants = new Map(); cache.set(scr.data, variants); } let r = variants.get(key); if (!r) { const all = runSignalEngines(scr.data.rows as Q[], scr.data.as_of, evalDay, s.signalAgreement, held); const runs = all.runs.filter((x) => !engineDef(x.id).retired); r = { ...all, runs, picks: runs.flatMap((x) => x.picks) }; variants.set(key, r); } return r; }, [scr.data, key]);
   // holdingsReady: a 404 means no record exists yet, so there is nothing to duplicate; a failed fetch means holdings are unknown
   return { scr, out, holdingsReady: (!!ledger.data && !ledger.err) || ledger.err === 'not published', held, behind, expected };
 }

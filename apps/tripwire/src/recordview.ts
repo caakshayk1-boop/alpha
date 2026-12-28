@@ -28,7 +28,7 @@ export interface Scorecard extends EngineRecord { title: string }
 export function scorecardsOf(l: Ledger): Scorecard[] {
   const s = summarizeLedger(l);
   const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
-  return [{ ...s.all, title: 'The whole book' }, ...s.engines.map((e) => ({ ...e, title: name(e.engine) })), { ...s.shadow, title: 'Short-Term with a trailing stop (shadow)' }];
+  return [{ ...s.all, title: 'The whole book' }, ...s.engines.map((e) => ({ ...e, title: name(e.engine) })), ...s.shadows];
 }
 
 export interface ClosedItem { pick: LedgerPick; outcome: Outcome }

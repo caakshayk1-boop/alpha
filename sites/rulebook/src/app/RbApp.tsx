@@ -4,11 +4,12 @@ import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { SmartStack, type StackCard } from '@askakshay/ui/components/SmartStack.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 import { BookBrief } from '@askakshay/ui/components/PnlBrief.tsx';
+import { DetailPanel, ReviewCard } from '@askakshay/ui/components/ReviewCard.tsx';
 /* Rulebook, the app (Dec 2026): the same shape as the new Alpha — four tabs, a feed of what needs attention,
    rolling figures, a sheet for each entry — over the Rulebook's paper ledger, baked in at build (data.ts). The only
    live part is the delayed price from this site's /api/quotes, which re-marks each open entry's price move between
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Icon, Sheet, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
 import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, sameBasis, markedPortfolio, type RbData, type Entry, type EntryMark, type EntryMarks, type QuoteState, type Card } from './logic.ts';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
@@ -124,7 +125,7 @@ export default function RbApp({ d }: { d: RbData }) {
           {tab === 'record' && <Record {...p} />}
           {tab === 'practice' && <Practice />}
         </div>
-        <p className="hub-foot">A public paper record of four written screens: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the book works</a> · <a href="/privacy/">Privacy</a></p>
+        <p className="hub-foot">A public paper record of three written screens: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the book works</a> · <a href="/privacy/">Privacy</a></p>
         </main>
         <footer className="app-notice"><aside className="notice site-disclosure" role="note" aria-label="Important disclosure"><p>Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works.</p></aside></footer>
       </div>
@@ -259,6 +260,8 @@ function Today(p: P) {
     ...(visit ? [visit] : []),
   ];
   if (!due) stack.push(stack.shift()!);
+  const [split, setSplit] = useState<string | null>(null);
+  const [scr, setScr] = useState<string | null>(null);
   return (
     <>
       <section className="hero card rb-book" aria-label="Paper portfolio and dated statement">
@@ -273,17 +276,20 @@ function Today(p: P) {
         <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
         <LedgerCurve pts={d.curve} />
         <p className="rb-legend"><span data-k="book">The book</span><span data-k="nifty">Nifty 500</span></p>
-        <ul className="rb-split" aria-label="Where the book stands">
-          <li><span>In shares · {d.open.length} {d.open.length === 1 ? 'holding' : 'holdings'}{d.waiting.length > 0 ? `, ${d.waiting.length} waiting` : ''}</span><b>{rs(d.account.shares)}</b></li>
-          <li><span>Cash</span><b>{rs(d.account.cash)}</b></li>
-          {reconciles(d) && <li className="rb-total"><span>Book value</span><b>{rs(d.account.equity)}</b></li>}
-          <li className="rb-pl"><span>Open P&amp;L, after charges</span><Money v={d.account.openNet} /></li>
+        <ul className="rb-split" aria-label="Where the book stands. Tap a figure for what is in it.">
+          <li><SplitBtn k="shares" at={split} set={setSplit}><span>In shares · {d.open.length} {d.open.length === 1 ? 'holding' : 'holdings'}{d.waiting.length > 0 ? `, ${d.waiting.length} waiting` : ''}</span><b>{rs(d.account.shares)}</b></SplitBtn></li>
+          <li><SplitBtn k="cash" at={split} set={setSplit}><span>Cash</span><b>{rs(d.account.cash)}</b></SplitBtn></li>
+          {reconciles(d) && <li className="rb-total"><SplitBtn k="value" at={split} set={setSplit}><span>Book value</span><b>{rs(d.account.equity)}</b></SplitBtn></li>}
+          <li className="rb-pl"><SplitBtn k="pl" at={split} set={setSplit}><span>Open P&amp;L, after charges</span><Money v={d.account.openNet} /></SplitBtn></li>
         </ul>
+        {split && <SplitDetail k={split} {...p} />}
         <details className="rb-how"><summary>How these figures are made</summary>
           <p>The book value is the paper ledger at the {d.asOf ? dmy(d.asOf) : 'latest'} close, after charges, {d.account.exact ? 'reconciled' : 'as filed'}. The curve is its return on the starting capital{d.capital ? ` of ${rs(d.capital)}` : ''}, close by close, beside the Nifty 500.</p>
           {estimate.equity!=null && <p>The estimate above it reprices {estimate.covered} of {estimate.total} entries with delayed Yahoo Finance quotes, {estimate.stamp}. Recorded cash and charges do not change.</p>}
         </details>
       </section>
+
+      {d.review && <ReviewCard review={d.review} id="rb-review" />}
 
       {d.pnl && <section className="card pnl-brief rb-pnl" aria-label="Smart P&L"><div className="card-head"><h2>Smart P&amp;L</h2></div><BookBrief b={d.pnl} linkLabel="Full P&L, screen by screen" /></section>}
 
@@ -293,17 +299,18 @@ function Today(p: P) {
         summary={warnings.length ? 'Review ' + new Set(warnings.map(c => c.sym)).size + ' flagged companies' : 'Review the paper portfolio'} open={p.open} />
 
       <section aria-labelledby="h-scr">
-        <div className="sec-head"><h2 id="h-scr">Four screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>Compare</button></div>
+        <div className="sec-head"><h2 id="h-scr">Three screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>Compare</button></div>
         <div className="scr-grid">
           <div className="scr-th" aria-hidden="true"><span>Screen</span><span>Open</span><span>Net</span></div>
           {d.screens.map((s) => (
-            <button key={s.id} type="button" className="card scr" data-scr={s.id} onClick={() => p.go('screens')}>
+            <button key={s.id} type="button" className="card scr" data-scr={s.id} aria-expanded={scr === s.id} aria-controls="rb-scr-detail" data-open={scr === s.id || undefined} onClick={() => setScr(scr === s.id ? null : s.id)}>
               <span className="scr-name"><i className="scr-dot" data-scr={s.id} aria-hidden="true" />{s.name}</span>
               <b className="scr-n"><Roll value={s.open} dp={0} /><span className="sr"> open</span></b>
               <span className="scr-net"><span className="sr">net after charges </span><Money v={s.net} /></span>
             </button>
           ))}
         </div>
+        {scr && <ScreenDetail id={scr} {...p} />}
         {nextRun(lastRunOf(d)) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(lastRunOf(d))}, from Friday's close.</p>}
       </section>
 
@@ -318,6 +325,48 @@ function Today(p: P) {
     </>
   );
 }
+/* The summary, opened in place (28 Dec 2026, owner: "when I click anything from this summary it should show details below
+   here itself … same for lockedfree"). Every figure is one the page already holds from the ledger; nothing is fetched. */
+function SplitBtn({ k, at, set, children }: { k: string; at: string | null; set: (v: string | null) => void; children: ReactNode }) {
+  return <button type="button" className="rb-split-btn" aria-expanded={at === k} aria-controls="rb-split-detail" data-open={at === k || undefined} onClick={() => set(at === k ? null : k)}>{children}<svg className="rb-chev" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>;
+}
+function SplitDetail({ k, d, open }: P & { k: string }) {
+  const byScreen = (f: (e: RbData['open'][number]) => number | null) => d.screens.map((s) => { const xs = d.open.filter((e) => e.screen === s.id); const v = xs.reduce((a, e) => a + (f(e) ?? 0), 0); return { key: s.id, label: s.name, note: `${xs.length} open`, value: rs(v, true), tone: tone(v) as 'up' | 'down' | 'flat' }; });
+  if (k === 'shares') {
+    const rows = [...d.open].sort((a, b) => (b.invested ?? 0) - (a.invested ?? 0)).map((e) => ({ key: e.id, label: e.sym, note: `${screenName(d, e.screen)} · in ${rs(e.invested)}${e.exitBy ? ` · out by ${dmy(e.exitBy)}` : ''}`, value: rs(e.pnl, true), tone: tone(e.pnl) as 'up' | 'down' | 'flat', onClick: () => open(e.sym, e.id) }));
+    return <DetailPanel id="rb-split-detail" title="Holdings" groups={d.screens.map((s) => ({ key: s.id, label: s.name, count: d.open.filter((e) => e.screen === s.id).length }))} rows={rows} limit={10} foot={`Rupees put in at entry; P&L after charges at the ${d.asOf ? dmy(d.asOf) : 'latest'} close.${d.waiting.length ? ` Waiting for the next session: ${d.waiting.map((w) => w.sym).join(', ')}.` : ''}`} />;
+  }
+  const inUse = d.open.reduce((a, e) => a + (e.invested ?? 0), 0);
+  if (k === 'cash') return <DetailPanel id="rb-split-detail" title="Cash" rows={[
+    { key: 'cap', label: 'Starting capital', value: rs(d.capital) },
+    { key: 'in', label: 'Put into open entries', value: rs(-inUse, true), tone: 'flat' },
+    { key: 'booked', label: 'Booked on closed entries, after charges', value: rs(d.account.bookedNet, true), tone: tone(d.account.bookedNet) as 'up' | 'down' | 'flat' },
+    { key: 'cash', label: 'Cash', value: rs(d.account.cash) },
+  ]} foot={`${d.capital ? Math.round((inUse / d.capital) * 100) : '—'}% of the capital is in open entries. The ledger's cash also nets the charges paid on open entries.`} />;
+  if (k === 'value') return <DetailPanel id="rb-split-detail" title="Book value" rows={[
+    { key: 'cash', label: 'Cash', value: rs(d.account.cash) },
+    { key: 'shares', label: `Shares at the ${d.asOf ? dmy(d.asOf) : 'latest'} close`, value: rs(d.account.shares) },
+    { key: 'eq', label: 'Book value', value: rs(d.account.equity) },
+    { key: 'since', label: 'Since the record began', value: d.account.sinceStart != null ? fmt.pct(d.account.sinceStart) : '—', tone: tone(d.account.sinceStart) as 'up' | 'down' | 'flat', note: d.account.bench != null ? `Nifty 500 ${fmt.pct(d.account.bench)} over the same days` : undefined },
+  ]} />;
+  return <DetailPanel id="rb-split-detail" title="Open P&L by screen" rows={byScreen((e) => e.pnl)} foot="After charges, at the latest ledger close. Tap Holdings for each name." />;
+}
+function ScreenDetail({ id, d, open, go }: P & { id: string }) {
+  const s = d.screens.find((x) => x.id === id); if (!s) return null;
+  const xs = d.open.filter((e) => e.screen === id);
+  const cs = d.closed.filter((c) => c.screen === id);
+  const booked = cs.reduce((a, c) => a + c.pnl, 0), won = cs.filter((c) => c.pnl > 0).length;
+  const rows = [...xs.map((e) => ({ key: e.id, label: e.sym, note: `Open · in ${rs(e.invested)}${e.exitBy ? ` · out by ${dmy(e.exitBy)}` : ''}`, value: rs(e.pnl, true), tone: tone(e.pnl) as 'up' | 'down' | 'flat', onClick: () => open(e.sym, e.id) })),
+    ...cs.map((c, i) => ({ key: `c${i}${c.sym}`, label: c.sym, note: `Closed ${dmy(c.exit)} · ${c.reason}`, value: rs(c.pnl, true), tone: tone(c.pnl) as 'up' | 'down' | 'flat', onClick: () => open(c.sym) }))];
+  return (
+    <div className="rb-scr-detail">
+      <DetailPanel id="rb-scr-detail" title={s.name} groups={[{ key: 'o', label: 'open', count: xs.length }, { key: 'c', label: `closed, ${won} won`, count: cs.length }]} rows={rows} limit={8}
+        foot={`Booked ${rs(booked, true)} after charges. Rule: ${s.rule}${s.runDate ? ` Last run ${dmy(s.runDate)}, ${s.listed ?? 0} listed.` : ''}`} />
+      <button type="button" className="link" onClick={() => go('screens')}>Compare all three screens</button>
+    </div>
+  );
+}
+
 const KIND_TAG: Record<Card['kind'], string> = { alert: 'Near the stop', due: 'One-month limit', new: 'New entry', closed: 'Closed at this close', waiting: 'Next session' };
 function FeedCard({ c, d, open }: { c: Card; d: RbData; open: (s: string, id?: string) => void }) {
   return (
@@ -442,6 +491,7 @@ function Screens(p: P) {
   const [close,setClose]=useState(false);
   return (
     <>
+      {p.d.review && <ReviewCard review={p.d.review} id="rb-review-screens" />}
       <p className="lede">Four written screens run every week. Each one names its stocks, the book enters them at the next session, and a fixed exit rule ends every entry at the first of its stop, its target, the screen dropping it where the rule says so, or one month.</p>
       <a className="link" href="/screens/">Every screen in full</a>
       <PriceChoice close={close} change={setClose}/>

@@ -5,7 +5,7 @@ import { num, type Feed } from './feed.ts';
 import { dayPnl, type Ledger } from './ledger.ts';
 import { tradeRows, heroSeries, dmy, signed, inr } from './view.ts';
 import { isSession } from './calendar.ts';
-import { SCREENS } from './screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from './screens.ts';
 import { scanBreakouts, BREAKOUT, type BreakoutScan } from './breakouts.ts';
 
 export const EDITION_SCHEMA = 'rulebook-edition/1';

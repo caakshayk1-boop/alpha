@@ -146,7 +146,10 @@ test('December 1 correction leaves exact observations and old selected slots, wi
   }
   const before = planAutoBook(prior).taken.filter((x) => x.pick.asOf <= '2026-12-02' && !ids.has(x.pick.id)).map((x) => x.pick.id);
   const after = planAutoBook(projection).taken.filter((x) => x.pick.asOf <= '2026-12-02').map((x) => x.pick.id);
-  assert.deepEqual(after, before, 'no hindsight replacements');
+  // Short-Term was retired on 28 Dec 2026, so the slot its voided GAIL pick held through 2 Dec is no longer reserved and the replay fills it.
+  // That one change aside, the correction makes no hindsight replacement.
+  assert.deepEqual(after.filter((id) => id !== '2026-12-02|QLT|TECHM'), before, 'no hindsight replacements');
+  assert.ok(cohort.some((p) => p.id === '2026-12-01|ST|GAIL' && l.voidBookThrough?.[p.id]), 'the freed slot is the retired engine\'s');
   const snaps = JSON.parse(readFileSync(new URL('../ledger/book-snapshots.json', import.meta.url), 'utf8'));
   const correction = snaps.corrections.find((c: {day:string}) => c.day === '2026-12-02');
   assert.deepEqual(new Set(correction.affectedIds), ids);

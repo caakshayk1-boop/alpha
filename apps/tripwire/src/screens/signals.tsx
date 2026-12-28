@@ -117,7 +117,7 @@ function Picks() {
     </details>
     <details className="more signal-method"><summary>Legacy market context · separate from engine votes</summary><GatePanel /><p className="small dim">The legacy 2-of-4 checklist and statistical alert gate belong to the earlier Swing feed. They do not close positions or block these engines.</p></details>
     <details className="more signal-method"><summary>Observation counts and paper-book rules</summary><ObservationNote parts={['observed', 'positions']} className="small dim" />
-      <p className="small dim" style={{ margin: '0 0 6px' }}>Published nightly paper entries enter the shared paper book within its 50-position (30 before the 3 Nov night) and four-per-sector limits. Tickets: ₹25,000 for Momentum and Short-Term; ₹50,000 for Quality. Your device settings can produce a different shortlist. <a href="#/signals?v=positions">See the positions</a> · <a href="#/signals?v=evidence">Review the evidence</a></p>
+      <p className="small dim" style={{ margin: '0 0 6px' }}>Published nightly paper entries enter the shared paper book within its 50-position (30 before the 3 Nov night) and four-per-sector limits. Tickets: ₹25,000 for Momentum; ₹50,000 for Quality. Short-Term was retired on 28 Dec 2026. Your device settings can produce a different shortlist. <a href="#/signals?v=positions">See the positions</a> · <a href="#/signals?v=evidence">Review the evidence</a></p>
     </details>
   </div>;
 }

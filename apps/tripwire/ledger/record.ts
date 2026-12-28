@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { entryProofHash, entryProofPayload } from '../src/entryproof.ts';
-import type { Q } from '../src/quant.ts';
+import { engineDef, type Q } from '../src/quant.ts';
 import { applyCorrections, completedLedgerBars, emptyLedger, evaluateLedger, fillRNet, intendedOpen, mirrorShadowPicks, needsReplay, record, stampGateOn, summarizeLedger, validEntryReceipt, ENTRY_PROOF_FROM, type Correction, type Day, type EntryReceipt, type Ledger } from '../src/ledger.ts';
 import type { Bar } from '../src/tracker.ts';
 import { formatViolations, runChecks } from '../src/ledgerchecks.ts';
@@ -46,7 +46,8 @@ if (mode === 'record') {
   const held = new Set(planAutoBook(ledger).taken.filter((p) => !ledger.outcomes[p.pick.id]?.final).map((p) => p.pick.sym));
   // Item 0r Fix 1: tonight's entry blocks, read off the ledger's own history before the night is written.
   const blocks = entryBlocks(ledger, screen.as_of);
-  const { runs } = runSignalEngines(screen.rows, screen.as_of, lastFinishedSession(Date.parse(now)), DEFAULT_AGREEMENT, held, blocks);
+  // A retired engine writes nothing new (Short-Term, 28 Dec 2026). Its run is still computed, last in priority, so dropping it changes no other engine's list.
+  const runs = runSignalEngines(screen.rows, screen.as_of, lastFinishedSession(Date.parse(now)), DEFAULT_AGREEMENT, held, blocks).runs.filter((r) => !engineDef(r.id).retired);
   const codeSha = process.env.GITHUB_SHA ?? '';
   // Item 0r Fix 5: tonight's gate state from the same published feed the cost comes from — the history's own entry
   // for the data day, or the feed's current gate when the feed is stamped with that day. Absent both, no stamp.

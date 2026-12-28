@@ -22,8 +22,8 @@ test('gate uses exact archive dates, preserves false and never guesses missing o
 test('counts only entered paper-book positions, using net R unchanged and independent gross/mark coverage', () => {
   const rows = [
     lc('a', 'MOM', 'ALPHA', { r: 1.5 }),
-    lc('b', 'ST', 'ALPHA', { r: -0.5 }),
-    lc('c', 'ST', 'BETA', { r: 0 }),
+    lc('b', 'QLT', 'ALPHA', { r: -0.5 }),
+    lc('c', 'QLT', 'BETA', { r: 0 }),
     lc('d', 'QLT', 'GAMMA', { state: 'open' }),
     lc('e', 'QLT', 'DELTA', { state: 'open' }),
     lc('f', 'MOM', 'ZETA', { state: 'open' }),
@@ -47,7 +47,7 @@ test('counts only entered paper-book positions, using net R unchanged and indepe
   const ledger = { outcomes, voided: { void: 'fixture correction' } };
   const before = structuredClone(ledger);
   const [all, ...engines] = engineScorecards(ledger, view(rows));
-  assert.equal(engines.length, 3);
+  assert.equal(engines.length, 2);   // Momentum and Quality; Short-Term is retired (28 Dec 2026)
   assert.deepEqual(all, { id: 'ALL', name: 'Whole paper book', open: 4, closed: 3, symbols: 6,
     gross: { value: -0.35, n: 2, total: 3 }, net: { value: 1, n: 3, total: 3 },
     unrealised: { value: 0.3, n: 2, total: 4, first: next, last: later },

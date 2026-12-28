@@ -7,7 +7,7 @@ import { smartPnl, brief } from '@askakshay/ui/components/pnl-smart.mjs';
 import { sum } from '@askakshay/ui/components/pnl-glance.mjs';
 import { ledger } from '@rb/data.ts';
 import { agg, dmy } from '@rb/view.ts';
-import { SCREENS } from '@rb/screens.ts';
+import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
 import { paperPnl } from './paper-pnl.ts';
 import { rulebookGlance } from './pnl-glance.ts';
 
