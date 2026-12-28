@@ -80,7 +80,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
  // The beam is the market clock: it turns only while NSE is open, and stands still before 9:15, after the close, on weekends and holidays.
  let trading=marketActiveNow()
  const text=()=>{pause.textContent=!trading?'Market closed':paused?'Resume sweep':'Pause sweep';pause.disabled=!trading;pause.classList.toggle('shut',!trading);pause.hidden=still||zoomed()
-  const n=starred().length;mineBt.hidden=!n||zoomed();mineBt.textContent=mine?'Show all companies':'My companies ('+n+')';mineBt.setAttribute('aria-pressed',mine)
+  const n=starred().length;mineBt.hidden=!n||zoomed();mineBt.textContent=mine?'Show all':'Watchlist ('+n+')';mineBt.setAttribute('aria-pressed',mine)
   perBox.hidden=!focusZone}
  const shift=setInterval(()=>{const o=marketActiveNow();if(o!==trading){trading=o;text();wake()}},30000)
  function ground(){
