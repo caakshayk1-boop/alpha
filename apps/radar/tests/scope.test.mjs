@@ -32,3 +32,18 @@ test('The price stream client is the shared one, unedited, and both new files wo
  assert.equal(file('../dist/tick-stream.mjs'),file('../../../sites/packages/ui/src/tick-stream.mjs'))
  for(const f of ['./scope.mjs','./tick-stream.mjs'])assert.ok(sw.includes("'"+f+"'"),f)
 })
+import {nearby} from '../dist/scope.mjs'
+test('A tap lists the companies under the finger, nearest first, instead of guessing one',()=>{
+ const p=(sym,x,y,r=2)=>({x,y,r,o:{sym}})
+ const pts=[p('FAR',100,100),p('B',10,0),p('A',3,0),p('C',0,20),p('D',0,27,4),p('E',0,25),p('F',-12,0),p('G',0,-14),p('H',-20,-5)]
+ const got=nearby(pts,0,0).map(o=>o.sym)
+ assert.deepEqual(got,['A','B','F','G','C','H'])
+ assert.equal(nearby(pts,0,0,26,20).some(o=>o.sym==='FAR'),false)
+ assert.deepEqual(nearby(pts,500,500),[])
+})
+test('A tap never depends on the browser saying it was a touch: the pointer kind is kept from pointerdown',()=>{
+ const src=readFileSync(new URL('../dist/scope.mjs',import.meta.url),'utf8')
+ assert.ok(src.includes("addEventListener('pointerdown'"))
+ assert.ok(!/click',e=>\{[^}]*e\.pointerType/.test(src))
+ for(const k of ['scopePick','scopeX','scopeMore'])assert.ok(readFileSync(new URL('../dist/pro.css',import.meta.url),'utf8').includes('.'+k),k)
+})
