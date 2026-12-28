@@ -280,7 +280,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   for(const bt of list.querySelectorAll('button')){const o=by.get(bt.dataset.sym);if(!o)continue;bt.children[1].innerHTML=move(o);bt.children[3].textContent=price(o.price)
    bt.setAttribute('aria-label',`Open ${o.sym}, ${o.name||''}, ${price(o.price)}, ${signed(val(o))}`)}
   if(!pick.near){const rows=blips.filter(o=>o.sector===pick.name),up=rows.filter(o=>val(o)>.05).length,dn=rows.filter(o=>val(o)<-.05).length
-   card.querySelector('.scopeHead small').textContent=`${per==='1D'||!focusZone?'Today':per==='1W'?'Past week':'Past month'} · ${rows.length} companies · ${up} up · ${dn} down`}
+   card.querySelector('.scopeHead small').textContent=`${per==='1D'||!focusZone?'Today':per==='1W'?'Past week':'Past month'} · ${rows.length} · ${up} up · ${dn} down`}
  }
  // One card for both lists: the companies nearest a tap, or a whole sector by move. It sits on the half away from the tap.
  function present(next,y){
