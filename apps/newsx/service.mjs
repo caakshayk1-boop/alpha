@@ -186,15 +186,17 @@ export async function service(req, env, db, job = false) {
       (await db.once("ai:v2:" + Math.floor(now / 36e5), now))
     ) {
       try {
-        const raw=await ai(
-              env,
-              "Return ONLY a valid JSON array in input order, one object per group, with exactly two string keys "summary" and "why". Up to 60 words per summary. Give one specific relevance sentence for a retail FP&A manager and CA tracking NSE, Gulf careers, KL, Kolkata and content automation. No recommendations.",
-              selected.map((s) => s.sources.map((r) => [r.title, r.excerpt])),
-            );
-        const result=JSON.parse(raw.slice(raw.indexOf("["),raw.lastIndexOf("]")+1));
+        const raw = await ai(
+          env,
+          "Return ONLY a valid JSON array in input order, one object per group, with exactly two string keys summary and why. Up to 60 words per summary. Give one specific relevance sentence for a retail FP&A manager and CA tracking NSE, Gulf careers, KL, Kolkata and content automation. No recommendations.",
+          selected.map((s) => s.sources.map((r) => [r.title, r.excerpt])),
+        );
+        const result = JSON.parse(
+          raw.slice(raw.indexOf("["), raw.lastIndexOf("]") + 1),
+        );
         selected.forEach((x, i) => {
           let a = result[i];
-          if (typeof a?.summary==="string" && typeof a.why==="string")
+          if (typeof a?.summary === "string" && typeof a.why === "string")
             Object.assign(
               items.find((z) => z.id === x.id),
               {
@@ -204,7 +206,9 @@ export async function service(req, env, db, job = false) {
               },
             );
         });
-      } catch (e) {console.warn("Summary unavailable",e.name)}
+      } catch (e) {
+        console.warn("Summary unavailable", e.name);
+      }
     }
     feed = {
       items: items.slice(0, 420),
