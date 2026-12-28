@@ -148,7 +148,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   // Ease the view; the background is drawn again only while it moves.
   const f=still?1:Math.min(1,Math.min(raw,400)/110),gap=Math.abs(goal.k-V.k)+Math.abs(goal.x-V.x)/50+Math.abs(goal.y-V.y)/50
   if(gap>.002){V.k+=(goal.k-V.k)*f;V.x+=(goal.x-V.x)*f;V.y+=(goal.y-V.y)*f;moving=true;ground();if(gap<.03){Object.assign(V,goal);ground();choose()}}
-  if(T!==tT){T=still?tT:clamp(T+(tT>T?1:-1)*Math.min(raw,400)/380,0,1);if(Math.abs(T-tT)<.001)T=tT;moving=true;if(!T)rank=new Map();ground();if(T===tT)choose()}
+  if(T!==tT){T=still?tT:clamp(T+(tT>T?1:-1)*Math.min(raw,400)/380,0,1);if(Math.abs(T-tT)<.001)T=tT;moving=true;if(!T&&!tT)rank=new Map();ground();if(T===tT)choose()}
   const settled=gap<=.002&&T===tT
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,S,H);c.drawImage(base,0,0,S,H)
   if(!still&&c.createConicGradient&&V.k<1.05&&!T){
