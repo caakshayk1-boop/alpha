@@ -258,7 +258,11 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   const li=document.createElement('li'),bt=document.createElement('button')
   bt.dataset.sym=o.sym;bt.innerHTML='<b></b><span class="m"></span><small></small><span class="p"></span>'
   bt.children[0].textContent=o.sym;bt.children[2].textContent=(o.name||'')+(pick.near?' · '+(SHORT[o.sector]||o.sector):'')
-  li.append(bt);return li
+  // A star beside each row saves the company to the Watchlist; Radar's own star handler does the saving.
+  const st=document.createElement('button');st.className='ib star'+(stars.has(o.sym)?' chosen':'');st.dataset.act='save:'+o.sym
+  st.setAttribute('aria-label',(stars.has(o.sym)?'Remove ':'Add ')+o.sym+(stars.has(o.sym)?' from':' to')+' Watchlist')
+  st.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>'
+  li.append(bt,st);return li
  }
  function fill(){
   for(const bt of list.querySelectorAll('button')){const o=by.get(bt.dataset.sym);if(!o)continue;bt.children[1].innerHTML=move(o);bt.children[3].textContent=price(o.price)
