@@ -185,7 +185,7 @@ export default function TwApp({ d }: { d: TwData }) {
           {tab === 'rules' && <Rules {...p} />}
           {tab === 'you' && <You {...p} />}
         </div>
-        <p className="hub-foot">A paper record of three written rules: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the record is kept</a> · <a href="/privacy/">Privacy</a></p>
+        <p className="hub-foot">A paper record of two written rules: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the record is kept</a> · <a href="/privacy/">Privacy</a></p>
       </main>
 
       <aside className="hub-aside" aria-label="Open paper positions preview">
