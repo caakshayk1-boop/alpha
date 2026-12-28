@@ -25,3 +25,7 @@ test('the newest pick for the name wins; other names and broken picks draw nothi
   assert.deepEqual(levelsFor('INFY', [pick()]), []);
   assert.deepEqual(levelsFor('TCS', [pick({ stop: 120 })]), []);
 });
+test('a pick written from 28 Dec 2026, when profit booking was switched off, draws its entry and stop and no targets, not reference ones', () => {
+  assert.deepEqual(levelsFor('TCS', [pick({ asOf: '2026-12-28' })]).map((x) => [x.label, x.v]), [['Signal close', 100], ['Stop', 90]]);
+  assert.deepEqual(levelsFor('TCS', [pick({ asOf: '2026-12-28', entry: 101 })]).map((x) => x.label), ['Entry', 'Stop']);
+});

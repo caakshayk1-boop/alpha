@@ -1,7 +1,7 @@
 /** Trading styles and their profit-booking ladders. One place, so the book, the tracker, the ledger and the screen print the same rules.
  *
  *  A style is a holding period. Each has two targets measured in units of risk (R = fill minus stop). The 50-position limit is shared by all styles.
- *  At Target 1 half the shares are sold and the stop on the rest moves up to the fill price (break-even before costs). At Target 2 the rest is sold.
+ *  Until NO_BOOKING_FROM (28 Dec 2026): at Target 1 half the shares are sold and the stop on the rest moves up to the fill price (break-even before costs). At Target 2 the rest is sold.
  *  The stop and the time limit still end whatever is left. These multiples are chosen, not tested: the back-test never used targets.
  *  Picks written on or after POLICY_FROM trade under them from the start. From TARGETS_BACKFILL_ON (1 Nov 2026) the same ladder is also applied, from the
  *  entry bar, to every earlier pick that has not finished (open or waiting to enter): it was filed under a stop-and-time-only rule, but a ladder that never ran for it
@@ -14,6 +14,13 @@ export const STYLES: StyleDef[] = [
   { id: 'long', label: 'Long term', sessions: 'over 20 sessions', t1: 2, t2: 4 },
 ];
 export const POLICY_FROM = '2026-10-27';
+/** 28 Dec 2026, the owner approved the two-month plan ("move as per above plan"): profit booking is switched off. In the replay of both months,
+ *  holding the whole position to the stop or the time limit did about 11% better than selling half at Target 1, for Momentum and Quality alike.
+ *  Picks written from this data day on carry no targets (stored as null): the stop and the time limit end the trade. Picks written before keep the
+ *  ladder they were filed and sealed with, so no open position's rules change after it entered and no result already in the record is rewritten.
+ *  The old ladder keeps running on paper as the MOM-BOOK and QLT-BOOK shadows (ledger.ts), for comparison. */
+export const NO_BOOKING_FROM = '2026-12-28';
+export const bookingOff = (asOf: string) => asOf >= NO_BOOKING_FROM;
 /** The date the ladder was extended to the picks filed before POLICY_FROM that were still open or waiting to enter. No multiple, engine rule or threshold changed on this date. */
 export const TARGETS_BACKFILL_ON = '2026-11-01';
 export const styleDef = (s: Style) => STYLES.find((x) => x.id === s)!;
@@ -27,6 +34,7 @@ export interface Targets { style: Style; t1R: number; t2R: number }
 export function targetsFor(pick: { asOf: string; horizon: number; targets?: { t1R: number; t2R: number } | null }, final = false): Targets | null {
   if (pick.targets !== undefined) return pick.targets === null ? null : { style: styleOf(pick.horizon), ...pick.targets };
   if (pick.asOf < POLICY_FROM && final) return null;
+  if (bookingOff(pick.asOf)) return null;
   const s = styleDef(styleOf(pick.horizon)); return { style: s.id, t1R: s.t1, t2R: s.t2 };
 }
 /** How the ladder relates to a pick: `filed` (live from the day it was written), `backfilled` (an earlier pick, still unfinished, traded under the ladder from its entry bar since TARGETS_BACKFILL_ON),

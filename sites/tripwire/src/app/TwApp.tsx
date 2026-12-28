@@ -627,7 +627,7 @@ function Rules(p: P) {
         </section>
       ))}
       <section className="card"><div className="card-head"><h2>How a trade works</h2></div>
-        <ol className="steps"><li>After the close, each rule screens the market and names its picks with a stop.</li><li>The book takes a pick at the next open.</li><li>At the first target half the shares are sold and the stop on the rest moves up to the entry; the second target, the stop or the time limit ends the rest.</li><li>Every exit lands in the record, in R: the result divided by the risk taken.</li></ol>
+        <ol className="steps"><li>After the close, each rule screens the market and names its picks with a stop.</li><li>The book takes a pick at the next open.</li><li>The whole position is held until the stop or the time limit. Picks made before 28 Dec 2026 keep their old plan: half sold at the first target, the rest at the second target, the stop or the time limit.</li><li>Every exit lands in the record, in R: the result divided by the risk taken.</li></ol>
         <a className="link" href="/rules/">The rule book, every test in words</a>
         <a className="link" href="/method/">The full method</a>
       </section>
