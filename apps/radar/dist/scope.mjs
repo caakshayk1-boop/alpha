@@ -172,7 +172,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   for(const o of blips){const [a,d]=xy(o.angle,distance(o.pct)),q=Math.hypot(a-x,d-y)-dot(o);if(q<near){near=q;best=o}}
   const d=Math.hypot(x-cx,y-cy)/R,t=((Math.atan2(y-cy,x-cx)-TOP)%TAU+TAU)%TAU
   // A finger reads the sector names from just outside the ring to the edge of the box; a mouse keeps the thin band.
-  const rim=(touch?d>1+2/R:d>.985)&&d<(touch?1.6:1.16)?zones.find(z=>t>=z.from&&t<z.to)?.name||null:null
+  const rim=(touch?d>1+2/R:d>.985)&&d<(touch?1.4:1.16)?zones.find(z=>t>=z.from&&t<z.to)?.name||null:null
   return {best,rim,x,y}
  }
  const focus=name=>{if(zone!==name){zone=name;ground();wake()}}
