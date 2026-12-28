@@ -36,10 +36,16 @@ export function place(rows){
 }
 const signed=p=>(p>0?'+':p<0?'−':'')+Math.abs(p).toFixed(2)+'%'
 
+/** The companies under a fingertip, nearest first. Dots are 1 to 8 px across, so a tap needs a list, not a guess. */
+export function nearby(points,x,y,reach=26,most=6){
+ return points.map(p=>[Math.max(0,Math.hypot(p.x-x,p.y-y)-p.r),p.o]).filter(([d])=>d<=reach).sort((a,b)=>a[0]-b[0]).slice(0,most).map(([,o])=>o)
+}
+
 export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPause=()=>{}}={}){
  host.className='scope'
- host.innerHTML='<canvas role="img"></canvas><button class="scopeTip" hidden></button><button class="scopePause"></button>'
- const canvas=host.querySelector('canvas'),tip=host.querySelector('.scopeTip'),pause=host.querySelector('.scopePause')
+ host.innerHTML='<canvas role="img"></canvas><button class="scopeTip" hidden></button><button class="scopePause"></button><p class="scopeHint">Tap a dot or sector</p><div class="scopePick" hidden><header><span><b></b><small></small></span><button class="scopeX" aria-label="Close">✕</button></header><ol></ol><button class="scopeMore" hidden></button></div>'
+ const canvas=host.querySelector('canvas'),tip=host.querySelector('.scopeTip'),pause=host.querySelector('.scopePause'),card=host.querySelector('.scopePick'),list=card.querySelector('ol'),more=card.querySelector('.scopeMore')
+ let pick=null,kind=matchMedia('(pointer:coarse)').matches?'touch':'mouse'
  const c=canvas.getContext('2d'),base=document.createElement('canvas'),b=base.getContext('2d')
  let S=0,H=0,R=0,cx=0,cy=0,dpr=1,zones=[],blips=[],by=new Map(),live=false,still=false,stars=new Set()
  let hover=null,zone=null,seen=true,frame=0,last=0,beam=0,reveal=0,labels=[]
@@ -124,9 +130,10 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
     else{moving=true;c.strokeStyle=`rgba(${rgb},${(1-t)*.9})`;c.lineWidth=1.6;c.beginPath();c.arc(x,y,r+3+t*15,0,TAU);c.stroke()}
    }
   }
-  if(reveal>=1&&!hover){c.font='650 11px "Inter Tight",Arial,sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.lineJoin='round'
+  if(reveal>=1&&!hover&&!pick){c.font='650 11px "Inter Tight",Arial,sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.lineJoin='round'
    for(const [o,x,y] of labels){if(zone&&zone!==o.sector)continue;c.strokeStyle='#07222ae0';c.strokeText(o.sym,x,y);c.fillStyle='#effaf8';c.fillText(o.sym,x,y)}}
   scale()
+  if(pick?.near)pick.rows.forEach((o,i)=>{const [x,y]=xy(o.angle,o.at??distance(o.pct));c.strokeStyle=i?'#effaf8a0':'#effaf8';c.lineWidth=i?1.2:2;c.beginPath();c.arc(x,y,dot(o)+(i?3:5),0,TAU);c.stroke()})
   if(hover){
    const [x,y]=xy(hover.angle,hover.at??distance(hover.pct));c.strokeStyle='#effaf8';c.lineWidth=1.5
    c.beginPath();c.arc(x,y,dot(hover)+5,0,TAU);c.stroke();c.setLineDash([2,4]);c.beginPath();c.moveTo(cx,cy);c.lineTo(x,y);c.stroke();c.setLineDash([])
@@ -160,16 +167,56 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   wake()
  }
  function find(e){
-  const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
-  let best=null,near=e.pointerType==='touch'?30:16
+  const box=canvas.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top,touch=kind!=='mouse'
+  let best=null,near=touch?30:16
   for(const o of blips){const [a,d]=xy(o.angle,distance(o.pct)),q=Math.hypot(a-x,d-y)-dot(o);if(q<near){near=q;best=o}}
   const d=Math.hypot(x-cx,y-cy)/R,t=((Math.atan2(y-cy,x-cx)-TOP)%TAU+TAU)%TAU
-  return {best,rim:d>.985&&d<1.16?zones.find(z=>t>=z.from&&t<z.to)?.name||null:null}
+  // A finger reads the sector names from just outside the ring to the edge of the box; a mouse keeps the thin band.
+  const rim=(touch?d>1+2/R:d>.985)&&d<(touch?1.6:1.16)?zones.find(z=>t>=z.from&&t<z.to)?.name||null:null
+  return {best,rim,x,y}
  }
  const focus=name=>{if(zone!==name){zone=name;ground();wake()}}
- canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const {best,rim}=find(e);focus(rim);canvas.style.cursor=best||rim?'pointer':'';if(best!==hover)show(best)})
- host.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){focus(null);show(null)}})
- canvas.addEventListener('click',e=>{const {best,rim}=find(e);if(rim)return sector?.(rim);if(e.pointerType==='touch'||!best)return show(best);open?.(best.sym)})
+ const move=o=>`<em class="${o.pct>0?'pos':o.pct<0?'neg':''}">${signed(o.pct)}</em>`
+ function rowHTML(o){
+  const li=document.createElement('li'),bt=document.createElement('button')
+  bt.dataset.sym=o.sym;bt.innerHTML='<b></b><span class="m"></span><small></small><span class="p"></span>'
+  bt.children[0].textContent=o.sym;bt.children[2].textContent=(o.name||'')+(pick.near?' · '+(SHORT[o.sector]||o.sector):'')
+  li.append(bt);return li
+ }
+ function fill(){
+  for(const bt of list.querySelectorAll('button')){const o=by.get(bt.dataset.sym);if(!o)continue;bt.children[1].innerHTML=move(o);bt.children[3].textContent=price(o.price)
+   bt.setAttribute('aria-label',`Open ${o.sym}, ${o.name||''}, ${price(o.price)}, ${signed(o.pct)}`)}
+  if(!pick.near){const rows=blips.filter(o=>o.sector===pick.name),up=rows.filter(o=>o.pct>.05).length,dn=rows.filter(o=>o.pct<-.05).length
+   card.querySelector('header small').textContent=`${rows.length} companies · ${up} up · ${dn} down`}
+ }
+ // One card for both ways in: the companies nearest a tap, or a whole sector by move. It sits on the half away from the tap.
+ function present(next,y){
+  pick=next;show(null)
+  if(!next){card.hidden=true;hint();return wake()}
+  card.querySelector('header b').textContent=next.near?(next.rows.length>1?next.rows.length+' companies here':'Company here'):next.name
+  card.querySelector('header small').textContent=next.near?'Tap one to open it':''
+  list.replaceChildren(...next.rows.map(rowHTML))
+  more.hidden=next.near||!sector;more.textContent='See '+(SHORT[next.name]||next.name)+' in Markets'
+  fill();card.classList.toggle('low',y<H/2);card.hidden=false;list.scrollTop=0;hint();wake()
+ }
+ const sectorPick=(name,y)=>{focus(name);present({name,rows:blips.filter(o=>o.sector===name).sort((a,b)=>b.pct-a.pct)},y)}
+ const close=()=>{if(pick){focus(null);present(null)}}
+ const hint=()=>{host.querySelector('.scopeHint').hidden=kind==='mouse'||!!pick||still}
+ canvas.addEventListener('pointerdown',e=>{kind=e.pointerType||'mouse';hint()})
+ canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;kind='mouse';const {best,rim}=find(e);if(!pick)focus(rim);canvas.style.cursor=best||rim?'pointer':'';if(best!==hover&&!pick)show(best)})
+ host.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!pick){focus(null);show(null)}})
+ canvas.addEventListener('click',e=>{
+  const {best,rim,x,y}=find(e)
+  if(rim)return pick&&!pick.near&&pick.name===rim?close():sectorPick(rim,y)
+  if(kind==='mouse')return best?open?.(best.sym):close()
+  const rows=nearby(blips.map(o=>{const [a,b]=xy(o.angle,o.at??distance(o.pct));return {x:a,y:b,r:dot(o),o}}),x,y)
+  if(!rows.length)return close()
+  focus(null);present({near:true,rows},y)
+ })
+ list.addEventListener('click',e=>{const bt=e.target.closest('button');if(bt)open?.(bt.dataset.sym)})
+ card.querySelector('.scopeX').addEventListener('click',close)
+ more.addEventListener('click',()=>sector?.(pick.name))
+ host.addEventListener('keydown',e=>{if(e.key==='Escape')close()})
  tip.addEventListener('click',()=>open?.(tip.dataset.sym))
  pause.addEventListener('click',()=>{paused=!paused;onPause(paused);text();wake()})
  const watch=new ResizeObserver(size),view=new IntersectionObserver(([e])=>{seen=e.isIntersecting;if(seen)wake()})
@@ -185,7 +232,9 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
    zones=next.zones;blips=next.blips;by=new Map(blips.map(o=>[o.sym,o]))
    const up=blips.filter(o=>o.pct>.05).length,down=blips.filter(o=>o.pct<-.05).length
    canvas.setAttribute('aria-label',`Radar of ${blips.length} companies by sector and one-day move: ${up} up, ${down} down. The same companies are listed below.`)
-   text();if(!S)size();else{if(fresh)ground();choose();if(hover)show(by.get(hover.sym)||null);wake()}
+   text();hint()
+   if(pick){pick.rows=pick.rows.map(o=>by.get(o.sym)).filter(Boolean);if(pick.rows.length)fill();else close()}
+   if(!S)size();else{if(fresh)ground();choose();if(hover)show(by.get(hover.sym)||null);wake()}
   },
   destroy(){watch.disconnect();view.disconnect();document.removeEventListener('visibilitychange',wake);cancelAnimationFrame(frame)}
  }
