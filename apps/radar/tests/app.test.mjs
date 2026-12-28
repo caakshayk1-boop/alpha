@@ -7,7 +7,8 @@ const d=JSON.parse(readFileSync(new URL('../dist/edition.json',import.meta.url))
 const a=matches([...d.daily.engines,...d.weekly.engines])
 test('thresholds include endpoints and ignore missing',()=>assert.deepEqual(breadth([-.06,-.05,.05,.06,null,NaN].map(r1d=>({r1d}))),{up:1,flat:2,down:1,n:4}))
 test('screen and source dates',()=>{assert(d.screen.rows.length>0);assert(sectors(d.screen.rows).length>0);assert(candidates(d.screen,d.bar).length>=3);assert(d.bar.history.length>=2)})
-test('rules and paper books stay separate',()=>{assert.equal(d.daily.engines.length,3);assert.equal(d.weekly.engines.length,4);assert(!a.some(o=>o.engines.some(e=>e.id==='ST-TRAIL')));assert(d.book.length>0);assert(d.weekly.days.length>0)})
+test('rules and paper books stay separate',()=>{assert.deepEqual(d.daily.engines.map(e=>e.id).filter(id=>id!=='ST'),['MOM','QLT']);// Short-Term retired 28 Dec 2026, so new daily runs carry two rules
+ assert.equal(d.weekly.engines.length,4);assert(!a.some(o=>o.engines.some(e=>e.id==='ST-TRAIL')));assert(d.book.length>0);assert(d.weekly.days.length>0)})
 test('overlaps must share a run date and distinct ids',()=>{let e={id:'MOM',date:'2026-12-11',names:[{sym:'TEST'}]};assert.deepEqual(matches([e,e,{...e,date:'2026-12-10'},{...e,id:'ST'}]).map(x=>x.engines.length),[2,1])})
 test('dated regression cases',()=>{
  if(d.screen.date==='2026-12-11'){assert.deepEqual(breadth(d.screen.rows),{up:434,flat:32,down:530,n:996});assert.equal(sectors(d.screen.rows).at(-1).median,-1)}
