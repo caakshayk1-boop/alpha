@@ -433,9 +433,9 @@ const sinceStart = (s: PriceSet) => { const d = dayNo(s.t[0]); return `since ${d
 /** True when the history is younger than the range, so the words say since when instead. */
 const rangeShort = (s: PriceSet, r: RangeId) => { const days = { '1D': 0, '1W': 5, '1M': 25, '3M': 85, '6M': 175, '1Y': 355, '5Y': 1810, MAX: 0 }[r]; return dayNo(s.t[s.t.length - 1]) - dayNo(s.t[0]) < days; };
 function factsHtml(z: Scene | null, o: Resolved, a: number, b: number): string {
-  if (isCurve(o)) return ''; if (!z) return ['Up days', 'Typical day', 'Worst fall', 'Below its high'].map((k) => fact(k, '—')).join('');
+  if (isCurve(o)) return ''; if (!z) return ['Up days', 'Typical day', 'Worst fall', 'Below range high'].map((k) => fact(k, '—')).join('');
   const f = factsOf(z.s, a, b, z.base); const day = z.set === 'day' || z.set === 'hour';
-  return (f.perYear != null ? fact('Per year', signedPct(f.perYear, 1), toneOf(f.perYear)) : fact('Up days', day || f.upDays == null ? '—' : `${f.upDays.toFixed(0)}%`)) + fact('Typical day', day || f.typical == null ? '—' : `±${f.typical.toFixed(1)}%`) + fact('Worst fall', signedPct(f.fall, 1)) + fact('Below its high', f.belowHigh > -0.05 ? 'At it' : signedPct(f.belowHigh, 1));
+  return (f.perYear != null ? fact('Per year', signedPct(f.perYear, 1), toneOf(f.perYear)) : fact('Up days', day || f.upDays == null ? '—' : `${f.upDays.toFixed(0)}%`)) + fact('Typical day', day || f.typical == null ? '—' : `±${f.typical.toFixed(1)}%`) + fact('Worst fall', signedPct(f.fall, 1)) + fact('Below range high', f.belowHigh > -0.05 ? 'At it' : signedPct(f.belowHigh, 1));
 }
 /** The listing date beside the first price, which are often not the same day: the source's prices can start later, and a share can trade on NSE before it is formally listed. */
 export function listingWords(s: PriceSet): string {

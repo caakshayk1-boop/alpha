@@ -207,8 +207,10 @@ function nextRun(lastRun: string | null): string | null {
   /* From the latest published run, not the ledger date: a Friday ledger close is already the run that
      published on Saturday, so counting from it named a day that had passed (21 Dec 2026 audit). */
   if (!lastRun) return null;
-  const t = new Date(lastRun + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 2);
-  t.setUTCDate(t.getUTCDate() + ((6 - t.getUTCDay() + 7) % 7));
+  /* The latest run published on the first Saturday after its close; the next one publishes a week after that. A run from a
+     Thursday close (Friday a holiday, as on 25 Dec 2026) had named its own publish day, 26 Dec, as the next one. */
+  const t = new Date(lastRun + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1);
+  t.setUTCDate(t.getUTCDate() + ((6 - t.getUTCDay() + 7) % 7) + 7);
   /* Written by hand, not with toLocaleDateString: the server's and the phone's date formats differ, and the page must match. */
   return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
 }

@@ -1,6 +1,6 @@
 /** Trading styles and their profit-booking ladders. One place, so the book, the tracker, the ledger and the screen print the same rules.
  *
- *  A style is a holding period. Each has two targets measured in units of risk (R = fill minus stop). The 30-position limit is shared by all styles.
+ *  A style is a holding period. Each has two targets measured in units of risk (R = fill minus stop). The 50-position limit is shared by all styles.
  *  At Target 1 half the shares are sold and the stop on the rest moves up to the fill price (break-even before costs). At Target 2 the rest is sold.
  *  The stop and the time limit still end whatever is left. These multiples are chosen, not tested: the back-test never used targets.
  *  Picks written on or after POLICY_FROM trade under them from the start. From TARGETS_BACKFILL_ON (1 Nov 2026) the same ladder is also applied, from the

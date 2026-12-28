@@ -70,7 +70,7 @@ export function rulebookReview(f: ReturnType<typeof rulebookFacts>, shadows: { i
         lead: `${best.name} leads at ${sinr(tot(best))} and ${worst.name} trails at ${sinr(tot(worst))}. No entry has reached its profit target inside the one-month limit.`,
         facts: [
           { k: 'Book P&L, booked and open', v: sinr(all), tone: tone(all), sub: 'After charges, paper, active screens' },
-          { k: 'Capital in use now', v: lakh(f.invested), sub: `${pct(f.invested, f.capital)}% of ${lakh(f.capital)} · ${f.open} of ${f.maxOpen} slots` },
+          { k: 'Capital in use now, at cost', v: lakh(f.invested), sub: `${pct(f.invested, f.capital)}% of ${lakh(f.capital)} · ${f.open} of ${f.maxOpen} slots` },
           { k: 'Best screen', v: best.name, tone: 'up', sub: sinr(tot(best)) },
           { k: worst.name, v: sinr(tot(worst)), tone: tone(tot(worst)), sub: `${worst.wins} of ${worst.closed} closes won` },
         ],
@@ -83,7 +83,7 @@ export function rulebookReview(f: ReturnType<typeof rulebookFacts>, shadows: { i
       { id: 'capital', label: '₹1 crore book',
         lead: `The book is ₹${(f.capital / 1e7).toLocaleString('en-IN')} crore with ${lakh(f.ticket)} a position, at most ${f.maxOpen} open and ${f.sectorCap} in one sector. A full book would put ${lakh(f.ticket * f.maxOpen)} to work, more than the capital, so the cash runs out before the slots do.`,
         facts: [
-          { k: 'In use now', v: lakh(f.invested), sub: `${pct(f.invested, f.capital)}% of the capital` },
+          { k: 'In use now, at cost', v: lakh(f.invested), sub: `${pct(f.invested, f.capital)}% of the capital` },
           { k: 'Cash not in use', v: lakh(f.capital - f.invested), sub: `${f.maxOpen - f.open} slots free` },
           ...f.screens.map((s) => ({ k: s.name, v: lakh(s.invested), sub: `${s.open} open` })),
         ] },

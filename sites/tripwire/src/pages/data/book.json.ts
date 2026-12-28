@@ -8,12 +8,14 @@ import { tw, lastDay } from '../../lib/load.ts';
 export const GET: APIRoute = () => {
   const { lv, sb } = tw();
   const open = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'open' && !SHADOW_ENGINES.has(x.engine)).length;
+  /* 28 Dec 2026: Alpha printed the research record's 131 open observations as Tripwire's open count; the book holds 25. */
+  const awaiting = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'awaiting' && !SHADOW_ENGINES.has(x.engine)).length;
   const body = {
     schema: 'tripwire-book/1',
     asOf: lastDay()?.asOf ?? null,
     basis: 'Closed paper-book positions in R, after modelled costs; open positions are not in the total',
     closedR: sb.totalR, closes: sb.n, winRate: sb.enough ? sb.winRate : null, minimumSample: sb.needed,
-    open,
+    open, awaiting,
     record: 'https://tripwire.askakshay.com/record/',
   };
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });

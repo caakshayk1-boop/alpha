@@ -18,9 +18,10 @@ export interface PaperPosition {
   /** A closed position's result after costs, as the book publishes it. */ result?: { pct: number | null; r?: number | null; money?: number | null } | null;
   /** What the rule read when it fired. */ why: [name: string, reading: string][];
   /** Why a pick was not entered. */ note?: string | null;
+  /** A waiting position: the session whose open it is bought at, and the book's skip rule there, in words. */ enterOn?: string | null; entryRule?: string | null;
   /** The book's own page for it: a path on the book's site, or a full address from another app. */ href: string;
 }
-export interface PositionView { live?: { px: number; t: number } | null; /** Show this one first. */ focus?: string | null; /** Leave the link to the book out (the page has its own). */ noLink?: boolean; heading?: string }
+export interface PositionView { /** The clock to read a waiting entry against (ms); the reader's own clock when left out. */ now?: number; live?: { px: number; t: number } | null; /** Show this one first. */ focus?: string | null; /** Leave the link to the book out (the page has its own). */ noLink?: boolean; heading?: string }
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
@@ -80,15 +81,19 @@ function priceNow(p: PaperPosition, live?: PositionView['live']) {
   return m ? { px: m.px, live: false, day: m.day } : null;
 }
 const STATE = { open: 'Open', waiting: 'Waiting to enter', closed: 'Closed', missed: 'Not entered' } as const;
+/** NSE opens at 09:15 IST (03:45 UTC). After that, a waiting entry's open has happened and only the book's record of it is still to come
+ *  (28 Dec 2026, owner: a pick read "waiting to enter" and "not bought yet" at 14:10 on the day it was bought). */
+export const entryOpenPassed = (p: PaperPosition, now = Date.now()) => p.state === 'waiting' && !!p.enterOn && ISO.test(p.enterOn) && now >= Date.parse(p.enterOn + 'T03:45:00Z');
 /** Lower the first letter to continue a sentence, but leave an abbreviation or a name alone. */
 const mid = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const stopWord = (s: string) => s.trim().replace(/\.$/, '');
 
 /** One plain sentence or three: what happened, in order. */
-export function positionStory(p: PaperPosition): string {
+export function positionStory(p: PaperPosition, now = Date.now()): string {
   const name = `${p.rule} ${p.book === 'Rulebook' ? 'screen' : 'rule'}`, picked = `The ${name} picked this share at the ${dayWords(p.signal)} close`, half = p.targets?.[0];
   if (p.state === 'missed') return `This share met the ${name} at the ${dayWords(p.signal)} close, but the paper book did not buy it${p.note ? `: ${mid(stopWord(p.note))}` : ''}.`;
-  if (p.state === 'waiting' || !p.entry) return `${picked}. The paper book buys at the next session's open.`;
+  if (p.state === 'waiting' && p.enterOn && entryOpenPassed(p, now)) return `${picked}. The paper book's entry was decided at the ${dayWords(p.enterOn)} open${p.entryRule ? ` (${stopWord(p.entryRule)})` : ''}; the price it paid is recorded after that day's close.`;
+  if (p.state === 'waiting' || !p.entry) return `${picked}. The paper book buys at the ${p.enterOn ? `${dayWords(p.enterOn)}` : "next session's"} open${p.entryRule ? ` (${stopWord(p.entryRule)})` : ''}.`;
   const bought = p.entry.day === p.signal ? `The ${name} picked this share on ${dayWords(p.signal)} and the paper book bought it that day at ${rs(p.entry.px)}.` : `${picked}. The paper book bought it on ${dayWords(p.entry.day)} at ${rs(p.entry.px)}.`;
   if (p.state === 'closed' && p.exit) return `${bought} ${half?.hit ? `Half was sold at the first target on ${dayWords(half.hit)} at ${rs(half.px)}, and the rest` : 'It'} was sold on ${dayWords(p.exit.day)}${fin(p.exit.px) ? ` at ${rs(p.exit.px)}` : ''}: ${mid(stopWord(p.exit.why))}.`;
   return bought + (p.stopNote ? ` ${stopWord(p.stopNote)}.` : '');
@@ -110,14 +115,15 @@ function plan(p: PaperPosition, now: ReturnType<typeof priceNow>): string {
   return out.length ? `<div class="pp-plan"><h4>It sells at whichever comes first</h4>${ladder(p, now)}<ul>${out.join('')}</ul></div>` : '';
 }
 function card(p: PaperPosition, v: PositionView): string {
+  const passed = entryOpenPassed(p, v.now ?? Date.now());
   const now = p.state === 'open' ? priceNow(p, v.live) : null, move = now && p.entry ? (now.px / p.entry.px - 1) * 100 : null, r = p.result;
   const big = p.state === 'closed' ? (fin(r?.pct) ? [signed(r!.pct as number, 2, '%'), tone(r!.pct), ['after costs', fin(r!.r) ? signed(r!.r as number, 2, ' R') : '', fin(r!.money) ? signed(r!.money as number, 0, '').replace(/^([+−]?)(\d+)$/, (_, s: string, n: string) => s + '₹' + Number(n).toLocaleString('en-IN')) : ''].filter(Boolean).join(' · ')] : null)
     : fin(move) ? [signed(move, 2, '%'), tone(move), `since entry · ${rs(now!.px)}${now!.live ? ' now' : ` at the ${dayWords(now!.day)} close`}`] : null;
-  const exit = p.state === 'closed' && p.exit ? cell('Exit', fin(p.exit.px) ? rs(p.exit.px) : 'Price not recorded', `${dayWords(p.exit.day)} · ${p.exit.why}`) : cell('Exit', p.state === 'missed' ? 'None' : 'Not yet', p.state === 'open' ? (p.lastDay ? `by ${dayWords(p.lastDay)} at the latest` : 'stop, target or time limit') : p.state === 'waiting' ? 'set once it is bought' : 'never bought', 'off');
-  const steps = cell('Trigger', dayWords(p.signal), fin(p.signalPx) ? `close ${rs(p.signalPx)}` : p.book === 'Rulebook' ? 'weekly screen run' : 'at the close') + (p.entry ? cell('Entry', rs(p.entry.px), dayWords(p.entry.day)) : cell('Entry', p.state === 'missed' ? 'None' : 'Next open', p.state === 'missed' ? 'not bought' : 'not bought yet', 'off')) + exit;
+  const exit = p.state === 'closed' && p.exit ? cell('Exit', fin(p.exit.px) ? rs(p.exit.px) : 'Price not recorded', `${dayWords(p.exit.day)} · ${p.exit.why}`) : cell('Exit', p.state === 'missed' ? 'None' : 'Not yet', p.state === 'open' ? (p.lastDay ? `by ${dayWords(p.lastDay)} at the latest` : 'stop, target or time limit') : p.state === 'waiting' ? (passed ? 'set once the fill is recorded' : 'set once it is bought') : 'never bought', 'off');
+  const steps = cell('Trigger', dayWords(p.signal), fin(p.signalPx) ? `close ${rs(p.signalPx)}` : p.book === 'Rulebook' ? 'weekly screen run' : 'at the close') + (p.entry ? cell('Entry', rs(p.entry.px), dayWords(p.entry.day)) : cell('Entry', p.state === 'missed' ? 'None' : p.enterOn ? `${dayWords(p.enterOn).replace(/ \d{4}$/, '')} open` : 'Next open', p.state === 'missed' ? 'not bought' : passed ? 'price recorded after the close' : 'not bought yet', 'off')) + exit;
   const held = [fin(p.qty) ? `${p.qty.toLocaleString('en-IN')} paper shares bought` : '', fin(p.held) ? `${p.held.toLocaleString('en-IN')} still held` : '', fin(p.put) ? `${whole(p.put)} put in` : ''].filter(Boolean).join(' · ');
-  return `<article class="pp-card" data-state="${p.state}"><div class="pp-top"><p><span class="pp-state">${STATE[p.state]}</span><span class="pp-rule">${esc(p.book)} · ${esc(p.rule)}</span></p>${big ? `<p class="pp-res"><b class="${big[1]}" data-pp>${esc(big[0])}</b><span data-pp>${esc(big[2])}</span></p>` : ''}</div>`
-    + `<p class="pp-say">${esc(positionStory(p))}</p><dl class="pp-steps">${steps}</dl>${plan(p, now)}`
+  return `<article class="pp-card" data-state="${p.state}"><div class="pp-top"><p><span class="pp-state">${passed ? 'Entry being recorded' : STATE[p.state]}</span><span class="pp-rule">${esc(p.book)} · ${esc(p.rule)}</span></p>${big ? `<p class="pp-res"><b class="${big[1]}" data-pp>${esc(big[0])}</b><span data-pp>${esc(big[2])}</span></p>` : ''}</div>`
+    + `<p class="pp-say">${esc(positionStory(p, v.now ?? Date.now()))}</p><dl class="pp-steps">${steps}</dl>${plan(p, now)}`
     + (p.why.length ? `<div class="pp-why"><h4>What triggered it</h4><ul>${p.why.map(([k, t]) => `<li><b>${esc(k)}</b> ${esc(/[.!?]$/.test(t) ? t : `${t}.`)}</li>`).join('')}</ul></div>` : '')
     + (held ? `<p class="pp-held">${esc(held)}</p>` : '')
     + (!v.noLink && HREF.test(p.href) ? `<a class="pp-link" href="${esc(p.href)}"${p.href[0] === '/' ? '' : ' target="_blank" rel="noopener"'}>Open the full record${p.href[0] === '/' ? '' : ` on ${p.book}`}</a>` : '') + '</article>';

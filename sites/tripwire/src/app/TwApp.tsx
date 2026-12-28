@@ -245,11 +245,14 @@ function useSinceVisit(d: TwData): StackCard | null {
 
 /* The night in one line (20 Dec 2026): what the three rules did at this close, as counts on a wire, read left to right. */
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-function nightLine(c: { closed: number; taken: number; due: number }, next: string | null): string {
+/* 28 Dec 2026 (owner: "not gelling up"): a pick is bought at the NEXT open, so tonight it is "picked", not "entered"; and what
+   falls due is said as what it is — a pick waiting for an open, or a position reaching its time limit at a close. */
+function nightLine(c: { closed: number; taken: number; entries: number; timeExits: number }, next: string | null): string {
   const parts: string[] = [];
   if (c.closed) parts.push(`${plural(c.closed, 'trade', 'trades')} closed`);
-  if (c.taken) parts.push(`${plural(c.taken, 'name', 'names')} entered the book`);
-  if (c.due) parts.push(`${c.due} wait${c.due === 1 ? 's' : ''} for the ${next ?? 'next'} open`);
+  if (c.taken) parts.push(`${plural(c.taken, 'name was', 'names were')} picked for the ${next ?? 'next'} open`);
+  if (c.entries) parts.push(`${plural(c.entries, 'earlier pick waits', 'earlier picks wait')} for that open`);
+  if (c.timeExits) parts.push(`${plural(c.timeExits, 'position reaches its', 'positions reach their')} time limit at the ${next ?? 'next'} close`);
   if (!parts.length) return 'A quiet night: no entries and no closes.';
   const t = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
   return t.charAt(0).toUpperCase() + t.slice(1) + '.';
@@ -307,7 +310,9 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
     ...(visit ? [visit] : []),
   ];
   if (!watch.length) stack.push(stack.shift()!);
-  const c = { skipped: count('skipped'), taken: count('taken'), closed: count('closed'), due: count('due') };
+  const dueItems = d.queue.find((g) => g.id === 'due')?.items ?? [];
+  const timeExits = dueItems.filter((it) => /time exit/.test(it.detail)).length;
+  const c = { skipped: count('skipped'), taken: count('taken'), closed: count('closed'), due: count('due'), timeExits, entries: dueItems.length - timeExits };
   const [runOpen, setRunOpen] = useState<string | null>(null);
   /* Dates written by hand, not with toLocaleDateString: the server's and the phone's formats differ, and the page must match. */
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -317,16 +322,16 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   return (
     <>
       <section className="card tw-night" aria-labelledby="h-run">
-        <p className="tw-night-head"><span>{night ? `Night of ${night}` : 'No recorded rule run'}</span><b><i aria-hidden="true" />Rules ran</b></p>
+        <p className="tw-night-head"><span>{night ? `Latest rule run · ${night} close` : 'No recorded rule run'}</span><b><i aria-hidden="true" />Rules ran</b></p>
         <h2 id="h-run" className="tw-night-line">{nightLine(c, nextShort)}</h2>
         <ol className="tw-wire tw-run-counts" aria-label="What the recorded rules changed at this close. Tap a line for its names.">
-          {([['skipped', c.skipped, 'skipped'], ['taken', c.taken, 'entered'], ['closed', c.closed, 'closed'], ['due', c.due, 'pending'], ['open', d.open.length, 'open']] as const).map(([k, v, label]) => (
+          {([['skipped', c.skipped, 'skipped'], ['taken', c.taken, 'picked'], ['closed', c.closed, 'closed'], ['due', c.due, 'due next'], ['open', d.open.length, 'open']] as const).map(([k, v, label]) => (
             <li key={k} data-k={k} data-open={runOpen === k || undefined}>
               <button type="button" className="tw-run-btn" aria-expanded={runOpen === k} aria-controls={`run-${k}`} onClick={() => setRunOpen(runOpen === k ? null : k)}>
                 <i aria-hidden="true" /><b>{v}</b><span>{label}</span><svg className="tw-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width={Math.max(1.5, (v / Math.max(1, c.skipped, c.taken, c.closed, c.due, d.open.length)) * 100).toFixed(1)} height="6" /></svg>
                 <svg className="tw-run-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </button>
-              {runOpen === k && <RunDetail k={k} {...p} />}
+              {runOpen === k && <RunDetail k={k} {...p} now={p.now} />}
             </li>
           ))}
         </ol>
@@ -376,7 +381,7 @@ const SKIP_WHY: [RegExp, string][] = [
   [/retired|Voided/i, 'Voided or retired'], [/costs more/i, 'One share above the ticket'],
 ];
 const whyOf = (detail: string) => SKIP_WHY.find(([re]) => re.test(detail))?.[1] ?? 'Other reason';
-function RunDetail({ k, d, ticks, open }: P & { k: string }) {
+function RunDetail({ k, d, ticks, open, now }: P & { k: string; now: number | null }) {
   const items = d.queue.find((g) => g.id === k)?.items ?? [];
   const notes = d.queue.find((g) => g.id === k)?.notes ?? [];
   const eng = (e: string) => ENG_NAME[e] ?? e;
@@ -388,12 +393,15 @@ function RunDetail({ k, d, ticks, open }: P & { k: string }) {
       rows={rows.map(({ x, r }) => ({ key: x.id, label: x.sym, note: `${eng(x.engine)} · ${x.left != null ? (x.left > 0 ? `${x.left} of ${x.horizon} sessions left` : 'time exit at the next close') : 'awaiting entry'}${x.t1Hit ? ' · first target filled' : ''}`, value: fmtR(r), tone: toneR(r), onClick: () => open(x.sym, x.id) }))}
       foot={`Open book ${fmtR(Math.round(sum * 100) / 100)} before costs${d.book.deployedInr != null ? ` · ₹${fmt.px(d.book.deployedInr, 0)} in use` : ''}. Tap a name for its chart and levels.`} empty="The book is empty tonight." />;
   }
-  const rows: DetailRow[] = items.map((it, i) => ({ key: it.sym + it.engine + i, label: it.sym, note: `${eng(it.engine)} · ${it.detail}`, value: typeof it.r === 'number' ? fmtR(it.r) : undefined, tone: typeof it.r === 'number' ? toneR(it.r) : undefined, onClick: () => open(it.sym) }));
+  /* After 09:15 IST on the next session the open has happened: say that, instead of "enters at the next open". */
+  const opened = d.nextDay != null && now != null && now >= Date.parse(d.nextDay + 'T03:45:00Z');
+  const said = (t: string) => (opened ? t.replace(/enters at the next open, ([^·,]+?)(,|$| ·)/, 'its entry was decided at the $1 open; the fill is recorded after that close$2') : t);
+  const rows: DetailRow[] = items.map((it, i) => ({ key: it.sym + it.engine + i, label: it.sym, note: `${eng(it.engine)} · ${said(it.detail)}`, value: typeof it.r === 'number' ? fmtR(it.r) : undefined, tone: typeof it.r === 'number' ? toneR(it.r) : undefined, onClick: () => open(it.sym) }));
   if (k === 'skipped') return <DetailPanel id="run-skipped" title="Passed over tonight" groups={by(items.map((it) => whyOf(it.detail)))} rows={rows} foot={[...notes, 'Passed over means a rule named it but the book did not take it, with the reason filed.'].join(' ')} />;
   if (k === 'closed') { const rs = items.map((it) => it.r).filter((r): r is number => typeof r === 'number'); const net = rs.reduce((a, r) => a + r, 0);
     return <DetailPanel id="run-closed" title="Closed at this close" groups={by(items.map((it) => (it.r ?? 0) > 0 ? 'Won' : 'Lost or flat'))} rows={rows} foot={rs.length ? `Net ${fmtR(Math.round(net * 100) / 100)} on these closes, after costs.` : undefined} />; }
-  if (k === 'taken') return <DetailPanel id="run-taken" title="Entered the book tonight" groups={by(items.map((it) => eng(it.engine)))} rows={rows} empty="No new name entered the book at this close." />;
-  return <DetailPanel id="run-due" title="Pending at the next session" groups={by(items.map((it) => /time exit/.test(it.detail) ? 'Time exit due' : 'Waiting to enter'))} rows={rows} empty="Nothing waits for the next session." />;
+  if (k === 'taken') return <DetailPanel id="run-taken" title="Picked tonight, bought at the next open" groups={by(items.map((it) => eng(it.engine)))} rows={rows} foot="A pick is bought at the next session's open, plus slippage, unless that open is more than 2% above the signal close or at the stop. The fill is recorded after that session's close." empty="No new name was picked at this close." />;
+  return <DetailPanel id="run-due" title="Due at the next session" groups={by(items.map((it) => /time exit/.test(it.detail) ? 'Time limit at the close' : 'Waiting for the open'))} rows={rows} empty="Nothing falls due at the next session." />;
 }
 
 /* ─────────────── You ─────────────── */

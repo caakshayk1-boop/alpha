@@ -93,7 +93,7 @@ const dueGroup = queue?.groups.find((g) => g.id === 'due');
         <div class="qh-main">
           <span class="wgt-label">{heroR != null ? 'Net result of the closes at this close' : 'Falls due at the next session'}</span>
           <b class={`wgt-hero ${heroR != null ? dir(heroR) : ''}`}>{heroR != null ? r(heroR) : n0(c.due)}</b>
-          <p class="q-hero-line">{`${n0(c.closed)} closed · ${n0(c.taken)} taken · ${n0(c.passedOver)} passed, not picked · ${n0(c.due)} due`}</p>
+          <p class="q-hero-line">{`${n0(c.closed)} closed · ${n0(c.taken)} picked · ${n0(c.skipped)} skipped · ${n0(c.due)} due at the next session`}</p>
         </div>
         <footer class="wgt-foot"><span>Source: the nightly ledger</span>{d && <span>Close of {longDate(d.asOf)}{timestampIst(d.recorded) ? ` · recorded ${timestampIst(d.recorded)}` : ''}</span>}</footer>
       </div>
