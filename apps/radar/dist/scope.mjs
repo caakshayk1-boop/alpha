@@ -197,7 +197,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   card.querySelector('.scopeHead small').textContent=next.near?'Tap one to open it':''
   list.replaceChildren(...next.rows.map(rowHTML))
   more.hidden=next.near||!sector;more.textContent='See '+(SHORT[next.name]||next.name)+' in Markets'
-  fill();card.classList.toggle('low',y<H/2);card.hidden=false;list.scrollTop=0;hint();wake()
+  fill();card.classList.toggle('low',y<H/2);card.classList.toggle('all',!next.near);card.hidden=false;list.scrollTop=0;hint();wake()
  }
  const sectorPick=(name,y)=>{focus(name);present({name,rows:blips.filter(o=>o.sector===name).sort((a,b)=>b.pct-a.pct)},y)}
  const close=()=>{if(pick){focus(null);present(null)}}
