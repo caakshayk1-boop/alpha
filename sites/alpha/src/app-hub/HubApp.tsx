@@ -2,7 +2,7 @@ import { PriceBasis } from '../islands/PriceBasis.tsx';
 import { priceFor } from '../islands/useLiveQuote.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
-import { PnlBrief, type Brief } from '@askakshay/ui/components/PnlBrief.tsx';
+import { PnlBrief, type Brief, type LiveBook } from '@askakshay/ui/components/PnlBrief.tsx';
 import { NseMarket } from '@askakshay/ui/components/NseMarket';
 /* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
    what changed on your names), Companies, Reads and Desk. The market itself (indices, sectors, movers, the brief, news)
@@ -297,7 +297,18 @@ function BooksPnl() {
     }).catch((e) => { if (e?.name !== 'AbortError') setS({ state: 'failed', books: [], missing: [] }); });
     return () => c.abort();
   }, []);
-  return <PnlBrief title="Paper books, P&L" books={s.books} state={s.state} missing={s.missing} />;
+  // Live estimate (28 Dec 2026): today's delayed prices on each book's open positions, every minute while the page is visible.
+  const [live, setLive] = useState<{ books: Record<string, LiveBook>; open: boolean }>({ books: {}, open: false });
+  useEffect(() => {
+    const c = new AbortController();
+    const load = () => fetch('/api/pnl-live', { signal: c.signal }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (j?.schema === 'pnl-live/1' && Array.isArray(j.books)) setLive({ books: Object.fromEntries(j.books.map((b: LiveBook) => [b.site, b])), open: !!j.marketOpen });
+    }).catch(() => {});
+    load();
+    const id = window.setInterval(() => { if (!document.hidden) load(); }, 60_000);
+    return () => { c.abort(); window.clearInterval(id); };
+  }, []);
+  return <PnlBrief title="Paper books, P&L" books={s.books} state={s.state} missing={s.missing} live={live.books} open={live.open} />;
 }
 
 /* The notebook's index (21 Dec 2026, owner: "all 4 same design"): the home opens on the companies themselves, not an

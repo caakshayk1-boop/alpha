@@ -29,3 +29,13 @@
 .pnl-brief [data-tone="down"] { color: var(--down); }
 .pb-facts > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 640px) { .pb-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pb-facts > div:last-child:nth-child(odd) { grid-column: auto; } .pb-facts > div:nth-child(3):last-child { grid-column: span 2; } }
+
+/* Live estimate (28 Dec 2026): today's delayed prices on the ledger's open positions, set apart from the ledger figures. */
+.pb-live { display: grid; gap: 4px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; font-variant-numeric: tabular-nums; }
+.pb-live-k { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 650; color: var(--ink-2); }
+.pb-live-k::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--warn, #F2A93B); }
+.pb-live-row { margin: 0; font-size: 0.92rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.pb-live-row b { color: var(--ink); }
+.pb-live-note, .pb-live-wait { margin: 0; font-size: 0.75rem; color: var(--ink-2); }
+.pb-live [data-tone="up"], .pb-live-row b[data-tone="up"] { color: var(--up); }
+.pb-live [data-tone="down"], .pb-live-row b[data-tone="down"] { color: var(--down); }

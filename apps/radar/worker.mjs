@@ -142,6 +142,7 @@ async function handle(request,env){
  if(path==='/api/health')return json({ok:true,app:'radar',sources:Object.keys(sources).length,ai:!!env.AI})
  if(path==='/api/stream')return relayStream(request,env)
  if(path.startsWith('/api/nse/'))return relayNse(request,env)   // NSE delayed layer (worker/nse.mjs), held by Alpha
+ if(path==='/api/pnl-live')return livePnl(env)   // live open P&L (worker/pnl-live.js), held by Alpha
  try{
  if(path==='/api/research')return await research(env,new URL(request.url))
  if(path==='/api/tape')return await stream(env)
@@ -343,6 +344,12 @@ async function research(env,url){
 // Both paper books' smart P&L summaries (24 Dec 2026), as Alpha's /api/pnl reads them from each book's own /data/pnl.json. Read
 // through the Alpha binding so Radar and Alpha show the same figures; nothing is recomputed here, and a book Alpha could not read
 // stays missing. Only the fields the card shows pass through.
+// Live open P&L (28 Dec 2026): Alpha's /api/pnl-live, as the review copy's alpha-preview or the live Alpha answers it. Passed through.
+async function livePnl(env){
+ const alpha=env.STREAM_UPSTREAM||env.ALPHA
+ try{const r=await alpha.fetch(new Request('https://alpha.askakshay.com/api/pnl-live',{headers:{accept:'application/json'},signal:AbortSignal.timeout(12000)}));if(!r.ok)throw Error('upstream');return new Response(await r.text(),{headers:{'content-type':'application/json; charset=utf-8','cache-control':'public, max-age=15','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})}
+ catch{return json({schema:'pnl-live/1',books:[],missing:['lockedfree','tripwire'],error:'Live P&L is unavailable'},0)}
+}
 function booksPnl(env){
  return cache('books-pnl-v1/'+Math.floor(Date.now()/300000),async()=>{
   const r=await env.ALPHA.fetch(new Request('https://alpha.askakshay.com/api/pnl',{signal:AbortSignal.timeout(9000)}))

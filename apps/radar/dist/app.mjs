@@ -319,7 +319,7 @@ for(const event of ['pointerdown','focusin'])document.addEventListener(event,ext
 if(page!=='home')extraStyles()
 let pnlHTML='',nseHTML='',nseAt=0
 function mountNse(){const e=$('[data-nse]');if(!e||nseHTML&&Date.now()-nseAt<12e4)return;nseAt=Date.now();(render.nse??=import('./nse.mjs')).then(m=>m.mount(e,h=>nseHTML=h)).then(h=>{if(h)nseHTML=h}).catch(()=>{})}
-function mountPnl(){const pe=$('[data-pnl]');if(pe&&!pnlHTML)(render.pnl??=import('./pnl.mjs')).then(m=>m.mount(pe)).then(h=>{if(h){pnlHTML=h;const e=$('[data-pnl]');if(e&&!e.innerHTML.includes('pnlBook'))e.innerHTML=h}}).catch(()=>{})}
+function mountPnl(){const pe=$('[data-pnl]');if(pe&&!pnlHTML)(render.pnl??=import('./pnl.mjs')).then(m=>m.mount(pe,h=>pnlHTML=h)).then(h=>{if(h){pnlHTML=h;const e=$('[data-pnl]');if(e&&!e.innerHTML.includes('pnlBook'))e.innerHTML=h}}).catch(()=>{})}
 function render(){
  if(page!=='home')extraStyles()
  applyTheme();document.body.dataset.page=page;document.body.classList.toggle('still',reduced());document.body.classList.toggle('calm',mode==='calm')
