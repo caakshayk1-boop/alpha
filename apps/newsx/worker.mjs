@@ -1,3 +1,4 @@
+import { script, mp3 } from "./narration.mjs";
 import { service } from "./service.mjs";
 const files = FILES;
 const hash = async (text) =>
@@ -42,6 +43,10 @@ export class NewsDesk {
     sql.exec(
       "CREATE TABLE IF NOT EXISTS store (k TEXT PRIMARY KEY,v TEXT NOT NULL)",
     );
+    this.pending = new Map();
+    sql.exec(
+      "create table if not exists narration(k text primary key,created integer,body blob)",
+    );
     this.db = {
       get: (k) =>
         JSON.parse(
@@ -73,6 +78,70 @@ export class NewsDesk {
           Date.now(),
         ).rowsWritten,
     };
+  }
+  async audio(req, reader) {
+    const url = new URL(req.url),
+      id = url.searchParams.get("id"),
+      speaker = url.searchParams.get("voice") || "luna";
+    if (!id || !["luna", "orion"].includes(speaker) || req.method !== "GET")
+      return reply(400);
+    if (req.headers.get("sec-fetch-site") === "cross-site") return reply(403);
+    const story =
+      reader.get("feed")?.items.find((x) => x.id === id) ||
+      reader.get("saved")?.find((x) => x.id === id);
+    if (!story) return reply(404);
+    const text = script(story);
+    if (!text) return reply(422);
+    const key = await hash(speaker + ":" + text);
+    const sql = this.storage.sql;
+    const cached = sql
+      .exec("select body from narration where k=?", key)
+      .toArray()[0];
+    const range = req.headers.get("Range");
+    if (cached) return mp3(cached.body, range);
+    if (!this.pending.has(key)) {
+      const ip = await hash(req.headers.get("CF-Connecting-IP") || "unknown");
+      const hour = Math.floor(Date.now() / 3600000),
+        bucket = "voice:" + hour;
+      const personal = this.db.get(bucket + ip) || 0,
+        total = this.db.get(bucket) || 0;
+      if (personal >= 35 || total >= 70) return reply(429);
+      this.db.set(bucket + ip, personal + 1);
+      this.db.set(bucket, total + 1);
+      const generate = async () => {
+        const result = await this.env.AI.run("@cf/deepgram/aura-2-en", {
+          text,
+          speaker,
+          encoding: "mp3",
+        });
+        const bytes = await new Response(result).arrayBuffer();
+        if (bytes.byteLength < 1024 || bytes.byteLength > 1850000)
+          throw Error("Invalid audio size");
+        const first = new Uint8Array(bytes, 0, 3);
+        if (first[0] !== 255 && String.fromCharCode(...first) !== "ID3")
+          throw Error("Invalid MP3");
+        sql.exec(
+          "insert or replace into narration values(?,?,?)",
+          key,
+          Date.now(),
+          bytes,
+        );
+        sql.exec(
+          "delete from narration where k in (select k from narration order by created desc limit -1 offset 100)",
+        );
+        return bytes;
+      };
+      this.pending.set(
+        key,
+        generate().finally(() => this.pending.delete(key)),
+      );
+    }
+    try {
+      return mp3(await this.pending.get(key), range);
+    } catch (e) {
+      console.warn("Narration unavailable", e.name);
+      return reply(503);
+    }
   }
   async alarm() {
     await this.storage.setAlarm(Date.now() + 600000);
@@ -111,6 +180,7 @@ export class NewsDesk {
     const owner = db.get(legacy) > Date.now();
     if (owner) db.set(legacy, Date.now() + 31536000000);
     const reader = owner ? db : scoped(db, "reader:" + id + ":");
+    if (url.pathname === "/audio") return this.audio(req, reader);
     if (req.method === "POST") {
       const body = await req.clone().text();
       if (body.length > 64000) return reply(413);
@@ -169,7 +239,7 @@ export default {
         302,
       );
     const path = url.pathname;
-    if (path === "/api") return desk(env).fetch(req);
+    if (path === "/api" || path === "/audio") return desk(env).fetch(req);
     if (path === "/health") return Response.json({ app: "NewsX", ok: true });
     if (!Object.hasOwn(files, path))
       return new Response("Missing", { status: 404 });

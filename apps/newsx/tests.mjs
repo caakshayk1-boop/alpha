@@ -202,3 +202,28 @@ test("no-code browsers have independent bookmarks and valid old sessions retain 
   );
   sqlite.close();
 });
+import { script, mp3 } from "./narration.mjs";
+test("narration uses a single lead and speaks amounts, acronyms and context", () => {
+  const title = "NSE rises 2% as RBI announces ₹50 crore";
+  assert.equal(
+    script({
+      title,
+      summary: title,
+      ai: true,
+      why: "Credit costs may change.",
+    }),
+    "N S E rises 2 percent as R B I announces 50 crore rupees. Credit costs may change.",
+  );
+  assert.equal(
+    script({ title: "One headline", why: "Generic prompt" }),
+    "One headline.",
+  );
+});
+test("audio supports Safari probes, seeking and invalid ranges", async () => {
+  const bytes = new Uint8Array(100).buffer;
+  const probe = mp3(bytes, "bytes=0-1");
+  assert.equal(probe.status, 206);
+  assert.equal(probe.headers.get("Content-Range"), "bytes 0-1/100");
+  assert.equal((await mp3(bytes, "bytes=20-").arrayBuffer()).byteLength, 80);
+  assert.equal(mp3(bytes, "bytes=101-").status, 416);
+});
