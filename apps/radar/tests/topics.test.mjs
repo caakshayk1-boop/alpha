@@ -28,3 +28,9 @@ test('News serves the last list at once while a fresh one builds',async()=>{
  assert.match(src,/ctx\.waitUntil\(build/)
  assert.match(src,/headlines\(env,ctx\)/)
 })
+test('Stored news and wire feeds drop the same notices',async()=>{
+ const {noisy}=await import('../topics.mjs')
+ assert.ok(noisy({title:'Money Market Operations as on December 24, 2026'}));assert.ok(!noisy({title:'Nifty ends higher'}))
+ const src=(await import('node:fs')).readFileSync(new URL('../worker.mjs',import.meta.url),'utf8')
+ assert.match(src,/raw=raw\.filter\(x=>!noisy\(x\)\)/)
+})

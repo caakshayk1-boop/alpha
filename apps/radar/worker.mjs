@@ -3,7 +3,7 @@ import {models,setup} from './dist/quant.mjs'
 import {parseFeed,parseDate} from './rss.mjs'
 import {instruments,validTick,overlay,clock} from './dist/session.mjs'
 import {sources,normal,loadRaw,sectors,breadth} from './dist/feed.mjs'
-import {onTopic} from './topics.mjs'
+import {onTopic,noisy} from './topics.mjs'
 import {relayStream} from '../../worker/stream-relay.mjs'
 import {relayNse} from '../../worker/nse.mjs'
 
@@ -30,7 +30,9 @@ function priceCache(kind,load){
 // that has not changed now answers 304 with no body instead of sending the whole file again.
 function feed(k){
  return cache('feed-paper-v2/'+k,async()=>{
-  const body=JSON.stringify(await loadRaw(k))
+  let raw=await loadRaw(k)
+  if(['news','wire'].includes(k)&&Array.isArray(raw))raw=raw.filter(x=>!noisy(x))
+  const body=JSON.stringify(raw)
   const tag='"'+[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(body)))].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('')+'"'
   return new Response(body,{headers:{'content-type':'application/json','cache-control':'public, max-age='+(['news','wire'].includes(k)?90:180),etag:tag,'x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}})
  })
