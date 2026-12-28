@@ -58,12 +58,22 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
  let hover=null,zone=null,seen=true,frame=0,last=0,beam=0,reveal=0,labels=[]
  // The view: zoom k and the pan of the centre. A sector tap or a pinch moves `goal`; each frame eases `V` toward it.
  const V={k:1,x:0,y:0},goal={k:1,x:0,y:0}
- let focusZone=null,dragged=0
- const X=()=>cx+V.x,Y=()=>cy+V.y,RK=()=>R*V.k,zoomed=()=>goal.k>1.05
+ // A sector tap unrolls that sector into a strip: left to right by market value, up and down by the day's move. T blends to it.
+ let focusZone=null,dragged=0,T=0,tT=0,rank=new Map()
+ const X=()=>cx+V.x,Y=()=>cy+V.y,RK=()=>R*V.k,free=()=>goal.k>1.05,zoomed=()=>free()||!!focusZone
+ const E=()=>T*T*(3-2*T),L0=46,TOPY=58,botY=()=>H-28
+ const stripY=d=>TOPY+(1-d)/(1-CORE)*(botY()-TOPY)
+ function pos(o,d=distance(o.pct)){
+  const p=xy(o.angle,d),i=rank.get(o.sym)
+  if(!T||i==null)return p
+  const n=rank.size,x=n>1?L0+(S-14-L0)*i/(n-1):(L0+S-14)/2,y=stripY(d),e=E()
+  return [p[0]+(x-p[0])*e,p[1]+(y-p[1])*e]
+ }
  const xy=(a,d)=>[X()+Math.cos(a+TOP)*d*RK(),Y()+Math.sin(a+TOP)*d*RK()]
  const text=()=>{pause.textContent=paused?'Resume sweep':'Pause sweep';pause.hidden=still||zoomed()}
  function ground(){
   base.width=canvas.width;base.height=canvas.height;b.setTransform(dpr,0,0,dpr,0,0);b.clearRect(0,0,S,H)
+  b.globalAlpha=1-E()
   const x0=X(),y0=Y(),rk=RK(),g=b.createRadialGradient(x0,y0,0,x0,y0,rk)
   g.addColorStop(0,'#0a2a33');g.addColorStop(ZERO,'#0b3039');g.addColorStop(1,'#071d24')
   b.fillStyle=g;b.beginPath();b.arc(x0,y0,rk,0,TAU);b.fill()
@@ -85,6 +95,16 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   b.strokeStyle='#effaf87a';b.lineWidth=1.25;b.beginPath();b.arc(x0,y0,ZERO*rk,0,TAU);b.stroke()
   b.strokeStyle='#ffffff30';b.lineWidth=1;b.beginPath();b.arc(x0,y0,rk,0,TAU);b.stroke()
   for(let i=0;i<72;i++){const a=i*TAU/72;b.strokeStyle=i%6?'#ffffff26':'#ffffff55';b.beginPath();b.moveTo(...xy(a,1));b.lineTo(...xy(a,1-(i%6?5:9)/rk));b.stroke()}
+  b.globalAlpha=1
+  if(!T)return
+  b.globalAlpha=E();b.fillStyle='#0a2a33';b.beginPath();b.roundRect(4,TOPY-12,S-8,botY()-TOPY+24,12);b.fill()
+  b.font=`600 ${S<460?10:11}px "Inter Tight",Arial,sans-serif`;b.textAlign='right';b.textBaseline='middle'
+  for(const p of [10,5,2,0,-2,-5,-10]){
+   const y=stripY(distance(p));b.strokeStyle=p?'#ffffff16':'#effaf87a';b.lineWidth=p?1:1.25;b.beginPath();b.moveTo(L0-4,y);b.lineTo(S-10,y);b.stroke()
+   b.fillStyle=p?'#a9c4c9':'#effaf8';b.fillText(p?(p>0?'+':'−')+Math.abs(p)+'%':'0%',L0-8,y)
+  }
+  b.textAlign='center';b.fillStyle='#8fadb3';b.fillText('Largest companies on the left',S/2,H-9)
+  b.globalAlpha=1
  }
  // The move scale runs up the edge of the sector in view, or straight up when the whole radar shows.
  const scaleAt=()=>{const z=zoomed()&&zones.find(z=>z.name===focusZone);return z?z.from+Math.min(.06,(z.to-z.from)*.12):0}
@@ -99,24 +119,24 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
  // Zoomed into a sector: that sector's widest moves, as many as fit. Each label is also a tap target for its company.
  function choose(){
   let want
-  if(zoomed())want=blips.filter(o=>(!focusZone||o.sector===focusZone)&&inView(o)).sort((a,b)=>Math.abs(b.pct)*(1+b.size)-Math.abs(a.pct)*(1+a.size)).slice(0,60)
+  if(zoomed())want=blips.filter(o=>focusZone?o.sector===focusZone:inView(o)).sort((a,b)=>Math.abs(b.pct)*(1+b.size)-Math.abs(a.pct)*(1+a.size)).slice(0,60)
   else{const large=[...blips].sort((a,b)=>b.cap-a.cap).slice(0,120).sort((a,b)=>b.pct-a.pct),n=S<460?2:4;want=[...large.slice(0,n),...large.slice(-n)]}
   want.push(...blips.filter(o=>stars.has(o.sym)).slice(0,4))
-  const [sx,sy]=xy(scaleAt(),1),[ex,ey]=xy(scaleAt(),distance(-5)-.05),boxes=zoomed()?[[0,0,S,48]]:[[Math.min(sx,ex)-24,Math.min(sy,ey)-8,Math.max(sx,ex)+24,Math.max(sy,ey)+8]];labels=[]
+  const [sx,sy]=xy(scaleAt(),1),[ex,ey]=xy(scaleAt(),distance(-5)-.05),boxes=zoomed()?[[0,0,S,48],[0,0,focusZone?L0:0,H],[0,H-20,S,H]]:[[Math.min(sx,ex)-24,Math.min(sy,ey)-8,Math.max(sx,ex)+24,Math.max(sy,ey)+8]];labels=[]
   c.font='650 11px "Inter Tight",Arial,sans-serif'
   const most=zoomed()?14:99
   for(const o of new Set(want)){
    if(labels.length>=most)break
-   const [x,y]=xy(o.angle,distance(o.pct)),w=c.measureText(o.sym).width,r=dot(o)+5
+   const [x,y]=pos(o),w=c.measureText(o.sym).width,r=dot(o)+5
    if(x<0||x>S||y<0||y>H)continue
-   for(const side of x>X()?[-1,1]:[1,-1]){
+   for(const side of x>(focusZone?S/2:X())?[-1,1]:[1,-1]){
     const x0=side>0?x+r:x-r-w,box=[x0-3,y-8,x0+w+3,y+8]
     if(box[0]<4||box[2]>S-4||box[1]<2||box[3]>H-2||boxes.some(z=>box[0]<z[2]&&box[2]>z[0]&&box[1]<z[3]&&box[3]>z[1]))continue
     boxes.push(box);labels.push([o,x0,y,w,x,side]);break
    }
   }
  }
- const inView=o=>{const [x,y]=xy(o.angle,distance(o.pct));return x>8&&x<S-8&&y>48&&y<H-8}
+ const inView=o=>{const [x,y]=pos(o);return x>8&&x<S-8&&y>48&&y<H-8}
  const dot=o=>(1.35+o.size*7)*clamp(S/560,.72,1.15)*(1+(V.k-1)*.28)
  function draw(now){
   const dt=Math.min(80,now-last);last=now
@@ -128,21 +148,24 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   // Ease the view; the background is drawn again only while it moves.
   const f=still?1:Math.min(1,dt/110),gap=Math.abs(goal.k-V.k)+Math.abs(goal.x-V.x)/50+Math.abs(goal.y-V.y)/50
   if(gap>.002){V.k+=(goal.k-V.k)*f;V.x+=(goal.x-V.x)*f;V.y+=(goal.y-V.y)*f;moving=true;ground();if(gap<.03){Object.assign(V,goal);ground();choose()}}
+  if(T!==tT){T=still?tT:clamp(T+(tT>T?1:-1)*dt/380,0,1);if(Math.abs(T-tT)<.001)T=tT;moving=true;if(!T)rank=new Map();ground();if(T===tT)choose()}
+  const settled=gap<=.002&&T===tT
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,S,H);c.drawImage(base,0,0,S,H)
-  if(!still&&c.createConicGradient&&V.k<1.05){
+  if(!still&&c.createConicGradient&&V.k<1.05&&!T){
    const g=c.createConicGradient(angle+TOP-TAU*.16,X(),Y()),a=Math.round(power*88).toString(16).padStart(2,'0')
    g.addColorStop(0,'#5cc8ff00');g.addColorStop(.16,'#5cc8ff'+a);g.addColorStop(.1601,'#5cc8ff00');g.addColorStop(1,'#5cc8ff00')
    c.fillStyle=g;c.beginPath();c.arc(X(),Y(),RK(),0,TAU);c.fill()
    c.strokeStyle='#bfeaff'+Math.round(power*230).toString(16).padStart(2,'0');c.lineWidth=1.5;c.beginPath();c.moveTo(X(),Y());c.lineTo(...xy(angle,1));c.stroke()
   }
-  const calm=V.k>1.05
+  const calm=V.k>1.05||T>0
   for(const o of blips){
    if(reveal<1&&o.angle>angle)continue
    const goalD=distance(o.pct)
    if(o.at==null||still)o.at=goalD
    else if(Math.abs(goalD-o.at)>.0004){o.at+=(goalD-o.at)*Math.min(1,dt/90);moving=true}
    const behind=((angle-o.angle)%TAU+TAU)%TAU,lit=still||calm?.35:Math.exp(-behind/.75)*power,dim=zone&&zone!==o.sector
-   const [x,y]=xy(o.angle,o.at),r=dot(o)
+   if(dim&&T>.6)continue
+   const [x,y]=pos(o,o.at),r=dot(o)
    if(x<-20||x>S+20||y<-20||y>H+20)continue
    const rgb=tint(o.pct).join(',')
    c.fillStyle=`rgba(${rgb},${dim?.12:.68+.32*lit})`
@@ -156,17 +179,17 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
     else{moving=true;c.strokeStyle=`rgba(${rgb},${(1-t)*.9})`;c.lineWidth=1.6;c.beginPath();c.arc(x,y,r+3+t*15,0,TAU);c.stroke()}
    }
   }
-  scale()
-  if(reveal>=1&&!hover&&!pick&&gap<=.002){c.font='650 11px "Inter Tight",Arial,sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.lineJoin='round'
+  if(!T)scale()
+  if(reveal>=1&&!hover&&!pick&&settled){c.font='650 11px "Inter Tight",Arial,sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.lineJoin='round'
    for(const [o,x,y,w,dx,side] of labels){
     if(zone&&zone!==o.sector)continue
     // A short tick from the label to its own dot, so a name is never read as the dot beside it.
     c.strokeStyle='#effaf866';c.lineWidth=1;c.beginPath();c.moveTo(dx+side*(dot(o)+1),y);c.lineTo(side>0?x-1:x+w+1,y);c.stroke()
     c.lineWidth=3;c.strokeStyle='#07222ae0';c.strokeText(o.sym,x,y);c.fillStyle='#effaf8';c.fillText(o.sym,x,y)}}
-  if(pick?.near)pick.rows.forEach((o,i)=>{const [x,y]=xy(o.angle,o.at??distance(o.pct));c.strokeStyle=i?'#effaf8a0':'#effaf8';c.lineWidth=i?1.2:2;c.beginPath();c.arc(x,y,dot(o)+(i?3:5),0,TAU);c.stroke()})
+  if(pick?.near)pick.rows.forEach((o,i)=>{const [x,y]=pos(o,o.at??distance(o.pct));c.strokeStyle=i?'#effaf8a0':'#effaf8';c.lineWidth=i?1.2:2;c.beginPath();c.arc(x,y,dot(o)+(i?3:5),0,TAU);c.stroke()})
   if(hover){
-   const [x,y]=xy(hover.angle,hover.at??distance(hover.pct));c.strokeStyle='#effaf8';c.lineWidth=1.5
-   c.beginPath();c.arc(x,y,dot(hover)+5,0,TAU);c.stroke();c.setLineDash([2,4]);c.beginPath();c.moveTo(X(),Y());c.lineTo(x,y);c.stroke();c.setLineDash([])
+   const [x,y]=pos(hover,hover.at??distance(hover.pct));c.strokeStyle='#effaf8';c.lineWidth=1.5
+   c.beginPath();c.arc(x,y,dot(hover)+5,0,TAU);c.stroke();if(!T){c.setLineDash([2,4]);c.beginPath();c.moveTo(X(),Y());c.lineTo(x,y);c.stroke();c.setLineDash([])}
   }
   return moving||turning
  }
@@ -183,12 +206,12 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   if(!w||!h||w===S&&h===H&&dpr===Math.min(2,devicePixelRatio||1))return
   S=w;H=h;dpr=Math.min(2,devicePixelRatio||1);canvas.width=S*dpr;canvas.height=H*dpr
   R=Math.min(S,H)/2-(S<460?20:26);cx=S/2;cy=H/2
-  if(focusZone)aim(focusZone,true);ground();choose();wake()
+  ground();choose();wake()
  }
  function show(o){
   hover=o
   if(!o){tip.hidden=true;return wake()}
-  const [x,y]=xy(o.angle,distance(o.pct))
+  const [x,y]=pos(o)
   tip.innerHTML='<b></b><small></small><span></span><em></em>'
   const [a,n,p,e]=tip.children;a.textContent=o.sym;n.textContent=o.name;p.textContent=price(o.price);e.textContent=signed(o.pct);e.className=o.pct>0?'pos':o.pct<0?'neg':''
   tip.dataset.sym=o.sym;tip.setAttribute('aria-label','Open '+o.sym+', '+price(o.price)+', '+signed(o.pct));tip.hidden=false
@@ -202,25 +225,22 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   // A name on the radar opens its own company, before any dot near the finger.
   const named=!pick&&reveal>=1&&labelAt(labels.filter(([o])=>!zone||zone===o.sector),x,y,pad)
   let best=null,near=touch?30:16
-  for(const o of blips){const [a,d]=xy(o.angle,distance(o.pct)),q=Math.hypot(a-x,d-y)-dot(o);if(q<near){near=q;best=o}}
+  for(const o of blips){if(focusZone&&o.sector!==focusZone)continue;const [a,d]=pos(o),q=Math.hypot(a-x,d-y)-dot(o);if(q<near){near=q;best=o}}
   const d=Math.hypot(x-X(),y-Y())/RK(),t=((Math.atan2(y-Y(),x-X())-TOP)%TAU+TAU)%TAU
   // A finger reads the sector names from just outside the ring to the edge of the box; a mouse keeps the thin band.
   const rim=!zoomed()&&(touch?d>1+2/R:d>.985)&&d<(touch?1.4:1.16)?zones.find(z=>t>=z.from&&t<z.to)?.name||null:null
   return {named,best,rim,x,y}
  }
  const focus=name=>{if(zone!==name){zone=name;ground();wake()}}
- // Zoom so the chosen sector fills the box: its middle, at the no-change ring, comes to the centre.
- function aim(name,now){
-  const z=zones.find(z=>z.name===name);if(!z)return
-  // Wide enough to spread the sector's dots, but never so far that moves of ±5% leave the box: pinch for more.
-  const mid=(z.from+z.to)/2,span=(z.to-z.from)*ZERO*R,k=clamp(Math.min(S*.82/span,(H-60)/((distance(5)-distance(-5))*R)),1.6,2.8)
-  Object.assign(goal,{k,x:-Math.cos(mid+TOP)*ZERO*R*k,y:-Math.sin(mid+TOP)*ZERO*R*k+22})
-  if(now)Object.assign(V,goal)
- }
  function zoomTo(name){
-  if(!name){focusZone=null;Object.assign(goal,{k:1,x:0,y:0});bar.hidden=true;focus(null)}
-  else{focusZone=name;aim(name);focus(name);barText()}
-  labels=[];canvas.style.touchAction=zoomed()?'none':'pan-y';text();hint();wake()
+  if(!name){focusZone=null;tT=0;bar.hidden=true;focus(null)}
+  else{
+   if(focusZone&&focusZone!==name){T=0}
+   focusZone=name;tT=1;Object.assign(goal,{k:1,x:0,y:0});Object.assign(V,goal)
+   rank=new Map(blips.filter(o=>o.sector===name).sort((a,b)=>b.cap-a.cap||a.sym.localeCompare(b.sym)).map((o,i)=>[o.sym,i]))
+   focus(name);barText()
+  }
+  labels=[];canvas.style.touchAction=free()?'none':'pan-y';ground();text();hint();wake()
  }
  function barText(){
   bar.hidden=false;for(const k of ['.sbPrev','.sbNext'])$(k).hidden=!focusZone
@@ -258,7 +278,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
  // Gestures: pinch zooms about the fingers, one finger pans once zoomed. Neither counts as a tap.
  const touches=new Map();let start=null
  canvas.addEventListener('pointerdown',e=>{
-  kind=e.pointerType||'mouse';hint();touches.set(e.pointerId,at(e))
+  kind=e.pointerType||'mouse';hint();if(focusZone)return;touches.set(e.pointerId,at(e))
   const p=[...touches.values()]
   start={k:goal.k,x:goal.x,y:goal.y,p:p.map(v=>[...v]),d:p.length>1?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0}
  })
@@ -279,7 +299,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   kind='mouse';const {named,best,rim}=find(e);if(!pick)focus(rim||focusZone);canvas.style.cursor=named||best||rim?'pointer':'';const h=named?null:best;if(h!==hover&&!pick)show(h)
  })
  const lift=e=>{
-  touches.delete(e.pointerId);start=touches.size?{k:goal.k,x:goal.x,y:goal.y,p:[...touches.values()].map(v=>[...v]),d:0}:null
+  if(!touches.has(e.pointerId))return;touches.delete(e.pointerId);start=touches.size?{k:goal.k,x:goal.x,y:goal.y,p:[...touches.values()].map(v=>[...v]),d:0}:null
   if(!touches.size&&dragged){if(goal.k<1.12)zoomTo(null);else{canvas.style.touchAction='none';if(!focusZone)focus(null);barText();text();hint();choose();wake()}}
  }
  canvas.addEventListener('pointerup',lift);canvas.addEventListener('pointercancel',lift)
@@ -291,7 +311,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   if(named)return open?.(named.sym)
   if(rim)return zoomTo(rim)
   if(kind==='mouse')return best?open?.(best.sym):close()
-  const rows=nearby(blips.map(o=>{const [a,b]=xy(o.angle,o.at??distance(o.pct));return {x:a,y:b,r:dot(o),o}}),x,y)
+  const rows=nearby(blips.filter(o=>!focusZone||o.sector===focusZone).map(o=>{const [a,b]=pos(o,o.at??distance(o.pct));return {x:a,y:b,r:dot(o),o}}),x,y)
   if(!rows.length)return close()
   present({near:true,rows},y)
  })
@@ -318,7 +338,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
    const up=blips.filter(o=>o.pct>.05).length,down=blips.filter(o=>o.pct<-.05).length
    canvas.setAttribute('aria-label',`Radar of ${blips.length} companies by sector and one-day move: ${up} up, ${down} down. The same companies are listed below.`)
    text();hint()
-   if(focusZone){if(zones.some(z=>z.name===focusZone))barText();else zoomTo(null)}
+   if(focusZone){if(zones.some(z=>z.name===focusZone)){rank=new Map(blips.filter(o=>o.sector===focusZone).sort((a,b)=>b.cap-a.cap||a.sym.localeCompare(b.sym)).map((o,i)=>[o.sym,i]));barText()}else zoomTo(null)}
    if(pick){pick.rows=pick.rows.map(o=>by.get(o.sym)).filter(Boolean);if(pick.rows.length)fill();else close()}
    if(!S)size();else{if(fresh)ground();choose();if(hover)show(by.get(hover.sym)||null);wake()}
   },
