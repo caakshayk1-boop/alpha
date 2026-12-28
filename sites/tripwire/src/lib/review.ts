@@ -9,7 +9,7 @@
    every figure here as everywhere on the site, and two shadows record the suggested exits beside the live rules (ledger.ts SHADOWS). */
 import type { Ledger } from '@tw/ledger.ts';
 import { RETIRED, SHADOW_ENGINES, SHADOWS } from '@tw/ledger.ts';
-import { MAX_OPEN_NOW, TICKET, TICKET_WEIGHT, SECTOR_CAP, realised, type AutoPlan } from '@tw/autobook.ts';
+import { DEFAULT_CFG, MAX_OPEN_NOW, PAPER_SIZING, TICKET, TICKET_WEIGHT, SECTOR_CAP, planAutoBook, realised, type AutoPlan } from '@tw/autobook.ts';
 import { targetsFor } from '@tw/exits.ts';
 import { outcomeView } from '@tw/positionstate.ts';
 import type { Review, ReviewTable, Tone } from '@askakshay/ui/components/ReviewCard.tsx';
@@ -58,11 +58,18 @@ export function reviewFacts(L: Ledger, plan: AutoPlan) {
   }
   const refusals = { sector: 0, held: 0, full: 0, other: 0 };
   for (const r of plan.refused) { if (SHADOW_ENGINES.has(r.pick.engine) || RETIRED.has(r.pick.engine) || L.voided?.[r.pick.id]) continue; const w = r.why; if (w.includes('in one sector') || w.includes('sector')) refusals.sector++; else if (w.includes('already held')) refusals.held++; else if (w.includes('full')) refusals.full++; else refusals.other++; }
+  /* The risk-sized paper book (28 Dec 2026, owner: "As suggested"): the same ledger planned with PAPER_SIZING, set beside the live book for the
+     positions picked from its first night. Nothing here is traded or written. */
+  const since = (pl: AutoPlan) => { const x = { pnl: 0, inUse: 0, trades: 0, closed: 0 };
+    for (const t of pl.taken) { if (t.pick.asOf < PAPER_SIZING.from) continue; const o = L.outcomes[t.pick.id]; if (!o || typeof o.entry !== 'number' || typeof o.pct !== 'number') continue;
+      if (o.status === 'closed') { x.closed++; x.pnl += realised(o, t.qty) ?? 0; } else if (o.status === 'open') { x.pnl += (o.pct / 100) * o.entry * t.qty; x.inUse += o.entry * t.qty; } else continue; x.trades++; }
+    return x; };
+  const sizing = { from: PAPER_SIZING.from, live: since(plan), paper: since(planAutoBook(L, { ...DEFAULT_CFG, sizing: PAPER_SIZING })) };
   const dv = [...daily.values()];
   const deployed = Object.values(book).reduce((a, b) => a + b.deployedInr, 0);
   const openN = Object.values(book).reduce((a, b) => a + b.open, 0);
   return {
-    asOf: L.days.at(-1)?.asOf ?? null, first: nights[0] ?? null, nights: nights.length, book, record, refusals,
+    asOf: L.days.at(-1)?.asOf ?? null, first: nights[0] ?? null, nights: nights.length, book, record, refusals, sizing,
     deployed, openN, avgDeployed: nights.length ? dv.reduce((a, x) => a + x, 0) / nights.length : 0, peakDeployed: dv.length ? Math.max(...dv) : 0,
     sizeInr: MAX_OPEN_NOW * TICKET, slots: MAX_OPEN_NOW, ticket: TICKET, weights: Object.fromEntries(Object.entries(TICKET_WEIGHT).filter(([k]) => !RETIRED.has(k))), sectorCap: SECTOR_CAP,
   };
@@ -95,6 +102,8 @@ export function tripwireReview(f: ReturnType<typeof reviewFacts>): Review {
   const PASS_MARK = 'Pass mark, set on 28 Dec before any result: after at least four weeks and 20 closed trades, a shadow switches live only if it beats the live rule after charges with no deeper fall from its best.';
   const shadows = SHADOWS.filter((x) => !RETIRED.has(x.id)).map((x) => ({ ...x, r: rc(x.id) }));
   const shadowLine = shadows.map((x) => `${x.title.replace(' (shadow)', '')}: ${x.r.closed + x.r.open ? `${sR(x.r.closedR + x.r.openR)} over ${x.r.closed + x.r.open} trades` : 'starts with the next night'}`).join('. ');
+  const z = f.sizing;
+  const sizingLine = z.paper.trades || z.live.trades ? `Since the 28 Dec picks, the risk-sized paper book has ${sinr(z.paper.pnl)} over ${z.paper.trades} trades with ${lakh(z.paper.inUse)} in use; the live book ${sinr(z.live.pnl)} over ${z.live.trades} with ${lakh(z.live.inUse)}.` : 'The risk-sized paper book starts with the 28 Dec picks.';
   const engines: ReviewTable = {
     head: ['Rule', 'Book closes', 'Won', 'Book P&L', 'Capital in', 'Record R', 'Read'],
     rows: ENG.map((e) => { const x = b(e), r = rc(e); const pl = x.realisedInr + x.openInr; const rr = r.closedR + r.openR;
@@ -125,6 +134,7 @@ export function tripwireReview(f: ReturnType<typeof reviewFacts>): Review {
         items: [
           { id: 'v1', title: 'Short-Term retired', badge: { text: 'Done', tone: 'flat' }, now: 'Retired on 28 Dec 2026. It writes no new picks and takes no book positions.', found: 'Over two months its record came to about nothing, and its trailing-stop shadow did no better.', suggest: 'Its trades stay in the stored ledger file and are left out of every figure on the site, the book replayed without them.' },
           { id: 'v2', title: 'Profit booking switched off', badge: { text: 'Done', tone: 'up' }, now: 'From the 28 Dec 2026 close the whole position is held until the stop or the time limit. Picks made before then keep the half-at-Target-1 plan they were entered under.', found: 'With no booking at all, the replay made about 11% more for Momentum and Quality together, better in both halves: the clearest result of the review.', suggest: `The old booking keeps running on paper beside the live rules, and so does a 1.25× wider Quality stop. ${PASS_MARK} ${shadowLine}.` },
+          { id: 'v4', title: 'Risk-based trade size, on paper', badge: { text: 'Recording', tone: 'warn' }, now: 'Each trade is ₹25,000 for Momentum and ₹50,000 for Quality, so even a full book of 50 holds at most ₹25 lakh, and it has averaged about ₹10 lakh in use.', found: 'Sized by risk instead (₹20,000 lost at the stop for Momentum, ₹10,000 for Quality, at most ₹5 lakh in one name, never more than ₹50 lakh in use), the same trades made about ₹5.8 lakh against ₹1.2 lakh in the two months to 24 Dec, with about ₹42 lakh in use on average. Rupee swings grow about ten times, and most of the gain came from Momentum in a rising market.', suggest: `It runs on paper beside the live book from the 28 Dec 2026 picks for four weeks, then switches only on your yes. ${sizingLine}` },
           { id: 'v3', title: 'Keep Quality, judge it at 30 natural closes', badge: { text: 'Keep', tone: 'warn' }, now: 'Quality holds for 60 sessions with a 3 ATR stop at a half ticket.', found: `Only ${qlt.closed} of its ${qlt.closed + qlt.open} trades have closed, and ${qlt.stops} of those closes were stops. Its open trades stand at ${sR(qlt.openR)}, so the record is ${sR(qlt.closedR + qlt.openR)} overall.`, suggest: 'No change yet. It holds the most capital for its return so far, so it is the one to watch.' },
         ] },
       { id: 'engines', label: 'Engines', lead: 'Which rule earns, which holds capital, and what to do with each.', table: engines,
@@ -137,7 +147,7 @@ export function tripwireReview(f: ReturnType<typeof reviewFacts>): Review {
           { k: 'Average in use', v: lakh(f.avgDeployed), sub: `Peak ${lakh(f.peakDeployed)}` },
           { k: 'Picks turned away', v: String(f.refusals.sector + f.refusals.held + f.refusals.full + f.refusals.other), sub: `Sector cap ${f.refusals.sector} · already held ${f.refusals.held} · other ${f.refusals.other + f.refusals.full}` },
         ],
-        after: `Capital by rule now: ${engineShare}. The sector cap turned away the most picks, but in the 24 Dec replay lifting it added capital, not profit, so it stays.` },
+        after: `Capital by rule now: ${engineShare}. The sector cap turned away the most picks, but in the 24 Dec replay lifting it added capital, not profit, so it stays. ${sizingLine}` },
       { id: 'rules', label: 'Rules', lead: 'Tap a rule to see what it does now, what the record shows, and what is being tested.',
         items: [
           { id: 'session', title: 'Sessions and time limit', badge: { text: 'Keep', tone: 'up' }, now: 'Momentum 20 sessions, Quality 60. The time exit is at the close of the last session.', found: `Momentum's time exits made almost all its profit. Halving every time limit cut the replay by about a third; a 1.5× longer limit looked better, but mostly on trades that have not closed yet.`, suggest: 'Keep the limits.', table: rowsOf(['Rules as they are', 'Time limit half as long', 'Time limit 1.5× longer']) },

@@ -412,3 +412,19 @@ test('from 28 Dec 2026 the old booking runs as MOM-BOOK and QLT-BOOK, QLT-HOLD t
   assert.equal(l.picks.some((p) => p.engine === 'MOM-HOLD' && p.sym === 'B'), false, 'no booking is now the live rule, so its shadow would only copy it');
 });
 import { styleDef, styleOf } from '../src/exits.ts';
+
+/* ---- 28 Dec 2026: risk-based sizing runs on paper beside the live book ---- */
+import { DEFAULT_CFG, PAPER_SIZING } from '../src/autobook.ts';
+test('the paper sizing sizes a pick from its night on by the rupees at its stop, capped at ₹5 lakh, and leaves earlier nights and the live book alone', () => {
+  // nights before the entry-proof requirement, so the book takes them; the sizing's start is moved to the second night
+  let l = emptyLedger('2026-10-20T00:00:00Z');
+  l = night(l, '2026-10-23', [run('MOM', ['A'])]);
+  l = night(l, '2026-10-27', [run('MOM', ['B']), run('QLT', ['C'])]);
+  const live = planAutoBook(l), paper = planAutoBook(l, { ...DEFAULT_CFG, sizing: { ...PAPER_SIZING, from: '2026-10-27' } });
+  assert.equal(PAPER_SIZING.from, '2026-12-28'); assert.deepEqual(PAPER_SIZING.risk, { MOM: 20000, QLT: 10000 });
+  const q = (pl: typeof live, s: string) => pl.taken.find((t) => t.pick.sym === s)!;
+  assert.equal(q(paper, 'A').qty, q(live, 'A').qty, 'a night before the paper sizing begins is sized as it was');
+  const b = q(paper, 'B').pick; assert.equal(q(paper, 'B').qty, Math.floor(Math.min(20000 / (b.ref - b.stop), 500000 / b.ref)));
+  const c = q(paper, 'C').pick; assert.equal(q(paper, 'C').qty, Math.floor(Math.min(10000 / (c.ref - c.stop), 500000 / c.ref)));
+  assert.ok(q(live, 'B').qty * b.ref <= 25000, 'the live book keeps its quarter ticket');
+});

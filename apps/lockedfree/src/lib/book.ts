@@ -3,8 +3,15 @@
  *  a stock whose single share costs more than the ticket is refused, and candidates are taken in order of score (the feed's composite, highest first). Every refusal keeps its reason.
  *  Pure: the same inputs give the same book, so any device and any later replay agree. */
 export const CAPITAL = 10_000_000;            // Rs 1 crore, the total available balance
-export const MAX_OPEN = 30;                   // most positions open at once
-export const TICKET = 330_000;                // 30 x Rs 3.3 lakh = Rs 99 lakh deployed, leaving about Rs 1 lakh for charges
+/* 28 Dec 2026, the sizing review (owner chose "As suggested"): three screens taking their top 5 hold about 15 names, so 30 slots of ₹3.3 lakh never filled and
+   about 43% of the ₹1 crore was in use. From SIZE_FROM each new position is ₹5 lakh and at most 20 run at once (20 x ₹5 lakh = ₹1 crore). It scales the same
+   trades: replayed on the two months to 24 Dec, P&L, the deepest fall and the worst trade all grow about 1.5 times. Positions bought before keep their size. */
+export const SIZE_FROM = '2026-12-29';        // fills on or after this date take the new ticket
+export const TICKET_BEFORE = 330_000;         // the ticket of every fill before SIZE_FROM (30 x Rs 3.3 lakh)
+export const MAX_OPEN = 20;                   // most positions open at once
+export const TICKET = 500_000;                // 20 x Rs 5 lakh = Rs 1 crore
+/** The ticket a buy on `date` takes. */
+export const ticketOn = (date: string): number => (date >= SIZE_FROM ? TICKET : TICKET_BEFORE);
 export const SECTOR_CAP = 4;                  // most positions running in one sector
 export const SCREEN_ORDER = ['piotroski', 'magic-formula', 'quality-momentum', 'conservative-quality'];
 export interface Cand { symbol: string; screens: string[]; score: number; sector: string | null; price: number | null }

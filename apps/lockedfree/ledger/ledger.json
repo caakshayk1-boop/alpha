@@ -9,9 +9,11 @@
   "benchmark": "^CRSLDX (Nifty 500 price index, no dividends)",
   "entry_basis": "signal-close",
   "capital": 10000000,
-  "ticket": 330000,
-  "max_open": 30,
-  "sector_cap": 4
+  "ticket": 500000,
+  "max_open": 20,
+  "sector_cap": 4,
+  "ticket_before": 330000,
+  "size_from": "2026-12-29"
  },
  "screens": [
   {
