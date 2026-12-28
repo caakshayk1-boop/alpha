@@ -125,7 +125,7 @@ export default function RbApp({ d }: { d: RbData }) {
           {tab === 'record' && <Record {...p} />}
           {tab === 'practice' && <Practice />}
         </div>
-        <p className="hub-foot">A public paper record of four written screens: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the book works</a> · <a href="/privacy/">Privacy</a></p>
+        <p className="hub-foot">A public paper record of three written screens: no orders, no money, not advice. Prices are delayed and unofficial. <a href="/method/">How the book works</a> · <a href="/privacy/">Privacy</a></p>
         </main>
         <footer className="app-notice"><aside className="notice site-disclosure" role="note" aria-label="Important disclosure"><p>Rulebook is not investment advice or a research report, and nothing here is a recommendation to buy, sell or hold any security. It does not claim SEBI registration. No real money is placed. Simulated results are not real returns, and a short record cannot show whether a method works.</p></aside></footer>
       </div>
@@ -299,7 +299,7 @@ function Today(p: P) {
         summary={warnings.length ? 'Review ' + new Set(warnings.map(c => c.sym)).size + ' flagged companies' : 'Review the paper portfolio'} open={p.open} />
 
       <section aria-labelledby="h-scr">
-        <div className="sec-head"><h2 id="h-scr">Four screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>Compare</button></div>
+        <div className="sec-head"><h2 id="h-scr">Three screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>Compare</button></div>
         <div className="scr-grid">
           <div className="scr-th" aria-hidden="true"><span>Screen</span><span>Open</span><span>Net</span></div>
           {d.screens.map((s) => (
