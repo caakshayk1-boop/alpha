@@ -139,16 +139,16 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
  const inView=o=>{const [x,y]=pos(o);return x>8&&x<S-8&&y>48&&y<H-8}
  const dot=o=>(1.35+o.size*7)*clamp(S/560,.72,1.15)*(1+(V.k-1)*.28)
  function draw(now){
-  const dt=Math.min(80,now-last);last=now
+  const raw=Math.max(0,now-last),dt=Math.min(80,raw);last=now
   const turning=!still&&!paused&&!zoomed()
   if(reveal<1)reveal=still?1:Math.min(1,reveal+dt/1500)
   else if(turning)beam=(beam+TAU*dt/(live?6000:22000))%TAU
   const angle=reveal<1?reveal*TAU:beam,power=reveal<1?1:live?.95:.5
   let moving=reveal<1
   // Ease the view; the background is drawn again only while it moves.
-  const f=still?1:Math.min(1,dt/110),gap=Math.abs(goal.k-V.k)+Math.abs(goal.x-V.x)/50+Math.abs(goal.y-V.y)/50
+  const f=still?1:Math.min(1,Math.min(raw,400)/110),gap=Math.abs(goal.k-V.k)+Math.abs(goal.x-V.x)/50+Math.abs(goal.y-V.y)/50
   if(gap>.002){V.k+=(goal.k-V.k)*f;V.x+=(goal.x-V.x)*f;V.y+=(goal.y-V.y)*f;moving=true;ground();if(gap<.03){Object.assign(V,goal);ground();choose()}}
-  if(T!==tT){T=still?tT:clamp(T+(tT>T?1:-1)*dt/380,0,1);if(Math.abs(T-tT)<.001)T=tT;moving=true;if(!T)rank=new Map();ground();if(T===tT)choose()}
+  if(T!==tT){T=still?tT:clamp(T+(tT>T?1:-1)*Math.min(raw,400)/380,0,1);if(Math.abs(T-tT)<.001)T=tT;moving=true;if(!T)rank=new Map();ground();if(T===tT)choose()}
   const settled=gap<=.002&&T===tT
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,S,H);c.drawImage(base,0,0,S,H)
   if(!still&&c.createConicGradient&&V.k<1.05&&!T){
