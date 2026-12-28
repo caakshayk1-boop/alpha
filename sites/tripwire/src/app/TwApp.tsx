@@ -422,8 +422,8 @@ function You(p: P) {
     </>
   );
 }
-const KIND_TAG: Record<Card['kind'], string> = { alert: 'Needs a look', due: 'Pending in this edition', closed: 'Recorded close', taken: 'New in the book' };
-const KIND_SHORT: Record<Card['kind'], string> = { alert: 'Watch', due: 'Queued', closed: 'Closed', taken: 'Entered' };
+const KIND_TAG: Record<Card['kind'], string> = { alert: 'Needs a look', due: 'Due at the next session', closed: 'Recorded close', taken: 'Picked tonight' };
+const KIND_SHORT: Record<Card['kind'], string> = { alert: 'Watch', due: 'Due', closed: 'Closed', taken: 'Picked' };
 function FeedCard({ c, open, basis }: { c: Card; open: (s: string, id?: string) => void; basis?: string }) {
   const tag = c.attention === 'stop' ? 'Stop watch' : c.attention === 'target' ? 'Target watch' : KIND_TAG[c.kind];
   const tone = c.r != null ? toneR(c.r) : c.attention === 'stop' ? 'down' : c.attention === 'target' ? 'up' : undefined;
@@ -540,7 +540,7 @@ function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
   const pos = usePositions(sym, seed), layers = usePositionLayers(pos.list, x?.id), live = quote?.t != null ? { px: quote.px, t: quote.t } : null;
   return (
     <div className="ss">
-      <p className="ss-kicker">{x ? <><span className="engine-code" data-eng={x.engine}>{x.engine}</span>{ENG_NAME[x.engine] ?? x.engine} · taken on the close of {longDate(x.asOf)}</> : 'Not in the open book'}</p>
+      <p className="ss-kicker">{x ? <><span className="engine-code" data-eng={x.engine}>{x.engine}</span>{ENG_NAME[x.engine] ?? x.engine} · taken on the close of {longDate(x.asOf)}</> : (d.queue.find((g) => g.id === 'taken')?.items ?? []).some((it) => it.sym === sym) ? `Picked on the ${longDate(d.asOf)} close · bought at the next open` : 'Not in the open book'}</p>
       <h2 className="ss-name">{x?.name ?? sym}</h2>
       {(!x || phase==='auction') && <PriceList rows={[d.prices?.find(r=>r.sym===sym)??{sym}]} state={state}/>}
       {matches.length > 1 && <label className="desk-entry">Paper entry <select value={x?.id} onChange={ev => setSelected(ev.target.value)}>

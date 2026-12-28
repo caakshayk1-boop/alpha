@@ -7,7 +7,9 @@ import { engineEvidence } from '@tw/evidence.ts';
 import { DEFAULT_AGREEMENT } from '@tw/agreement.ts';
 import { screenCoverage } from '../../lib/screen-coverage.ts';
 import { eligibleLabel } from '../../lib/review-display.ts';
-import { ENGINES } from '@tw/quant.ts';
+import { ENGINES as ALL_ENGINES } from '@tw/quant.ts';
+/* Running rules first; retired ones last, as a record (28 Dec 2026: Short-Term opened the page after it was retired). */
+const ENGINES = [...ALL_ENGINES.filter((e) => !e.retired), ...ALL_ENGINES.filter((e) => e.retired)];
 import { RULES, CURRENT_RULES } from '@tw/rules.ts';
 import { STYLES, styleOf } from '@tw/exits.ts';
 import { TICKET_WEIGHT, SECTOR_CAP } from '@tw/autobook.ts';

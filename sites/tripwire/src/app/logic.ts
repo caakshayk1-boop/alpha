@@ -73,9 +73,9 @@ export function feed(d: TwData, ticks: Record<string, Tick | undefined>): Card[]
     if (n) out.push({ key: 'a:' + p.id, kind: 'alert', score: 100 + Math.abs(r ?? 0) * 10, sym: p.sym, engine: p.engine, title: n === 'stop' ? (px != null && px <= p.stop ? `${p.sym} is at or below its stop` : `${p.sym} is near its stop`) : `${p.sym} is near its first target`, detail: `${p.name} · ${fmtR(r)} on the position`, r, attention: n });
   }
   const g = (id: QGroup['id']) => d.queue.find((x) => x.id === id)?.items ?? [];
-  g('due').forEach((it, i) => out.push({ key: 'd:' + it.sym + it.engine, kind: 'due', score: 60 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} was queued for the next session`, detail: it.detail, r: null }));
+  g('due').forEach((it, i) => out.push({ key: 'd:' + it.sym + it.engine, kind: 'due', score: 60 - i * 0.1, sym: it.sym, engine: it.engine, title: /time exit/.test(it.detail) ? `${it.sym} reaches its time limit at the next close` : `${it.sym} waits for the next open`, detail: it.detail, r: null }));
   g('closed').forEach((it, i) => out.push({ key: 'c:' + it.sym + it.engine, kind: 'closed', score: 50 + Math.abs(it.r ?? 0) - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} closed ${fmtR(it.r ?? null)}`, detail: it.detail, r: it.r ?? null }));
-  g('taken').forEach((it, i) => out.push({ key: 't:' + it.sym + it.engine, kind: 'taken', score: 40 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} went into the book`, detail: it.detail, r: null }));
+  g('taken').forEach((it, i) => out.push({ key: 't:' + it.sym + it.engine, kind: 'taken', score: 40 - i * 0.1, sym: it.sym, engine: it.engine, title: `${it.sym} was picked for the next open`, detail: it.detail, r: null }));
   // Drop mirrored feed events, keeping separate entries, screens and outcomes.
   const unique = new Map<string, Card>();
   for (const c of out) {
