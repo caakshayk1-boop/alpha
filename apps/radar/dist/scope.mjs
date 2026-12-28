@@ -213,8 +213,9 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
  // Zoom so the chosen sector fills the box: its middle, at the no-change ring, comes to the centre.
  function aim(name,now){
   const z=zones.find(z=>z.name===name);if(!z)return
-  const mid=(z.from+z.to)/2,span=(z.to-z.from)*ZERO*R,k=clamp(S*.82/span,2.2,4.2)
-  Object.assign(goal,{k,x:-Math.cos(mid+TOP)*ZERO*R*k,y:-Math.sin(mid+TOP)*(ZERO+.04)*R*k})
+  // Wide enough to spread the sector's dots, but never so far that moves of ±5% leave the box: pinch for more.
+  const mid=(z.from+z.to)/2,span=(z.to-z.from)*ZERO*R,k=clamp(Math.min(S*.82/span,(H-60)/((distance(5)-distance(-5))*R)),1.6,2.8)
+  Object.assign(goal,{k,x:-Math.cos(mid+TOP)*ZERO*R*k,y:-Math.sin(mid+TOP)*ZERO*R*k+22})
   if(now)Object.assign(V,goal)
  }
  function zoomTo(name){
