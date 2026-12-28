@@ -131,14 +131,23 @@ export function parseHubFile(j, tool) {
   return { asOf: day(j.asOf), headline: text(j.headline), items, bySym };
 }
 
+/** Tripwire's paper book headline (its /data/book.json): the positions the book holds, which is what Tripwire's own pages count. Pure. */
+export function parseBook(j) {
+  if (!j || j.schema !== 'tripwire-book/1' || !Number.isInteger(j.open)) return null;
+  return { open: j.open, awaiting: Number.isInteger(j.awaiting) ? j.awaiting : null, closes: Number.isInteger(j.closes) ? j.closes : null };
+}
+
 export async function readHub() {
-  const [tw, rb, rbh, twl] = await Promise.all([
+  const [tw, rb, rbh, twl, twb] = await Promise.all([
     get('https://tripwire.askakshay.com/data/signals.json'),
     get('https://lockedfree.askakshay.com/data/snapshot.json'),
     get('https://lockedfree.askakshay.com/data/hub.json'),
     get('https://tripwire.askakshay.com/api/ledger', 8000),
+    get('https://tripwire.askakshay.com/data/book.json'),
   ]);
   const read = async (r, parse) => (r?.ok ? parse(await r.json().catch(() => null)) : null);
-  const [t, b, bh, l] = await Promise.all([read(tw, parseTripwire), read(rb, parseRulebook), read(rbh, (j) => parseHubFile(j, 'rulebook')), read(twl, parseLedger)]);
+  const [t, b, bh, l0, bk] = await Promise.all([read(tw, parseTripwire), read(rb, parseRulebook), read(rbh, (j) => parseHubFile(j, 'rulebook')), read(twl, parseLedger), read(twb, parseBook)]);
+  /* The open and waiting counts are the paper book's (Tripwire's own pages), not the research record's observations. Without the book file they are left out. */
+  const l = l0 ? { ...l0, open: bk ? bk.open : null, pending: bk ? bk.awaiting : null } : null;
   return { ok: true, read_at: new Date().toISOString(), tripwire: { reached: !!tw?.ok, data: t, ledger: l }, rulebook: { reached: !!rb?.ok, data: b, hub: bh } };
 }

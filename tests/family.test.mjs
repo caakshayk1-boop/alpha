@@ -42,7 +42,7 @@ test('a product that does not answer is "not reached" with no dates, never a gue
   } finally { globalThis.fetch = real; }
 });
 
-import { parseTripwire, parseRulebook, parseLedger } from '../worker/family.js';
+import { parseTripwire, parseRulebook, parseLedger, parseBook } from '../worker/family.js';
 test('hub: Tripwire\'s rule book reduces to the gate and the live setups; nothing invented', () => {
   const gate = { date: '2026-11-27', on: false, passed: 2, checks: [{}, {}, {}, {}] };
   const none = parseTripwire({ data_through: '2026-11-27', gate, signals: [] });
@@ -104,4 +104,11 @@ test('the hub reads what Tripwire\'s active rules wrote from its public ledger, 
   assert.equal(parseLedger(null), null);
   assert.equal(parseLedger({ ledger: { schema: 'other' } }), null, 'another schema is unreadable, not empty');
   assert.equal(parseLedger({ ledger: { ...ledger, days: [] } }), null, 'no recorded night: unreadable, not zero');
+});
+
+test("Tripwire's book file: the paper book's own open and waiting counts (28 Dec 2026: Alpha printed the research record's 131 open as the book's)", () => {
+  assert.deepEqual(parseBook({ schema: 'tripwire-book/1', open: 25, awaiting: 1, closes: 32 }), { open: 25, awaiting: 1, closes: 32 });
+  assert.deepEqual(parseBook({ schema: 'tripwire-book/1', open: 25 }), { open: 25, awaiting: null, closes: null }, 'an older file without the waiting count');
+  assert.equal(parseBook({ schema: 'other', open: 25 }), null);
+  assert.equal(parseBook(null), null);
 });

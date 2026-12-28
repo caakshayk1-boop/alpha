@@ -5,7 +5,9 @@
 import type { PaperPosition } from '@askakshay/ui/position';
 import { SHADOW_ENGINES } from '@tw/ledger.ts';
 import { ladderPrices, targetsFor } from '@tw/exits.ts';
-import { lastSession } from '@tw/calendar.ts';
+import { lastSession, nextSession } from '@tw/calendar.ts';
+import { GAP_SKIP_PCT } from '@tw/tracker.ts';
+import { readingText } from './readings.ts';
 import { engineDef, type EngineId } from '@tw/quant.ts';
 import { realised } from '@tw/autobook.ts';
 import { tw, lastDay } from './load.ts';
@@ -21,7 +23,7 @@ function build(): Map<string, PaperPosition[]> {
   const outcomes = L.outcomes as Record<string, Outcome>, { openRows } = paperPnl(), used = new Set<string>(), day = lastDay()?.asOf ?? null;
   const push = (sym: string, p: PaperPosition) => { const a = out.get(sym); if (a) a.push(p); else out.set(sym, [p]); };
   const why = (id: string): [string, string][] => {
-    const p = pickOf.get(id)! as unknown as { engine: string; score: number; rank: number; agreement?: { models?: Reading[] } }, rows = (p.agreement?.models ?? []).filter((m) => m.vote !== false && m.rationale).map((m): [string, string] => [m.name, m.rationale!]);
+    const p = pickOf.get(id)! as unknown as { engine: string; score: number; rank: number; agreement?: { models?: Reading[] } }, rows = (p.agreement?.models ?? []).filter((m) => m.vote !== false && m.rationale).map((m): [string, string] => [m.name, readingText(m.rationale!, (p as unknown as { asOf: string }).asOf)]);
     return [...(rows.length ? rows : [['The rule', engineDef(p.engine as EngineId)?.line ?? p.engine] as [string, string]]), ['Rank that night', `Number ${p.rank} in its rule, with a score of ${p.score} out of 100`]];
   };
   const base = (id: string) => { const p = pickOf.get(id)!; return { id, book: 'Tripwire' as const, rule: engineDef(p.engine as EngineId)?.name ?? p.engine, signal: p.asOf, signalPx: p.ref, why: why(id), href: `/book/${symSlug(p.sym)}/` }; };
@@ -36,7 +38,7 @@ function build(): Map<string, PaperPosition[]> {
       const row = openRows.get(x.pickId), end = lastSession(entry.day, p.horizon);
       push(p.sym, { ...base(p.id), state: 'open', entry, stop: o.t1Hit ? entry.px : p.stop, stopNote: o.t1Hit ? 'Half was sold at the first target, and the stop on the rest moved up to the entry price' : null,
         targets: ladder(p, entry.px, o), lastDay: end, left: fin(o.sessions) ? Math.max(0, p.horizon - o.sessions) : null, of: p.horizon, mark: fin(o.mark) && o.markDay ? { px: o.mark, day: o.markDay } : null, qty: t?.qty ?? null, put: t ? Math.round(t.qty * entry.px) : null, ...(o.t1Hit && fin(row?.qty) ? { held: row.qty } : {}) });
-    } else if (x.state === 'awaiting') push(p.sym, { ...base(p.id), state: 'waiting' });
+    } else if (x.state === 'awaiting') push(p.sym, { ...base(p.id), state: 'waiting', enterOn: nextSession(p.asOf), entryRule: `skipped if it opens more than ${GAP_SKIP_PCT}% above the ₹${p.ref.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} signal close, or at or below the stop` });
     else if (x.state === 'skipped' && p.asOf === day) push(p.sym, { ...base(p.id), state: 'missed', note: o?.skipReason ?? null });
   }
   for (const r of plan.refused) { const p = r.pick; if (p.asOf === day && !used.has(p.id) && !SHADOW_ENGINES.has(p.engine) && !L.voided?.[p.id]) push(p.sym, { ...base(p.id), state: 'missed', note: r.why }); }

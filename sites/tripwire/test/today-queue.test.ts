@@ -34,14 +34,15 @@ test('the queue reads one night: closes with their reasons and R, takes, refusal
   assert.match(g.taken.items[0].detail, /next open, 3 Dec 2026/);
   assert.deepEqual(g.skipped.items.map((i) => i.sym), ['NOPE']);
   assert.equal(g.skipped.items[0].detail, 'The book is full: 50 positions are running.');
-  /* BBB: 59 of 60 held — the time exit falls at the next close. AAA awaits entry. */
-  assert.deepEqual(g.due.items.map((i) => i.sym), ['AAA', 'BBB']);
-  assert.match(g.due.items[1].detail, /Session 59 of 60 held/);
+  /* BBB: 59 of 60 held — the time exit falls at the next close. AAA awaits entry, but it was picked tonight, so it is listed
+     once, under taken (28 Dec 2026: a name picked that night was counted as both entered and pending). */
+  assert.deepEqual(g.due.items.map((i) => i.sym), ['BBB']);
+  assert.match(g.due.items[0].detail, /Session 59 of 60 held/);
   /* Nights before the funnel record kept counts only: the notes say so, with no invented names. */
   assert.equal(g.skipped.notes.length, 2);
   assert.match(g.skipped.notes[0], /Momentum: 31 more passed and were not picked/);
   assert.match(g.skipped.notes[1], /Quality: 12 more passed and were not picked; 2 more were set aside by the wide-stop rule/);
-  assert.deepEqual(q.counts, { closed: 1, taken: 2, skipped: 1, due: 2, passedOver: 43 });
+  assert.deepEqual(q.counts, { closed: 1, taken: 2, skipped: 1, due: 1, timeExits: 1, entries: 0, alreadyHeld: 0, passedOver: 43 });
 });
 
 /* The passed-over total is the Edition funnel's own arithmetic (passed minus picked per rule, summed),
@@ -84,4 +85,13 @@ test('nightState: settled only when nothing from the night is open, awaiting or 
   const lc2: QueueLifecycle[] = [{ pickId: 't', sym: 'T', engine: 'MOM', asOf: '2026-12-01', state: 'awaiting', exitDay: null, r: null }];
   assert.deepEqual(nightState('2026-12-01', lc2, { t: { status: 'pending' } }, ['t']), { open: 0, awaiting: 1, pending: 0, settled: false });
   assert.deepEqual(nightState('2026-11-01', lifecycles, outcomes, ['a']), { open: 0, awaiting: 0, pending: 0, settled: true });
+});
+
+test('a name the book already holds, signalling again, is not counted as skipped (28 Dec 2026)', () => {
+  const held = { ...day, funnel: { MOM: [{ sym: 'HELD', name: 'Held', kind: 'not-picked' as const, detail: 'Already open or awaiting entry. No duplicate entry signal.' }, { sym: 'LOW', name: 'Low', kind: 'not-picked' as const, detail: 'Score 85 of 100 — below the 90 threshold.' }] } };
+  const q = buildTodayQueue({ day: held, nextDay: '2026-12-03', log: [], lifecycles: [], outcomes: {}, picksById: new Map(), taken: [], engineName: name });
+  const g = Object.fromEntries(q.groups.map((x) => [x.id, x]));
+  assert.deepEqual(g.skipped.items.map((i) => i.sym), ['LOW']);
+  assert.equal(q.counts.alreadyHeld, 1);
+  assert.match(g.skipped.notes[0], /1 more name passed the rules but is already in the book/);
 });

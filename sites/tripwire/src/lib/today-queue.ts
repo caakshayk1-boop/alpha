@@ -12,7 +12,7 @@ export interface QueueFunnelName { sym: string; name: string; kind: 'wide-stop' 
 export interface QueueDay { asOf: string; engines?: Record<string, { eligible: number; passed: number; picked: number; skippedWideStop: number }>; funnel?: Record<string, QueueFunnelName[]> }
 export interface QueueItem { sym: string; engine: string; detail: string; r?: number | null }
 export interface QueueGroup { id: 'closed' | 'taken' | 'skipped' | 'due'; title: string; items: QueueItem[]; notes: string[] }
-export interface TodayQueue { asOf: string; nextDay: string; groups: QueueGroup[]; counts: { closed: number; taken: number; skipped: number; due: number; passedOver: number }; closedNetR: number | null }
+export interface TodayQueue { asOf: string; nextDay: string; groups: QueueGroup[]; counts: { closed: number; taken: number; skipped: number; due: number; timeExits: number; entries: number; alreadyHeld: number; passedOver: number }; closedNetR: number | null }
 
 const stripRefusal = (text: string) => text.replace(/^Not taken: \S+ \([^)]*\)\.\s*/, '');
 const stripSkip = (text: string) => text.replace(/^Skipped at the open: \S+\.\s*/, '');
@@ -40,9 +40,13 @@ export function buildTodayQueue(args: {
     if (e.kind === 'refused') skipped.push({ sym: e.sym, engine: e.engine, detail: stripRefusal(e.text) });
     else if (e.kind === 'skipped') skipped.push({ sym: e.sym, engine: e.engine, detail: stripSkip(e.text) });
   }
-  for (const [engine, names] of Object.entries(day.funnel ?? {})) for (const f of names) skipped.push({ sym: f.sym, engine, detail: f.detail });
+  /* A name the book already holds, or has already picked, signalling again is not a skip (28 Dec 2026: 21 of the 50
+     "skipped" on 24 Dec were names already in the book). They are counted in a note, not in the list. */
+  let held = 0;
+  for (const [engine, names] of Object.entries(day.funnel ?? {})) for (const f of names) { if (/Already open or awaiting entry/i.test(f.detail)) { held++; continue; } skipped.push({ sym: f.sym, engine, detail: f.detail }); }
   skipped.sort((a, b) => a.sym.localeCompare(b.sym));
   const notes: string[] = [];
+  if (held) notes.push(`${held} more ${held === 1 ? 'name' : 'names'} passed the rules but ${held === 1 ? 'is' : 'are'} already in the book, so ${held === 1 ? 'it is' : 'they are'} not counted as skipped.`);
   for (const [engine, f] of Object.entries(day.engines ?? {})) {
     const named = (day.funnel?.[engine] ?? []);
     const unnamedNotPicked = Math.max(0, f.passed - f.picked) - named.filter((n) => n.kind === 'not-picked').length;
@@ -53,8 +57,11 @@ export function buildTodayQueue(args: {
     if (parts.length) notes.push(`${engineName(engine)}: ${parts.join('; ')} — the names were not recorded for this night; the counts are the record.`);
   }
 
+  /* Due: names picked on an EARLIER night still waiting for their open, and positions whose time limit falls at the next close.
+     Tonight's picks are listed once, under Taken (28 Dec 2026: AEGISLOG was counted both as entered and as pending). */
   const due: QueueItem[] = [];
-  for (const x of lifecycles.filter((x) => x.state === 'awaiting').sort((a, b) => a.sym.localeCompare(b.sym))) {
+  const tonight = new Set(takenItems.map((t) => t.sym + '|' + t.engine));
+  for (const x of lifecycles.filter((x) => x.state === 'awaiting' && !tonight.has(x.sym + '|' + x.engine)).sort((a, b) => a.sym.localeCompare(b.sym))) {
     const p = picksById.get(x.pickId);
     due.push({ sym: x.sym, engine: x.engine, detail: `Taken on ${p ? longDate(p.asOf) : 'an earlier night'} · enters at the next open, ${longDate(nextDay)}, if the entry gap rule allows` });
   }
@@ -75,7 +82,8 @@ export function buildTodayQueue(args: {
      at 0, summed over rules), never from the named items below — the named list is only the ones with a recorded
      reason, so the two counts answer different questions and are labelled differently wherever they appear. */
   const passedOver = Object.values(day.engines ?? {}).reduce((a, f) => a + Math.max(0, f.passed - f.picked), 0);
-  return { asOf, nextDay, groups, counts: { closed: closed.length, taken: takenItems.length, skipped: skipped.length, due: due.length, passedOver }, closedNetR };
+  const timeExits = due.filter((d) => /time exit/.test(d.detail)).length;
+  return { asOf, nextDay, groups, counts: { closed: closed.length, taken: takenItems.length, skipped: skipped.length, due: due.length, timeExits, entries: due.length - timeExits, alreadyHeld: held, passedOver }, closedNetR };
 }
 
 /** Whether one recorded night has fully run its course: nothing from it still open, awaiting entry, or waiting on an

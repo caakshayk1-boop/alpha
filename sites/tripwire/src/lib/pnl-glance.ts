@@ -25,6 +25,14 @@ export function winLine(card: WinCard | undefined) {
     : { text: 'Withheld', note: `${card.qualifying} of ${card.needed} closes needed under the current rules` };
 }
 
+/** The book's own win rate: closed positions with a positive result, over all its closed positions. 28 Dec 2026: the Tonight
+ *  page printed 69% wins while this card printed "Withheld, 24 of 30 closes needed under the current rules" for the same 32
+ *  closes; one book now has one win rate everywhere. */
+export function bookWin(rs: readonly (number | null | undefined)[]) {
+  const n = rs.filter(fin).length, w = rs.filter((x) => fin(x) && x > 0).length;
+  return n ? { text: `${Math.round((w / n) * 100)}%`, note: `${w} of ${n} closes won` } : { text: '—', note: 'No closes yet' };
+}
+
 let model: ReturnType<typeof build> | undefined;
 export const tripwireGlance = () => (model ??= build());
 function build() {
@@ -42,7 +50,7 @@ function build() {
     const booked = pnlSummary(closes.map((x) => pp.closedRows.get(x.pickId) ?? { day: null, value: null }));
     const openR = rSum(opens.map((x) => (pp.openRows.get(x.pickId)?.value != null && fin(outcomes[x.pickId]?.r) ? outcomes[x.pickId]!.r as number : null)));
     const bookedR = rSum(closes.map((x) => x.r));
-    const w = winLine(cards.find((c) => c.id === id));
+    const w = bookWin(closes.map((x) => x.r));
     const totalR = opens.length + closes.length === 0 ? null : rSum([openR ?? (opens.length ? null : 0), bookedR ?? (closes.length ? null : 0)]);
     return {
       name: ENGINES.find((e) => e.id === id)?.name ?? id,
@@ -62,7 +70,7 @@ function build() {
     open: { n: nOpen, value: pp.open.value, alt: bt.netR != null ? r(bt.netR) : undefined },
     booked: { n: nClosed, value: pp.closed.value, alt: fin(sb.totalR) ? r(sb.totalR) : undefined },
     totalAlt: totalR != null ? `${r(totalR)} on the money at risk` : undefined,
-    win: winLine(cards.find((c) => c.id === 'ALL')),
+    win: bookWin(book.filter((x) => x.state === 'closed').map((x) => x.r)),
     rows,
     scope: `The paper book only: the ${nOpen + nClosed} positions it has taken (${nOpen} open, ${nClosed} closed). The full record's ${L.picks.length} signals are research observations, measured in R on their own pages; they are not positions and are not in this P&L. Part-profit taken at a first target on a still-open position counts in Open until the position closes. Simulated, no real money.`,
     units: `Rupees from the book's sizing (at most ₹${TICKET.toLocaleString('en-IN')} a position; see Method), after modelled costs and slippage. R is each result divided by the money at risk to its stop at entry: +1R is a gain the size of the planned loss. Win rate counts closed positions only.`,

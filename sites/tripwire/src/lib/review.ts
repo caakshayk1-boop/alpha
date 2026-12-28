@@ -10,6 +10,8 @@
 import type { Ledger } from '@tw/ledger.ts';
 import { RETIRED, SHADOW_ENGINES, SHADOWS } from '@tw/ledger.ts';
 import { MAX_OPEN_NOW, TICKET, TICKET_WEIGHT, SECTOR_CAP, realised, type AutoPlan } from '@tw/autobook.ts';
+import { targetsFor } from '@tw/exits.ts';
+import { outcomeView } from '@tw/positionstate.ts';
 import type { Review, ReviewTable, Tone } from '@askakshay/ui/components/ReviewCard.tsx';
 
 const ENG = ['MOM', 'QLT'] as const;
@@ -36,10 +38,14 @@ export function reviewFacts(L: Ledger, plan: AutoPlan) {
     const b = (book[e] ??= { id: e, closed: 0, wins: 0, closedR: 0, realisedInr: 0, open: 0, openInr: 0, openR: 0, deployedInr: 0 });
     if (!o || typeof o.entry !== 'number' || typeof o.pct !== 'number') continue;
     const cap = o.entry * t.qty;
+    /* Capital in use counts the shares still held (28 Dec 2026: half is sold at the first target, so the full buy overstated it,
+       ₹9.5 lakh here against ₹8.88 lakh on the Guardrails page). The Guardrails and Book pages count it this way. */
+    const left = o.status === 'open' ? outcomeView({ ...t.pick, qty: t.qty, takenAt: t.takenAt, targets: targetsFor(t.pick) } as never, o as never)?.ladder?.qtyLeft ?? (o.t1Hit ? null : t.qty) : t.qty;
+    const held = typeof left === 'number' ? o.entry * left : cap;
     if (o.status === 'closed') { b.closed++; if ((o.r ?? 0) > 0) b.wins++; b.closedR += o.r ?? 0; b.realisedInr += realised(o, t.qty) ?? 0; }
-    else if (o.status === 'open') { b.open++; b.openInr += (o.pct / 100) * cap; b.openR += o.r ?? 0; b.deployedInr += cap; }
+    else if (o.status === 'open') { b.open++; b.openInr += (o.pct / 100) * cap; b.openR += o.r ?? 0; b.deployedInr += held; }
     else continue;
-    if (o.entryDay) for (const d of nights) if (d >= o.entryDay && (o.status === 'open' || (o.exitDay && d < o.exitDay))) daily.set(d, (daily.get(d) ?? 0) + cap);
+    if (o.entryDay) for (const d of nights) if (d >= o.entryDay && (o.status === 'open' || (o.exitDay && d < o.exitDay))) daily.set(d, (daily.get(d) ?? 0) + (o.status === 'open' && (!o.t1Day || d >= (o.t1Day as string)) ? held : cap));
   }
   const record: Record<string, EngineRecord> = {};
   for (const p of L.picks) {
@@ -110,7 +116,7 @@ export function tripwireReview(f: ReturnType<typeof reviewFacts>): Review {
         lead: `Momentum earns the book's profit and Quality is still too young to judge. The book is using ${pct(f.deployed, f.sizeInr)}% of its ${lakh(f.sizeInr)}.`,
         facts: [
           { k: 'Book P&L, closed and open', v: sinr(total), tone: tone(total), sub: 'After costs, paper, active rules' },
-          { k: 'Capital in use now', v: lakh(f.deployed), sub: `${pct(f.deployed, f.sizeInr)}% of ${lakh(f.sizeInr)} · ${f.openN} of ${f.slots} slots` },
+          { k: 'Capital in use now, at cost', v: lakh(f.deployed), sub: `${pct(f.deployed, f.sizeInr)}% of ${lakh(f.sizeInr)} · ${f.openN} of ${f.slots} slots` },
           { k: 'Momentum', v: sinr(b('MOM').realisedInr + b('MOM').openInr), tone: tone(b('MOM').realisedInr + b('MOM').openInr), sub: `${b('MOM').wins} of ${b('MOM').closed} book closes won` },
           { k: 'Quality', v: sinr(b('QLT').realisedInr + b('QLT').openInr), tone: tone(b('QLT').realisedInr + b('QLT').openInr), sub: `Record ${sR(qlt.closedR + qlt.openR)} over ${qlt.closed + qlt.open} trades` },
         ],
@@ -124,7 +130,7 @@ export function tripwireReview(f: ReturnType<typeof reviewFacts>): Review {
       { id: 'capital', label: '₹50 lakh book',
         lead: `The book is sized at ${f.slots} slots of ${inr(f.ticket)}, ${lakh(f.sizeInr)} in all. The ticket weights (Momentum a quarter, Quality a half) mean a full book holds at most ${lakh(ceiling)}, so ${lakh(f.sizeInr)} can never be fully used under these rules.`,
         facts: [
-          { k: 'In use now', v: lakh(f.deployed), sub: `${pct(f.deployed, f.sizeInr)}% of the book` },
+          { k: 'In use now, at cost', v: lakh(f.deployed), sub: `${pct(f.deployed, f.sizeInr)}% of the book · shares still held` },
           { k: 'Not in use', v: lakh(f.sizeInr - f.deployed), sub: `${f.slots - f.openN} slots free` },
           { k: 'Average in use', v: lakh(f.avgDeployed), sub: `Peak ${lakh(f.peakDeployed)}` },
           { k: 'Picks turned away', v: String(f.refusals.sector + f.refusals.held + f.refusals.full + f.refusals.other), sub: `Sector cap ${f.refusals.sector} · already held ${f.refusals.held} · other ${f.refusals.other + f.refusals.full}` },

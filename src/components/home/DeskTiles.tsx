@@ -29,9 +29,9 @@ export function DeskTiles() {
   const twData = feed?.tripwire.data ?? null;
   const led = feed?.tripwire.ledger ?? null;
   // what the three rules did at the last recorded close, from Tripwire's public ledger; the Swing feed's gate is a separate rule book, named as such
-  const twFig = led ? `${num(led.entries)} paper ${led.entries === 1 ? 'entry' : 'entries'}` : 'The rule board';
+  const twFig = led ? `${num(led.entries)} ${led.entries === 1 ? 'pick' : 'picks'}` : 'The rule board';
   const twLines = led
-    ? [`${led.fired} of ${led.rules ?? led.fired} rules wrote entries at the ${led.asOf ? short(led.asOf) : 'last'} close${led.eligible ? `, from ${num(led.eligible)} eligible companies` : ''}.`, `${num(led.open)} open and ${num(led.pending)} awaiting the next session in the public ledger.`, ...(twData ? [`Swing feed: market gate ${twData.gate.on ? 'on' : 'off'}${twData.gate.passed != null && twData.gate.of != null ? `, ${twData.gate.passed} of ${twData.gate.of} checks` : ''}.`] : [])]
+    ? [`${led.fired} of ${led.rules ?? led.fired} rules picked names at the ${led.asOf ? short(led.asOf) : 'last'} close${led.eligible ? `, from ${num(led.eligible)} eligible companies` : ''}.`, ...(led.open != null ? [`The paper book holds ${num(led.open)} open${led.pending ? `, and ${num(led.pending)} ${led.pending === 1 ? 'pick waits' : 'picks wait'} for the next open` : ''}.`] : []), ...(twData ? [`Swing feed: market gate ${twData.gate.on ? 'on' : 'off'}${twData.gate.passed != null && twData.gate.of != null ? `, ${twData.gate.passed} of ${twData.gate.of} checks` : ''}.`] : [])]
     : tw.lines;
   return (
     <section className="wrap a8-chapter" aria-labelledby="a8-desk-h">

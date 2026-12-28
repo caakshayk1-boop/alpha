@@ -51,3 +51,14 @@ test('one session names an entry, stop and next target that lie off its scale, a
   const html = renderStatic({ name: 'X', range: '1D', data: { day: { t, c, prev: 100 } }, defaultLayers: ['levels'], levels: [{ value: 102.5, label: 'Entry', tone: 'entry' }, { value: 80, label: 'Stop', tone: 'stop' }, { value: 130, label: 'Target 1', tone: 'target' }, { value: 160, label: 'Target 2', tone: 'target' }] });
   assert.match(html, /Stop 80[^<]*↓ · Target 1 130[^<]*↑</); assert.doesNotMatch(html, /Target 2 160/); assert.equal((html.match(/class="pc-level /g) ?? []).length, 1);
 });
+
+test('a waiting entry reads by the clock: before the open it waits, after 09:15 IST its entry was decided and only the record is to come (28 Dec 2026)', () => {
+  const wait = { id: 'w', book: 'Tripwire', rule: 'Momentum', state: 'waiting', signal: '2026-12-24', signalPx: 1576.6, enterOn: '2026-12-28', entryRule: 'skipped if it opens more than 2% above the signal close', why: [], href: '/book/W/' };
+  const before = Date.parse('2026-12-28T03:30:00Z'), after = Date.parse('2026-12-28T08:40:00Z');
+  assert.match(positionStory(wait, before), /buys at the 28 Dec 2026 open \(skipped if it opens more than 2%/);
+  const a = positionHtml([wait], { now: before, noLink: true });
+  assert.match(a, /Waiting to enter/); assert.match(a, /not bought yet/); assert.match(a, /28 Dec open/);
+  assert.match(positionStory(wait, after), /entry was decided at the 28 Dec 2026 open/);
+  const b = positionHtml([wait], { now: after, noLink: true });
+  assert.match(b, /Entry being recorded/); assert.match(b, /price recorded after the close/); assert.doesNotMatch(b, /not bought yet|Waiting to enter/);
+});
