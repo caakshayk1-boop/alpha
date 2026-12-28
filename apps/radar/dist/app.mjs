@@ -128,7 +128,7 @@ function ruleLab(){
 
 function libraryView(){
  const d=D.daily,w=D.weekly,b=D.book.at(-1),f=w.days.at(-1)
- return pageHead('Paper books','Paper research only. Not advice.',btn('gate','New paper entries · '+(D.gate.on?'open':'paused'),'soft'))+
+ return pageHead('Paper books','Paper research only. Not advice.',btn('gate','Swing gate · '+(D.gate.on?'open':'paused'),'soft'))+
  `${departments().replace(btn('bookList','All strategies '+arrow(-45,16),'pLink'),'')}
  <div class="labtoggle">${btn('blend',ic('Combine')+'Combined screen','soft')}${btn('lab',ic('SlidersHorizontal')+'Strategy lab','soft')}</div><div class="duo lower"><section class="card tablebox">${hd('Latest selections','Radio',btn('aboutRules',ic('Info'),'ib','How overlaps work'))}${tabs(['All','Daily','Weekly','Overlap'],'tab',tab)}${signals()}</section>
  <section class="card section fit">${hd('Rule library','Layers')}${[d,w].map((x,i)=>`<h3>${['Daily','Weekly'][i]} · ${date(x.engines[0].date)}</h3>${x.engines.map(o=>btn('engine:'+o.id,`<span>${esc(method(o.id)[1])}</span><b>${o.selected} listed</b>`,'keyrow')).join('')}`).join('')}<p>Open any rule to check passes, selections and recorded exclusions.</p></section></div>`
@@ -299,7 +299,7 @@ const guides={
  coil:'Coil looks for a long rising trend that has gone quiet. A narrow range alone tells you little about the next move.',
  turn:'Rebound looks for a stronger day after a weak month. A rising RSI means recent gains have strengthened relative to losses.',
  drive:'Impulse looks for a price move that is large for this stock, with more shares changing hands than usual.',
- gate:'The gate controls new entries in Tripwire’s simulation. Every check has to pass. Existing positions can still close while the gate is off.',
+ gate:'The market gate controls new Swing setups. Every check has to pass. Tripwire’s daily picks follow their own rules.',
  stock:'Drag across the chart to inspect prices. The figure over the chart compares the first and last points in the selected period.',
  engine:'Evaluated counts every eligible company. Passed counts the first checks. Selected is the smaller group after the remaining rules and any limits.',
  rulebook:'Realised results come from closed positions. Unrealised results depend on the latest prices of positions still open.',
@@ -501,7 +501,7 @@ function detail(type,arg){
  case 'pulse':if(live)return '<h2>Participation</h2><p>Percentage of priced stocks above +0.05% today, rounded to a whole number.</p>'+val('Advancing',bre.up+' / '+bre.n)+val('Quote time',briefDate())+btn('breadth','Breadth details','link')+'<h3>Published market pulse</h3>'+val(date(b.nifty_date),b.score+' / 100')+btn('barometer','View the close report','link')
  case 'barometer':return `<h2>Market pulse</h2><p>${esc(b.band.t)} · ${b.score} / 100 · ${date(b.nifty_date,true)}</p>${b.parts.map(x=>val(esc(x.label),fmt(x.score,1))+`<p>${esc(x.detail)} · ${x.weight}% weight</p>`).join('')}<p>The published barometer uses its own snapshot. Its participation count may differ from Radar’s screen.</p>`
  case 'breadth':return `<h2>Market breadth</h2><p>${briefDate()} · ${bre.n} daily changes. The screen counts moves above +0.05% as up and below −0.05% as down. Both endpoints count as flat.</p>${btn('barometer','Dated barometer','link')}${distributionView()}${val('Up',bre.up)}${val('Flat',bre.flat)}${val('Down',bre.down)}<p>Alpha and Radar use the same dated screen and ±0.05% threshold. ${live?'The session view counts only available quotes. Select Close in the session monitor to compare published figures.':'Counts use only companies priced on the published date.'}</p>${btn('clock','Session monitor','link')}<a href="#markets" class="soft">Explore the screen</a>`
- case 'gate':return `${paper}<h2>New paper entries</h2><p>${guides.gate}</p>${term('gate')}${policy}<p>${date(D.gate.date,true)} · Tripwire · ${D.gate.on?'Open':'Paused'}</p>`+D.gate.checks.map(x=>`<h3>${x.ok?'Pass':'Fail'} · ${esc(x.rule)}</h3><p>${esc(x.value)}</p>`).join('')+btn('aboutRules','How selections work','legacyRef')
+ case 'gate':return `${paper}<h2>Swing market gate</h2><p>${guides.gate}</p>${term('gate')}${policy}<p>${date(D.gate.date,true)} · Swing setups · ${D.gate.on?'Open':'Paused'}</p>`+D.gate.checks.map(x=>`<h3>${x.ok?'Pass':'Fail'} · ${esc(x.rule)}</h3><p>${esc(x.value)}</p>`).join('')+btn('aboutRules','How selections work','legacyRef')
  case 'aboutRules':return `<h2>How selections work</h2><p>Tripwire runs three daily engines. Rulebook runs four weekly screens. Radar groups identical symbols for the same run date. The lab starts with two optional filters, a price above the 200-day average and return on capital of at least 20%. All selected filters must pass. Both requires one listing from each family on that date. An overlap means at least two rules listed a name.</p><p>A listing is a research observation. The paper book records entries separately. Radar excludes the experimental trailing variant and voided observations. More matches do not establish higher returns.</p>`
  case 'search':return `<label class="query">${ic('Search')}<input id="lookup" autocomplete="off" placeholder="Company or symbol" aria-label="Search companies"></label><div id="results">${searchhits()}</div>`
  case 'settings':return `<h2>Display & data</h2><h3>Theme</h3>${tabs(['Auto','Dark','Light'],'theme',themeChoice)}<h3>Alerts</h3>${btn('alerts','Manage price alerts','soft')}<p>Checks run while Radar is visible. Delayed quotes can miss moves.</p><div class="guideTools">${btn('guide','Glossary','soft')}${btn('health','Feed status','soft')}${btn('researchBackup','Backup & restore','soft')}</div>${guideToggle()}${btn('clock',ic('Clock3')+'Session monitor','soft')}<h3>Motion</h3>${tabs(['Lively','Calm','Off'],'motion',mode==='off'?'Off':mode==='calm'?'Calm':'Lively')}<h3>${esc(feedStatus)}</h3><p>${lastFetch?'Last check '+lastFetch:'Using the published edition.'}</p>${btn('refresh',ic('RefreshCw')+'Refresh data','soft')}${val('Market screen',date(s.date,true))}${val('Market pulse',date(b.nifty_date,true))}${val('Latest headline',stamp(events[0].date))}${val('Tripwire selections',date(D.daily.date,true))}${val('Rulebook ledger',date(D.weekly.date,true))}<p>These are published snapshots. Quotes can lag. Research and simulation only. All times are in India.</p><details><summary>Source files</summary>${Object.entries(sources).filter(([k])=>!['daily','weekly','gate'].includes(k)).map(([k,path])=>`<a target="_blank" rel="noopener" class="keyrow" href="https://raw.githubusercontent.com/caakshayk1-boop/${path}">${k} ${ic('ExternalLink',16)}</a>`).join('')}</details><h3>Install Radar</h3><p>On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and select Install app or Add to Home screen.</p><p>Your notes, saved companies and articles stay in this browser. Clearing site data removes them.</p><a target="_blank" href="/assets/credits.txt" class="link">Asset credits</a>`
@@ -1423,7 +1423,7 @@ function methodology(){
  <h3>02 · Daily momentum</h3><p>We rank the full eligible universe by one-year return excluding the most recent month. Only positive momentum in the top 10% passes. Missing inputs are excluded.</p>
  <h3>03 · Order of results</h3><p>70% of momentum percentile plus 30% of the percentile for proximity to the 52-week high. A higher rank shows relative strength within this sample. It is not a probability of profit.</p>
  <p>Prices and ranks can change during the day. Market cap, returns, highs, averages and accounting data come from ${date(D.screen.date)}. The original screens have additional checks and independent run dates.</p>
- ${btn('gate','Tripwire market gate','soft')}`
+ ${btn('gate','Swing market gate','soft')}`
 }
 function mixDetail(s){
  const o=mix.find(y=>y.x.sym===s)
@@ -2108,8 +2108,8 @@ function folio(){
  return `<section class="folio" aria-label="Market figures">
  ${row(session?'instrument:NIFTY':'metric:0','Nifty 50',tick('nifty',v,fmt(v),day,session?q[2]:0)+` <em class="${color(diff)}">${pct(diff)}</em>`,session?(view.c.active?'Last trade · ':'Delayed · ')+timeOf(q[2],true)+' IST':'Close · '+date(day))}
  ${row('breadth','Breadth',`<span class="pos">↑ ${tick('up',bre.up,fmt(bre.up,0),sessionDay())}</span> <span class="neg">↓ ${tick('down',bre.down,fmt(bre.down,0),sessionDay())}</span>`,date(sessionDay()))}
- ${['fii','dii'].map((key,i)=>row('metric:'+(2+i),key.toUpperCase()+' net',`<span class="${color(f[key])}">${tick(key,f[key],pnl(f[key]),f.date)}</span> <em>Cr</em>`,'Flows · '+date(f.date))).join('')}
- ${row('gate','New paper entries',`<span class="${g.on?'pos':'warn'}">${g.on?'Open':'Paused'}</span> <em>${g.passed}/${g.checks.length} passed</em>`,date(g.date),'gateCell')}
+ ${['fii','dii'].map((key,i)=>row('metric:'+(2+i),key.toUpperCase()+' net',`<span class="${color(f[key])}">${tick(key,f[key],pnl(f[key]),f.date)}</span> <em>Cr</em>`,(f.date<sessionDay()?'Last published · ':'Flows · ')+date(f.date))).join('')}
+ ${row('gate','Swing setups',`<span class="${g.on?'pos':'warn'}">${g.on?'Open':'Paused'}</span> <em>${g.on?g.passed+'/'+g.checks.length+' checks':['Trend','50-day','Breadth','VIX'][g.checks.findIndex(x=>!x.ok)]+' fails'}</em>`,'Gate · '+date(g.date),'gateCell')}
  </section>`
 }
 function marketQuotes(){
@@ -2129,7 +2129,7 @@ function departments(){
  }
  return `<section class="department"><div class="prHead"><h2>Paper results</h2>${term('risk')} ${term('pnl')} ${btn('bookList','All strategies '+arrow(-45,16),'pLink')}</div>${paper}<div data-pnl class="pnlSum">${pnlHTML}</div>
  <h3 class="pnlH">Open a book's own record</h3><div class="bookRows">${tbook?card('d','Tripwire',tbook.asOf,tbook.closedR,tbook.closes+' closes · '+tbook.open+' open'):card('d','Tripwire',b.day,b.closedR+b.openR,b.open+' observations open · '+b.closed+' closed')}${card('w','Rulebook',w.date,w.equity,w.open_n+' open')}</div>
- <div class="departmentGate">${btn('gate','New paper entries <b class="'+(D.gate.on?'pos':'warn')+'">'+(D.gate.on?'open':'paused')+'</b> · '+date(D.gate.date)+arrow(-45,15))} <span>Rulebook follows its own weekly rules.</span></div>
+ <div class="departmentGate">${btn('gate','Swing gate <b class="'+(D.gate.on?'pos':'warn')+'">'+(D.gate.on?'open':'paused')+'</b> · '+date(D.gate.date)+arrow(-45,15))} <span>Tripwire and Rulebook picks follow their own rules.</span></div>
  ${btn('blend',`<div><h3>Quality × Momentum</h3><small>Combined screen · No tested return</small></div><div class="weightBar"><i></i><span>70% Momentum</span><span>30% Near 52W high</span></div>${arrow(-45,22)}`,'combineLink')}</section>`
 }
 let whyOpen=false,marketTab='Indices',dismissed=new Set(read('seen-alerts',[]))

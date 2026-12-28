@@ -1,3 +1,4 @@
+import {marketActiveNow} from './calendar.mjs'
 // The scope: every priced company as one point on a radar. Loaded after the page has painted; the lists below it carry the same
 // figures for anyone who cannot use it. Angle is the sector, distance is the one-day move (the bright ring is no change, outside
 // it is up, inside it is down), size is market value. The beam is the clock: a fast turn while the market is open, a slow dim one
@@ -70,7 +71,10 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   return [p[0]+(x-p[0])*e,p[1]+(y-p[1])*e]
  }
  const xy=(a,d)=>[X()+Math.cos(a+TOP)*d*RK(),Y()+Math.sin(a+TOP)*d*RK()]
- const text=()=>{pause.textContent=paused?'Resume sweep':'Pause sweep';pause.hidden=still||zoomed()}
+ // The beam is the market clock: it turns only while NSE is open, and stands still before 9:15, after the close, on weekends and holidays.
+ let trading=marketActiveNow()
+ const text=()=>{pause.textContent=!trading?'Market closed':paused?'Resume sweep':'Pause sweep';pause.disabled=!trading;pause.classList.toggle('shut',!trading);pause.hidden=still||zoomed()}
+ const shift=setInterval(()=>{const o=marketActiveNow();if(o!==trading){trading=o;text();wake()}},30000)
  function ground(){
   base.width=canvas.width;base.height=canvas.height;b.setTransform(dpr,0,0,dpr,0,0);b.clearRect(0,0,S,H)
   b.globalAlpha=1-E()
@@ -140,8 +144,8 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
  const dot=o=>(1.35+o.size*7)*clamp(S/560,.72,1.15)*(1+(V.k-1)*.28)
  function draw(now){
   const raw=Math.max(0,now-last),dt=Math.min(80,raw);last=now
-  const turning=!still&&!paused&&!zoomed()
-  if(reveal<1)reveal=still?1:Math.min(1,reveal+dt/1500)
+  const turning=!still&&!paused&&!zoomed()&&trading
+  if(reveal<1)reveal=still||!trading?1:Math.min(1,reveal+dt/1500)
   else if(turning)beam=(beam+TAU*dt/(live?6000:22000))%TAU
   const angle=reveal<1?reveal*TAU:beam,power=reveal<1?1:live?.95:.5
   let moving=reveal<1
@@ -151,13 +155,13 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   if(T!==tT){T=still?tT:clamp(T+(tT>T?1:-1)*Math.min(raw,400)/380,0,1);if(Math.abs(T-tT)<.001)T=tT;moving=true;if(!T&&!tT)rank=new Map();ground();if(T===tT)choose()}
   const settled=gap<=.002&&T===tT
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,S,H);c.drawImage(base,0,0,S,H)
-  if(!still&&c.createConicGradient&&V.k<1.05&&!T){
+  if(!still&&trading&&c.createConicGradient&&V.k<1.05&&!T){
    const g=c.createConicGradient(angle+TOP-TAU*.16,X(),Y()),a=Math.round(power*88).toString(16).padStart(2,'0')
    g.addColorStop(0,'#5cc8ff00');g.addColorStop(.16,'#5cc8ff'+a);g.addColorStop(.1601,'#5cc8ff00');g.addColorStop(1,'#5cc8ff00')
    c.fillStyle=g;c.beginPath();c.arc(X(),Y(),RK(),0,TAU);c.fill()
    c.strokeStyle='#bfeaff'+Math.round(power*230).toString(16).padStart(2,'0');c.lineWidth=1.5;c.beginPath();c.moveTo(X(),Y());c.lineTo(...xy(angle,1));c.stroke()
   }
-  const calm=V.k>1.05||T>0
+  const calm=V.k>1.05||T>0||!trading
   for(const o of blips){
    if(reveal<1&&o.angle>angle)continue
    const goalD=distance(o.pct)
@@ -344,6 +348,6 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   },
   /** The names drawn on the radar now, in canvas pixels: what a tap on a name would open. */
   get labels(){return labels.map(([o,x,y,w])=>({sym:o.sym,x,y,w}))},
-  destroy(){watch.disconnect();view.disconnect();document.removeEventListener('visibilitychange',wake);cancelAnimationFrame(frame)}
+  destroy(){clearInterval(shift);watch.disconnect();view.disconnect();document.removeEventListener('visibilitychange',wake);cancelAnimationFrame(frame)}
  }
 }
