@@ -11,7 +11,7 @@ const cv=host.querySelector('canvas'),card=host.querySelector('.scopePick')
 const at=(fx,fy,type='touch')=>{const b=cv.getBoundingClientRect(),x=b.left+b.width*fx,y=b.top+b.height*fy
  cv.dispatchEvent(new PointerEvent('pointerdown',{pointerType:type,clientX:x,clientY:y,bubbles:true}))
  cv.dispatchEvent(new MouseEvent('click',{clientX:x,clientY:y,bubbles:true}))}
-const state=()=>log(`card ${card.hidden?'hidden':'shown'} | ${card.querySelector('header b').textContent} | ${card.querySelector('header small').textContent} | rows ${card.querySelectorAll('li').length} | ${card.classList.contains('low')?'bottom':'top'} | hint ${host.querySelector('.scopeHint').hidden?'hidden':'shown'}`)
+const state=()=>log(`card ${card.hidden?'hidden':'shown'} | ${card.querySelector('.scopeHead b').textContent} | ${card.querySelector('.scopeHead small').textContent} | rows ${card.querySelectorAll('li').length} | ${card.classList.contains('low')?'bottom':'top'} | hint ${host.querySelector('.scopeHint').hidden?'hidden':'shown'}`)
 const run={
  async near(){at(+q.get('x')||.35,+q.get('y')||.62);await S(300);state();log([...card.querySelectorAll('li button')].map(b=>b.textContent).join('\n'))},
  async open(){at(.35,.62);await S(300);card.querySelector('li button').click();state();log('opened '+opened)},
