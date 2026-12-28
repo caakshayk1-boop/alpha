@@ -102,8 +102,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   if(zoomed())want=blips.filter(o=>(!focusZone||o.sector===focusZone)&&inView(o)).sort((a,b)=>Math.abs(b.pct)*(1+b.size)-Math.abs(a.pct)*(1+a.size)).slice(0,60)
   else{const large=[...blips].sort((a,b)=>b.cap-a.cap).slice(0,120).sort((a,b)=>b.pct-a.pct),n=S<460?2:4;want=[...large.slice(0,n),...large.slice(-n)]}
   want.push(...blips.filter(o=>stars.has(o.sym)).slice(0,4))
-  const [sx,sy]=xy(scaleAt(),1),[ex,ey]=xy(scaleAt(),distance(-5)-.05),boxes=[[Math.min(sx,ex)-24,Math.min(sy,ey)-8,Math.max(sx,ex)+24,Math.max(sy,ey)+8]];labels=[]
-  if(zoomed())boxes.push([0,0,S,48])
+  const [sx,sy]=xy(scaleAt(),1),[ex,ey]=xy(scaleAt(),distance(-5)-.05),boxes=zoomed()?[[0,0,S,48]]:[[Math.min(sx,ex)-24,Math.min(sy,ey)-8,Math.max(sx,ex)+24,Math.max(sy,ey)+8]];labels=[]
   c.font='650 11px "Inter Tight",Arial,sans-serif'
   const most=zoomed()?14:99
   for(const o of new Set(want)){
@@ -157,13 +156,13 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
     else{moving=true;c.strokeStyle=`rgba(${rgb},${(1-t)*.9})`;c.lineWidth=1.6;c.beginPath();c.arc(x,y,r+3+t*15,0,TAU);c.stroke()}
    }
   }
+  scale()
   if(reveal>=1&&!hover&&!pick&&gap<=.002){c.font='650 11px "Inter Tight",Arial,sans-serif';c.textAlign='left';c.textBaseline='middle';c.lineWidth=3;c.lineJoin='round'
    for(const [o,x,y,w,dx,side] of labels){
     if(zone&&zone!==o.sector)continue
     // A short tick from the label to its own dot, so a name is never read as the dot beside it.
     c.strokeStyle='#effaf866';c.lineWidth=1;c.beginPath();c.moveTo(dx+side*(dot(o)+1),y);c.lineTo(side>0?x-1:x+w+1,y);c.stroke()
     c.lineWidth=3;c.strokeStyle='#07222ae0';c.strokeText(o.sym,x,y);c.fillStyle='#effaf8';c.fillText(o.sym,x,y)}}
-  scale()
   if(pick?.near)pick.rows.forEach((o,i)=>{const [x,y]=xy(o.angle,o.at??distance(o.pct));c.strokeStyle=i?'#effaf8a0':'#effaf8';c.lineWidth=i?1.2:2;c.beginPath();c.arc(x,y,dot(o)+(i?3:5),0,TAU);c.stroke()})
   if(hover){
    const [x,y]=xy(hover.angle,hover.at??distance(hover.pct));c.strokeStyle='#effaf8';c.lineWidth=1.5
