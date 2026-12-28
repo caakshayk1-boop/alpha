@@ -47,3 +47,13 @@ test('A tap never depends on the browser saying it was a touch: the pointer kind
  assert.ok(!/click',e=>\{[^}]*e\.pointerType/.test(src))
  for(const k of ['scopePick','scopeX','scopeMore'])assert.ok(readFileSync(new URL('../dist/pro.css',import.meta.url),'utf8').includes('.'+k),k)
 })
+import {labelAt} from '../dist/scope.mjs'
+test('A tap on a company name opens that company, even where other dots sit under the name',()=>{
+ const ind={sym:'INDHOTEL'},adani={sym:'ADANIPORTS'},labels=[[ind,200,150,62,270,-1],[adani,40,200,70,115,1]]
+ assert.equal(labelAt(labels,230,152),ind)
+ assert.equal(labelAt(labels,193,160),ind)
+ assert.equal(labelAt(labels,230,175),null)
+ assert.equal(labelAt(labels,100,200),adani)
+ const src=readFileSync(new URL('../dist/scope.mjs',import.meta.url),'utf8'),click=src.slice(src.indexOf("addEventListener('click',e=>{\n"))
+ assert.ok(click.indexOf('if(named)')<click.indexOf('if(rim)')&&click.indexOf('if(rim)')<click.indexOf('nearby('))
+})
