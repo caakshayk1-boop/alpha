@@ -1,7 +1,7 @@
 /** Selectors over the ledger. Pages call these and format; nothing else derives a performance number (check 2). */
 import { dayPnl, type Ledger, type Aggregate, type Pick, type BookDay } from './ledger.ts';
 import { evaluate, r2 } from './accounting.ts';
-import { tradeResult } from './gate.ts'; import { timeLimit, ruleText } from './exitrules.ts';
+import { tradeResult } from './gate.ts'; import { holdLimit, ruleText } from './exitrules.ts'; import { listedRuns } from './ledger.ts';
 export const inr = (x: number | null | undefined, d = 0) => (x == null ? '—' : (x < 0 ? '−' : '') + '₹' + Math.abs(x).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }));
 export const signed = (x: number | null | undefined, d = 0, suffix = '') => (x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }) + suffix);
 export const dmy = (iso: string | null | undefined) => { if (!iso) return 'not yet'; const [y, m, d] = iso.split('-'); return `${+d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1]} ${y}`; };
@@ -21,7 +21,7 @@ export interface TradeRow { id: string; symbol: string; screen_id: string; statu
 export const REASON: Record<string, string> = { dropped: 'Left the list', stop: 'Stop hit', 'gap-stop': 'Gapped through the stop', target: 'Target reached', 'gap-target': 'Gapped above the target', time: 'One month is up', paused: 'Screen paused' };
 export function tradeRows(L: Ledger, mark: (s: string) => number | null): TradeRow[] {
   return L.picks.map((p) => { const f0 = p.fills[0], finalFill = p.status === 'closed' ? p.fills.findLast((f) => f.side === 'sell') : undefined, inv = f0 ? Math.round(f0.qty * f0.price * 100) / 100 : null, tgt = f0 && p.rule ? Math.round(f0.price * (1 + p.rule.target_pct / 100) * 100) / 100 : null;
-    const ext = { qty: f0?.qty ?? null, invested: inv, stop: p.stop, target: tgt, exit_by: f0 ? timeLimit(f0.date) : null, rule: ruleText(p.screen_id) };
+    const ext = { qty: f0?.qty ?? null, invested: inv, stop: p.stop, target: tgt, exit_by: f0 ? holdLimit(f0.date, listedRuns(L, p)) : null, rule: ruleText(p.screen_id) };
     const base = { ...ext, last: null as number | null, pct: null as number | null, gross: null as number | null, gross_pct: null as number | null, id: p.id, symbol: p.symbol, screen_id: p.screen_id, status: p.status, entry: p.fills[0]?.date ?? null, entry_px: p.fills[0]?.price ?? null, exit: finalFill?.date ?? null, exit_px: finalFill?.price ?? null };
     if (p.status === 'pending') return { ...base, reason: 'Waiting for the next session open', pnl: null, r: null };
     if (p.status === 'voided') return { ...base, reason: p.voided?.reason ?? 'voided', pnl: null, r: null };

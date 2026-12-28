@@ -7,7 +7,8 @@
  *    target-10-trail-12  both of the above, and the position is kept when the screen drops it (the stop, target and one-month limit still end it)
  *  Close-based (a stop or a target counts on a close at or past it), with about 0.12% for charges, as in the dated back-test. Pure. */
 import type { Ledger, Pick } from './ledger.ts';
-import { ruleFor, timeLimit } from './exitrules.ts';
+import { holdLimit, ruleFor } from './exitrules.ts';
+import { listedRuns } from './ledger.ts';
 
 export const SHADOW_FROM = '2026-12-28';
 export const SHADOW_EXITS: readonly { id: string; title: string; target?: number; trail?: number; noDrop?: boolean }[] = [
@@ -23,9 +24,9 @@ const CHARGES_PCT = 0.12;
 export interface ShadowResult { id: string; title: string; entries: number; closed: number; open: number; pnl: number; livePnl: number }
 type Closes = { date: string; c: number }[];
 
-function replay(p: Pick, closes: Closes, asOf: string, v: { target?: number; trail?: number; noDrop?: boolean }): { pct: number; closed: boolean } | null {
+function replay(p: Pick, closes: Closes, asOf: string, v: { target?: number; trail?: number; noDrop?: boolean }, listed: readonly string[] = []): { pct: number; closed: boolean } | null {
   const f0 = p.fills[0]; if (!f0) return null;
-  const rule = p.rule ?? ruleFor(p.screen_id), entry = f0.price, limit = timeLimit(f0.date);
+  const rule = p.rule ?? ruleFor(p.screen_id), entry = f0.price, limit = holdLimit(f0.date, listed);   // the live holding limit (28 Dec 2026: kept while the screen lists it), so only the tested exit differs
   const target = entry * (1 + (v.target ?? rule.target_pct) / 100);
   const liveDrop = !v.noDrop && p.exit_reason === 'dropped' ? p.fills.at(-1)?.date ?? null : null;
   let peak = entry, last = entry;
@@ -47,7 +48,7 @@ export function shadowResults(L: Ledger, closes: (sym: string) => Closes | null,
   return SHADOW_EXITS.map((v) => {
     let pnl = 0, live = 0, closed = 0, open = 0, entries = 0;
     for (const p of ps) {
-      const r = replay(p, closes(p.symbol) ?? [], asOf, v), lp = livePnl(p); if (!r || lp == null) continue;
+      const r = replay(p, closes(p.symbol) ?? [], asOf, v, listedRuns(L, p)), lp = livePnl(p); if (!r || lp == null) continue;
       entries++; if (r.closed) closed++; else open++;
       pnl += (r.pct / 100) * p.fills[0].price * p.fills[0].qty; live += lp;
     }
