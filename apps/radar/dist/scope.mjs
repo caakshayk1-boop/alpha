@@ -262,7 +262,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   bar.hidden=false;for(const k of ['.sbPrev','.sbNext'])$(k).hidden=!focusZone
   if(!focusZone){bar.querySelector('b').textContent='Zoomed in';bar.querySelector('small').textContent='Drag to move · pinch out';return}
   const rows=blips.filter(o=>o.sector===focusZone),up=rows.filter(o=>val(o)>.05).length,dn=rows.filter(o=>val(o)<-.05).length
-  bar.querySelector('b').textContent=SHORT[focusZone]||focusZone;bar.querySelector('small').textContent=`${rows.length} · ${up} up · ${dn} down${per==='1D'?'':' over '+(per==='1W'?'a week':'a month')} · List`;bar.hidden=false
+  bar.querySelector('b').textContent=SHORT[focusZone]||focusZone;bar.querySelector('small').textContent=`${per==='1D'?rows.length:per==='1W'?'Week':'Month'} · ${up} up · ${dn} down · List`;bar.hidden=false
  }
  const step=n=>{const i=zones.findIndex(z=>z.name===focusZone);close();zoomTo(zones[(i+n+zones.length)%zones.length].name)}
  const move=o=>{const v=val(o);return `<em class="${v>0?'pos':v<0?'neg':''}">${signed(v)}</em>`}
