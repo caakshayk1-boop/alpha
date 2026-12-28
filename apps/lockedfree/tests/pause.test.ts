@@ -49,6 +49,6 @@ test('the real ledger: the view keeps three screens, and its book rows add up', 
 test('shadow exits start with entries from 28 Dec 2026 and replay on closes', () => {
   const L = book();
   const r = shadowResults(L, (s) => Object.entries(bars[s] ?? {}).map(([date, b]) => ({ date, c: b.c })), () => 0);
-  assert.deepEqual(r.map((x) => x.id), ['target-10', 'trail-12', 'target-10-trail-12']);
+  assert.deepEqual(r.map((x) => x.id), ['target-10', 'trail-12', 'no-drop', 'target-10-trail-12']);
   assert.ok(r.every((x) => x.entries === 0), 'no active entry has opened since the shadows began');
 });

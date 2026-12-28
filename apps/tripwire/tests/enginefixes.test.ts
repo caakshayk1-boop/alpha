@@ -389,3 +389,26 @@ test('withoutRetired: no retired pick is left in view, every sealed night still 
   assert.equal(withoutRetired(view), view, 'idempotent');
   assert.equal(raw.picks.length, JSON.parse(readFile(new URL('../ledger/ledger.json', import.meta.url), 'utf8')).picks.length, 'the stored file is untouched');
 });
+
+/* ---- 28 Dec 2026: profit booking switched off on the owner's yes; the old ladder kept as a shadow ---- */
+test('a night written from 28 Dec 2026 records its live picks with no targets; earlier nights keep their ladder', () => {
+  let l = emptyLedger('2026-12-20T00:00:00Z');
+  l = night(l, '2026-12-24', [run('MOM', ['A'])]);
+  l = night(l, '2026-12-28', [run('MOM', ['B']), run('QLT', ['C'])]);
+  const a = l.picks.find((p) => p.sym === 'A')!, b = l.picks.find((p) => p.sym === 'B')!, c = l.picks.find((p) => p.sym === 'C')!;
+  assert.ok(a.targets && a.targets.t1R > 0, 'a pick written before the switch keeps the ladder it was sealed with');
+  assert.equal(b.targets, null, 'no profit booking: the stop and the time limit end the trade'); assert.equal(c.targets, null);
+});
+test('from 28 Dec 2026 the old booking runs as MOM-BOOK and QLT-BOOK, QLT-HOLD tests the wider stop alone, and MOM-HOLD takes no new nights', () => {
+  let l = emptyLedger('2026-12-20T00:00:00Z');
+  l = night(l, '2026-12-24', [run('MOM', ['A'])]);
+  l = mirrorShadowPicks(l, '2026-12-24');
+  assert.ok(l.picks.some((p) => p.engine === 'MOM-HOLD' && p.sym === 'A')); assert.equal(l.picks.some((p) => p.engine === 'MOM-BOOK'), false, 'the booking shadow starts on the switch night');
+  l = night(l, '2026-12-28', [run('MOM', ['B']), run('QLT', ['C'])]);
+  l = mirrorShadowPicks(l, '2026-12-28');
+  const mb = l.picks.find((p) => p.engine === 'MOM-BOOK')!, qb = l.picks.find((p) => p.engine === 'QLT-BOOK')!, qh = l.picks.find((p) => p.engine === 'QLT-HOLD' && p.sym === 'C')!;
+  for (const x of [mb, qb]) { const d = styleDef(styleOf(x.horizon)); assert.deepEqual([x.targets?.t1R, x.targets?.t2R], [d.t1, d.t2], 'the old ladder for the pick\'s holding period'); }
+  assert.equal(qh.targets, null); assert.ok(qh.stop < l.picks.find((p) => p.engine === 'QLT' && p.sym === 'C')!.stop, 'the wider stop sits further below');
+  assert.equal(l.picks.some((p) => p.engine === 'MOM-HOLD' && p.sym === 'B'), false, 'no booking is now the live rule, so its shadow would only copy it');
+});
+import { styleDef, styleOf } from '../src/exits.ts';

@@ -4,7 +4,7 @@
  *  daily bars with the same rules the in-app tracker uses (`evaluatePaper`), so the two can never disagree. */
 import type { Bar, Paper } from './tracker.ts';
 import { ENGINES, type Run } from './quant.ts';
-import { targetsFor } from './exits.ts';
+import { NO_BOOKING_FROM, styleDef, styleOf, targetsFor } from './exits.ts';
 import { rulesFor } from './rules.ts';
 import { covered, isSpecialDay, isTradingDay, lastFinishedSession, nextSession, OPEN_MIN } from './calendar.ts';
 import { entryProofHash, entryProofPayload } from './entryproof.ts';
@@ -52,7 +52,7 @@ export function record(l: Ledger, runs: readonly Run[], asOf: string, now: strin
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return { ledger: l, added: 0, skipped: 'stale data' };
   if (l.days.some((d) => d.asOf === asOf)) return { ledger: l, added: 0, skipped: 'already recorded' };
   if (l.days.length && asOf < l.days[l.days.length - 1].asOf) return { ledger: l, added: 0, skipped: 'stale data' };
-  const picks: LedgerPick[] = runs.flatMap((r) => r.picks.map((p) => ({ id: pickId(asOf, p.engine, p.sym), engine: p.engine, sym: p.sym, asOf, ref: p.ref, stop: p.stop, horizon: p.horizon, score: p.score, rank: p.rank, sector: p.sector ?? null, targets: targetsFor(p), ...(p.agreement ? { agreement: p.agreement } : {}), ...(typeof gateOn === 'boolean' ? { gateOn } : {}) })));
+  const picks: LedgerPick[] = runs.flatMap((r) => r.picks.map((p) => ({ id: pickId(asOf, p.engine, p.sym), engine: p.engine, sym: p.sym, asOf, ref: p.ref, stop: p.stop, horizon: p.horizon, score: p.score, rank: p.rank, sector: p.sector ?? null, targets: targetsFor({ ...p, asOf }), ...(p.agreement ? { agreement: p.agreement } : {}), ...(typeof gateOn === 'boolean' ? { gateOn } : {}) })));
   const engines: Day['engines'] = {}; for (const r of runs) engines[r.id] = { eligible: r.funnel.eligible, passed: r.funnel.passed, picked: r.funnel.picked, skippedWideStop: r.funnel.skippedWideStop,
     ...(r.funnel.skippedCooldown !== undefined ? { skippedCooldown: r.funnel.skippedCooldown } : {}), ...(r.funnel.skippedCap !== undefined ? { skippedCap: r.funnel.skippedCap } : {}),
     ...(r.funnel.skippedTrendFloor !== undefined ? { skippedTrendFloor: r.funnel.skippedTrendFloor } : {}), ...(r.funnel.qualifying !== undefined ? { qualifying: r.funnel.qualifying } : {}) };
@@ -221,11 +221,17 @@ export function voidOutcomes(l: Ledger): Ledger {
  *  reports them separately in `shadows`. The ledger's own assertions (ledgerchecks) still cover them.
  *    ST-TRAIL  Short-Term with a trailing stop after Target 1 (2 Dec 2026). Short-Term is retired, so this one is too.
  *    MOM-HOLD  Momentum with no profit booking: no targets, only the stop and the time limit (two-month review, 28 Dec 2026).
- *    QLT-HOLD  Quality with no profit booking and a stop 1.25 times as far below the signal close (same review). */
-export const SHADOWS: { id: string; of: string; title: string; stopMult?: number; noTargets?: boolean; trail?: boolean }[] = [
+ *    QLT-HOLD  Quality with no profit booking and a stop 1.25 times as far below the signal close (same review).
+ *  From NO_BOOKING_FROM (28 Dec 2026) the live rules book no profit (exits.ts), so MOM-HOLD would only copy them and takes no new nights;
+ *  QLT-HOLD now tests the 1.25× stop alone. The old ladder is kept on paper for comparison:
+ *    MOM-BOOK  Momentum with the old profit booking: half at 1.5R, stop to the entry, the rest at 3R.
+ *    QLT-BOOK  Quality with the old profit booking: half at 2R, stop to the entry, the rest at 4R. */
+export const SHADOWS: { id: string; of: string; title: string; stopMult?: number; noTargets?: boolean; trail?: boolean; ladder?: boolean; from?: string; until?: string }[] = [
   { id: 'ST-TRAIL', of: 'ST', title: 'Short-Term with a trailing stop (shadow)', trail: true },
-  { id: 'MOM-HOLD', of: 'MOM', title: 'Momentum with no profit booking (shadow)', noTargets: true },
+  { id: 'MOM-HOLD', of: 'MOM', title: 'Momentum with no profit booking (shadow)', noTargets: true, until: NO_BOOKING_FROM },
   { id: 'QLT-HOLD', of: 'QLT', title: 'Quality with no profit booking and a 1.25× stop (shadow)', noTargets: true, stopMult: 1.25 },
+  { id: 'MOM-BOOK', of: 'MOM', title: 'Momentum with the old profit booking (shadow)', ladder: true, from: NO_BOOKING_FROM },
+  { id: 'QLT-BOOK', of: 'QLT', title: 'Quality with the old profit booking (shadow)', ladder: true, from: NO_BOOKING_FROM },
 ];
 export const SHADOW_ENGINES = new Set(SHADOWS.map((x) => x.id));
 /** An engine that has been retired is not part of any total or list shown to the reader; its rows stay in the stored record.
@@ -255,10 +261,11 @@ export function mirrorShadowPicks(l: Ledger, asOf: string): Ledger {
   for (const p of l.picks) {
     if (p.asOf !== asOf || l.voided?.[p.id] || SHADOW_ENGINES.has(p.engine)) continue;
     for (const sh of SHADOWS) {
-      if (sh.of !== p.engine || RETIRED.has(sh.id)) continue;
+      if (sh.of !== p.engine || RETIRED.has(sh.id) || (sh.from && asOf < sh.from) || (sh.until && asOf >= sh.until)) continue;
       const id = pickId(asOf, sh.id, p.sym); if (have.has(id)) continue;
       const stop = sh.stopMult ? Math.round((p.ref - (p.ref - p.stop) * sh.stopMult) * 100) / 100 : p.stop;
-      twins.push({ ...p, id, engine: sh.id, stop, ...(sh.noTargets ? { targets: null } : {}) });
+      const ladder = sh.ladder ? (() => { const d = styleDef(styleOf(p.horizon)); return { style: d.id, t1R: d.t1, t2R: d.t2 }; })() : undefined;
+      twins.push({ ...p, id, engine: sh.id, stop, ...(sh.noTargets ? { targets: null } : {}), ...(ladder ? { targets: ladder } : {}) });
     }
   }
   return twins.length ? { ...l, picks: [...l.picks, ...twins] } : l;

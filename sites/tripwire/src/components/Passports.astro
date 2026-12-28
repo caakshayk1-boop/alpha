@@ -2,7 +2,7 @@
 import SmartCard from '@askakshay/ui/components/SmartCard.astro';
 import { tw } from '../lib/load.ts';
 import { ENGINES } from '@tw/quant.ts';
-import { targetsFor, targetBasis } from '@tw/exits.ts';
+import { bookingOff, targetsFor, targetBasis } from '@tw/exits.ts';
 import { outcomeView } from '@tw/positionstate.ts';
 import { longDate, px, r, dir, n0 } from '../lib/fmt.ts';
 /* Trade Passports (Batch 3, item 14, 5 Dec 2026): one card per current pick — open positions and those taken
@@ -49,6 +49,6 @@ const d = L.days.at(-1);
           ? <>The plan: Target 1 at ₹{px(view.ladder.t1)} ({view.ladder.t1Hit ? 'reached — half sold, stop moved to the entry' : 'half sold there, stop then moves to the entry'}), Target 2 at ₹{px(view.ladder.t2)}, the stop and the time limit end what is left.</>
           : <>The plan, in R from the entry when it fills: Target 1 at +{targets.t1R}R (half sold there, the stop then moves to the entry), Target 2 at +{targets.t2R}R, the stop and the time limit end what is left.</>}
         {basis === 'backfilled' ? <> This pick was filed before the ladder; it trades under it from its entry, by the backfill of 1 Nov 2026.</> : ''}</>
-      : <>The plan: the written stop and the time limit only — this pick trades under no target ladder.</>}</p>
+      : bookingOff(p.asOf) ? <>The plan: the whole position is held until the written stop or the time limit. No profit is booked early: that rule changed on 28 Dec 2026.</> : <>The plan: the written stop and the time limit only — this pick trades under no target ladder.</>}</p>
   </SmartCard>)}
 </div>}
