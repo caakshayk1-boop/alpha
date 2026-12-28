@@ -2108,7 +2108,7 @@ function folio(){
  return `<section class="folio" aria-label="Market figures">
  ${row(session?'instrument:NIFTY':'metric:0','Nifty 50',tick('nifty',v,fmt(v),day,session?q[2]:0)+` <em class="${color(diff)}">${pct(diff)}</em>`,session?(view.c.active?'Last trade · ':'Delayed · ')+timeOf(q[2],true)+' IST':'Close · '+date(day))}
  ${row('breadth','Breadth',`<span class="pos">↑ ${tick('up',bre.up,fmt(bre.up,0),sessionDay())}</span> <span class="neg">↓ ${tick('down',bre.down,fmt(bre.down,0),sessionDay())}</span>`,date(sessionDay()))}
- ${['fii','dii'].map((key,i)=>row('metric:'+(2+i),key.toUpperCase()+' net',`<span class="${color(f[key])}">${tick(key,f[key],pnl(f[key]),f.date)}</span> <em>Cr</em>`,(f.date<sessionDay()?'Last published · ':'Flows · ')+date(f.date))).join('')}
+ ${['fii','dii'].map((key,i)=>row('metric:'+(2+i),key.toUpperCase()+' net',`<span class="${color(f[key])}">${tick(key,f[key],pnl(f[key]),f.date)}</span> <em>Cr</em>`,(f.date<sessionDay()?'Latest · ':'Flows · ')+date(f.date))).join('')}
  ${row('gate','Swing setups',`<span class="${g.on?'pos':'warn'}">${g.on?'Open':'Paused'}</span> <em>${g.on?g.passed+'/'+g.checks.length+' checks':['Trend','50-day','Breadth','VIX'][g.checks.findIndex(x=>!x.ok)]+' fails'}</em>`,'Gate · '+date(g.date),'gateCell')}
  </section>`
 }
@@ -2125,7 +2125,7 @@ function departments(){
  drawnBook=!!tbook
  const card=(key,label,when,total,summary)=>{
  const weekly=key==='w',stats=recap(logRows(when),label)
- return btn('book:'+key,`<span><b>${label}</b><small>${weekly?'Weekly quality':'Daily rules'} · ${date(when,true)} · ${summary} · ${stats.Entries} entries, ${stats.Exits} exits</small></span><span><strong class="${color(total)}">${weekly?pnl(total):sign(total)+' R'}</strong><small>${weekly?'Realised and open, after charges':tbook?'Closed trades, after modelled costs':'All observations, before costs'}</small></span>${arrow(0,18)}`,'bookRow')
+ return btn('book:'+key,`<span><b>${label}</b><small>${weekly?'Weekly quality':'Daily rules'} · ${date(when,true)} · ${summary} · ${stats.Entries} entries, ${stats.Exits} exits</small></span>${arrow(0,18)}`,'bookRow')
  }
  return `<section class="department"><div class="prHead"><h2>Paper results</h2>${term('risk')} ${term('pnl')} ${btn('bookList','All strategies '+arrow(-45,16),'pLink')}</div>${paper}<div data-pnl class="pnlSum">${pnlHTML}</div>
  <h3 class="pnlH">Open a book's own record</h3><div class="bookRows">${tbook?card('d','Tripwire',tbook.asOf,tbook.closedR,tbook.closes+' closes · '+tbook.open+' open'):card('d','Tripwire',b.day,b.closedR+b.openR,b.open+' observations open · '+b.closed+' closed')}${card('w','Rulebook',w.date,w.equity,w.open_n+' open')}</div>

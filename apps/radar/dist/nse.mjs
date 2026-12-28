@@ -1,3 +1,4 @@
+import {marketActiveNow} from './calendar.mjs'
 // NSE delayed layer on Radar's Today (26 Dec 2026, owner: "connect ... with NSE MCP"). Loaded only when Today shows its NSE tile.
 // Reads /api/nse/market (NSE's own free MCP servers, through Alpha's one cache) every two minutes: the main indices, breadth across
 // all NSE shares, Nifty 50's biggest movers and the index's valuation. Every figure is NSE's, delayed 1 to 3 minutes. NSE's terms:
@@ -26,7 +27,7 @@ export function tile(j){
   +(total?`<div class="nseBreadth"><svg viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-label="${b.advances} rose, ${b.unchanged} flat, ${b.declines} fell"><rect class="up" x="0" y="0" height="8" width="${w(b.advances)}"/><rect class="flat" x="${w(b.advances)}" y="0" height="8" width="${w(b.unchanged)}"/><rect class="down" x="${w(b.advances)+w(b.unchanged)}" y="0" height="8" width="${w(b.declines)}"/></svg><small><span class="pos">${n0.format(b.advances)} rose</span> · <span class="neg">${n0.format(b.declines)} fell</span> · ${n0.format(b.unchanged)} flat · all NSE shares, close of ${day(b.date)}</small></div>`:'')
   +(mv&&(mv.gainers?.length||mv.losers?.length)?`<div class="nseMovers">${list('Nifty 50 up most',mv.gainers)}${list('Nifty 50 down most',mv.losers)}</div>`:'')
   +(v&&fin(v.pe)?`<p class="nseVal">${esc(v.index)} P/E <b class="num">${num(v.pe)}</b>${fin(v.pe_pct)?`, ${ord(v.pe_pct)} percentile since ${my(v.from)} (median ${num(v.pe_median)})`:''} · P/B ${num(v.pb)} · Dividend yield ${num(v.dy)}%</p>`:'')
-  +`<p class="nseFoot">${j.indices?.at?'NSE time '+esc(ist(j.indices.at))+'. ':''}${j.live?'Market open, refreshes every 2 minutes. ':'Market closed, last session shown. '}Information only, not for trading.</p>`
+  +`<p class="nseFoot">${j.indices?.at?'NSE time '+esc(ist(j.indices.at))+'. ':''}${j.live&&marketActiveNow()?'Market open, refreshes every 2 minutes. ':'Market closed, last session shown. '}Information only, not for trading.</p>`
 }
 // keep(html) stores the latest tile for Radar's next full redraw. The timer refreshes whatever tile is on the page every two
 // minutes while the tab is visible, so the figures move during the session as the footer says.

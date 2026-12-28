@@ -57,3 +57,10 @@ test('A tap on a company name opens that company, even where other dots sit unde
  const src=readFileSync(new URL('../dist/scope.mjs',import.meta.url),'utf8'),click=src.slice(src.indexOf("addEventListener('click',e=>{\n"))
  assert.ok(click.indexOf('if(named)')<click.indexOf('if(rim)')&&click.indexOf('if(rim)')<click.indexOf('nearby('))
 })
+test('The radar beam turns only while NSE is open, and says the market is closed otherwise',()=>{
+ const src=readFileSync(new URL('../dist/scope.mjs',import.meta.url),'utf8')
+ assert.ok(src.includes("import {marketActiveNow} from './calendar.mjs'"))
+ assert.ok(/const turning=[^\n]*&&trading/.test(src))
+ assert.ok(/still\|\|!trading\?1/.test(src),'no opening sweep after hours')
+ assert.ok(src.includes("'Market closed'"))
+})
