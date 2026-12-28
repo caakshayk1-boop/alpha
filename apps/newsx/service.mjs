@@ -20,7 +20,7 @@ async function ai(env, task, data) {
           },
           { role: "user", content: JSON.stringify(data) },
         ],
-        max_tokens: 1400,
+        max_tokens: 300,
         temperature: 0.1,
       },
     );
@@ -183,32 +183,32 @@ export async function service(req, env, db, job = false) {
     if (
       (env.ANTHROPIC_API_KEY || env.AI) &&
       selected.length &&
-      (await db.once("ai:v2:" + Math.floor(now / 36e5), now))
+      (await db.once("ai:single:" + Math.floor(now / 36e5), now))
     ) {
-      try {
-        const raw = await ai(
-          env,
-          "Return ONLY a valid JSON array in input order, one object per group, with exactly two string keys summary and why. Up to 60 words per summary. Give one specific relevance sentence for a retail FP&A manager and CA tracking NSE, Gulf careers, KL, Kolkata and content automation. No recommendations.",
-          selected.map((s) => s.sources.map((r) => [r.title, r.excerpt])),
-        );
-        const result = JSON.parse(
-          raw.slice(raw.indexOf("["), raw.lastIndexOf("]") + 1),
-        );
-        selected.forEach((x, i) => {
-          let a = result[i];
-          if (typeof a?.summary === "string" && typeof a.why === "string")
-            Object.assign(
-              items.find((z) => z.id === x.id),
-              {
-                ai: true,
-                summary: a.summary.split(/\s+/).slice(0, 60).join(" "),
-                why: a.why,
-              },
-            );
-        });
-      } catch (e) {
-        console.warn("Summary unavailable", e.name);
-      }
+      await Promise.allSettled(
+        selected.map(async (x) => {
+          const evidence = x.sources
+            .slice(0, 3)
+            .map((r) => [r.title, r.excerpt]);
+          const raw = await ai(
+            env,
+            "Write a concise factual news brief in plain English, 30 to 60 words. Do not add facts beyond the evidence. No heading or preamble. Then add a new line beginning WHY: with one concrete reason this matters for a retail finance manager following India, Malaysia, Gulf hiring and AI. If the evidence is thin, keep the brief shorter.",
+            evidence,
+          );
+          const [brief, why] = raw
+            .trim()
+            .split(/\n+\s*\**why(?: it matters)?\**:\**\s*/i);
+          if (!brief || brief.length < 15) return;
+          Object.assign(
+            items.find((z) => z.id === x.id),
+            {
+              ai: true,
+              summary: brief.trim().split(/\s+/).slice(0, 60).join(" "),
+              why: why?.trim().slice(0, 400) || x.why,
+            },
+          );
+        }),
+      );
     }
     feed = {
       items: items.slice(0, 420),
