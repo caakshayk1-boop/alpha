@@ -43,7 +43,7 @@ export function nearby(points,x,y,reach=26,most=6){
 
 export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPause=()=>{}}={}){
  host.className='scope'
- host.innerHTML='<canvas role="img"></canvas><button class="scopeTip" hidden></button><button class="scopePause"></button><p class="scopeHint">Tap a dot or sector</p><div class="scopePick" hidden><header><span><b></b><small></small></span><button class="scopeX" aria-label="Close">✕</button></header><ol></ol><button class="scopeMore" hidden></button></div>'
+ host.innerHTML='<canvas role="img"></canvas><button class="scopeTip" hidden></button><button class="scopePause"></button><p class="scopeHint">Tap a dot or sector</p><div class="scopePick" hidden><div class="scopeHead"><span><b></b><small></small></span><button class="scopeX" aria-label="Close">✕</button></div><ol></ol><button class="scopeMore" hidden></button></div>'
  const canvas=host.querySelector('canvas'),tip=host.querySelector('.scopeTip'),pause=host.querySelector('.scopePause'),card=host.querySelector('.scopePick'),list=card.querySelector('ol'),more=card.querySelector('.scopeMore')
  let pick=null,kind=matchMedia('(pointer:coarse)').matches?'touch':'mouse'
  const c=canvas.getContext('2d'),base=document.createElement('canvas'),b=base.getContext('2d')
@@ -187,14 +187,14 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   for(const bt of list.querySelectorAll('button')){const o=by.get(bt.dataset.sym);if(!o)continue;bt.children[1].innerHTML=move(o);bt.children[3].textContent=price(o.price)
    bt.setAttribute('aria-label',`Open ${o.sym}, ${o.name||''}, ${price(o.price)}, ${signed(o.pct)}`)}
   if(!pick.near){const rows=blips.filter(o=>o.sector===pick.name),up=rows.filter(o=>o.pct>.05).length,dn=rows.filter(o=>o.pct<-.05).length
-   card.querySelector('header small').textContent=`${rows.length} companies · ${up} up · ${dn} down`}
+   card.querySelector('.scopeHead small').textContent=`${rows.length} companies · ${up} up · ${dn} down`}
  }
  // One card for both ways in: the companies nearest a tap, or a whole sector by move. It sits on the half away from the tap.
  function present(next,y){
   pick=next;show(null)
   if(!next){card.hidden=true;hint();return wake()}
-  card.querySelector('header b').textContent=next.near?(next.rows.length>1?next.rows.length+' companies here':'Company here'):next.name
-  card.querySelector('header small').textContent=next.near?'Tap one to open it':''
+  card.querySelector('.scopeHead b').textContent=next.near?(next.rows.length>1?next.rows.length+' companies here':'Company here'):next.name
+  card.querySelector('.scopeHead small').textContent=next.near?'Tap one to open it':''
   list.replaceChildren(...next.rows.map(rowHTML))
   more.hidden=next.near||!sector;more.textContent='See '+(SHORT[next.name]||next.name)+' in Markets'
   fill();card.classList.toggle('low',y<H/2);card.hidden=false;list.scrollTop=0;hint();wake()
