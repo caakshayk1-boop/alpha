@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-28",
- "built_on": "2026-12-28T11:46:56.921Z",
+ "as_of": "2026-12-29",
+ "built_on": "2026-12-29T11:41:39.809Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -13736,12 +13736,62 @@
    "unrealised": -20268.04,
    "open_n": 13,
    "benchmark_close": 23737.3
+  },
+  {
+   "date": "2026-12-29",
+   "screen_id": "conservative-quality",
+   "equity": -61106.67,
+   "committed": 3945575.47,
+   "realised": -39670.02,
+   "unrealised": -21436.65,
+   "open_n": 4,
+   "benchmark_close": 23656.8
+  },
+  {
+   "date": "2026-12-29",
+   "screen_id": "magic-formula",
+   "equity": -215705.47,
+   "committed": 3296757.65,
+   "realised": -215705.47,
+   "unrealised": 0,
+   "open_n": 0,
+   "benchmark_close": 23656.8
+  },
+  {
+   "date": "2026-12-29",
+   "screen_id": "piotroski",
+   "equity": 86807.08,
+   "committed": 3283991.45,
+   "realised": 76109.04,
+   "unrealised": 10698.04,
+   "open_n": 4,
+   "benchmark_close": 23656.8
+  },
+  {
+   "date": "2026-12-29",
+   "screen_id": "quality-momentum",
+   "equity": 66687.76,
+   "committed": 4601372.45,
+   "realised": 113062.66,
+   "unrealised": -46374.9,
+   "open_n": 5,
+   "benchmark_close": 23656.8
+  },
+  {
+   "date": "2026-12-29",
+   "screen_id": "all",
+   "equity": -123317.3,
+   "committed": 15127697.02,
+   "realised": -66203.79,
+   "unrealised": -57113.51,
+   "open_n": 13,
+   "benchmark_close": 23656.8
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-28",
+   "as_of": "2026-12-29",
    "n_picks": 12,
    "n_open": 4,
    "n_closed": 8,
@@ -13756,7 +13806,7 @@
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-28",
+   "as_of": "2026-12-29",
    "n_picks": 10,
    "n_open": 0,
    "n_closed": 10,
@@ -13771,7 +13821,7 @@
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-28",
+   "as_of": "2026-12-29",
    "n_picks": 10,
    "n_open": 4,
    "n_closed": 6,
@@ -13786,7 +13836,7 @@
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-28",
+   "as_of": "2026-12-29",
    "n_picks": 14,
    "n_open": 5,
    "n_closed": 9,
@@ -13801,7 +13851,7 @@
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-28",
+   "as_of": "2026-12-29",
    "n_picks": 46,
    "n_open": 13,
    "n_closed": 33,
@@ -13810,7 +13860,7 @@
    "expectancy_r": -0.08,
    "avg_win": 24576.95,
    "avg_loss": -19285.2,
-   "max_drawdown": -371579.63,
+   "max_drawdown": -376955.93,
    "longest_losing_streak": 7,
    "honesty": null
   }
