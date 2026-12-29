@@ -94,3 +94,42 @@ html[data-id=ledger] .rb .scr-grid .scr .scr-n{font-size:18px !important;display
 html[data-id=ledger] .rb .scr-grid .scr .scr-n::after{content:'open';font:500 11px var(--display);color:var(--ink-2)}
 html[data-id=ledger] .rb .scr-grid .scr .scr-net .money{font-size:16px !important}
 html[data-id=ledger] .rb .scr-grid .scr-th{display:none !important}
+/* ───────── A screen's scorecard (Screens tab) ───────── */
+html[data-id=ledger] .hub.rb .rbx-scr{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 14px;align-items:center;margin:12px 0 6px;padding:12px;border-radius:14px;background:color-mix(in oklab,var(--accent) 6%,var(--paper))}
+html[data-id=ledger] .hub.rb .rbx-ring{position:relative;display:grid;place-items:center;width:80px;height:80px}
+html[data-id=ledger] .hub.rb .rbx-ring svg{position:absolute;inset:0;width:80px;height:80px;transform:rotate(-90deg)}
+html[data-id=ledger] .hub.rb .rbx-ring-bg{fill:none;stroke:color-mix(in oklab,currentColor 14%,transparent);stroke-width:4}
+html[data-id=ledger] .hub.rb .rbx-ring-arc{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;animation:rbx-arc .9s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rbx-arc{from{stroke-dasharray:0 100}}
+html[data-id=ledger] .hub.rb .rbx-ring b{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:8px}
+html[data-id=ledger] .hub.rb .rbx-ring small{font-size:9.5px;letter-spacing:.04em;opacity:.7;margin-top:-16px}
+html[data-id=ledger] .hub.rb .rbx-scr-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:0}
+html[data-id=ledger] .hub.rb .rbx-scr-facts dt{font-size:11px;opacity:.7}
+html[data-id=ledger] .hub.rb .rbx-scr-facts dd{margin:1px 0 0;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+html[data-id=ledger] .hub.rb .rbx-scr [data-tone=up]{color:var(--up)}html[data-id=ledger] .hub.rb .rbx-scr [data-tone=down]{color:var(--down)}
+html[data-id=ledger] .hub.rb .rbx-ends{grid-column:1/-1;margin:8px 0 4px}
+html[data-id=ledger] .hub.rb .rbx-ends-h,html[data-id=ledger] .hub.rb .rbx-picks-h{margin:6px 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.02em;opacity:.75}
+html[data-id=ledger] .hub.rb .rbx-ends-bar{display:block;width:100%;height:10px}
+html[data-id=ledger] .hub.rb .rbx-ends-key{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0;padding:0;list-style:none;font-size:12px}
+html[data-id=ledger] .hub.rb .rbx-ends-key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:currentColor}
+html[data-id=ledger] .hub.rb [data-end=target]{fill:var(--up);--c:var(--up)}html[data-id=ledger] .hub.rb [data-end=stop]{fill:var(--down);--c:var(--down)}
+html[data-id=ledger] .hub.rb [data-end=list]{fill:var(--accent);--c:var(--accent)}html[data-id=ledger] .hub.rb [data-end=time]{fill:color-mix(in oklab,currentColor 45%,transparent);--c:color-mix(in oklab,currentColor 45%,transparent)}
+html[data-id=ledger] .hub.rb [data-end=other]{fill:color-mix(in oklab,currentColor 25%,transparent);--c:color-mix(in oklab,currentColor 25%,transparent)}
+html[data-id=ledger] .hub.rb .rbx-ends-key li i{background:var(--c)}
+@media (prefers-reduced-motion:reduce){html[data-id=ledger] .hub.rb .rbx-ring-arc{animation:none}}
+/* ───────── Holdings: one open P&L, four counts, tighter rows ───────── */
+html[data-id=ledger] .hub.rb .rbx-open .hero-sub b[data-tone=up]{color:var(--up)}html[data-id=ledger] .hub.rb .rbx-open .hero-sub b[data-tone=down]{color:var(--down)}
+html[data-id=ledger] .hub.rb .rbx-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0 0;padding:0;list-style:none}
+html[data-id=ledger] .hub.rb .rbx-counts li{display:grid;gap:2px;padding:9px 8px;border-radius:12px;background:color-mix(in oklab,var(--accent) 7%,var(--card))}
+html[data-id=ledger] .hub.rb .rbx-counts li[data-hot]{background:color-mix(in oklab,var(--down) 12%,var(--card))}
+html[data-id=ledger] .hub.rb .rbx-counts b{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1}
+html[data-id=ledger] .hub.rb .rbx-counts b small{font-size:12px;opacity:.6;font-weight:500}
+html[data-id=ledger] .hub.rb .rbx-counts span{font-size:11px;line-height:1.25;opacity:.75}
+html[data-id=ledger] .hub.rb .pos button{padding:10px 0;gap:4px 12px}
+html[data-id=ledger] .hub.rb .pos-id b{font-size:15.5px}
+html[data-id=ledger] .hub.rb .pos-id .tag,html[data-id=ledger] .hub.rb .pos-id [class*=tag]{font-size:10.5px;padding:1px 6px}
+html[data-id=ledger] .hub.rb .pos-bar{height:4px}
+html[data-id=ledger] .hub.rb .pos button[data-flag] .pos-bar i{background:var(--down)}
+html[data-id=ledger] .hub.rb .rb-stat-wrap b,html[data-id=ledger] .hub.rb .fact b{overflow-wrap:normal;white-space:nowrap}
+html[data-id=ledger] .hub.rb .pos-id .scr-dot{align-self:center;flex:none}
+html[data-id=ledger] .hub.rb .rbx-open .hero-sub b{white-space:nowrap}

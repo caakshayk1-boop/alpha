@@ -1960,10 +1960,9 @@ function journal(){
  <div class="logbody"><section><div class="hd"><h2>${logFilter==='Plans'?'Plan records':logLabel(logFilter)}</h2><small>${date(day,true)}</small></div>
  <p>${({Plans:'Trade levels are withheld in these simulations.',Entries:'Recorded paper fills. A position can also exit during the same session.',Exits:'Closed paper positions.',Targets:'First milestones recorded by Tripwire.'})[logFilter]}</p>
  <div class="eventlist">${rows.map(x=>eventCard(x)).join('')||empty('No '+logLabel(logFilter).toLowerCase()+' recorded','Choose another session or category.')}</div></section>
- <aside><h2>Session recap</h2><small>${date(day,true)} · Both books</small>
- ${Object.entries(recap(groups)).map(([k,count])=>val(logLabel(k),count)).join('')}
+ <aside><h2>By book</h2><small>${date(day,true)}</small>
  ${['Tripwire','Rulebook'].map(t=>{const a=Object.entries(recap(groups,t)).filter(([,n])=>n>0)
- return '<h3>'+t+'</h3>'+(late.includes(t)?'<p>Awaiting publication.</p>':a.length?a.map(([k,n])=>val(k,n)).join(''):'<p>No events for this session.</p>')}).join('')}
+ return '<p><b>'+t+'</b> · '+(late.includes(t)?'Awaiting publication.':a.length?a.map(([k,n])=>n+' '+logLabel(k).toLowerCase()).join(' · '):'No events for this session.')+'</p>'}).join('')}
  <p>Rulebook records confirmed weekly fills. The same company may appear under independent rules.</p>${btn('archive','All strategies & results '+arrow(0),'soft')}</aside></div>`
 }
 function strategies(){return showArchive?btn('archive','← Session log','link')+libraryView():

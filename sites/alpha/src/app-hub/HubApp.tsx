@@ -28,7 +28,8 @@ const EMPTY = new Map<string, LiveQ>();
 const tabbable = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 type Study = { title: string; name: string; date: string; href: string; kicker?: string; cta?: string };
-export default function HubApp({ study }: { study?: Study }) {
+type EdStudy = { sym: string; name: string; industry: string | null; minutes: number | null; label: string; tiles: { label: string; figure: string }[]; watch: string[]; href: string };
+export default function HubApp({ study, studies = [], edition = null }: { study?: Study; studies?: EdStudy[]; edition?: string | null }) {
   const header = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<Tab>('today');
   const [sym, setSym] = useState<string | null>(null);
@@ -192,7 +193,7 @@ export default function HubApp({ study }: { study?: Study }) {
         <div className="hub-view" key={tab}>
           {tab === 'today' && <Today {...ctx} study={study} watchReady={watchReady} find={() => setFinding(true)} />}
           {tab === 'companies' && <Companies {...ctx} find={() => setFinding(true)} />}
-          {tab === 'reads' && <Reads {...ctx} leadNews={leadNews} newsFailed={news.failed} study={study} />}
+          {tab === 'reads' && <Reads {...ctx} leadNews={leadNews} newsFailed={news.failed} study={study} studies={studies} edition={edition} />}
           {tab === 'watch' && <Watch {...ctx} find={() => setFinding(true)} />}
         </div>
         {screen.failed && !stocks.length && <p className="hub-note">The company list could not be read just now. It will try again on its own.</p>}
@@ -402,10 +403,36 @@ function Companies(p: Ctx & { find: () => void }) {
 }
 
 /* ─────────────── Reads ─────────────── */
-function Reads(p: Ctx & { study?: Study; leadNews: News[]; newsFailed: boolean }) {
+/** The edition's companies at a glance: two of each study's own figures, what it says to watch, and the company's score and
+ *  price today from the screen. Nothing here is new prose; the figures are the study's, the price and score the screen's. */
+function EditionList(p: Ctx & { studies: EdStudy[]; edition: string | null }) {
+  if (!p.studies.length) return null;
+  return (
+    <section className="card nb-ed" aria-labelledby="h-ed">
+      <div className="card-head"><h2 id="h-ed">In this edition</h2><span className="muted">{p.studies.length} {p.studies.length === 1 ? 'study' : 'studies'}</span></div>
+      <ol className="nb-ed-list">{p.studies.map((x, i) => { const st = p.bySym.get(x.sym); const qq = st ? quoteOf(st, p.live.get(x.sym)) : null; return (
+        <li key={x.sym}>
+          <a href={x.href}>
+            <span className="nb-ed-n" aria-hidden="true">{i + 1}</span>
+            <span className="nb-ed-main">
+              <b>{x.name}</b>
+              <small>{[x.industry, x.minutes ? `${x.minutes} min read` : null, x.label].filter(Boolean).join(' · ')}</small>
+              {x.tiles.length > 0 && <span className="nb-ed-tiles">{x.tiles.map((t) => <span key={t.label}><em>{t.label}</em>{t.figure}</span>)}</span>}
+              {x.watch.length > 0 && <small className="nb-ed-watch">Watch: {x.watch.join(' · ')}</small>}
+            </span>
+            <span className="nb-ed-side">{st?.comp != null && <span className="nb-ed-score" title="Alpha score">{Math.round(st.comp)}</span>}{qq?.pct != null && <Chg v={qq.pct} />}</span>
+          </a>
+        </li>
+      ); })}</ol>
+      <p className="muted nb-ed-foot">Figures are the study's own. The score is Alpha's rules-based screen; the move is {p.live.size ? 'a delayed quote' : 'from the last close'}.</p>
+    </section>
+  );
+}
+function Reads(p: Ctx & { study?: Study; leadNews: News[]; newsFailed: boolean; studies: EdStudy[]; edition: string | null }) {
   return (
     <>
       <StudyCard study={p.study} />
+      <EditionList {...p} />
       <nav className="nb-quick" aria-label="Reads">{[['/reads/', 'Every study'], ['/review/', 'What changed']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
       <RadarCard />
     </>
@@ -463,6 +490,25 @@ const SORTS: { k: SortKey; label: string; asc?: boolean }[] = [
   { k: 'comp', label: 'Score' }, { k: 'pct', label: 'Day move' }, { k: 'r1m', label: '1 month' },
   { k: 'mcap', label: 'Market value' }, { k: 'pe', label: 'Lowest P/E', asc: true }, { k: 'roce', label: 'ROCE' },
 ];
+const BANDS = [{ k: 4, label: '70+' }, { k: 3, label: '60s' }, { k: 2, label: '50s' }, { k: 1, label: '40s' }, { k: 0, label: 'Under 40' }];
+const bandOf = (v: number | null | undefined) => v == null ? -1 : v >= 70 ? 4 : v >= 60 ? 3 : v >= 50 ? 2 : v >= 40 ? 1 : 0;
+/** How the list's companies spread across Alpha score bands, as bars; a tap keeps one band (the sector and the filter still apply). */
+function ScoreBands({ rows, band, pick }: { rows: Stock[]; band: number | null; pick: (b: number | null) => void }) {
+  const counts = BANDS.map((b) => ({ ...b, n: rows.filter((s) => bandOf(s.comp) === b.k).length }));
+  const max = Math.max(1, ...counts.map((c) => c.n));
+  if (!rows.length && band == null) return null;
+  return (
+    <section className="nb-bands" aria-label="Companies by Alpha score">
+      <div className="nb-bands-head"><span>Alpha score bands</span>{band != null && <button type="button" className="link" onClick={() => pick(null)}>Show every band</button>}</div>
+      <div className="nb-bands-row" role="group">{counts.map((c) => (
+        <button key={c.k} type="button" aria-pressed={band === c.k} data-k={c.k} onClick={() => pick(band === c.k ? null : c.k)} aria-label={`Score ${c.label}: ${c.n} companies`}>
+          <svg viewBox="0 0 10 40" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y={40 - Math.max(1.5, (c.n / max) * 40)} width="10" height={Math.max(1.5, (c.n / max) * 40)} rx="1.5" /></svg>
+          <b>{c.n}</b><small>{c.label}</small>
+        </button>
+      ))}</div>
+    </section>
+  );
+}
 function Screen(p: Ctx) {
   const [published, setPublished] = useState(false);
   const shownQuotes=published ? EMPTY : p.live;
@@ -470,19 +516,22 @@ function Screen(p: Ctx) {
   const [sector, setSector] = useState('All');
   const [text, setText] = useState('');
   const [shown, setShown] = useState(40);
+  const [band, setBand] = useState<number | null>(null);
   const sectorsList = useMemo(() => ['All', ...[...new Set(p.stocks.map((s) => s.sector).filter((x): x is string => !!x))].sort()], [p.stocks]);
   const val = (s: Stock): number | null => sort === 'pct' ? quoteOf(s, shownQuotes.get(s.sym)).pct : sort === 'pe' ? (s.pe != null && s.pe > 0 ? s.pe : null) : s[sort as 'comp' | 'r1m' | 'mcap' | 'roce'];
+  const pool = useMemo(() => { const t = text.trim().toUpperCase(); return p.stocks.filter((s) => (sector === 'All' || s.sector === sector) && (!t || s.sym.includes(t) || s.name.toUpperCase().includes(t))); }, [p.stocks, sector, text]);
   const order = useMemo(() => {
     const t = text.trim().toUpperCase();
     const asc = SORTS.find((x) => x.k === sort)?.asc;
     return p.stocks
       .filter((s) => (sector === 'All' || s.sector === sector) && (!t || s.sym.includes(t) || s.name.toUpperCase().includes(t)))
+      .filter((s) => band == null || bandOf(s.comp) === band)
       .map((s) => ({ s, v: val(s) }))
       .sort((a, b) => (a.v == null ? 1 : b.v == null ? -1 : asc ? a.v - b.v : b.v - a.v));
-  }, [p.stocks, shownQuotes, sort, sector, text]);
+  }, [p.stocks, shownQuotes, sort, sector, text, band]);
   const ids = useMemo(() => order.map((x) => x.s.sym), [order]);
-  const rows = useHeld(ids, [sort, sector, text, published, p.stocks.length, shownQuotes.size > 0].join('|')).flatMap((sym) => p.bySym.get(sym) ?? []).map((s) => ({ s, v: val(s) }));
-  useEffect(() => setShown(40), [sort, sector, text]);
+  const rows = useHeld(ids, [sort, sector, text, band, published, p.stocks.length, shownQuotes.size > 0].join('|')).flatMap((sym) => p.bySym.get(sym) ?? []).map((s) => ({ s, v: val(s) }));
+  useEffect(() => setShown(40), [sort, sector, text, band]);
   const show = (v: number | null) => v == null ? '—' : sort === 'pct' || sort === 'r1m' ? fmt.pct(v, 1) : sort === 'mcap' ? fmt.cr(v) : sort === 'roce' ? `${v.toFixed(1)}%` : sort === 'pe' ? v.toFixed(1) : Math.round(v).toString();
   return (
     <>
@@ -497,13 +546,14 @@ function Screen(p: Ctx) {
         <PriceBasis close={published} change={setPublished} checkedAt={p.liveState?.checkedAt} />
         <p className="muted">{rows.length.toLocaleString('en-IN')} companies · {published ? `Last published close · ${p.asOf ?? 'see dates below'}` : p.offline ? 'Offline · dated closes' : shownQuotes.size ? `${shownQuotes.size} delayed ${p.liveState?.phase==='closed'?'last trades':'quotes'} · other rows show dated closes` : p.liveState?.phase==='closed' && p.asOf && p.liveState.markSession===p.asOf ? 'Market closed · published closes · '+p.asOf : p.liveState?.checkedAt ? 'No newer quotes · dated closes' : 'Checking prices…'}</p>
       </div>
+      <ScoreBands rows={pool} band={band} pick={setBand} />
       <section className="card list" aria-label="Companies">
         {!p.stocks.length && <p className="muted">{p.screenFailed ? 'Company screen unavailable.' : 'Loading companies…'}</p>}
         {rows.slice(0, shown).map(({ s, v }, k) => { const qq = quoteOf(s, shownQuotes.get(s.sym)); return (
           <div className="qrow" key={s.sym} data-sym={s.sym}>
             <button type="button" className="qrow-hit" onClick={() => p.open(s.sym)}>
               <span className="rank">{k + 1}</span>
-              <span className="qrow-name"><b>{s.sym}</b>{s.name.toUpperCase() !== s.sym && <small>{s.name}</small>}<small>{qq.px == null ? 'Price unavailable' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</small></span>
+              <span className="qrow-name"><b>{s.sym}</b>{s.name.toUpperCase() !== s.sym && <small>{s.name}</small>}{qq.px == null ? <small>Price unavailable</small> : !qq.live && (s.priceStale || (s.asOf && p.asOf && s.asOf !== p.asOf)) ? <small>{closeBasis(s.asOf, p.asOf, s.priceStale)}</small> : null}</span>
               <span className="metric">{show(v)}</span>
               <span className="qrow-px"><Roll value={qq.px} /><Chg v={qq.pct} /></span>
             </button>
@@ -564,7 +614,7 @@ function WatchList(p: Ctx & { compact?: boolean; find?: () => void }) {
     <section className={`card list ${p.compact ? 'compact' : ''}`} aria-label="My Names">
       {p.compact && <div className="card-head"><h2>My Names</h2><button type="button" className="link" onClick={() => p.go('watch')}>Edit</button></div>}
       {!rows.length && <p className="muted">{p.compact ? 'Names you follow show here with dated prices.' : 'You do not follow any companies yet. Add one and its price, news and results date follow you around the app.'}</p>}
-      {!rows.length && p.find && <button type="button" className="link" onClick={p.find}>Find a company</button>}
+      {!rows.length && p.find && p.compact && <button type="button" className="link" onClick={p.find}>Find a company</button>}
       {rows.map((s) => <SwipeRow key={s.sym} s={s} {...p} />)}
     </section>
   );

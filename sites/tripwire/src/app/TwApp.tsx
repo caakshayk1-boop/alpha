@@ -18,7 +18,7 @@ import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
 import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import type { PaperPosition } from '@askakshay/ui/position';
 import { priceLoader } from '@askakshay/ui/power-chart';
-import { BookPulse, WireBoard, RuleRace, RBands } from './Pulse.tsx';
+import { BookPulse, WireBoard, RuleRace, RBands, RuleStats } from './Pulse.tsx';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
@@ -452,12 +452,7 @@ function Book(p: P) {
   return (
     <>
       <WireBoard {...p} full />
-      <section className="card" aria-labelledby="h-pos">
-        <div className="card-head"><h2 id="h-pos">Positions</h2><a className="link" href="/book/">Every position in full</a></div>
-        <p className="muted">Soonest time stop first.</p>
-        <p className="muted pos-key">Each bar runs from the stop (left) to the second target (right).</p>
-        <PosList {...p} />
-      </section>
+      <a className="link twx-book-all" href="/book/">Every position in full, with its fills and charges</a>
     </>
   );
 }
@@ -559,10 +554,9 @@ function Rules(p: P) {
         <section key={e.id} className="card rule" aria-labelledby={`h-${e.id}`}>
           <div className="card-head"><h2 id={`h-${e.id}`}><span className="engine-code" data-eng={e.id}>{e.id}</span>{e.name}</h2><R r={e.totalR} /></div>
           <p>{e.line}.</p>
+          <p className="twx-picks-h">Tonight's picks</p>
           <PriceList rows={[...new Map((p.d.prices??[]).filter(x=>x.engine===e.id).map(x=>[x.sym,x])).values()]} state={p.state} close={close}/>
-          <div className="ss-grid">
-            <Fact k="Time limit" v={`${e.horizon} sessions`} /><Fact k="Closes" v={String(e.n)} /><Fact k="Average" v={fmtR(e.avgR)} />
-          </div>
+          <RuleStats e={e} d={p.d} />
           <a className="link" href={`/engines/#x-${e.id}`}>Its tests, funnel and scorecard{reduce ? '' : ' →'}</a>
         </section>
       ))}

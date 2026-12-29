@@ -17,7 +17,7 @@ import '../app-hub/lens.css';
 import HubApp from '../app-hub/HubApp.tsx';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import { NHPC_SPOTLIGHT, readSpotlights, spotlightHref, isStudyHeld } from '../lib/weekly-spotlights.ts';
-import { readWeeklyEditions, studyName } from '../lib/study-brief.ts';
+import { readWeeklyEditions, studyName, studyBrief, studyLabel, briefHref } from '../lib/study-brief.ts';
 import { feed } from '../lib/load.ts';
 const title = 'Alpha · Research on 1,000 Indian companies';
 /* The week's study leads the home (20 Dec 2026): its title, company and page, read from the published weekly reads at build. */
@@ -32,6 +32,8 @@ const study = ed && fresh.length && ed.week > lead.published_at.slice(0, 10)
   ? { kicker: "This week's reads", title: names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', '),
       name: `${fresh.length} company ${fresh.length === 1 ? 'study' : 'studies'}`, date: ed.written_at ?? ed.week + 'T00:00:00Z', href: '/reads/#this-edition', cta: 'open the edition' }
   : { title: lead.title, name: lead.name, date: lead.published_at, href: spotlightHref(lead) };
+/* The edition's companies at a glance on the Reads tab (29 Dec 2026): each one's figures as the study states them, no new prose. */
+const studies = ed ? fresh.map(s => { const b = studyBrief(s); return { sym: s.sym, name: studyName(s.name), industry: s.industry ?? null, minutes: s.read_minutes ?? null, label: studyLabel(s), tiles: b.tiles.slice(0, 2), watch: b.watch.slice(0, 2), href: briefHref(ed.week, s.sym) }; }) : [];
 const description = 'Research on 1,000 Indian companies: search, scores, studies and your own desk. Delayed prices, rules-based research, no advice.';
 ---
 <!doctype html>
@@ -53,7 +55,7 @@ const description = 'Research on 1,000 Indian companies: search, scores, studies
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <HubApp client:load study={study} />
+    <HubApp client:load study={study} studies={studies} edition={ed?.week ?? null} />
     <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => { /* no worker: no offline shell, no harm */ }));</script>
     <script is:inline defer src="/dock.js" data-slot=".pro-head, .hub-main > .pro-statusrow"></script>
   </body>

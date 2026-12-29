@@ -150,3 +150,24 @@ html[data-id=tripwire] .tw .twx-verdicts .rv-badge[data-tone=down]{color:var(--d
 html[data-id=tripwire] .tw .twx-run li{border:0 !important;padding:0 !important}
 html[data-id=tripwire] .tw .twx-run li::before,html[data-id=tripwire] .tw .twx-run li::after{display:none !important}
 html[data-id=tripwire] .tw .tw-fine{font-size:12px;margin:-4px 4px 4px}
+/* ───────── A rule's scorecard (Rules tab) ───────── */
+html[data-id=tripwire] .tw .twx-rule{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 14px;align-items:center;margin:12px 0 10px;padding:12px;border:1px solid var(--line);border-radius:8px;background:color-mix(in oklab,var(--paper-2) 55%,transparent)}
+html[data-id=tripwire] .tw .twx-ring{position:relative;display:grid;place-items:center;width:80px;height:80px}
+html[data-id=tripwire] .tw .twx-ring svg{position:absolute;inset:0;width:80px;height:80px;transform:rotate(-90deg)}
+html[data-id=tripwire] .tw .twx-ring-bg{fill:none;stroke:color-mix(in oklab,var(--ink-2) 22%,transparent);stroke-width:4}
+html[data-id=tripwire] .tw .twx-ring-arc{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;animation:twx-arc .9s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes twx-arc{from{stroke-dasharray:0 100}}
+html[data-id=tripwire] .tw .twx-ring b{font:600 18px/1 var(--font-mono);margin-top:10px}
+html[data-id=tripwire] .tw .twx-ring small{font:500 9.5px/1 var(--font-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--ink-2);margin-top:-14px}
+html[data-id=tripwire] .tw .twx-rule-facts{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:0}
+html[data-id=tripwire] .tw .twx-rule-facts dt{font:500 10px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+html[data-id=tripwire] .tw .twx-rule-facts dd{margin:2px 0 0;font:600 15px/1.1 var(--font-mono);font-variant-numeric:tabular-nums}
+html[data-id=tripwire] .tw .twx-rule-night{grid-column:1/-1;margin:6px 0 0;padding-top:8px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--ink-2)}
+html[data-id=tripwire] .tw .twx-rule-night b{color:var(--ink);font-family:var(--font-mono)}
+html[data-id=tripwire] .tw .twx-picks-h{margin:10px 0 0;font:500 10.5px/1.2 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){html[data-id=tripwire] .tw .twx-ring-arc{animation:none}}
+html[data-id=tripwire] .tw .card>a.link{display:block;margin-top:8px}
+html[data-id=tripwire] .tw .twx-r small{display:block;margin-top:2px;font:500 10.5px/1.2 var(--font-mono);color:var(--ink-2);white-space:nowrap}
+html[data-id=tripwire] .tw .twx-r small em{font-style:normal}
+html[data-id=tripwire] .tw .twx-r small em[data-tone=up]{color:var(--up)}html[data-id=tripwire] .tw .twx-r small em[data-tone=down]{color:var(--down)}
+html[data-id=tripwire] .tw .twx-book-all{display:block;margin:4px 4px 16px}
