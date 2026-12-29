@@ -4,7 +4,7 @@ html[data-id=ledger] .rb{--rbx-up:var(--up);--rbx-down:var(--down);--rbx-serif:'
 
 /* ───────── The statement, sharper ───────── */
 html[data-id=ledger] .rb .rb-book{position:relative;overflow:hidden;background:radial-gradient(110% 80% at 100% 0%,color-mix(in oklab,var(--aura) 14%,transparent),transparent 62%),var(--card) !important}
-html[data-id=ledger][data-look] .hub.rb .rb-book .roll.rb-num,html[data-id=ledger][data-look] .hub.rb .rb-book .rb-num .roll-new{font-family:var(--rbx-serif) !important;font-weight:400 !important;letter-spacing:-.01em !important;font-size:clamp(40px,12vw,54px) !important;line-height:1 !important}
+html[data-id=ledger][data-look] .hub.rb .rb-book .roll.rb-num,html[data-id=ledger][data-look] .hub.rb .rb-book .rb-num .roll-new{font-family:var(--font-mono) !important;font-weight:600 !important;letter-spacing:-.04em !important;font-size:clamp(32px,9.5vw,44px) !important;line-height:1 !important}
 html[data-id=ledger] .rb .rb-book::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,color-mix(in oklab,var(--aura) 9%,transparent) 50%,transparent 60%);transform:translateX(-100%);animation:rbx-sheen 1.6s .3s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rbx-sheen{to{transform:translateX(100%)}}
 html[data-id=ledger] .rb .rb-split{display:grid !important;grid-template-columns:1fr 1fr;gap:8px !important;border:0 !important}

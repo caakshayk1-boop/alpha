@@ -62,6 +62,72 @@ export function ScoreMap({ stocks, live, watch, open, stamp }: { stocks: Stock[]
   );
 }
 
+
+/* ───────────────────────── The score radar (29 Dec 2026) ───────────────────────── */
+/** Every company on one dial: the angle is its sector (each sector's wedge sized by its count), the distance from the centre its
+ *  screen score (the centre is 100), the colour today's move and the size its market value. A sweep turns over the dial; tapping
+ *  a sector opens its five best scores. A reading aid built from the screen and delayed quotes, not a recommendation. */
+const TOP = 85; // a score of 85 or more sits at the centre; few companies score higher
+const hash = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return ((h >>> 0) % 10000) / 10000; };
+const median = (a: number[]) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const SHORT: Record<string, string> = { 'Consumer Defensive': 'Staples', 'Consumer Cyclical': 'Cyclical', 'Basic Materials': 'Materials', 'Financial Services': 'Financial', 'Communication Services': 'Telecom', 'Real Estate': 'Property', Technology: 'Tech', Healthcare: 'Health' };
+const short = (t: string) => SHORT[t] ?? t.replace(/ (Services|Goods|Equipment)$/, '').slice(0, 12);
+export function ScoreRadar({ stocks, live, watch, open, stamp }: { stocks: Stock[]; live: Map<string, LiveQ>; watch: string[]; open: (s: string) => void; stamp: string | null }) {
+  const [pick, setPick] = useState<string | null>(null);
+  const [still, setStill] = useState(false);
+  const model = useMemo(() => {
+    const pts = stocks.flatMap((s) => { const q = quoteOf(s, live.get(s.sym)); return fin(s.comp) ? [{ s, comp: s.comp, pct: fin(q.pct) ? q.pct : null, live: q.live, mine: watch.includes(s.sym) }] : []; });
+    const count = new Map<string, number>(); for (const p of pts) { const k = p.s.sector || 'Other'; count.set(k, (count.get(k) ?? 0) + 1); }
+    const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k]) => k);
+    const secOf = (p: (typeof pts)[number]) => (top.includes(p.s.sector || '') ? p.s.sector! : 'Other');
+    const groups = [...top, 'Other'].map((k) => ({ k, pts: pts.filter((p) => secOf(p) === k) })).filter((g) => g.pts.length);
+    const total = pts.length; let a0 = -Math.PI / 2;
+    const wedges = groups.map((g) => { const span = (g.pts.length / total) * Math.PI * 2; const w = { ...g, a0, a1: a0 + span, med: median(g.pts.map((p) => p.comp)), up: g.pts.filter((p) => (p.pct ?? 0) > 0).length, moved: g.pts.filter((p) => p.pct != null).length }; a0 += span; return w; });
+    const maxCap = Math.max(1, ...pts.map((p) => p.s.mcap ?? 0));
+    const dots = wedges.flatMap((w) => w.pts.map((p) => {
+      const a = w.a0 + (0.06 + hash(p.s.sym) * 0.88) * (w.a1 - w.a0); const r = 6 + ((TOP - Math.max(0, Math.min(TOP, p.comp))) / TOP) * 88;
+      return { p, sec: w.k, x: 100 + Math.cos(a) * r, y: 100 + Math.sin(a) * r, size: 1.1 + Math.sqrt((p.s.mcap ?? 0) / maxCap) * 3.2 };
+    }));
+    const best = [...wedges].filter((w) => w.k !== 'Other' && w.pts.length >= 8).sort((a, b) => (b.med ?? 0) - (a.med ?? 0))[0] ?? null;
+    return { pts, wedges, dots, best, liveN: pts.filter((p) => p.live).length };
+  }, [stocks, live, watch]);
+  if (model.pts.length < 20) return null;
+  const R = (score: number) => 6 + ((TOP - Math.min(TOP, score)) / TOP) * 88;
+  const arc = (a0: number, a1: number, r0: number, r1: number) => { const p = (a: number, r: number) => `${(100 + Math.cos(a) * r).toFixed(2)} ${(100 + Math.sin(a) * r).toFixed(2)}`; const big = a1 - a0 > Math.PI ? 1 : 0; return `M${p(a0, r0)} L${p(a0, r1)} A${r1} ${r1} 0 ${big} 1 ${p(a1, r1)} L${p(a1, r0)} A${r0} ${r0} 0 ${big} 0 ${p(a0, r0)}Z`; };
+  const sel = pick ? model.wedges.find((w) => w.k === pick) ?? null : null;
+  const list = sel ? [...sel.pts].sort((a, b) => b.comp - a.comp).slice(0, 5) : [];
+  const leaders = [...model.pts].sort((a, b) => b.comp - a.comp).slice(0, 3).map((p) => p.s.sym);
+  return (
+    <section className="card nbr" aria-labelledby="h-radar-score">
+      <div className="sec-head"><h2 id="h-radar-score">Score radar</h2><button type="button" className="link nbr-pause" aria-pressed={still} onClick={() => setStill(!still)}>{still ? 'Start sweep' : 'Pause sweep'}</button></div>
+      <p className="nbx-lede">{model.best ? <>The strongest sector by score is <b>{model.best.k}</b>, median <b>{Math.round(model.best.med ?? 0)}</b>, with {model.best.moved ? <><b>{Math.round((model.best.up / model.best.moved) * 100)}%</b> of it up today</> : 'no move yet today'}.</> : 'Every company by sector and score.'}</p>
+      <svg className="nbr-svg" viewBox="-34 -12 268 224" role="img" aria-label={`${model.pts.length} companies by sector and screen score. ${model.wedges.map((w) => `${w.k}: ${w.pts.length}, median score ${Math.round(w.med ?? 0)}`).join('. ')}.`}>
+        <circle cx="100" cy="100" r="94" className="nbr-ring" data-v="0" />{[80, 60, 40, 20].map((v) => <circle key={v} cx="100" cy="100" r={R(v)} className="nbr-ring" data-v={v} />)}
+        {model.wedges.map((w) => <line key={w.k} x1="100" y1="100" x2={100 + Math.cos(w.a0) * 94} y2={100 + Math.sin(w.a0) * 94} className="nbr-spoke" />)}
+        <g className={`nbr-sweep${still ? ' is-still' : ''}`}><path d={arc(-Math.PI / 2 - 0.55, -Math.PI / 2, 0, 94)} className="nbr-beam" /><line x1="100" y1="100" x2="100" y2="6" className="nbr-beam-edge" /></g>
+        {sel && <path d={arc(sel.a0, sel.a1, 4, 95)} className="nbr-sel" />}
+        {model.dots.map((d) => <circle key={d.p.s.sym} cx={d.x.toFixed(2)} cy={d.y.toFixed(2)} r={(d.p.mine ? d.size + 1.4 : d.size).toFixed(2)} className="nbr-dot" data-tone={d.p.pct == null ? 'flat' : d.p.pct > 0 ? 'up' : d.p.pct < 0 ? 'down' : 'flat'} data-mine={d.p.mine || undefined} data-dim={sel && d.sec !== sel.k || undefined} />)}
+        {model.dots.filter((d) => leaders.includes(d.p.s.sym) || d.p.mine).slice(0, 6).map((d) => <text key={'t' + d.p.s.sym} x={(d.x + 4).toFixed(2)} y={(d.y + 2.5).toFixed(2)} className="nbr-tag">{d.p.s.sym}</text>)}
+        {[80, 60, 40].map((v) => <text key={'r' + v} x="101.5" y={(100 - R(v) + 3).toFixed(2)} className="nbr-rv">{v}</text>)}
+        {model.wedges.filter((w) => w.a1 - w.a0 >= 0.32 || pick === w.k).map((w) => { const m = (w.a0 + w.a1) / 2; const x = 100 + Math.cos(m) * 103, y = 100 + Math.sin(m) * 103 + 2.5; return (
+          <text key={'l' + w.k} x={x.toFixed(2)} y={y.toFixed(2)} textAnchor={Math.cos(m) > 0.25 ? 'start' : Math.cos(m) < -0.25 ? 'end' : 'middle'} className="nbr-label" data-on={pick === w.k || undefined}>{short(w.k)}</text>
+        ); })}
+        {model.wedges.map((w) => <path key={'h' + w.k} d={arc(w.a0, w.a1, 0, 112)} className="nbr-hit" onClick={() => setPick(pick === w.k ? null : w.k)} />)}
+      </svg>
+      <div className="nbr-sectors" role="group" aria-label="Open a sector">
+        {model.wedges.map((w) => <button key={w.k} type="button" aria-pressed={pick === w.k} onClick={() => setPick(pick === w.k ? null : w.k)}><span>{short(w.k)}</span><b>{Math.round(w.med ?? 0)}</b></button>)}
+      </div>
+      {sel && <ol className="nbx-list nbr-list" aria-label={`${sel.k}, best scores`}>
+        <li className="nbr-list-h"><b>{sel.k}</b><span>{sel.pts.length} companies · median {Math.round(sel.med ?? 0)}{sel.moved ? ` · ${Math.round((sel.up / sel.moved) * 100)}% up today` : ''}</span></li>
+        {list.map((p) => <li key={p.s.sym}><button type="button" onClick={() => open(p.s.sym)}>
+          <span className="nbx-score">{Math.round(p.comp)}</span><span className="nbx-name"><b>{p.s.sym}</b><small>{p.s.name}</small></span>{p.pct != null ? <Chg v={p.pct} /> : <span className="muted">—</span>}
+        </button></li>)}
+      </ol>}
+      <p className="nbx-foot">The nearer the centre, the higher the score: the rings mark 80, 60, 40 and 20. Each dot is a company, sized by market value and coloured by today's move. {model.liveN === model.pts.length ? `Every move is a delayed quote${stamp ? `, ${stamp}` : ''}.` : model.liveN ? `${model.liveN.toLocaleString('en-IN')} moves are delayed quotes${stamp ? `, ${stamp}` : ''}; the rest are from the screen's close.` : "Moves are from the screen's latest close."} The score is the daily screen's 0–100 blend of quality, growth, value and trend: a reading list, not advice.</p>
+    </section>
+  );
+}
+
 const money = (v: number | null | undefined) => (fin(v) ? `${v > 0 ? '+' : v < 0 ? '−' : ''}₹${fmt.px(Math.abs(v), 0)}` : '—');
 const tone = (v: number | null | undefined) => (!fin(v) ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat');
 export function BooksStrip({ books, state, missing, live, open: market }: { books: Brief[]; state: 'loading' | 'ready' | 'failed'; missing: string[]; live: Record<string, LiveBook>; open: boolean }) {

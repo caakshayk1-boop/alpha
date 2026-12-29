@@ -299,3 +299,43 @@ html[data-id=notebook] .nb-quick a{position:relative}
 
 /* 25 Dec 2026: the rail's action is one solid accent with its own ink. The two-colour fade put dark text on dark violet. */
 html:root:is([data-id=notebook],[data-id=ledger]) .app-go{background:var(--accent);color:var(--surface);box-shadow:none}
+
+/* ═════════ App look for Alpha and Rulebook (29 Dec 2026, owner: "give similar looks to Radar or Tripwire … entire app across
+   all pages"): compact type, flat bordered panels, sans headings, figures in the mono face, press feedback on every control.
+   The colours stay each app's own; the dot grid and the large serif headings go. ═════════ */
+html:is([data-id=notebook],[data-id=ledger]) body{font-size:15px;line-height:1.45}
+html:is([data-id=notebook],[data-id=ledger]) .card{padding:16px}
+html:is([data-id=notebook],[data-id=ledger]) :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card){border-radius:16px !important;box-shadow:none !important;border:1px solid var(--line)}
+html:is([data-id=notebook],[data-id=ledger]) .hub :is(.card.hero,.card.today-lead){border-radius:16px !important;border:0}
+html:is([data-id=notebook],[data-id=ledger]) :is(h1,h2,h3,.hub-title,.pro-h){font-family:var(--text) !important;font-weight:650 !important;letter-spacing:-.015em !important;font-variation-settings:normal}
+html:is([data-id=notebook],[data-id=ledger]) .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:16.5px !important;line-height:1.25}
+html:is([data-id=notebook],[data-id=ledger])[data-look=radar]:not(.pro-scrolled) .hub .hub-title{font-size:clamp(20px,6vw,25px) !important}
+html:is([data-id=notebook],[data-id=ledger]) main :is(.kit-ph-title,.t-page){font-size:clamp(24px,7vw,30px) !important;line-height:1.1 !important}
+html:is([data-id=notebook],[data-id=ledger]) main :is(h2,.t-section,.t-heading,.kit-sec-title){font-size:17px !important}
+html:is([data-id=notebook],[data-id=ledger]) :is(.lede,.muted,.hero-sub,p.pos-key){font-size:13.5px}
+html:is([data-id=notebook],[data-id=ledger]) .hub .card-head{margin-bottom:6px}
+html:is([data-id=notebook],[data-id=ledger]) :is(.hs-figure,.roll,.hero-num,.big-num,.kpi-value,.pg-value){font-family:var(--font-mono) !important;font-weight:600 !important;letter-spacing:-.02em}
+html:is([data-id=notebook],[data-id=ledger])[data-pro-pages] main .kit-tile .kit-v{font:600 clamp(20px,6vw,25px)/1.05 var(--font-mono) !important}
+html[data-id=notebook] .nb-search{height:46px;font-size:14px}
+html[data-id=notebook] .nb-quick a{padding:8px 12px;font-size:12.5px}
+html[data-id=notebook] .nb-study-t{font:650 clamp(18px,5vw,21px)/1.2 var(--text)}
+/* No dot-grid paper: a flat app surface, as Radar and Tripwire have */
+html[data-id=notebook][data-pro-pages] .app-col{background-image:none}
+html[data-id=notebook] body{background:radial-gradient(70% 30% at 100% -6%,color-mix(in oklab,var(--accent) 14%,transparent),transparent 70%),var(--bg) !important}
+html[data-id=notebook][data-pro-pages] main :is(.page-head,.kit-ph){border-left:0;padding-left:0}
+html[data-id=notebook][data-pro-pages] main .kit-tile{box-shadow:none !important}
+html[data-id=notebook][data-pro-pages] main :is(.t-section,.t-heading,.kit-sec-title){font-style:normal}
+/* The dock in dark: a solid bar in the app's surface with the accent on the current tab, as Radar's */
+@media (max-width:899px){
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]{background:color-mix(in oklab,var(--surface) 92%,#000) !important;border:1px solid var(--line) !important;box-shadow:0 18px 36px -16px #000c !important}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button){color:var(--ink-2) !important}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]{color:var(--accent) !important}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current] .ico{stroke:var(--accent)}
+  html[data-id=notebook][data-pro-pages][data-theme=dark]:root[data-site] .tabbar-m[data-dock][data-dock]>[aria-current]::after{background:var(--accent) !important}
+}
+/* Press feedback: every tappable thing gives under the finger, as an app's controls do */
+html:is([data-id=notebook],[data-id=ledger]) :is(button,a.card,.qrow-hit,.nb-quick a,.nb-ed-list a,.pos button,.closed button,.rbx-tile,.scr button,.nb-card,.kit-tile[href],a.kit-tile){transition:transform .12s ease-out,background-color .16s ease-out}
+html:is([data-id=notebook],[data-id=ledger]) :is(button,a.card,.qrow-hit,.nb-quick a,.nb-ed-list a,.pos button,.closed button,.scr button,.nb-card,a.kit-tile):active{transform:scale(.975)}
+@media (prefers-reduced-motion:reduce){html:is([data-id=notebook],[data-id=ledger]) :is(button,a.card,.qrow-hit,.nb-quick a,.nb-ed-list a,.pos button,.closed button,.scr button,.nb-card,a.kit-tile):active{transform:none}}
+html:is([data-id=notebook],[data-id=ledger])[data-pro-pages] main h1{font-size:clamp(24px,7vw,30px) !important;line-height:1.12 !important}
+html:is([data-id=notebook],[data-id=ledger])[data-pro-pages] main :is(.btn,.chip,.pill){min-height:40px}
