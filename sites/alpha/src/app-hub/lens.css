@@ -79,3 +79,34 @@ html[data-id=notebook] .nb-ed-score{display:grid;place-items:center;min-width:34
 html[data-id=notebook] .nb-ed-foot{font-size:12px;margin:4px 0 0}
 @media (prefers-reduced-motion:reduce){html[data-id=notebook] .nb-bands-row rect{animation:none}}
 html[data-id=notebook] .nb-ed-tiles{display:grid;grid-template-columns:1fr 1fr}
+/* ───────── The score radar (29 Dec 2026) ───────── */
+html[data-id=notebook] .nbr{position:relative;overflow:hidden;background:radial-gradient(80% 60% at 50% 42%,color-mix(in oklab,var(--accent) 12%,transparent),transparent 70%),var(--card) !important}
+html[data-id=notebook] .nbr-svg{display:block;width:100%;height:auto;margin:4px 0 2px;overflow:visible}
+html[data-id=notebook] .nbr-ring{fill:none;stroke:color-mix(in oklab,var(--accent) 22%,transparent);stroke-width:.5;stroke-dasharray:1.5 2}
+html[data-id=notebook] .nbr-ring[data-v="0"]{stroke-dasharray:none;stroke:color-mix(in oklab,var(--accent) 35%,transparent);stroke-width:.7}
+html[data-id=notebook] .nbr-spoke{stroke:color-mix(in oklab,var(--ink) 9%,transparent);stroke-width:.5}
+html[data-id=notebook] .nbr-sweep{transform-origin:100px 100px;animation:nbr-turn 9s linear infinite}
+html[data-id=notebook] .nbr-sweep.is-still{animation-play-state:paused}
+@keyframes nbr-turn{to{transform:rotate(360deg)}}
+html[data-id=notebook] .nbr-beam{fill:color-mix(in oklab,var(--accent) 16%,transparent)}
+html[data-id=notebook] .nbr-beam-edge{stroke:var(--accent);stroke-width:.8;opacity:.8}
+html[data-id=notebook] .nbr-sel{fill:color-mix(in oklab,var(--accent) 13%,transparent);stroke:color-mix(in oklab,var(--accent) 55%,transparent);stroke-width:.6}
+html[data-id=notebook] .nbr-dot{fill:var(--ink-2);opacity:.78;transition:opacity .2s}
+html[data-id=notebook] .nbr-dot[data-tone=up]{fill:var(--up)}html[data-id=notebook] .nbr-dot[data-tone=down]{fill:var(--down)}
+html[data-id=notebook] .nbr-dot[data-mine]{stroke:var(--ink);stroke-width:.8;opacity:1}
+html[data-id=notebook] .nbr-dot[data-dim]{opacity:.12}
+html[data-id=notebook] .nbr-tag{font:600 6px/1 var(--font-mono);fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:1.6px}
+html[data-id=notebook] .nbr-rv{font:500 5.5px/1 var(--font-mono);fill:var(--ink-2)}
+html[data-id=notebook] .nbr-label{font:500 7px/1 var(--text);fill:var(--ink-2)}
+html[data-id=notebook] .nbr-label[data-on]{fill:var(--accent);font-weight:700}
+html[data-id=notebook] .nbr-hit{fill:transparent;cursor:pointer}
+html[data-id=notebook] .nbr-pause{font-size:12.5px}
+html[data-id=notebook] .nbr-sectors{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px -2px 2px;padding:2px}
+html[data-id=notebook] .nbr-sectors::-webkit-scrollbar{display:none}
+html[data-id=notebook] .nbr-sectors button{flex:none;display:flex;gap:6px;align-items:baseline;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink);font:500 12px/1 var(--text);cursor:pointer}
+html[data-id=notebook] .nbr-sectors button b{font:600 12px/1 var(--font-mono);color:var(--accent)}
+html[data-id=notebook] .nbr-sectors button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+html[data-id=notebook] .nbr-sectors button[aria-pressed=true] b{color:var(--bg)}
+html[data-id=notebook] .nbr-list-h{display:grid !important;gap:2px;padding:6px 0 8px !important;border:0 !important}
+html[data-id=notebook] .nbr-list-h span{font-size:12px;color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){html[data-id=notebook] .nbr-sweep{animation:none}}

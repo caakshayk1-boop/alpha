@@ -3,7 +3,7 @@ import { priceFor } from '../islands/useLiveQuote.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 import { type Brief, type LiveBook } from '@askakshay/ui/components/PnlBrief.tsx';
-import { ScoreMap, BooksStrip } from './Lens.tsx';
+import { ScoreRadar, BooksStrip } from './Lens.tsx';
 /* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
    what changed on your names), Companies, Reads and Desk. The market itself (indices, sectors, movers, the brief, news)
    is Radar's job; Alpha links there instead of repeating it. A company opens as a sheet. Every figure is from this
@@ -264,7 +264,7 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
 
       {!tiles.length && !p.screenFailed && <div className="price-map nb-map-wait" aria-hidden="true" />}
       <PriceMap title="Large caps" rows={tiles} open={p.open} state={p.liveState} offline={p.offline} largeCaps />
-      <ScoreMap stocks={p.stocks} live={p.live} watch={p.watch} open={p.open} stamp={liveStamp(p.live)} />
+      <ScoreRadar stocks={p.stocks} live={p.live} watch={p.watch} open={p.open} stamp={liveStamp(p.live)} />
       <NotebookIndex {...p} />
 
       <StudyCard study={p.study} />
