@@ -1,6 +1,5 @@
 import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
-import { markTotal } from '../lib/portfolio.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { SmartStack, type StackCard } from '@askakshay/ui/components/SmartStack.tsx';
 import { DetailPanel, ReviewCard, type DetailGroup, type DetailRow } from '@askakshay/ui/components/ReviewCard.tsx';
@@ -10,7 +9,7 @@ import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
    build (data.ts); the read-only gate and quote feeds add separately dated context, not new ledger results. Paper only: nothing here is an order or advice. */
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Icon, Sheet, fmt, useMedia } from '@askakshay/ui/app-kit/ui';
-import { liveR, near, bookLive, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
+import { liveR, near, feed, fmtR, toneR, type TwData, type OpenPos, type Tick, type Card } from './logic.ts';
 import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@askakshay/ui/nse-quotes';
 import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFreshness } from './freshness.ts';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
@@ -19,6 +18,7 @@ import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
 import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import type { PaperPosition } from '@askakshay/ui/position';
 import { priceLoader } from '@askakshay/ui/power-chart';
+import { BookPulse, WireBoard, RuleRace, RBands } from './Pulse.tsx';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
@@ -270,18 +270,6 @@ function NextClose({ next, now }: { next: string | null; now: number | null }) {
   const h = Math.floor(left / 3_600_000), m = Math.floor((left % 3_600_000) / 60_000);
   return <p className="tw-next"><span>Next close</span><b>{day}, 15:30 IST</b><time dateTime={new Date(at).toISOString()}>in {h ? `${h}h ` : ''}{m}m</time></p>;
 }
-/* The spread of closed results, counted into eight R bands, so the record's shape shows beside its total. */
-const BANDS = [-Infinity, -1, -0.5, 0, 0.5, 1, 1.5, 2, Infinity];
-function Spread({ rs }: { rs: number[] }) {
-  const n = BANDS.slice(0, -1).map((lo, i) => rs.filter((r) => r >= lo && r < BANDS[i + 1]).length);
-  const max = Math.max(1, ...n);
-  return (
-    <svg className="tw-spread" viewBox="0 0 80 64" preserveAspectRatio="none" role="img" aria-label={`Closed results by R band, from below −1R to above 2R: ${n.join(', ')}`}>
-      {n.map((v, i) => { const h = Math.max(4, (v / max) * 64); return <rect key={i} x={i * 10 + 1} y={64 - h} width="8" height={h} rx="1" data-tone={i < 3 ? 'down' : 'up'} />; })}
-    </svg>
-  );
-}
-
 function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck: Check; published: ReturnType<typeof usePublished> }) {
   const { d, published } = p;
   const count = (id: string) => d.queue.find((g) => g.id === id)?.items.length ?? 0;
@@ -290,26 +278,6 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   const altered = published.ledger && d.asOf && published.ledger > d.asOf;
   const quoteCount = d.open.filter((row) => positionTick(row, p.ticks[row.sym])).length;
   const visit = useSinceVisit(d);
-  /* Tonight's stack: what sits nearest a line, and what moved in R since the recorded close. Paper observations, never an exit. */
-  const rowsR = d.open.map((x) => { const t = positionTick(x, p.ticks[x.sym]); const r = liveR(x, t?.px) ?? x.r; return { x, t, r, moved: t && r != null && x.r != null ? r - x.r : null }; });
-  const watch = rowsR.filter((y) => near(y.r, y.x)).sort((a, b) => (near(a.r, a.x) === 'stop' ? 0 : 1) - (near(b.r, b.x) === 'stop' ? 0 : 1) || Math.abs(b.r ?? 0) - Math.abs(a.r ?? 0));
-  const allLive = rowsR.length > 0 && rowsR.every((y) => y.moved != null);
-  const swing = allLive ? [...rowsR].sort((a, b) => Math.abs(b.moved!) - Math.abs(a.moved!)) : [...rowsR].filter((y) => y.r != null).sort((a, b) => Math.abs(b.r!) - Math.abs(a.r!));
-  const newest = Math.max(0, ...rowsR.map((y) => y.t?.t ?? 0));
-  const basis = allLive && newest ? `Yahoo Finance, ${p.phase === 'closed' ? 'last trades' : 'delayed'} · ${quoteStamp(newest)}` : `Published marks · ${longDate(d.asOf)} close`;
-  const soon = [...d.open].filter((x) => x.left != null).sort((a, b) => a.left! - b.left!);
-  const stack: StackCard[] = [
-    { id: 'near', title: 'Near a line', count: watch.length ? `${watch.length} of ${d.open.length}` : 'None', urgent: watch.some((y) => near(y.r, y.x) === 'stop'),
-      rows: watch.slice(0, 3).map(({ x, r }) => ({ key: x.id, label: x.sym, note: near(r, x) === 'stop' ? 'Near its stop' : 'Near its first target', value: fmtR(r), tone: toneR(r), onClick: () => p.open(x.sym, x.id) })),
-      empty: 'No open position is within a quarter R of its stop or first target.', source: basis, action: { label: 'Book', onClick: () => p.go('book') } },
-    { id: 'swing', title: allLive ? 'Moved most since the close' : 'Furthest from entry', count: `${d.open.length} open`,
-      rows: swing.slice(0, 3).map(({ x, r, moved }) => ({ key: x.id, label: x.sym, note: `${x.engine} · now ${fmtR(r)}`, value: fmtR(allLive ? Math.round(moved! * 100) / 100 : r), tone: toneR(allLive ? moved : r), onClick: () => p.open(x.sym, x.id) })),
-      empty: 'The book is empty tonight.', source: basis, action: { label: 'Book', onClick: () => p.go('book') } },
-    { id: 'time', title: 'Next time stops', rows: soon.slice(0, 3).map((x) => ({ key: x.id, label: x.sym, note: `${x.engine} · ${x.horizon}-session limit`, value: x.left! > 0 ? `${x.left} left` : 'Next close', onClick: () => p.open(x.sym, x.id) })),
-      empty: 'No position has a time stop ahead.', source: `Sessions after the ${longDate(d.asOf)} close`, action: { label: 'Rules', onClick: () => p.go('rules') } },
-    ...(visit ? [visit] : []),
-  ];
-  if (!watch.length) stack.push(stack.shift()!);
   const dueItems = d.queue.find((g) => g.id === 'due')?.items ?? [];
   const timeExits = dueItems.filter((it) => /time exit/.test(it.detail)).length;
   const c = { skipped: count('skipped'), taken: count('taken'), closed: count('closed'), due: count('due'), timeExits, entries: dueItems.length - timeExits };
@@ -321,49 +289,41 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   const night = d.asOf ? `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d.asOf + 'T00:00:00Z').getUTCDay()]} ${dm(d.asOf)}` : null;
   return (
     <>
-      <section className="card tw-night" aria-labelledby="h-run">
+      <BookPulse {...p} onRecord={() => p.go('record')} />
+      {visit && <p className="twx-visit"><b>Since your last visit</b> {visit.count}: {visit.rows.map((r) => `${r.label.toLowerCase()} ${r.value}`).join(' · ')}<small>{visit.source}</small></p>}
+
+      <section className="card tw-night twx-night" aria-labelledby="h-run">
         <p className="tw-night-head"><span>{night ? `Latest rule run · ${night} close` : 'No recorded rule run'}</span><b><i aria-hidden="true" />Rules ran</b></p>
         <h2 id="h-run" className="tw-night-line">{nightLine(c, nextShort)}</h2>
-        <ol className="tw-wire tw-run-counts" aria-label="What the recorded rules changed at this close. Tap a line for its names.">
-          {([['skipped', c.skipped, 'skipped'], ['taken', c.taken, 'picked'], ['closed', c.closed, 'closed'], ['due', c.due, 'due next'], ['open', d.open.length, 'open']] as const).map(([k, v, label]) => (
+        <ol className="tw-wire tw-run-counts twx-run" aria-label="What the recorded rules changed at this close. Tap a count for its names.">
+          {([['skipped', c.skipped, 'skipped'], ['taken', c.taken, 'picked'], ['closed', c.closed, 'closed'], ['due', c.due, 'due'], ['open', d.open.length, 'open']] as const).map(([k, v, label]) => (
             <li key={k} data-k={k} data-open={runOpen === k || undefined}>
               <button type="button" className="tw-run-btn" aria-expanded={runOpen === k} aria-controls={`run-${k}`} onClick={() => setRunOpen(runOpen === k ? null : k)}>
-                <i aria-hidden="true" /><b>{v}</b><span>{label}</span><svg className="tw-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width={Math.max(1.5, (v / Math.max(1, c.skipped, c.taken, c.closed, c.due, d.open.length)) * 100).toFixed(1)} height="6" /></svg>
-                <svg className="tw-run-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                <b>{v}</b><span>{label}</span>
               </button>
-              {runOpen === k && <RunDetail k={k} {...p} now={p.now} />}
             </li>
           ))}
         </ol>
+        {runOpen && <div className="twx-run-detail"><RunDetail k={runOpen} {...p} now={p.now} /></div>}
         <NextClose next={d.nextDay} now={p.now} />
         <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}{stamp(d.ledgerUpdated) ? ` · Ledger file updated ${stamp(d.ledgerUpdated)}.` : ''}</p>
       </section>
 
-      {d.review && <ReviewCard review={d.review} id="tw-review" />}
-      <OpenValue {...p} />
-      <SmartStack title="At a glance" cards={stack} ready={p.quoteCheck === 'ok' || p.quoteCheck === 'failed'} />
+      <WireBoard {...p} limit={5} onMore={() => p.go('book')} />
       <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : settledBook(d.open,p.state)?'All open positions are priced at the latest published close.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
-      <section className="card tw-rec" aria-labelledby="h-results">
-        <div className="tw-rec-main">
-          <h2 id="h-results" className="tw-label">Closed record</h2>
-          <div className="tw-hero-num" data-tone={toneR(d.book.totalR)}>{(d.book.totalR ?? 0) > 0 && <span className="hero-sign">+</span>}<Roll className="hero-num" value={d.book.totalR} dp={2} /><span className="hero-unit">R</span></div>
-          <p className="tw-rec-facts"><span><b>{d.book.closes}</b> closes</span>{d.book.winRate != null && <span><b>{Math.round(d.book.winRate)}%</b> wins</span>}{d.book.expectancy != null && <span><b>{fmtR(d.book.expectancy)}</b> avg</span>}</p>
-        </div>
-        <Spread rs={d.closed.map((x) => x.r)} />
-        <p className="muted tw-rec-note">{d.book.closes < d.book.needed ? `Short record: ${d.book.closes} of ${d.book.needed} closes needed for the planned test.` : 'A paper result is not proof of future performance.'} R is the result divided by the risk taken.</p>
-        <button className="link tw-link-button" type="button" onClick={() => p.go('record')}>Every close</button>
-      </section>
 
       <section aria-labelledby="h-feed" className="card feed">
-        <div className="sec-head"><h2 id="h-feed">{nextShort ? `Queue for ${nextShort}` : 'What needs a look'}</h2><a className="link" href="/overview/">Full night</a></div>
+        <div className="sec-head"><h2 id="h-feed">{nextShort ? `Queue for ${nextShort}` : 'What needs a look'}</h2><a className="link" href={d.asOf ? `/edition/${d.asOf}/` : '/edition/'}>Edition</a></div>
         {!cards.length && <p className="muted">No pending actions, recorded changes or price warnings tonight.</p>}
         {!!cards.length && <ul className="rr">{(showAll ? cards : cards.slice(0, 4)).map((c) => {
           const row = d.open.find((x) => 'a:' + x.id === c.key);
           const tick = row && positionTick(row, p.ticks[c.sym]);
           return <li key={c.key}><FeedCard c={c} open={p.open} basis={row ? (tick ? tickBasis(tick, p.phase) : closeBasis(row.markDay)) + ' · observation only, not a recorded exit' : undefined} /></li>;
         })}</ul>}
-        {cards.length > 4 && <div className="rr-foot"><button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button><a href={d.asOf ? `/edition/${d.asOf}/` : '/edition/'}>Tonight's edition</a></div>}
+        {cards.length > 4 && <div className="rr-foot"><button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button><a href="/overview/">Full night</a></div>}
       </section>
+
+      <RuleRace d={d} onRules={() => p.go('rules')} />
 
       <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
         summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />
@@ -488,31 +448,10 @@ function PosRow({ x, ticks, open, compact, phase }: P & { x: OpenPos; compact?: 
     </li>
   );
 }
-function OpenValue({d,ticks,phase,state}:P) {
-  const rows=d.open.map(x=>{const q=positionTick(x,ticks[x.sym]);return {qty:x.qty,mark:x.mark,net:x.net,price:q?.px,t:q?.t,r:liveR(x,q?.px)};});
-  if(!rows.length) return null;
-  const settled=settledBook(d.open,state);
-  const filed=settled&&rows.every(x=>x.net!=null&&Number.isFinite(x.net)) ? rows.reduce((s,x)=>s+Math.round(x.net!*100),0)/100:null;
-  const estimate=markTotal(rows);
-  const quoted=rows.filter(x=>x.r!=null).length;
-  const recorded=bookLive(d.open, {});
-  const latestR=quoted===rows.length ? Math.round(rows.reduce((a,x)=>a+(x.r??0),0)*100)/100 : null;
-  const displayR=latestR??(d.open.every(x=>x.r!=null)?recorded.r:null);
-  const signed=(n:number)=>(n<0?'−':n>0?'+':'')+'₹'+fmt.px(Math.abs(n));
-  return <section className="card hero" aria-label="Open paper book" data-market-total>
-    <div className="hero-head"><span>{latestR==null?'Open book · recorded closes':phase==='closed'?'Open book · last trades':'Open book · delayed'}</span><span className="muted">{settled?rows.length:quoted}/{rows.length} {settled?"at close":"quotes"}</span></div>
-    <div className="tw-hero-num" data-tone={toneR(displayR)}>{(displayR??0)>0&&<span className="hero-sign">+</span>}<Roll className="hero-num" value={displayR} dp={2}/><span className="hero-unit">R <small>before costs</small></span></div>
-    {estimate.delta!=null && <p className="hero-sub">{estimate.net!=null && <>Estimated open P&amp;L <b className="nowrap">{signed(estimate.net)}</b> · </>}<span className="nowrap">{signed(estimate.delta)}</span> since recorded marks</p>}
-    {latestR!=null && <p className="muted">Yahoo Finance · {phase==='closed'?'last trades':'delayed'} · oldest {quoteStamp(Math.min(...rows.map(x=>x.t!)))}{estimate.net!=null?' · charges held at close':''}</p>}
-    {settled && <p className="hero-sub">Market closed · {filed!=null?'Open P&L after modelled costs '+signed(filed):'All positions marked at the published close'}</p>}
-    {!settled && latestR==null && <p className="muted">{phase==='auction'?'Auction in progress. ':''}Current total requires all positions. Showing recorded marks.</p>}
-    <p className="muted">Price-based R before costs · {longDate(d.asOf)} close {d.open.every(x=>x.r!=null)?fmtR(recorded.r):'unavailable'}{d.book.deployedInr!=null?` · ₹${fmt.px(d.book.deployedInr,0)} deployed on paper`:''}.</p>
-  </section>;
-}
 function Book(p: P) {
   return (
     <>
-      <OpenValue {...p} />
+      <WireBoard {...p} full />
       <section className="card" aria-labelledby="h-pos">
         <div className="card-head"><h2 id="h-pos">Positions</h2><a className="link" href="/book/">Every position in full</a></div>
         <p className="muted">Soonest time stop first.</p>
@@ -583,6 +522,7 @@ function Record(p: P) {
         <div className="ss-grid">
           <Fact k="Closes" v={String(d.book.closes)} /><Fact k="Winning paper closes" v={d.closed.length ? `${wins} of ${d.closed.length}` : '—'} /><Fact k="Average close" v={fmtR(d.book.expectancy)} />
         </div>
+        <RBands rs={d.closed.map((x) => x.r)} />
         <p className="muted">{d.book.closes < d.book.needed ? `${d.book.closes} of the ${d.book.needed} closes in the planned test. A short paper record is not evidence of future performance.` : `Past the ${d.book.needed} closes a fair test needs. Still paper, still not proof.`}</p>
       </section>
       <section className="card" aria-labelledby="h-eng">

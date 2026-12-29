@@ -17,6 +17,11 @@ export interface TwData {
   engines: EngineCard[]; queue: QGroup[]; open: OpenPos[]; closed: ClosedPos[]; curve: { d: string; r: number }[];
   /** The two-month review (lib/review.ts): live book and record figures plus a dated back-test. */
   review?: import('@askakshay/ui/components/ReviewCard.tsx').Review;
+  /** The smart P&L brief (lib/pnl-smart.ts): the ledger's rupee total at the close, the same figures /data/pnl.json publishes. */
+  pnl?: import('@askakshay/ui/components/PnlBrief.tsx').Brief | null;
+  /** Each active rule's book in rupees (lib/review.ts facts). */
+  race?: { id: string; name: string; closed: number; wins: number; realisedInr: number; openInr: number; open: number; deployedInr: number }[];
+  sizeInr?: number | null; slots?: number | null;
 }
 export interface Tick { px: number; prev: number | null; t: number | null }
 
