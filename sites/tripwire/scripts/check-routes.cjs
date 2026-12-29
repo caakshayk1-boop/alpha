@@ -63,7 +63,7 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     }
     await pg.locator('nav.tabbar-m button', { hasText: 'Book' }).click();
     assert.match(await pg.locator('h1').innerText(), /The book/i);
-    const row = pg.locator('.pos button').first();
+    const row = pg.locator('.twx-wires .twx-row').first();
     if (await row.count()) { await row.click(); await pg.locator('.sheet[role="dialog"]').waitFor(); await pg.keyboard.press('Escape'); await pg.locator('.sheet[role="dialog"]').waitFor({ state: 'detached' }); }
     assert.equal(await pg.locator('a[href*="alpha.askakshay"], a[href*="lockedfree.askakshay"]').count(), 0, 'the app links to no other askakshay site');
     assert.deepEqual(errors, [], 'the app throws nothing');

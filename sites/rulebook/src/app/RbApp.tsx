@@ -19,7 +19,8 @@ import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
 import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import type { PaperPosition } from '@askakshay/ui/position';
 import { priceLoader } from '@askakshay/ui/power-chart';
-import { BookMap, MonthClock, screenBars } from './Next.tsx';
+import { BookMap, MonthClock, ScreenStats, EndsBar, screenBars } from './Next.tsx';
+const WORD: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five' };
 const pctWords = (v: number) => fmt.pct(v);
 
 function readHash(): { tab: Tab; sym: string | null } {
@@ -364,7 +365,7 @@ function EntryList(p: P & { compact?: boolean }) {
   /* In the side list a basis every row shares is said once, above it; a row that differs still names its own. */
   const marks = p.d.open.map((e) => p.marks[e.id] ?? entryMark(e, null, 0));
   const newest = Math.max(...marks.map((m) => m.source === 'delayed' ? m.t : 0));
-  const usual = p.compact ? marks.find((m) => newest ? m.source === 'delayed' && m.t === newest : m.source === 'ledger') ?? null : null;
+  const usual = marks.find((m) => newest ? m.source === 'delayed' && m.t === newest : m.source === 'ledger') ?? null;
   return <>{usual && <p className="muted pos-basis">{markLabel(usual)}</p>}<ul className="pos">{p.d.open.map((e) => <EntryRow key={e.id} e={e} {...p} usual={usual} />)}</ul></>;
 }
 function EntryRow({ e, d, marks, open, compact, state, usual }: P & { e: Entry; compact?: boolean; usual?: EntryMark | null }) {
@@ -379,39 +380,52 @@ function EntryRow({ e, d, marks, open, compact, state, usual }: P & { e: Entry; 
   return (
     <li>
       <button type="button" onClick={() => open(e.sym, e.id)} data-flag={f || undefined}>
-        <span className="pos-id"><b>{e.sym}</b>{!compact && <Tag d={d} id={e.screen} />}</span>
+        <span className="pos-id">{!compact && <span className="scr-dot" data-scr={e.screen} aria-hidden="true" />}<b>{e.sym}</b></span>
         <span className="pos-px"><Roll value={px} prefix="₹" /><span className="r-chip" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></span>
         {(() => {
-          const say = [!sameBasis(mark, usual) && markLabel(mark), dayMove != null && 'Day ' + fmt.pct(dayMove), f === 'below-stop' ? 'At or below stop' : f === 'near-stop' && 'Near stop'].filter(Boolean);
+          const say = [!compact && screenName(d, e.screen), !sameBasis(mark, usual) && markLabel(mark), dayMove != null && 'Day ' + fmt.pct(dayMove), f === 'below-stop' ? 'At or below stop' : f === 'near-stop' && 'Near stop'].filter(Boolean);
           return say.length > 0 && <small className="pos-left">{say.join(' · ')}</small>;
         })()}
         {!compact && <span className="pos-bar" aria-hidden="true"><i style={hyd ? { transform: `scaleX(${pos ?? 0})` } : undefined} /></span>}
-        {!compact && <small className="pos-left">{left != null ? (left > 0 ? `Out by ${dmy(e.exitBy)} · ${left} ${left === 1 ? 'day' : 'days'} left` : 'The one-month limit ends at this close') : ''}</small>}
+        {!compact && <small className="pos-left pos-out">{left != null ? (left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} left · out by ${dmy(e.exitBy)}` : 'The one-month limit ends at this close') : ''}</small>}
       </button>
     </li>
+  );
+}
+/** Four counts over the open book at the price each row shows: above entry, near or at the stop, near the target, out within a week. */
+function OpenCounts({ d, marks }: P) {
+  let up = 0, stop = 0, tgt = 0, week = 0;
+  for (const e of d.open) {
+    const px = (marks[e.id] ?? entryMark(e, null, 0)).px; const m = liveMove(e, px); const f = flag(e, px, d.asOf); const left = daysTo(d.asOf, e.exitBy);
+    if ((m?.pct ?? 0) > 0) up++; if (f === 'near-stop' || f === 'below-stop') stop++; if (px != null && e.target != null && px >= e.target * 0.95) tgt++; if (left != null && left <= 7) week++;
+  }
+  const n = d.open.length;
+  return (
+    <ul className="rbx-counts" aria-label="The open book in counts">
+      <li><b>{up}<small>/{n}</small></b><span>above entry</span></li>
+      <li data-hot={stop > 0 || undefined}><b>{stop}</b><span>near the stop</span></li>
+      <li><b>{tgt}</b><span>within 5% of target</span></li>
+      <li><b>{week}</b><span>out within 7 days</span></li>
+    </ul>
   );
 }
 function Book(p: P) {
   const { d } = p;
   const estimate=markedPortfolio(d,p.marks);
-  const flagged = d.open.filter((e) => flag(e, p.marks[e.id]?.px, d.asOf) != null).length;
   return (
     <>
-      <section className="card hero" aria-label="Open entries">
-        {estimate.openNet!=null && <div data-market-total>
-          <div className="hero-head"><span>Estimated open P&amp;L</span><span>{estimate.covered}/{estimate.total}</span></div>
-          <Roll className="hero-num rb-num" value={Math.abs(estimate.openNet)} dp={2} prefix={estimate.openNet<0?'−₹':'+₹'} />
-          <p className="rb-basis">Delayed · {estimate.stamp} · charges held at close</p>
-          {estimate.equity!=null && <p>Paper portfolio · {rs(estimate.equity)}</p>}
-        </div>}
-        {estimate.covered>0 && estimate.covered<estimate.total && <p className="muted">Delayed quotes for {estimate.covered}/{estimate.total} entries. Total kept at the close.</p>}
-        <div className="hero-head"><span>Open entries, after charges</span><span className="muted">{d.open.length}</span></div>
-        <Roll className={estimate.openNet!=null?"rb-num":"hero-num rb-num"} value={d.account.openNet == null ? null : Math.abs(d.account.openNet)} dp={0} prefix={(d.account.openNet ?? 0) > 0 ? '+₹' : (d.account.openNet ?? 0) < 0 ? '−₹' : '₹'} />
-        <p className="hero-sub">Published ledger close · {dmy(d.asOf)} · after charges{flagged ? ` · ${flagged} need${flagged === 1 ? 's' : ''} attention` : ''}</p>
+      <section className="card hero rbx-open" aria-label="Open entries">
+        <div className="hero-head"><span>{estimate.openNet != null ? 'Open entries now, after charges' : 'Open entries, after charges'}</span><span className="muted">{d.open.length} open</span></div>
+        <Roll className="hero-num rb-num" value={(estimate.openNet ?? d.account.openNet) == null ? null : Math.abs((estimate.openNet ?? d.account.openNet)!)} dp={0} prefix={(estimate.openNet ?? d.account.openNet ?? 0) > 0 ? '+₹' : (estimate.openNet ?? d.account.openNet ?? 0) < 0 ? '−₹' : '₹'} />
+        {estimate.openNet != null
+          ? <p className="hero-sub" data-market-total>At the {dmy(d.asOf)} close {rs(d.account.openNet, true)} · since then <b data-tone={tone(estimate.sinceClose)}>{rs(estimate.sinceClose, true)}</b> on delayed quotes for {estimate.covered} of {estimate.total}{estimate.equity != null ? ` · paper portfolio ${rs(estimate.equity)}` : ''}</p>
+          : <p className="hero-sub">Published ledger close · {dmy(d.asOf)} · after charges{estimate.covered > 0 && estimate.covered < estimate.total ? ` · delayed quotes for ${estimate.covered} of ${estimate.total}, so the total stays at the close` : ''}</p>}
+        {estimate.openNet != null && <p className="rb-basis">{estimate.stamp} · charges held at the close</p>}
+        <OpenCounts {...p} />
       </section>
       <section className="card" aria-labelledby="h-ent">
         <div className="card-head"><h2 id="h-ent">Entries</h2><span className="muted">soonest limit first</span></div>
-        <p className="muted pos-key">Each bar runs from the stop (left) to the profit target (right). The % is the price move since entry, before charges. Later quotes from Yahoo Finance are delayed and unofficial. The price basis is shown on each row.</p>
+        <p className="muted pos-key">Each bar runs from the stop (left) to the profit target (right). The % is the price move since entry, before charges. Later quotes from Yahoo Finance are delayed and unofficial.</p>
         <EntryList {...p} />
       </section>
       {d.waiting.length > 0 && (
@@ -472,18 +486,17 @@ function Screens(p: P) {
   return (
     <>
       {p.d.review && <ReviewCard review={p.d.review} id="rb-review-screens" />}
-      <p className="lede">Four written screens run every week. Each one names its stocks, the book enters them at the next session, and a fixed exit rule ends every entry at the first of its stop, its target, the screen dropping it where the rule says so, or one month.</p>
+      <p className="lede">{WORD[p.d.screens.length] ?? p.d.screens.length} written screens run every week. Each one names its stocks, the book enters them at the next session, and a fixed exit rule ends every entry at the first of its stop, its target, the screen dropping it where the rule says so, or one month.</p>
       <a className="link" href="/screens/">Every screen in full</a>
       <PriceChoice close={close} change={setClose}/>
       {p.d.screens.map((s) => (
         <section key={s.id} className="card rule" aria-labelledby={`h-${s.id}`}>
           <div className="card-head"><h2 id={`h-${s.id}`}><span className="scr-dot" data-scr={s.id} aria-hidden="true" />{s.name}</h2><Money v={s.net} /></div>
-          <PriceList rows={s.prices??[]} state={p.state} close={close}/>
           <p>{s.short}</p>
           <p className="muted">{s.rule}</p>
-          <div className="ss-grid">
-            <div className="fact"><span>Open now</span><b>{s.open}</b></div><div className="fact"><span>Listed last run</span><b>{s.listed ?? '—'}</b></div><div className="fact"><span>Last run</span><b>{s.runDate ? dmy(s.runDate) : '—'}</b></div>
-          </div>
+          <ScreenStats d={p.d} s={s} />
+          <p className="rbx-picks-h">Listed at the {s.runDate ? dmy(s.runDate) : 'last'} run</p>
+          <PriceList rows={s.prices??[]} state={p.state} close={close}/>
           <a className="link" href={`/screens/#${s.id}`}>Its tests and every run</a>
         </section>
       ))}
@@ -494,7 +507,7 @@ function Screens(p: P) {
 /* ─────────────── Record ─────────────── */
 function Record(p: P) {
   const { d } = p;
-  const [n, setN] = useState(20);
+  const [n, setN] = useState(10);
   const curve = useMemo(() => { const pts = d.curve.filter((x) => x.ret != null); return { full: { t: pts.map((x) => Date.parse(x.d + 'T10:00:00Z') / 1000), c: pts.map((x) => x.ret as number) } }; }, [d.curve]);
   return (
     <>
@@ -502,8 +515,9 @@ function Record(p: P) {
         <div className="hero-head"><span>Return since the start, after charges</span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b></div>
         <div className="ss-chart">{curve.full.t.length > 1 ? <PowerChart name="Return on starting capital" unit="value" size="sheet" data={curve} format={pctWords} axis={(v) => `${v.toFixed(Math.abs(v) >= 10 || v === 0 ? 0 : 1).replace('-', '−')}%`} seriesLabel="Return on starting capital" /> : <p className="muted chart-empty">The curve starts with the second close.</p>}</div>
         <div className="ss-grid">
-          <Fact k="Closed entries" v={String(d.stats.n)} /><Fact k="Made money" v={d.stats.n ? `${d.stats.wins} of ${d.stats.n}` : '—'} /><Fact k="Booked, after charges" v={rs(d.account.bookedNet, true)} tone={tone(d.account.bookedNet)} />
+          <Fact k="Average hold" v={d.stats.avgHold != null ? `${d.stats.avgHold} days` : '—'} /><Fact k="Best close" v={rs(d.stats.best, true)} tone={tone(d.stats.best)} /><Fact k="Worst close" v={rs(d.stats.worst, true)} tone={tone(d.stats.worst)} />
         </div>
+        <EndsBar closed={d.closed} title={`How the ${d.stats.n} closed entries ended`} />
         <p className="muted">{d.stats.n < 30 ? `${d.stats.n} closed entries. A short record says little; it is kept in the open so it can be judged later.` : 'Still a paper record, not proof of an edge.'}</p>
       </section>
       {d.pnl && <section className="card pnl-brief rb-pnl" aria-label="Smart P&L"><div className="card-head"><h2>Smart P&amp;L</h2></div><BookBrief b={d.pnl} linkLabel="Full P&L, screen by screen" /></section>}

@@ -164,7 +164,7 @@ export function WireBoard({ d, ticks, phase, open, limit = 8, full = false, onMo
                   {moved && <circle cx={X(y.closeR!)} cy="13" r="3" className="twx-ghost" />}
                   {y.r != null && <circle cx={X(y.r)} cy="13" r="5" className="twx-dot" data-tone={toneR(y.r)} data-near={n || undefined} key={y.r} />}
                 </svg>
-                <span className="twx-r" data-tone={toneR(y.r)}>{fmtR(y.r)}</span>
+                <span className="twx-r" data-tone={toneR(y.r)}>{fmtR(y.r)}{full && y.t?.prev ? <small><em data-tone={toneR(y.t.px - y.t.prev)}>{fmt.pct((y.t.px / y.t.prev - 1) * 100)}</em></small> : null}</span>
               </button>
             </li>
           );
@@ -172,7 +172,7 @@ export function WireBoard({ d, ticks, phase, open, limit = 8, full = false, onMo
       </ul>
       {!full && rows.length > limit && (onMore ? <button type="button" className="desk-toggle twx-all" onClick={onMore}>All {rows.length} on the Book tab</button>
         : <button type="button" className="desk-toggle twx-all" aria-expanded={all} onClick={() => setAll(!all)}>{all ? `Show the first ${limit}` : `Show all ${rows.length}`}</button>)}
-      <p className="twx-foot">Each wire runs from the stop (−1R) through the entry to the target. The hollow ring is the {dm(d.asOf)} close, the solid dot {liveN ? `today's delayed price (${liveN} of ${rows.length}${newest ? `, ${quoteStamp(newest).replace(/^\d+ \w+ \d{4}, /, '')}` : ''})` : 'the close mark'}{phase === 'closed' ? ', last trades' : ''}. An observation, never a recorded exit.</p>
+      <p className="twx-foot">Each wire runs from the stop (−1R) through the entry to the target. The hollow ring is the {dm(d.asOf)} close, the solid dot {liveN ? `today's delayed price (${liveN} of ${rows.length}${newest ? `, ${quoteStamp(newest).replace(/^\d+ \w+ \d{4}, /, '')}` : ''})` : 'the close mark'}{phase === 'closed' ? ', last trades' : ''}. {full ? ' The small figure under each R is the price move today.' : ''} An observation, never a recorded exit.</p>
     </section>
   );
 }
@@ -220,5 +220,30 @@ export function RBands({ rs }: { rs: number[] }) {
           <text x={`${(i * W + W / 2).toFixed(2)}%`} y="84" textAnchor="middle" className="twx-bl">{BANDS[i][2]}</text></g>; })}
       </svg>
     </figure>
+  );
+}
+
+/* ───────────────────────── A rule's scorecard ───────────────────────── */
+/** A rule's record in one row: the share of closes won as a ring, the average close, the closes and the time limit, and what the
+ *  rule did at the latest close (from the night's queue). */
+export function RuleStats({ e, d }: { e: TwData['engines'][number]; d: TwData }) {
+  const won = e.winRate;
+  const tonight = (id: string) => d.queue.find((g) => g.id === id)?.items.filter((it) => it.engine === e.id).length ?? 0;
+  const picked = tonight('taken'), closed = tonight('closed'), skipped = tonight('skipped');
+  const open = d.open.filter((x) => x.engine === e.id).length;
+  return (
+    <div className="twx-rule">
+      <span className="twx-ring" role="img" aria-label={won == null ? 'No closes yet' : `${Math.round(won)}% of closes won`}>
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength={100} className="twx-ring-bg" />{won != null && <circle cx="22" cy="22" r="18" pathLength={100} className="twx-ring-arc" strokeDasharray={`${Math.max(0, Math.min(100, won)).toFixed(1)} 100`} />}</svg>
+        <b>{won == null ? '–' : `${Math.round(won)}%`}</b><small>won</small>
+      </span>
+      <dl className="twx-rule-facts">
+        <div><dt>Average close</dt><dd data-tone={toneR(e.avgR)}>{fmtR(e.avgR)}</dd></div>
+        <div><dt>Closes</dt><dd>{e.n}</dd></div>
+        <div><dt>Open now</dt><dd>{open}</dd></div>
+        <div><dt>Time limit</dt><dd>{e.horizon} sessions</dd></div>
+      </dl>
+      <p className="twx-rule-night">At the {dm(d.asOf)} close: <b>{picked}</b> picked · <b>{closed}</b> closed · <b>{skipped}</b> passed over</p>
+    </div>
   );
 }

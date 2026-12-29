@@ -147,5 +147,54 @@ export function screenBars(d: RbData) {
   const max = Math.max(1, ...d.screens.map((s) => Math.abs(s.net ?? 0)));
   return (s: RbData['screens'][number]) => Math.max(1.5, (Math.abs(s.net ?? 0) / max) * 100);
 }
+/* ───────────────────────── A screen's scorecard (Screens tab) ───────────────────────── */
+const ENDS = [
+  { k: 'target', label: 'Target', test: /Target|above the target/ },
+  { k: 'stop', label: 'Stop', test: /Stop hit|through the stop/ },
+  { k: 'list', label: 'Left the list', test: /Left the list/ },
+  { k: 'time', label: 'One month', test: /One month/ },
+  { k: 'other', label: 'Other', test: /./ },
+] as const;
+/** One screen's closed record: the share of closed entries that made money as a ring, what was booked, the open P&L, and how
+ *  its closed entries ended, as one stacked bar (target, stop, dropped from the list, one month up). */
+export function ScreenStats({ d, s }: { d: RbData; s: RbData['screens'][number] }) {
+  const cl = d.closed.filter((c) => c.screen === s.id);
+  const wins = cl.filter((c) => c.pnl > 0).length;
+  const won = cl.length ? (wins / cl.length) * 100 : null;
+  const booked = cl.reduce((a, c) => a + c.pnl, 0);
+  const openNet = fin(s.net) ? s.net - booked : null;
+  return (
+    <div className="rbx-scr">
+      <span className="rbx-ring" role="img" aria-label={won == null ? 'No closed entries yet' : `${wins} of ${cl.length} closed entries made money`}>
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength={100} className="rbx-ring-bg" />{won != null && <circle cx="22" cy="22" r="18" pathLength={100} className="rbx-ring-arc" strokeDasharray={`${won.toFixed(1)} 100`} />}</svg>
+        <b>{cl.length ? `${wins}/${cl.length}` : '–'}</b><small>won</small>
+      </span>
+      <dl className="rbx-scr-facts">
+        <div><dt>Booked</dt><dd data-tone={tone(booked)}>{cl.length ? rs(booked, true) : '—'}</dd></div>
+        <div><dt>Open P&amp;L</dt><dd data-tone={tone(openNet)}>{s.open ? rs(openNet, true) : '—'}</dd></div>
+        <div><dt>Open now</dt><dd>{s.open}</dd></div>
+        <div><dt>Listed {s.runDate ? dm(s.runDate) : 'last run'}</dt><dd>{s.listed ?? '—'}</dd></div>
+      </dl>
+      <EndsBar closed={cl} />
+    </div>
+  );
+}
+/** How a set of closed entries ended, as one stacked bar with its key: target, stop, dropped from the list, one month up. */
+export function EndsBar({ closed: cl, title }: { closed: RbData['closed']; title?: string }) {
+  const ends = ENDS.map((e) => ({ ...e, n: 0 }));
+  for (const c of cl) { const hit = ends.find((e) => e.test.test(c.reason)); if (hit) hit.n += 1; }
+  const shown = ends.filter((e) => e.n > 0);
+  if (!shown.length) return null;
+  let x = 0;
+  return (
+    <div className="rbx-ends">
+      <p className="rbx-ends-h">{title ?? `How its ${cl.length} closed ${cl.length === 1 ? 'entry' : 'entries'} ended`}</p>
+      <svg className="rbx-ends-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+        {shown.map((e) => { const w = (e.n / cl.length) * 100; const r = <rect key={e.k} x={`${x}%`} y="0" width={`${Math.max(0, w - 0.6)}%`} height="100%" rx="1.5" data-end={e.k} />; x += w; return r; })}
+      </svg>
+      <ul className="rbx-ends-key">{shown.map((e) => <li key={e.k} data-end={e.k}><i aria-hidden="true" />{e.label} <b>{e.n}</b></li>)}</ul>
+    </div>
+  );
+}
 export { signedLakh };
 export type { Entry };
