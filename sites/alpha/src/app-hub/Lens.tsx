@@ -57,7 +57,7 @@ export function ScoreMap({ stocks, live, watch, open, stamp }: { stocks: Stock[]
         </button></li>)}
         {!list.length && <li className="muted">No company sits in this corner today.</li>}
       </ol>}
-      <p className="nbx-foot">{liveN ? `${liveN.toLocaleString('en-IN')} on delayed quotes${stamp ? `, ${stamp}` : ''}; the rest on the screen's close.` : "Moves from the screen's latest close."} Large dots are your names. The score is the daily screen's 0–100 blend of quality, growth, value and trend: a reading list, not advice.</p>
+      <p className="nbx-foot">{liveN === pts.length ? `Every move is a delayed quote${stamp ? `, ${stamp}` : ''}.` : liveN ? `${liveN.toLocaleString('en-IN')} on delayed quotes${stamp ? `, ${stamp}` : ''}; the rest on the screen's close.` : "Moves from the screen's latest close."} Large dots are your names. The score is the daily screen's 0–100 blend of quality, growth, value and trend: a reading list, not advice.</p>
     </section>
   );
 }
