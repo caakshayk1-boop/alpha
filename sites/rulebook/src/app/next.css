@@ -1,0 +1,96 @@
+/* The Rulebook's smarter home (29 Dec 2026): the book map, the month clock and the screen race, over the ledger identity.
+   Loaded last on the home. Motion is transform and opacity only and stops under prefers-reduced-motion. */
+html[data-id=ledger] .rb{--rbx-up:var(--up);--rbx-down:var(--down);--rbx-serif:'Instrument Serif',Georgia,serif}
+
+/* ───────── The statement, sharper ───────── */
+html[data-id=ledger] .rb .rb-book{position:relative;overflow:hidden;background:radial-gradient(110% 80% at 100% 0%,color-mix(in oklab,var(--aura) 14%,transparent),transparent 62%),var(--card) !important}
+html[data-id=ledger][data-look] .hub.rb .rb-book .roll.rb-num,html[data-id=ledger][data-look] .hub.rb .rb-book .rb-num .roll-new{font-family:var(--rbx-serif) !important;font-weight:400 !important;letter-spacing:-.01em !important;font-size:clamp(40px,12vw,54px) !important;line-height:1 !important}
+html[data-id=ledger] .rb .rb-book::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 40%,color-mix(in oklab,var(--aura) 9%,transparent) 50%,transparent 60%);transform:translateX(-100%);animation:rbx-sheen 1.6s .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rbx-sheen{to{transform:translateX(100%)}}
+html[data-id=ledger] .rb .rb-split{display:grid !important;grid-template-columns:1fr 1fr;gap:8px !important;border:0 !important}
+html[data-id=ledger] .rb .rb-split>li{border:1px solid var(--line) !important;border-radius:12px;padding:0 !important;background:color-mix(in oklab,var(--paper-2) 55%,transparent);min-width:0}
+html[data-id=ledger] .rb .rb-split>li>button,html[data-id=ledger] .rb .rb-split>li.rbx-static{display:grid !important;grid-template-columns:1fr !important;gap:3px !important;padding:10px 12px !important;text-align:left;width:100%;min-height:0 !important}
+html[data-id=ledger] .rb .rb-split>li>button>span,html[data-id=ledger] .rb .rb-split>li.rbx-static>span{font-size:11.5px !important;line-height:1.3;color:var(--ink-2)}
+html[data-id=ledger] .rb .rb-split>li :is(b,.money){font-size:17px !important;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-id=ledger] .rb .rbx-visit{margin:-2px 4px 2px;font-size:12.5px;color:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-visit b{color:var(--accent);margin-right:4px}
+
+/* ───────── The book map ───────── */
+html[data-id=ledger] .rb .rbx-cap{margin:-2px 0 10px;font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-svg{display:block;width:100%;height:280px;border-radius:12px;overflow:hidden}
+html[data-id=ledger] .rb .rbx-grp{fill:var(--card)}
+html[data-id=ledger] .rb .rbx-cash{fill:color-mix(in oklab,var(--paper-2) 85%,transparent);stroke:var(--card);stroke-width:2}
+html[data-id=ledger] .rb .rbx-tile{stroke:var(--card);stroke-width:1.5;cursor:pointer;transition:opacity .15s,filter .15s;transform-box:fill-box;transform-origin:center;animation:rbx-in .5s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=ledger] .rb .rbx-tile:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;stroke:var(--ink);stroke-width:2.5}
+html[data-id=ledger] .rb .rbx-tile[data-hot]{filter:brightness(1.08) saturate(1.15)}
+@keyframes rbx-in{from{opacity:0;transform:scale(.6)}}
+html[data-id=ledger] .rb .rbx-tile[data-tone=flat]{fill:color-mix(in oklab,var(--ink-2) 22%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=up][data-step="0"],html[data-id=ledger] .rb .rbx-tile[data-tone=up][data-step="1"]{fill:color-mix(in oklab,var(--rbx-up) 30%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=up][data-step="2"]{fill:color-mix(in oklab,var(--rbx-up) 45%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=up][data-step="3"]{fill:color-mix(in oklab,var(--rbx-up) 62%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=up][data-step="4"]{fill:color-mix(in oklab,var(--rbx-up) 78%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=up][data-step="5"]{fill:var(--rbx-up)}
+html[data-id=ledger] .rb .rbx-tile[data-tone=down][data-step="0"],html[data-id=ledger] .rb .rbx-tile[data-tone=down][data-step="1"]{fill:color-mix(in oklab,var(--rbx-down) 30%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=down][data-step="2"]{fill:color-mix(in oklab,var(--rbx-down) 45%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=down][data-step="3"]{fill:color-mix(in oklab,var(--rbx-down) 62%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=down][data-step="4"]{fill:color-mix(in oklab,var(--rbx-down) 78%,var(--card))}
+html[data-id=ledger] .rb .rbx-tile[data-tone=down][data-step="5"]{fill:var(--rbx-down)}
+html[data-id=ledger] .rb .rbx-svg text{pointer-events:none}
+html[data-id=ledger] .rb .rbx-ts{font:650 10.5px/1 var(--display);fill:var(--ink);letter-spacing:-.01em}
+html[data-id=ledger] .rb .rbx-tp{font:600 10px/1 var(--display);fill:var(--ink);opacity:.8}
+html[data-id=ledger] .rb .rbx-tl{font:600 11px/1 var(--display);fill:var(--ink-2);text-transform:uppercase;letter-spacing:.08em}
+html[data-id=ledger] .rb .rbx-tv{font:600 12.5px/1 var(--display);fill:var(--ink)}
+html[data-id=ledger] .rb .rbx-legend{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-legend li{display:flex;align-items:center;gap:0}
+html[data-id=ledger] .rb .rbx-legend .scr-dot{width:9px;height:9px;margin-right:6px;border-radius:3px}
+html[data-id=ledger] .rb .rbx-legend b{margin-left:5px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+html[data-id=ledger] .rb .rbx-cash-dot{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:3px;background:color-mix(in oklab,var(--ink-2) 35%,var(--paper-2))}
+html[data-id=ledger] .rb .rbx-facts{list-style:none;margin:12px 0 6px;padding:10px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html[data-id=ledger] .rb .rbx-facts li{display:grid;gap:2px;min-width:0}
+html[data-id=ledger] .rb .rbx-facts span{font-size:11px;color:var(--ink-2);line-height:1.25}
+html[data-id=ledger] .rb .rbx-facts b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-id=ledger] .rb .rbx-facts small{font-size:11px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-id=ledger] .rb .rbx-foot{margin:4px 0 0;font-size:11.5px;line-height:1.4;color:var(--ink-2)}
+
+/* ───────── The month clock ───────── */
+html[data-id=ledger] .rb .rbx-time{display:block;width:100%;height:88px;overflow:visible}
+html[data-id=ledger] .rb .rbx-axis{stroke:var(--line);stroke-width:1.2}
+html[data-id=ledger] .rb .rbx-ax{font:500 10px var(--display);fill:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-week{fill:color-mix(in oklab,var(--brass) 14%,transparent);rx:6}
+html[data-id=ledger] .rb .rbx-run{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:3 3}
+html[data-id=ledger] .rb .rbx-run-t{fill:var(--accent);font-weight:650}
+html[data-id=ledger] .rb .rbx-pin{stroke:var(--card);stroke-width:1.5;transform-box:fill-box;transform-origin:center;animation:rbx-in .45s cubic-bezier(.3,1.5,.5,1) both}
+html[data-id=ledger] .rb .rbx-pin[data-tone=up]{fill:var(--up)}html[data-id=ledger] .rb .rbx-pin[data-tone=down]{fill:var(--down)}html[data-id=ledger] .rb .rbx-pin[data-tone=flat]{fill:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-pin[data-flag=stop]{stroke:var(--down);stroke-width:2.5}
+html[data-id=ledger] .rb .rbx-soon{list-style:none;margin:6px 0 0;padding:0}
+html[data-id=ledger] .rb .rbx-soon li+li{border-top:1px solid var(--line)}
+html[data-id=ledger] .rb .rbx-soon button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:2px 8px;width:100%;min-height:44px;padding:8px 0;cursor:pointer}
+html[data-id=ledger] .rb .rbx-soon button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-id=ledger] .rb .rbx-soon b{font-weight:650;font-size:14px}
+html[data-id=ledger] .rb .rbx-soon small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-id=ledger] .rb .rbx-soon span{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-soon span[data-tone=warn]{color:var(--brass-ink);font-weight:600}
+
+/* ───────── Screen against screen ───────── */
+html[data-id=ledger] .rb .scr .rbx-bar{grid-column:1/-1;display:block;width:100%;height:6px;margin-top:8px}
+html[data-id=ledger] .rb .rbx-bar-bg{fill:color-mix(in oklab,var(--ink-2) 16%,transparent)}
+html[data-id=ledger] .rb .rbx-bar rect[data-tone=up]{fill:var(--up)}html[data-id=ledger] .rb .rbx-bar rect[data-tone=down]{fill:var(--down)}html[data-id=ledger] .rb .rbx-bar rect[data-tone=flat]{fill:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-bar rect:last-child{transform-box:fill-box;transform-origin:left;animation:rbx-grow .7s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rbx-grow{from{transform:scaleX(0)}}
+html[data-id=ledger] .rb .rbx-movers{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 2px 0;font-size:13px;color:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-movers b{color:var(--ink)}
+html[data-id=ledger] .rb .rbx-movers small{flex-basis:100%;font-size:11.5px}
+
+@media (prefers-reduced-motion:reduce){
+  html[data-id=ledger] .rb :is(.rbx-tile,.rbx-pin,.rbx-bar rect){animation:none !important}
+  html[data-id=ledger] .rb .rb-book::after{display:none}
+}
+html[data-id=ledger] .rb .rbx-pin-n{font:700 10.5px var(--display);fill:#fff;pointer-events:none}
+html[data-id=ledger] .rb .rbx-time{height:84px}
+/* Screen against screen: one row each, the bar under the figures */
+html[data-id=ledger] .rb .scr-grid{grid-template-columns:1fr !important;gap:8px !important}
+html[data-id=ledger] .rb .scr-grid .scr{display:grid !important;grid-template-columns:minmax(0,1fr) auto auto !important;align-items:center;gap:4px 14px !important;padding:12px 14px !important;min-height:0 !important}
+html[data-id=ledger] .rb .scr-grid .scr .scr-n{font-size:18px !important;display:flex;align-items:baseline;gap:4px}
+html[data-id=ledger] .rb .scr-grid .scr .scr-n::after{content:'open';font:500 11px var(--display);color:var(--ink-2)}
+html[data-id=ledger] .rb .scr-grid .scr .scr-net .money{font-size:16px !important}
+html[data-id=ledger] .rb .scr-grid .scr-th{display:none !important}

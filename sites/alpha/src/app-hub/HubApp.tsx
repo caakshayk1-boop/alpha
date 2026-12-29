@@ -2,8 +2,8 @@ import { PriceBasis } from '../islands/PriceBasis.tsx';
 import { priceFor } from '../islands/useLiveQuote.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
-import { PnlBrief, type Brief, type LiveBook } from '@askakshay/ui/components/PnlBrief.tsx';
-import { NseMarket } from '@askakshay/ui/components/NseMarket';
+import { type Brief, type LiveBook } from '@askakshay/ui/components/PnlBrief.tsx';
+import { ScoreMap, BooksStrip } from './Lens.tsx';
 /* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
    what changed on your names), Companies, Reads and Desk. The market itself (indices, sectors, movers, the brief, news)
    is Radar's job; Alpha links there instead of repeating it. A company opens as a sheet. Every figure is from this
@@ -230,6 +230,11 @@ type Ctx = { liveState: ReturnType<typeof useLive>; stocks: Stock[]; bySym: Map<
 
 /* ─────────────── Today ─────────────── */
 /* Good morning, afternoon or evening by the clock in India (IST). */
+/** The newest delayed quote's time in India, for the score map's basis line. */
+function liveStamp(live: Map<string, LiveQ>): string | null {
+  let t = 0; for (const q of live.values()) if (q.t > t) t = q.t;
+  return t ? new Date(t * 1000).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' }) + ' IST' : null;
+}
 function greeting(now: number | null): string {
   if (!now) return 'Research';
   const h = new Date(now + 330 * 60_000).getUTCHours();
@@ -258,6 +263,7 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
 
       {!tiles.length && !p.screenFailed && <div className="price-map nb-map-wait" aria-hidden="true" />}
       <PriceMap title="Large caps" rows={tiles} open={p.open} state={p.liveState} offline={p.offline} largeCaps />
+      <ScoreMap stocks={p.stocks} live={p.live} watch={p.watch} open={p.open} stamp={liveStamp(p.live)} />
       <NotebookIndex {...p} />
 
       <StudyCard study={p.study} />
@@ -278,7 +284,6 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
       <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...p.stocks.map(s => s.sym)]}
         summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />
       <BooksPnl />
-      <NseMarket />
       <RadarCard />
     </>
   );
@@ -308,7 +313,7 @@ function BooksPnl() {
     const id = window.setInterval(() => { if (!document.hidden) load(); }, 60_000);
     return () => { c.abort(); window.clearInterval(id); };
   }, []);
-  return <PnlBrief title="Paper books, P&L" books={s.books} state={s.state} missing={s.missing} live={live.books} open={live.open} />;
+  return <BooksStrip books={s.books} state={s.state} missing={s.missing} live={live.books} open={live.open} />;
 }
 
 /* The notebook's index (21 Dec 2026, owner: "all 4 same design"): the home opens on the companies themselves, not an

@@ -1,7 +1,7 @@
 import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
-import { SmartStack, type StackCard } from '@askakshay/ui/components/SmartStack.tsx';
+import { type StackCard } from '@askakshay/ui/components/SmartStack.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 import { BookBrief } from '@askakshay/ui/components/PnlBrief.tsx';
 import { DetailPanel, ReviewCard } from '@askakshay/ui/components/ReviewCard.tsx';
@@ -19,6 +19,7 @@ import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
 import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import type { PaperPosition } from '@askakshay/ui/position';
 import { priceLoader } from '@askakshay/ui/power-chart';
+import { BookMap, MonthClock, screenBars } from './Next.tsx';
 const pctWords = (v: number) => fmt.pct(v);
 
 function readHash(): { tab: Tab; sym: string | null } {
@@ -214,9 +215,6 @@ function nextRun(lastRun: string | null): string | null {
   /* Written by hand, not with toLocaleDateString: the server's and the phone's date formats differ, and the page must match. */
   return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][t.getUTCDay()]} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
 }
-/* The statement's total line only when shares and cash add up to the book value to the rupee: a sum that does not
-   reconcile is never printed as one. */
-const reconciles = (d: RbData) => d.account.shares != null && d.account.cash != null && d.account.equity != null && Math.abs(d.account.shares + d.account.cash - d.account.equity) < 1;
 /* Practice (20 Dec 2026): the Gate and the Plan as a tab, the visitor's own space, kept on this device. */
 function Practice() {
   const links: [string, string, string][] = [
@@ -242,28 +240,9 @@ function Today(p: P) {
   const estimate = useMemo(() => markedPortfolio(d, p.marks), [d, p.marks]);
   const settled=settledBook(d.open.map(x=>({mark:x.last,markDay:x.markDay})),p.state);
   const live = estimate.total > 0 && estimate.covered === estimate.total;
-  /* What moved the book: rupees since the published close where every entry has a later quote, else that close's own day move. */
-  const movers = d.open.flatMap((e) => {
-    const m = p.marks[e.id];
-    const v = live ? (m?.source === 'delayed' && e.qty != null && e.last != null ? e.qty * (m.px - e.last) : null) : e.closeMove ?? null;
-    return v == null || !Number.isFinite(v) ? [] : [{ e, v }];
-  }).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 3);
-  const due = warnings.length;
-  const stack: StackCard[] = [
-    { id: 'due', title: 'Due this week', count: due ? `${due} flagged` : 'None flagged', urgent: warnings.some((c) => c.kind === 'alert'),
-      rows: warnings.slice(0, 3).map((c) => { const e = d.open.find((x) => c.key.endsWith(x.id)); return { key: c.key, label: c.sym, note: screenName(d, c.screen),
-        value: c.flag === 'below-stop' ? 'At or below stop' : c.flag === 'near-stop' ? 'Near stop' : e?.exitBy ? `Out by ${dmy(e.exitBy).replace(/ \d{4}$/, '')}` : 'Limit ends',
-        tone: c.kind === 'alert' ? 'down' : undefined, onClick: () => p.open(c.sym, e?.id) }; }),
-      empty: 'No stop or time-limit warnings on the prices shown.', source: 'A warning records no exit', action: due > 3 ? { label: `All ${due}`, onClick: () => p.go('book') } : { label: 'Holdings', onClick: () => p.go('book') } },
-    { id: 'close', title: `Since the ${d.asOf ? dmy(d.asOf).replace(/ \d{4}$/, '') : 'ledger'} close`, count: live ? `${estimate.covered}/${estimate.total} entries` : undefined,
-      lead: p.offline ? 'Offline. Only the published ledger is shown.' : !estimate.total ? 'No open entries to reprice.' : live ? <><b className="money" data-tone={tone(estimate.sinceClose)}>{rs(estimate.sinceClose, true)}</b>On open entries, before charges</> : settled ? 'Market closed. Largest moves at that close:' : p.checked ? `${estimate.covered ? `Quotes for ${estimate.covered} of ${estimate.total}; the total waits for all.` : 'No comparable later quotes available.'} Largest moves at that close:` : 'Checking for later quotes…',
-      rows: movers.map(({ e, v }) => ({ key: e.id, label: e.sym, note: screenName(d, e.screen), value: live ? rs(v, true) : fmt.pct(v), tone: tone(v), onClick: () => p.open(e.sym, e.id) })),
-      source: live ? `Yahoo Finance, delayed · ${estimate.stamp?.split(' – ').pop()}` : 'Published ledger marks', action: { label: 'Entries', href: '/calls/' } },
-    ...(visit ? [visit] : []),
-  ];
-  if (!due) stack.push(stack.shift()!);
   const [split, setSplit] = useState<string | null>(null);
   const [scr, setScr] = useState<string | null>(null);
+  const bar = screenBars(d);
   return (
     <>
       <section className="hero card rb-book" aria-label="Paper portfolio and dated statement">
@@ -281,8 +260,10 @@ function Today(p: P) {
         <ul className="rb-split" aria-label="Where the book stands. Tap a figure for what is in it.">
           <li><SplitBtn k="shares" at={split} set={setSplit}><span>In shares · {d.open.length} {d.open.length === 1 ? 'holding' : 'holdings'}{d.waiting.length > 0 ? `, ${d.waiting.length} waiting` : ''}</span><b>{rs(d.account.shares)}</b></SplitBtn></li>
           <li><SplitBtn k="cash" at={split} set={setSplit}><span>Cash</span><b>{rs(d.account.cash)}</b></SplitBtn></li>
-          {reconciles(d) && <li className="rb-total"><SplitBtn k="value" at={split} set={setSplit}><span>Book value</span><b>{rs(d.account.equity)}</b></SplitBtn></li>}
           <li className="rb-pl"><SplitBtn k="pl" at={split} set={setSplit}><span>Open P&amp;L, after charges</span><Money v={d.account.openNet} /></SplitBtn></li>
+          <li className="rbx-static"><span>Booked · {d.pnl?.booked.n ?? d.stats.n} closed</span><Money v={d.account.bookedNet} /></li>
+          {d.pnl?.fromPeak && <li className="rbx-static"><span>From the best close, {dmy(d.pnl.fromPeak.peakDate).replace(/ \d{4}$/, '')}</span><Money v={d.pnl.fromPeak.value} /></li>}
+          {d.stats.n > 0 && <li className="rbx-static"><span>Closed entries that made money</span><b>{d.stats.wins} of {d.stats.n}</b></li>}
         </ul>
         {split && <SplitDetail k={split} {...p} />}
         <details className="rb-how"><summary>How these figures are made</summary>
@@ -291,17 +272,12 @@ function Today(p: P) {
         </details>
       </section>
 
-      {d.review && <ReviewCard review={d.review} id="rb-review" />}
-
-      {d.pnl && <section className="card pnl-brief rb-pnl" aria-label="Smart P&L"><div className="card-head"><h2>Smart P&amp;L</h2></div><BookBrief b={d.pnl} linkLabel="Full P&L, screen by screen" /></section>}
-
-      <SmartStack title="At a glance" cards={stack} ready={p.checked || p.offline} />
-
-      <Desk names={[...warnings.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
-        summary={warnings.length ? 'Review ' + new Set(warnings.map(c => c.sym)).size + ' flagged companies' : 'Review the paper portfolio'} open={p.open} />
+      {visit && <p className="rbx-visit"><b>Since your last visit</b> {visit.count}: {visit.rows.map((r) => `${r.label.toLowerCase()} ${r.value}`).join(' · ')}</p>}
+      <BookMap d={d} marks={p.marks} open={p.open} checked={p.checked} offline={p.offline} settled={settled} live={live} stamp={estimate.stamp?.split(' – ').pop() ?? null} />
+      <MonthClock d={d} marks={p.marks} open={p.open} nextRun={nextRun(lastRunOf(d))} lastRun={lastRunOf(d)} />
 
       <section aria-labelledby="h-scr">
-        <div className="sec-head"><h2 id="h-scr">Three screens</h2><button type="button" className="link" onClick={() => p.go('screens')}>Compare</button></div>
+        <div className="sec-head"><h2 id="h-scr">Screen against screen</h2><button type="button" className="link" onClick={() => p.go('screens')}>The review</button></div>
         <div className="scr-grid">
           <div className="scr-th" aria-hidden="true"><span>Screen</span><span>Open</span><span>Net</span></div>
           {d.screens.map((s) => (
@@ -309,10 +285,12 @@ function Today(p: P) {
               <span className="scr-name"><i className="scr-dot" data-scr={s.id} aria-hidden="true" />{s.name}</span>
               <b className="scr-n"><Roll value={s.open} dp={0} /><span className="sr"> open</span></b>
               <span className="scr-net"><span className="sr">net after charges </span><Money v={s.net} /></span>
+              <svg className="rbx-bar" aria-hidden="true"><rect width="100%" height="6" rx="3" className="rbx-bar-bg" /><rect width={`${bar(s).toFixed(1)}%`} height="6" rx="3" data-tone={tone(s.net)} /></svg>
             </button>
           ))}
         </div>
         {scr && <ScreenDetail id={scr} {...p} />}
+        {d.pnl?.up && d.pnl?.down && <p className="rbx-movers"><span>Best single trade <b>{d.pnl.up.sym}</b> <Money v={d.pnl.up.value} /></span><span>Worst single trade <b>{d.pnl.down.sym}</b> <Money v={d.pnl.down.value} /></span><small>Across every entry, closed and open, after charges</small></p>}
         {nextRun(lastRunOf(d)) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(lastRunOf(d))}, from Friday's close.</p>}
       </section>
 
@@ -528,6 +506,7 @@ function Record(p: P) {
         </div>
         <p className="muted">{d.stats.n < 30 ? `${d.stats.n} closed entries. A short record says little; it is kept in the open so it can be judged later.` : 'Still a paper record, not proof of an edge.'}</p>
       </section>
+      {d.pnl && <section className="card pnl-brief rb-pnl" aria-label="Smart P&L"><div className="card-head"><h2>Smart P&amp;L</h2></div><BookBrief b={d.pnl} linkLabel="Full P&L, screen by screen" /></section>}
       <section className="card" aria-labelledby="h-closes">
         <div className="card-head"><h2 id="h-closes">Latest results</h2><a className="link" href="/record/">Full record</a></div>
         {!d.closed.length && <p className="muted">No entry has closed yet.</p>}

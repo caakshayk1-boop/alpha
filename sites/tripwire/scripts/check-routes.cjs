@@ -41,10 +41,12 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.goto(base + '/');
     await pg.locator('nav.tabbar-m button').first().waitFor();
     await pg.waitForFunction(() => !document.querySelector('astro-island')?.hasAttribute('ssr'));
-    // 20 Dec 2026, the night console: five tabs, the night's line and wire first, then the closed record in R.
+    // 20 Dec 2026, the night console: five tabs. 29 Dec 2026: the book's figure first (with the closed record in R as its first
+    // tile), then the night's line and its five counts.
     assert.equal(await pg.locator('nav.tabbar-m button').count(), 5);
-    assert.match(await pg.locator('.hub-view > section').first().innerText(), /Rules ran[\s\S]*skipped[\s\S]*open/i);
-    assert.match(await pg.locator('.tw-rec').first().innerText(), /Closed record[\s\S]*closes[\s\S]*R/i);
+    assert.match(await pg.locator('.hub-view > section').first().innerText(), /The book[\s\S]*Closed record/i);
+    assert.match(await pg.locator('.tw-night').innerText(), /Rules ran[\s\S]*skipped[\s\S]*open/i);
+    assert.match(await pg.locator('.tw-rec').first().innerText(), /Closed record[\s\S]*R[\s\S]*closes/i);
     // During the closing auction the same strip reads "Closing auction: published close marks…" instead; accept either.
     assert.match(await pg.getByText(/Some delayed quotes could not be checked|Closing auction: published close marks/).first().innerText(), /published close/);
     await pg.locator('nav.tabbar-m button', { hasText: 'Record' }).click();
