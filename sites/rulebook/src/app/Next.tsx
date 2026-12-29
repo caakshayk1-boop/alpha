@@ -87,7 +87,7 @@ export function BookMap({ d, marks, open, checked, offline, settled, live, stamp
   const status = since + (offline ? 'Offline. Only the published ledger is shown.' : !rows.length ? 'No open entries to reprice.' : live ? `delayed Yahoo Finance quotes · ${stamp ?? ''}` : settled ? 'Market closed. Tiles show the published close.' : checked ? 'No comparable later quotes available. Tiles show the published close.' : 'Checking for later quotes…');
   return (
     <section className="card rbx-map" aria-labelledby="h-map">
-      <div className="card-head"><h2 id="h-map">The book at a glance</h2><span className="muted">{rows.length} + cash</span></div>
+      <div className="card-head"><h2 id="h-map">The book at a glance</h2><a className="link" href="/calls/">All {rows.length} entries</a></div>
       <p className="rbx-cap">Each tile is a holding, sized by what it is worth and tinted by its move since entry, grouped by the screen that bought it.</p>
       <svg className="rbx-svg" role="group" aria-label="The book: holdings by screen, and cash">{tiles}{labels}</svg>
       <ul className="rbx-legend" aria-label="Screens">{groups.map((g) => <li key={g.s.id}><i className="scr-dot" data-scr={g.s.id} aria-hidden="true" />{g.s.name}<b>{lakh(g.v)}</b></li>)}<li><i className="rbx-cash-dot" aria-hidden="true" />Cash<b>{lakh(cash)}</b></li></ul>
