@@ -33,7 +33,7 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
     {facts && <CompanyPriceStrip sym={sym} facts={facts} snapshotDay={snapshotDay} chart={data} loadError={error} />}
     <figure className="panel alpha-price" aria-label={`Price history for ${sym}`}>
       <header className="ap-head"><div><p className="ap-label">Historical price · NSE</p><h2 className="t-heading">Price history</h2></div></header>
-      <PowerChart name={sym} load={load} live={live} range="1Y" hours {...layers} {...POSITION_LAYERS} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
+      <PowerChart name={sym} load={load} live={live} range="MAX" hours {...layers} {...POSITION_LAYERS} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
       <PositionSummary state={pos} live={live} />
     </figure></>;
 }

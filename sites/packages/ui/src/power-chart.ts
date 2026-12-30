@@ -462,7 +462,8 @@ export function mountChart(host: HTMLElement, options: ChartOptions): PowerChart
   /* RSI is asked for each time (owner, 23 Dec 2026): it is never kept, and one kept before this is not read. */
   let prefs = parseLayerPrefs(read(o.layersKey), ['volume', 'ma20', 'ma200', 'compare', 'levels', 'markers']), rsi = false;
   let kind: 'line' | 'candles' = 'line'; try { const j = JSON.parse(read(o.styleKey) ?? 'null') as { version?: number; kind?: string }; if (j?.version === 1 && j.kind === 'candles') kind = 'candles'; } catch { /* no kept style */ }
-  let range: RangeId | null = o.range ?? (o.ranges.includes('1Y') ? '1Y' : o.ranges[o.ranges.length - 1]), wanted: RangeId = range, unit: Unit | 'auto' = 'auto', log: boolean | null = null;
+  /* 30 Dec 2026 (owner): every chart opens on its longest period, Max, unless its page asks for another. */
+  let range: RangeId | null = o.range ?? o.ranges[o.ranges.length - 1], wanted: RangeId = range, unit: Unit | 'auto' = 'auto', log: boolean | null = null;
   let win: [number, number] | null = null;            // rows [a, b] of the drawn set
   let z: Scene | null = null, shown: View | null = null, target: View | null = null, raf = 0, hover: number | null = null, gauge: [number, number] | null = null, dead = false;
   const flights = new Map<SetId, AbortController>(), failed = new Set<SetId>();
