@@ -160,3 +160,4 @@ html[data-id=ledger] .rb .rbx-rank-pct{font:600 13px/1 var(--font-mono);text-ali
 html[data-id=ledger] .rb .rbx-rank-pct[data-tone=up]{color:var(--up)}html[data-id=ledger] .rb .rbx-rank-pct[data-tone=down]{color:var(--down)}
 html[data-id=ledger] .rb .rbx-facts small{white-space:normal;overflow:visible}
 @media (prefers-reduced-motion:reduce){html[data-id=ledger] .rb :is(.rbx-seg,.rbx-rank-bar rect){animation:none}}
+html[data-id=ledger] .rb .rbx-over{stroke:var(--card);stroke-width:1.4;vector-effect:non-scaling-stroke}

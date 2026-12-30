@@ -35,7 +35,9 @@ export function BookMap({ d, marks, open, checked, offline, settled, live, stamp
   const total = shares + cash;
   const groups = d.screens.map((s) => { const g = rows.filter((r) => r.e.screen === s.id); return { s, n: g.length, v: g.reduce((a, r) => a + r.value, 0) }; }).filter((g) => g.v > 0);
   const share = (v: number) => (total > 0 ? (v / total) * 100 : 0);
-  const reach = Math.max(10, ...rows.map((r) => Math.abs(r.pct ?? 0)));
+  /* The scale runs to the second-largest move, so one outlier cannot flatten every other bar; a move past it ends in a notch. */
+  const mags = rows.map((r) => Math.abs(r.pct ?? 0)).sort((a, b) => b - a);
+  const reach = Math.max(10, mags[1] ?? mags[0] ?? 10);
   const X = (p: number) => 50 + (Math.max(-reach, Math.min(reach, p)) / reach) * 48;
   let x0 = 0;
   const biggest = [...rows].sort((a, b) => b.value - a.value)[0];
@@ -61,7 +63,7 @@ export function BookMap({ d, marks, open, checked, offline, settled, live, stamp
       <ol className="rbx-rank">{rows.map((r) => { const p = r.pct ?? 0; const a = X(0), b = X(p); return (
         <li key={r.e.id}><button type="button" onClick={() => open(r.e.sym, r.e.id)} aria-label={`${r.e.sym}, ${screenName(d, r.e.screen)}: ${rs(r.value)} held, ${r.pct != null ? fmt.pct(r.pct) : 'no move'} since entry`}>
           <span className="rbx-rank-id"><i className="scr-dot" data-scr={r.e.screen} aria-hidden="true" /><b>{r.e.sym}</b><small>{lakh(r.value)}</small></span>
-          <svg className="rbx-rank-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="50" x2="50" y1="0" y2="10" className="rbx-zero" />{r.pct != null && <rect x={Math.min(a, b)} y="2" width={Math.max(0.8, Math.abs(b - a))} height="6" rx="1.2" data-tone={tone(r.pct)} />}</svg>
+          <svg className="rbx-rank-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><line x1="50" x2="50" y1="0" y2="10" className="rbx-zero" />{r.pct != null && <rect x={Math.min(a, b)} y="2" width={Math.max(0.8, Math.abs(b - a))} height="6" rx="1.2" data-tone={tone(r.pct)} />}{Math.abs(p) > reach && <line x1={p > 0 ? 97 : 3} x2={p > 0 ? 97 : 3} y1="0" y2="10" className="rbx-over" />}</svg>
           <span className="rbx-rank-pct" data-tone={tone(r.pct)}>{r.pct != null ? fmt.pct(r.pct, 1) : '—'}</span>
         </button></li>
       ); })}</ol>
