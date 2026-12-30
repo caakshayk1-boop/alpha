@@ -989,7 +989,7 @@ async function loadChart(s){
  if(!box.isConnected)return
  const host=document.createElement('div'),x=by.get(s)
  box.replaceChildren(host)
- stockChart={s,chart:k.mountChart(host,{name:s,size:'sheet',range:'1D',load:k.priceLoader(s),live:x?.ts?{px:x.price,t:x.ts}:null,defaultLayers:['levels','markers'],...chartKeys})}
+ stockChart={s,chart:k.mountChart(host,{name:s,size:'sheet',range:'MAX',load:k.priceLoader(s),live:x?.ts?{px:x.price,t:x.ts}:null,defaultLayers:['levels','markers'],...chartKeys})}
  }catch{box.innerHTML=chartGone('retryChart:'+s)}
  loadPaper(s)
 }
@@ -1371,7 +1371,7 @@ async function placeIndex(){
  const flow=k.startsWith('flow:')?metrics[+k.slice(5)][1]:null
  if(flow){mine.chart=kit.mountChart(mine.host,{name:metrics[+k.slice(5)][0],size:'sheet',unit:'value',data:{full:{t:flow.map((v,i)=>Date.parse(D.flows[i].date)/1000+36000),c:flow}},format:v=>pnl(v)+' Cr',axis:v=>fmt(v,0),seriesLabel:'Net, that day'});return}
  const day=indexDay(k)
- mine.chart=kit.mountChart(mine.host,{name:instruments[k],size:'sheet',range:'1D',basis:'',format:v=>fmt(v,currencyDigits(k)),data:day?{day}:{},load:(set,signal)=>indexPrices(kit,k,set,signal),live:indexLive(k),...chartKeys})
+ mine.chart=kit.mountChart(mine.host,{name:instruments[k],size:'sheet',range:'MAX',basis:'',format:v=>fmt(v,currencyDigits(k)),data:day?{day}:{},load:(set,signal)=>indexPrices(kit,k,set,signal),live:indexLive(k),...chartKeys})
  }catch{if(indexChart===mine)mine.host.innerHTML=chartGone('retryIndex')}
 }
 const indexLive=k=>{const q=pack?.tape?.[k];return q?{px:q[0],t:q[2]}:null}

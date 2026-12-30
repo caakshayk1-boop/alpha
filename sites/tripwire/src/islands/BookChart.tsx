@@ -8,7 +8,7 @@ import '../styles/book-chart.css';
  * lines (lib/positions.ts, the same positions the summary under the chart explains); fills, target hits and exits are markers. Both
  * are this page's subject, so they start on; averages, RSI and volume start off (§8.7). */
 export const bookChart = (sym: string, levels: Level[], markers: Marker[]) => ({
-  name: sym, range: '6M' as const, levels, markers, levelsLabel: 'Book levels', markersLabel: 'Fills and exits', defaultLayers: ['levels', 'markers'],
+  name: sym, range: 'MAX' as const, levels, markers, levelsLabel: 'Book levels', markersLabel: 'Fills and exits', defaultLayers: ['levels', 'markers'],
   layersKey: 'tripwire-chart-layers-v1', styleKey: 'tripwire-chart-style-v1',
 });
 export default function BookChart({ sym, levels, markers }: { sym: string; levels: Level[]; markers: Marker[] }) {
