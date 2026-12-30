@@ -133,3 +133,31 @@ html[data-id=ledger] .hub.rb .pos button[data-flag] .pos-bar i{background:var(--
 html[data-id=ledger] .hub.rb .rb-stat-wrap b,html[data-id=ledger] .hub.rb .fact b{overflow-wrap:normal;white-space:nowrap}
 html[data-id=ledger] .hub.rb .pos-id .scr-dot{align-self:center;flex:none}
 html[data-id=ledger] .hub.rb .rbx-open .hero-sub b{white-space:nowrap}
+/* ───────── The book at a glance, rebuilt (30 Dec 2026): one allocation bar and a ranked list ───────── */
+html[data-id=ledger] .rb .rbx-split{display:flex;justify-content:space-between;gap:10px;margin:2px 0 6px;font-size:12.5px;color:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-split b{color:var(--ink);font-family:var(--font-mono);font-weight:600}
+html[data-id=ledger] .rb .rbx-alloc{display:block;width:100%;height:14px;border-radius:7px;overflow:hidden}
+html[data-id=ledger] .rb .rbx-seg{transform-box:fill-box;transform-origin:left;animation:rbx-grow .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rbx-grow{from{transform:scaleX(0)}}
+html[data-id=ledger] .rb .rbx-seg[data-scr=piotroski]{fill:var(--s-pio)}html[data-id=ledger] .rb .rbx-seg[data-scr=quality-momentum]{fill:var(--s-qm)}
+html[data-id=ledger] .rb .rbx-seg[data-scr=conservative-quality]{fill:var(--s-cq)}html[data-id=ledger] .rb .rbx-seg[data-scr=magic-formula]{fill:var(--s-mf)}
+html[data-id=ledger] .rb .rbx-seg[data-scr=cash]{fill:color-mix(in oklab,var(--ink-2) 28%,var(--card))}
+html[data-id=ledger] .rb .rbx-legend small{margin-left:4px;font-size:11px;color:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-rank-head{display:flex;justify-content:space-between;margin:14px 0 2px;font:600 10.5px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-rank{list-style:none;margin:0;padding:0}
+html[data-id=ledger] .rb .rbx-rank li+li{border-top:1px solid color-mix(in oklab,var(--line) 70%,transparent)}
+html[data-id=ledger] .rb .rbx-rank button{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(70px,1fr) 52px;gap:10px;align-items:center;width:100%;min-height:40px;padding:5px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+html[data-id=ledger] .rb .rbx-rank button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+html[data-id=ledger] .rb .rbx-rank-id{display:flex;align-items:baseline;gap:6px;min-width:0}
+html[data-id=ledger] .rb .rbx-rank-id .scr-dot{flex:none;width:8px;height:8px;border-radius:2px;align-self:center}
+html[data-id=ledger] .rb .rbx-rank-id b{font:600 13.5px/1.2 var(--font-mono);white-space:nowrap}
+html[data-id=ledger] .rb .rbx-rank-id small{font-size:11.5px;color:var(--ink-2);white-space:nowrap}
+html[data-id=ledger] .rb .rbx-rank-bar{display:block;width:100%;height:12px;overflow:visible}
+html[data-id=ledger] .rb .rbx-zero{stroke:color-mix(in oklab,var(--ink) 30%,transparent);stroke-width:.6;vector-effect:non-scaling-stroke}
+html[data-id=ledger] .rb .rbx-rank-bar rect[data-tone=up]{fill:var(--up)}html[data-id=ledger] .rb .rbx-rank-bar rect[data-tone=down]{fill:var(--down)}html[data-id=ledger] .rb .rbx-rank-bar rect[data-tone=flat]{fill:var(--ink-2)}
+html[data-id=ledger] .rb .rbx-rank-bar rect{transform-box:fill-box;transform-origin:center;animation:rbx-grow .5s .1s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=ledger] .rb .rbx-rank-pct{font:600 13px/1 var(--font-mono);text-align:right;font-variant-numeric:tabular-nums}
+html[data-id=ledger] .rb .rbx-rank-pct[data-tone=up]{color:var(--up)}html[data-id=ledger] .rb .rbx-rank-pct[data-tone=down]{color:var(--down)}
+html[data-id=ledger] .rb .rbx-facts small{white-space:normal;overflow:visible}
+@media (prefers-reduced-motion:reduce){html[data-id=ledger] .rb :is(.rbx-seg,.rbx-rank-bar rect){animation:none}}
+html[data-id=ledger] .rb .rbx-over{stroke:var(--card);stroke-width:1.4;vector-effect:non-scaling-stroke}
