@@ -1,7 +1,7 @@
 {
  "schema": "rulebook-ledger/1",
- "as_of": "2026-12-29",
- "built_on": "2026-12-29T11:41:39.809Z",
+ "as_of": "2026-12-30",
+ "built_on": "2026-12-30T11:16:55.938Z",
  "config": {
   "charges_version": "in-delivery-1",
   "stop_pct": 20,
@@ -8080,7 +8080,7 @@
    "screen_id": "quality-momentum",
    "symbol": "CUPID",
    "first_listed_run": "2026-12-18",
-   "status": "open",
+   "status": "closed",
    "fills": [
     {
      "date": "2026-12-18",
@@ -8113,11 +8113,43 @@
        "amount": 49.4885
       }
      ]
+    },
+    {
+     "date": "2026-12-30",
+     "side": "sell",
+     "qty": 745,
+     "price": 332.14,
+     "charges": [
+      {
+       "kind": "brokerage",
+       "amount": 0
+      },
+      {
+       "kind": "stt",
+       "amount": 247.4443
+      },
+      {
+       "kind": "exchange",
+       "amount": 7.3491
+      },
+      {
+       "kind": "sebi",
+       "amount": 0.2474
+      },
+      {
+       "kind": "gst",
+       "amount": 1.3674
+      },
+      {
+       "kind": "dp",
+       "amount": 15.34
+      }
+     ]
     }
    ],
    "stop": 332.14,
    "exit_after": null,
-   "exit_reason": null,
+   "exit_reason": "stop",
    "voided": null,
    "rule": {
     "stop_pct": 25,
@@ -13786,12 +13818,62 @@
    "unrealised": -57113.51,
    "open_n": 13,
    "benchmark_close": 23656.8
+  },
+  {
+   "date": "2026-12-30",
+   "screen_id": "conservative-quality",
+   "equity": -84379.06,
+   "committed": 3945575.47,
+   "realised": -39670.02,
+   "unrealised": -44709.04,
+   "open_n": 4,
+   "benchmark_close": 23443.05
+  },
+  {
+   "date": "2026-12-30",
+   "screen_id": "magic-formula",
+   "equity": -215705.47,
+   "committed": 3296757.65,
+   "realised": -215705.47,
+   "unrealised": 0,
+   "open_n": 0,
+   "benchmark_close": 23443.05
+  },
+  {
+   "date": "2026-12-30",
+   "screen_id": "piotroski",
+   "equity": 84330.18,
+   "committed": 3283991.45,
+   "realised": 76109.04,
+   "unrealised": 8221.14,
+   "open_n": 4,
+   "benchmark_close": 23443.05
+  },
+  {
+   "date": "2026-12-30",
+   "screen_id": "quality-momentum",
+   "equity": 31253.51,
+   "committed": 4601372.45,
+   "realised": 29920.6,
+   "unrealised": 1332.91,
+   "open_n": 4,
+   "benchmark_close": 23443.05
+  },
+  {
+   "date": "2026-12-30",
+   "screen_id": "all",
+   "equity": -184500.84,
+   "committed": 15127697.02,
+   "realised": -149345.85,
+   "unrealised": -35154.99,
+   "open_n": 12,
+   "benchmark_close": 23443.05
   }
  ],
  "aggregates": [
   {
    "screen_id": "conservative-quality",
-   "as_of": "2026-12-29",
+   "as_of": "2026-12-30",
    "n_picks": 12,
    "n_open": 4,
    "n_closed": 8,
@@ -13806,7 +13888,7 @@
   },
   {
    "screen_id": "magic-formula",
-   "as_of": "2026-12-29",
+   "as_of": "2026-12-30",
    "n_picks": 10,
    "n_open": 0,
    "n_closed": 10,
@@ -13821,7 +13903,7 @@
   },
   {
    "screen_id": "piotroski",
-   "as_of": "2026-12-29",
+   "as_of": "2026-12-30",
    "n_picks": 10,
    "n_open": 4,
    "n_closed": 6,
@@ -13836,32 +13918,32 @@
   },
   {
    "screen_id": "quality-momentum",
-   "as_of": "2026-12-29",
+   "as_of": "2026-12-30",
    "n_picks": 14,
-   "n_open": 5,
-   "n_closed": 9,
+   "n_open": 4,
+   "n_closed": 10,
    "n_void": 0,
-   "win_rate": 0.67,
-   "expectancy_r": 0.15,
+   "win_rate": 0.6,
+   "expectancy_r": 0.04,
    "avg_win": 31720.62,
-   "avg_loss": -25753.68,
-   "max_drawdown": -149830.57,
+   "avg_loss": -40100.77,
+   "max_drawdown": -176591.99,
    "longest_losing_streak": 2,
-   "honesty": "n = 9 — too few to conclude anything"
+   "honesty": "n = 10 — too few to conclude anything"
   },
   {
    "screen_id": "all",
-   "as_of": "2026-12-29",
+   "as_of": "2026-12-30",
    "n_picks": 46,
-   "n_open": 13,
-   "n_closed": 33,
+   "n_open": 12,
+   "n_closed": 34,
    "n_void": 0,
-   "win_rate": 0.39,
-   "expectancy_r": -0.08,
+   "win_rate": 0.38,
+   "expectancy_r": -0.1,
    "avg_win": 24576.95,
-   "avg_loss": -19285.2,
-   "max_drawdown": -376955.93,
-   "longest_losing_streak": 7,
+   "avg_loss": -22326.01,
+   "max_drawdown": -438139.47,
+   "longest_losing_streak": 8,
    "honesty": null
   }
  ],
