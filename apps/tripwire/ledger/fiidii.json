@@ -1,6 +1,6 @@
 {
  "schema": "tripwire-fiidii/1",
- "updated": "2026-12-29T19:24:52.722Z",
+ "updated": "2026-12-30T18:44:51.011Z",
  "source": "NSE fiidiiTradeReact (provisional)",
  "rows": [
   {
@@ -378,6 +378,19 @@
     "buy": 14085.27,
     "sell": 16179.36,
     "net": -2094.09
+   }
+  },
+  {
+   "date": "2026-12-30",
+   "fii": {
+    "buy": 13379.39,
+    "sell": 13748.47,
+    "net": -369.08
+   },
+   "dii": {
+    "buy": 43576.54,
+    "sell": 41097.16,
+    "net": 2479.38
    }
   }
  ],
