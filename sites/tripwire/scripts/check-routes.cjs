@@ -45,7 +45,8 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     // tile), then the night's line and its five counts.
     assert.equal(await pg.locator('nav.tabbar-m button').count(), 5);
     assert.match(await pg.locator('.hub-view > section').first().innerText(), /The book[\s\S]*Closed record/i);
-    assert.match(await pg.locator('.tw-night').innerText(), /Rules ran[\s\S]*skipped[\s\S]*open/i);
+    // 31 Dec 2026: four counts; the open count left this strip (the book card and Needs a look both give it).
+    assert.match(await pg.locator('.tw-night').innerText(), /Rules ran[\s\S]*skipped[\s\S]*due/i);
     assert.match(await pg.locator('.tw-rec').first().innerText(), /Closed record[\s\S]*R[\s\S]*closes/i);
     // During the closing auction the same strip reads "Closing auction: published close marks…" instead; accept either.
     assert.match(await pg.getByText(/Some delayed quotes could not be checked|Closing auction: published close marks/).first().innerText(), /published close/);

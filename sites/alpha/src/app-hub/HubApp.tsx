@@ -19,9 +19,8 @@ import { TABS, MORE, type Tab } from './nav.ts';
 import { moveContext } from '../lib/move-context.ts';
 import { proShell } from '@askakshay/ui/pro/shell';
 import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
-import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
+import PowerChart from '@askakshay/ui/components/PowerChartLazy.tsx';
 import type { SetId } from '@askakshay/ui/power-chart';
-import { priceSets } from '../lib/price-sets.ts';
 
 const STARTERS = ['RELIANCE', 'HDFCBANK', 'TCS', 'INFY', 'ICICIBANK', 'BHARTIARTL', 'ITC', 'LT'];
 const EMPTY = new Map<string, LiveQ>();
@@ -187,7 +186,7 @@ export default function HubApp({ study, studies = [], edition = null }: { study?
             <button type="button" className="hub-find hub-more-btn" onClick={() => setMore(true)} aria-label="Explore Alpha"><Icon name="grid" /></button>
           </div>
         </header>
-        <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot hub-live" data-on={liveState?.phase === 'continuous' || undefined} aria-hidden="true" /><b>{status}</b></a></div>
+        <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot hub-live" data-on={liveState?.phase === 'continuous' || undefined} aria-hidden="true" /><b>{status}</b></a>{/* 31 Dec 2026 (lighter home): the Radar card on Today became this one link. */}<a className="pro-status hub-radar" href={RADAR}>Live market in Radar</a></div>
 
         {offline && <p className="alpha-data-notice" role="status">Quotes cannot update while offline. Any saved figures keep their original dates.</p>}
         <div className="hub-view" key={tab}>
@@ -285,7 +284,6 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
       <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...p.stocks.map(s => s.sym)]}
         summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />
       <BooksPnl />
-      <RadarCard />
     </>
   );
 }
@@ -566,16 +564,6 @@ function Screen(p: Ctx) {
 }
 
 const RADAR = 'https://radar.askakshay.com';
-function RadarCard() {
-  return (
-    <section className="card nb-radar" aria-labelledby="h-radar">
-      <div className="card-head"><h2 id="h-radar">The live market is in Radar</h2></div>
-      <p className="muted">Indices, the heat map, fund flows, the daily brief and market news live in Radar, the family's market app. Alpha keeps the research on each company.</p>
-      <nav className="nb-quick" aria-label="Radar">{[['/markets', 'Markets'], ['/news', 'News'], ['/', 'Daily brief']].map(([path, label]) => <a key={path} href={RADAR + path}>{label}</a>)}</nav>
-    </section>
-  );
-}
-
 /* ─────────────── Watch ─────────────── */
 function Watch(p: Ctx & { find: () => void }) {
   return (
@@ -690,7 +678,8 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
     return () => { active = false; };
   }, [pull, minute, sym]);
   const session = useMemo(() => (bars?.sym === sym ? { day: followIntraday(bars.day, tick) } : undefined), [bars, tick, sym]);
-  const chartLoad = useMemo(() => { const daily = priceSets(sym, s?.price, s?.asOf); return (set: SetId, signal: AbortSignal) => (set === 'day' ? pull(-1) : daily(set, signal)); }, [pull, sym, s?.price, s?.asOf]);
+  // The price sets come with the chart engine (31 Dec 2026): fetched when a chart opens, not with the home.
+  const chartLoad = useMemo(() => { const daily = import('../lib/price-sets.ts').then((m) => m.priceSets(sym, s?.price, s?.asOf)); return (set: SetId, signal: AbortSignal) => (set === 'day' ? pull(-1) : daily.then((f) => f(set, signal))); }, [pull, sym, s?.price, s?.asOf]);
   const news = useMemo(() => p.news.filter((n) => p.match(n).includes(sym)).slice(0, 4), [p.news, p.match, sym]);
   const pos = usePositions(sym), layers = usePositionLayers(pos.list);
   const rb = pos.list?.some((x) => x.book === 'Rulebook') ? [] : p.hub?.rulebook?.bySym[sym] ?? [];

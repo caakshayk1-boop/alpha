@@ -40,9 +40,6 @@ export function BookMap({ d, marks, open, checked, offline, settled, live, stamp
   const reach = Math.max(10, mags[1] ?? mags[0] ?? 10);
   const X = (p: number) => 50 + (Math.max(-reach, Math.min(reach, p)) / reach) * 48;
   let x0 = 0;
-  const biggest = [...rows].sort((a, b) => b.value - a.value)[0];
-  const ranked = rows.filter((r) => r.gain != null);
-  const best = [...ranked].sort((a, b) => b.gain! - a.gain!)[0], worst = [...ranked].sort((a, b) => a.gain! - b.gain!)[0];
   const ahead = rows.filter((r) => (r.pct ?? 0) > 0).length;
   const status = offline ? `Prices: the ${dm(d.asOf)} close. Offline, so only the published ledger shows.` : !rows.length ? 'No open entries.'
     : live ? `Prices: delayed Yahoo Finance quotes, ${stamp ?? ''}.` : settled ? `Prices: the ${dm(d.asOf)} close. Market closed.`
@@ -50,10 +47,8 @@ export function BookMap({ d, marks, open, checked, offline, settled, live, stamp
   return (
     <section className="card rbx-map" aria-labelledby="h-map">
       <div className="card-head"><h2 id="h-map">The book at a glance</h2><a className="link" href="/calls/">All {rows.length} entries</a></div>
-      <div className="rbx-split" aria-hidden="true">
-        <span><b>{lakh(shares)}</b> in {rows.length} holdings · {Math.round(share(shares))}%</span>
-        <span><b>{lakh(cash)}</b> cash · {Math.round(share(cash))}%</span>
-      </div>
+      {/* 31 Dec 2026 (lighter home): the shares-and-cash line left this card; the statement above already shows both, and tapping
+          them opens what is in each. The legend below still gives each screen's and the cash's lakh. */}
       <svg className="rbx-alloc" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={`The book: ${groups.map((g) => `${g.s.name} ${lakh(g.v)}`).join(', ')}, cash ${lakh(cash)}.`}>
         {groups.map((g) => { const w = share(g.v); const r = <rect key={g.s.id} x={x0} y="0" width={Math.max(0, w - 0.5)} height="10" className="rbx-seg" data-scr={g.s.id} />; x0 += w; return r; })}
         <rect x={x0} y="0" width={Math.max(0, 100 - x0)} height="10" className="rbx-seg" data-scr="cash" />
@@ -67,11 +62,6 @@ export function BookMap({ d, marks, open, checked, offline, settled, live, stamp
           <span className="rbx-rank-pct" data-tone={tone(r.pct)}>{r.pct != null ? fmt.pct(r.pct, 1) : '—'}</span>
         </button></li>
       ); })}</ol>
-      <ul className="rbx-facts">
-        {biggest && <li><span>Biggest holding</span><b>{biggest.e.sym}</b><small>{lakh(biggest.value)} · {(share(biggest.value)).toFixed(1)}% of the book</small></li>}
-        {best && <li><span>Most made</span><b data-tone={tone(best.gain)}>{best.e.sym}</b><small>{rs(best.gain, true)}</small></li>}
-        {worst && worst !== best && <li><span>Most lost</span><b data-tone={tone(worst.gain)}>{worst.e.sym}</b><small>{rs(worst.gain, true)}</small></li>}
-      </ul>
       <p className="rbx-foot" role="status">{status} Moves are before charges.</p>
     </section>
   );
@@ -85,12 +75,17 @@ export function MonthClock({ d, marks, open, nextRun, lastRun }: Pick<Q, 'd' | '
   const runDays = nextRunDays(lastRun, from);
   const week = rows.filter((r) => r.days! >= 0 && r.days! <= 7);
   const warn = d.open.filter((e) => { const f = flag(e, marks[e.id]?.px, from); return f === 'below-stop' || f === 'near-stop'; });
+  const quiet = !week.length && !warn.length;
   const X = (days: number) => `${(4 + (Math.max(0, Math.min(span, days)) / span) * 92).toFixed(2)}%`;
   const byDay = new Map<number, typeof rows>();
   for (const r of rows) { const k = Math.round(r.days!); byDay.set(k, [...(byDay.get(k) ?? []), r]); }
   return (
     <section className="card rbx-clock" aria-labelledby="h-due">
       <div className="card-head"><h2 id="h-due">Due this week</h2><span className="muted">{week.length ? `${week.length} reach the limit` : 'None flagged'}{warn.length ? ` · ${warn.length} near a stop` : ''}</span></div>
+      {/* 31 Dec 2026 (lighter home): in a week where nothing reaches its limit and nothing is near a stop, the card is one line naming
+          the next month end; the timeline and the list open under it. */}
+      {quiet && rows[0] && <p className="rbx-quiet">Nothing reaches its one-month limit this week. Next:{' '}<button type="button" className="link rbx-next-name" onClick={() => open(rows[0].e.sym, rows[0].e.id)}>{rows[0].e.sym}</button>{' '}on {dm(rows[0].e.exitBy)}, in {rows[0].days} {rows[0].days === 1 ? 'day' : 'days'}.</p>}
+      {quiet ? <details className="rbx-more"><summary>The month on a timeline</summary>
       <p className="rbx-cap">The one-month limit on a timeline: each holding sits on the day its month ends. Since 29 Dec a name the screen still lists is kept, and its month restarts.</p>
       <svg className="rbx-time" aria-hidden="true">
         <line x1="4%" x2="96%" y1="62" y2="62" className="rbx-axis" />
@@ -106,6 +101,23 @@ export function MonthClock({ d, marks, open, nextRun, lastRun }: Pick<Q, 'd' | '
           <b>{r.e.sym}</b><small>{screenName(d, r.e.screen)}</small>
           <span data-tone={r.days! <= 7 ? 'warn' : undefined}>{r.days! <= 0 ? 'Limit ends at this close' : `${dm(r.e.exitBy)} · ${r.days} ${r.days === 1 ? 'day' : 'days'}`}</span>
         </button></li>))}</ul>
+      </details> : <>
+      <p className="rbx-cap">The one-month limit on a timeline: each holding sits on the day its month ends. Since 29 Dec a name the screen still lists is kept, and its month restarts.</p>
+      <svg className="rbx-time" aria-hidden="true">
+        <line x1="4%" x2="96%" y1="62" y2="62" className="rbx-axis" />
+        {[0, 7, 14, 21, 28].filter((v) => v <= span).map((v) => <g key={v}><line x1={X(v)} x2={X(v)} y1="58" y2="66" className="rbx-axis" /><text x={X(v)} y="80" textAnchor="middle" className="rbx-ax">{v === 0 ? dm(from) : `+${v}d`}</text></g>)}
+        <rect x={X(0)} width={`${((7 / span) * 92).toFixed(2)}%`} y="14" height="52" className="rbx-week" />
+        {runDays != null && runDays <= span && <g><line x1={X(runDays)} x2={X(runDays)} y1="8" y2="66" className="rbx-run" /><text x={X(runDays)} y="7" textAnchor="middle" className="rbx-ax rbx-run-t">Next run</text></g>}
+        {[...byDay.entries()].map(([k, list]) => { const n = list.length; const rr = Math.min(13, 5 + (n - 1) * 1.6); const stop = list.some((r) => r.f === 'below-stop' || r.f === 'near-stop');
+          const net = list.reduce((a, r) => a + (r.e.pnl ?? 0), 0);
+          return <g key={k}><circle cx={X(k)} cy="44" r={rr} className="rbx-pin" data-tone={tone(net)} data-flag={stop ? 'stop' : undefined} />{n > 1 && <text x={X(k)} y="48" textAnchor="middle" className="rbx-pin-n">{n}</text>}</g>; })}
+      </svg>
+      <ul className="rbx-soon">{rows.slice(0, 4).map((r) => (
+        <li key={r.e.id}><button type="button" onClick={() => open(r.e.sym, r.e.id)}>
+          <b>{r.e.sym}</b><small>{screenName(d, r.e.screen)}</small>
+          <span data-tone={r.days! <= 7 ? 'warn' : undefined}>{r.days! <= 0 ? 'Limit ends at this close' : `${dm(r.e.exitBy)} · ${r.days} ${r.days === 1 ? 'day' : 'days'}`}</span>
+        </button></li>))}</ul>
+      </>}
       <p className="rbx-foot">A warning records no exit. The ledger records an exit only at a weekly run or a published close.</p>
     </section>
   );

@@ -47,7 +47,7 @@ html[data-id=tripwire] .tw .twx-visit small{display:block;font-size:11px}
 
 /* ───────── The night, as one strip ───────── */
 html[data-id=tripwire] .tw .twx-night .tw-night-line{font-size:clamp(17px,5vw,20px) !important;margin:0 0 10px}
-html[data-id=tripwire] .tw .twx-run{display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:6px !important;margin:0 0 10px !important;padding:0 !important}
+html[data-id=tripwire] .tw .twx-run{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px !important;margin:0 0 10px !important;padding:0 !important}
 html[data-id=tripwire] .tw .twx-run::before{display:none !important}
 html[data-id=tripwire] .tw .twx-run li{min-width:0}
 html[data-id=tripwire] .tw .twx-run .tw-run-btn{display:grid !important;grid-template-columns:1fr !important;justify-items:center;gap:4px !important;min-height:64px !important;padding:9px 2px 8px !important;border:1px solid var(--line) !important;border-radius:6px !important;background:color-mix(in oklab,var(--paper-2) 60%,transparent) !important;text-align:center !important;position:relative;transition:transform .14s ease-out,border-color .14s}

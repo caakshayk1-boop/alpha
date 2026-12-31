@@ -161,3 +161,10 @@ html[data-id=ledger] .rb .rbx-rank-pct[data-tone=up]{color:var(--up)}html[data-i
 html[data-id=ledger] .rb .rbx-facts small{white-space:normal;overflow:visible}
 @media (prefers-reduced-motion:reduce){html[data-id=ledger] .rb :is(.rbx-seg,.rbx-rank-bar rect){animation:none}}
 html[data-id=ledger] .rb .rbx-over{stroke:var(--card);stroke-width:1.4;vector-effect:non-scaling-stroke}
+/* 31 Dec 2026 (lighter home): the quiet month clock, one line with the timeline under a disclosure. */
+html[data-id=ledger] .rbx-quiet{margin:4px 0 8px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+html[data-id=ledger] .rbx-quiet .link{font:inherit;font-weight:650;color:var(--ink);padding:0;min-height:0}
+html[data-id=ledger] .rbx-more{margin:0 0 6px}
+html[data-id=ledger] .rbx-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13.5px;font-weight:600;color:var(--accent,var(--ink))}
+html[data-id=ledger] .rbx-quiet .rbx-next-name{display:inline !important;margin:0 !important}
+html[data-id=ledger] .rb .rb-next{font-size:13px;line-height:1.5;margin:-4px 2px 18px}
