@@ -15,10 +15,10 @@ import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabe
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
-import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
+import PowerChart from '@askakshay/ui/components/PowerChartLazy.tsx';
 import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import type { PaperPosition } from '@askakshay/ui/position';
-import { priceLoader } from '@askakshay/ui/power-chart';
+import type { SetId } from '@askakshay/ui/power-chart';
 import { BookMap, MonthClock, ScreenStats, EndsBar, screenBars } from './Next.tsx';
 const WORD: Record<number, string> = { 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five' };
 const pctWords = (v: number) => fmt.pct(v);
@@ -242,8 +242,6 @@ function Today(p: P) {
   const settled=settledBook(d.open.map(x=>({mark:x.last,markDay:x.markDay})),p.state);
   const live = estimate.total > 0 && estimate.covered === estimate.total;
   const [split, setSplit] = useState<string | null>(null);
-  const [scr, setScr] = useState<string | null>(null);
-  const bar = screenBars(d);
   return (
     <>
       <section className="hero card rb-book" aria-label="Paper portfolio and dated statement">
@@ -277,23 +275,7 @@ function Today(p: P) {
       <BookMap d={d} marks={p.marks} open={p.open} checked={p.checked} offline={p.offline} settled={settled} live={live} stamp={estimate.stamp?.split(' – ').pop() ?? null} />
       <MonthClock d={d} marks={p.marks} open={p.open} nextRun={nextRun(lastRunOf(d))} lastRun={lastRunOf(d)} />
 
-      <section aria-labelledby="h-scr">
-        <div className="sec-head"><h2 id="h-scr">Screen against screen</h2><button type="button" className="link" onClick={() => p.go('screens')}>The review</button></div>
-        <div className="scr-grid">
-          <div className="scr-th" aria-hidden="true"><span>Screen</span><span>Open</span><span>Net</span></div>
-          {d.screens.map((s) => (
-            <button key={s.id} type="button" className="card scr" data-scr={s.id} aria-expanded={scr === s.id} aria-controls="rb-scr-detail" data-open={scr === s.id || undefined} onClick={() => setScr(scr === s.id ? null : s.id)}>
-              <span className="scr-name"><i className="scr-dot" data-scr={s.id} aria-hidden="true" />{s.name}</span>
-              <b className="scr-n"><Roll value={s.open} dp={0} /><span className="sr"> open</span></b>
-              <span className="scr-net"><span className="sr">net after charges </span><Money v={s.net} /></span>
-              <svg className="rbx-bar" aria-hidden="true"><rect width="100%" height="6" rx="3" className="rbx-bar-bg" /><rect width={`${bar(s).toFixed(1)}%`} height="6" rx="3" data-tone={tone(s.net)} /></svg>
-            </button>
-          ))}
-        </div>
-        {scr && <ScreenDetail id={scr} {...p} />}
-        {d.pnl?.up && d.pnl?.down && <p className="rbx-movers"><span>Best single trade <b>{d.pnl.up.sym}</b> <Money v={d.pnl.up.value} /></span><span>Worst single trade <b>{d.pnl.down.sym}</b> <Money v={d.pnl.down.value} /></span><small>Across every entry, closed and open, after charges</small></p>}
-        {nextRun(lastRunOf(d)) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(lastRunOf(d))}, from Friday's close.</p>}
-      </section>
+      {nextRun(lastRunOf(d)) && <p className="muted rb-next">The next weekly screen run normally publishes on {nextRun(lastRunOf(d))}, from Friday's close.</p>}
 
 
 
@@ -445,7 +427,8 @@ function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
   const [selected, setSelected] = useState(entry);
   const e = matches.find(o => o.id === selected) ?? matches[0];
   const past = d.closed.filter((c) => c.sym === sym);
-  const load = useMemo(() => priceLoader(sym), [sym]);
+  // The loader comes with the chart engine (31 Dec 2026): fetched when a chart opens, not with the home.
+  const load = useMemo(() => { const f = import('@askakshay/ui/power-chart').then((m) => m.priceLoader(sym)); return (set: SetId, signal: AbortSignal) => f.then((g) => g(set, signal)); }, [sym]);
   const quote = state?.quotes.get(sym);
   const seed = useMemo(() => matches.flatMap(seedOf(d)), [d, sym]);
   const pos = usePositions(sym, seed), layers = usePositionLayers(pos.list, e?.id), live = quote?.t != null ? { px: quote.px, t: quote.t } : null;
@@ -481,11 +464,37 @@ function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
 function Fact({ k, v, tone: t }: { k: string; v: string; tone?: string }) { return <div className="fact"><span>{k}</span><b data-tone={t}>{v}</b></div>; }
 
 /* ─────────────── Screens ─────────────── */
+/* Screen against screen (31 Dec 2026): moved from Today to the Screens tab, where the screens are compared week by week. */
+function ScreenRace(p: P) {
+  const { d } = p;
+  const [scr, setScr] = useState<string | null>(null);
+  const bar = screenBars(d);
+  return (
+    <section aria-labelledby="h-scr">
+        <div className="sec-head"><h2 id="h-scr">Screen against screen</h2><button type="button" className="link" onClick={() => document.getElementById('rb-review-screens')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>The review</button></div>
+        <div className="scr-grid">
+          <div className="scr-th" aria-hidden="true"><span>Screen</span><span>Open</span><span>Net</span></div>
+          {d.screens.map((s) => (
+            <button key={s.id} type="button" className="card scr" data-scr={s.id} aria-expanded={scr === s.id} aria-controls="rb-scr-detail" data-open={scr === s.id || undefined} onClick={() => setScr(scr === s.id ? null : s.id)}>
+              <span className="scr-name"><i className="scr-dot" data-scr={s.id} aria-hidden="true" />{s.name}</span>
+              <b className="scr-n"><Roll value={s.open} dp={0} /><span className="sr"> open</span></b>
+              <span className="scr-net"><span className="sr">net after charges </span><Money v={s.net} /></span>
+              <svg className="rbx-bar" aria-hidden="true"><rect width="100%" height="6" rx="3" className="rbx-bar-bg" /><rect width={`${bar(s).toFixed(1)}%`} height="6" rx="3" data-tone={tone(s.net)} /></svg>
+            </button>
+          ))}
+        </div>
+        {scr && <ScreenDetail id={scr} {...p} />}
+        {d.pnl?.up && d.pnl?.down && <p className="rbx-movers"><span>Best single trade <b>{d.pnl.up.sym}</b> <Money v={d.pnl.up.value} /></span><span>Worst single trade <b>{d.pnl.down.sym}</b> <Money v={d.pnl.down.value} /></span><small>Across every entry, closed and open, after charges</small></p>}
+      </section>
+  );
+}
+
 function Screens(p: P) {
   const [close,setClose]=useState(false);
   return (
     <>
       {p.d.review && <ReviewCard review={p.d.review} id="rb-review-screens" />}
+      <ScreenRace {...p} />
       <p className="lede">{WORD[p.d.screens.length] ?? p.d.screens.length} written screens run every week. Each one names its stocks, the book enters them at the next session, and a fixed exit rule ends every entry at the first of its stop, its target, the screen dropping it where the rule says so, or one month.</p>
       <a className="link" href="/screens/">Every screen in full</a>
       <PriceChoice close={close} change={setClose}/>

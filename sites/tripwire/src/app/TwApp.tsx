@@ -14,10 +14,10 @@ import { jsonQuote, PAPER_QUOTE_REFRESH_MS, quoteChannel, quoteStamp } from '@as
 import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFreshness } from './freshness.ts';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
-import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
+import PowerChart from '@askakshay/ui/components/PowerChartLazy.tsx';
 import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import type { PaperPosition } from '@askakshay/ui/position';
-import { priceLoader } from '@askakshay/ui/power-chart';
+import type { SetId } from '@askakshay/ui/power-chart';
 import { BookPulse, WireBoard, RuleRace, RBands, RuleStats } from './Pulse.tsx';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
@@ -296,7 +296,7 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         <p className="tw-night-head"><span>{night ? `Latest rule run · ${night} close` : 'No recorded rule run'}</span><b><i aria-hidden="true" />Rules ran</b></p>
         <h2 id="h-run" className="tw-night-line">{nightLine(c, nextShort)}</h2>
         <ol className="tw-wire tw-run-counts twx-run" aria-label="What the recorded rules changed at this close. Tap a count for its names.">
-          {([['skipped', c.skipped, 'skipped'], ['taken', c.taken, 'picked'], ['closed', c.closed, 'closed'], ['due', c.due, 'due'], ['open', d.open.length, 'open']] as const).map(([k, v, label]) => (
+          {([['skipped', c.skipped, 'skipped'], ['taken', c.taken, 'picked'], ['closed', c.closed, 'closed'], ['due', c.due, 'due']] as const).map(([k, v, label]) => (
             <li key={k} data-k={k} data-open={runOpen === k || undefined}>
               <button type="button" className="tw-run-btn" aria-expanded={runOpen === k} aria-controls={`run-${k}`} onClick={() => setRunOpen(runOpen === k ? null : k)}>
                 <b>{v}</b><span>{label}</span>
@@ -306,11 +306,12 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         </ol>
         {runOpen && <div className="twx-run-detail"><RunDetail k={runOpen} {...p} now={p.now} /></div>}
         <NextClose next={d.nextDay} now={p.now} />
-        <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}{stamp(d.ledgerUpdated) ? ` · Ledger file updated ${stamp(d.ledgerUpdated)}.` : ''}</p>
+        <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}</p>
       </section>
 
       <WireBoard {...p} limit={5} onMore={() => p.go('book')} />
-      <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : settledBook(d.open,p.state)?'All open positions are priced at the latest published close.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>
+      {/* 31 Dec 2026 (lighter home): the quote note shows only when the marks are not all the published close, which the book card already dates. */}
+      {(p.phase === 'auction' || p.quoteCheck === 'failed' || !settledBook(d.open, p.state)) && <p className="muted tw-fine">{p.phase === 'auction' ? 'Closing auction: published close marks until a later delayed print is verified.' : p.quoteCheck === 'failed' ? 'Some delayed quotes could not be checked; dated published closes are used.' : settledBook(d.open,p.state)?'All open positions are priced at the latest published close.' : `${quoteCount} of ${d.open.length} positions show a later delayed mark.`}{stamp(p.checkedAt) ? ` Quotes checked ${stamp(p.checkedAt)}.` : ''}</p>}
 
       <section aria-labelledby="h-feed" className="card feed">
         <div className="sec-head"><h2 id="h-feed">{nextShort ? `Queue for ${nextShort}` : 'What needs a look'}</h2><a className="link" href={d.asOf ? `/edition/${d.asOf}/` : '/edition/'}>Edition</a></div>
@@ -322,8 +323,6 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         })}</ul>}
         {cards.length > 4 && <div className="rr-foot"><button type="button" className="desk-toggle" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : 'Show all ' + cards.length + ' events'}</button><a href="/overview/">Full night</a></div>}
       </section>
-
-      <RuleRace d={d} onRules={() => p.go('rules')} />
 
       <Desk names={[...cards.map(c => c.sym), ...d.open.map(o => o.sym), ...d.closed.map(o => o.sym)]}
         summary={cards[0] ? 'Check ' + cards[0].sym + ' and compare peers' : 'Review stocks in the paper book'} open={p.open} />
@@ -465,7 +464,8 @@ function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
   const [selected, setSelected] = useState(entry);
   const x = matches.find(o => o.id === selected) ?? matches[0];
   const closed = d.closed.filter((c) => c.sym === sym);
-  const load = useMemo(() => priceLoader(sym), [sym]);
+  // The loader comes with the chart engine (31 Dec 2026): fetched when a chart opens, not with the home.
+  const load = useMemo(() => { const f = import('@askakshay/ui/power-chart').then((m) => m.priceLoader(sym)); return (set: SetId, signal: AbortSignal) => f.then((g) => g(set, signal)); }, [sym]);
   const tk = x ? positionTick(x, ticks[sym]) : undefined;
   const px = tk?.px ?? x?.mark ?? null;
   const r = x ? liveR(x, px) ?? x.r : null;
@@ -548,6 +548,8 @@ function Rules(p: P) {
   return (
     <>
       <p className="lede">Three written rules run on every close. Each names its stocks, its stop and its time limit before the next open, and the record keeps every result, good or bad.</p>
+      {/* Rule against rule moved here from Today (31 Dec 2026): it compares the rules over weeks, so it sits with the rules. */}
+      <RuleRace d={p.d} onRules={() => document.getElementById('tw-review-rules')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
       {p.d.review && <ReviewCard review={p.d.review} id="tw-review-rules" />}
       <PriceChoice close={close} change={setClose}/>
       {p.d.engines.map((e, i) => (

@@ -26,10 +26,12 @@ await pg.locator('nav.tabbar-m button').first().waitFor();
 // 20 Dec 2026, the ledger book: five tabs, the book value against the Nifty 500, the four screens, what is due this week.
 assert.equal(await pg.locator('nav.tabbar-m button').count(),5);
 assert.match(await pg.locator('.hero').first().innerText(),/Book value at the .* close, after charges/i);
-assert.equal(await pg.locator('.scr-grid .scr').count(),3); // 28 Dec 2026: Magic Formula paused, three screens run
+assert.equal(await pg.locator('.scr-grid .scr').count(),0); // 31 Dec 2026: Screen against screen moved to the Screens tab
 // 29 Dec 2026: the "At a glance" stack became two widgets: the book map (with the move since the close) and the month clock.
 assert.match(await pg.locator('.rbx-map').innerText(),/The book at a glance[\s\S]*(Prices:|Checking for newer prices)/i);
 assert.match(await pg.locator('.rbx-clock').innerText(),/Due this week[\s\S]*A warning records no exit/i);
+await pg.locator('nav.tabbar-m button',{hasText:'Screens'}).click(); assert.equal(await pg.locator('.scr-grid .scr').count(),3); // 28 Dec 2026: Magic Formula paused, three screens run
+await pg.locator('nav.tabbar-m button').first().click();
 // The card says one thing while the market is open and another once the close it was built on is the latest one, so this check sets
 // the clock instead of taking the hour it happens to run at (every evening's run failed on that, 23 Dec 2026).
 const paper=JSON.parse(fs.readFileSync(path.join(DIST,'data/positions.json'))),held=Object.values(paper.bySym).flat().filter(p=>p.state==='open');

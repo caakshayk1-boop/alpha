@@ -118,3 +118,6 @@
 @media print { .pc-tools, .pc-strip, .pc-bar { display: none; } }
 /* Four looks: the same chart in each app's own corners. Colour and type arrive through the tokens above. */
 html[data-id=tripwire] :is(.pc, .pp) { --pc-r: 8px; } html[data-id=notebook] :is(.pc, .pp) { --pc-r: 16px; }
+/* PowerChartLazy (31 Dec 2026): the space a sheet chart takes while its engine is fetched, so the sheet does not jump. */
+.pc-lazy[aria-busy] { min-height: 380px; border-radius: var(--pc-r, 12px); background: var(--pc-raise, rgba(127,127,127,.08)); }
+.pc-wait { margin: 0; padding: 16px; font-size: .84rem; color: var(--pc-ink2, inherit); }

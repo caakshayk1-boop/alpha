@@ -2232,7 +2232,7 @@ function deskHome(){
  ${personal?`<section class="slab yours"><div class="lineTop"><h2>Your companies</h2>${btn('moreCompanies:watch','Watchlist '+arrow(0,16),'nightLink')}</div><div class="moveRows">${list.map(todayRow).join('')}</div></section>`:''}
  <section class="slab todayList"><div class="lineTop"><h2>Widest moves</h2>${btn('moreCompanies:markets','All companies '+arrow(0,16),'nightLink')}</div><small>1 day · ${briefDate()}</small>
  <div class="moveCols">${rows('Up',dailyMovers(1).slice(0,5))}${rows('Down',dailyMovers(-1).slice(0,5))}</div>
- ${personal?'':`<p class="starHint">${ic('Star',16)} Star ${3-total} ${total===2?'more company':total?'more companies':'companies'} to see your own list here. ${btn('search','Find a company','nightLink')}</p>`}</section>
+ ${personal||!total?'':`<p class="starHint">${ic('Star',16)} Star ${3-total} ${total===2?'more company':total?'more companies':'companies'} to see your own list here. ${btn('search','Find a company','nightLink')}</p>`}</section>
  <section class="slab nseTile" data-nse>${nseHTML}</section>
  <section class="slab sectorTile"><div class="lineTop"><h2>Sectors</h2>${btn('heat','Heatmap '+arrow(-45,14),'nightLink mapJump')}</div><small>Median one-day move, and how many companies · ${basis}</small>${sectorHeat()}</section>${sinceTile()}
  </div>`
