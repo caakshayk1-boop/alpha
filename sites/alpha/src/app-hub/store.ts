@@ -134,3 +134,14 @@ function clean(t: unknown[], c: unknown[], prev: number | null): Series | null {
 }
 
 export type { Stock, News, Trip };
+
+/** The market's state at the last close (1 Jan 2027, hierarchy step): the regime label the daily regime feed publishes, with
+ *  the few figures it rests on. Read as published; a missing figure stays missing. Hourly while visible (the feed is daily). */
+export interface Regime { key: string; label: string; note: string | null; date: string | null; close: number | null; volPct: number | null; volRank: number | null; drawdown: number | null; above200: boolean | null; days: number | null }
+export function parseRegime(j: unknown): Regime | null {
+  const o = j as Record<string, any>, t = o?.today;
+  if (!o?.ok || !t || typeof t.regime !== 'string' || typeof t.t !== 'string') return null;
+  const day = typeof t.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date) ? t.date : null;
+  return { key: t.regime, label: t.t, note: s(t.d), date: day, close: n(t.close), volPct: n(t.vol_ann_pct), volRank: n(t.vol_pctile), drawdown: n(t.drawdown_pct), above200: typeof t.above_200dma === 'boolean' ? t.above_200dma : null, days: n(o.run_days) };
+}
+export const useRegime = () => usePoll('/data/regime.json', 60 * 60_000, parseRegime);
