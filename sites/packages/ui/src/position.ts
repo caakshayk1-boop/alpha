@@ -146,3 +146,24 @@ export function paintPosition(host: Element, html: string): void {
   if (a.length !== b.length) { host.innerHTML = html; return; }
   b.forEach((n, i) => { const o = a[i]; for (const { name, value } of n.attributes) if (o.getAttribute(name) !== value) o.setAttribute(name, value); if (!n.children.length && o.textContent !== n.textContent) o.textContent = n.textContent; });
 }
+
+const SITE = { Tripwire: 'https://tripwire.askakshay.com', Rulebook: 'https://lockedfree.askakshay.com' } as const;
+/** The open-trade strip (31 Dec 2026, owner: "whenever I open any charts, if they are part of LockedFree and Tripwire, it should show
+ *  across all the 4 apps that they are part of the current engine's open trade"): one line per open or waiting position in either
+ *  book, at the top of the chart, before the reader looks at the price. Built from the same rows as the summary under the chart;
+ *  nothing is computed beyond the move since entry. Empty when neither book holds or is about to buy the share. */
+export function openTradesHtml(list: readonly PaperPosition[], v: Pick<PositionView, 'live' | 'now' | 'focus'> = {}): string {
+  const current = orderPositions(list, v.focus).filter((p) => p.state === 'open' || p.state === 'waiting');
+  if (!current.length) return '';
+  const row = (p: PaperPosition) => {
+    const label = p.book === 'Rulebook' ? 'screen' : 'rule', now = p.state === 'open' ? priceNow(p, v.live) : null, move = now && p.entry ? (now.px / p.entry.px - 1) * 100 : null;
+    const head = p.state === 'open' ? `Open trade in ${p.book}` : entryOpenPassed(p, v.now ?? Date.now()) ? `Bought today by ${p.book}` : `${p.book} buys next`;
+    const bits = p.state === 'open' && p.entry
+      ? [`bought ${dayWords(p.entry.day).replace(/ \d{4}$/, '')} at ${rs(p.entry.px)}`, fin(p.stop) ? `stop ${rs(p.stop)}` : '', p.targets?.find((t) => !t.hit) ? `target ${rs(p.targets.find((t) => !t.hit)!.px)}` : '']
+      : [p.enterOn ? `at the ${dayWords(p.enterOn).replace(/ \d{4}$/, '')} open` : "at the next session's open", `picked at the ${dayWords(p.signal).replace(/ \d{4}$/, '')} close`];
+    const pct = fin(move) ? `<b class="pp-ot-move ${tone(move)}" data-pp>${esc(signed(move, 1, '%'))}</b>` : '';
+    return `<li data-book="${p.book}" data-state="${p.state}"><i class="pp-ot-dot" aria-hidden="true"></i><span class="pp-ot-text"><b>${esc(head)}</b> · ${esc(p.rule)} ${label}<small>${esc(bits.filter(Boolean).join(' · '))}</small></span>${pct}</li>`;
+  };
+  return `<ul class="pp-ot" aria-label="Open paper trades in this share">${current.map(row).join('')}</ul>`;
+}
+export const bookSite = (b: BookName) => SITE[b];

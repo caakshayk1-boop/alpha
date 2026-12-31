@@ -4,7 +4,7 @@ import { priceSets } from '../lib/price-sets.ts';
 import '../styles/price-chart.css';
 import CompanyPriceStrip, { type PriceFacts } from './CompanyPriceStrip.tsx';
 import { priceFor, usePriceState } from './useLiveQuote.ts';
-import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
+import PositionSummary, { OpenTrades, usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
 
 /* The company chart is the family's one chart (packages/ui power-chart.ts): line first, candles as a choice, one month to the
@@ -33,6 +33,7 @@ export default function PriceChart({sym,snapshotDay,facts}:{sym:string;snapshotD
     {facts && <CompanyPriceStrip sym={sym} facts={facts} snapshotDay={snapshotDay} chart={data} loadError={error} />}
     <figure className="panel alpha-price" aria-label={`Price history for ${sym}`}>
       <header className="ap-head"><div><p className="ap-label">Historical price · NSE</p><h2 className="t-heading">Price history</h2></div></header>
+      <OpenTrades state={pos} live={live} />
       <PowerChart name={sym} load={load} live={live} range="MAX" hours {...layers} {...POSITION_LAYERS} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
       <PositionSummary state={pos} live={live} />
     </figure></>;

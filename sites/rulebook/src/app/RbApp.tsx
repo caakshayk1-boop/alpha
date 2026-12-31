@@ -16,7 +16,7 @@ import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 import PowerChart from '@askakshay/ui/components/PowerChartLazy.tsx';
-import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
+import PositionSummary, { OpenTrades, usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import type { PaperPosition } from '@askakshay/ui/position';
 import type { SetId } from '@askakshay/ui/power-chart';
 import { BookMap, MonthClock, ScreenStats, EndsBar, screenBars } from './Next.tsx';
@@ -447,10 +447,11 @@ function EntrySheet({ sym, entry, d, marks, state }: P & { sym: string }) {
       </select></label>}
       <Research sym={sym} key={sym} />
       {e && mark && <><div className="ss-price"><Roll value={px} prefix="₹" /><span className="r-big" data-tone={tone(m?.pct)}>{fmt.pct(m?.pct)}</span></div><p className="rb-basis">{m && <>{fmt.pct(m.pct)} is since entry, before charges<br /></>}{markLabel(mark)}{mark.source === 'delayed' ? ' · Yahoo Finance, unofficial' : ''}</p></>}
+      <OpenTrades state={pos} live={live} focus={e?.id} />
       <div className="ss-chart">
         <PowerChart id={sym} name={sym} size="sheet" range="MAX" load={load} live={live} levels={layers.levels} levelsLabel={layers.levelsLabel} markers={layers.markers} markersLabel="Fills and exits" defaultLayers={['levels', 'markers']} layersKey="rulebook-chart-layers-v1" styleKey="rulebook-chart-style-v1" />
       </div>
-      <PositionSummary state={pos} live={live} focus={e?.id} books={['Rulebook']} noLink />
+      <PositionSummary state={pos} live={live} focus={e?.id} />
       {e && (
         <div className="ss-grid">
           <Fact k={`Ledger mark, after charges · ${e.markDay ? dmy(e.markDay) : 'date unavailable'}${e.pct != null ? ` · ${fmt.pct(e.pct)}` : ''}`} v={rs(e.pnl, true)} tone={tone(e.pnl)} /><Fact k="Price move since entry, before charges" v={m ? rs(m.rs, true) : '—'} tone={tone(m?.rs)} />

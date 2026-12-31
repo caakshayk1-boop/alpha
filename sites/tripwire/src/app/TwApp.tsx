@@ -15,7 +15,7 @@ import { parseDay, positionTick, quoteBatches, recordCsv, recordsFor, sourceFres
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
 import PowerChart from '@askakshay/ui/components/PowerChartLazy.tsx';
-import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
+import PositionSummary, { OpenTrades, usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import type { PaperPosition } from '@askakshay/ui/position';
 import type { SetId } from '@askakshay/ui/power-chart';
 import { BookPulse, WireBoard, RuleRace, RBands, RuleStats } from './Pulse.tsx';
@@ -482,10 +482,11 @@ function PosSheet({ sym, entry, d, ticks, phase, state }: P & { sym: string }) {
       </select></label>}
       <Research sym={sym} key={sym} />
       {x && <><div className="ss-price"><Roll value={px} prefix="₹" className="ss-px" /><R r={r} big /></div><p className="muted">{r != null && <>{fmtR(r)} is since entry; 1R is the amount risked down to the first stop<br /></>}{tk ? tickBasis(tk, phase) + ' · before costs' : closeBasis(x.markDay)}</p></>}
+      <OpenTrades state={pos} live={live} focus={x?.id} />
       <div className="ss-chart">
         <PowerChart id={sym} name={sym} size="sheet" range="MAX" load={load} live={live} levels={layers.levels} levelsLabel={layers.levelsLabel} markers={layers.markers} markersLabel="Fills and exits" defaultLayers={['levels', 'markers']} layersKey="tripwire-chart-layers-v1" styleKey="tripwire-chart-style-v1" />
       </div>
-      <PositionSummary state={pos} live={live} focus={x?.id} books={['Tripwire']} noLink />
+      <PositionSummary state={pos} live={live} focus={x?.id} />
       {pos.failed && closed.length > 0 && (
         <section className="ss-sec"><h3>Earlier closes of {sym}</h3><ul className="closed">{closed.map((c, i) => <li key={i}><span>{longDate(c.exitDay)} · {c.engine}</span><R r={c.r} /></li>)}</ul></section>
       )}

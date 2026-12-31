@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import PowerChart from '@askakshay/ui/components/PowerChart.tsx';
+import { OpenTrades, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import { priceLoader, type Level, type Marker } from '@askakshay/ui/power-chart';
 import '../styles/book-chart.css';
 
@@ -13,5 +14,7 @@ export const bookChart = (sym: string, levels: Level[], markers: Marker[]) => ({
 });
 export default function BookChart({ sym, levels, markers }: { sym: string; levels: Level[]; markers: Marker[] }) {
   const load = useMemo(() => priceLoader(sym), [sym]);
-  return <PowerChart {...bookChart(sym, levels, markers)} load={load} />;
+  // Both books' open trades in this share over the chart (31 Dec 2026); the page below explains Tripwire's own.
+  const pos = usePositions(sym);
+  return <><OpenTrades state={pos} /><PowerChart {...bookChart(sym, levels, markers)} load={load} /></>;
 }

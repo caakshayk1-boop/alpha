@@ -18,7 +18,7 @@ import { closeBasis, quoteBasis, followIntraday, TRIP_LIMIT } from './trust.ts';
 import { TABS, MORE, type Tab } from './nav.ts';
 import { moveContext } from '../lib/move-context.ts';
 import { proShell } from '@askakshay/ui/pro/shell';
-import PositionSummary, { usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
+import PositionSummary, { OpenTrades, usePositionLayers, usePositions } from '@askakshay/ui/components/PositionSummary.tsx';
 import PowerChart from '@askakshay/ui/components/PowerChartLazy.tsx';
 import type { SetId } from '@askakshay/ui/power-chart';
 
@@ -702,6 +702,7 @@ function StockSheet({ sym, addTrip, ...p }: Ctx & { sym: string; addTrip: (t: Om
       {why.length > 0 && <p className="ss-why">{why.join(' · ')}</p>}
       <p className="ss-why">{qq?.px == null ? 'Price unavailable.' : qq.live ? quoteBasis(qq.t, p.markSession) : closeBasis(s.asOf, p.asOf, s.priceStale)}</p>
 
+      <OpenTrades state={pos} live={tick} />
       <PowerChart id={sym} name={sym} size="sheet" range="MAX" data={session} load={chartLoad} live={tick} {...layers} markersLabel="Paper buys and sells" defaultLayers={POSITION_LAYERS} layersKey="alpha-chart-layers-v1" styleKey="alpha-chart-style-v1" />
       <PositionSummary state={pos} live={tick} />
 

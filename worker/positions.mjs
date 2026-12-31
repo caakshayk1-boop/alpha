@@ -21,9 +21,10 @@ export async function ownPosition(request, env, headers = {}) {
   return answer({ ok: false, error: 'the paper book could not be read' }, 502, 'no-store', headers);
 }
 /** On Alpha: both books, each link made a full address on its own site. */
-export async function familyPosition(request, ctx, { get = (url) => fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000), cf: { cacheTtl: 300 } }), headers = {} } = {}) {
+const fetchBook = (url) => fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(6000), cf: { cacheTtl: 300 } });
+export async function familyPosition(request, ctx, { get = fetchBook, headers = {}, tag = '' } = {}) {
   const sym = positionSym(request); if (!sym) return answer({ ok: false, error: 'bad request' }, 400, 'no-store', headers);
-  const cache = typeof caches !== 'undefined' ? caches.default : null, key = new Request(`https://positions.internal/v1/${encodeURIComponent(sym)}`);
+  const cache = typeof caches !== 'undefined' ? caches.default : null, key = new Request(`https://positions.internal/v1/${tag ? tag + '/' : ''}${encodeURIComponent(sym)}`);
   const hit = cache && await cache.match(key); if (hit) return new Response(hit.body, { status: hit.status, headers: hit.headers });
   const got = await Promise.all(BOOKS.map(async ([book, site]) => {
     try { const r = await get(`${site}/data/positions.json`), rows = r.ok ? rowsFor(await r.json(), sym) : null; if (!rows) return null;
@@ -34,4 +35,11 @@ export async function familyPosition(request, ctx, { get = (url) => fetch(url, {
   const res = answer({ ok: true, sym, positions: got.flatMap((x) => x ?? []), missing }, 200, missing.length ? 'no-store' : 'public, max-age=60, s-maxage=180', headers);
   if (cache && !missing.length) { const put = cache.put(key, res.clone()); if (ctx?.waitUntil) ctx.waitUntil(put); else await put; }
   return res;
+}
+/** On Tripwire and Rulebook (31 Dec 2026, owner: "if they are part of LockedFree and Tripwire, it should show across all the 4 apps"):
+ *  both books, as Alpha answers, with this site's own book read from its own files and the other book over the network. */
+export function bothPositions(request, env, ctx, own, headers = {}) {
+  const site = BOOKS.find(([book]) => book === own)?.[1];
+  const get = (url) => (site && url.startsWith(site + '/') ? env.ASSETS.fetch(new Request(new URL(url.slice(site.length), request.url))) : fetchBook(url));
+  return familyPosition(request, ctx, { get, headers, tag: own });
 }

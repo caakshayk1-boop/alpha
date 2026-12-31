@@ -35,3 +35,13 @@
 @container (max-width: 480px) { .pp.pp .pp-res { width: 100%; margin-left: 0; justify-items: start; text-align: left; } }
 @container (max-width: 380px) { .pp-card { padding: 14px 12px; } .pp-step b { font-size: .88rem; white-space: nowrap; } .pp-step { padding-right: 6px; } .pp-step span { font-size: .75rem; } }
 @media (forced-colors: active) { .pp-state, .pp-step::after { forced-color-adjust: none; background: CanvasText; color: Canvas; } .pp-lad :is(rect, circle) { forced-color-adjust: none; fill: CanvasText; } .pp-lad .pp-track { fill: GrayText; } }
+/* The open-trade strip at the top of a chart (31 Dec 2026): which book holds the share, by which rule, and the move since entry. */
+.pp-ot { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.pp-ot li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--pc-r, 12px); border: 1px solid color-mix(in oklab, var(--pp-book, var(--pc-ink2, currentColor)) 45%, transparent); background: color-mix(in oklab, var(--pp-book, var(--pc-ink2, currentColor)) 10%, transparent); font-size: .84rem; line-height: 1.35; color: var(--pc-ink, inherit); }
+.pp-ot li[data-book="Tripwire"] { --pp-book: #e3a21a; } .pp-ot li[data-book="Rulebook"] { --pp-book: #8b7cf6; }
+.pp-ot li[data-state="waiting"] { border-style: dashed; }
+.pp-ot-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pp-book); box-shadow: 0 0 0 3px color-mix(in oklab, var(--pp-book) 25%, transparent); }
+.pp-ot li[data-state="waiting"] .pp-ot-dot { background: transparent; border: 2px solid var(--pp-book); box-shadow: none; }
+.pp-ot-text { min-width: 0; } .pp-ot-text b { font-weight: 650; } .pp-ot-text small { display: block; margin-top: 2px; font-size: .76rem; color: var(--pc-ink2, inherit); }
+.pp-ot-move { font: 650 .95rem/1 var(--pc-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; } .pp-ot-move.up { color: var(--pc-up, #1f9d55); } .pp-ot-move.down { color: var(--pc-down, #d64545); }
+@media (forced-colors: active) { .pp-ot-dot { forced-color-adjust: none; background: CanvasText; } }
