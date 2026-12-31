@@ -1,6 +1,6 @@
 import { defineConfig } from 'astro/config';
 import { fileURLToPath } from 'node:url';
-import preact from '@astrojs/preact';
+import react from '@astrojs/react';
 
 // The new Tripwire (2 Dec 2026), on the family system beside Alpha and Rulebook. Its job is the rules: what fired at the close, the paper
 // book and the public record. Its tested logic (apps/tripwire/src: the ledger view, the auto book, the scoreboard, the rules) and its
@@ -13,9 +13,9 @@ export default defineConfig({
   site: 'https://tripwire.askakshay.com',
   output: 'static',
   trailingSlash: 'always',
-  // 31 Dec 2026 (owner: "lighter versions"): Preact with React compat, as Alpha since 6 Dec. The islands' source is unchanged;
-  // only the runtime under them shrank (ReactDOM's client chunk was 53 KB gzip of a 113 KB home).
-  integrations: [preact({ compat: true })],
+  // 31 Dec 2026: back on React after one morning on Preact. On the owner's iPhone, taps on the home's rows did nothing
+  // under Preact (Chrome was fine); React is what these islands ran on, tapped, before that day.
+  integrations: [react()],
   build: { format: 'directory', inlineStylesheets: 'never' },
   vite: {
     build: { assetsInlineLimit: 0 },
