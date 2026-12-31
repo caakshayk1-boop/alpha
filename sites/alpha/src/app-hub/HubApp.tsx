@@ -263,7 +263,7 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
 
       {!tiles.length && !p.screenFailed && <div className="price-map nb-map-wait" aria-hidden="true" />}
       <PriceMap title="Large caps" rows={tiles} open={p.open} state={p.liveState} offline={p.offline} largeCaps />
-      <ScoreRadar stocks={p.stocks} live={p.live} watch={p.watch} open={p.open} stamp={liveStamp(p.live)} />
+      <ScoreRadar stocks={p.stocks} live={p.live} watch={p.watch} open={p.open} stamp={liveStamp(p.live)} market={p.offline || !p.liveState ? 'unknown' : p.liveState.phase === 'continuous' || p.liveState.phase === 'auction' ? 'open' : 'closed'} />
       <NotebookIndex {...p} />
 
       <StudyCard study={p.study} />
