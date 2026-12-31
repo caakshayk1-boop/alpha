@@ -32,6 +32,8 @@ test("The one-day line leaves out minutes without a price and keeps the previous
 });
 test('the one-day line and the position are served for one share, and refuse a bad symbol', async () => {
   const env = { ASSETS: { fetch: async () => Response.json({ schema: 'paper-positions/1', bySym: { TCS: [{ id: 'a' }] } }) } }, go = (p: string) => mod.default.fetch(new Request('https://lockedfree.askakshay.com' + p), env, { waitUntil() {} });
-  const r = await go('/api/position?s=TCS'); assert.equal(r.status, 200); assert.deepEqual((await r.json()).positions, [{ id: 'a' }]);
+  // 31 Dec 2026: both books; Tripwire's file comes over the network, here a stub that holds nothing in TCS.
+  const was = globalThis.fetch; globalThis.fetch = (async () => Response.json({ schema: 'paper-positions/1', bySym: {} })) as typeof fetch;
+  try { const r = await go('/api/position?s=TCS'); assert.equal(r.status, 200); assert.deepEqual((await r.json()).positions, [{ id: 'a', book: 'Rulebook', href: 'https://lockedfree.askakshay.com/' }]); } finally { globalThis.fetch = was; }
   assert.equal((await go('/api/position?s=%3Cx%3E')).status, 400); assert.equal((await go('/api/intraday?s=%3Cx%3E')).status, 400);
 });

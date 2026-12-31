@@ -6,7 +6,7 @@ import { relayMarketTicker } from '../../worker/market-ticker.mjs';
 import { relayStream } from '../../worker/stream-relay.mjs';
 import { relayNse } from '../../worker/nse.mjs';
 import { priceHistory } from '../../worker/price-history.mjs';
-import { ownPosition } from '../../worker/positions.mjs';
+import { bothPositions } from '../../worker/positions.mjs';
 const SYM = /^[A-Z0-9&-]{1,20}$/;
 export const INDEX = { NIFTY: '^NSEI', BANKNIFTY: '^NSEBANK', SENSEX: '^BSESN', NIFTYIT: '^CNXIT', NIFTYPHARMA: '^CNXPHARMA', INDIAVIX: '^INDIAVIX',
   /* sector indices for the home live board; an unrecognised ticker simply comes back missing and its tile shows a dash */
@@ -132,7 +132,7 @@ export default {
       if (req.method === 'PUT') { let b; try { b = await req.json(); } catch { return json({ error: 'Bad JSON.' }, 400); } const rows = Array.isArray(b?.rows) ? b.rows : []; if (rows.length > 20000 || !rows.every((r) => typeof r?.email === 'string' && EMAIL.test(r.email) && r.email.length <= 254 && r.consent === CONSENT && typeof r.at === 'string')) return json({ error: 'Rows rejected: every row needs a valid email, the current consent text and a time.' }, 400); return json({ ok: true, restored: await stub.restore(rows) }); }
       return json({ rows: await stub.all() });
     }
-    if (url.pathname === '/api/position') return ownPosition(req, env, SEC);
+    if (url.pathname === '/api/position') return bothPositions(req, env, ctx, 'Rulebook', SEC);   // both paper books (31 Dec 2026)
     if (url.pathname === '/api/quotes' || url.pathname === '/api/chart' || url.pathname === '/api/intraday') {
       if (env.QUOTE_LIMIT) { const ip = req.headers.get('cf-connecting-ip') || 'x'; const { success } = await env.QUOTE_LIMIT.limit({ key: ip }); if (!success) return json({ error: 'Too many requests.' }, 429); }
       const q = url.searchParams.get('s') || ''; if (q.length > 800) return json({ error: 'Too long.' }, 400);

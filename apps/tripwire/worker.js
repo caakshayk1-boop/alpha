@@ -10,7 +10,7 @@ import { relayMarketTicker } from '../../worker/market-ticker.mjs';
 import { relayStream } from '../../worker/stream-relay.mjs';
 import { relayNse } from '../../worker/nse.mjs';
 import { priceHistory } from '../../worker/price-history.mjs';
-import { ownPosition } from '../../worker/positions.mjs';
+import { bothPositions } from '../../worker/positions.mjs';
 import { buildRegistry } from './news/entities.js';
 import { parseFeed } from './news/feed.js';
 import { FEEDS, QUERY_SCHEMA } from './news/config.js';
@@ -617,7 +617,7 @@ export default {
     }
     if (url.pathname === '/api/position' || url.pathname === '/api/position/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
-      return ownPosition(request, env, SECURITY);          // what the paper book did with one share: the summary under every chart
+      return bothPositions(request, env, ctx, 'Tripwire', SECURITY);   // what both paper books did with one share (31 Dec 2026: Rulebook's too)
     }
     if (url.pathname === '/api/chart' || url.pathname === '/api/chart/') {
       if (request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);

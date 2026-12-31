@@ -62,3 +62,15 @@ test('a waiting entry reads by the clock: before the open it waits, after 09:15 
   const b = positionHtml([wait], { now: after, noLink: true });
   assert.match(b, /Entry being recorded/); assert.match(b, /price recorded after the close/); assert.doesNotMatch(b, /not bought yet|Waiting to enter/);
 });
+
+test('the open-trade strip names each book that holds or is about to buy the share, and is empty otherwise (31 Dec 2026)', async () => {
+  const { openTradesHtml } = await import('../src/position.ts');
+  const tw = { id: 't', book: 'Tripwire', rule: 'Momentum', state: 'open', signal: '2026-12-23', entry: { day: '2026-12-24', px: 100 }, stop: 92, targets: [{ px: 120 }], mark: { px: 107.5, day: '2026-12-30' }, why: [], href: '/book/X/' };
+  const rb = { id: 'r', book: 'Rulebook', rule: 'Quality + Momentum', state: 'waiting', signal: '2026-12-26', enterOn: '2026-12-29', why: [], href: '/name/x/' };
+  const done = { ...tw, id: 'c', state: 'closed', exit: { day: '2026-12-30', px: 110, why: 'Time' } };
+  const h = openTradesHtml([done, rb, tw], { now: Date.parse('2026-12-28T10:00:00Z') });
+  assert.match(h, /Open trade in Tripwire<\/b> · Momentum rule/); assert.match(h, /bought 24 Dec at ₹100\.00 · stop ₹92\.00 · target ₹120\.00/); assert.match(h, /\+7\.5%/);
+  assert.match(h, /Rulebook buys next<\/b> · Quality \+ Momentum screen<small>at the 29 Dec open/);
+  assert.ok(h.indexOf('Tripwire') < h.indexOf('Rulebook'), 'open before waiting'); assert.doesNotMatch(h, /data-state="closed"/);
+  assert.equal(openTradesHtml([done]), ''); assert.equal(openTradesHtml([]), '');
+});

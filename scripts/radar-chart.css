@@ -5,3 +5,4 @@
 .chartSlot{min-height:635px}@media(max-width:420px){.inside #history{min-height:708px}}@media(max-width:370px){.chartSlot{min-height:678px}}.vista .chartSlot{margin-top:12px}
 /* On the Markets card stack the chart's card is as tall as the chart. */
 .stackstage:has(>.face-chart:not(.leaving)){height:auto}.stackstage>.face-chart:not(.leaving){position:relative;inset:auto}.face-chart .vista{height:auto;overflow:visible}.stackgrid{align-items:start}
+.inside #openTrades{margin:14px 0 -4px}

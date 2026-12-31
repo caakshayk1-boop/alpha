@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchPositions, paintPosition, positionHtml, positionLayers, type PaperPosition, type PositionView } from '../position.ts';
+import { fetchPositions, openTradesHtml, paintPosition, positionHtml, positionLayers, type PaperPosition, type PositionView } from '../position.ts';
 import '../position.css';
 
 export type PositionsState = { list: PaperPosition[] | null; missing: string[]; failed: boolean; retry: () => void };
@@ -24,4 +24,13 @@ export default function PositionSummary({ state, books, live, focus, noLink, hea
   useEffect(() => { if (host.current && list) paintPosition(host.current, positionHtml(list, { live, focus, noLink, heading }, missing, books)); }, [frame, live?.px, live?.t]);
   if (frame) return <section className="pp" aria-label={heading ?? 'Paper position'}><div ref={host} style={{ display: 'contents' }} dangerouslySetInnerHTML={frame} /></section>;
   return <section className="pp" aria-label={heading ?? 'Paper position'}><p className="pp-none pp-wait" role="status">{failed ? 'The paper books could not be read.' : 'Checking the paper books…'}</p>{failed && <button type="button" onClick={retry}>Try again</button>}</section>;
+}
+
+/** The open-trade strip for the top of a chart sheet (31 Dec 2026): nothing at all while the books are read, or when neither book holds
+ *  or is about to buy the share, so the sheet never shows an empty box. */
+export function OpenTrades({ state, live, focus }: Pick<PositionView, 'live' | 'focus'> & { state: PositionsState }) {
+  const host = useRef<HTMLDivElement>(null), { list } = state;
+  const frame = useMemo(() => { const h = list ? openTradesHtml(list, { live, focus }) : ''; return h ? { __html: h } : null; }, [list, focus]);
+  useEffect(() => { if (host.current && list) { const h = openTradesHtml(list, { live, focus }); if (h) paintPosition(host.current, h); } }, [frame, live?.px, live?.t]);
+  return frame ? <div ref={host} className="pp pp-ot-host" dangerouslySetInnerHTML={frame} /> : null;
 }
