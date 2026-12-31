@@ -84,6 +84,10 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   const back = useRef<HTMLElement | null>(null);
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
   const [shown, setShown] = useState(open);
+  /* Opening in two steps (31 Dec 2026): the sheet is first drawn closed, and slides in on the next frames. It no longer
+     relies on @starting-style: on the owner's iPhone a tap opened a sheet that never appeared, and the layer it put over
+     the page then took every later tap. */
+  const [entered, setEntered] = useState(false);
   const close = useRef(onClose);
   useLayoutEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
@@ -92,6 +96,17 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
        browser that skips it) must not leave an invisible dialog behind, so a timer finishes the job. */
     const id = window.setTimeout(() => setShown(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450);
     return () => window.clearTimeout(id);
+  }, [open]);
+  useEffect(() => {
+    if (!open) { setEntered(false); return; }
+    let a = 0, b = 0;
+    a = requestAnimationFrame(() => { b = requestAnimationFrame(() => setEntered(true)); });
+    // A slide that never moves the panel on to the screen must not leave an invisible layer over the page: show it at once.
+    const t = window.setTimeout(() => {
+      const el = panel.current; if (!el) return; const r = el.getBoundingClientRect();
+      if (r.top >= window.innerHeight - 4 || r.left >= window.innerWidth - 4) { el.style.transition = 'none'; el.style.transform = 'none'; }
+    }, 900);
+    return () => { cancelAnimationFrame(a); cancelAnimationFrame(b); window.clearTimeout(t); };
   }, [open]);
   useLayoutEffect(() => {
     if (!open) return;
@@ -139,7 +154,7 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   };
   if (!shown && !open) return null;
   return (
-    <div className="sheet-wrap" inert={!open} data-open={open || undefined} onTransitionEnd={(e) => { if (!open && e.target === panel.current) setShown(false); }}>
+    <div className="sheet-wrap" inert={!open} data-open={(open && entered) || undefined} onTransitionEnd={(e) => { if (!open && e.target === panel.current) setShown(false); }}>
       <div className="sheet-scrim" onClick={onClose} />
       <div ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { if (drag.current) drag.current.dy = 0; up(); }}>
