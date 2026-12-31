@@ -65,12 +65,16 @@ html[data-id=tripwire] .tw .twx-run-detail{margin:0 0 10px;animation:twx-rise .2
 /* ───────── The wires ───────── */
 html[data-id=tripwire] .tw .twx-chips{list-style:none;margin:0 0 10px;padding:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 html[data-id=tripwire] .tw .twx-chips::-webkit-scrollbar{display:none}
-html[data-id=tripwire] .tw .twx-chips li{flex:none;padding:5px 9px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+html[data-id=tripwire] .tw .twx-chips button{flex:none;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;font:inherit;font-size:12px;color:var(--ink-2);white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html[data-id=tripwire] .tw .twx-chips button:disabled{opacity:.5;cursor:default}
+html[data-id=tripwire] .tw .twx-only{margin:-4px 0 8px;font-size:12px;color:var(--ink-2)}
 html[data-id=tripwire] .tw .twx-chips b{font:600 13px var(--font-mono);color:var(--ink);margin-right:2px}
-html[data-id=tripwire] .tw .twx-chips li[data-tone=down]{border-color:color-mix(in oklab,var(--down) 55%,var(--line));color:var(--down)}
-html[data-id=tripwire] .tw .twx-chips li[data-tone=down] b{color:var(--down)}
-html[data-id=tripwire] .tw .twx-chips li[data-tone=up]{border-color:color-mix(in oklab,var(--up) 55%,var(--line))}
-html[data-id=tripwire] .tw .twx-chips li[data-tone=warn]{border-color:color-mix(in oklab,var(--accent) 55%,var(--line))}
+html[data-id=tripwire] .tw .twx-chips button[data-tone=down]{border-color:color-mix(in oklab,var(--down) 55%,var(--line));color:var(--down)}
+html[data-id=tripwire] .tw .twx-chips button[data-tone=down] b{color:var(--down)}
+html[data-id=tripwire] .tw .twx-chips button[data-tone=up]{border-color:color-mix(in oklab,var(--up) 55%,var(--line))}
+html[data-id=tripwire] .tw .twx-chips button[data-tone=warn]{border-color:color-mix(in oklab,var(--accent) 55%,var(--line))}
+html[data-id=tripwire] .tw .twx-chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+html[data-id=tripwire] .tw .twx-chips button[aria-pressed=true] b{color:var(--bg)}
 html[data-id=tripwire] .tw .twx-sort{display:flex;gap:4px;margin:0 0 8px;padding:3px;border:1px solid var(--line);border-radius:8px;background:color-mix(in oklab,var(--paper-2) 60%,transparent)}
 html[data-id=tripwire] .tw .twx-sort button{flex:1;min-height:30px;border:0;border-radius:6px;background:none;color:var(--ink-2);font:500 11.5px/1 var(--font-mono);letter-spacing:.02em;cursor:pointer;transition:background .15s,color .15s}
 html[data-id=tripwire] .tw .twx-sort button[aria-pressed=true]{background:var(--accent);color:#14100a}

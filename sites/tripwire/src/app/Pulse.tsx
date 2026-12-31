@@ -115,6 +115,8 @@ export function WireBoard({ d, ticks, phase, open, limit = 8, full = false, onMo
   const rows = useLiveRows(d, ticks);
   const [sort, setSort] = useState<Sort>('look');
   const [all, setAll] = useState(false);
+  /* The count chips filter the wires (31 Dec 2026): they looked like tabs, and on the owner's iPhone a tap on them did nothing. */
+  const [only, setOnly] = useState<'stop' | 'target' | 'above' | 'under' | 'soon' | null>(null);
   if (!rows.length) return null;
   /* The axis stops a little past the furthest position (at least +2R), so a far second target never squeezes every wire flat. */
   const hiR = Math.min(6, Math.max(2, ...rows.map((y) => Math.max(y.r ?? 0, y.closeR ?? 0, !y.x.t1Hit && y.x.t1R != null ? y.x.t1R : 0) + 0.4)));
@@ -124,7 +126,10 @@ export function WireBoard({ d, ticks, phase, open, limit = 8, full = false, onMo
   const score = (y: (typeof rows)[number]) => (tag(y) === 'stop' ? 3 : tag(y) === 'target' ? 2 : 0) + ((y.x.left ?? 99) <= 2 ? 1.5 : 0) + Math.abs((y.live ?? y.closeR ?? 0) - (y.closeR ?? 0));
   const sorted = [...rows].sort((a, b) => sort === 'best' ? (b.r ?? -9) - (a.r ?? -9) : sort === 'worst' ? (a.r ?? 9) - (b.r ?? 9)
     : sort === 'time' ? (a.x.left ?? 999) - (b.x.left ?? 999) : score(b) - score(a) || (a.r ?? 0) - (b.r ?? 0));
-  const shown = all || full ? sorted : sorted.slice(0, limit);
+  const keep = (y: (typeof rows)[number]) => only === 'stop' ? tag(y) === 'stop' : only === 'target' ? tag(y) === 'target' : only === 'above' ? (y.r ?? 0) >= 1
+    : only === 'under' ? (y.r ?? 0) < 0 : only === 'soon' ? y.x.left != null && y.x.left <= 3 : true;
+  const picked = only ? sorted.filter(keep) : sorted;
+  const shown = all || full || only ? picked : picked.slice(0, limit);
   const nStop = rows.filter((y) => tag(y) === 'stop').length, nTgt = rows.filter((y) => tag(y) === 'target').length;
   const above1 = rows.filter((y) => (y.r ?? 0) >= 1).length, below0 = rows.filter((y) => (y.r ?? 0) < 0).length;
   const soon = rows.filter((y) => y.x.left != null && y.x.left <= 3).length;
@@ -134,13 +139,13 @@ export function WireBoard({ d, ticks, phase, open, limit = 8, full = false, onMo
   return (
     <section className="card twx-wires" aria-labelledby="h-wires">
       <div className="card-head"><h2 id="h-wires">{full ? 'Every position on one line' : 'Needs a look'}</h2><span className="muted">{rows.length} open</span></div>
-      <ul className="twx-chips" aria-label="The open book in counts">
-        <li data-tone={nStop ? 'down' : undefined}><b>{nStop}</b> near a stop</li>
-        <li data-tone={nTgt ? 'up' : undefined}><b>{nTgt}</b> near a target</li>
-        <li><b>{above1}</b> above +1R</li>
-        <li><b>{below0}</b> under water</li>
-        <li data-tone={soon ? 'warn' : undefined}><b>{soon}</b> time stop in 3 sessions</li>
-      </ul>
+      <div className="twx-chips" role="group" aria-label="Show only">
+        {([['stop', nStop, 'near a stop', nStop ? 'down' : undefined], ['target', nTgt, 'near a target', nTgt ? 'up' : undefined], ['above', above1, 'above +1R', undefined],
+          ['under', below0, 'under water', undefined], ['soon', soon, 'time stop in 3 sessions', soon ? 'warn' : undefined]] as const).map(([k, n, label, tone]) => (
+          <button key={k} type="button" data-tone={tone} aria-pressed={only === k} disabled={!n && only !== k} onClick={() => setOnly(only === k ? null : k)}><b>{n}</b> {label}</button>
+        ))}
+      </div>
+      {only && <p className="twx-only">Showing {picked.length} of {rows.length} · <button type="button" className="link" onClick={() => setOnly(null)}>Show all</button></p>}
       {full && <div className="twx-sort" role="group" aria-label="Order the positions">
         {SORTS.map(([k, label]) => <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)}>{label}</button>)}
       </div>}
@@ -170,7 +175,7 @@ export function WireBoard({ d, ticks, phase, open, limit = 8, full = false, onMo
           );
         })}
       </ul>
-      {!full && rows.length > limit && (onMore ? <button type="button" className="desk-toggle twx-all" onClick={onMore}>All {rows.length} on the Book tab</button>
+      {!full && !only && rows.length > limit && (onMore ? <button type="button" className="desk-toggle twx-all" onClick={onMore}>All {rows.length} on the Book tab</button>
         : <button type="button" className="desk-toggle twx-all" aria-expanded={all} onClick={() => setAll(!all)}>{all ? `Show the first ${limit}` : `Show all ${rows.length}`}</button>)}
       <p className="twx-foot">Each wire runs from the stop (−1R) through the entry to the target. The hollow ring is the {dm(d.asOf)} close, the solid dot {liveN ? `today's delayed price (${liveN} of ${rows.length}${newest ? `, ${quoteStamp(newest).replace(/^\d+ \w+ \d{4}, /, '')}` : ''})` : 'the close mark'}{phase === 'closed' ? ', last trades' : ''}. {full ? ' The small figure under each R is the price move today.' : ''} An observation, never a recorded exit.</p>
     </section>
