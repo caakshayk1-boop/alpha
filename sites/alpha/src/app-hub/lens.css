@@ -87,6 +87,7 @@ html[data-id=notebook] .nbr-ring[data-v="0"]{stroke-dasharray:none;stroke:color-
 html[data-id=notebook] .nbr-spoke{stroke:color-mix(in oklab,var(--ink) 9%,transparent);stroke-width:.5}
 html[data-id=notebook] .nbr-sweep{transform-origin:100px 100px;animation:nbr-turn 9s linear infinite}
 html[data-id=notebook] .nbr-sweep.is-still{animation-play-state:paused}
+html[data-id=notebook] .nbr-sweep.is-rest{animation:none;transition:transform .9s cubic-bezier(.2,.8,.2,1)}html[data-id=notebook] .nbr-sweep.is-rest .nbr-beam{fill:color-mix(in oklab,var(--accent) 11%,transparent)}
 @keyframes nbr-turn{to{transform:rotate(360deg)}}
 html[data-id=notebook] .nbr-beam{fill:color-mix(in oklab,var(--accent) 16%,transparent)}
 html[data-id=notebook] .nbr-beam-edge{stroke:var(--accent);stroke-width:.8;opacity:.8}

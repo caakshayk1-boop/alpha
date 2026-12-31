@@ -6,7 +6,7 @@
    - BooksStrip: the two paper books in one line each (ledger total, today's live move), the full brief one tap away. It
      replaces the long two-book card; the full figures stay on each book's own page.
    Reading lists, not advice. Geometry is SVG attributes in percent. */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookBrief, type Brief, type LiveBook } from '@askakshay/ui/components/PnlBrief.tsx';
 import { Chg, fmt } from '@askakshay/ui/app-kit/ui';
 import { quoteOf, type LiveQ, type Stock } from './rules.ts';
@@ -72,9 +72,21 @@ const hash = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; 
 const median = (a: number[]) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
 const SHORT: Record<string, string> = { 'Consumer Defensive': 'Staples', 'Consumer Cyclical': 'Cyclical', 'Basic Materials': 'Materials', 'Financial Services': 'Financial', 'Communication Services': 'Telecom', 'Real Estate': 'Property', Technology: 'Tech', Healthcare: 'Health' };
 const short = (t: string) => SHORT[t] ?? t.replace(/ (Services|Goods|Equipment)$/, '').slice(0, 12);
-export function ScoreRadar({ stocks, live, watch, open, stamp }: { stocks: Stock[]; live: Map<string, LiveQ>; watch: string[]; open: (s: string) => void; stamp: string | null }) {
+export function ScoreRadar({ stocks, live, watch, open, stamp, market }: { stocks: Stock[]; live: Map<string, LiveQ>; watch: string[]; open: (s: string) => void; stamp: string | null; market: 'open' | 'closed' | 'unknown' }) {
   const [pick, setPick] = useState<string | null>(null);
   const [still, setStill] = useState(false);
+  /* The sweep runs only while it means something (31 Dec 2026): while NSE trades, the card is on screen and the page is in view.
+     Once the session closes the beam stops and rests on the strongest sector, so the dial points at its own headline. */
+  const card = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(true);
+  useEffect(() => {
+    const el = card.current; if (!el) return;
+    let onScreen = true; const sync = () => setSeen(onScreen && document.visibilityState === 'visible');
+    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }) : null;
+    io?.observe(el); document.addEventListener('visibilitychange', sync);
+    return () => { io?.disconnect(); document.removeEventListener('visibilitychange', sync); };
+  }, []);
+  const trading = market === 'open';
   const model = useMemo(() => {
     const pts = stocks.flatMap((s) => { const q = quoteOf(s, live.get(s.sym)); return fin(s.comp) ? [{ s, comp: s.comp, pct: fin(q.pct) ? q.pct : null, live: q.live, mine: watch.includes(s.sym) }] : []; });
     const count = new Map<string, number>(); for (const p of pts) { const k = p.s.sector || 'Other'; count.set(k, (count.get(k) ?? 0) + 1); }
@@ -97,14 +109,19 @@ export function ScoreRadar({ stocks, live, watch, open, stamp }: { stocks: Stock
   const sel = pick ? model.wedges.find((w) => w.k === pick) ?? null : null;
   const list = sel ? [...sel.pts].sort((a, b) => b.comp - a.comp).slice(0, 5) : [];
   const leaders = [...model.pts].sort((a, b) => b.comp - a.comp).slice(0, 3).map((p) => p.s.sym);
+  // At rest the beam's centre sits on the strongest sector (the beam is drawn 0.55 rad wide, ending straight up).
+  const rest = model.best ? (((model.best.a0 + model.best.a1) / 2 + Math.PI / 2 + 0.275) * 180) / Math.PI : 0;
+  const sweeping = trading && !still && seen;
   return (
-    <section className="card nbr" aria-labelledby="h-radar-score">
-      <div className="sec-head"><h2 id="h-radar-score">Score radar</h2><button type="button" className="link nbr-pause" aria-pressed={still} onClick={() => setStill(!still)}>{still ? 'Start sweep' : 'Pause sweep'}</button></div>
+    <section ref={card} className="card nbr" aria-labelledby="h-radar-score">
+      <div className="sec-head"><h2 id="h-radar-score">Score radar</h2>{trading
+        ? <button type="button" className="link nbr-pause" aria-pressed={still} onClick={() => setStill(!still)}>{still ? 'Start sweep' : 'Pause sweep'}</button>
+        : <span className="muted nbr-pause">{market === 'closed' ? 'Session closed' : ''}</span>}</div>
       <p className="nbx-lede">{model.best ? <>The strongest sector by score is <b>{model.best.k}</b>, median <b>{Math.round(model.best.med ?? 0)}</b>, with {model.best.moved ? <><b>{Math.round((model.best.up / model.best.moved) * 100)}%</b> of it up today</> : 'no move yet today'}.</> : 'Every company by sector and score.'}</p>
       <svg className="nbr-svg" viewBox="-34 -12 268 224" role="img" aria-label={`${model.pts.length} companies by sector and screen score. ${model.wedges.map((w) => `${w.k}: ${w.pts.length}, median score ${Math.round(w.med ?? 0)}`).join('. ')}.`}>
         <circle cx="100" cy="100" r="94" className="nbr-ring" data-v="0" />{[80, 60, 40, 20].map((v) => <circle key={v} cx="100" cy="100" r={R(v)} className="nbr-ring" data-v={v} />)}
         {model.wedges.map((w) => <line key={w.k} x1="100" y1="100" x2={100 + Math.cos(w.a0) * 94} y2={100 + Math.sin(w.a0) * 94} className="nbr-spoke" />)}
-        <g className={`nbr-sweep${still ? ' is-still' : ''}`}><path d={arc(-Math.PI / 2 - 0.55, -Math.PI / 2, 0, 94)} className="nbr-beam" /><line x1="100" y1="100" x2="100" y2="6" className="nbr-beam-edge" /></g>
+        <g className={`nbr-sweep${sweeping ? '' : trading ? ' is-still' : ' is-rest'}`} style={trading ? undefined : { transform: `rotate(${rest.toFixed(1)}deg)` }}><path d={arc(-Math.PI / 2 - 0.55, -Math.PI / 2, 0, 94)} className="nbr-beam" /><line x1="100" y1="100" x2="100" y2="6" className="nbr-beam-edge" /></g>
         {sel && <path d={arc(sel.a0, sel.a1, 4, 95)} className="nbr-sel" />}
         {model.dots.map((d) => <circle key={d.p.s.sym} cx={d.x.toFixed(2)} cy={d.y.toFixed(2)} r={(d.p.mine ? d.size + 1.4 : d.size).toFixed(2)} className="nbr-dot" data-tone={d.p.pct == null ? 'flat' : d.p.pct > 0 ? 'up' : d.p.pct < 0 ? 'down' : 'flat'} data-mine={d.p.mine || undefined} data-dim={sel && d.sec !== sel.k || undefined} />)}
         {model.dots.filter((d) => leaders.includes(d.p.s.sym) || d.p.mine).slice(0, 6).map((d) => <text key={'t' + d.p.s.sym} x={(d.x + 4).toFixed(2)} y={(d.y + 2.5).toFixed(2)} className="nbr-tag">{d.p.s.sym}</text>)}
