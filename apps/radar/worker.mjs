@@ -261,8 +261,8 @@ async function priceChart(env,kind,q){
 // and targets stay on the book's own page, which every card links to.
 const dayWords=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 export function positionView(p){
- const {id,book,rule,state,signal,signalPx,entry,exit,mark,qty,put,held,result,why,note,href}=p,half=p.targets?.length>1&&p.targets[0].hit?p.targets[0]:null
- const out={id,book,rule,state,signal,signalPx,entry,exit,mark,qty,put,held,result,why,note,href}
+ const {id,book,rule,state,signal,signalPx,entry,exit,mark,qty,put,held,result,why,note,href,enterOn,entryRule}=p,half=p.targets?.length>1&&p.targets[0].hit?p.targets[0]:null
+ const out={id,book,rule,state,signal,signalPx,entry,exit,mark,qty,put,held,result,why,note,href,enterOn,entryRule}   // the session a waiting pick is bought at is a date, not a level (31 Dec 2026)
  if(state==='closed'&&half)out.targets=p.targets.filter(t=>t.hit)
  if(state==='open')out.stopNote=(half?'Half was sold at the first target on '+dayWords(half.hit)+' at ₹'+half.px.toLocaleString('en-IN',{minimumFractionDigits:2})+'. ':'')+'The planned stop and target are in the full record, linked below'
  return out

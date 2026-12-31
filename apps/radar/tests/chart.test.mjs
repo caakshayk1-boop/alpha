@@ -40,6 +40,7 @@ test('a paper position keeps its trigger, fills and result; the planned stop and
  assert.doesNotMatch(JSON.stringify(j),/3163\.92/);assert.match(p.stopNote,/Half was sold at the first target on 22 Dec 2026 at ₹2,858\.24/)
  const done=positionView({...held,state:'closed',exit:{day:'2026-12-23',px:2552.55,why:'Stop'}})
  assert.deepEqual(done.targets,[held.targets[0]]);assert.ok(!('stopNote' in done))
+ assert.equal(positionView({...held,state:'waiting',entry:null,enterOn:'2026-12-31'}).enterOn,'2026-12-31')
  assert.equal((await ask('position?s=..%2Fx',e)).status,400)
  assert.equal((await ask('position?s=INFY',{ALPHA:{fetch:async()=>Response.json({ok:false})}})).status,503)
 })
