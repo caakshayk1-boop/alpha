@@ -145,3 +145,16 @@ export function parseRegime(j: unknown): Regime | null {
   return { key: t.regime, label: t.t, note: s(t.d), date: day, close: n(t.close), volPct: n(t.vol_ann_pct), volRank: n(t.vol_pctile), drawdown: n(t.drawdown_pct), above200: typeof t.above_200dma === 'boolean' ? t.above_200dma : null, days: n(o.run_days) };
 }
 export const useRegime = () => usePoll('/data/regime.json', 60 * 60_000, parseRegime);
+
+/** The Nifty 50's daily closes for the past year (1 Jan 2027, design step 4: the hero's chart). Read from the same /api/chart series
+ *  every company chart uses: it returns the Nifty's close aligned to a company's trading days, so the largest, always-traded company
+ *  stands in as the calendar. Missing days stay missing. Every 30 minutes while visible. */
+export interface IndexYear { t: number[]; c: number[] }
+export function parseIndexYear(j: unknown): IndexYear | null {
+  const o = j as Record<string, any>;
+  if (!o?.ok || !Array.isArray(o.t) || !Array.isArray(o.nifty)) return null;
+  const t: number[] = [], c: number[] = [];
+  o.t.forEach((x: unknown, i: number) => { const v = o.nifty[i]; if (typeof x === 'number' && typeof v === 'number' && v > 0) { t.push(x); c.push(v); } });
+  return c.length >= 30 ? { t, c } : null;
+}
+export const useIndexYear = () => usePoll('/api/chart?s=RELIANCE&r=1y', 30 * 60_000, parseIndexYear);

@@ -11,7 +11,7 @@ import { MarketHero } from './Hero.tsx';
    site's own feeds; nothing is guessed. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { HOLD_MS, holdOrder, type Held } from '../lib/hold-order.ts';
-import { useHub, useLive, useNews, useOffline, useQuotes, useRegime, useScreen, useTrips, useWatch, loadDay, type Quote, type Regime, type Series } from './store.ts';
+import { useHub, useLive, useNews, useOffline, useQuotes, useRegime, useIndexYear, useScreen, useTrips, useWatch, loadDay, type Quote, type Regime, type IndexYear, type Series } from './store.ts';
 import { plainDay } from '@askakshay/ui/components/price-list';
 import { feedCards, fmt, makeMatcher, quoteOf, search, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Stock, type Trip, type TripKind } from './rules.ts';
 import { Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
@@ -40,7 +40,7 @@ export default function HubApp({ study, studies = [], edition = null }: { study?
   const [more, setMore] = useState(false);
   const now = useNow(30_000);
 
-  const screen = useScreen(), news = useNews(), hub = useHub(), quotes = useQuotes(), liveState = useLive(), regime = useRegime();
+  const screen = useScreen(), news = useNews(), hub = useHub(), quotes = useQuotes(), liveState = useLive(), regime = useRegime(), indexYear = useIndexYear();
   const offline = useOffline();
   const [watch, setWatch, watchReady] = useWatch();
   const [trips, setTrips] = useTrips();
@@ -191,7 +191,7 @@ export default function HubApp({ study, studies = [], edition = null }: { study?
 
         {offline && <p className="alpha-data-notice" role="status">Quotes cannot update while offline. Any saved figures keep their original dates.</p>}
         <div className="hub-view" key={tab}>
-          {tab === 'today' && <Today {...ctx} study={study} watchReady={watchReady} find={() => setFinding(true)} regime={regime.data} regimeFailed={regime.failed} />}
+          {tab === 'today' && <Today {...ctx} study={study} watchReady={watchReady} find={() => setFinding(true)} regime={regime.data} regimeFailed={regime.failed} indexYear={indexYear.data} />}
           {tab === 'companies' && <Companies {...ctx} find={() => setFinding(true)} />}
           {tab === 'reads' && <Reads {...ctx} leadNews={leadNews} newsFailed={news.failed} study={study} studies={studies} edition={edition} />}
           {tab === 'watch' && <Watch {...ctx} find={() => setFinding(true)} />}
@@ -253,14 +253,14 @@ function StudyCard({ study }: { study?: Study }) {
   );
 }
 
-function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void; regime: Regime | null; regimeFailed: boolean }) {
+function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void; regime: Regime | null; regimeFailed: boolean; indexYear: IndexYear | null }) {
   const largest = useMemo(() => p.stocks.filter(s => s.mcap != null && s.mcap > 0).sort((a,b) => b.mcap! - a.mcap!), [p.stocks]);
   const tiles = useMemo(() => largest.map(s => ({sym:s.sym, sector:s.sector, day:s.asOf, ...quoteOf(s, p.live.get(s.sym))})), [largest,p.live]);
   const cards = useMemo(() => (p.now ? feedCards({ watch: p.watch, trips: p.trips, stocks: p.bySym, live: p.live, news: p.news, match: p.match, now: p.now }) : []), [p.watch, p.trips, p.bySym, p.live, p.news, p.match, p.now]);
   return (
     <>
       {/* 1 Jan 2027, design step 1 (visual hierarchy): the market's state first, then search, then your names; maps and lists after. */}
-      <MarketHero regime={p.regime} failed={p.regimeFailed} nifty={p.q.get('nifty')} open={!p.offline && (p.liveState?.phase === 'continuous' || p.liveState?.phase === 'auction')} />
+      <MarketHero regime={p.regime} failed={p.regimeFailed} year={p.indexYear} nifty={p.q.get('nifty')} open={!p.offline && (p.liveState?.phase === 'continuous' || p.liveState?.phase === 'auction')} />
       <button type="button" className="nb-search" onClick={p.find}><Icon name="search" size={20} /><span>Search a company, ticker or sector</span><kbd>/</kbd></button>
       <nav className="nb-quick" aria-label="Quick research">{QUICK.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
 
