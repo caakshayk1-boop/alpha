@@ -14,7 +14,7 @@ const ord = (v: number) => { const r = Math.round(v), t = r % 100; return `${r}$
    the current state is shaded; the 52-week high and the 200-day average are drawn where they sit. These are past levels for
    reading the chart, not targets or forecasts. The layer is decoration: it takes no taps and hides from screen readers. */
 type Canvas = { line: string; area: string; shadeFrom: number | null; hi: { y: number; v: number } | null; ma: { y: number; v: number } | null; last: { x: number; y: number } };
-const TOP = 30, BOT = 96;            // the line sits in the lower part of the card, under the state and over the stats
+const TOP = 12, BOT = 96;            // inside the chart band, with room above the line for the level labels
 function canvas(year: IndexYear, days: number | null): Canvas | null {
   const c = year.c;            // the series' last bar is today's while a session runs, so no live point is appended
   if (c.length < 30) return null;
@@ -42,7 +42,7 @@ function HeroCanvas({ cv, regimeKey }: { cv: Canvas; regimeKey: string }) {
       <i className="mh-dot" style={{ left: `${cv.last.x}%`, top: `${cv.last.y}%` }} />
       {cv.hi && <span className="mh-tag" style={{ top: `${cv.hi.y}%` }}>52-week high {fmt.px(cv.hi.v, 0)}</span>}
       {cv.ma && <span className="mh-tag" style={{ top: `${cv.ma.y}%` }}>200-day average {fmt.px(cv.ma.v, 0)}</span>}
-      {cv.shadeFrom != null && <span className="mh-tag mh-tag-state" style={{ left: `${cv.shadeFrom}%` }}>this state</span>}
+      {cv.shadeFrom != null && <span className="mh-tag mh-tag-state">shaded: sessions in this state</span>}
     </div>
   );
 }
@@ -67,7 +67,6 @@ export function MarketHero({ regime, failed, nifty, open, year }: { regime: Regi
   ];
   return (
     <section className="mh" aria-labelledby="mh-state" data-regime={regime.key} data-canvas={cv ? '' : undefined}>
-      {cv && <HeroCanvas cv={cv} regimeKey={regime.key} />}
       <p className="mh-cap"><span>Market state</span>{regime.date && <span> · at the {day(regime.date)} close</span>}<span className="mh-gate">Research only</span></p>
       <h2 className="mh-state" id="mh-state">{regime.label}</h2>
       {regime.note && <p className="mh-note">{regime.note}</p>}
@@ -77,6 +76,7 @@ export function MarketHero({ regime, failed, nifty, open, year }: { regime: Regi
         {pct != null && <span className="mh-index-c" data-tone={tone(pct)}>{fmt.pct(pct)}</span>}
         <span className="mh-index-b">{livePx != null ? `${open ? 'delayed quote' : 'last quote'}${stamp(nifty?.at) ? ` · ${stamp(nifty?.at)}` : ''}` : regime.date ? `${day(regime.date)} close` : 'close'}</span>
       </p>
+      {cv && <HeroCanvas cv={cv} regimeKey={regime.key} />}
       <dl className="mh-stats">
         {stats.map(([k, v, sub]) => <div key={k}><dt>{k}</dt><dd>{v}</dd>{sub && <dd className="mh-sub">{sub}</dd>}</div>)}
       </dl>
