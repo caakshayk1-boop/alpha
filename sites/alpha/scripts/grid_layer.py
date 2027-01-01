@@ -75,11 +75,11 @@ def rules(css: str):
             yield None, head, css[b + 1:e]
         i = e + 1
 
-def layer(files):
+def layer(files, force_weigh=False):
     out = []
     for f in files:
         chunk = []
-        weigh = '/components/' in f or f.endswith('position.css')
+        weigh = force_weigh or '/components/' in f or f.endswith('position.css')
         for media, sel, body in rules(open(f).read()):
             decls = []
             for p, _, v in PROP.findall(body):
@@ -129,11 +129,11 @@ def type_decls(body: str):
         out.append(f"font-size:{step(px)}{tail}" + (f";line-height:{lh.group(1).replace('!important','')}{tail}" if lh else ''))
     return out
 
-def type_layer(files):
+def type_layer(files, force_weigh=False):
     out = []
     for f in files:
         chunk = []
-        weigh = '/components/' in f or f.endswith('position.css')
+        weigh = force_weigh or '/components/' in f or f.endswith('position.css')
         for media, sel, body in rules(open(f).read()):
             # SVG labels (a rule that paints with fill) are sized in the drawing's own units, scaled with the chart: left alone
             if re.search(r'(?<![\w-])fill\s*:', body) or re.search(r'(^|[\s>])(text|tspan)\b', sel): continue
@@ -148,11 +148,13 @@ def type_layer(files):
 
 if __name__ == '__main__':
     mode, files = sys.argv[1], sys.argv[2:]
+    force = '--weigh' in files
+    files = [f for f in files if f != '--weigh']
     if mode == '--fix':
         for f in files:
             t = open(f).read(); u = fix_text(t)
             if u != t: open(f, 'w').write(u); print('fixed', f)
     elif mode == '--type':
-        print(type_layer(files))
+        print(type_layer(files, force))
     else:
-        print(layer(files))
+        print(layer(files, force))

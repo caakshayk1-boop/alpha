@@ -14,7 +14,7 @@ const ord = (v: number) => { const r = Math.round(v), t = r % 100; return `${r}$
    the current state is shaded; the 52-week high and the 200-day average are drawn where they sit. These are past levels for
    reading the chart, not targets or forecasts. The layer is decoration: it takes no taps and hides from screen readers. */
 type Canvas = { line: string; area: string; shadeFrom: number | null; hi: { y: number; v: number } | null; ma: { y: number; v: number } | null; last: { x: number; y: number } };
-const TOP = 12, BOT = 96;            // inside the chart band, with room above the line for the level labels
+const TOP = 8, BOT = 64;             // the line stays above the glass panel that floats over the band's foot; the fill runs on under it
 function canvas(year: IndexYear, days: number | null): Canvas | null {
   const c = year.c;            // the series' last bar is today's while a session runs, so no live point is appended
   if (c.length < 30) return null;
@@ -29,6 +29,16 @@ function canvas(year: IndexYear, days: number | null): Canvas | null {
     hi: { y: y(hiV), v: hiV }, ma: ma != null ? { y: y(ma), v: ma } : null, last: { x: 100, y: y(c[c.length - 1]) },
   };
 }
+/* The key to the chart sits above it, one line, so no label is ever drawn across the line (1 Jan 2027, after the owner's phone). */
+function HeroKey({ cv, days }: { cv: Canvas; days: number | null }) {
+  return (
+    <ul className="mh-key" aria-label="Chart key">
+      {cv.hi && <li><i className="mh-key-hi" aria-hidden="true" />52-week high <b>{fmt.px(cv.hi.v, 0)}</b></li>}
+      {cv.ma && <li><i className="mh-key-ma" aria-hidden="true" />200-day average <b>{fmt.px(cv.ma.v, 0)}</b></li>}
+      {cv.shadeFrom != null && days != null && <li><i className="mh-key-st" aria-hidden="true" />Last {days} {days === 1 ? 'session' : 'sessions'}, this state</li>}
+    </ul>
+  );
+}
 function HeroCanvas({ cv, regimeKey }: { cv: Canvas; regimeKey: string }) {
   return (
     <div className="mh-canvas" aria-hidden="true" data-regime={regimeKey}>
@@ -40,9 +50,6 @@ function HeroCanvas({ cv, regimeKey }: { cv: Canvas; regimeKey: string }) {
         <path className="mh-line" d={cv.line} />
       </svg>
       <i className="mh-dot" style={{ left: `${cv.last.x}%`, top: `${cv.last.y}%` }} />
-      {cv.hi && <span className="mh-tag" style={{ top: `${cv.hi.y}%` }}>52-week high {fmt.px(cv.hi.v, 0)}</span>}
-      {cv.ma && <span className="mh-tag" style={{ top: `${cv.ma.y}%` }}>200-day average {fmt.px(cv.ma.v, 0)}</span>}
-      {cv.shadeFrom != null && <span className="mh-tag mh-tag-state">shaded: sessions in this state</span>}
     </div>
   );
 }
@@ -76,6 +83,7 @@ export function MarketHero({ regime, failed, nifty, open, year }: { regime: Regi
         {pct != null && <span className="mh-index-c" data-tone={tone(pct)}>{fmt.pct(pct)}</span>}
         <span className="mh-index-b">{livePx != null ? `${open ? 'delayed quote' : 'last quote'}${stamp(nifty?.at) ? ` · ${stamp(nifty?.at)}` : ''}` : regime.date ? `${day(regime.date)} close` : 'close'}</span>
       </p>
+      {cv && <HeroKey cv={cv} days={regime.days} />}
       {cv && <HeroCanvas cv={cv} regimeKey={regime.key} />}
       <dl className="mh-stats">
         {stats.map(([k, v, sub]) => <div key={k}><dt>{k}</dt><dd>{v}</dd>{sub && <dd className="mh-sub">{sub}</dd>}</div>)}

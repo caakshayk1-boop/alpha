@@ -1,0 +1,40 @@
+/* Alpha's pro look, every page (1 Jan 2027). The six design steps' shared pieces, loaded by the home and by the Shell that every
+   inner page uses: one lime accent, glass tokens, four type sizes in one family with tabular numerals, hairline panels, a calm
+   page light, and entrances that can never leave a page blank. Spacing and sizes per page come from the generated layers
+   (app-hub/grid.css + type.css for the home, styles/pro-grid.css + pro-type.css for the Shell). */
+
+/* One accent: lime, darker on light paper so text in it keeps contrast. Green and red stay for up and down only. */
+html[data-id=notebook][data-look][data-site=alpha]{--accent:#4d7c0f !important;--aura:#4d7c0f !important;--tint:#ecfccb !important;--bloom:#3f6212 !important;
+  --glass-front:color-mix(in oklab,var(--card) 90%,transparent);--glass-back:color-mix(in oklab,var(--card) 76%,transparent);--hair:color-mix(in oklab,var(--ink) 12%,transparent);
+  --t-display:clamp(36px,10vw,48px);--t-title:20px;--t-body:15px;--t-caption:12px;
+  --display:'Geist Variable',Arial,sans-serif !important;--font-mono:'Geist Variable',Arial,sans-serif !important}
+html[data-id=notebook][data-look][data-theme=dark][data-site=alpha]{--accent:#bef264 !important;--aura:#bef264 !important;--tint:#1d2614 !important;--bloom:#365314 !important}
+html[data-site=alpha] body{font-size:var(--t-body);font-variant-numeric:tabular-nums}
+
+/* Entrances never hide a page. Elsewhere in the family a card rises from transparent and waits for its turn; if the browser pauses
+   that animation (a phone app resumed from the background, low-power mode), the page stays blank, which is what the owner's phone
+   showed on 1 Jan. Here cards rise by a few pixels only and are always visible. */
+@keyframes alpha-rise{from{transform:translateY(6px)}}
+html[data-site=alpha] :is(.pro-enter,.pro-in,.hub-view > *){animation-name:alpha-rise !important;animation-fill-mode:none !important}
+html[data-site=alpha] .pro-wait{opacity:1 !important}
+html[data-site=alpha] :is(.hub-view,.app-col) > *{opacity:1}
+
+/* Inner pages: hairline panels, flat shadows, lighter glass */
+html[data-id=notebook][data-pro-pages][data-site=alpha] main :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card,.stat,.kit-stat){
+  box-shadow:none !important;border:1px solid var(--hair) !important;background:var(--glass-back) !important;-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html[data-id=notebook][data-pro-pages][data-site=alpha] main :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card,.stat,.kit-stat){background:var(--card) !important}}
+@media (prefers-reduced-transparency:reduce){
+  html[data-id=notebook][data-pro-pages][data-site=alpha] main :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card,.stat,.kit-stat){background:var(--card) !important;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Inner pages: the page light, faint and still (the home's light follows the market state and session; inner pages keep it dim) */
+html[data-id=notebook][data-pro-pages][data-site=alpha] body{background:radial-gradient(120% 50% at 50% -10%,color-mix(in oklab,var(--accent) 7%,transparent),transparent 70%),var(--bg) !important;background-attachment:fixed}
+@media (prefers-contrast:more){html[data-id=notebook][data-pro-pages][data-site=alpha] body{background:var(--bg) !important}}
+@media (prefers-reduced-motion:reduce){html[data-site=alpha] :is(.pro-enter,.pro-in,.hub-view > *){animation:none !important}}
+
+/* My Desk (1 Jan 2027): the tab row scrolls sideways without drawing a scrollbar; the starter names sit as a wrapping row of
+   left-aligned buttons with full-size touch targets instead of a centred stack. */
+html[data-site=alpha] .desk-tabs{scrollbar-width:none}
+html[data-site=alpha] .desk-tabs::-webkit-scrollbar{display:none}
+html[data-site=alpha] .desk-known{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+html[data-site=alpha] .desk-known .btn{min-height:44px;margin:0;padding:8px 16px;text-align:left;line-height:1.3}
