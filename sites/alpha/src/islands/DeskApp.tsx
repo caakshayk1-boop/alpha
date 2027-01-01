@@ -75,7 +75,7 @@ function Following({ desk, by, asOf, onSave }: { desk: DeskState; by: By; asOf: 
     const known = KNOWN_NAMES.filter((s) => by.has(s)).slice(0, 6);
     return <div className="panel pad empty"><p>Follow a company from its page and it appears here with its day, beside your notes and decisions.</p>
       {known.length > 0 && <><p>New here? Start with companies you already know — most people know these names. Following is not a recommendation; it only puts the company on this desk, so tomorrow you can see exactly what changed.</p>
-      <p>{known.map((s) => <button key={s} type="button" className="btn" style={{ marginRight: '8px', marginBottom: '8px' }} onClick={() => onSave({ ...desk, watchlist: [...desk.watchlist, s] }, ['watchlist'], `Following ${s}.`)}>Follow {s} · {by.get(s)?.[1]}</button>)}</p></>}
+      <p className="desk-known">{known.map((s) => <button key={s} type="button" className="btn" onClick={() => onSave({ ...desk, watchlist: [...desk.watchlist, s] }, ['watchlist'], `Following ${s}.`)}>Follow {by.get(s)?.[1] ?? s}</button>)}</p></>}
       <a className="btn" href="/screen/">Find companies to follow</a></div>;
   }
   const markReviewed = (s: string) => { const r = by.get(s); if (!r) return; const snap = snapshotOf(rowFromLite(liteFields(r)), new Date().toISOString()); onSave({ ...desk, reviews: { ...desk.reviews, [s]: snap } }, ['reviews'], `Marked ${s} reviewed. The next screen will be compared with this one.`); };

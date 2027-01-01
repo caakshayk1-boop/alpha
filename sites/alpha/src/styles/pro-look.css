@@ -31,3 +31,10 @@ html[data-id=notebook][data-pro-pages][data-site=alpha] main :is(.card,.panel,.t
 html[data-id=notebook][data-pro-pages][data-site=alpha] body{background:radial-gradient(120% 50% at 50% -10%,color-mix(in oklab,var(--accent) 7%,transparent),transparent 70%),var(--bg) !important;background-attachment:fixed}
 @media (prefers-contrast:more){html[data-id=notebook][data-pro-pages][data-site=alpha] body{background:var(--bg) !important}}
 @media (prefers-reduced-motion:reduce){html[data-site=alpha] :is(.pro-enter,.pro-in,.hub-view > *){animation:none !important}}
+
+/* My Desk (1 Jan 2027): the tab row scrolls sideways without drawing a scrollbar; the starter names sit as a wrapping row of
+   left-aligned buttons with full-size touch targets instead of a centred stack. */
+html[data-site=alpha] .desk-tabs{scrollbar-width:none}
+html[data-site=alpha] .desk-tabs::-webkit-scrollbar{display:none}
+html[data-site=alpha] .desk-known{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+html[data-site=alpha] .desk-known .btn{min-height:44px;margin:0;padding:8px 16px;text-align:left;line-height:1.3}
