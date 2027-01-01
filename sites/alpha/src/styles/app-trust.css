@@ -12,9 +12,9 @@ html { scroll-padding-block-start: calc(var(--alpha-head-height, 116px) + 10px);
 .hub .hub-top > div:first-child { min-width: 0; }
 .hub .hub-live { flex: 0 0 8px; }
 .hub .hub-view { margin-block-start: 4px; }
-.hub .alpha-data-notice { padding: 10px 12px; margin-block: 6px 10px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); background: var(--tile); font-size: 14px; }
-.hub .alpha-explore { display: grid; gap: 12px; }
-.hub .alpha-explore .sec-head { gap: 18px; }
+.hub .alpha-data-notice { padding: 8px 16px; margin-block: 8px 8px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); background: var(--tile); font-size: 14px; }
+.hub .alpha-explore { display: grid; gap: 8px; }
+.hub .alpha-explore .sec-head { gap: 16px; }
 .hub .alpha-explore .sec-head .link { flex: none; }
 .hub .alpha-trip-limit { flex-basis: 100%; }
 .hub .chip { display: inline-grid; grid-template-columns: repeat(3, auto); justify-content: start; white-space: normal; }
