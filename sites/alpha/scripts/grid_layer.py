@@ -2,7 +2,8 @@
 
 Two jobs, one rounding rule:
   --fix FILE...     rewrite spacing in Alpha's own stylesheets in place;
-  --layer FILE...   read the shared stylesheets (which Tripwire and LockedFree also load) and print an Alpha-only layer that
+  --layer FILE...   read the home's stylesheets in the order the page loads them (shared ones, which Tripwire and LockedFree
+                    also load, and Alpha's own) (which Tripwire and LockedFree also load) and print an Alpha-only layer that
                     restates every off-grid spacing value on the grid, scoped to :where(html[data-site=alpha]), so the other apps are untouched.
 Rule: padding, margin, gap and min-height lengths in px go to the nearest multiple of 8 (4 is kept as the half step for tight text
 stacks; 1-5 px becomes 4). A tie goes up for padding and min-height (room to breathe) and down for margin and gap. 0 stays 0; negative margins stay as they are.
@@ -53,6 +54,7 @@ def scope(sel: str, weigh: bool = False) -> str | None:
 def rules(css: str):
     """(media or None, selector, body) for plain rules, one @media level deep."""
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    css = re.sub(r'@(import|charset)[^;]*;', '', css)            # an @import is listed as its own file, in its place
     i, n = 0, len(css)
     def block(j):
         depth = 0
@@ -81,8 +83,9 @@ def layer(files):
         for media, sel, body in rules(open(f).read()):
             decls = []
             for p, _, v in PROP.findall(body):
-                nv = fix_value(p, v.strip())
-                if nv != v.strip(): decls.append(f"{p}:{nv}")
+                # every spacing declaration, on the grid already or not: the layer replays the whole cascade for these
+                # properties in its original order, so a later file's value is never undone by an earlier file's restatement
+                decls.append(f"{p}:{fix_value(p, v.strip())}")
             if not decls: continue
             sels = [x for x in (scope(s, weigh) for s in re.split(r',(?![^()]*\))', sel)) if x]
             if not sels: continue
