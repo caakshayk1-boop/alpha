@@ -30,7 +30,11 @@ html[data-id=notebook] .mh-line{fill:none;stroke:color-mix(in oklab,var(--accent
 html[data-id=notebook] .mh-shade{fill:color-mix(in oklab,var(--accent) 14%,transparent)}
 html[data-id=notebook] .mh-lv{stroke:color-mix(in oklab,var(--ink-2) 60%,transparent);stroke-width:1px;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
 html[data-id=notebook] .mh-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 35%,transparent)}
-html[data-id=notebook] .mh-tag{position:absolute;left:16px;transform:translateY(calc(-100% - 4px));padding:0 4px;border-radius:4px;background:color-mix(in oklab,var(--card) 82%,transparent);font-size:var(--t-caption,12px);line-height:1.3;color:var(--ink-2);white-space:nowrap}
-html[data-id=notebook] .mh-tag-state{left:auto;right:16px;top:auto;bottom:8px;transform:none;padding:0}
 @media (max-width:899px){html[data-id=notebook] .mh[data-canvas]{margin-inline:-16px;border-radius:0;border-inline:0}}
-@media (min-width:900px){html[data-id=notebook] .mh-canvas{height:216px;margin-inline:-32px}html[data-id=notebook] .mh-tag{left:32px}html[data-id=notebook] .mh-tag-state{left:auto;right:32px}}
+@media (min-width:900px){html[data-id=notebook] .mh-canvas{height:216px;margin-inline:-32px}/* The chart key (1 Jan 2027): one wrapping line above the band; the lines' own marks as swatches */
+html[data-id=notebook] .mh-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--t-caption,12px);line-height:1.4;color:var(--ink-2)}
+html[data-id=notebook] .mh-key li{display:inline-flex;align-items:center;gap:8px}
+html[data-id=notebook] .mh-key b{font-weight:600;color:var(--ink)}
+html[data-id=notebook] .mh-key i{display:inline-block;width:16px;height:0;border-top:1px dashed var(--ink-2)}
+html[data-id=notebook] .mh-key .mh-key-st{height:10px;border:0;border-radius:2px;background:color-mix(in oklab,var(--accent) 24%,transparent)}
+html[data-id=notebook] .mh-canvas{margin-top:4px}
