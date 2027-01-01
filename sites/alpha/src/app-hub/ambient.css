@@ -1,0 +1,30 @@
+/* Alpha ambient light (1 Jan 2027, design step 6 of 6). The page's background carries a soft light that follows the market: cool and
+   calm in a quiet range, warm in a trend, muted rose when volatile, dim once the session is closed. It is a background on the app's
+   own frame (no layer over the page, nothing to tap through), it never flashes or pulses, and it changes slowly when the state or the
+   session changes. It describes the market's condition; it does not ask anyone to act. Text contrast is untouched: panels keep their
+   own surfaces over it. */
+html[data-id=notebook][data-site=alpha] .hub{
+  --amb:transparent;--amb-2:transparent;--amb-k:16%;
+  background:
+    radial-gradient(120% 60% at 50% -10%,color-mix(in oklab,var(--amb) var(--amb-k),transparent),transparent 70%),
+    radial-gradient(80% 40% at 100% 0%,color-mix(in oklab,var(--amb-2) calc(var(--amb-k) * .6),transparent),transparent 70%),
+    var(--bg);
+  transition:--amb-k 1.2s ease;
+}
+/* State: what kind of light */
+html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_range]{--amb:#7d8fa8;--amb-2:#5f7390}               /* calm blue-grey */
+html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_trend]{--amb:#e0a458;--amb-2:#bef264}                /* warm, with the accent */
+html[data-id=notebook][data-site=alpha] .hub[data-ambient=highvol_trend]{--amb:#e08a4a;--amb-2:#d9a05b}             /* warmer */
+html[data-id=notebook][data-site=alpha] .hub[data-ambient=highvol_mr]{--amb:#b87482;--amb-2:#8d6a8f}                /* muted rose */
+html[data-id=notebook][data-site=alpha] .hub[data-ambient=crisis]{--amb:#a3616b;--amb-2:#6b5a7a}                    /* deep, not alarm red */
+/* Session: how bright. Open is the full (still faint) light, the closing auction a little less, closed and unknown dim. */
+html[data-id=notebook][data-site=alpha] .hub[data-session=auction]{--amb-k:12%}
+html[data-id=notebook][data-site=alpha] .hub:is([data-session=closed],[data-session=unknown]){--amb-k:6%}
+/* Light paper needs less of it */
+html[data-id=notebook][data-theme=light][data-site=alpha] .hub,html[data-id=notebook][data-site=alpha]:not([data-theme]) .hub{--amb-k:11%}
+html[data-id=notebook][data-theme=light][data-site=alpha] .hub:is([data-session=closed],[data-session=unknown]){--amb-k:4%}
+/* After the close the hero's canvas dims with the room */
+html[data-id=notebook][data-site=alpha] .hub:is([data-session=closed]) .mh-canvas{opacity:.72;transition:opacity 1.2s ease}
+@property --amb-k{syntax:'<percentage>';inherits:true;initial-value:16%}
+@media (prefers-reduced-motion:reduce){html[data-id=notebook][data-site=alpha] .hub,html[data-id=notebook][data-site=alpha] .mh-canvas{transition:none}}
+@media (prefers-contrast:more){html[data-id=notebook][data-site=alpha] .hub{background:var(--bg)}}

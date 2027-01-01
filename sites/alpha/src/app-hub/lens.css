@@ -1,6 +1,6 @@
 /* Alpha's smarter home (29 Dec 2026): the score map and the paper-books strip, over the notebook identity. Loaded last on the home. */
 html[data-id=notebook] .nbx-map{position:relative;overflow:hidden;background:radial-gradient(110% 70% at 100% 0%,color-mix(in oklab,var(--accent) 10%,transparent),transparent 60%),var(--card) !important}
-html[data-id=notebook] .nbx-lede{margin:0 0 10px;font-size:14px;line-height:1.45;color:var(--ink-2)}
+html[data-id=notebook] .nbx-lede{margin:0 0 8px;font-size:14px;line-height:1.45;color:var(--ink-2)}
 html[data-id=notebook] .nbx-lede b{color:var(--ink);font-variant-numeric:tabular-nums}
 html[data-id=notebook] .nbx-svg{display:block;width:100%;height:230px;border-radius:12px;background:color-mix(in oklab,var(--paper-2) 55%,transparent)}
 html[data-id=notebook] .nbx-q{fill:transparent;transition:fill .2s}
@@ -16,45 +16,45 @@ html[data-id=notebook] .nbx-dot[data-mine]{opacity:1;stroke:var(--ink);stroke-wi
 html[data-id=notebook] .nbx-map:has([aria-pressed=true]) .nbx-dot{opacity:.15}
 html[data-id=notebook] .nbx-map:has([aria-pressed=true]) .nbx-dot[data-on]{opacity:.95}
 html[data-id=notebook] .nbx-ax{font:500 10px var(--font-mono,monospace);fill:var(--ink-2)}
-html[data-id=notebook] .nbx-corners{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0}
-html[data-id=notebook] .nbx-corners button{display:grid;gap:2px;justify-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .14s ease-out,border-color .14s}
+html[data-id=notebook] .nbx-corners{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 0}
+html[data-id=notebook] .nbx-corners button{display:grid;gap:4px;justify-items:start;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .14s ease-out,border-color .14s}
 html[data-id=notebook] .nbx-corners button:active{transform:scale(.97)}
 html[data-id=notebook] .nbx-corners button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 8%,var(--card))}
 html[data-id=notebook] .nbx-corners b{font:600 20px/1 var(--display);font-variant-numeric:tabular-nums}
 html[data-id=notebook] .nbx-corners [data-q$=r] b{color:var(--up)}html[data-id=notebook] .nbx-corners [data-q$=f] b{color:var(--down)}
 html[data-id=notebook] .nbx-corners span{font-size:12px;color:var(--ink-2)}
-html[data-id=notebook] .nbx-list{list-style:none;margin:10px 0 0;padding:0;animation:nbx-rise .22s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=notebook] .nbx-list{list-style:none;margin:8px 0 0;padding:0;animation:nbx-rise .22s cubic-bezier(.2,.8,.2,1) both}
 html[data-id=notebook] .nbx-list li+li{border-top:1px solid var(--line)}
-html[data-id=notebook] .nbx-list button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 2px;cursor:pointer}
+html[data-id=notebook] .nbx-list button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:48px;padding:8px 4px;cursor:pointer}
 html[data-id=notebook] .nbx-list button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html[data-id=notebook] .nbx-score{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--accent);font:600 11.5px var(--font-mono,monospace);color:var(--accent)}
 html[data-id=notebook] .nbx-name{display:grid;min-width:0}
 html[data-id=notebook] .nbx-name b{font-weight:650}
 html[data-id=notebook] .nbx-name small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-id=notebook] .nbx-foot{margin:10px 0 0;font-size:11.5px;line-height:1.4;color:var(--ink-2)}
+html[data-id=notebook] .nbx-foot{margin:8px 0 0;font-size:11.5px;line-height:1.4;color:var(--ink-2)}
 @keyframes nbx-rise{from{opacity:0;transform:translateY(6px)}}
 /* The paper books, one line each */
 html[data-id=notebook] .nbx-book-rows{list-style:none;margin:0;padding:0}
 html[data-id=notebook] .nbx-book-rows>li+li{border-top:1px solid var(--line)}
-html[data-id=notebook] .nbx-book-rows>li>button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:8px 2px;cursor:pointer}
+html[data-id=notebook] .nbx-book-rows>li>button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:56px;padding:8px 4px;cursor:pointer}
 html[data-id=notebook] .nbx-book-rows>li>button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html[data-id=notebook] .nbx-book-rows>li>button::after{content:'';width:8px;height:8px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);margin:-4px 4px 0 0;transition:transform .16s}
 html[data-id=notebook] .nbx-book-rows>li[data-open]>button::after{transform:rotate(225deg);margin-top:4px}
-html[data-id=notebook] .nbx-bk{display:grid;gap:2px;min-width:0}
+html[data-id=notebook] .nbx-bk{display:grid;gap:4px;min-width:0}
 html[data-id=notebook] .nbx-bk b{font-weight:650;font-size:15.5px}
 html[data-id=notebook] .nbx-bk small{font-size:11.5px;color:var(--ink-2)}
-html[data-id=notebook] .nbx-bv{display:grid;gap:2px;justify-items:end;margin-left:auto}
+html[data-id=notebook] .nbx-bv{display:grid;gap:4px;justify-items:end;margin-left:auto}
 html[data-id=notebook] .nbx-bv b{font:600 18px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 html[data-id=notebook] .nbx-bv small{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink-2)}
 html[data-id=notebook] .nbx-bv [data-tone=up]{color:var(--up)}html[data-id=notebook] .nbx-bv [data-tone=down]{color:var(--down)}
-html[data-id=notebook] .nbx-book-rows .pb-book{margin:0 0 12px;animation:nbx-rise .22s cubic-bezier(.2,.8,.2,1) both}
+html[data-id=notebook] .nbx-book-rows .pb-book{margin:0 0 8px;animation:nbx-rise .22s cubic-bezier(.2,.8,.2,1) both}
 @media (prefers-reduced-motion:reduce){html[data-id=notebook] :is(.nbx-list,.nbx-book-rows .pb-book){animation:none}}
 html[data-id=notebook] .nbx-map .sec-head{align-items:baseline;gap:8px}html[data-id=notebook] .nbx-n{font-size:12px;white-space:nowrap}
 /* ───────── Companies: score bands (29 Dec 2026) ───────── */
-html[data-id=notebook] .nb-bands{margin:4px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+html[data-id=notebook] .nb-bands{margin:4px 0 8px;padding:16px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
 html[data-id=notebook] .nb-bands-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--ink-2)}
 html[data-id=notebook] .nb-bands-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}
-html[data-id=notebook] .nb-bands-row button{display:grid;justify-items:center;gap:2px;padding:6px 2px 4px;border:1px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer}
+html[data-id=notebook] .nb-bands-row button{display:grid;justify-items:center;gap:4px;padding:8px 4px 4px;border:1px solid transparent;border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer}
 html[data-id=notebook] .nb-bands-row button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 8%,transparent)}
 html[data-id=notebook] .nb-bands-row button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html[data-id=notebook] .nb-bands-row svg{width:22px;height:40px}
@@ -64,24 +64,24 @@ html[data-id=notebook] .nb-bands-row button[data-k="4"] rect{fill:var(--accent)}
 html[data-id=notebook] .nb-bands-row b{font-size:14px;font-variant-numeric:tabular-nums}
 html[data-id=notebook] .nb-bands-row small{font-size:11px;color:var(--ink-2)}
 /* ───────── Reads: the edition at a glance ───────── */
-html[data-id=notebook] .nb-ed-list{margin:6px 0 0;padding:0;list-style:none}
+html[data-id=notebook] .nb-ed-list{margin:8px 0 0;padding:0;list-style:none}
 html[data-id=notebook] .nb-ed-list li+li{border-top:1px solid var(--line)}
-html[data-id=notebook] .nb-ed-list a{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px 0;color:inherit;text-decoration:none}
+html[data-id=notebook] .nb-ed-list a{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:start;padding:16px 0;color:inherit;text-decoration:none}
 html[data-id=notebook] .nb-ed-n{font:600 13px/1.6 var(--font-mono,monospace);color:var(--accent)}
-html[data-id=notebook] .nb-ed-main{display:grid;gap:3px;min-width:0}
+html[data-id=notebook] .nb-ed-main{display:grid;gap:4px;min-width:0}
 html[data-id=notebook] .nb-ed-main b{font-family:var(--display,Fraunces,serif);font-size:17px;font-weight:600}
 html[data-id=notebook] .nb-ed-main small{font-size:12px;color:var(--ink-2)}
-html[data-id=notebook] .nb-ed-tiles{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
-html[data-id=notebook] .nb-ed-tiles span{display:grid;padding:5px 8px;border-radius:10px;background:var(--tile);font-weight:650;font-size:13.5px;font-variant-numeric:tabular-nums}
+html[data-id=notebook] .nb-ed-tiles{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+html[data-id=notebook] .nb-ed-tiles span{display:grid;padding:4px 8px;border-radius:10px;background:var(--tile);font-weight:650;font-size:13.5px;font-variant-numeric:tabular-nums}
 html[data-id=notebook] .nb-ed-tiles em{font-style:normal;font-weight:500;font-size:10.5px;color:var(--ink-2)}
-html[data-id=notebook] .nb-ed-side{display:grid;justify-items:end;gap:6px}
+html[data-id=notebook] .nb-ed-side{display:grid;justify-items:end;gap:8px}
 html[data-id=notebook] .nb-ed-score{display:grid;place-items:center;min-width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
 html[data-id=notebook] .nb-ed-foot{font-size:12px;margin:4px 0 0}
 @media (prefers-reduced-motion:reduce){html[data-id=notebook] .nb-bands-row rect{animation:none}}
 html[data-id=notebook] .nb-ed-tiles{display:grid;grid-template-columns:1fr 1fr}
 /* ───────── The score radar (29 Dec 2026) ───────── */
 html[data-id=notebook] .nbr{position:relative;overflow:hidden;background:radial-gradient(80% 60% at 50% 42%,color-mix(in oklab,var(--accent) 12%,transparent),transparent 70%),var(--card) !important}
-html[data-id=notebook] .nbr-svg{display:block;width:100%;height:auto;margin:4px 0 2px;overflow:visible}
+html[data-id=notebook] .nbr-svg{display:block;width:100%;height:auto;margin:4px 0 4px;overflow:visible}
 html[data-id=notebook] .nbr-ring{fill:none;stroke:color-mix(in oklab,var(--accent) 22%,transparent);stroke-width:.5;stroke-dasharray:1.5 2}
 html[data-id=notebook] .nbr-ring[data-v="0"]{stroke-dasharray:none;stroke:color-mix(in oklab,var(--accent) 35%,transparent);stroke-width:.7}
 html[data-id=notebook] .nbr-spoke{stroke:color-mix(in oklab,var(--ink) 9%,transparent);stroke-width:.5}
@@ -102,12 +102,12 @@ html[data-id=notebook] .nbr-label{font:500 7px/1 var(--text);fill:var(--ink-2)}
 html[data-id=notebook] .nbr-label[data-on]{fill:var(--accent);font-weight:700}
 html[data-id=notebook] .nbr-hit{fill:transparent;cursor:pointer}
 html[data-id=notebook] .nbr-pause{font-size:12.5px}
-html[data-id=notebook] .nbr-sectors{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px -2px 2px;padding:2px}
+html[data-id=notebook] .nbr-sectors{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:8px -2px 4px;padding:4px}
 html[data-id=notebook] .nbr-sectors::-webkit-scrollbar{display:none}
-html[data-id=notebook] .nbr-sectors button{flex:none;display:flex;gap:6px;align-items:baseline;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink);font:500 12px/1 var(--text);cursor:pointer}
+html[data-id=notebook] .nbr-sectors button{flex:none;display:flex;gap:8px;align-items:baseline;padding:8px 8px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink);font:500 12px/1 var(--text);cursor:pointer}
 html[data-id=notebook] .nbr-sectors button b{font:600 12px/1 var(--font-mono);color:var(--accent)}
 html[data-id=notebook] .nbr-sectors button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 html[data-id=notebook] .nbr-sectors button[aria-pressed=true] b{color:var(--bg)}
-html[data-id=notebook] .nbr-list-h{display:grid !important;gap:2px;padding:6px 0 8px !important;border:0 !important}
+html[data-id=notebook] .nbr-list-h{display:grid !important;gap:4px;padding:8px 0 8px !important;border:0 !important}
 html[data-id=notebook] .nbr-list-h span{font-size:12px;color:var(--ink-2)}
 @media (prefers-reduced-motion:reduce){html[data-id=notebook] .nbr-sweep{animation:none}}

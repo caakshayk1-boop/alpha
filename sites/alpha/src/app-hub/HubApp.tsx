@@ -4,13 +4,14 @@ import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
 import { Desk, Research } from '@askakshay/ui/components/Desk.tsx';
 import { type Brief, type LiveBook } from '@askakshay/ui/components/PnlBrief.tsx';
 import { ScoreRadar, BooksStrip } from './Lens.tsx';
+import { MarketHero } from './Hero.tsx';
 /* Alpha app: the research notebook for 1,000 Indian companies. Four tabs (21 Dec 2026): Home (search, the week's study,
    what changed on your names), Companies, Reads and Desk. The market itself (indices, sectors, movers, the brief, news)
    is Radar's job; Alpha links there instead of repeating it. A company opens as a sheet. Every figure is from this
    site's own feeds; nothing is guessed. */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { HOLD_MS, holdOrder, type Held } from '../lib/hold-order.ts';
-import { useHub, useLive, useNews, useOffline, useQuotes, useScreen, useTrips, useWatch, loadDay, type Quote, type Series } from './store.ts';
+import { useHub, useLive, useNews, useOffline, useQuotes, useRegime, useIndexYear, useScreen, useTrips, useWatch, loadDay, type Quote, type Regime, type IndexYear, type Series } from './store.ts';
 import { plainDay } from '@askakshay/ui/components/price-list';
 import { feedCards, fmt, makeMatcher, quoteOf, search, tone, topicOf, todayNews, tripLabel, tripState, type Card, type LiveQ, type News, type Stock, type Trip, type TripKind } from './rules.ts';
 import { Chg, Icon, Meter, Roll, Sheet, Spark, Split, useMedia, useNow } from '@askakshay/ui/app-kit/ui';
@@ -39,7 +40,7 @@ export default function HubApp({ study, studies = [], edition = null }: { study?
   const [more, setMore] = useState(false);
   const now = useNow(30_000);
 
-  const screen = useScreen(), news = useNews(), hub = useHub(), quotes = useQuotes(), liveState = useLive();
+  const screen = useScreen(), news = useNews(), hub = useHub(), quotes = useQuotes(), liveState = useLive(), regime = useRegime(), indexYear = useIndexYear();
   const offline = useOffline();
   const [watch, setWatch, watchReady] = useWatch();
   const [trips, setTrips] = useTrips();
@@ -159,7 +160,10 @@ export default function HubApp({ study, studies = [], edition = null }: { study?
   }, []);
 
   return (
-    <div className="hub" data-desk="alpha" data-tab={tab}>
+    <div className="hub" data-desk="alpha" data-tab={tab}
+      /* 1 Jan 2027, design step 6: ambient light from the market's state and the NSE session (see ambient.css). Decoration only. */
+      data-ambient={regime.data?.key ?? undefined}
+      data-session={offline || !liveState ? 'unknown' : liveState.phase === 'continuous' ? 'open' : liveState.phase === 'auction' ? 'auction' : 'closed'}>
       <nav className="hub-rail" aria-label="Alpha app">
         <a className="hub-mark" href="/"><span aria-hidden="true">α</span>Alpha</a>
         {TABS.map((t) => (
@@ -190,7 +194,7 @@ export default function HubApp({ study, studies = [], edition = null }: { study?
 
         {offline && <p className="alpha-data-notice" role="status">Quotes cannot update while offline. Any saved figures keep their original dates.</p>}
         <div className="hub-view" key={tab}>
-          {tab === 'today' && <Today {...ctx} study={study} watchReady={watchReady} find={() => setFinding(true)} />}
+          {tab === 'today' && <Today {...ctx} study={study} watchReady={watchReady} find={() => setFinding(true)} regime={regime.data} regimeFailed={regime.failed} indexYear={indexYear.data} />}
           {tab === 'companies' && <Companies {...ctx} find={() => setFinding(true)} />}
           {tab === 'reads' && <Reads {...ctx} leadNews={leadNews} newsFailed={news.failed} study={study} studies={studies} edition={edition} />}
           {tab === 'watch' && <Watch {...ctx} find={() => setFinding(true)} />}
@@ -252,19 +256,16 @@ function StudyCard({ study }: { study?: Study }) {
   );
 }
 
-function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }) {
+function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void; regime: Regime | null; regimeFailed: boolean; indexYear: IndexYear | null }) {
   const largest = useMemo(() => p.stocks.filter(s => s.mcap != null && s.mcap > 0).sort((a,b) => b.mcap! - a.mcap!), [p.stocks]);
   const tiles = useMemo(() => largest.map(s => ({sym:s.sym, sector:s.sector, day:s.asOf, ...quoteOf(s, p.live.get(s.sym))})), [largest,p.live]);
   const cards = useMemo(() => (p.now ? feedCards({ watch: p.watch, trips: p.trips, stocks: p.bySym, live: p.live, news: p.news, match: p.match, now: p.now }) : []), [p.watch, p.trips, p.bySym, p.live, p.news, p.match, p.now]);
   return (
     <>
+      {/* 1 Jan 2027, design step 1 (visual hierarchy): the market's state first, then search, then your names; maps and lists after. */}
+      <MarketHero regime={p.regime} failed={p.regimeFailed} year={p.indexYear} nifty={p.q.get('nifty')} open={!p.offline && (p.liveState?.phase === 'continuous' || p.liveState?.phase === 'auction')} />
       <button type="button" className="nb-search" onClick={p.find}><Icon name="search" size={20} /><span>Search a company, ticker or sector</span><kbd>/</kbd></button>
       <nav className="nb-quick" aria-label="Quick research">{QUICK.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
-
-      {!tiles.length && !p.screenFailed && <div className="price-map nb-map-wait" aria-hidden="true" />}
-      <PriceMap title="Large caps" rows={tiles} open={p.open} state={p.liveState} offline={p.offline} largeCaps />
-      <ScoreRadar stocks={p.stocks} live={p.live} watch={p.watch} open={p.open} stamp={liveStamp(p.live)} market={p.offline || !p.liveState ? 'unknown' : p.liveState.phase === 'continuous' || p.liveState.phase === 'auction' ? 'open' : 'closed'} />
-      <NotebookIndex {...p} />
 
       <StudyCard study={p.study} />
 
@@ -280,6 +281,11 @@ function Today(p: Ctx & { study?: Study; watchReady: boolean; find: () => void }
         {p.watch.length > 0 && !cards.length && <div className="card quiet"><p>{p.stocks.length ? 'No changes surfaced for the names you follow.' : p.screenFailed ? 'The company list is unavailable.' : 'Loading your names…'}</p></div>}
         {cards.length > 0 && <ul className="nb-deck" role="list" tabIndex={0} aria-label={`${cards.length} updates on your names`}>{cards.map((c, i) => <li key={cardKey(c)}><FeedCard c={c} {...p} i={i} /></li>)}</ul>}
       </section>
+
+      {!tiles.length && !p.screenFailed && <div className="price-map nb-map-wait" aria-hidden="true" />}
+      <PriceMap title="Large caps" rows={tiles} open={p.open} state={p.liveState} offline={p.offline} largeCaps />
+      <ScoreRadar stocks={p.stocks} live={p.live} watch={p.watch} open={p.open} stamp={liveStamp(p.live)} market={p.offline || !p.liveState ? 'unknown' : p.liveState.phase === 'continuous' || p.liveState.phase === 'auction' ? 'open' : 'closed'} />
+      <NotebookIndex {...p} />
 
       <Desk names={[...p.watch.filter(s => p.bySym.has(s)), ...p.stocks.map(s => s.sym)]}
         summary={p.watch.some(s => p.bySym.has(s)) ? "Compare a company you follow" : "Explore trend, peers and risk"} open={p.open} />

@@ -13,21 +13,21 @@ html[data-id=notebook] .hub .hub-title{font-style:normal}
 html[data-id=notebook] .hub .hub-kicker{font:500 11.5px/1.2 var(--font-mono) !important;letter-spacing:.02em;text-transform:uppercase;color:var(--accent) !important}
 
 /* ───────── The index ───────── */
-html[data-id=notebook] .nb-index{margin-top:18px}
+html[data-id=notebook] .nb-index{margin-top:16px}
 html[data-id=notebook] .nb-index .sec-head{align-items:baseline}
 html[data-id=notebook] .nb-index .sec-head h2{font-size:16.5px !important;font-style:normal}
-html[data-id=notebook] .nb-lenses{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -2px 6px;padding:2px}
+html[data-id=notebook] .nb-lenses{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:8px -2px 8px;padding:4px}
 html[data-id=notebook] .nb-lenses::-webkit-scrollbar{display:none}
-html[data-id=notebook] .nb-lenses button{flex:none;height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-2);font:500 13px/1 var(--text);white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s}
+html[data-id=notebook] .nb-lenses button{flex:none;height:32px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink-2);font:500 13px/1 var(--text);white-space:nowrap;transition:background-color .2s,color .2s,border-color .2s}
 html[data-id=notebook] .nb-lenses button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-html[data-id=notebook] .nb-index-note{margin:2px 0 10px;font-size:12.5px;line-height:1.45;color:var(--ink-2);max-width:62ch}
-html[data-id=notebook] .nb-cards{list-style:none;margin:0 -16px;padding:4px 16px 14px;display:grid;grid-auto-flow:column;grid-auto-columns:142px;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:16px;scrollbar-width:none}
+html[data-id=notebook] .nb-index-note{margin:4px 0 8px;font-size:12.5px;line-height:1.45;color:var(--ink-2);max-width:62ch}
+html[data-id=notebook] .nb-cards{list-style:none;margin:0 -16px;padding:4px 16px 16px;display:grid;grid-auto-flow:column;grid-auto-columns:142px;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:16px;scrollbar-width:none}
 html[data-id=notebook] .nb-cards::-webkit-scrollbar{display:none}
 html[data-id=notebook] .nb-cards>li{scroll-snap-align:start;animation:nb-deal .28s cubic-bezier(.2,.8,.2,1) both}
 html[data-id=notebook] .nb-cards>li:nth-child(2){animation-delay:0.04s}html[data-id=notebook] .nb-cards>li:nth-child(3){animation-delay:0.06s}html[data-id=notebook] .nb-cards>li:nth-child(4){animation-delay:0.08s}html[data-id=notebook] .nb-cards>li:nth-child(5){animation-delay:0.10s}html[data-id=notebook] .nb-cards>li:nth-child(6){animation-delay:0.12s}html[data-id=notebook] .nb-cards>li:nth-child(7){animation-delay:0.14s}html[data-id=notebook] .nb-cards>li:nth-child(8){animation-delay:0.16s}
 @keyframes nb-deal{from{opacity:0;transform:translateX(18px) rotate(1.5deg)}}
 /* An index card: a margin line at the top, faint rules below it */
-html[data-id=notebook] .nb-card{position:relative;display:grid;grid-template-rows:auto auto 1fr auto;justify-items:start;gap:2px;width:100%;height:176px;padding:11px 12px 11px;border-radius:14px;border:1px solid var(--line);text-align:left;color:var(--ink);
+html[data-id=notebook] .nb-card{position:relative;display:grid;grid-template-rows:auto auto 1fr auto;justify-items:start;gap:4px;width:100%;height:176px;padding:8px 16px 8px;border-radius:14px;border:1px solid var(--line);text-align:left;color:var(--ink);
   background:linear-gradient(color-mix(in oklab,#e0475b 70%,var(--accent)),color-mix(in oklab,#e0475b 70%,var(--accent))) 0 46px/100% 1px no-repeat,var(--card);
   box-shadow:0 1px 0 var(--line),0 14px 26px -22px #1c1f5a70;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
 html[data-id=notebook] .nb-card:active{transform:scale(.97)}
@@ -40,19 +40,19 @@ html[data-id=notebook] .nb-ring-bg{stroke:var(--tile)}
 html[data-id=notebook] .nb-ring-arc{stroke:var(--accent);stroke-linecap:round;animation:nb-ring .34s .06s cubic-bezier(.2,.8,.2,1) both}
 @keyframes nb-ring{from{stroke-dasharray:0 100}}
 html[data-id=notebook] .nb-ring b{font:600 12.5px/1 var(--font-mono);color:var(--ink)}
-html[data-id=notebook] .nb-card-sym{margin-top:26px;font:600 14px/1.2 var(--font-mono);letter-spacing:.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-id=notebook] .nb-card-sym{margin-top:24px;font:600 14px/1.2 var(--font-mono);letter-spacing:.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-id=notebook] .nb-card-name{font:500 13.5px/1.25 var(--text) !important;text-transform:none !important;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
-html[data-id=notebook] .nb-card-foot{align-self:end;padding-top:8px;border-top:1px dashed var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:6px;width:100%;font:500 13px/1.2 var(--font-mono)}
+html[data-id=notebook] .nb-card-foot{align-self:end;padding-top:8px;border-top:1px dashed var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;font:500 13px/1.2 var(--font-mono)}
 html[data-id=notebook] .nb-card-foot .chg{font-size:12.5px}
 html[data-id=notebook] .nb-card-date{color:var(--accent);font-weight:600}
 html[data-id=notebook] .nb-card-skel{height:176px;border-radius:14px;background:linear-gradient(100deg,var(--tile) 30%,color-mix(in oklab,var(--tile) 50%,var(--card)) 50%,var(--tile) 70%) 0 0/300% 100%;animation:nb-shim 1.4s linear infinite}
 @keyframes nb-shim{to{background-position:-150% 0}}
-html[data-id=notebook] .nb-card-empty{grid-column:1/-1;width:min(100%,320px);padding:14px 0;font-size:14px;color:var(--ink-2)}
+html[data-id=notebook] .nb-card-empty{grid-column:1/-1;width:min(100%,320px);padding:16px 0;font-size:14px;color:var(--ink-2)}
 /* Wide screens: the cards lie on the desk, four to a row */
 @media (min-width:900px){html[data-id=notebook] .nb-cards{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-columns:auto;overflow:visible;margin:0;padding:4px 0 8px}}
 
 /* ───────── The week's study: a page with a margin ───────── */
-html[data-id=notebook] .nb-study{border-radius:16px !important;box-shadow:none !important;margin-top:14px}
+html[data-id=notebook] .nb-study{border-radius:16px !important;box-shadow:none !important;margin-top:16px}
 
 /* ───────── Onboarding: one line, not a card ───────── */
 html[data-id=notebook] .hub .onboard{background:transparent !important;border:1.5px dashed var(--line) !important;box-shadow:none !important}
@@ -60,7 +60,7 @@ html[data-id=notebook] .hub .onboard h3{font-style:normal}
 
 /* ───────── Tabs: an ink capsule ───────── */
 @media (max-width:899px){
-  html[data-id=notebook]:root[data-site] .hub .tabbar-m[data-dock][data-dock]{left:50% !important;right:auto !important;width:min(330px,calc(100% - 40px)) !important;transform:translateX(-50%);height:58px !important;padding:0 6px !important;border:0 !important;border-radius:999px !important;background:var(--ink) !important;box-shadow:0 18px 36px -16px #0c0d2a99 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  html[data-id=notebook]:root[data-site] .hub .tabbar-m[data-dock][data-dock]{left:50% !important;right:auto !important;width:min(330px,calc(100% - 40px)) !important;transform:translateX(-50%);height:58px !important;padding:0 8px !important;border:0 !important;border-radius:999px !important;background:var(--ink) !important;box-shadow:0 18px 36px -16px #0c0d2a99 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
   html[data-id=notebook]:root[data-site] .hub .tabbar-m[data-dock][data-dock]>:is(a,button){color:color-mix(in oklab,var(--bg) 62%,transparent) !important;background:transparent !important}
   html[data-id=notebook]:root[data-site] .hub .tabbar-m[data-dock][data-dock]>:is(a,button) span{font:500 11px/1 var(--text) !important;letter-spacing:.02em}
   html[data-id=notebook]:root[data-site] .hub .tabbar-m[data-dock][data-dock]>[aria-current]{color:var(--bg) !important}
@@ -80,16 +80,16 @@ html:root[data-id=notebook] .hub-rail .hub-go kbd{background:color-mix(in srgb,v
 html[data-id=notebook] .hub-rail .hub-go span{white-space:nowrap;text-align:left}
 html[data-id=notebook] .hub-aside .card+.card{margin-top:16px}
 html[data-id=notebook] .ahead ul{list-style:none;margin:0;padding:0}
-html[data-id=notebook] .ahead li button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:58px;padding:8px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink)}
+html[data-id=notebook] .ahead li button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center;width:100%;min-height:56px;padding:8px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink)}
 html[data-id=notebook] .ahead time{display:grid;justify-items:center;font:500 12px/1.2 var(--text);color:var(--ink-2)}
 html[data-id=notebook] .ahead time b{font:600 18px/1 var(--font-mono);color:var(--accent);font-variant-numeric:tabular-nums}
-html[data-id=notebook] .ahead span{display:grid;gap:2px;min-width:0}
+html[data-id=notebook] .ahead span{display:grid;gap:4px;min-width:0}
 html[data-id=notebook] .ahead span b{font:600 14px/1.25 var(--font-mono)}
 html[data-id=notebook] .ahead small{font:400 13px/1.3 var(--text);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (hover:hover){html[data-id=notebook] .ahead li button:hover b{color:var(--accent)}}
 html[data-id=notebook] .hub-view>.price-map{margin-block:0}
 /* 23 Dec 2026: updates on followed names are a deck, one card at a time on a phone, side by side on a wide screen. */
-html[data-id=notebook] .nb-deck{list-style:none;margin:0 -16px;padding:4px 16px 12px;display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,340px);gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:16px;scrollbar-width:none}
+html[data-id=notebook] .nb-deck{list-style:none;margin:0 -16px;padding:4px 16px 16px;display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,340px);gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:16px;scrollbar-width:none}
 html[data-id=notebook] .nb-deck::-webkit-scrollbar{display:none}
 html[data-id=notebook] .nb-deck>li{scroll-snap-align:start;min-width:0;display:grid}
 html[data-id=notebook] .nb-deck>li>*{width:100%;height:100%;margin:0}
@@ -99,9 +99,9 @@ html[data-id=notebook] .nb-deck>li:only-child{width:calc(100vw - 32px);max-width
 html[data-id=notebook] .screen-bar{position:sticky;top:calc(var(--alpha-head-height,72px) - 1px);z-index:20;display:grid;gap:8px;margin:0 -16px;padding:8px 16px;background:color-mix(in oklab,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 html[data-id=notebook] .screen-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,136px);gap:8px}
 html[data-id=notebook] .screen-bar :is(.screen-find,select){height:44px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
-html[data-id=notebook] .screen-bar select{width:100%;padding:0 12px;font:600 13px var(--text);color:var(--ink);text-overflow:ellipsis}
+html[data-id=notebook] .screen-bar select{width:100%;padding:0 16px;font:600 13px var(--text);color:var(--ink);text-overflow:ellipsis}
 html[data-id=notebook] .screen-bar .screen-find:focus-within{outline:2px solid var(--accent);outline-offset:1px}
-html[data-id=notebook] .screen-basis p{margin:2px 0 0;font-size:12.5px;line-height:1.45}
+html[data-id=notebook] .screen-basis p{margin:4px 0 0;font-size:12.5px;line-height:1.45}
 /* Rows keep one right edge: the name column gives way, and the quote's time is never cut off. */
 html[data-id=notebook] .hub .qrow-hit{min-width:0}
 html[data-id=notebook] .hub .qrow-hit .qrow-name{min-width:0}
@@ -111,8 +111,8 @@ html[data-id=notebook] .hub .list .qrow-px{min-width:78px}
 /* The large-cap strip's place is held while it loads, so the index below never moves. */
 html[data-id=notebook] .hub .nb-map-wait{height:168px;border-radius:14px;background:linear-gradient(var(--tile),var(--tile)) 0 54px/100% 92px no-repeat}
 /* The lenses are drawn at 34px; the invisible margin (and the room it needs in the scroller) makes the tap area 44px. */
-html[data-id=notebook] .nb-lenses{margin-block:11px 0;padding-block:6px}
+html[data-id=notebook] .nb-lenses{margin-block:8px 0;padding-block:8px}
 html[data-id=notebook] .nb-lenses button{position:relative}
 html[data-id=notebook] .nb-lenses button::after{content:'';position:absolute;inset:-6px 0}
-html[data-id=notebook] .pick button{min-height:44px}
+html[data-id=notebook] .pick button{min-height:48px}
 html[data-id=notebook] .nb-index>.sec-head .link{position:relative;z-index:1}
