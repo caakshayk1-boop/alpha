@@ -1,0 +1,353 @@
+/* Alpha type scale (1 Jan 2027, design step 3 of 6): four sizes and one family.
+   Display for the market state, Title for sections and names, Body for data and text, Caption for sources, dates and labels.
+   Emphasis comes from size and weight only. Every figure uses tabular numerals so columns line up and prices don't jump. */
+html[data-site=alpha]{--t-display:clamp(36px,10vw,48px);--t-title:20px;--t-body:15px;--t-caption:12px}
+/* One family: Geist for headings, text and figures (it was Fraunces for headings and Geist Mono for figures) */
+html[data-id=notebook][data-look][data-site=alpha]{--display:'Geist Variable',Arial,sans-serif !important;--font-mono:'Geist Variable',Arial,sans-serif !important}
+html[data-site=alpha] body{font-size:var(--t-body)}
+html[data-site=alpha] .hub{font-variant-numeric:tabular-nums}
+html[data-site=alpha] .hub :is(b,strong,dd,td,th,kbd,small,time,output,text){font-variant-numeric:tabular-nums}
+/* GENERATED below by sites/alpha/scripts/grid_layer.py --type (same file list and order as grid.css): every font-size on the home,
+   replayed in load order and snapped to the four steps (28px and up Display, over 16 Title, 13.5 to 16 Body, under 13.5 Caption). */
+/* from app-kit/kit.css */
+:where(html[data-site=alpha]) body{font-size:var(--t-body);line-height:1.5}
+:where(html[data-site=alpha]) .muted{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .hub-kicker{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hub-title{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .hub-note,:where(html[data-site=alpha]) .hub-foot{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .tabbar-m button{font-size:var(--t-caption)}
+@media (min-width: 900px){:where(html[data-site=alpha]) .hub-mark{font-size:var(--t-title);line-height:1}}
+@media (min-width: 900px){:where(html[data-site=alpha]) .hub-tab{font-size:var(--t-body)}}
+@media (min-width: 900px){:where(html[data-site=alpha]) .hub-find-rail{font-size:var(--t-body)}}
+@media (min-width: 900px){:where(html[data-site=alpha]) .hub-find-rail kbd{font-size:var(--t-caption)}}
+:where(html[data-site=alpha]) .card-head h2,:where(html[data-site=alpha]) .sec-head h2{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .sec-head h2{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .link{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .big{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .chg{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .ring-face{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .ring-label{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hero-num{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .hero-sub{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .hero-cap{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .chip > span:first-child{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .chip .roll{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .chip .chg{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .breadth-nums{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .breadth-nums .roll{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .fc strong{font-size:var(--t-title);line-height:1.3}
+:where(html[data-site=alpha]) .fc-tag{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .fc-big .roll{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .onboard h3{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .pick button{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .sector{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .movers b,:where(html[data-site=alpha]) .qrow-name b{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .movers small,:where(html[data-site=alpha]) .qrow-name small{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .news a strong{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .news-meta{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .news-meta em{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .news-syms button{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .seg button{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .seg-sm button{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .qrow-px .roll{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .compact .qrow-px .roll{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .tile b{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .tile span{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .bars li{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .bars small{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .btn{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .trip-main b{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .trip-main small{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .trip-state{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .stats span{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .stats b{font-size:var(--t-display);line-height:1.05}
+:where(html[data-site=alpha]) .stats small{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .screens a{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .sheet-grab > b{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .ss-kicker{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .ss-name{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .ss-price .roll{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .ss-why{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .fact span{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .fact b{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .ss-sec h3{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .ss-sec h3 small{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .ss-links a{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .meter{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .trip-form label{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .trip-form input{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .finder-field input{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .finder li small{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .st-kick{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .st-h{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .st-num .roll{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .st-p{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .st-p b{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .st-list li{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .st-list button small{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .st-news{font-size:var(--t-title);line-height:1.3}
+:where(html[data-site=alpha]) .st-news small{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .story-hint{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hub-toast{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .hub-rail-label{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hub-more-rail a,:where(html[data-site=alpha]) .hub-more-rail button{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .more-grid b{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .more-grid small{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .screen-find input{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .screen-sector{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .screen-sector select{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .rank{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .metric{font-size:var(--t-body)}
+@media (max-width: 420px){:where(html[data-site=alpha]) .metric{font-size:var(--t-body)}}
+/* from app-kit/desk.css */
+:where(html[data-site=alpha]) .hub[data-desk] .hub-title{font-size:var(--t-display);line-height:1.08}
+:where(html[data-site=alpha]) .hub[data-desk] .hub-kicker{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .desk-icon{font-size:var(--t-title);line-height:1}
+:where(html[data-site=alpha]) .hub[data-desk] .app-notice{font-size:var(--t-caption)}
+@media(min-width:900px){:where(html[data-site=alpha]) .hub[data-desk] .hub-title{font-size:var(--t-display)}}
+:where(html[data-site=alpha]) .hub[data-desk] .hero .hero-head{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .hub[data-desk] .hero .hero-num{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .hub[data-desk] .hero .hero-sub{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hub[data-desk] .hero :is(.hero-cap,.rb-basis,.alpha-chip-basis,.muted){font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hub[data-desk].rb .hero .chip :is(b,.money){font-size:var(--t-title)}
+:where(html[data-site=alpha]) .hub[data-desk].tw .today-lead h2{font-size:var(--t-display);line-height:1.13}
+:where(html[data-site=alpha]) .hub[data-desk].tw .today-lead .lede{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .hub[data-desk].tw .today-lead .muted{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hub[data-desk].tw .tw-run-counts li{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hub[data-desk].tw .tw-run-counts li b{font-size:var(--t-display)}
+:where(html[data-site=alpha]) .hub[data-desk] .feed .fc strong{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .hub[data-desk] .feed .fc .fc-detail{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .hub[data-desk] .ring-label{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .desk-head,:where(html[data-site=alpha]) .desk-label{font-size:var(--t-body);line-height:1.35}
+:where(html[data-site=alpha]) .desk-head small{font-size:var(--t-caption);line-height:1.4}
+:where(html[data-site=alpha]) .desk-pick button,:where(html[data-site=alpha]) .desk-toggle{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .desk-pick select,:where(html[data-site=alpha]) .desk-entry select{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .research-choices button{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .research-result p{font-size:var(--t-caption);line-height:1.45}
+:where(html[data-site=alpha]) .research-result ul{font-size:var(--t-body);line-height:1.5}
+@media(min-width:600px){:where(html[data-site=alpha]) .hub[data-desk].rb .hero .chip :is(b,.money){font-size:var(--t-body)}}
+@media(max-width:375px){:where(html[data-site=alpha]) .hub[data-desk] .hub-kicker{font-size:var(--t-caption)}}
+@media(max-width:375px){:where(html[data-site=alpha]) .hub[data-desk] .hero .hero-num{font-size:var(--t-display)}}
+@media(max-width:375px){html:where([data-site=alpha]):root[data-site] .tabbar-m[data-dock][data-dock] > :is(a,button){font-size:var(--t-caption)}}
+/* from app-kit/look.css */
+html:where([data-site=alpha]):root .tabbar-m[data-dock][data-dock] > :is(a, button){font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .card-go .go-text b{font-size:var(--t-title);line-height:1.2}
+:where(html[data-site=alpha]) .card-go .go-text small{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .card-go .go-arrow{font-size:var(--t-title)}
+html:where([data-site=alpha]):root :is(.hub-go, .app-go){font-size:var(--t-body);line-height:1.2}
+html:where([data-site=alpha]):root[data-site] main .kit-ph-eyebrow,html:where([data-site=alpha]):root[data-site] main .page-head > .t-label{font-size:var(--t-caption);line-height:1.3}
+html:where([data-site=alpha]):root[data-site] main :is(.kit-ph-lede, .page-head > .t-standfirst){font-size:var(--t-body)}
+html:where([data-site=alpha]):root[data-site] main :is(p.asof, p.note){font-size:var(--t-caption)}
+html:where([data-site=alpha]):root[data-site] main .co-name{font-size:var(--t-display)}
+html:where([data-site=alpha]):root[data-site] .clamp-more{font-size:var(--t-caption);line-height:1}
+html:where([data-site=alpha]):root[data-site] main nav.toc a{font-size:var(--t-caption);line-height:1}
+html:where([data-site=alpha]):root[data-site] .pill{font-size:var(--t-caption);line-height:1.3}
+html:where([data-site=alpha]):root[data-site] main table th{font-size:var(--t-caption);line-height:1.3}
+html:where([data-site=alpha]):root[data-site] main table td{font-size:var(--t-body)}
+@media (max-width: 820px){html:where([data-site=alpha]):root[data-site] .site-footer :is(p, .site-status-line){font-size:var(--t-caption)}}
+/* from styles/app-trust.css */
+:where(html[data-site=alpha]) .hub .alpha-data-notice{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .hub .alpha-chip-basis{font-size:var(--t-caption);line-height:1.3}
+@media (max-width: 380px){:where(html[data-site=alpha]) .hub .tabbar-m button span{font-size:var(--t-caption)}}
+@media (max-width: 380px){:where(html[data-site=alpha]) .hub .hub-title{font-size:var(--t-display)}}
+@media (max-width: 380px){:where(html[data-site=alpha]) .hub .sec-head h2{font-size:var(--t-title)}}
+/* from pro/pro.css */
+html[data-pro]:where([data-site=alpha]).pro-scrolled .hub-top .hub-title{font-size:var(--t-title)}
+html[data-pro]:where([data-site=alpha]) .pro-since .pro-since-row small{font-size:var(--t-caption)}
+html[data-pro]:where([data-site=alpha]) .pro-since .pro-since-row b{font-size:var(--t-body);line-height:1.2}
+html[data-pro-pages]:where([data-site=alpha]) .pro-head .pro-tile{font-size:var(--t-title);line-height:1}
+html[data-pro-pages]:where([data-site=alpha]) .pro-head .pro-kicker{font-size:var(--t-caption);line-height:1.25}
+html[data-pro-pages]:where([data-site=alpha]) .pro-head .pro-h{font-size:var(--t-title);line-height:1.1}
+html[data-pro-pages]:where([data-site=alpha]).pro-scrolled .pro-head .pro-h{font-size:var(--t-title)}
+html[data-pro]:where([data-site=alpha]) .pro-status{font-size:var(--t-caption);line-height:1}
+html[data-pro-pages]:where([data-site=alpha]):root[data-site] .app-col>.hero-strip .hs-lead{font-size:var(--t-caption)}
+html[data-pro-pages]:where([data-site=alpha]):root[data-site] .app-col>.hero-strip .hs-figure{font-size:var(--t-title);line-height:1.1}
+html[data-pro-pages]:where([data-site=alpha]):root[data-site] .eds>li>a{font-size:var(--t-body);line-height:1.2}
+html[data-pro-pages]:where([data-site=alpha]):root[data-site] .eds>li>a small{font-size:var(--t-caption);line-height:1.2}
+/* from pro/radar-look.css */
+html[data-look=radar]:not(.pro-scrolled):where([data-site=alpha]) .hub .hub-title{font-size:var(--t-display) !important}
+html[data-look=radar]:where([data-site=alpha]) .hub .hub-kicker{font-size:var(--t-body) !important}
+@media (max-width:430px){html[data-look=radar]:where([data-site=alpha]) .hub .hub-kicker{font-size:var(--t-caption) !important}}
+html[data-look=radar]:where([data-site=alpha]) .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:var(--t-title) !important}
+@media (min-width:700px){html[data-look=radar]:where([data-site=alpha]) .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:var(--t-title) !important}}
+html[data-look=radar]:where([data-site=alpha]) :is(.rr-name>b,.rr-val>b,.rr-val>.roll){font-size:var(--t-body) !important;line-height:1.35 !important}
+html[data-look=radar]:where([data-site=alpha]) .rr-name>small{font-size:var(--t-caption);line-height:1.35}
+html[data-look=radar]:where([data-site=alpha]) .rr-val>small{font-size:var(--t-caption);line-height:1.35}
+html[data-look=radar]:where([data-site=alpha]) .rr-note{font-size:var(--t-caption);line-height:1.35}
+html[data-look=radar]:where([data-site=alpha]) .rr-foot :is(a,button){font-size:var(--t-body);line-height:20px}
+/* from look/identity.css */
+html[data-id][data-pro-pages]:where([data-site=alpha]) .pro-head .pro-kicker{font-size:var(--t-caption);line-height:1.2}
+html[data-id=notebook][data-look=radar]:not(.pro-scrolled):where([data-site=alpha]) .hub .hub-title{font-size:var(--t-display) !important}
+html[data-id=notebook]:where([data-site=alpha]) .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:var(--t-title) !important}
+html[data-id=notebook]:where([data-site=alpha]) .hub .desk-icon{font-size:var(--t-display) !important;line-height:1 !important}
+html[data-id=notebook]:where([data-site=alpha]) .nb-search{font-size:var(--t-body);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nb-search kbd{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-quick a{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nb-study-k{font-size:var(--t-caption);line-height:1.2}
+html[data-id=notebook]:where([data-site=alpha]) .nb-study-t{font-size:var(--t-title);line-height:1.18}
+html[data-id=notebook]:where([data-site=alpha]) .nb-study-n{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-glance-row small{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-glance-row b{font-size:var(--t-title);line-height:1.1}
+html[data-id]:where([data-site=alpha]) .tbl thead th{font-size:var(--t-caption);line-height:1.2}
+html[data-id=notebook]:where([data-site=alpha]) main :is(.kit-ph-title,.t-page){font-size:var(--t-display) !important}
+html[data-id=notebook]:where([data-site=alpha]) main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){font-size:var(--t-caption)}
+@media (max-width:899px){html[data-id=notebook][data-pro-pages]:where([data-site=alpha]):root[data-site] .tabbar-m[data-dock][data-dock]>:is(a,button) span{font-size:var(--t-caption) !important;line-height:1 !important}}
+html[data-id][data-pro-pages]:where([data-site=alpha]) main .kit-tile .kit-k{font-size:var(--t-caption) !important;line-height:1.3 !important}
+html[data-id][data-pro-pages]:where([data-site=alpha]) main .kit-tile .kit-v{font-size:var(--t-display) !important;line-height:1.05 !important}
+html[data-id][data-pro-pages]:where([data-site=alpha]) main .kit-tile .kit-sub{font-size:var(--t-caption)}
+html:is([data-id=notebook],[data-id=ledger]):where([data-site=alpha]) body{font-size:var(--t-body)}
+html:is([data-id=notebook],[data-id=ledger]):where([data-site=alpha]) .hub :is(.card-head,.sec-head,.hero-head) h2{font-size:var(--t-title) !important}
+html:is([data-id=notebook],[data-id=ledger])[data-look=radar]:not(.pro-scrolled):where([data-site=alpha]) .hub .hub-title{font-size:var(--t-title) !important}
+html:is([data-id=notebook],[data-id=ledger]):where([data-site=alpha]) main :is(.kit-ph-title,.t-page){font-size:var(--t-display) !important}
+html:is([data-id=notebook],[data-id=ledger]):where([data-site=alpha]) main :is(h2,.t-section,.t-heading,.kit-sec-title){font-size:var(--t-title) !important}
+html:is([data-id=notebook],[data-id=ledger]):where([data-site=alpha]) :is(.lede,.muted,.hero-sub,p.pos-key){font-size:var(--t-body)}
+html:is([data-id=notebook],[data-id=ledger])[data-pro-pages]:where([data-site=alpha]) main .kit-tile .kit-v{font-size:var(--t-title) !important;line-height:1.05 !important}
+html[data-id=notebook]:where([data-site=alpha]) .nb-search{font-size:var(--t-body)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-quick a{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-study-t{font-size:var(--t-title);line-height:1.2}
+html:is([data-id=notebook],[data-id=ledger])[data-pro-pages]:where([data-site=alpha]) main h1{font-size:var(--t-display) !important}
+/* from app-hub/notebook.css */
+html[data-id=notebook]:where([data-site=alpha]) .hub .hub-kicker{font-size:var(--t-caption) !important;line-height:1.2 !important}
+html[data-id=notebook]:where([data-site=alpha]) .nb-index .sec-head h2{font-size:var(--t-title) !important}
+html[data-id=notebook]:where([data-site=alpha]) .nb-lenses button{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nb-index-note{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-card-no{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nb-ring b{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nb-card-sym{font-size:var(--t-body);line-height:1.2}
+html[data-id=notebook]:where([data-site=alpha]) .nb-card-name{font-size:var(--t-body) !important;line-height:1.25 !important}
+html[data-id=notebook]:where([data-site=alpha]) .nb-card-foot{font-size:var(--t-caption);line-height:1.2}
+html[data-id=notebook]:where([data-site=alpha]) .nb-card-foot .chg{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-card-empty{font-size:var(--t-body)}
+@media (max-width:899px){html[data-id=notebook]:where([data-site=alpha]):root[data-site] .hub .tabbar-m[data-dock][data-dock]>:is(a,button) span{font-size:var(--t-caption) !important;line-height:1 !important}}
+html[data-id=notebook]:where([data-site=alpha]) .nb-card .nb-close{font-size:var(--t-caption);line-height:1.35}
+html[data-id=notebook]:where([data-site=alpha]) .ahead time{font-size:var(--t-caption);line-height:1.2}
+html[data-id=notebook]:where([data-site=alpha]) .ahead time b{font-size:var(--t-title);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .ahead span b{font-size:var(--t-body);line-height:1.25}
+html[data-id=notebook]:where([data-site=alpha]) .ahead small{font-size:var(--t-caption);line-height:1.3}
+html[data-id=notebook]:where([data-site=alpha]) .screen-bar select{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .screen-basis p{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .hub .qrow-name small:last-child{font-size:var(--t-caption)}
+/* from app-hub/lens.css */
+html[data-id=notebook]:where([data-site=alpha]) .nbx-lede{font-size:var(--t-body)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-ax{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-corners b{font-size:var(--t-title);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-corners span{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-score{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-name small{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-foot{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-bk b{font-size:var(--t-body)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-bk small{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-bv b{font-size:var(--t-title);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-bv small{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbx-n{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-bands-head{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-bands-row b{font-size:var(--t-body)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-bands-row small{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-ed-n{font-size:var(--t-caption);line-height:1.6}
+html[data-id=notebook]:where([data-site=alpha]) .nb-ed-main b{font-size:var(--t-title)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-ed-main small{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-ed-tiles span{font-size:var(--t-body)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-ed-tiles em{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-ed-score{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nb-ed-foot{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbr-tag{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nbr-rv{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nbr-label{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nbr-pause{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .nbr-sectors button{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nbr-sectors button b{font-size:var(--t-caption);line-height:1}
+html[data-id=notebook]:where([data-site=alpha]) .nbr-list-h span{font-size:var(--t-caption)}
+/* from app-hub/hero.css */
+html[data-id=notebook]:where([data-site=alpha]) .mh-cap{font-size:var(--t-caption);line-height:1.3}
+html[data-id=notebook]:where([data-site=alpha]) .mh-gate{font-size:var(--t-caption);line-height:1.4}
+html[data-id=notebook]:where([data-site=alpha]) .hub .mh-state{font-size:var(--t-display) !important}
+html[data-id=notebook]:where([data-site=alpha]) .mh-note{font-size:var(--t-body)}
+html[data-id=notebook]:where([data-site=alpha]) .mh-index-k{font-size:var(--t-body)}
+html[data-id=notebook]:where([data-site=alpha]) .mh-index-v{font-size:var(--t-title);line-height:1.1}
+html[data-id=notebook]:where([data-site=alpha]) .mh-index-c{font-size:var(--t-body)}
+html[data-id=notebook]:where([data-site=alpha]) .mh-index-b{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .mh-stats dt{font-size:var(--t-caption)}
+html[data-id=notebook]:where([data-site=alpha]) .mh-stats dd{font-size:var(--t-body);line-height:1.2}
+html[data-id=notebook]:where([data-site=alpha]) .mh-stats .mh-sub{font-size:var(--t-caption);line-height:1.3}
+html[data-id=notebook]:where([data-site=alpha]) .mh-foot{font-size:var(--t-caption)}
+html[data-id=notebook][data-look=radar]:where([data-site=alpha]) .hub[data-tab=today] .hub-top .hub-title{font-size:var(--t-title) !important}
+/* from components/price-map.css */
+html[data-id]:where([data-site=alpha]) .hub .pm-head h2{font-size:var(--t-title)!important}
+html[data-site=alpha] .price-map :is(.pm-head p,.pm-summary,.pm-info,.pm-note){font-size:var(--t-caption);line-height:1.45}
+html[data-site=alpha] .price-map :is(.pm-control,.pm-refresh,.pm-filters button,.pm-filters select){font-size:var(--t-caption)}
+html[data-site=alpha] .price-map .pm-control span{font-size:var(--t-body)}
+html[data-site=alpha] .price-map .pm-tile b{font-size:var(--t-caption);line-height:1.3}
+html[data-id]:where([data-site=alpha]) .hub .pm-tile .roll{font-size:var(--t-caption) !important;line-height:1.25 !important}
+html[data-site=alpha] .price-map .pm-tile strong{font-size:var(--t-body);line-height:1.3}
+html[data-site=alpha] .price-map .pm-tile small{font-size:var(--t-caption);line-height:1.2}
+@container (max-width:580px){html[data-site=alpha] .price-map .pm-info{font-size:var(--t-caption)}}
+@container (max-width:580px){html[data-site=alpha] .price-map .pm-head p{font-size:var(--t-caption)}}
+/* from components/pnl-brief.css */
+html[data-site=alpha] .pb-name small{font-size:var(--t-caption)}
+html[data-site=alpha] .pb-tick{font-size:var(--t-caption)}
+html[data-site=alpha] .pb-total{font-size:var(--t-display);line-height:1.1}
+html[data-site=alpha] .pb-alt{font-size:var(--t-caption)}
+html[data-site=alpha] .pb-read{font-size:var(--t-body)}
+html[data-site=alpha] .pb-warn{font-size:var(--t-caption)}
+html[data-site=alpha] .pb-facts dt{font-size:var(--t-caption)}
+html[data-site=alpha] .pb-movers{font-size:var(--t-caption)}
+html[data-site=alpha] .pb-link{font-size:var(--t-body)}
+html[data-site=alpha] .pb-foot{font-size:var(--t-caption)}
+html[data-site=alpha] .pb-live-k{font-size:var(--t-caption)}
+html[data-site=alpha] .pb-live-row{font-size:var(--t-body)}
+html[data-site=alpha] .pb-live-note,html[data-site=alpha] .pb-live-wait{font-size:var(--t-caption)}
+/* from position.css */
+html[data-site=alpha] .pp.pp .pp-h{font-size:var(--t-title);line-height:1.3}
+html[data-site=alpha] .pp.pp h4{font-size:var(--t-caption);line-height:1.4}
+html[data-site=alpha] .pp-state{font-size:var(--t-caption)}
+html[data-site=alpha] .pp-rule{font-size:var(--t-body)}
+html[data-site=alpha] .pp.pp .pp-res b{font-size:var(--t-title);line-height:1.15}
+html[data-site=alpha] .pp-res span{font-size:var(--t-caption)}
+html[data-site=alpha] .pp.pp .pp-say{font-size:var(--t-body)}
+html[data-site=alpha] .pp.pp .pp-step dt{font-size:var(--t-caption);line-height:1.4}
+html[data-site=alpha] .pp-step b{font-size:var(--t-body);line-height:1.35}
+html[data-site=alpha] .pp-step span{font-size:var(--t-caption)}
+html[data-site=alpha] .pp-plan :is(li span, small){font-size:var(--t-caption)}
+html[data-site=alpha] .pp-plan b{font-size:var(--t-body);line-height:1.35}
+html[data-site=alpha] .pp-why li{font-size:var(--t-body)}
+html[data-site=alpha] .pp.pp :is(.pp-held, .pp-foot){font-size:var(--t-caption)}
+html[data-site=alpha] .pp.pp .pp-none{font-size:var(--t-body)}
+html[data-site=alpha] .pp.pp .pp-link{font-size:var(--t-body)}
+html[data-site=alpha] .pp-more summary{font-size:var(--t-body)}
+html[data-site=alpha] .pp-more li b{font-size:var(--t-body)}
+html[data-site=alpha] .pp-more small{font-size:var(--t-caption)}
+html[data-site=alpha] .pp-more em{font-size:var(--t-body);line-height:1.5}
+html[data-site=alpha] .pp button{font-size:var(--t-body)}
+@container (max-width: 380px){html[data-site=alpha] .pp-step b{font-size:var(--t-body)}}
+@container (max-width: 380px){html[data-site=alpha] .pp-step span{font-size:var(--t-caption)}}
+html[data-site=alpha] .pp-ot li{font-size:var(--t-caption)}
+html[data-site=alpha] .pp-ot-text small{font-size:var(--t-caption)}
+html[data-site=alpha] .pp-ot-move{font-size:var(--t-body);line-height:1}
+/* from power-chart.css */
+:where(html[data-site=alpha]) .pc-now b{font-size:var(--t-display);line-height:1.2}
+:where(html[data-site=alpha]) .pc-chg{font-size:var(--t-body);line-height:1.4}
+:where(html[data-site=alpha]) .pc-now.lead .pc-chg{font-size:var(--t-title)}
+:where(html[data-site=alpha]) .pc-word,:where(html[data-site=alpha]) .pc-sub{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc-seg button,:where(html[data-site=alpha]) .pc-btn{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc.pc .pc-opt{font-size:var(--t-caption);line-height:1.3}
+:where(html[data-site=alpha]) .pc-size select{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc-msg{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .pc-ax{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc-hlt,:where(html[data-site=alpha]) .pc-lvt{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc-mk text{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc-tag text{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc-meas text{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc-y0{font-size:var(--t-caption);line-height:1.35}
+:where(html[data-site=alpha]) .pc-y0 b{font-size:var(--t-caption);line-height:1.35}
+:where(html[data-site=alpha]) .pc-ranges button{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc.pc .pc-facts dt{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc.pc .pc-facts dd{font-size:var(--t-body);line-height:1.35}
+:where(html[data-site=alpha]) .pc-src{font-size:var(--t-caption)}
+:where(html[data-site=alpha]) .pc:is(.pc-sheet, .pc-curve) .pc-now b{font-size:var(--t-title)}
+@container (max-width: 400px){:where(html[data-site=alpha]) .pc.pc .pc-facts dd{font-size:var(--t-body)}}
+@container (max-width: 400px){:where(html[data-site=alpha]) .pc.pc .pc-facts dt{font-size:var(--t-caption)}}
+@container (max-width: 400px){:where(html[data-site=alpha]) .pc-ohlc{font-size:var(--t-caption)}}
+@container (max-width: 330px){:where(html[data-site=alpha]) .pc-sub{font-size:var(--t-caption)}}
+@container (max-width: 330px){:where(html[data-site=alpha]) .pc-ohlc{font-size:var(--t-caption)}}
+:where(html[data-site=alpha]) .pc-title{font-size:var(--t-body)}
+:where(html[data-site=alpha]) .pc-wait{font-size:var(--t-caption)}

@@ -94,11 +94,63 @@ def layer(files):
         if chunk: out.append(f"/* from {f.split('src/')[-1]} */\n" + '\n'.join(chunk))
     return '\n'.join(out)
 
+# ── Step 3 (1 Jan 2027): four type sizes. Same replay, for font-size and the size inside the font shorthand. ──
+FS = re.compile(r'(?<![\w-])(font-size)(\s*:\s*)([^;}]+)')
+FONT = re.compile(r'(?<![\w-])(font)(\s*:\s*)([^;}]+)')
+SIZE = re.compile(r'(clamp\([^)]*\)|-?\d*\.?\d+(?:px|rem))')
+
+def step(px: float) -> str:
+    if px >= 28: return 'var(--t-display)'
+    if px > 16: return 'var(--t-title)'
+    if px >= 13.5: return 'var(--t-body)'
+    return 'var(--t-caption)'
+
+def size_px(tok: str):
+    if tok.startswith('clamp'):
+        vals = [float(v) * (16 if u == 'rem' else 1) for v, u in re.findall(r'(\d*\.?\d+)(px|rem)', tok)]
+        return max(vals) if vals else None
+    m = re.fullmatch(r'(-?\d*\.?\d+)(px|rem)', tok)
+    return float(m.group(1)) * (16 if m.group(2) == 'rem' else 1) if m else None
+
+def type_decls(body: str):
+    out = []
+    for p, _, v in FS.findall(body):
+        v = v.strip(); m = SIZE.match(v)
+        px = size_px(m.group(1)) if m else None
+        if px is not None: out.append(f"font-size:{step(px)}{v[m.end():]}")
+    for p, _, v in FONT.findall(body):
+        v = v.strip(); m = SIZE.search(v)
+        if not m or v.startswith('var('): continue
+        px = size_px(m.group(1))
+        if px is None: continue
+        rest = v[m.end():]
+        lh = re.match(r'\s*/\s*([^\s,]+)', rest)
+        tail = ' !important' if v.endswith('!important') else ''
+        out.append(f"font-size:{step(px)}{tail}" + (f";line-height:{lh.group(1).replace('!important','')}{tail}" if lh else ''))
+    return out
+
+def type_layer(files):
+    out = []
+    for f in files:
+        chunk = []
+        weigh = '/components/' in f or f.endswith('position.css')
+        for media, sel, body in rules(open(f).read()):
+            decls = type_decls(body)
+            if not decls: continue
+            sels = [x for x in (scope(s, weigh) for s in re.split(r',(?![^()]*\))', sel)) if x]
+            if not sels: continue
+            rule = f"{','.join(sels)}{{{';'.join(decls)}}}"
+            chunk.append(f"{media}{{{rule}}}" if media else rule)
+        if chunk: out.append(f"/* from {f.split('src/')[-1]} */\n" + '\n'.join(chunk))
+    return '\n'.join(out)
+
 if __name__ == '__main__':
     mode, files = sys.argv[1], sys.argv[2:]
     if mode == '--fix':
         for f in files:
             t = open(f).read(); u = fix_text(t)
             if u != t: open(f, 'w').write(u); print('fixed', f)
+    elif mode == '--type':
+        print(type_layer(files))
     else:
         print(layer(files))
