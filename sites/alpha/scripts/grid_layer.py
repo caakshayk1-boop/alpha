@@ -135,6 +135,8 @@ def type_layer(files):
         chunk = []
         weigh = '/components/' in f or f.endswith('position.css')
         for media, sel, body in rules(open(f).read()):
+            # SVG labels (a rule that paints with fill) are sized in the drawing's own units, scaled with the chart: left alone
+            if re.search(r'(?<![\w-])fill\s*:', body) or re.search(r'(^|[\s>])(text|tspan)\b', sel): continue
             decls = type_decls(body)
             if not decls: continue
             sels = [x for x in (scope(s, weigh) for s in re.split(r',(?![^()]*\))', sel)) if x]

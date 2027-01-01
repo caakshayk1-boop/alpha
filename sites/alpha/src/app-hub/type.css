@@ -229,7 +229,6 @@ html[data-id=notebook]:where([data-site=alpha]) .screen-basis p{font-size:var(--
 html[data-id=notebook]:where([data-site=alpha]) .hub .qrow-name small:last-child{font-size:var(--t-caption)}
 /* from app-hub/lens.css */
 html[data-id=notebook]:where([data-site=alpha]) .nbx-lede{font-size:var(--t-body)}
-html[data-id=notebook]:where([data-site=alpha]) .nbx-ax{font-size:var(--t-caption)}
 html[data-id=notebook]:where([data-site=alpha]) .nbx-corners b{font-size:var(--t-title);line-height:1}
 html[data-id=notebook]:where([data-site=alpha]) .nbx-corners span{font-size:var(--t-caption)}
 html[data-id=notebook]:where([data-site=alpha]) .nbx-score{font-size:var(--t-caption)}
@@ -250,9 +249,6 @@ html[data-id=notebook]:where([data-site=alpha]) .nb-ed-tiles span{font-size:var(
 html[data-id=notebook]:where([data-site=alpha]) .nb-ed-tiles em{font-size:var(--t-caption)}
 html[data-id=notebook]:where([data-site=alpha]) .nb-ed-score{font-size:var(--t-caption)}
 html[data-id=notebook]:where([data-site=alpha]) .nb-ed-foot{font-size:var(--t-caption)}
-html[data-id=notebook]:where([data-site=alpha]) .nbr-tag{font-size:var(--t-caption);line-height:1}
-html[data-id=notebook]:where([data-site=alpha]) .nbr-rv{font-size:var(--t-caption);line-height:1}
-html[data-id=notebook]:where([data-site=alpha]) .nbr-label{font-size:var(--t-caption);line-height:1}
 html[data-id=notebook]:where([data-site=alpha]) .nbr-pause{font-size:var(--t-caption)}
 html[data-id=notebook]:where([data-site=alpha]) .nbr-sectors button{font-size:var(--t-caption);line-height:1}
 html[data-id=notebook]:where([data-site=alpha]) .nbr-sectors button b{font-size:var(--t-caption);line-height:1}
@@ -332,11 +328,6 @@ html[data-site=alpha] .pp-ot-move{font-size:var(--t-body);line-height:1}
 :where(html[data-site=alpha]) .pc.pc .pc-opt{font-size:var(--t-caption);line-height:1.3}
 :where(html[data-site=alpha]) .pc-size select{font-size:var(--t-caption)}
 :where(html[data-site=alpha]) .pc-msg{font-size:var(--t-body)}
-:where(html[data-site=alpha]) .pc-ax{font-size:var(--t-caption)}
-:where(html[data-site=alpha]) .pc-hlt,:where(html[data-site=alpha]) .pc-lvt{font-size:var(--t-caption)}
-:where(html[data-site=alpha]) .pc-mk text{font-size:var(--t-caption)}
-:where(html[data-site=alpha]) .pc-tag text{font-size:var(--t-caption)}
-:where(html[data-site=alpha]) .pc-meas text{font-size:var(--t-caption)}
 :where(html[data-site=alpha]) .pc-y0{font-size:var(--t-caption);line-height:1.35}
 :where(html[data-site=alpha]) .pc-y0 b{font-size:var(--t-caption);line-height:1.35}
 :where(html[data-site=alpha]) .pc-ranges button{font-size:var(--t-caption)}
