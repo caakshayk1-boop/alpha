@@ -1,0 +1,29 @@
+/* Neon theme for Alpha (2 Jan 2027), built with the 38 rule from AK's reel: pick a main colour, then
+   accent = hue turned 38% of the wheel (137°, counter-clockwise), light = 38% of the saturation, dark = 38% of the brightness.
+   Main #2477F2 gives accent #B3F224 (neon lime, Alpha's one accent), light #A5C4F2 and dark #0E2D5C. Applying the same rule once
+   more gives the deepest shade (#051123, dark of the dark) and the palest (#D4E0F2, light of the light), used for the page.
+   Lime stays the only accent; green and red stay for up and down only. Loaded last, Alpha only. */
+html[data-id=notebook][data-look][data-site=alpha]{
+  --n-main:#2477F2;--n-accent:#B3F224;--n-light:#A5C4F2;--n-dark:#0E2D5C;--n-deep:#051123;--n-pale:#D4E0F2;
+  --n-lime-dark:#435C0E;--n-lime-light:#D9F2A4;
+  --pro-page:#E9EEF6 !important;--paper:#E9EEF6 !important;--bg:#E9EEF6 !important;
+  --surface:#fff !important;--card:#fff !important;--paper-2:var(--n-pale) !important;--surface-2:var(--n-pale) !important;--tile:var(--n-pale) !important;
+  --ink:var(--n-dark) !important;--ink-2:#4A6285 !important;--ink-3:#4A6285 !important;--line:#C9D7EE !important;--rule:#C9D7EE !important;
+  --accent:var(--n-lime-dark) !important;--aura:var(--n-main) !important;--tint:var(--n-lime-light) !important;--core:var(--n-dark) !important;--bloom:var(--n-lime-dark) !important;
+  --n-glow:0 0 0 transparent}
+html[data-id=notebook][data-look][data-theme=dark][data-site=alpha]{
+  --pro-page:var(--n-deep) !important;--paper:var(--n-deep) !important;--bg:var(--n-deep) !important;
+  --surface:#0A1A33 !important;--card:#0A1A33 !important;--paper-2:var(--n-dark) !important;--surface-2:var(--n-dark) !important;--tile:var(--n-dark) !important;
+  --ink:#EEF3FC !important;--ink-2:var(--n-light) !important;--ink-3:var(--n-light) !important;--line:#15355F !important;--rule:#15355F !important;
+  --accent:var(--n-accent) !important;--aura:var(--n-accent) !important;--tint:#1A2306 !important;--core:var(--n-dark) !important;--bloom:var(--n-lime-dark) !important;
+  --n-glow:0 0 16px color-mix(in oklab,var(--n-accent) 35%,transparent)}
+/* Neon is light, not decoration: a soft glow on the things that are already lime (the chart line, the current tab, a pressed
+   control, the primary button), in the dark theme only. Nothing blinks or pulses. */
+html[data-theme=dark][data-site=alpha] .mh-line{filter:drop-shadow(0 0 4px color-mix(in oklab,var(--n-accent) 55%,transparent))}
+html[data-theme=dark][data-site=alpha] :is(.tabbar-m [aria-current=page],.tabbar-m [aria-selected=true]) svg{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--n-accent) 60%,transparent))}
+html[data-theme=dark][data-site=alpha] :is(.btn-primary,.btn.primary,button[aria-pressed=true].btn,.desk-known .btn:hover){box-shadow:var(--n-glow)}
+/* Ambient light for the calm states takes the palette's own colours; the stressed states keep their muted warnings */
+html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_range]{--amb:var(--n-main);--amb-2:var(--n-light)}
+html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_trend]{--amb:var(--n-main);--amb-2:var(--n-accent)}
+@media (prefers-contrast:more){html[data-site=alpha] :is(.mh-line,.tabbar-m svg){filter:none !important}html[data-site=alpha] .btn{box-shadow:none !important}}
+@media (prefers-reduced-transparency:reduce){html[data-site=alpha] .mh-line{filter:none}}
