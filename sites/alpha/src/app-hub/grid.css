@@ -346,9 +346,9 @@ html[data-id=notebook]:where([data-site=alpha]) .mh-canvas{margin:8px -16px 0}
 html[data-id=notebook]:where([data-site=alpha]) .mh-dot{margin:-4px 0 0 -8px}
 @media (max-width:899px){html[data-id=notebook]:where([data-site=alpha]) .mh[data-canvas]{margin-inline:-16px}}
 @media (min-width:900px){html[data-id=notebook]:where([data-site=alpha]) .mh-canvas{margin-inline:-32px}}
-@media (min-width:900px){html[data-id=notebook]:where([data-site=alpha]) .mh-key{gap:4px 16px;margin:8px 0 0;padding:0}}
-@media (min-width:900px){html[data-id=notebook]:where([data-site=alpha]) .mh-key li{gap:8px}}
-@media (min-width:900px){html[data-id=notebook]:where([data-site=alpha]) .mh-canvas{margin-top:4px}}
+html[data-id=notebook]:where([data-site=alpha]) .mh-key{gap:4px 16px;margin:8px 0 0;padding:0}
+html[data-id=notebook]:where([data-site=alpha]) .mh-key li{gap:8px}
+html[data-id=notebook]:where([data-site=alpha]) .mh-canvas{margin-top:4px}
 /* from components/price-map.css */
 html[data-site=alpha] .hub .price-map{margin-block:4px 8px}
 html[data-site=alpha] .price-map :is(.pm-head,.pm-summary,.pm-info,.pm-filters){gap:8px}

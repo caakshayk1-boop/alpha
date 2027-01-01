@@ -437,8 +437,9 @@ function Reads(p: Ctx & { study?: Study; leadNews: News[]; newsFailed: boolean; 
     <>
       <StudyCard study={p.study} />
       <EditionList {...p} />
-      <nav className="nb-quick" aria-label="Reads">{[['/reads/', 'Every study'], ['/review/', 'What changed']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
-      <RadarCard />
+      {/* 1 Jan 2027: the Radar card was removed from Today on 31 Dec but this tab still called it, so the Reads tab rendered
+          nothing. The live market now sits in this row as a link, like the status row's. */}
+      <nav className="nb-quick" aria-label="Reads">{[['/reads/', 'Every study'], ['/review/', 'What changed'], [RADAR, 'Live market in Radar']].map(([href, label]) => <a key={href} href={href}>{label}</a>)}</nav>
     </>
   );
 }
