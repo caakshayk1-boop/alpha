@@ -160,7 +160,10 @@ export default function HubApp({ study, studies = [], edition = null }: { study?
   }, []);
 
   return (
-    <div className="hub" data-desk="alpha" data-tab={tab}>
+    <div className="hub" data-desk="alpha" data-tab={tab}
+      /* 1 Jan 2027, design step 6: ambient light from the market's state and the NSE session (see ambient.css). Decoration only. */
+      data-ambient={regime.data?.key ?? undefined}
+      data-session={offline || !liveState ? 'unknown' : liveState.phase === 'continuous' ? 'open' : liveState.phase === 'auction' ? 'auction' : 'closed'}>
       <nav className="hub-rail" aria-label="Alpha app">
         <a className="hub-mark" href="/"><span aria-hidden="true">α</span>Alpha</a>
         {TABS.map((t) => (
