@@ -43,12 +43,15 @@ html[data-id=tripwire][data-site=tripwire] .tw .hub-kicker{color:var(--accent) !
 /* The terminal marks go: the prompt before page titles, the block cursor, the ▸ before panel titles */
 html[data-id=tripwire][data-site=tripwire] main :is(h1.t-page,.kit-ph-title)::before,
 html[data-id=tripwire][data-site=tripwire] .tw .hub-top .hub-title::after,
-html[data-id=tripwire][data-site=tripwire] .tw .card>:is(.card-head,.sec-head) h2::before{content:none !important;display:none !important}
+html[data-id=tripwire][data-site=tripwire] .tw .card>:is(.card-head,.sec-head) h2::before,
+html[data-id=tripwire][data-site=tripwire][data-pro-pages] main :is(.t-section,.t-heading,.kit-sec-title)::before{content:none !important;display:none !important}
+/* The record's feature card stays dark in both themes (navy with a lime bloom), as Alpha's reads card does, with rounded corners */
+html[data-id=tripwire][data-site=tripwire] .hub .card:is(.hero,.today-lead){border-radius:var(--radius-card) !important;border:0 !important;background:radial-gradient(ellipse 85% 110% at 104% 4%,color-mix(in oklab,var(--n-accent) 22%,transparent),transparent),var(--n-dark) !important;color:#EEF3FC}
+html[data-id=tripwire][data-site=tripwire][data-theme=dark] .hub .card:is(.hero,.today-lead){background:radial-gradient(ellipse 85% 110% at 104% 4%,color-mix(in oklab,var(--n-accent) 20%,transparent),transparent),#0C2142 !important}
 
 /* Cards: rounded glass with a hairline; panel titles sit in the card, not in a strip */
-html[data-id=tripwire][data-site=tripwire] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card,.desk-card,.tw-night,.tw-rec),
-html[data-id=tripwire][data-site=tripwire] .tw :is(.card,.desk-card,.desk-panel,.tw-night,.tw-rec),
-html[data-id=tripwire][data-site=tripwire] .hub :is(.card.hero,.card.today-lead){border-radius:var(--radius-card) !important;border:1px solid var(--hair) !important;background:var(--glass) !important;box-shadow:0 1px 0 color-mix(in oklab,#fff 6%,transparent) inset,0 12px 32px -24px color-mix(in oklab,var(--n-dark) 60%,transparent) !important;-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
+html[data-id=tripwire][data-site=tripwire] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card,.desk-card,.tw-night,.tw-rec):not(.hero,.today-lead),
+html[data-id=tripwire][data-site=tripwire] .tw :is(.card,.desk-card,.desk-panel,.tw-night,.tw-rec):not(.hero,.today-lead){border-radius:var(--radius-card) !important;border:1px solid var(--hair) !important;background:var(--glass) !important;box-shadow:0 1px 0 color-mix(in oklab,#fff 6%,transparent) inset,0 12px 32px -24px color-mix(in oklab,var(--n-dark) 60%,transparent) !important;-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
 html[data-id=tripwire][data-site=tripwire] .tw .card>:is(.card-head,.sec-head){margin:0 0 12px !important;padding:16px 0 0 !important;background:none !important;border-bottom:0 !important}
 html[data-id=tripwire][data-site=tripwire] .tw .card>:is(.card-head,.sec-head) :is(.link,.muted,button){font:500 13px/1.2 var(--display) !important}
 html[data-id=tripwire][data-site=tripwire] .tw .tw-night-head{margin:0 0 8px !important;padding:16px 0 0 !important;border-bottom:0 !important;background:none !important;font:500 12px/1.3 var(--display) !important}
@@ -109,3 +112,5 @@ html[data-site=tripwire] .tw-year-foot b{font-weight:650;color:var(--ink)}
 html[data-site=tripwire] .tw-year-foot b[data-tone=up]{color:var(--up)}html[data-site=tripwire] .tw-year-foot b[data-tone=down]{color:var(--down)}
 html[data-site=tripwire] .tw-year-key{display:inline-flex;align-items:center;gap:4px}
 html[data-site=tripwire] .tw-year-key i{width:12px}
+/* Inside the dark feature card, the dark theme's tokens apply in both themes, so its tiles, chart and text stay readable */
+html[data-id=tripwire][data-site=tripwire] .hub .card:is(.hero,.today-lead){--ink:#EEF3FC !important;--ink-2:#A5C4F2 !important;--ink-3:#A5C4F2 !important;--line:#1E4275 !important;--hair:color-mix(in oklab,#fff 12%,transparent);--tile:color-mix(in oklab,#fff 7%,transparent) !important;--card:#0C2142 !important;--accent:#B3F224 !important;--up:#4ade80 !important;--down:#ff6b7f !important}
