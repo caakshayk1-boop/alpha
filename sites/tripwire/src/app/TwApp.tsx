@@ -292,10 +292,8 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
   const night = d.asOf ? `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d.asOf + 'T00:00:00Z').getUTCDay()]} ${dm(d.asOf)}` : null;
   return (
     <>
-      <BookPulse {...p} onRecord={() => p.go('record')} />
-      {visit && <p className="twx-visit"><b>Since your last visit</b> {visit.count}: {visit.rows.map((r) => `${r.label.toLowerCase()} ${r.value}`).join(' · ')}<small>{visit.source}</small></p>}
-
-      <section className="card tw-night twx-night" aria-labelledby="h-run">
+      {/* 2 Jan 2027, the full revamp: the night's answer leads the home, with its counts as the summary strip; the book follows. */}
+      <section className="card tw-night twx-night twx-lead" aria-labelledby="h-run">
         <p className="tw-night-head"><span>{night ? `Latest rule run · ${night} close` : 'No recorded rule run'}</span><b><i aria-hidden="true" />Rules ran</b></p>
         <h2 id="h-run" className="tw-night-line">{nightLine(c, nextShort)}</h2>
         <ol className="tw-wire tw-run-counts twx-run" aria-label="What the recorded rules changed at this close. Tap a count for its names.">
@@ -311,6 +309,10 @@ function Today(p: P & { now: number | null; checkedAt: string | null; quoteCheck
         <NextClose next={d.nextDay} now={p.now} />
         <p className="muted tw-night-note">{sourceFreshness(d.asOf, p.now, published.ledger)}{altered ? ` · Main ledger now records ${longDate(published.ledger)}; this page’s figures still use ${longDate(d.asOf)}.` : published.ledgerCheck === 'failed' ? ' · Could not verify a newer publish.' : ''}</p>
       </section>
+
+      <BookPulse {...p} onRecord={() => p.go('record')} />
+      {visit && <p className="twx-visit"><b>Since your last visit</b> {visit.count}: {visit.rows.map((r) => `${r.label.toLowerCase()} ${r.value}`).join(' · ')}<small>{visit.source}</small></p>}
+
 
       <WireBoard {...p} limit={5} onMore={() => p.go('book')} />
       {/* 31 Dec 2026 (lighter home): the quote note shows only when the marks are not all the published close, which the book card already dates. */}
