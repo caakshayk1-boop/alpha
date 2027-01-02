@@ -9,7 +9,7 @@ html:root,html:root .scopeCard{
  --accent:#B8EF43;--up:#3DDC97;--down:#FF5C5C;--warn:#E8C547;--aa-blue:#6AA8FF;--aa-violet:#A78BFA;--aa-lime-soft:rgba(184,239,67,.12);--aa-lime-line:rgba(184,239,67,.3);--aa-on-lime:#000;
  --title:'Fira Sans',-apple-system,BlinkMacSystemFont,sans-serif;--body:'Fira Sans',-apple-system,BlinkMacSystemFont,sans-serif;--mono:'Fira Sans',-apple-system,BlinkMacSystemFont,sans-serif;--aa-mono:'JetBrains Mono',ui-monospace,monospace;
  --k-gain:var(--up);--k-loss:var(--down);--k-flat:var(--ink-2);--k-open:var(--aa-blue);--k-wait:var(--warn);--k-paper:var(--aa-violet)}
-html[data-theme=light]:root,html[data-theme=light]:root .scopeCard{
+html[data-theme=light]:root{
  --bg:#FBFBF9;--surface-1:#FFFFFF;--surface-2:#F4F4F1;--line:rgba(10,12,14,.10);--ink-1:#111316;--ink-2:#5B6270;--ink-3:#5B6270;
  --accent:#5F8A00;--up:#12805A;--down:#CC3333;--warn:#8A6D00;--aa-blue:#2563EB;--aa-violet:#6D44E5;--aa-lime-soft:rgba(95,138,0,.10);--aa-lime-line:rgba(95,138,0,.28);--aa-on-lime:#fff}
 html:root body{font-family:var(--body);font-variant-numeric:tabular-nums;background:var(--bg)}
@@ -25,3 +25,4 @@ html:root .aa-key i{display:inline-block;width:10px;height:10px;border-radius:3p
 html:root .aa-key i[data-k=gain]{background:var(--k-gain)}html:root .aa-key i[data-k=loss]{background:var(--k-loss)}html:root .aa-key i[data-k=flat]{background:var(--k-flat)}
 html:root .aa-key i[data-k=open]{background:var(--k-open)}html:root .aa-key i[data-k=wait]{background:var(--k-wait)}html:root .aa-key i[data-k=paper]{background:var(--k-paper)}
 html:root :is(.scopePer,.scopeBar){background:#121316e6}html:root .scopePer button[aria-pressed=true]{background:var(--accent);color:#000}
+html:root .scopeCard{--text:#F0F0F0;--dim:#8A9099;color:#F0F0F0;color-scheme:dark;background:radial-gradient(circle at 74% 46%,#1B1C21,#121316 46%,#0B0C0E 78%)}html:root .dock a{min-height:44px}
