@@ -227,3 +227,251 @@ test("audio supports Safari probes, seeking and invalid ranges", async () => {
   assert.equal((await mp3(bytes, "bytes=20-").arrayBuffer()).byteLength, 80);
   assert.equal(mp3(bytes, "bytes=101-").status, 416);
 });
+
+import {
+  agenda,
+  cleanWatch,
+  disputed,
+  dueDate,
+  evidence,
+  finds,
+  isNew,
+  readBrief,
+  search,
+  verdict,
+} from "./signal.mjs";
+test("search matches whole words, plurals and short names", () => {
+  assert(!finds("Minister said rain fell in Mumbai", "AI"));
+  assert(finds("New AI rules", "AI"));
+  assert(finds("RBI keeps rates steady", "rate"));
+  assert(finds("FP&A roles open in Dubai", "FP&A"));
+  const list = [
+    { title: "He said so" },
+    { title: "AI rules in India" },
+    { title: "India votes" },
+  ];
+  assert.deepEqual(
+    search(list, "what is AI in India?", (s) => s.title).map((s) => s.title),
+    ["AI rules in India", "India votes"],
+  );
+});
+test("topic feedback keeps working in both directions and the watchlist lifts a story", () => {
+  const a = cluster([{ ...r }]),
+    at = (weights, watch = []) =>
+      rank(a, { ...defaults, weights, watch })[0].score;
+  assert(at({ 0: 5 }) > at({ 0: 3 }) && at({ 0: 3 }) > at({}));
+  assert(at({ 0: -2 }) < at({}));
+  assert(at({}, ["interest rates"]) > at({}) * 1.2);
+});
+test("a search-only Gulf story can reach the default alert score once three publishers carry it", () => {
+  const g = (source) => ({
+    ...r,
+    topic: 3,
+    authority: 0.76,
+    source,
+    link: "https://" + source + ".com",
+    title: "Dubai retailers step up hiring for finance roles",
+  });
+  assert(
+    rank(cluster([g("a"), g("b"), g("c")]), defaults)[0].score >=
+      defaults.threshold,
+  );
+  assert(rank(cluster([g("a")]), defaults)[0].score < 60);
+});
+test("earlier publishers still count, one old story feeds only one new one", () => {
+  const before = cluster(
+    [r, { ...r, source: "B", link: "https://b.com" }],
+    [],
+    5,
+  );
+  const after = cluster([{ ...r }], before, 9);
+  assert.equal(after[0].sources.length, 2);
+  assert.equal(after[0].found, 5);
+  assert.equal(after[0].grew, undefined);
+  const more = cluster(
+    [{ ...r, source: "C", link: "https://c.com" }],
+    before,
+    9,
+  );
+  assert.equal(more[0].grew, 9);
+  assert(isNew(more[0], 7) && !isNew(after[0], 7) && !isNew(after[0], 0));
+  const split = cluster(
+    [
+      {
+        ...r,
+        title: "Central bank holds interest rates steady in India today again",
+      },
+      {
+        ...r,
+        link: "https://z.com",
+        title: "India central bank interest rates steady holds",
+      },
+    ],
+    before,
+  );
+  assert.equal(new Set(split.map((s) => s.id)).size, split.length);
+});
+test("the call needs evidence, and the AI cannot outrank it", () => {
+  const s = (title, o = {}) => ({
+    title,
+    topic: 0,
+    sources: [{ title, authority: 0.96, source: "A" }],
+    ...o,
+  });
+  assert.equal(
+    verdict(s("GST return deadline moved to 15 January")).call,
+    "act",
+  );
+  assert.equal(verdict(s("Government may extend GST deadline")).call, "watch");
+  assert.equal(verdict(s("Museum wins award")).call, "know");
+  assert.equal(
+    verdict(s("Museum wins award"), ["museum"]).because,
+    "On your watchlist",
+  );
+  const thin = s("GST deadline moved", {
+    type: "act",
+    sources: [{ title: "x", authority: 0.76, source: "A" }],
+  });
+  assert.equal(verdict(thin).call, "watch");
+  assert.equal(evidence(thin).level, 1);
+});
+test("conflicting percentages are flagged, agreeing ones are not", () => {
+  const s = (...t) => ({ sources: t.map((title) => ({ title })) });
+  assert.deepEqual(disputed(s("Sales rise 4.1%", "Sales up 3.9 per cent")), [
+    "4.1%",
+    "3.9%",
+  ]);
+  assert.deepEqual(
+    disputed(s("Sales rise 4.1%", "Sales up 4.1% on 2%", "Sales rise")),
+    [],
+  );
+});
+test("AI answers are split into brief, reason, step and call", () => {
+  const b = readBrief(
+    "The bank kept rates at 5.25%.\n**WHY:** Borrowing stays flat.\nDO: Recheck the loan forecast.\nTYPE: act",
+  );
+  assert.deepEqual(b, {
+    summary: "The bank kept rates at 5.25%.",
+    why: "Borrowing stays flat.",
+    next: "Recheck the loan forecast.",
+    type: "act",
+  });
+  assert.equal(
+    readBrief(
+      "The bank kept rates at 5.25%. WHY: Flat costs. DO: none TYPE: act",
+    ).type,
+    "watch",
+  );
+  assert.equal(readBrief("The bank kept rates at 5.25%."), null);
+});
+test("watchlist terms are cleaned, capped and kept when an older page saves settings", async () => {
+  assert.deepEqual(cleanWatch([" RBI ", "rbi", "", "&", 4, "FP&A"]), [
+    "RBI",
+    "FP&A",
+  ]);
+  assert.equal(
+    cleanWatch(Array.from({ length: 30 }, (_, i) => "term " + i)).length,
+    12,
+  );
+  const map = new Map([["prefs", { ...defaults, watch: ["RBI"] }]]);
+  const { watch, ...old } = defaults;
+  await service(
+    new Request("https://test/api", {
+      method: "POST",
+      headers: { origin: "https://test", "content-type": "application/json" },
+      body: JSON.stringify({ ...old, action: "prefs" }),
+    }),
+    {},
+    { get: (k) => map.get(k), set: (k, v) => map.set(k, v) },
+  );
+  assert.deepEqual(map.get("prefs").watch, ["RBI"]);
+});
+test("a story becomes a dated action with a note, then done, then gone", async () => {
+  const x = cluster([r])[0];
+  const map = new Map([
+    [
+      "feed",
+      { at: Date.now(), success: Date.now(), health: feeds, items: [x] },
+    ],
+    ["push", { publicKey: "k", privateKey: "k" }],
+  ]);
+  const db = {
+    get: (k) => map.get(k),
+    set: (k, v) => map.set(k, v),
+    once: () => false,
+  };
+  const call = async (b) => {
+    const res = await service(
+      new Request("https://test/api", {
+        method: "POST",
+        headers: { origin: "https://test", "content-type": "application/json" },
+        body: JSON.stringify({ action: "task", ...b }),
+      }),
+      {},
+      db,
+    );
+    return [res.status, (await res.json()).tasks];
+  };
+  let [, t] = await call({ id: x.id, when: "tomorrow" });
+  assert.equal(t[0].due, dueDate("tomorrow", defaults.zone));
+  map.get("feed").items = [];
+  [, t] = await call({ id: x.id, note: "  Call  bank " });
+  assert.equal(t[0].note, "Call bank");
+  [, t] = await call({ id: x.id, done: true });
+  assert(t[0].done > 0);
+  assert.equal((await call({ id: "missing", when: "today" }))[0], 404);
+  assert.equal((await call({ id: x.id, when: "never" }))[0], 400);
+  assert.deepEqual((await call({ id: x.id, remove: true }))[1], []);
+  assert.deepEqual(
+    agenda([
+      { id: 1, at: 1 },
+      { id: 2, at: 1, due: "2027-01-05" },
+      { id: 3, at: 1, done: 9 },
+      { id: 4, at: 1, due: "2027-01-02" },
+    ]).map((a) => a.id),
+    [4, 2, 1, 3],
+  );
+});
+test("spent limits and old alert counts are cleared, live ones stay", async () => {
+  globalThis.FILES ||= {};
+  const { NewsDesk } = await import("./worker.mjs");
+  const { DatabaseSync } = await import("node:sqlite");
+  const sqlite = new DatabaseSync(":memory:");
+  const sql = {
+    exec: (q, ...a) => {
+      const s = sqlite.prepare(q);
+      return s.columns().length
+        ? { toArray: () => s.all(...a) }
+        : { rowsWritten: s.run(...a).changes };
+    },
+  };
+  const { db } = new NewsDesk({ storage: { sql } }, {});
+  const h = Math.floor(Date.now() / 36e5),
+    day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const live = [
+    "quota:" + h,
+    "quota:" + h + "12ab",
+    "voice:" + h,
+    "count:" + day(0),
+    "reader:x:count:" + day(1),
+    "reader:x:prefs",
+    "reader:x:tasks",
+  ];
+  const spent = [
+    "quota:" + (h - 9) + "99ff",
+    "voice:" + (h - 9),
+    "count:" + day(9),
+    "reader:x:count:" + day(9),
+  ];
+  for (const k of [...live, ...spent]) db.set(k, 1);
+  db.clean(Date.now() - 4 * 864e5);
+  assert.deepEqual(
+    live.map((k) => db.get(k)),
+    live.map(() => 1),
+  );
+  assert.deepEqual(
+    spent.map((k) => db.get(k)),
+    spent.map(() => null),
+  );
+  sqlite.close();
+});

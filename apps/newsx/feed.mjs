@@ -1,6 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import * as he from "he";
 import { lens } from "./topics.mjs";
+import { hits, judge } from "./signal.mjs";
 const google = (q, c = "IN") =>
   "https://news.google.com/rss/search?q=" +
   encodeURIComponent(q + " when:3d") +
@@ -190,53 +191,80 @@ export async function collect() {
     health: lists.map((a, i) => [feeds[i][1], a.length]),
   };
 }
-export function cluster(rows, old = []) {
-  const out = [];
+export function cluster(rows, old = [], now = Date.now()) {
+  const out = [],
+    taken = new Set();
   for (const r of rows.sort(
     (a, b) => b.authority - a.authority || b.at - a.at,
   )) {
     let s = out.find((x) => x.id === r.link || match(x.title, r.title));
     if (!s) {
-      const prior = old.find((x) => x.id === r.link || match(x.title, r.title));
+      const prior = old.find(
+        (x) => !taken.has(x.id) && (x.id === r.link || match(x.title, r.title)),
+      );
+      if (prior) taken.add(prior.id);
       s = {
         id: prior?.id || r.link,
         title: r.title,
         at: r.at,
+        found: prior ? prior.found || prior.at : now,
         topic: r.topic,
         authority: r.authority,
         sources: [],
         summary: r.excerpt,
         why: lens[r.topic],
       };
+      if (prior?.grew) s.grew = prior.grew;
       if (prior?.ai && prior.title === r.title)
         Object.assign(s, {
           ai: true,
           concise: prior.concise,
           summary: prior.summary,
           why: prior.why,
+          next: prior.next || "",
+          ...(prior.type ? { type: prior.type } : {}),
         });
+      s.prior = prior;
       out.push(s);
     }
-    if (
-      !s.sources.some((x) => x.source.toLowerCase() === r.source.toLowerCase())
-    )
-      s.sources.push(r);
+    add(s, r);
+  }
+  // Feeds are short. A publisher that reported the story earlier still counts after its item scrolls away.
+  for (const s of out) {
+    const before = s.prior?.sources;
+    delete s.prior;
+    if (!before) continue;
+    if (s.sources.some((r) => !before.some((x) => same(x, r)))) s.grew = now;
+    for (const r of before) if (now - r.at < 72 * 36e5) add(s, r);
   }
   return out;
 }
+const same = (a, b) => a.source.toLowerCase() === b.source.toLowerCase();
+const add = (s, r) => {
+  if (!s.sources.some((x) => same(x, r))) s.sources.push(r);
+};
+/**
+ * 0 to 100. Evidence and age set the base, topic feedback moves it by up to a quarter,
+ * and a watchlist match adds a quarter. Several publishers make up for a story found only by search.
+ */
 export function rank(list, p, now = Date.now()) {
   return list
     .filter((x) => p.topics.includes(x.topic) && now - x.at < 72 * 3600000)
     .map((x) => {
-      const age = Math.max(0, now - x.at) / 36e5;
-      const score = Math.round(
-        100 *
-          x.authority *
-          Math.exp(-age / 24) *
-          Math.min(1, 0.93 + (p.weights[x.topic] || 0) * 0.035) *
-          [0, 0.73, 0.96, 1][Math.min(3, x.sources.length)],
+      const age = Math.max(0, now - x.at) / 36e5,
+        n = Math.min(3, x.sources.length);
+      const score = Math.min(
+        100,
+        Math.round(
+          93 *
+            Math.max(x.authority, [0, 0, 0.84, 0.9][n]) *
+            Math.exp(-age / 24) *
+            [0, 0.73, 0.96, 1][n] *
+            (1 + (p.weights?.[x.topic] || 0) * 0.05) *
+            (hits(x, p.watch).length ? 1.25 : 1),
+        ),
       );
-      return { ...x, score };
+      return judge({ ...x, score }, p);
     })
     .sort((a, b) => b.score - a.score || b.at - a.at);
 }

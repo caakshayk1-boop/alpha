@@ -16,6 +16,7 @@ export const defaults = {
   end: 7,
   zone: "Asia/Kuala_Lumpur",
   weights: {},
+  watch: [],
   saved: [],
   onboard: false,
 };

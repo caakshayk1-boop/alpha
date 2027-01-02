@@ -1,3 +1,61 @@
+// The app shell and the last edition stay readable offline. Nothing else is stored.
+const CACHE = "newsx-2";
+const SHELL = [
+  "/",
+  "/client.js",
+  "/style.css",
+  "/manifest.webmanifest",
+  "/192.png",
+];
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(SHELL))
+      .then(() => self.skipWaiting()),
+  );
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names.filter((n) => n !== CACHE).map((n) => caches.delete(n)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+async function fresh(request, key) {
+  const cache = await caches.open(CACHE);
+  const network = fetch(request).then(async (r) => {
+    if (r.ok) await cache.put(key, r.clone());
+    return r;
+  });
+  const old = await cache.match(key);
+  if (!old) return network;
+  const slow = new Promise((_, no) =>
+    setTimeout(no, key === "/api" ? 12000 : 4000),
+  );
+  try {
+    const r = await Promise.race([network, slow]);
+    if (r.status < 500) return r;
+  } catch {
+    network.catch(() => {});
+  }
+  const headers = new Headers(old.headers);
+  headers.set("X-NewsX-Offline", "1");
+  return new Response(old.body, { status: 200, headers });
+}
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  if (e.request.mode === "navigate" && url.pathname === "/")
+    e.respondWith(fresh(e.request, "/"));
+  else if (url.pathname === "/api" || SHELL.includes(url.pathname))
+    e.respondWith(fresh(e.request, url.pathname));
+});
 self.addEventListener("push", (e) => {
   const s = e.data.json();
   e.waitUntil(
@@ -9,8 +67,18 @@ self.addEventListener("push", (e) => {
   );
 });
 self.addEventListener("notificationclick", (e) => {
+  const story = e.notification.tag;
   e.notification.close();
   e.waitUntil(
-    clients.openWindow("/?story=" + encodeURIComponent(e.notification.tag)),
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((open) => {
+        if (!open.length)
+          return self.clients.openWindow(
+            "/?story=" + encodeURIComponent(story),
+          );
+        open[0].postMessage({ story });
+        return open[0].focus();
+      }),
   );
 });

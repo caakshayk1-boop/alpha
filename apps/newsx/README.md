@@ -5,3 +5,13 @@ The ten-minute Durable Object alarm checks current publisher RSS and dispatches 
 
 ## Audio
 Listen streams synthetic English speech from Deepgram Aura 2 via the existing Workers AI binding. Only current or bookmarked stories can be requested. The service caches the last 100 MP3 clips in SQLite and limits new renders to 35 per IP and 70 across the app per clock hour. Cache hits do not use a render slot. No browser speech fallback. The player remembers speed and voice locally. Narration requests consume Workers AI capacity.
+
+## Decisions
+`signal.mjs` holds the rules the server, alerts and page share. Every story gets a call: **Act** (a date, rule change or AI next step, with more than one unconfirmed report), **Watch** (still open, could move costs, or on the watchlist) or **Know**. The evidence meter counts publishers and whether one was read at source. Headlines that cite different percentages are flagged. The AI brief adds why it matters, one next step and a suggested call; it can never raise a story above its evidence.
+
+Scores run 0 to 100: age, sourcing and publisher count set the base, each More or Less step moves a topic by 5%, and a watchlist match adds a quarter. Up to 12 watchlist terms match whole words. The Desk keeps up to 60 open actions with a due date and a note. "New" means since the page was last put away for half an hour or more, kept on this device.
+
+The service worker keeps the app shell and the last edition for offline reading. Desktop keys: J and K move, A adds to the desk, B bookmarks, O opens, / searches.
+
+## Local preview
+`npm run dev` builds the Worker and runs it on port 8790 with sample stories and sample AI answers. `NO_AI=1` shows the page without AI.

@@ -71,12 +71,23 @@ export class NewsDesk {
           .toArray()
           .map((r) => r.k.slice(0, -3)),
       remove: (k) => sql.exec("delete from store where k=?", k),
-      clean: (t) =>
+      clean: (t) => {
+        const now = Date.now();
         sql.exec(
           "delete from store where ((k like 'fetch:%' or k like 'ai:%' or k like 'slot:%' or k like 'sent:%' or k like 'attempt:%' or k like 'reader:%:sent:%' or k like 'reader:%:slot:%') and cast(v as integer) < ?) or (k like 'session:%' and cast(v as integer)<?)",
           t,
-          Date.now(),
-        ).rowsWritten,
+          now,
+        );
+        // Hourly limits carry a six-digit hour in the key, daily alert counts carry the date.
+        sql.exec(
+          "delete from store where (k glob 'quota:*' or k glob 'voice:*') and cast(substr(k,7,6) as integer) < ?",
+          Math.floor(now / 3600000) - 2,
+        );
+        sql.exec(
+          "delete from store where (k glob 'count:*' or k glob 'reader:*:count:*') and substr(k,-10) < ?",
+          new Date(t).toISOString().slice(0, 10),
+        );
+      },
     };
   }
   async audio(req, reader) {
@@ -191,7 +202,9 @@ export class NewsDesk {
         return reply(400);
       }
       if (
-        !["save", "prefs", "push", "refresh", "ask", "brief"].includes(action)
+        !["save", "task", "prefs", "push", "refresh", "ask", "brief"].includes(
+          action,
+        )
       )
         return reply(400);
       if (action === "ask" || action === "brief") {

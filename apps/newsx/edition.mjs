@@ -1,19 +1,15 @@
+import { IMPACT } from "./signal.mjs";
+const FLUFF =
+  /\b(what to watch|what you need to know|top picks|stocks to buy|target price|horoscope|quiz|best deals|buy now|multibagger|could soar|watch video)\b/i;
 // Editorial priorities affect reading order only. Alert thresholds stay separate.
 export function priority(s) {
-  const text = s.title.toLowerCase();
-  const impact =
-    /\b(rbi|sebi|budget|gst|inflation|rate cut|rates|tariffs?|policy|visa|regulator|earnings|results|recall|flood|shutdown|disruption|hiring|layoffs|deadline|outage|launches|acquisition|merger|profit|revenue|retail sales)\b/.test(
-      text,
-    );
-  const fluff =
-    /\b(what to watch|what you need to know|top picks|stocks to buy|target price|horoscope|quiz|best deals|buy now|multibagger|could soar|watch video)\b/.test(
-      text,
-    );
   return (
     s.score +
-    (impact ? 12 : 0) +
-    (s.sources.length > 1 ? 6 : 0) -
-    (fluff ? 22 : 0)
+    (IMPACT.test(s.title) ? 12 : 0) +
+    (s.sources.length > 1 ? 6 : 0) +
+    (s.call === "act" ? 10 : 0) +
+    (s.hit?.length ? 12 : 0) -
+    (FLUFF.test(s.title) ? 22 : 0)
   );
 }
 export function edition(items, limit = 12) {

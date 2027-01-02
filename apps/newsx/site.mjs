@@ -16,7 +16,7 @@ const client = (
 const files = {
   "/": [
     "text/html; charset=utf-8",
-    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NewsX · AK</title><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/192.png"><link rel="stylesheet" href="/style.css"><div id="root"></div><script src="/client.js"></script></html>',
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NewsX</title><meta name="description" content="A ranked brief that tells you what to act on, watch or just know."><meta name="theme-color" content="#f3f5f8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NewsX"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/192.png"><link rel="stylesheet" href="/style.css"><div id="root"></div><script src="/client.js"></script></html>',
   ],
   "/client.js": ["application/javascript", client],
   "/style.css": ["text/css", fs.readFileSync("app/style.css", "utf8")],
