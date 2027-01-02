@@ -46,7 +46,7 @@ export function describe(route,data){
  return {day:v,label:'Closing archive / NSE',heading:'Nifty 50',sub:'India VIX   '+num(a.vix),figure,tone:notes(a.change),title:'Market brief · '+v,desc:`${v} · Nifty 50 closed at ${num(a.close)}. India VIX ${num(a.vix)}. ${num(a.above)}% above the 200-day moving average.`,archive:a}
 }
 export function sitemap(d){
- const paths=new Set(['/',...d.screen.rows.map(x=>pathFor('stock',x.sym)),...Object.keys(scans).map(k=>pathFor('quant',k)),pathFor('brief',d.screen.date),...d.bar.history.filter(x=>Number.isFinite(x.nifty)).map(x=>pathFor('brief',x.nifty_date)),'/books/tripwire','/books/rulebook'])
+ const paths=new Set(['/',...d.screen.rows.map(x=>pathFor('stock',x.sym)),...Object.keys(scans).map(k=>pathFor('quant',k)),pathFor('brief',d.screen.date),...d.bar.history.filter(x=>Number.isFinite(x.nifty)).map(x=>pathFor('brief',x.nifty_date)),'/books/tripwire','/books/rulebook','/privacy','/support'])
  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+[...paths].map(p=>`<url><loc>${host}${esc(p)}</loc></url>`).join('')+'</urlset>'
 }
 export function pageHTML(base,path,card,record){
