@@ -90,3 +90,6 @@ html[data-site][data-id]:root .aa-key .aa-key-t{margin-right:2px}
 /* Alpha's ambient light for the calm states takes the brand's colours; the stressed states keep their muted warnings */
 html[data-site=alpha][data-id]:root .hub[data-ambient=calm_range]{--amb:var(--aa-blue);--amb-2:var(--aa-muted)}
 html[data-site=alpha][data-id]:root .hub[data-ambient=calm_trend]{--amb:var(--aa-lime);--amb-2:var(--aa-blue)}
+/* A table's own scroll box keeps its rows inside it. Without the old glass blur, Chromium counted the sticky first column of a
+   long table as page height (the screen page scrolled 2,000px past its end); paint containment keeps the box self-contained. */
+html[data-site][data-id]:root .table-box{contain:paint}
