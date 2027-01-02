@@ -4,7 +4,7 @@ import PageTabs from '@askakshay/ui/components/PageTabs.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import SmartCard from '@askakshay/ui/components/SmartCard.astro';
-import { editions, ledger, markFn, prices } from '@rb/data.ts';
+import { editions, ledger, markFn, prices, storedLedger } from '@rb/data.ts';
 import { agg, dmy, tradeRows, closedStats, holdDays, maxDrawdown, heroSeries, signed, recordStarted } from '@rb/view.ts';
 import { callModels } from '@rb/callpage.ts';
 import { ACTIVE_SCREENS as SCREENS } from '@rb/screens.ts';
@@ -12,6 +12,7 @@ import { SMALL_N } from '@rb/ledger.ts';
 import { closeDisplay, drawdownSummary, missingBookSessions, profitFactorText, riskMultipleText } from '../lib/record-trust.ts';
 import { rs, rsSigned, pct, px, dir, n0, lines, g1 } from '../lib/fmt.ts';
 import { diffEditions, navSeries, sessionCalendar } from '../lib/record-widgets.ts';
+import { pausedScreens } from '../lib/paused-screens.ts';
 import { rulebookGlance } from '../lib/pnl-glance.ts';
 import '../styles/ledger.css';
 import '../styles/record-widgets.css';
@@ -53,6 +54,7 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
   {/* Mobile fix (6 Dec 2026): on a phone the verdict strip — the record in one line — follows the
       title directly; the edition line, the standfirst and the caveats drop below it. */}
   <section class="wrap page-head"><h1 class="t-page">The public record</h1></section>
+  {pausedScreens(storedLedger()).map((s) => <p class="wrap rec-paused">{s.name} was paused on {dmy(s.on)} and is left out of every figure here. Its {s.closed} closed trades {s.net < 0 ? 'lost' : 'made'} {rs(Math.abs(s.net))} after charges.</p>)}
   <PageTabs label="The record" tabs={[{ id: 'score', label: 'Summary' }, { id: 'money', label: 'P&L' }, { id: 'screens', label: 'By screen' }, { id: 'closes', label: 'Closed', n: closed.length }, { id: 'log', label: 'Log' }]} />
   <div class="mflow" data-ptab="score">
   <section class="wrap page-head">

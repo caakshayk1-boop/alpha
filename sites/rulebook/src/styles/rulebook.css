@@ -305,3 +305,5 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 @media (prefers-reduced-motion: reduce) { .gate-wire i { transition: none; } }
 
 .page-head + .wrap.app { margin-top: 16px; } .page-head > .seg[aria-label="Practice"] { margin-top: 16px; }
+
+.rec-paused { color: var(--ink-2); font-size: .8125rem; margin-block: 8px 12px; line-height: 1.5; } /* not .asof: the phone clamp would fold the loss behind "More" */
