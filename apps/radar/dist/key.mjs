@@ -20,8 +20,8 @@ html:root .dock{background:rgba(18,19,22,.8);-webkit-backdrop-filter:blur(20px) 
 html[data-theme=light]:root .dock{background:rgba(255,255,255,.82)}
 html:root :is(.card,.stockrow,button,.dock a){transition:transform .18s cubic-bezier(.16,1,.3,1)}
 html:root :is(.card,.stockrow,button,.dock a):active{transform:scale(.97)}
-@keyframes fx-rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
-html:root .fx-in{animation:fx-rise .46s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--fx-i,0)*45ms)}
+@keyframes fx-rise{from{opacity:0;transform:translateY(18px) scale(.98)}}
+html:root .fx-in{animation:fx-rise .55s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--fx-i,0)*55ms)}
 @media (hover:hover) and (pointer:fine){html:root .card:hover{border-color:rgba(184,239,67,.35)}}
 @media (prefers-reduced-motion:reduce){html:root *{animation:none!important;transition:none!important}}`
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)
