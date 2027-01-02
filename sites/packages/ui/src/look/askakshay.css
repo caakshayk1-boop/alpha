@@ -133,3 +133,6 @@ html[data-site][data-id]:root :is(.fact,.ss-grid>*,.rb-split>li,.kit-stat,.twx-t
 html[data-site][data-id]:root :is(.fact,.ss-grid>*,.rb-split>li,.kit-stat,.twx-tiles>*)::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(184,239,67,.35),transparent);opacity:.7;pointer-events:none}
 /* Display type: tighter, heavier headlines, as on askakshay.com */
 html[data-site][data-id]:root :is(.hub-title,.pro-title,h1){letter-spacing:-.03em !important;font-weight:800 !important}
+/* Since your last visit (Alpha's hero; Tripwire and LockedFree have their own line) */
+html[data-site][data-id]:root .mh-visit{display:inline-flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;margin:2px 0 10px;padding:6px 12px;border-radius:100px;border:1px solid var(--aa-lime-line,rgba(184,239,67,.3));background:var(--aa-lime-soft,rgba(184,239,67,.08));font-size:12.5px;line-height:1.35;color:var(--aa-muted)}
+html[data-site][data-id]:root .mh-visit b{color:var(--aa-lime);font-weight:600}
