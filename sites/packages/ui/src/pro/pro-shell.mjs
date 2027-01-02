@@ -1,3 +1,4 @@
+import { initEffects, drawCharts } from './effects.mjs'
 // askakshay Pro shell v1.
 // One motion and app-shell layer shared by Radar, Tripwire, Rulebook (LockedFree) and Alpha, so all four
 // move and feel the same while each keeps its own colours. It only reads the site's markup through
@@ -44,6 +45,7 @@ export function proShell(options = {}) {
   }
   const doc = document.documentElement
   doc.classList.add('pro')
+  initEffects()
 
   // Header state: a hairline and glass once the page scrolls, and a 0..1 progress for the large title.
   let queued = false, box = null
@@ -151,6 +153,7 @@ export function proShell(options = {}) {
     if (head?.offsetHeight) doc.style.setProperty('--pro-head-h', head.offsetHeight + 'px')
     if (cfg.theme) markTheme()
     placePill()
+    drawCharts()
     const page = cfg.page()
     if (page !== lastPage) {
       const first = lastPage === null
