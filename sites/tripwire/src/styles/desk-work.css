@@ -2,7 +2,8 @@
    Motion: the sheet rises (the reader asked), the rehearsal's bars grow once from the zero line, the wire's dot slides to its price. */
 /* one order at every width: what is running, then the copy of it */
 .wrap.desk { --dr-pad: 16px; display: flex; flex-direction: column; }
-.desk-lead { display: contents; } .desk-lead-copy { order: 1; } .desk-welcome { order: 2; margin-top: 24px; } .desk-workspace { order: 3; margin-top: 24px; } .desk-trust { order: 4; } .desk-port { order: 5; margin-top: 16px; } .desk-noscript { order: 6; }
+/* The lead has no dark panel behind it now, so its text takes the page's ink: in the light theme the title was near-white on near-white (2 Jan 2027). */
+.desk-lead { display: contents; color: var(--ink); } .desk-lead-copy { order: 1; } .desk-welcome { order: 2; margin-top: 24px; } .desk-workspace { order: 3; margin-top: 24px; } .desk-trust { order: 4; } .desk-port { order: 5; margin-top: 16px; } .desk-noscript { order: 6; }
 .desk .follow-notice { padding: 0 var(--dr-pad); } .desk .follow-notice a { display: none; }
 .desk-lead .desk-summary { color: var(--ink-3); }
 .desk-do { max-width: 720px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
@@ -23,8 +24,8 @@
 .desk-loop li::before { content: ''; position: absolute; top: 6px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--hue); }
 .desk-loop li:not(:last-child)::after { content: ''; position: absolute; top: 10px; left: 14px; right: 5px; height: 1px; background: var(--line-strong); transform-origin: left; }
 .desk-loop b { font-size: .875rem; } .desk-loop small { font-size: .75rem; line-height: 1.35; color: var(--ink-3); }
-.desk-starts .rows { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); margin-top: 8px; }
-.desk-starts .rows > li { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 8px 16px; min-height: 60px; }
+.desk-starts { max-width: 720px; } .desk-starts .rows { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); margin-top: 8px; }
+.desk-starts .rows > li { max-width: none; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 8px 16px; min-height: 60px; }
 
 /* rows */
 .desk-panel .rows > li { padding: 10px var(--dr-pad); }

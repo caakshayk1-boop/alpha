@@ -121,3 +121,5 @@ html:root[data-site] { background: var(--paper); }
 @keyframes fold-in { from { opacity: 0; transform: translateY(-6px); } }
 @media (min-width: 761px) { .pos-filter-go { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { html:root[data-site] main .term-pos[open] > .term-body, html:root[data-site] .ct-card[data-open] dl { animation: none; } .pos-wire i { transition: none; } }
+
+@media (max-width: 359px) { html:root[data-site] .term-sum .q-sym b { font-size: 14px; } }

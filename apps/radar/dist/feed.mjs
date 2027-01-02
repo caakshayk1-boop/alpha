@@ -12,6 +12,20 @@ export const sources={
   "gate": "alpha/main/public/signals.json"
 };
 
+// Magic Formula was paused on 28 Dec 2026 and Rulebook shows its book as if that screen never ran. Radar read the stored file as written, so
+// its Rulebook page said -1.49 lakh while Rulebook, and Radar's own Books tab, said +0.67 lakh. Same rule here (withoutPaused in lockedfree).
+const paused=new Set(['magic-formula'])
+export function activeWeekly(v){
+ const on=x=>!paused.has(x.screen_id),cents=n=>Math.round(n*100)/100
+ const own=v.book_days.filter(x=>x.screen_id!=='all'&&on(x))
+ const book_days=v.book_days.filter(on).map(d=>{
+  if(d.screen_id!=='all')return d
+  const same=own.filter(x=>x.date===d.date),sum=k=>cents(same.reduce((n,x)=>n+x[k],0))
+  return {date:d.date,screen_id:'all',equity:sum('equity'),committed:sum('committed'),realised:sum('realised'),unrealised:sum('unrealised'),open_n:same.reduce((n,x)=>n+x.open_n,0),benchmark_close:d.benchmark_close}
+ })
+ return {...v,screens:v.screens.filter(x=>!paused.has(x.id)),runs:v.runs.filter(on),picks:v.picks.filter(on),book_days}
+}
+
 const origin='https://raw.githubusercontent.com/caakshayk1-boop/'
 export const codes=['ST','MOM','QLT']
 export const methods=[
@@ -63,6 +77,7 @@ export function normal(k,v){
   return {date:d.asOf,paperOnly:true,events:dailyEvents(picks,v.outcomes,v.days.map(x=>x.asOf)),engines,history:v.days.slice(-28).map(d=>({date:d.asOf,n:codes.every(c=>Number.isFinite(d.engines[c]?.picked))?codes.reduce((s,c)=>s+d.engines[c].picked,0):null}))}
  }
  if(k==='weekly'){
+  v=activeWeekly(v)
   const engines=v.screens.map(s=>{
    const d=last(v.runs.filter(x=>x.screen_id===s.id),'run_date');if(!d)return null
    return {id:s.id,date:d.run_date,eligible:d.judged_n,passed:d.passed.length,selected:d.listed.length,names:d.listed.map(sym=>({sym,state:d.taken.includes(sym)?'New entry':'Listed'})),skips:d.skipped.map(o=>[o.symbol,skipLabel(o.why)])}

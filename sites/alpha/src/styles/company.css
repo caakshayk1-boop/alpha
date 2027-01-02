@@ -31,7 +31,7 @@
 .co-returns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: var(--radius-card); overflow: hidden; list-style: none; padding: 0; margin: 20px 0 0; max-width: 620px; }
 .co-returns li { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--paper-2); min-width: 0; }
 .co-returns b { font: 500 14px/1.1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); }
-.co-returns b.up, .kit-v.up, .co-peers .up { color: color-mix(in srgb, var(--pass) 90%, var(--ink)); }
+.co-returns b.up, .kit-v.up, .co-peers .up { color: color-mix(in srgb, var(--pass) 76%, var(--ink)); }
 .co-returns b.down, .kit-v.down, .co-peers .down { color: var(--block); }
 .co-returns b.is-empty { font: 400 11px/1.2 var(--font-sans, Inter, system-ui); color: var(--ink-3); }
 .co-hero .co-act { margin-top: 20px; }

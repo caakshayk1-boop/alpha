@@ -303,3 +303,5 @@ details > summary { cursor: pointer; font-weight: 600; padding-block: var(--s2);
 .pr-state { font: 600 var(--t-small)/1.4 var(--font-sans); color: var(--accent); } .pr-state[hidden] { display: none; }
 @media (max-width: 760px) { .app .rule:has(.gate-now) { grid-template-columns: minmax(0, 1fr); } .app .rule:has(.gate-now) > span:first-child { display: none; } .app .rule:has(.gate-now) > form { display: grid; grid-template-columns: minmax(0, 1fr) auto; } }
 @media (prefers-reduced-motion: reduce) { .gate-wire i { transition: none; } }
+
+.page-head + .wrap.app { margin-top: 16px; } .page-head > .seg[aria-label="Practice"] { margin-top: 16px; }

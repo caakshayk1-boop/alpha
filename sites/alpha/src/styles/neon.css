@@ -27,3 +27,20 @@ html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_range]{--amb:var(
 html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_trend]{--amb:var(--n-main);--amb-2:var(--n-accent)}
 @media (prefers-contrast:more){html[data-site=alpha] :is(.mh-line,.tabbar-m svg){filter:none !important}html[data-site=alpha] .btn{box-shadow:none !important}}
 @media (prefers-reduced-transparency:reduce){html[data-site=alpha] .mh-line{filter:none}}
+
+/* Phones (2 Jan 2027). The companies table pinned a 360px name column in a 322px box, so a reader saw no figure at all: the name now takes
+   under half the box and the figures start beside it. The return strip used two lines for "3 months" and one for the rest. */
+.co-short { display: none; }
+@media (max-width: 760px) {
+  html[data-site="alpha"] .screener .tbl :is(thead th:first-child, tbody th[scope="row"]) { width: 148px; min-width: 148px; max-width: 148px; box-shadow: 1px 0 0 var(--rule); }
+  html[data-site="alpha"] .screener .tbl .co small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-site="alpha"] .screener .tbl .co { display: flex; width: 84px; min-width: 0; }
+  html[data-site="alpha"] .screener .tbl .cmp-add { position: absolute; right: 2px; top: 50%; translate: 0 -50%; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-color: transparent; background: none; font-size: 0; }
+  html[data-site="alpha"] .screener .tbl .cmp-add::before { content: "+"; font-size: 20px; font-weight: 500; color: var(--ink-2); }
+  html[data-site="alpha"] .screener .tbl .cmp-add[aria-pressed="true"]::before { content: "✓"; color: var(--accent); }
+  html[data-site="alpha"] .screener .score-track { display: none; }
+  /* The sector has its own filter above the list; here it pushed the price off the screen. */
+  html[data-site="alpha"] .screener .tbl :is(td.sec, th.sec) { display: none; }
+  .co-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .co-short { display: inline; }
+}

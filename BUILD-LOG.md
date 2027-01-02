@@ -904,3 +904,16 @@ The owner chose to rebuild all three websites and the data layer from scratch:
   - Browser route checks pass. axe: 0 serious or critical. With reduced motion, nothing moves.
 - **Not verified:** the real Yahoo stream (its host is blocked in this environment, and NSE was shut for Christmas). The app-install check passes only with Chromium's private-mode notice ignored. Alpha's audit still flags the shared app launcher's focus ring, which is drawn inside its shadow root where the audit cannot see it.
 - **Untouched:** the rules, the ledgers and published figures, saved data on readers' devices, the four live sites.
+
+## 2027-01-02 · The four apps as app-store candidates (on a branch; NOT merged, NOT deployed)
+
+- **Changed:**
+  - **Radar:** one path from the market to a company, to a practice trade, to its result: a paper practice account, chart replay, sector comparison, a short tour, privacy and help pages. Its Rulebook page showed −₹1,49,161 while Rulebook and Radar's own Books tab showed +₹66,545: it still counted the paused Magic Formula screen. It now follows the 28 Dec decision.
+  - **iOS:** one shared native shell for Radar, Tripwire and Rulebook (`apps/ios`), built and launch-tested on a simulator by `ios.yml`.
+  - **Tripwire:** the Desk works end to end: follow, rehearse on past starts, paper trade, watch, note. Watch rules could never trip (the first close they saw was never saved); fixed. The Desk's title was invisible in the light theme; fixed. Long pages read as tabs on a phone.
+  - **Rulebook:** the Gate's first button, "Set my rules", did nothing on the live site (the client router changes a same-page hash in silence); fixed for all three sites. Open positions show a delayed price, R and an exit at that price. The Practice page quoted the old ₹3,30,000 entry; it is ₹5,00,000.
+  - **Alpha:** on a phone the companies table showed no figures (a 360px name column in a 322px box); the price and score now stand beside the name. The sector count agrees between pages (11; "Unclassified" is not a sector).
+  - **All three sites:** a page served from the saved copy says so when the network is attached but the site cannot be reached. Light-theme green and amber on Tripwire, and the return strip on Alpha, now meet AA contrast.
+- **Verified:** unit suites all pass (root, sites, Tripwire, Rulebook, Alpha scripts, Radar). Site checks, route matrices, browser route checks, the Tripwire offline check and the Rulebook audits pass. axe (WCAG 2.2 A and AA) is clean on the audited pages of the four apps, light and dark, at 390px. No sideways scroll on the swept pages at 320, 390 and 1280px. The three iOS projects build and pass their launch tests on a simulator.
+- **Not verified:** a physical iPhone, Safari, the pushed price stream on the new pages, App Store review. The iOS run loaded the live sites, so it did not show these pages.
+- **Untouched:** the rules, the ledgers and filed figures, every storage key, the four live sites.
