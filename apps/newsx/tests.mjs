@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { quiet, rank, cluster, parse, feeds } from "./feed.mjs";
+import { quiet, rank, cluster, collect, parse, feeds } from "./feed.mjs";
 import { defaults } from "./topics.mjs";
 import { service } from "./service.mjs";
 const r = {
@@ -334,6 +334,77 @@ test("the call needs evidence, and the AI cannot outrank it", () => {
   });
   assert.equal(verdict(thin).call, "watch");
   assert.equal(evidence(thin).level, 1);
+  // Real headlines that the first live edition got wrong.
+  for (const t of [
+    "Indian airlines cancel 194 flights to Gulf region and beyond",
+    "West Asia strife: Several flights between Kochi and UAE cancelled",
+    "Avalanche warning: Drass residents in vulnerable areas advised to shift to safer areas",
+  ])
+    assert.equal(verdict(s(t, { type: "know" })).call, "act", t);
+  for (const t of [
+    "Top 2 stocks to buy on Mon; check expected returns, stop loss, target price",
+    "Five defence stocks to watch ahead of Budget 2027",
+    "Minister launches portal to monitor compliance",
+  ])
+    assert.equal(verdict(s(t)).call, "know", t);
+  assert.equal(
+    verdict(s("Airlines may cancel flights to Dubai")).call,
+    "watch",
+  );
+});
+test("steps that only say to keep reading are dropped, real ones stay", () => {
+  const step = (d) =>
+    readBrief("Airlines cut 194 flights. WHY: Trips change.\nDO: " + d).next;
+  for (const d of [
+    "Monitor news updates.",
+    "Review protocols.",
+    "Monitor weather reports.",
+    "Review sales data.",
+  ])
+    assert.equal(step(d), "", d);
+  for (const d of [
+    "Check flight status.",
+    "Review your January supplier contracts for the new tariff.",
+  ])
+    assert.equal(step(d), d);
+  assert.equal(
+    readBrief("The museum won an award.\nWHY: Background only.\nDO: none").why,
+    "",
+  );
+});
+test("a feed that refuses us is replaced by a search and says so", async () => {
+  const real = globalThis.fetch,
+    agents = new Set();
+  const item = (title, source) =>
+    `<rss><channel><item><title>${title}</title><link>https://x.com/${encodeURIComponent(title)}</link><pubDate>${new Date().toUTCString()}</pubDate><source>${source}</source></item></channel></rss>`;
+  globalThis.fetch = async (url, o) => {
+    agents.add(o.headers["User-Agent"]);
+    const u = decodeURIComponent(url);
+    if (u.includes("site:techcrunch.com"))
+      return new Response(
+        item("Startup ships a new model - TechCrunch", "TechCrunch"),
+      );
+    if (u.includes("retaildive")) throw new TypeError("no route");
+    if (u.includes("livemint")) return new Response("<rss><channel/></rss>");
+    return new Response("", { status: 403 });
+  };
+  try {
+    const { rows, health } = await collect();
+    const of = (n) => health.find((h) => h[0] === n);
+    assert.deepEqual(of("TechCrunch"), [
+      "TechCrunch",
+      1,
+      "answered 403, used search instead",
+    ]);
+    assert.deepEqual(of("Retail Dive"), ["Retail Dive", 0, "unreachable"]);
+    assert.deepEqual(of("Mint"), ["Mint", 0, "nothing new"]);
+    assert.deepEqual(of("BBC"), ["BBC", 0, "answered 403"]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].authority, 0.76);
+    assert(![...agents].includes(undefined));
+  } finally {
+    globalThis.fetch = real;
+  }
 });
 test("conflicting percentages are flagged, agreeing ones are not", () => {
   const s = (...t) => ({ sources: t.map((title) => ({ title })) });

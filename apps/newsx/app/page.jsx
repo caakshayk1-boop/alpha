@@ -537,10 +537,14 @@ export default function Home() {
         {s.summary && s.summary !== s.title && (
           <p className="copy">{s.summary}</p>
         )}
-        {s.ai ? (
+        {s.ai && !s.why && !s.next ? null : s.ai ? (
           <div className="impact">
-            <b>Why it matters</b>
-            {s.why}
+            {s.why && (
+              <>
+                <b>Why it matters</b>
+                {s.why}
+              </>
+            )}
             {s.next && (
               <>
                 <b className="next">Next step</b>
@@ -647,7 +651,8 @@ export default function Home() {
           "] " +
           s.title +
           (s.ai
-            ? "\n   Why: " + s.why + (s.next ? "\n   Next: " + s.next : "")
+            ? (s.why ? "\n   Why: " + s.why : "") +
+              (s.next ? "\n   Next: " + s.next : "")
             : "") +
           "\n   " +
           s.sources[0].source +
@@ -861,14 +866,23 @@ export default function Home() {
                 The brief balances topic variety, major developments and
                 coverage. Scores combine age, direct or search sourcing,
                 publisher count, topic feedback (5% a step) and your watchlist
-                (25%). Act needs a date, rule change or AI next step, and more
-                than one unconfirmed report. Coverage may include syndicated
-                reports. Compare headlines for differences in framing.
+                (25%). Act needs a date, a rule or travel change, or an AI next
+                step, and more than one unconfirmed report. Coverage may include
+                syndicated reports. Compare headlines for differences in
+                framing.
               </p>
-              {data.health.map(([n, c], i) => (
+              {data.health.map(([n, c, note], i) => (
                 <label key={i}>
                   {n}
-                  <span>{c || "No recent reports"}</span>
+                  <span>
+                    {note === "nothing new" || (!c && !note)
+                      ? "No recent reports"
+                      : note
+                        ? c
+                          ? `${c} via search`
+                          : `Not loading: ${note}`
+                        : c}
+                  </span>
                 </label>
               ))}
               <p>
@@ -1321,7 +1335,9 @@ export default function Home() {
                           <span>
                             {meter(s)}
                             {s.hit.length ? " · " + s.hit.join(", ") : ""}
-                            {view === "Digest" && s.ai ? " · " + s.why : ""}
+                            {view === "Digest" && s.ai && s.why
+                              ? " · " + s.why
+                              : ""}
                           </span>
                         </button>
                         {book(s)}

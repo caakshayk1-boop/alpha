@@ -93,18 +93,30 @@ export function disputed(s) {
   return [];
 }
 const DUE =
-  /\b(deadlines?|last date|due date|takes? effect|effective from|applications? (open|close)s?|mandatory|recalls?|recalled|(to|will) (close|shut|suspend)|outage|visa (rules?|fees?|changes?))\b/i;
+  /\b(flights? (\w+ ){0,5}(cancel(l?ed)?|grounded|suspended|diverted)|(cancel(led|s)?|grounds?|suspends?|diverts?) (\w+ ){0,3}flights?|(residents|passengers|travell?ers|commuters|customers|public)\b.{0,40}\b(advised|urged|told|asked) to|deadlines?|last date|due date|takes? effect|effective from|applications? (open|close)s?|mandatory|recalls?|recalled|(to|will) (close|shut|suspend)|outage|visa (rules?|fees?|changes?))\b/i;
+/** Share tips, previews and talking points. Never more than background. */
+export const FLUFF =
+  /\b(what to watch|what you need to know|top picks|stocks? to (buy|watch)|target price|horoscope|quiz|best deals|buy now|multibagger|could soar|watch video|podcast|cartoon)\b/i;
+/** Steps that only say "keep reading". An empty step is better than one of these. */
+const IDLE =
+  /^(monitor|follow|track|watch|stay|keep|await|wait)\b|^(review|read|check|see|look at)( \w+)?( \w+)? (news|updates?|reports?|data|protocols?|details|information|developments?|situation|article|results)\W*$/i;
 const OPEN =
   /\b(may|might|could|plans? to|planning|propos\w+|expected|likely|considers?|considering|mulls?|eyes|talks|survey|forecasts?|draft)\b/i;
 export const IMPACT =
-  /\b(rbi|sebi|budget|gst|inflation|rate cut|rates?|tariffs?|policy|visa|regulator|earnings|results|recall|flood|shutdown|disruption|hiring|layoffs|deadline|outage|launches|acquisition|merger|profit|revenue|retail sales)\b/i;
+  /\b(rbi|sebi|budget|gst|inflation|rate cut|rates?|tariffs?|policy|visa|regulator|earnings|results|recall|flood|shutdown|disruption|hiring|layoffs|deadline|outage|acquisition|merger|profit|revenue|retail sales)\b/i;
 /** The call on a story, with the one reason that decided it. */
 export function verdict(s, watch = []) {
   const { level } = evidence(s),
     hit = hits(s, watch);
   let call = "know",
     because = "Background";
-  if (["act", "watch", "know"].includes(s.type)) {
+  const due = DUE.test(s.title) && !OPEN.test(s.title) && s.topic !== 1;
+  if (FLUFF.test(s.title)) {
+    // Stays background, whatever the AI suggests.
+  } else if (due) {
+    call = "act";
+    because = "Date, rule or travel change";
+  } else if (["act", "watch", "know"].includes(s.type)) {
     call = s.type;
     because = {
       act: "You can do something now",
@@ -114,9 +126,6 @@ export function verdict(s, watch = []) {
   } else if (OPEN.test(s.title)) {
     call = "watch";
     because = "Not settled yet";
-  } else if (DUE.test(s.title) && s.topic !== 1) {
-    call = "act";
-    because = "Date or rule change";
   } else if (IMPACT.test(s.title)) {
     call = "watch";
     because = "Could move costs or plans";
@@ -193,12 +202,14 @@ export function readBrief(raw) {
     .join(" ");
   if (summary.length < 15 || !part.w) return null;
   const type = /^(act|watch|know)\b/i.exec(part.t || "")?.[1].toLowerCase();
-  const next = /^(none|nothing|n\/?a|no action)\b/i.test(part.d || "none")
-    ? ""
-    : part.d.slice(0, 200);
+  const step = part.d || "none";
+  const next =
+    /^(none|nothing|n\/?a|no action)\b/i.test(step) || IDLE.test(step)
+      ? ""
+      : step.slice(0, 200);
   return {
     summary,
-    why: part.w.slice(0, 400),
+    why: /^background only\b/i.test(part.w) ? "" : part.w.slice(0, 400),
     next,
     ...(type ? { type: type === "act" && !next ? "watch" : type } : {}),
   };

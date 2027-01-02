@@ -12,8 +12,14 @@ const google = (q, c = "IN") =>
   "&ceid=" +
   c +
   ":en";
+// Topic, name, address and, for publishers that may refuse us, the search that stands in for them.
 export const feeds = [
-  [0, "Indian Express", "https://indianexpress.com/section/india/feed/"],
+  [
+    0,
+    "Indian Express",
+    "https://indianexpress.com/section/india/feed/",
+    "site:indianexpress.com india",
+  ],
   [0, "The Hindu", "https://www.thehindu.com/news/national/feeder/default.rss"],
   [1, "BBC", "https://feeds.bbci.co.uk/news/world/rss.xml"],
   [1, "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"],
@@ -35,6 +41,7 @@ export const feeds = [
     4,
     "TechCrunch",
     "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "site:techcrunch.com AI",
   ],
   [4, "AI search", google('Anthropic Claude OR "Claude Code"', "US")],
   [5, "Retail Dive", "https://www.retaildive.com/feeds/news/"],
@@ -57,6 +64,7 @@ export const feeds = [
     7,
     "Indian Express",
     "https://indianexpress.com/section/cities/kolkata/feed/",
+    "site:indianexpress.com kolkata",
   ],
   [7, "Kolkata search", google("Kolkata metro OR Kolkata airport")],
   [
@@ -69,12 +77,18 @@ export const feeds = [
     "ET Retail",
     "https://retail.economictimes.indiatimes.com/rss/topstories",
   ],
-  [6, "Free Malaysia Today", "https://www.freemalaysiatoday.com/feed/"],
+  [
+    6,
+    "Free Malaysia Today",
+    "https://www.freemalaysiatoday.com/feed/",
+    'site:freemalaysiatoday.com "Kuala Lumpur"',
+  ],
   [4, "BBC Technology", "https://feeds.bbci.co.uk/news/technology/rss.xml"],
   [
     4,
     "The Guardian",
     "https://www.theguardian.com/technology/artificialintelligenceai/rss",
+    "site:theguardian.com artificial intelligence",
   ],
   [3, "Gulf hiring", google('"Dubai" "hiring" OR "UAE" "jobs"', "IN")],
   [3, "Gulf careers", google("Dubai finance jobs", "US")],
@@ -111,7 +125,8 @@ export function match(a, b) {
     n = [...x].filter((w) => y.has(w)).length;
   return n >= 4 && (2 * n) / (x.size + y.size) >= 0.64;
 }
-export function parse(xml, [topic, name, url], now = Date.now()) {
+/** `own` marks a search limited to one publisher, which needs no check on the headline's subject. */
+export function parse(xml, [topic, name, url, own], now = Date.now()) {
   if (xml.length > 2500000 || /<!ENTITY/i.test(xml)) return [];
   const items =
     new XMLParser({
@@ -143,7 +158,8 @@ export function parse(xml, [topic, name, url], now = Date.now()) {
         !/\bAI\b|artificial intelligence|anthropic|claude|openai/i.test(title)
       )
         return [];
-      if (topic === 4 && agg && !/anthropic|claude/i.test(title)) return [];
+      if (topic === 4 && agg && !own && !/anthropic|claude/i.test(title))
+        return [];
       if (topic === 5 && agg && !/retail|FP&A|stores?|supermarket/i.test(title))
         return [];
       if (topic === 6 && !/kuala lumpur|klang valley|\bKL\b/i.test(title))
@@ -170,25 +186,48 @@ export function parse(xml, [topic, name, url], now = Date.now()) {
       ];
     });
 }
+async function load(f) {
+  try {
+    const r = await fetch(f[2], {
+      signal: AbortSignal.timeout(8500),
+      headers: {
+        Accept: "application/rss+xml,application/xml,text/xml,*/*",
+        "User-Agent": "NewsX/1.0 (+https://newsx.askakshay.com)",
+      },
+    });
+    if (r.ok) {
+      const rows = parse(await r.text(), f);
+      return { rows, note: rows.length ? "" : "nothing new" };
+    }
+    await r.body?.cancel();
+    return { rows: [], note: "answered " + r.status };
+  } catch (e) {
+    return {
+      rows: [],
+      note: e?.name === "TimeoutError" ? "timed out" : "unreachable",
+    };
+  }
+}
+/** Health lists each feed with its story count and, when something was off, what happened. */
 export async function collect() {
   const lists = await Promise.all(
     feeds.map(async (f) => {
-      try {
-        const r = await fetch(f[2], {
-          signal: AbortSignal.timeout(8500),
-          headers: {
-            Accept: "application/rss+xml,application/xml,text/xml,*/*",
-          },
-        });
-        if (r.ok) return parse(await r.text(), f);
-        await r.body?.cancel();
-      } catch {}
-      return [];
+      const first = await load(f);
+      if (!f[3] || first.rows.length || first.note === "nothing new")
+        return first;
+      const back = await load([f[0], f[1], google(f[3]), true]);
+      return back.rows.length
+        ? { rows: back.rows, note: first.note + ", used search instead" }
+        : first;
     }),
   );
   return {
-    rows: lists.flat(),
-    health: lists.map((a, i) => [feeds[i][1], a.length]),
+    rows: lists.flatMap((l) => l.rows),
+    health: lists.map((l, i) => [
+      feeds[i][1],
+      l.rows.length,
+      ...(l.note ? [l.note] : []),
+    ]),
   };
 }
 export function cluster(rows, old = [], now = Date.now()) {

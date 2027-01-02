@@ -1,6 +1,4 @@
-import { IMPACT } from "./signal.mjs";
-const FLUFF =
-  /\b(what to watch|what you need to know|top picks|stocks to buy|target price|horoscope|quiz|best deals|buy now|multibagger|could soar|watch video)\b/i;
+import { FLUFF, IMPACT } from "./signal.mjs";
 // Editorial priorities affect reading order only. Alert thresholds stay separate.
 export function priority(s) {
   return (

@@ -56,17 +56,23 @@ async function ai(env, task, data) {
   if (!res.ok) throw Error("AI unavailable");
   return (await res.json()).content[0].text;
 }
+// Raise when the instructions change: top stories with an older brief are then written again, five an hour.
+const BRIEF = 2;
 async function summarize(env, x) {
   const evidence = x.sources.slice(0, 3).map((r) => [r.title, r.excerpt]);
   const brief = readBrief(
     await ai(
       env,
-      "Write a concise factual news brief in plain English, 18 to 32 words, leading with the change and any key number. Avoid repeating the headline. Do not add facts beyond the evidence. No heading or preamble. If the evidence is thin, keep the brief shorter. Then add three lines. WHY: one specific consequence in at most 20 words explaining why this matters for a retail finance manager following India, Malaysia, Gulf hiring and AI. DO: one concrete check or step for that reader, at most 16 words, starting with a verb, or none if nothing is useful. Never advise buying or selling a security. TYPE: act if the reader can usefully do something now, watch if the outcome is still open, otherwise know.",
+      "Write a concise factual news brief in plain English, 18 to 32 words, leading with the change and any key number. Avoid repeating the headline. Do not add facts beyond the evidence. No heading or preamble. If the evidence is thin, keep the brief shorter. Then add three lines. WHY: who is affected and how, in at most 20 words, naming the people, place or cost in the evidence. Do not stretch it to an unrelated trade or job. If it has no practical effect, write: Background only. DO: one step a person affected could take today, at most 16 words, starting with a verb. Write none if the step would only be to follow, monitor or read more news. Never advise buying or selling a security. TYPE: act if DO is a real step and not none, watch if the outcome is still open, otherwise know.",
       evidence,
     ),
   );
   if (!brief) throw Error("Incomplete brief");
-  Object.assign(x, { ai: true, concise: true }, brief);
+  Object.assign(
+    x,
+    { ai: true, concise: BRIEF, next: "", type: undefined },
+    brief,
+  );
 }
 async function keys(db, env) {
   if (env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY)
@@ -234,7 +240,7 @@ export async function service(req, env, db, job = false) {
       if (!items.some((y) => x.id === y.id) && now - x.at < 48 * 36e5)
         items.push(x);
     const selected = edition(rank(items, p))
-      .filter((x) => !x.concise)
+      .filter((x) => x.concise !== BRIEF)
       .slice(0, 5);
     if (
       (env.ANTHROPIC_API_KEY || env.AI) &&
