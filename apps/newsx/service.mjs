@@ -94,6 +94,13 @@ export async function summarize(env, x) {
     brief,
   );
 }
+/** Older AI text written from a headline alone said nothing new. The story goes back to its headline. */
+export function retire(x) {
+  if (workable(x)) return;
+  Object.assign(x, { ai: false, summary: "", why: "", next: "" });
+  delete x.type;
+  delete x.short;
+}
 /** What the page needs of a story. A link equal to the id is sent once. */
 const slim = ({ skip, concise, authority, hit, disputed, sources, ...s }) => ({
   ...s,
@@ -278,6 +285,7 @@ export async function service(req, env, db, job = false) {
     for (const x of feed.items)
       if (!items.some((y) => x.id === y.id) && now - x.at < 48 * 36e5)
         items.push(x);
+    items.filter((x) => x.ai && x.concise !== BRIEF).forEach(retire);
     // The ten-minute check writes the shorts, so nobody waits for them on opening the page.
     const count = "count:ai:" + new Date(now).toISOString().slice(0, 10),
       used = (await db.get(count)) || 0;

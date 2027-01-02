@@ -675,3 +675,26 @@ test("the deck varies topics and subjects", () => {
   ).map((x) => x.topic);
   assert.equal(new Set(out).size, 3);
 });
+
+import { retire } from "./service.mjs";
+test("old AI text written from a bare headline is dropped, the rest waits for its new short", () => {
+  const old = (excerpt) => ({
+    ai: true,
+    summary: "Data sent mistakenly.",
+    why: "",
+    next: "Review protocols.",
+    type: "act",
+    sources: [{ ...r, excerpt }],
+  });
+  const bare = old(""),
+    full = old(
+      "The central bank left its policy rate unchanged on Friday this week.",
+    );
+  retire(bare);
+  retire(full);
+  assert.deepEqual(
+    [bare.ai, bare.summary, bare.next, bare.type],
+    [false, "", "", undefined],
+  );
+  assert(full.ai);
+});
