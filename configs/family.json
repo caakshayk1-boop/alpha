@@ -17,12 +17,6 @@
       "name": "Tripwire",
       "host": "tripwire.askakshay.com",
       "what": "Which public rules fired at the last close, with the evidence for and against."
-    },
-    {
-      "id": "apexpro",
-      "name": "ApexPro",
-      "host": "apexpro.askakshay.com",
-      "what": "A research workspace: source-labelled company evidence and your private research trail."
     }
   ]
 }

@@ -13,7 +13,6 @@ const LOCAL = process.argv.includes('--local-builds') ? { 'https://lockedfree.as
 const FILES = [
   'https://lockedfree.askakshay.com/data/freshness.json', 'https://lockedfree.askakshay.com/data/snapshot.json', 'https://lockedfree.askakshay.com/data/hub.json',
   'https://tripwire.askakshay.com/data/freshness.json', 'https://tripwire.askakshay.com/data/signals.json',
-  'https://apexpro.askakshay.com/',
 ];
 const store = new Map();
 for (const u of FILES) {

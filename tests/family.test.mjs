@@ -31,11 +31,10 @@ test('a product that does not answer is "not reached" with no dates, never a gue
   try {
     const f = await readFamily('2026-11-27');
     const by = Object.fromEntries(f.products.map((p) => [p.id, p]));
-    assert.deepEqual(f.products.map((p) => p.id), ['alpha', 'rulebook', 'tripwire', 'apexpro']);
+    assert.deepEqual(f.products.map((p) => p.id), ['alpha', 'rulebook', 'tripwire']);
     assert.equal(by.rulebook.reached, true);
     assert.deepEqual(by.rulebook.datasets.map((d) => d.label), ['Daily feed', 'Paper ledger']);
     assert.equal(by.tripwire.reached, false); assert.deepEqual(by.tripwire.datasets, []);
-    assert.equal(by.apexpro.reached, false); assert.deepEqual(by.apexpro.datasets, []);
     assert.equal(by.alpha.datasets[0].asOf, '2026-11-27');
     const none = await readFamily(null);
     assert.equal(none.products[0].datasets[0].asOf, null, 'an unread screen is null, not today');
