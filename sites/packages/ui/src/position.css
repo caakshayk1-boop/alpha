@@ -36,8 +36,8 @@
 @container (max-width: 380px) { .pp-card { padding: 14px 12px; } .pp-step b { font-size: .88rem; white-space: nowrap; } .pp-step { padding-right: 6px; } .pp-step span { font-size: .75rem; } }
 @media (forced-colors: active) { .pp-state, .pp-step::after { forced-color-adjust: none; background: CanvasText; color: Canvas; } .pp-lad :is(rect, circle) { forced-color-adjust: none; fill: CanvasText; } .pp-lad .pp-track { fill: GrayText; } }
 /* The open-trade strip at the top of a chart (31 Dec 2026): which book holds the share, by which rule, and the move since entry. */
-.pp-ot { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
-.pp-ot li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--pc-r, 12px); border: 1px solid color-mix(in oklab, var(--pp-book, var(--pc-ink2, currentColor)) 45%, transparent); background: color-mix(in oklab, var(--pp-book, var(--pc-ink2, currentColor)) 10%, transparent); font-size: .84rem; line-height: 1.35; color: var(--pc-ink, inherit); }
+.pp.pp .pp-ot, .pp-ot { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.pp .pp-ot.pp-ot li, .pp-ot.pp-ot li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--pc-r, 12px); border: 1px solid color-mix(in oklab, var(--pp-book, var(--pc-ink2, currentColor)) 45%, transparent); background: color-mix(in oklab, var(--pp-book, var(--pc-ink2, currentColor)) 10%, transparent); font-size: .84rem; line-height: 1.35; color: var(--pc-ink, inherit); }
 .pp-ot li[data-book="Tripwire"] { --pp-book: #e3a21a; } .pp-ot li[data-book="Rulebook"] { --pp-book: #8b7cf6; }
 .pp-ot li[data-state="waiting"] { border-style: dashed; }
 .pp-ot-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pp-book); box-shadow: 0 0 0 3px color-mix(in oklab, var(--pp-book) 25%, transparent); }
