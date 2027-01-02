@@ -51,7 +51,9 @@ html[data-site][data-id]:root :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.
 html[data-site][data-id][data-theme=light]:root :is(.card,.panel,.kit-sec,.desk-panel,.mh):not(.hero,.today-lead,.nb-study){box-shadow:0 1px 2px rgba(10,12,14,.04) !important}
 /* Feature cards (the record, this week's reads): the brand's dark card with a lime glow, in both themes */
 html[data-site][data-id]:root .hub .card:is(.hero,.today-lead),html[data-site][data-id]:root .nb-study{border-radius:14px !important;border:1px solid rgba(255,255,255,.08) !important;background:radial-gradient(ellipse 80% 100% at 100% 0,rgba(184,239,67,.16),transparent 60%),#121316 !important;color:#F0F0F0 !important;
-  --ink:#F0F0F0 !important;--ink-2:#8A9099 !important;--ink-3:#8A9099 !important;--line:rgba(255,255,255,.08) !important;--hair:rgba(255,255,255,.08) !important;--tile:#17181C !important;--card:#121316 !important;--accent:#B8EF43 !important;--up:#3DDC97 !important;--down:#FF5C5C !important}
+  --ink:#F0F0F0 !important;--ink-2:#8A9099 !important;--ink-3:#8A9099 !important;--line:rgba(255,255,255,.08) !important;--hair:rgba(255,255,255,.08) !important;--tile:#17181C !important;--card:#121316 !important;--accent:#B8EF43 !important;--up:#3DDC97 !important;--down:#FF5C5C !important;--aa-surface:#121316 !important;--aa-surface2:#17181C !important;--aa-line:rgba(255,255,255,.08) !important;--aa-text:#F0F0F0 !important;--aa-muted:#8A9099 !important}
+/* Tiles inside a dark feature card stay dark in light mode, so their labels keep contrast */
+html[data-site][data-id]:root :is(.hub .card.hero,.hub .card.today-lead,.nb-study) :is(.fact,.ss-grid>*,.rb-split>li,.kit-stat,.stat,.twx-tiles>*){background:#17181C !important;border-color:rgba(255,255,255,.08) !important;color:#F0F0F0 !important}
 /* Tiles */
 html[data-site][data-id]:root :is(.fact,.twx-tiles>*,.kit-stat,.stat,.ss-grid>*){border-radius:12px !important;background:var(--aa-surface2) !important;border:1px solid var(--aa-line) !important}
 /* Buttons: pills; the primary one lime with dark text, as on askakshay.com */
