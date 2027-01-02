@@ -12,7 +12,8 @@ new MutationObserver(place).observe(document.getElementById('app')||document.bod
 
 // Motion and effects (2 Jan 2027, the full revamp), the same set as the other three sites (sites/packages/ui/src/pro/effects.mjs).
 // Decoration only, kept out of the CSS budget because it loads after the page. Nothing runs with reduced motion on, and the
-// live pulse only shows on the dot Radar itself marks live, so it stops at the NSE close.
+// live pulse only shows on the dot Radar itself marks live, so it stops at the NSE close. On a phone, Today leads with its
+// answer (the breadth sentence) and the rose and fell bar, then the Nifty and the wheel.
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const css=`@keyframes fx-pulse{0%{box-shadow:0 0 0 0 rgba(61,220,151,.55)}70%{box-shadow:0 0 0 9px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
 html:root .pro-dot.active.live{background:var(--up);animation:fx-pulse 1.8s ease-out infinite}
@@ -23,6 +24,7 @@ html:root :is(.card,.stockrow,button,.dock a):active{transform:scale(.97)}
 @keyframes fx-rise{from{opacity:0;transform:translateY(18px) scale(.98)}}
 html:root .fx-in{animation:fx-rise .55s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--fx-i,0)*55ms)}
 @media (hover:hover) and (pointer:fine){html:root .card:hover{border-color:rgba(184,239,67,.35)}}
+@media (max-width:900px){html:root .scopeCard .say{order:-3;margin:0 0 2px;font:700 clamp(19px,5.4vw,23px)/1.25 var(--title);letter-spacing:-.02em;color:var(--text)}html:root .scopeCard .count{order:-2}html:root .scopeCard .indexTile{order:-1}}
 @media (prefers-reduced-motion:reduce){html:root *{animation:none!important;transition:none!important}}`
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)
 const seen=new WeakSet()

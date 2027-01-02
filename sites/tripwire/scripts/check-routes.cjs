@@ -41,10 +41,11 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
     await pg.goto(base + '/');
     await pg.locator('nav.tabbar-m button').first().waitFor();
     await pg.waitForFunction(() => !document.querySelector('astro-island')?.hasAttribute('ssr'));
-    // 20 Dec 2026, the night console: five tabs. 29 Dec 2026: the book's figure first (with the closed record in R as its first
-    // tile), then the night's line and its five counts.
+    // 20 Dec 2026, the night console: five tabs. 2 Jan 2027 (the full revamp): the night's answer and its counts lead the home,
+    // then the book's figure (with the closed record in R as its first tile).
     assert.equal(await pg.locator('nav.tabbar-m button').count(), 5);
-    assert.match(await pg.locator('.hub-view > section').first().innerText(), /The book[\s\S]*Closed record/i);
+    assert.match(await pg.locator('.hub-view > section').first().innerText(), /Rules ran[\s\S]*skipped/i);
+    assert.match(await pg.locator('.hub-view > section').nth(1).innerText(), /The book[\s\S]*Closed record/i);
     // 31 Dec 2026: four counts; the open count left this strip (the book card and Needs a look both give it).
     assert.match(await pg.locator('.tw-night').innerText(), /Rules ran[\s\S]*skipped[\s\S]*due/i);
     assert.match(await pg.locator('.tw-rec').first().innerText(), /Closed record[\s\S]*R[\s\S]*closes/i);
