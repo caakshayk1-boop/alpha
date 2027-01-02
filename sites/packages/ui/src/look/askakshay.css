@@ -128,8 +128,7 @@ html[data-site][data-id]:root .pro-skel{background:linear-gradient(100deg,var(--
 @media (prefers-reduced-motion:reduce){html[data-site][data-id]:root *{animation:none !important;transition:none !important}html[data-site][data-id]:root .fx-lit{background-image:none !important}}
 /* Bento: the first tile of a tile grid spans the row and carries a bigger figure, so each card leads with one answer */
 html[data-site][data-id]:root :is(.ss-grid,.rb-split,.twx-tiles){gap:8px !important}
-html[data-site][data-id]:root :is(.ss-grid,.rb-split,.twx-tiles)>:first-child:not(:only-child){grid-column:1/-1}
-html[data-site][data-id]:root :is(.ss-grid,.rb-split,.twx-tiles)>:first-child:not(:only-child) :is(b,strong,.v,.val,.num,p:last-child){font-size:1.45em;letter-spacing:-.02em}
+html[data-site][data-id]:root :is(.ss-grid,.rb-split,.twx-tiles)>:first-child:nth-last-child(2n+3){grid-column:1/-1}
 html[data-site][data-id]:root :is(.fact,.ss-grid>*,.rb-split>li,.kit-stat,.twx-tiles>*){position:relative;overflow:hidden}
 html[data-site][data-id]:root :is(.fact,.ss-grid>*,.rb-split>li,.kit-stat,.twx-tiles>*)::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,rgba(184,239,67,.35),transparent);opacity:.7;pointer-events:none}
 /* Display type: tighter, heavier headlines, as on askakshay.com */

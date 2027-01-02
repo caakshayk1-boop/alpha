@@ -37,11 +37,11 @@ let lastView=null
 function fx(){
  if(still())return
  if(io)for(const el of document.querySelectorAll('#app svg :is(path,polyline)'))if(!seen.has(el)){seen.add(el);io.observe(el)}
- const view=location.pathname+location.hash
+ const view=location.pathname+location.hash+'|'+(document.querySelector('#app main > *')?.className||'')
  if(view===lastView)return
  lastView=view
  let i=0
- for(const el of document.querySelectorAll('#app main > *, #app .wrap > .card')){if(el.getBoundingClientRect().top>innerHeight)continue;el.classList.remove('fx-in');void el.offsetWidth;el.style.setProperty('--fx-i',String(Math.min(i++,9)));el.classList.add('fx-in')}
+ for(const el of document.querySelectorAll('#app main > * > *')){if(el.getBoundingClientRect().top>innerHeight)continue;el.classList.remove('fx-in');void el.offsetWidth;el.style.setProperty('--fx-i',String(Math.min(i++,9)));el.classList.add('fx-in')}
 }
 let q=false
 new MutationObserver(()=>{if(q)return;q=true;requestAnimationFrame(()=>{q=false;fx()})}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true})
