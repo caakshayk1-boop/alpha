@@ -20,6 +20,7 @@ import PositionSummary, { OpenTrades, usePositionLayers, usePositions } from '@a
 import type { PaperPosition } from '@askakshay/ui/position';
 import type { SetId } from '@askakshay/ui/power-chart';
 import { BookPulse, WireBoard, RuleRace, RBands, RuleStats } from './Pulse.tsx';
+import { YearGlance } from './YearGlance.tsx';
 
 const ENG_NAME: Record<string, string> = { ST: 'Short-Term', MOM: 'Momentum', QLT: 'Quality', LVT: 'Low volatility' };
 const longDate = (d: string | null) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—');
@@ -526,6 +527,7 @@ function Record(p: P) {
         <RBands rs={d.closed.map((x) => x.r)} />
         <p className="muted">{d.book.closes < d.book.needed ? `${d.book.closes} of the ${d.book.needed} closes in the planned test. A short paper record is not evidence of future performance.` : `Past the ${d.book.needed} closes a fair test needs. Still paper, still not proof.`}</p>
       </section>
+      <YearGlance closed={d.closed} asOf={d.asOf} />
       <section className="card" aria-labelledby="h-eng">
         <div className="card-head"><h2 id="h-eng">By rule</h2></div>
         <ul className="eng-rows">{d.engines.map((e) => <li key={e.id}><span><span className="engine-code" data-eng={e.id}>{e.id}</span>{e.name}</span><small className="muted">{e.n} closes{e.winRate != null ? ` · ${Math.round(e.winRate)}% won` : ''}</small><R r={e.totalR} /></li>)}</ul>
