@@ -1,0 +1,13 @@
+---
+import './page-tabs.css';
+/* In-page tabs (2 Jan 2027). A long page reads as one screen at a time on a phone: each tab shows the elements marked
+   data-ptab with its id, and every other marked element waits. Above 760px the bar is not drawn and the page is unchanged,
+   so nothing is removed at any width. Without scripts, and in print, everything shows.
+   An element may sit anywhere in <main>; wrap a component in <div class="ptab" data-ptab="id"> (the wrapper draws no box). */
+interface Props { tabs: { id: string; label: string; n?: number | string }[]; label: string }
+const { tabs, label } = Astro.props;
+---
+<nav class="ptabs" aria-label={label} data-ptabs={tabs[0].id}>
+  <div class="ptabs-in">{tabs.map((t, i) => <button type="button" id={`tab-${t.id}`} data-ptab-go={t.id} aria-pressed={i === 0 ? 'true' : 'false'}>{t.label}{t.n != null && <small>{t.n}</small>}</button>)}<i class="ptabs-ink" aria-hidden="true"></i></div>
+</nav>
+<script>import { initPageTabs } from './page-tabs.mjs'; initPageTabs();</script>

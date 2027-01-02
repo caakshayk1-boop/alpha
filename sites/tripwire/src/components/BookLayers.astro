@@ -39,7 +39,7 @@ const open = lv.lifecycles.filter((x) => x.owner === 'engine' && x.state === 'op
         <span class="term-day">{e.day ? shortDate(e.day) : 'Not yet'}</span>
         <span class="term-ev"><b>{e.title}</b><small>{e.detail}</small><small class="term-src">Source: {e.source} · {e.basis}</small></span>
       </li>)}</ol>}
-      <div class="term-actions"><FollowButton symbol={p.sym} /><button type="button" class="term-table-link" data-book-view="table">See it in the table</button></div>
+      <div class="term-actions"><FollowButton symbol={p.sym} /><a class="term-table-link" href={`/desk/?practise=${encodeURIComponent(p.sym)}`}>Practise it</a><button type="button" class="term-table-link" data-book-view="table">See it in the table</button></div>
       <footer class="wgt-foot"><span>Source: the nightly ledger</span><span>Mark {o.markDay ? `of ${longDate(o.markDay)}` : 'not dated'}</span></footer>
     </div>
   </details>)}</div>}

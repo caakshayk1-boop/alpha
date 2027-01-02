@@ -2,14 +2,13 @@
 // saved is lost: followed names, watch rules (checked against the published screen's dated closes, never a live quote), plans, journal
 // entries and paper trades. Backup downloads the state in the old export format; restore accepts that file and keeps the previous copy under
 // "tripwire:v1:earlier". Every value is written with textContent: nothing saved here is ever parsed as HTML.
-import { checkWatchRules } from '@tw/watchrules.ts';
 import { checkBackup } from '@tw/store.ts';
 import { backupName, download, downloadBackup } from '@tw/backupfile.ts';
 import { FOLLOW_CHANGED } from '../lib/desk-follow.ts';
 import { DESK_KEY, restoreDesk } from '../lib/desk-restore.ts';
+import { drawWork } from './desk-work.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s);
-const el = (tag: string, text?: string, cls?: string) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const read = () => {
   try {
     const raw = localStorage.getItem(DESK_KEY);
@@ -18,34 +17,6 @@ const read = () => {
   } catch { return { raw: null, state: null, blocked: true }; }
 };
 let downloadPrepared = false;
-function drawFollows(names: string[]) {
-  const box = $('#desk-follow'); if (!box) return;
-  box.replaceChildren();
-  if (!names.length) { box.append(el('p', 'You follow no names on this device.', 'pad empty')); return; }
-  const list = el('ul', undefined, 'rows');
-  list.setAttribute('role', 'list');
-  for (const sym of names) {
-    const li = el('li', undefined, 'desk-follow-row');
-    const button = el('button', undefined, 'follow-toggle');
-    button.setAttribute('type', 'button');
-    button.setAttribute('aria-label', `Follow ${sym}`);
-    button.setAttribute('aria-pressed', 'true');
-    button.dataset.deskFollow = sym;
-    const icon = el('span', '★'); icon.dataset.followIcon = ''; icon.setAttribute('aria-hidden', 'true');
-    const label = el('span', 'Following'); label.dataset.followLabel = '';
-    button.append(icon, label);
-    li.append(el('b', sym), button); list.append(li);
-  }
-  box.append(list);
-}
-const KIND: Record<string, string> = { 'price-above': 'closes above ₹', 'price-below': 'closes below ₹', 'rsi-above': 'RSI above ', 'rsi-below': 'RSI below ' };
-function list(id: string, rows: [string, string][], empty: string) {
-  const box = $(`#${id}`); if (!box) return; box.replaceChildren();
-  if (!rows.length) { box.append(el('p', empty, 'pad empty')); return; }
-  const ul = el('ul', undefined, 'rows'); ul.setAttribute('role', 'list');
-  for (const [a, b] of rows) { const li = el('li'); const s = el('span'); s.append(el('b', a), el('small', b)); li.append(s); ul.append(li); }
-  box.append(ul);
-}
 let generation = 0;
 async function render() {
   const seq = ++generation;
@@ -58,17 +29,9 @@ async function render() {
     : blocked ? 'This browser is blocking access to saved Desk data.'
     : raw !== null ? 'Saved data could not be read and has not been changed. Download a recovery copy before trying a restore.'
     : 'Nothing is saved on this device yet. Follow a name, or restore a Tripwire backup.';
-  drawFollows(s?.follows ?? []);
   const nudge = $('#desk-first-backup'); if (nudge) nudge.hidden = downloadPrepared || !s?.follows.length;
-  let rules = s?.watchRules ?? [];
-  if (rules.length) {
-    try { const reply = await fetch('/data/screen.json'); if (reply.ok) { const j = await reply.json(); rules = checkWatchRules(rules, j.rows ?? []); } } catch { /* listed unchecked */ }
-  }
   if (seq !== generation) return;
-  list('desk-watch', rules.map((w) => [w.sym, `${KIND[w.kind] ?? w.kind}${w.level}${w.tripped ? `: tripped on ${w.tripped}` : w.day ? `: not yet, checked on the close of ${w.day}` : ': not checked'}`]), 'No watch rules on this device.');
-  list('desk-plans', (s?.plans ?? []).map((p) => [p.sym, `${p.status}, entry ₹${p.entry}, stop ₹${p.stop}, ${p.qty} shares${p.at ? `, written ${p.at.slice(0, 10)}` : ''}`]), 'No plans on this device.');
-  list('desk-journal', (s?.entries ?? []).filter((e) => !e.archived).map((e) => { const v = e.versions.at(-1); return [e.sym, `${e.created.slice(0, 10)}: ${(v?.thesis ?? '').slice(0, 160)}`]; }), 'No journal entries on this device.');
-  list('desk-paper', (s?.paper ?? []).map((p) => [p.sym, `${typeof p.engine === 'string' && p.engine ? p.engine : 'your own'}${typeof p.asOf === 'string' && p.asOf ? `, from ${p.asOf.slice(0, 10)}` : ''}`]), 'No paper trades of your own on this device.');
+  await drawWork(s, () => seq === generation);
 }
 /* Navigation-aware (Wave 4): the Desk's element bindings attach once per element (the WeakSet remembers),
    the document/window listeners attach once per session, and the render runs again for every page the

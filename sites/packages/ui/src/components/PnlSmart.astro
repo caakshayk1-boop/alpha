@@ -38,8 +38,8 @@ const lead = v.groups[0], drag = v.groups.at(-1);
     <figcaption>{v.curve.label} · {c.n} points</figcaption>
   </figure>}
   {(v.drivers.up.length > 0 || v.drivers.down.length > 0) && <div class="ps-drivers">
-    <div><h4>Helped most</h4>{v.drivers.up.length ? <ol>{v.drivers.up.map((p: any) => <li><span><b>{p.sym}</b><small>{row(p)}</small></span><b data-tone="up">{money(p.value)}</b></li>)}</ol> : <p class="ps-sub">No position is ahead.</p>}</div>
-    <div><h4>Hurt most</h4>{v.drivers.down.length ? <ol>{v.drivers.down.map((p: any) => <li><span><b>{p.sym}</b><small>{row(p)}</small></span><b data-tone="down">{money(p.value)}</b></li>)}</ol> : <p class="ps-sub">No position is behind.</p>}</div>
+    <div><h4>Best trades</h4>{v.drivers.up.length ? <ol>{v.drivers.up.map((p: any) => <li><span><b>{p.sym}</b><small>{row(p)}</small></span><b data-tone="up">{money(p.value)}</b></li>)}</ol> : <p class="ps-sub">No position is ahead.</p>}</div>
+    <div><h4>Worst trades</h4>{v.drivers.down.length ? <ol>{v.drivers.down.map((p: any) => <li><span><b>{p.sym}</b><small>{row(p)}</small></span><b data-tone="down">{money(p.value)}</b></li>)}</ol> : <p class="ps-sub">No position is behind.</p>}</div>
   </div>}
   {lead && drag && lead !== drag && <p class="ps-groups"><span>Leading: <b>{lead.name}</b> <b data-tone={tone(lead.total)}>{money(lead.total)}</b></span><span>Lagging: <b>{drag.name}</b> <b data-tone={tone(drag.total)}>{money(drag.total)}</b></span></p>}
   <details class="ps-how"><summary>How these figures are checked</summary>

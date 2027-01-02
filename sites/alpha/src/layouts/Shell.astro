@@ -123,7 +123,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     </div>
     <TabBar name="Alpha" current={litHref} tabs={appTabs.map((t) => ({ ...t, icon: `app-${t.icon}` as const }))} />
     <CompareTray client:idle />
-    <script>import { proShell } from '@askakshay/ui/pro/shell'; proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.app-col', cards: '.app-col :is(.panel, .card, section.wrap > *)', scroller: '.app > .stage', theme: true });</script>
+    <script>import '@askakshay/ui/components/hash-links.mjs'; import { proShell } from '@askakshay/ui/pro/shell'; proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.app-col', cards: '.app-col :is(.panel, .card, section.wrap > *)', scroller: '.app > .stage', theme: true });</script>
     <script>
       import { initAppShell } from '@askakshay/ui/app-shell';
       initAppShell();

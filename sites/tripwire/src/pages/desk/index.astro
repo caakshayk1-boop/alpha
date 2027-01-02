@@ -1,20 +1,30 @@
 ---
 import FollowNotice from '../../components/FollowNotice.astro';
+import FollowButton from '../../components/FollowButton.astro';
 import Shell from '../../layouts/Shell.astro';
+import { allPositions } from '../../lib/positions.ts';
 import '../../styles/desk.css';
+import '../../styles/desk-work.css';
+/* My Desk (2 Jan 2027): one loop on one page. Follow a name, rehearse a stop on its past, take the paper trade at the next open,
+   and read what the stop did. Names to start from are the public book's own open positions, newest first. */
+const starts = [...allPositions().entries()].flatMap(([sym, list]: any) => list.filter((p: any) => p.state === 'open').slice(0, 1).map((p: any) => ({ sym, rule: p.rule, day: p.entry?.day ?? p.signal })))
+  .sort((a, b) => String(b.day).localeCompare(String(a.day))).slice(0, 5);
 ---
-<Shell title="My Desk" description="Follow names and keep a portable copy of your saved Tripwire research in this browser. No account or sync." current="/desk/">
+<Shell title="My Desk" description="Follow names, rehearse a stop on past prices, take paper trades and keep a portable copy of it all in this browser. No account or sync." current="/desk/">
   <div class="wrap desk" data-desk-state="loading">
     <section class="desk-lead" aria-labelledby="desk-title">
       <div class="desk-lead-copy">
-        <p class="desk-kicker"><span aria-hidden="true"></span> Your browser workspace</p>
         <h1 id="desk-title" class="t-page">My Desk</h1>
-        <p class="desk-intro">Your paper research, on this device.</p>
         <p id="desk-sum" class="desk-summary" aria-live="polite">Reading what is saved in this browser…</p>
+        <div class="desk-do" role="group" aria-label="Add to this Desk">
+          <button type="button" data-desk-open="paper"><b>Paper trade</b><small>Rehearse, then enter at the next open</small></button>
+          <button type="button" data-desk-open="watch"><b>Watch a level</b><small>Checked at each close</small></button>
+          <button type="button" data-desk-open="note"><b>Write a note</b><small>With a date to look again</small></button>
+        </div>
       </div>
       <section class="desk-port" aria-labelledby="b-h">
         <h2 id="b-h" class="t-heading">Keep a copy</h2>
-        <p>Restore a Tripwire backup to replace this Desk, or download what’s saved here. A verified restore keeps a recovery copy when one existed.</p>
+        <p>Download what’s saved here, or restore a Tripwire backup to replace this Desk. A verified restore keeps a recovery copy when one existed.</p>
         <div class="desk-actions">
           <button type="button" class="btn desk-restore-btn" id="desk-open-restore">Restore a backup</button>
           <button type="button" class="btn" id="desk-backup">Download backup</button>
@@ -25,50 +35,65 @@ import '../../styles/desk.css';
       </section>
     </section>
 
-    <p class="desk-trust"><strong>Device only.</strong> No account and no sync. Clearing browser storage can erase this Desk, so keep a backup you can find again.</p>
-
     <section class="desk-welcome" aria-labelledby="desk-first-visit">
-      <div><p class="t-label">First visit</p><h2 id="desk-first-visit" class="t-section">This Desk is empty</h2>
-        <p>Follow a name on Today or in the Book to start. A Tripwire backup can also restore follows, past notes, plans, watch rules and paper trades.</p></div>
-      <a class="desk-link" href="/#bk-h">Find a name to follow <span aria-hidden="true">→</span></a>
+      <h2 id="desk-first-visit" class="t-section">This Desk is empty</h2>
+      <ol class="desk-loop">
+        <li><b>Follow</b><small>a name you want to study</small></li>
+        <li><b>Rehearse</b><small>a stop on its past sessions</small></li>
+        <li><b>Paper trade</b><small>it at the next open</small></li>
+        <li><b>Read</b><small>what the stop did</small></li>
+      </ol>
+      {starts.length > 0 && <div class="desk-starts"><p class="t-label">Latest into the public book</p><ul class="rows" role="list">{starts.map((x) => <li><span><b>{x.sym}</b><small>{x.rule}</small></span><FollowButton symbol={x.sym} /></li>)}</ul></div>}
+      <a class="desk-link" href="/overview/#bk-h">All the names the rules picked <span aria-hidden="true">→</span></a>
     </section>
 
     <div class="desk-workspace">
-      <section class="desk-column" aria-labelledby="desk-research">
-        <header class="desk-section-title"><p class="t-label">01 · Your work</p><h2 id="desk-research" class="t-section">Research notebook</h2></header>
-        <section class="panel desk-panel" aria-labelledby="j-h">
-          <header><h3 id="j-h" class="t-heading">Journal</h3></header>
-          <div id="desk-journal"></div>
-        </section>
-        <section class="panel desk-panel" aria-labelledby="p-h">
-          <header><h3 id="p-h" class="t-heading">Plans</h3></header>
-          <div id="desk-plans"></div>
-        </section>
+      <section class="desk-column" aria-label="Paper trades and notes">
         <section class="panel desk-panel" aria-labelledby="t-h">
-          <header><h3 id="t-h" class="t-heading">Your paper trades</h3><span class="asof">Simulated</span></header>
+          <header><h2 id="t-h" class="t-heading">Your paper trades</h2><span class="asof">Simulated</span></header>
+          <dl id="desk-score" class="desk-score" hidden></dl>
           <div id="desk-paper"></div>
         </section>
-      </section>
-
-      <section class="desk-column" aria-labelledby="desk-watchlist">
-        <header class="desk-section-title"><p class="t-label">02 · Your watchlist</p><h2 id="desk-watchlist" class="t-section">On your radar</h2></header>
-        <section class="panel desk-panel" aria-labelledby="w-h">
-          <header><h3 id="w-h" class="t-heading">Watch rules</h3><span class="asof">Dated closes</span></header>
-          <div id="desk-watch"></div>
+        <section class="panel desk-panel" aria-labelledby="j-h">
+          <header><h2 id="j-h" class="t-heading">Notes</h2></header>
+          <div id="desk-journal"></div>
         </section>
+        <section class="panel desk-panel" aria-labelledby="p-h" id="desk-plans-box" hidden>
+          <header><h2 id="p-h" class="t-heading">Plans</h2><span class="asof">From an earlier version</span></header>
+          <div id="desk-plans"></div>
+        </section>
+      </section>
+      <section class="desk-column" aria-label="Following and watching">
         <section class="panel desk-panel" aria-labelledby="f-h">
-          <header><h3 id="f-h" class="t-heading" tabindex="-1">Following</h3></header>
+          <header><h2 id="f-h" class="t-heading" tabindex="-1">Following</h2><span class="asof" id="desk-follow-day"></span></header>
           <FollowNotice />
           <div id="desk-follow"></div>
         </section>
-        <section class="desk-public" aria-labelledby="desk-public-book">
-          <h3 id="desk-public-book" class="t-heading">Looking for Tripwire’s rules?</h3>
-          <p>The public Book is separate from this Desk. It contains only the positions marked and tracked by Tripwire’s rules, on paper.</p>
-          <a class="desk-link" href="/book/">View the public Book <span aria-hidden="true">→</span></a>
+        <section class="panel desk-panel" aria-labelledby="w-h">
+          <header><h2 id="w-h" class="t-heading">Watching</h2><span class="asof">Dated closes</span></header>
+          <div id="desk-watch"></div>
         </section>
       </section>
     </div>
+    <p class="desk-trust"><strong>Device only.</strong> No account and no sync. Clearing browser storage can erase this Desk, so keep a backup you can find again.</p>
     <noscript><p class="panel pad desk-noscript">The Desk needs JavaScript to read data stored in this browser. Nothing here is synced.</p></noscript>
+
+    <dialog class="desk-sheet" id="desk-sheet" aria-labelledby="desk-sheet-h">
+      <form id="desk-form" novalidate autocomplete="off">
+        <header><h2 id="desk-sheet-h" class="t-section">Paper trade</h2><button type="button" class="desk-x" data-desk-close aria-label="Close">×</button></header>
+        <div class="df" data-for="paper watch note"><label for="df-sym">Name</label><input id="df-sym" name="sym" placeholder="Company or symbol" autocapitalize="characters" spellcheck="false" aria-describedby="df-close" /><div class="df-hits" id="df-hits"></div><p class="df-note" id="df-close" aria-live="polite"></p></div>
+        <div data-for="paper" class="df-paper">
+          <div class="df"><label for="df-stop">Stop <output id="df-pct" for="df-stop df-range"></output></label><input id="df-stop" name="stop" inputmode="decimal" /><input id="df-range" type="range" min="1" max="20" step="0.5" value="6" aria-label="Distance to the stop, in percent" /></div>
+          <div class="df"><label for="df-risk">Paper money to lose at the stop, ₹</label><input id="df-risk" name="risk" inputmode="numeric" value="1000" /></div>
+          <dl class="df-sums" id="df-sums"></dl>
+          <section class="df-past" aria-live="polite"><h3>This stop, on its past sessions</h3><div class="df-bars" id="df-bars" aria-hidden="true"></div><p id="df-past">Pick a name to rehearse.</p></section>
+        </div>
+        <div data-for="watch"><div class="df"><label for="df-kind">When it</label><select id="df-kind" name="kind"><option value="price-above">closes above a price</option><option value="price-below">closes below a price</option><option value="rsi-above">has RSI rise above</option><option value="rsi-below">has RSI fall below</option></select></div><div class="df"><label for="df-level">Level</label><input id="df-level" name="level" inputmode="decimal" /></div><p class="df-note">Checked when you open this Desk, against the published close. It trips when one close is on the far side and the next is through.</p></div>
+        <div data-for="note"><div class="df"><label for="df-thesis">What you think, and why</label><textarea id="df-thesis" name="thesis" rows="4"></textarea></div><div class="df"><label for="df-wrong">What would prove you wrong</label><textarea id="df-wrong" name="wrong" rows="2"></textarea></div><div class="df"><label for="df-review">Look again on</label><input id="df-review" name="review" type="date" /></div></div>
+        <p class="df-err" id="df-err" role="alert"></p>
+        <button type="submit" class="btn df-go" id="df-go">Take the paper trade</button>
+      </form>
+    </dialog>
   </div>
   <script src="../../scripts/desk.ts"></script>
 </Shell>

@@ -51,7 +51,7 @@ const openFor = (id: string) => {
         source="the nightly ledger" asOf={lastDay ? `Close of ${longDate(lastDay)}` : undefined}
         rootAttrs={{ 'data-engine-card': card.id }}>
         <span slot="line">{card.closed === 0 ? 'No closes yet' : <><b class={dir(card.net.value)}>{r(card.net.value)}</b> net · {card.closed} {card.closed === 1 ? 'close' : 'closes'}{card.noLosses ? ' · no losses in the qualifying sample' : ''}</>}</span>
-        <span slot="state">{card.winRate == null ? 'Win rate withheld' : `Win rate ${card.winRate.toFixed(1)}%`}</span>
+        <span slot="state">{card.winRate == null ? `Win rate after ${card.needed} closes` : `${card.winRate.toFixed(1)}% won, ${card.qualifying} under current rules`}</span>
         <p class="asof">{card.closed} closed · {card.open} open · {card.symbols} unique symbols entered</p>
         <dl>
           <div><dt>Closed · net</dt><dd class={dir(card.net.value)}>{r(card.net.value)}{coverage(card.net) && <small>{coverage(card.net)}</small>}</dd></div>

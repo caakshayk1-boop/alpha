@@ -1,6 +1,7 @@
 ---
 import QuoteList from '@askakshay/ui/components/QuoteList.astro';
 import { lastClose } from '../lib/display-prices.ts';
+import PageTabs from '@askakshay/ui/components/PageTabs.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import SmartCard from '@askakshay/ui/components/SmartCard.astro';
@@ -60,10 +61,12 @@ const listedLeftTotal = notTaken.reduce((a, g) => a + g.listedLeft.length, 0);
 <Shell title="The three screens" description="Rulebook's three running screens: their rules, origins and weaknesses, the latest run of each, and every name passed over with the reason." current="/screens/">
   <section class="wrap page-head"><h1 class="t-page">The three screens</h1>
     <p class="t-standfirst">The three screens use Friday’s close for the weekly list, normally published on Saturday. Daily market prices do not rerun the screens. Each lists at most five passing stocks; the book takes what fits its limits. If nothing passes, the paper account stays in cash.</p>
-    <p class="asof">{feed ? `The source feed contains ${feed.rows.length} covered companies as of ${dmy(feed.asOf)}. Each archived run reports its own dated universe after the ₹2,000 crore base cut-off; the other screening rules apply after that.` : 'Each archived universe belongs to its own dated run, not today’s feed.'}</p><nav class="toc" aria-label="Screens">{SCREENS.map((s) => <a href={`#${s.id}`} data-scr-tab={s.id}>{s.name}</a>)}<a href="#not-taken">Not taken</a><a href="#runs">Every run</a></nav></section>
+    <p class="asof">{feed ? `The source feed contains ${feed.rows.length} covered companies as of ${dmy(feed.asOf)}. Each archived run reports its own dated universe after the ₹2,000 crore base cut-off; the other screening rules apply after that.` : 'Each archived universe belongs to its own dated run, not today’s feed.'}</p><nav class="toc" aria-label="Screens">{SCREENS.map((s) => <a href={`#${s.id}`}>{s.name}</a>)}<a href="#not-taken">Not taken</a><a href="#runs">Every run</a></nav></section>
+
+  <PageTabs label="Screens" tabs={[...SCREENS.map((s) => ({ id: s.id, label: s.name.replace('Conservative ', '').replace('Piotroski ', '') })), { id: 'left', label: 'Not taken', n: ntTotal }, { id: 'runs', label: 'Runs' }]} />
 
   <div class="wrap scr-list">{SCREENS.map((s, i) => { const r = runs[i], m = METHOD[s.id], a = agg(L, s.id), listed = r ? r.listed ?? r.passed : [];
-    return <article class="panel scr-art" id={s.id} data-scr-panel={s.id} aria-labelledby={`${s.id}-h`}>
+    return <article class="panel scr-art" id={s.id} data-ptab={s.id} aria-labelledby={`${s.id}-h`}>
       <header class="scr-top"><div><h2 id={`${s.id}-h`} class="t-section">{s.name}</h2><p class="t-standfirst">{s.short}</p></div><span class="asof">Version {s.version}</span></header>
       <div class="scr-body">
         <div class="scr-run">
@@ -84,26 +87,25 @@ const listedLeftTotal = notTaken.reduce((a, g) => a + g.listedLeft.length, 0);
       </div>
     </article>; })}</div>
 
-  <Chapter id="not-taken" title="Passed but not taken" sub={`${ntTotal} names passed in the latest runs but were not listed, with the book’s reason for each.`}>
+  <div class="ptab" data-ptab="left"><Chapter id="not-taken" title="Passed but not taken" sub={`${ntTotal} names passed in the latest runs but were not listed, with the book’s reason for each.`}>
     {ntTotal === 0 && listedLeftTotal === 0 ? <p>Every passed name was listed, and every listed name was taken.</p> : <>
       {notTaken.filter((g) => g.rows.length > 0).map(({ s, r, rows }) => <>
         <h3 class="t-heading nt-h">{s.name} — run of {r ? dmy(r.run_date) : ''}</h3>
-        <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">Stock</th><th scope="col">Run</th><th scope="col">Why the book left it</th></tr></thead><tbody>{rows.map(({ sym, why }) => <tr><th scope="row">{sym}</th><td data-label="Run">{r ? dmy(r.run_date) : ''}</td><td data-label="Why the book left it">{why}</td></tr>)}</tbody></table></div>
+        <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack tbl-reason"><thead><tr><th scope="col">Stock</th><th scope="col">Run</th><th scope="col">Why the book left it</th></tr></thead><tbody>{rows.map(({ sym, why }) => <tr><th scope="row">{sym}</th><td data-label="Run">{r ? dmy(r.run_date) : ''}</td><td data-label="Why the book left it">{why}</td></tr>)}</tbody></table></div>
       </>)}
       {listedLeftTotal > 0 && <>
         <h3 class="t-heading nt-h">Listed, but the book did not take them</h3>
-        <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">Run</th><th scope="col">Why the book left it</th></tr></thead><tbody>{notTaken.flatMap(({ s, r, listedLeft }) => listedLeft.map(({ sym, why }) => <tr><th scope="row">{sym}</th><td data-label="Screen">{s.name}</td><td data-label="Run">{r ? dmy(r.run_date) : ''}</td><td data-label="Why the book left it">{why}</td></tr>))}</tbody></table></div>
+        <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack tbl-reason"><thead><tr><th scope="col">Stock</th><th scope="col">Screen</th><th scope="col">Run</th><th scope="col">Why the book left it</th></tr></thead><tbody>{notTaken.flatMap(({ s, r, listedLeft }) => listedLeft.map(({ sym, why }) => <tr><th scope="row">{sym}</th><td data-label="Screen">{s.name}</td><td data-label="Run">{r ? dmy(r.run_date) : ''}</td><td data-label="Why the book left it">{why}</td></tr>))}</tbody></table></div>
       </>}
     </>}
-  </Chapter>
+  </Chapter></div>
 
-  <Chapter id="runs" title="Every run" sub={`${L.runs.length} published runs since the screens first ran, newest first.`}>
+  <div class="ptab" data-ptab="runs"><Chapter id="runs" title="Every run" sub={`${L.runs.length} published runs since the screens first ran, newest first.`}>
     <div class="panel"><ul class="rows" role="list">{[...L.runs].reverse().map((r) => <li class="rule-li"><span><b>{name(r.screen_id)}, {dmy(r.run_date)}</b><small>{(r.listed ?? r.passed).join(', ') || 'No listed stocks'}</small></span></li>)}</ul></div>
-  </Chapter>
+  </Chapter></div>
 
-  <Chapter id="sim-h" title="What the simulation leaves out">
+  <div class="ptab" data-ptab="runs"><Chapter id="sim-h" title="What the simulation leaves out">
     <div class="panel pad prose-p"><p>{COMMON.sources}</p><p>{COMMON.cadence}</p><p>{COMMON.lag}</p><p>{COMMON.book}</p><p>{COMMON.mechanics}</p><p>{COMMON.basis}</p><p>Version 2 tightened the requirements and capped each list at five eligible names. <a href="/method/#changes">Compare the first archived version 1 and version 2 runs</a>.</p><p>{COMMON.missing}</p>
       <p class="asof">Charges, schedule {CHARGES_VERSION}, delivery equity: STT {RATES.sttPct}% on both sides, exchange {RATES.exchangePct}%, SEBI {RATES.sebiPct}%, stamp duty {RATES.stampBuyPct}% on buys, GST {RATES.gstPct}% on fees, and ₹{RATES.dpSellFlat} depository charge on each sell.</p></div>
-  </Chapter>
-  <script src="../scripts/screens-tabs.ts"></script>
+  </Chapter></div>
 </Shell>

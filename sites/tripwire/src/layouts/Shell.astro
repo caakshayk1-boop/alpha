@@ -27,6 +27,7 @@ import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@askakshay/ui/look/identity.css';
+import '@askakshay/ui/app-kit/phone.css';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
@@ -151,7 +152,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <script src="../scripts/oldlinks.ts"></script>
     <script src="../scripts/strip-driver.ts"></script>
     <script src="../scripts/shell-boot.ts"></script>
-    <script>import { proShell } from '@askakshay/ui/pro/shell'; proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.app-col', cards: '.app-col :is(.panel, .card, section.wrap > *)', scroller: '.app > .stage', theme: true });</script>
+    <script>import '@askakshay/ui/components/hash-links.mjs'; import { proShell } from '@askakshay/ui/pro/shell'; proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.app-col', cards: '.app-col :is(.panel, .card, section.wrap > *)', scroller: '.app > .stage', theme: true });</script>
     <script src="../scripts/generation-live.ts"></script>
     <ScrollProgress />
   </body>

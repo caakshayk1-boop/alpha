@@ -34,6 +34,8 @@ export function initAppClamp() {
   const run = () => { for (const el of document.querySelectorAll(SEL)) arm(el); };
   if (document.readyState === 'complete') run(); else window.addEventListener('load', run, { once: true });
   document.addEventListener('astro:page-load', run);
+  /* text inside a tab that was closed could not be measured until it opened */
+  document.addEventListener('ptab:shown', () => requestAnimationFrame(run));
   /* text that a script fills later (live notes) is checked again once it settles */
   window.setTimeout(run, 2500);
 }

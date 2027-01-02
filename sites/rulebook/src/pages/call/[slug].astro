@@ -55,6 +55,7 @@ const gate = f0 && t.stop != null && p.status !== 'voided' ? (() => {
     <section class="panel pad" aria-labelledby="wh-h"><h2 id="wh-h" class="t-heading">Why it is here</h2><p>{c.screenName} listed {p.symbol} on {dmy(c.firstListed)}. The rule that applies: {c.ruleText}</p><p class="asof"><a href="/screens/">How the four screens work</a>.</p></section>
   </div>
 
+  {p.status === 'open' && t.stop != null && t.target != null && <p class="wrap"><a class="btn" href={`/gate/?s=${encodeURIComponent(t.symbol)}&stop=${t.stop}&target=${t.target}`}>Practise this entry in the Gate</a></p>}
   {p.status !== 'voided' && <Chapter id="gate-h" title="The pre-commit panel" sub={gate ? 'What the Gate shows before an entry is taken — the risk, every charge, and the worst case — recomputed for this entry from its recorded fill and the stop attached at entry.' : 'What the Gate will show before this entry is taken.'}>
     {gate ? <section class="panel pad gate-panel" aria-label="Pre-commit panel">
       <dl class="gp-lines">

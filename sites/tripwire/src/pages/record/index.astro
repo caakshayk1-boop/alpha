@@ -6,6 +6,7 @@ import Replay from '../../components/Replay.astro';
 import { engineScorecards, gateForDate } from '@tw/performance.ts';
 import { SHADOW_ENGINES } from '@tw/ledger.ts';
 import TradePnl from '../../components/TradePnl.astro';
+import PageTabs from '@askakshay/ui/components/PageTabs.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw, signals } from '../../lib/load.ts';
@@ -50,9 +51,10 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
 <Shell title="The record" description="Tripwire's public paper record: every closed position in R, each rule's line, the spread of results, the observations the book left out, skips, voids and corrections." current="/record/">
   <section class="wrap page-head"><h1 class="t-page">The record</h1>
     <p class="t-standfirst">Every measured paper-book close, wins and losses alike. Research observations that were not selected have their own log. Outcomes are kept with their filed dates; corrections are marked, not hidden.</p></section>
+  <PageTabs label="The record" tabs={[{ id: 'score', label: 'Summary' }, { id: 'money', label: 'P&L' }, { id: 'rules', label: 'By rule' }, { id: 'closes', label: 'Closed', n: closed.length }, { id: 'left', label: 'Left out' }]} />
   <nav class="wrap toc toc-sticky" aria-label="Record"><a href="#curve">The curve</a><a href="#calendar">P&amp;L calendar</a><a href="#lines">Open · {lv.open} positions</a><a href="#closed">Closed · {closed.length} positions</a><a href="#voids">Skips, voids &amp; corrections · {voided.length + corrected.length + skipped.length}</a><a href="#sitout">Observations · {so.rows.length} not taken</a></nav>
 
-  <section class="wrap chapter-lite" id="curve" aria-labelledby="curve-h">
+  <section class="wrap chapter-lite" id="curve" aria-labelledby="curve-h" data-ptab="score">
     <h2 id="curve-h" class="t-section">The book, as one line</h2>
     <figure class="panel pad curve-fig">
       <div class="curve-head">
@@ -63,7 +65,7 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
     </figure>
   </section>
 
-  <div class="wrap acct" role="list" aria-label="The scoreboard" data-record-total={sb.totalR} data-record-n={sb.n}>
+  <div class="wrap acct" data-ptab="score" role="list" aria-label="The scoreboard" data-record-total={sb.totalR} data-record-n={sb.n}>
     <div role="listitem"><span class="asof">Book closes with net R</span><b>{sb.n}</b><small>All rule versions · {longDate(L.days.at(-1)?.asOf)}</small></div>
     <div role="listitem"><span class="asof">Historical average per trade</span><b class={dir(sb.expectancy)}>{r(sb.expectancy)}</b></div>
     <div role="listitem"><span class="asof">Win rate · current rules</span><b>{current.winRate == null ? 'Withheld' : `${current.winRate.toFixed(1)}%`}</b><small>{current.qualifying} qualifying closes · minimum {current.needed}</small></div>
@@ -71,13 +73,13 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
     <div role="listitem"><span class="asof">Deepest fall</span><b class="down">{sb.drawdown ? r(-sb.drawdown.r) : sb.n > 0 ? 'None' : 'No closes yet'}</b><small>{sb.drawdown?.from ? `${shortDate(sb.drawdown.from)} to ${shortDate(sb.drawdown.to)}` : sb.n > 0 ? 'The running total has not fallen from a peak' : 'Nothing has closed yet'}</small></div>
   </div>
 
-  <TradePnl />
+  <div class="ptab" data-ptab="money"><TradePnl /></div>
 
-  <PnlCalendar closes={calCloses} first={L.days[0]?.asOf} last={L.days.at(-1)?.asOf} />
+  <div class="ptab" data-ptab="money"><PnlCalendar closes={calCloses} first={L.days[0]?.asOf} last={L.days.at(-1)?.asOf} /></div>
 
-  <EngineScorecards />
+  <div class="ptab" data-ptab="rules"><EngineScorecards /></div>
 
-  <section class="wrap chapter-lite" id="bars" aria-labelledby="bars-h">
+  <section class="wrap chapter-lite" id="bars" aria-labelledby="bars-h" data-ptab="score">
     <h2 id="bars-h" class="t-section">Every result, in exit order</h2>
     {closed.length === 0 ? <p>No position has closed yet.</p> : <figure class="panel pad bars-fig">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${closed.length} closed positions in R, oldest exit first, from ${r(Math.min(...closed.map((x) => x.r!)))} to ${r(Math.max(...closed.map((x) => x.r!)))}`}>
@@ -93,7 +95,7 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
     </div>
   </section>
 
-  <Chapter id="closed" title="Every closed position" sub={`${closed.length} so far, newest exit first. Final-leg price move compares the entry with the last exit only. Modelled net includes all recorded exits and costs. The archived swing gate tags describe the signal date, not why the book selected a position.`}>
+  <div class="ptab" data-ptab="closes"><Chapter id="closed" title="Every closed position" sub={`${closed.length} so far, newest exit first. Final-leg price move compares the entry with the last exit only. Modelled net includes all recorded exits and costs. The archived swing gate tags describe the signal date, not why the book selected a position.`}>
     {closed.length === 0 ? <p>None yet.</p> : <div data-ct>
       {/* Mobile fix (6 Dec 2026): at phone widths the closes lead as cards — the same figures, one
           position per card — and the full table is one tap away. Desktop keeps the table alone. */}
@@ -117,24 +119,24 @@ const binMax = Math.max(1, ...sb.bins.map((b) => b.n));
       <div class="panel table-box ct-table" data-ct-panel="table" tabindex="0" hidden><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Out</th><th scope="col" class="r">Entry ₹</th><th scope="col" class="r">Final exit ₹</th><th scope="col" class="r">Final-leg price move</th><th scope="col">Why it ended</th><th scope="col" class="r">Modelled net %</th><th scope="col" class="r">Modelled net R</th></tr></thead>
       <tbody>{[...closed].reverse().map((x) => { const o = out[x.pickId] ?? {}; const move = markedPriceChange(o.entry, o.exit); const reentry = o.entryDay && closed.some((prior) => prior.sym === x.sym && prior.exitDay && prior.exitDay < o.entryDay!); return <tr><th scope="row">{x.sym}{reentry && <small>Re-entry</small>}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}<small>{archivedGate(x.asOf)}</small></td><td>{shortDate(x.exitDay)}</td><td class="r">{o.entry == null ? 'Not recorded' : px(o.entry)}{o.entryDay && <small>{shortDate(o.entryDay)}</small>}</td><td class="r">{o.exit == null ? 'Not recorded' : px(o.exit)}</td><td class={`r ${dir(move)}`}>{move == null ? 'Not recorded' : pct(move, 1)}</td><td>{o.reason ?? 'No reason recorded'}{o.t1Hit === true && <small>Partial exit at Target 1{o.t1Day && ` · ${shortDate(o.t1Day)}`}{typeof o.t1Px === 'number' && ` · ₹${px(o.t1Px)}`}</small>}</td><td class={`r ${dir(o.pct)}`}>{o.pct == null ? 'Not recorded' : pct(o.pct, 1)}</td><td class={`r ${dir(x.r)}`}><b>{r(x.r)}</b></td></tr>; })}</tbody></table></div>
     </div>}
-  </Chapter>
+  </Chapter></div>
 
-  <Chapter id="replays" title="Setup replays" sub="Closed positions replayed on the prices the ledger recorded for them — the signal close, the entry, the first target when it was reached, and the exit. The daily path between those waypoints is not in the ledger, and no replay invents it.">
+  <div class="ptab" data-ptab="closes"><Chapter id="replays" title="Setup replays" sub="Closed positions replayed on the prices the ledger recorded for them — the signal close, the entry, the first target when it was reached, and the exit. The daily path between those waypoints is not in the ledger, and no replay invents it.">
     <Replay />
-  </Chapter>
+  </Chapter></div>
 
-  <Chapter id="sitout" title="Resolved observations not taken" sub={`${so.rows.length} resolved research observations, across ${sitOutCompanies} distinct companies, that the book left out — one company can stand behind several observations, one per rule or night. These replay results are not closed paper-book positions or part of book P&L.`}>
+  <div class="ptab" data-ptab="left"><Chapter id="sitout" title="Resolved observations not taken" sub={`${so.rows.length} resolved research observations, across ${sitOutCompanies} distinct companies, that the book left out — one company can stand behind several observations, one per rule or night. These replay results are not closed paper-book positions or part of book P&L.`}>
     {so.rows.length === 0 ? <p>None.</p> : <details class="panel obs"><summary class="obs-sum">Show all {so.rows.length} observations</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Stock</th><th scope="col">Rule</th><th scope="col">Signal</th><th scope="col">Why the book left it</th><th scope="col">What it did</th><th scope="col" class="r">Result</th></tr></thead>
       <tbody>{so.rows.map((x) => <tr><th scope="row">{x.sym}</th><td>{name(x.engine)}</td><td>{shortDate(x.asOf)}</td><td>{x.why}</td><td>{x.ended ?? (x.exitDay ? `out ${shortDate(x.exitDay)}` : 'still running')}</td><td class={`r ${dir(x.r)}`}>{r(x.r)}</td></tr>)}</tbody></table></div></details>}
-  </Chapter>
+  </Chapter></div>
 
-  <Chapter id="voids" title="Skips, voids and corrections">
+  <div class="ptab" data-ptab="left"><Chapter id="voids" title="Skips, voids and corrections">
     <p class="asof note">The gap check uses the unrounded opening price: a gap of exactly +2% is allowed, and only a gap above it skips. Reasons filed before 4 Dec 2026 rounded the gap to one decimal, so a displayed 2.0% there could be just over the limit. <a href="/method/#entries">How entry is checked</a>.</p>
     <div class="grid-2">
       <section class="panel" aria-labelledby="sk-h"><header><h3 id="sk-h" class="t-heading">Skipped at the open</h3><span class="asof">{skipped.length}</span></header><ul class="rows" role="list" data-clip="8">{skipped.map(({ p, why }) => <li><span><b>{p!.sym}</b><small>{name(p!.engine)}, {shortDate(p!.asOf)}: {why}</small></span></li>)}</ul></section>
       <section class="panel record-voids" aria-labelledby="vd-h"><header><h3 id="vd-h" class="t-heading">Voided</h3><span class="asof">{voided.length} picks</span></header><ul class="rows" role="list">{voidGroups.map((g) => <li><span><b>{g.ids.map((id) => id.split('|')[2]).join(', ')}</b><small>{[...new Set(g.ids.map((id) => `${name(id.split('|')[1])}, ${shortDate(id.split('|')[0])}`))].join(' · ')}: {g.why}</small></span></li>)}</ul></section>
     </div>
     {corrected.length > 0 && <section class="panel record-corrected" aria-labelledby="cr-h"><header><h3 id="cr-h" class="t-heading">Corrected</h3><span class="asof">{corrected.length} picks</span></header><p class="asof note">Each was first recorded after its entry open. The correction keeps it as dated research only; it carries no paper-book result. It is headed as a correction, not a void: the record itself was not wrong, its timing was.</p><ul class="rows" role="list">{corrected.map(([id, why]) => <li><span><b>{id.split('|')[2]}</b><small>{name(id.split('|')[1])}, {shortDate(id.split('|')[0])}: {why}</small></span></li>)}</ul></section>}
-  </Chapter>
+  </Chapter></div>
   <script src="../../scripts/record-seen.ts"></script>
 </Shell>

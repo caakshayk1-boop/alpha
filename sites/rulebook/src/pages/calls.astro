@@ -3,6 +3,7 @@ import TradePnl from '../components/TradePnl.astro';
 import { paperPnl } from '../lib/paper-pnl.ts';
 import { reconcileAccount } from '../lib/record-trust.ts';
 import { ledgerOpenMark } from '@rb/paper-mark.ts';
+import PageTabs from '@askakshay/ui/components/PageTabs.astro';
 import Shell from '../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import SmartCard from '@askakshay/ui/components/SmartCard.astro';
@@ -30,6 +31,8 @@ const bridge = reconcileAccount(L, datedMarks);
 const slugs = new Map(callModels(L, mark, prices).map((c) => [c.pick.id, c.slug]));
 const sector = (s: string) => F?.bySym.get(s)?.sector ?? 'Unclassified';
 const risk = bookRisk(L, sector);
+/* Where a price sits between the stop and the target, for the phone row's wire; nothing is drawn when one is missing. */
+const wire = (stop?: number | null, at?: number | null, target?: number | null) => stop != null && at != null && target != null && target > stop ? `${Math.max(0, Math.min(100, ((at - stop) / (target - stop)) * 100)).toFixed(1)}%` : null;
 const name = (id: string) => SCREENS.find((s) => s.id === id)?.name ?? id;
 const bySec = Object.entries(open.reduce<Record<string, number>>((a, t) => ((a[sector(t.symbol)] = (a[sector(t.symbol)] ?? 0) + 1), a), {})).sort((a, b) => b[1] - a[1]);
 const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedPct], ['Loss at original stops', risk.riskPct], ...(risk.topSector ? [[`${risk.topSector.name}, the largest sector`, risk.topSector.pct] as [string, number]] : [])] : [];
@@ -37,8 +40,10 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
 <Shell title="Paper entries" description="The open paper book: every entry a published screen produced, marked at the ledger close and to delayed prices while NSE is open. Simulated, not advice." current="/calls/">
   {/* Mobile fix (6 Dec 2026): on a phone the account strip follows the title directly; the
       edition line and the standfirst drop below it. Every word stays, moved. */}
-  <div class="mflow">
-  <section class="wrap page-head"><h1 class="t-page" data-mo="1">Paper entries</h1>
+  <section class="wrap page-head"><h1 class="t-page">Paper entries</h1></section>
+  <PageTabs label="Holdings" tabs={[{ id: 'open', label: 'Holdings', n: book?.open }, { id: 'money', label: 'P&L' }, { id: 'account', label: 'Account' }, { id: 'sells', label: 'When it sells' }]} />
+  <div class="mflow" data-ptab="account">
+  <section class="wrap page-head">
     <p class="edition-line" data-mo="3"><span class="el-label">Ledger close</span><span class="el-date">{dmy(L.as_of)}</span><span class="el-note">The book as published at that close. A more recent last price updates an open result only when its price basis passes the check.</span></p>
     <p class="t-standfirst" data-mo="4">{book?.open ?? 0} paper entries are open, each produced by a published screen and sized by fixed rules. Each row keeps its dated ledger mark. A more recent last price updates the open result only when its price basis passes the check. The weekly selection is distinct from those price updates. Simulated, not real returns, and not a recommendation to anyone.</p></section>
 
@@ -52,9 +57,9 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
   {book && <div class="wrap" data-mo="5"><p class="asof note">Account figures at the ledger close of {dmy(L.as_of)}.</p></div>}
   </div>
 
-  <TradePnl showEstimate />
+  <div class="ptab" data-ptab="money"><TradePnl showEstimate /></div>
 
-  <section class="wrap chapter-lite" aria-labelledby="open-h">
+  <section class="wrap chapter-lite" aria-labelledby="open-h" data-ptab="open">
     <h2 id="open-h" class="t-section">Open entries</h2>
     {open.length === 0 ? <div class="panel pad"><p><b>No open entries.</b> When nothing passes, the book stays in cash. That is a position, and it is recorded as one.</p></div> :
     <PositionTable caption="Open paper entries with delayed quotes when available and dated ledger marks" methodLabel="Screen" tableClass="ent" viewKey="rulebook" watchKey="rulebook:watch:v1" cards>
@@ -66,7 +71,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
         const input = inputs.get(t.id), marked = input ? ledgerOpenMark(input) : null, engine = name(t.screen_id);
         const netPct = openNetPercent(marked?.net, marked?.avgEntry, marked?.qty);
         return <tr data-pos-row data-live={input?.sym} data-pnl-id={input?.id} data-pos-method={engine} data-pos-terms={`${t.symbol} ${F?.bySym.get(t.symbol)?.name ?? ''} ${sector(t.symbol)} ${engine}`}>
-          <th scope="row" data-pos-key="symbol" data-pos-sort={t.symbol}>{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol} <a href={nameHref(t.symbol)}>Chart</a><small>{sector(t.symbol)}</small></th>
+          <th scope="row" data-pos-key="symbol" data-pos-sort={t.symbol}>{slugs.get(t.id) ? <a href={`/call/${slugs.get(t.id)}/`}>{t.symbol}</a> : t.symbol} <a href={nameHref(t.symbol)}>Chart</a><small>{sector(t.symbol)}<span class="pos-rule"> · {engine}</span></small>{wire(t.stop, input?.mark, t.target) && <span class="pos-wire" aria-hidden="true" style={`--at:${wire(t.stop, input?.mark, t.target)};--in:${wire(t.stop, marked?.avgEntry, t.target) ?? '0%'}`}><u></u><i></i></span>}</th>
           <td data-pos-key="engine" data-pos-sort={engine}>{engine}</td>
           <td data-pos-key="entered" data-pos-sort={t.entry ?? ''}>{t.entry ? dmy(t.entry) : 'pending'}</td>
           <td class="r" data-pos-key="qty" data-pos-sort={marked?.qty ?? ''}>{n0(marked?.qty)}</td>
@@ -89,7 +94,7 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
     <p class="asof note">Price move compares the valuation mark with the average entry before charges. Net P&amp;L is for shares still open, after buy charges. Net % compares that net result with the cost of the remaining shares; it excludes booked results and any future selling fees.</p>
   </section>
 
-  {bridge && <Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the delayed P&L above.`}>
+  {bridge && <div class="ptab" data-ptab="account"><Chapter id="account-reconciliation" title="How the account balances" sub={`Filed ledger close · ${dmy(bridge.date)}. These are closing figures, not the delayed P&L above.`}>
     <SmartCard id="reconciliation" label="Reconciliation" source="The published ledger" asOf={`Filed ledger close · ${dmy(bridge.date)}`}>
       <span slot="line">{bridge.status === 'tied' ? 'The account balances — cash + open shares = filed equity, to the paisa' : bridge.status === 'missing' ? `Not fully reconciled: ${bridge.covered} of ${bridge.open} open entries have a mark for this ledger close` : `Review needed: the displayed equity difference is ${rsSigned(bridge.diff, 2)}`}</span>
     <div class="panel pad account-bridge" data-reconcile={bridge.status}>
@@ -107,9 +112,9 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
       <p class="asof">{bridge.status === 'tied' ? 'Both calculations agree, down to the paisa.' : bridge.status === 'missing' ? `Not fully reconciled: ${bridge.covered} of ${bridge.open} open entries have a mark for this ledger close, and an exact-date filed total is required.` : `Review needed: the displayed equity difference is ${rsSigned(bridge.diff, 2)}, or a filed net or count did not match.`} The open cost basis is not another asset. Charges are already in cash and the net results; do not add them separately.</p>
     </div>
     </SmartCard>
-  </Chapter>}
+  </Chapter></div>}
 
-  <Chapter id="exp-h" title="Where the capital is exposed" sub={`Each bar is a share of the ${rs(book?.capital)} starting capital, at the ledger close of ${dmy(L.as_of)}.`}>
+  <div class="ptab" data-ptab="account"><Chapter id="exp-h" title="Where the capital is exposed" sub={`Each bar is a share of the ${rs(book?.capital)} starting capital, at the ledger close of ${dmy(L.as_of)}.`}>
     <SmartCard id="exposure" label="Exposure" source="The published ledger" asOf={`Ledger close of ${dmy(L.as_of)}`}>
       <span slot="line">{risk ? <>Loss at stops <b>{rs(risk.riskAtStops)}</b> · {risk.riskPct.toFixed(1)}% of the account</> : 'Exposure is not available at this close'}</span>
     <div class="grid-2">
@@ -118,11 +123,11 @@ const bars: [string, number][] = risk ? [['Open entries at cost', risk.deployedP
       <section class="panel" aria-label="Open entries by sector"><header><h3 class="t-heading">By sector</h3><span class="asof">at most {SECTOR_CAP} each</span></header><ul class="rows" role="list">{bySec.map(([k, v]) => <li><span>{k}</span><span class="num">{v}</span></li>)}</ul></section>
     </div>
     </SmartCard>
-  </Chapter>
+  </Chapter></div>
 
-  <Chapter id="ex-h" title="When each screen sells" sub="The first rule met ends the entry. The one-month limit counts from the latest weekly run that lists the name.">
+  <div class="ptab" data-ptab="sells"><Chapter id="ex-h" title="When each screen sells" sub="The first rule met ends the entry. The one-month limit counts from the latest weekly run that lists the name.">
     <div class="panel"><ul class="rows" role="list">{SCREENS.map((s) => <li class="rule-li"><span><b>{s.name}</b><small>{ruleText(s.id)}</small></span></li>)}</ul></div>
     <p class="asof note">If one session touches both the stop and the target, the stop is assumed to have come first: daily prices cannot show the order inside a day. The stop and target percentages are starting judgements, not back-tested optima, and they are reviewed once a screen has 30 closed entries — Conservative Quality’s target (+15%) sitting inside its stop (−18%) is one of those starting values, kept as filed. Each entry is {rs(TICKET)} in whole shares, filled at the listing day’s close; see the <a href="/method/#price-basis">price basis</a>.</p>
-  </Chapter>
+  </Chapter></div>
   <script src="../scripts/hash-moves.ts"></script>
 </Shell>

@@ -5,6 +5,7 @@ import TradePnl from '../../components/TradePnl.astro';
 import BookLayers from '../../components/BookLayers.astro';
 import Passports from '../../components/Passports.astro';
 import Sizer from '../../components/Sizer.astro';
+import PageTabs from '@askakshay/ui/components/PageTabs.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import PositionTable from '@askakshay/ui/components/PositionTable.astro';
@@ -45,11 +46,11 @@ const sumR = bt.netR;
 <Shell title="The book" description="Tripwire's paper book: every open position with its entry, last mark, result in R and written exits, those awaiting entry, and the latest exits." current="/book/">
   {/* Mobile fix (6 Dec 2026): the .mflow wrapper re-orders only at phone widths — the totals strip
       rises above the standfirst so the book's numbers open the page; every word stays, moved. */}
-  <div class="mflow">
-  <section class="wrap page-head"><h1 class="t-page" data-mo="1">The paper book</h1>
+  <section class="wrap page-head"><h1 class="t-page">The paper book</h1></section>
+  <PageTabs label="The book" tabs={[{ id: 'open', label: 'Open', n: lv.open }, { id: 'money', label: 'P&L' }, { id: 'passports', label: 'Passports' }, { id: 'exits', label: 'Exits', n: lv.closed }, { id: 'sums', label: 'Size' }]} />
+  <div class="mflow" data-ptab="open">
+  <section class="wrap page-head">
     <p class="t-standfirst" data-mo="3">{lv.open} positions are open: {ahead} ahead, {behind} behind and {flat} flat on the stored net R{unknown > 0 && `; ${unknown} without a net result`}. {markCoverage.measured ? `Stored open marks: ${markDates(markCoverage.oldest, markCoverage.newest)} (${markCoverage.measured} of ${markCoverage.open} open positions).` : 'No dated open-position marks on file.'} The book uses a base ticket of ₹{n0(TICKET)}, not account equity. Since {longDate(BOOK_POLICY_FROM)} it allocates {TICKET_WEIGHT.MOM * 100}% for Momentum and {TICKET_WEIGHT.QLT * 100}% for Quality. Short-Term was retired on 28 Dec 2026 and its trades are left out of the book. {bookCapSentence}. <a href="/method/#entries">Sizing and dates</a>.</p></section>
-
-  <p class="wrap asof note" data-mo="4">Two readings of the same book, below: every position in one table, or one position at a time, in layers. The figures do not change between them.</p>
 
   <div class="wrap acct" role="list" aria-label="The book" data-mo="2">
     <div role="listitem"><span class="asof">Open</span><b>{lv.open}</b></div>
@@ -60,12 +61,12 @@ const sumR = bt.netR;
   </div>
   </div>
 
-  {open.length>0 && <div class="wrap"><div class="panel pad" data-book-current>
+  {open.length>0 && <div class="wrap" data-ptab="open"><div class="panel pad" data-book-current>
     <b data-current-value>Checking for newer prices…</b><p class="asof" data-current-detail>Recorded figures are shown below.</p>
   </div></div>}
-  <TradePnl />
+  <div class="ptab" data-ptab="money"><TradePnl /></div>
 
-  <section class="wrap chapter-lite" aria-labelledby="op-h">
+  <section class="wrap chapter-lite" aria-labelledby="op-h" data-ptab="open">
     <h2 id="op-h" class="t-section">Open positions</h2>
     <FollowNotice />
     {open.length === 0 ? <div class="panel pad"><p>Nothing is open. The book is in cash.</p></div> : <>
@@ -110,25 +111,26 @@ const sumR = bt.netR;
     <p class="asof note">Price move compares the dated ledger mark with the original fill, ignoring partial exits and costs. Net P&amp;L includes recorded partial exits and modelled costs; net % uses the original entry cost. R uses the original risk to the written stop. The book holds at most {SECTOR_CAP} positions in one sector.</p>
     </div>
     <div data-book-panel="layers" hidden><BookLayers /></div>
+    <p class="asof note">Two readings of the same book: every position in one table, or one position at a time, in layers. The figures do not change between them.</p>
     </>}
   </section>
 
-  {waiting.length > 0 && <Chapter id="aw-h" title="Taken, awaiting entry" sub={entryGapRule}>
+  {waiting.length > 0 && <div class="ptab" data-ptab="open"><Chapter id="aw-h" title="Taken, awaiting entry" sub={entryGapRule}>
     <div class="panel"><ul class="rows" role="list">{waiting.map(({ p }) => <li><span><b>{p.sym}</b><small>{name(p.engine)}, signal on {longDate(p.asOf)}</small></span><span class="num">ref ₹{px(p.ref)}, stop ₹{px(p.stop)}</span><a class="pp-link" href={`#passport-${p.id}`}>Passport</a> <a class="pp-link" href={bookChartHref(p.sym)}>Chart</a></li>)}</ul></div>
-  </Chapter>}
+  </Chapter></div>}
 
-  <Chapter id="pp-h" title="Trade passports" sub="One card per current pick — open, or taken and awaiting entry — gathering what the book already publishes about it: the pick as filed, the plan it trades under, its entry and its state.">
+  <div class="ptab" data-ptab="passports"><Chapter id="pp-h" title="Trade passports" sub="One card per current pick — open, or taken and awaiting entry — gathering what the book already publishes about it: the pick as filed, the plan it trades under, its entry and its state.">
     <Passports />
-  </Chapter>
+  </Chapter></div>
 
-  <section class="chapter-lite" aria-labelledby="sizer-sec-h">
+  <section class="chapter-lite" aria-labelledby="sizer-sec-h" data-ptab="sums">
     <h2 id="sizer-sec-h" class="t-section">Check a position's sums</h2>
     <Sizer />
   </section>
 
-  <Chapter id="cl-h" title="Latest exits" sub="The ten most recent. Every exit is on the record." action={{ href: '/record/#closed', label: 'Every closed position' }}>
+  <div class="ptab" data-ptab="exits"><Chapter id="cl-h" title="Latest exits" sub="The ten most recent. Every exit is on the record." action={{ href: '/record/#closed', label: 'Every closed position' }}>
     {closed.length === 0 ? <p>No position has closed yet.</p> : <div class="panel"><ul class="rows" role="list">{closed.map(({ p, o, x }) => <li><span><b>{p.sym}</b><small>{name(p.engine)}, out {longDate(x.exitDay)}{o.reason ? `: ${o.reason}` : ''}</small></span><span class={`num ${dir(x.r)}`}>{r(x.r)}</span><a class="pp-link" href={bookChartHref(p.sym)}>Chart</a></li>)}</ul></div>}
-  </Chapter>
+  </Chapter></div>
   <script src="../../scripts/book-marks.ts"></script>
   <script src="../../scripts/book-view.ts"></script>
   <script src="../../scripts/sizer.ts"></script>
