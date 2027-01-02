@@ -31,12 +31,12 @@ export function Meta({ s, fresh }) {
     </div>
   );
 }
-function Picture({ src, onFail }) {
+function Picture({ src, near, onFail }) {
   return (
     <img
       src={src}
       alt=""
-      loading="lazy"
+      loading={near ? "eager" : "lazy"}
       decoding="async"
       referrerPolicy="no-referrer"
       onError={onFail}
@@ -52,6 +52,7 @@ export function Short({
   saved,
   planned,
   pictures,
+  near,
   busy,
   on,
 }) {
@@ -70,7 +71,7 @@ export function Short({
     >
       {pic ? (
         <div className="cover">
-          <Picture src={s.image} onFail={() => setBroken(true)} />
+          <Picture src={s.image} near={near} onFail={() => setBroken(true)} />
         </div>
       ) : big ? (
         <div className="cover" aria-hidden="true">

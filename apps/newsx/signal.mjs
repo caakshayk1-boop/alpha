@@ -188,6 +188,23 @@ export const grounded = (text, evidence) => {
 /** "People are affected" says nothing. A missing reason is better. */
 const EMPTY_WHY =
   /^(none|nothing|n\/?a|background only)\b|\b(is|are|may be|could be) (directly |also )?(affected|impacted)\b/i;
+const stems = (t) =>
+  (
+    String(t || "")
+      .toLowerCase()
+      .match(/[\p{L}\d]{4,}/gu) || []
+  )
+    .filter(
+      (w) =>
+        !/^(will|with|within|from|that|this|their|have|face|faces)$/.test(w),
+    )
+    .map((w) => w.slice(0, 5));
+/** True when a reason only says the headline and summary again. */
+export function echoes(why, told) {
+  const known = new Set(stems(told)),
+    own = stems(why);
+  return own.filter((w) => known.has(w)).length >= own.length * 0.7;
+}
 /** Splits the AI answer into a short headline, the brief, its consequence, one step and a call. */
 export function readBrief(raw, evidence) {
   const text = String(raw || "").trim(),
@@ -234,7 +251,10 @@ export function readBrief(raw, evidence) {
     ...(head && size > 2 && size < 16 && ok(head) ? { short: head } : {}),
     summary,
     why:
-      !part.w || EMPTY_WHY.test(part.w) || !ok(part.w)
+      !part.w ||
+      EMPTY_WHY.test(part.w) ||
+      !ok(part.w) ||
+      echoes(part.w, head + " " + summary)
         ? ""
         : part.w.slice(0, 300),
     next,

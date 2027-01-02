@@ -5,8 +5,10 @@ import {
   cleanWatch,
   dayIn,
   dueDate,
+  echoes,
   judge,
   readBrief,
+  trim,
   WHEN,
 } from "./signal.mjs";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
@@ -70,7 +72,7 @@ export const SHORT = `Write a short for a news app in plain English: no hype, no
 Reply with exactly these five lines:
 HEAD: the news itself in 5 to 11 words, sentence case, no clickbait, no source name.
 BRIEF: 25 to 50 words in 2 or 3 short sentences. Start with what happened, then the key number, name or date, then what comes next if the evidence says so. Do not repeat the headline. Keep currency signs. If the evidence is thin, write one shorter sentence. Never add facts.
-WHY: what changes for whom, in at most 18 words, such as a cost, a date, a right or a risk. Say what changes, not that someone "is affected". Write none unless the evidence states it.
+WHY: a consequence the BRIEF does not already state, in at most 18 words: what changes for whom, such as a cost, a date, a right or a risk. Say what changes, not that someone "is affected". Write none unless the evidence states it.
 DO: one step a reader in that position could take today, at most 14 words, starting with a verb. Write none if it would only be to follow, monitor or read more news. Never advise buying or selling a security.
 TYPE: act if DO is a real step, watch if the outcome is still open, otherwise know.`;
 /** Text the AI can work from: what publishers wrote, or several headlines on the same story. */
@@ -94,10 +96,12 @@ export async function summarize(env, x) {
     brief,
   );
 }
-/** Older AI text written from a headline alone said nothing new. The story goes back to its headline. */
+/** Older AI text was a line at best. The publisher's own words, or the bare headline, serve until a new short is written. */
 export function retire(x) {
-  if (workable(x)) return;
-  Object.assign(x, { ai: false, summary: "", why: "", next: "" });
+  const own = x.sources
+    .map((r) => r.excerpt || "")
+    .sort((a, b) => b.length - a.length)[0];
+  Object.assign(x, { ai: false, summary: trim(own), why: "", next: "" });
   delete x.type;
   delete x.short;
 }
@@ -285,7 +289,10 @@ export async function service(req, env, db, job = false) {
     for (const x of feed.items)
       if (!items.some((y) => x.id === y.id) && now - x.at < 48 * 36e5)
         items.push(x);
-    items.filter((x) => x.ai && x.concise !== BRIEF).forEach(retire);
+    for (const x of items) {
+      if (x.ai && x.concise !== BRIEF) retire(x);
+      else if (x.why && echoes(x.why, x.short + " " + x.summary)) x.why = "";
+    }
     // The ten-minute check writes the shorts, so nobody waits for them on opening the page.
     const count = "count:ai:" + new Date(now).toISOString().slice(0, 10),
       used = (await db.get(count)) || 0;

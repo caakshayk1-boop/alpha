@@ -136,6 +136,20 @@ function body(i) {
     ...(image ? { image } : {}),
   };
 }
+/** Feeds link thumbnails too small to read or originals of several megabytes. Ask for a phone's size. */
+export function sized(url) {
+  const id =
+    /^https:\/\/((?:static\.toiimg|img\.etimg|etimg\.etb2bimg)\.com)\/(?:photo\/msid-|thumb\/img-size-\d+\/)(\d+)/.exec(
+      url,
+    );
+  if (id)
+    return `https://${id[1]}/thumb/msid-${id[2]},width-640,resizemode-4.cms`;
+  if (/^https:\/\/images\.indianexpress\.com\/[^?]+$/.test(url))
+    return url + "?w=800";
+  return url
+    .replace(/(ichef\.bbci\.co\.uk\/\w+\/\w+)\/240\//, "$1/640/")
+    .replace(/(\/alternates\/LANDSCAPE)_1200\//, "$1_660/");
+}
 /** The picture a publisher attaches to its own feed item, in a size that suits a phone. */
 export function picture(i, html = "") {
   const all = [
@@ -167,7 +181,7 @@ export function picture(i, html = "") {
     /\.(mp[34]|svg|gif)\b/i.test(url)
   )
     return "";
-  return url.replace(/(ichef\.bbci\.co\.uk\/\w+\/\w+)\/240\//, "$1/640/");
+  return sized(url);
 }
 /** `own` marks a search limited to one publisher, which needs no check on the headline's subject. */
 export function parse(xml, [topic, name, url, own], now = Date.now()) {
@@ -206,7 +220,14 @@ export function parse(xml, [topic, name, url, own], now = Date.now()) {
         return [];
       if (topic === 5 && agg && !/retail|FP&A|stores?|supermarket/i.test(title))
         return [];
-      if (topic === 6 && !/kuala lumpur|klang valley|\bKL\b/i.test(title))
+      const text = agg ? { excerpt: "" } : body(i);
+      // The city may stand in the text. A dateline alone only says where the reporter sat.
+      if (
+        topic === 6 &&
+        !/kuala lumpur|klang valley|petaling jaya|\bKL(CC|IA)?\b|\b[LM]RT\b/i.test(
+          title + " " + text.excerpt.replace(/^[A-Z][A-Z ,.]+:/, ""),
+        )
+      )
         return [];
       if (topic === 7 && agg && !/kolkata|calcutta/i.test(title)) return [];
       if (
@@ -222,7 +243,7 @@ export function parse(xml, [topic, name, url, own], now = Date.now()) {
           at,
           source,
           link,
-          ...(agg ? { excerpt: "" } : body(i)),
+          ...text,
           authority: agg ? 0.76 : 0.96,
         },
       ];
@@ -307,7 +328,7 @@ export function cluster(rows, old = [], now = Date.now()) {
           ...(prior.type ? { type: prior.type } : {}),
         });
       if (prior?.skip && prior.title === r.title) s.skip = prior.skip;
-      if (prior?.image) s.image = prior.image;
+      if (prior?.image) s.image = sized(prior.image);
       s.prior = prior;
       out.push(s);
     }

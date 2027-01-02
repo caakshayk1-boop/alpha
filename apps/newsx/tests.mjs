@@ -677,7 +677,9 @@ test("the deck varies topics and subjects", () => {
 });
 
 import { retire } from "./service.mjs";
-test("old AI text written from a bare headline is dropped, the rest waits for its new short", () => {
+import { echoes } from "./signal.mjs";
+import { sized } from "./feed.mjs";
+test("old AI text gives way to the publisher's words or the bare headline", () => {
   const old = (excerpt) => ({
     ai: true,
     summary: "Data sent mistakenly.",
@@ -687,14 +689,77 @@ test("old AI text written from a bare headline is dropped, the rest waits for it
     sources: [{ ...r, excerpt }],
   });
   const bare = old(""),
-    full = old(
-      "The central bank left its policy rate unchanged on Friday this week.",
-    );
+    full = old("The central bank left its rate unchanged on Friday.");
   retire(bare);
   retire(full);
   assert.deepEqual(
     [bare.ai, bare.summary, bare.next, bare.type],
     [false, "", "", undefined],
   );
-  assert(full.ai);
+  assert.equal(
+    full.summary,
+    "The central bank left its rate unchanged on Friday.",
+  );
+  assert.equal(full.ai, false);
+});
+test("a reason that repeats the summary is dropped, a real one stays", () => {
+  const told =
+    "Karan Singh resigns from Congress primary membership Former minister Karan Singh has resigned from the Congress party.";
+  assert(
+    echoes(
+      "Karan Singh loses his formal membership within the Congress party.",
+      told,
+    ),
+  );
+  assert(
+    !echoes(
+      "Travelers face potential delays and congestion at 17 locations.",
+      "Between 3 lakh and 4 lakh vehicles may travel the route.",
+    ),
+  );
+});
+test("pictures are asked for at a phone's size and never changed twice", () => {
+  for (const [from, to] of [
+    [
+      "https://static.toiimg.com/photo/msid-12,imgsize-9.cms",
+      "https://static.toiimg.com/thumb/msid-12,width-640,resizemode-4.cms",
+    ],
+    [
+      "https://etimg.etb2bimg.com/thumb/img-size-103/34.cms",
+      "https://etimg.etb2bimg.com/thumb/msid-34,width-640,resizemode-4.cms",
+    ],
+    [
+      "https://images.indianexpress.com/2027/01/a.jpg",
+      "https://images.indianexpress.com/2027/01/a.jpg?w=800",
+    ],
+    [
+      "https://th-i.thgim.com/a.ece/alternates/LANDSCAPE_1200/b.jpg",
+      "https://th-i.thgim.com/a.ece/alternates/LANDSCAPE_660/b.jpg",
+    ],
+    ["https://x.test/a.jpg", "https://x.test/a.jpg"],
+  ]) {
+    assert.equal(sized(from), to);
+    assert.equal(sized(to), to);
+  }
+});
+test("a Kuala Lumpur story counts when the text names the city, not for its dateline", () => {
+  const item = (title, text) =>
+    `<item><title>${title}</title><link>https://x.test/${title.length}</link><description>${text}</description><pubDate>${new Date().toUTCString()}</pubDate></item>`;
+  const rows = parse(
+    "<rss><channel>" +
+      item(
+        "Night market to reopen",
+        "Stalls return to central Kuala Lumpur on Friday.",
+      ) +
+      item(
+        "Cabinet weighs subsidy changes",
+        "KUALA LUMPUR: Ministers met on the subsidy plan.",
+      ) +
+      "</channel></rss>",
+    [6, "Free Malaysia Today", "https://x.test/feed"],
+  );
+  assert.deepEqual(
+    rows.map((x) => x.title),
+    ["Night market to reopen"],
+  );
 });

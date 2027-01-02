@@ -8,7 +8,7 @@ Today is a deck of 25 stories, one per screen: a picture or the headline's key n
 
 The ten-minute check writes up to 10 shorts from the publishers' text, top of the deck first, and 600 a day spread over the hours (`allowance` in `service.mjs`). Gemma 4 26B costs about 5 neurons a short, so the limit is about a third of the free 10,000 a day. A short with a number that is not in the source text is thrown away and the publisher's own text stays. A story with only a headline says so and links to the report. `edition.mjs` picks the order and spaces out topics and repeated subjects.
 
-Pictures load from the publishers' own feeds without a referrer. Settings can switch them off. The page is Preact; `site.mjs` names each file by its content, so a returning reader downloads only what changed.
+Pictures load from the publishers' own feeds without a referrer; `sized` in `feed.mjs` asks each site for a phone-sized version. A "why" that only repeats the summary is dropped. Settings can switch them off. The page is Preact; `site.mjs` names each file by its content, so a returning reader downloads only what changed.
 
 ## Audio
 Listen streams synthetic English speech from Deepgram Aura 2 via the existing Workers AI binding. Only current or bookmarked stories can be requested. The service caches the last 100 MP3 clips in SQLite and limits new renders to 35 per IP and 70 across the app per clock hour. Cache hits do not use a render slot. No browser speech fallback. The player remembers speed and voice locally. Narration requests consume Workers AI capacity.

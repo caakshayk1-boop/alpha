@@ -815,6 +815,7 @@ export default function Home() {
                     saved={saved(s)}
                     planned={!!taskOf(s)}
                     pictures={pictures}
+                    near={Math.abs(i - index) < 3}
                     busy={saving}
                     on={on}
                   />
