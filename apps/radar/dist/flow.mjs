@@ -342,6 +342,8 @@ export function flow(c){
   document.addEventListener('touchend',()=>{if(y0===null||!d)return;const go=d>=62;y0=null;if(!go)return set(0,true);set(62,true);el.classList.add('on');c.act('check','');setTimeout(()=>{el.classList.remove('on');set(0,true)},900)},{passive:true})
  }
  // The iOS app keeps the list of alerts so it can check prices in the background and send a local notification.
- const sync=()=>native({type:'alerts',items:c.alerts.filter(a=>!a.hit).map(({id,sym,side,target,since})=>({id,sym,side,target,since}))})
+ const sync=()=>native({type:'alerts',items:c.alerts.filter(a=>!a.hit).map(({id,sym,side,target,since})=>({id:String(id),sym,side,target,since}))})
+ // Alerts the app found reached while Radar was shut arrive here and are shown as reached.
+ if(inApp)globalThis.radarHits=list=>{c.hit(list);return true}
  return {desk,levels,worth:worthLook,news,end,peers,bar,practice,view,opened,act,tick,away,sync,has:k=>k in views,first:()=>{if(inApp&&!c.guided)show('tour',0)}}
 }

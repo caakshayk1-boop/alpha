@@ -747,6 +747,10 @@ async function sync(manual){
 const flowContext=()=>({$,esc,ic,btn,fmt,ru,pct,pnl,sign,color,price,val,date,stamp,timeOf,tabs,arrow,term,inlinePrice,symTitle,toast,show,panel,empty,newsRow,queueLine,sparkFor,picker,capOrder,guideToggle,guides,terms,models,sources,clock,nextOpen,reduced,save,median:medianOf,dismiss,act:dispatch,asOf,method,filters,screened,scanTime,scanStock,sessionDay,snapIcon,poll,feedback,
  get eng(){return eng},get mixLookup(){return mixLookup},get scanSector(){return scanSector},get scanSort(){return scanSort},get scanName(){return scanName},get scanSet(){return scanSet},get rules(){return rules},get quoteError(){return quoteError},get pendingQuotes(){return pendingQuotes},
  get by(){return by},get stocks(){return stocks},get saved(){return saved},get alerts(){return alerts},get notes(){return notes},get stories(){return stories},get events(){return events},get D(){return D},get pool(){return pool},get pack(){return pack},get page(){return page},get mode(){return mode},get themeChoice(){return themeChoice},get feedStatus(){return feedStatus},get tracks(){return tracks},get widgetsOn(){return widgetsOn},get guided(){return guided},get prevSession(){return D.screen.date},
+ hit(list){
+  alerts=alerts.map(a=>{const h=!a.hit&&list.find(x=>x.id===String(a.id)&&x.px>0&&x.ts>0);return h?{...a,hit:h.ts,px:h.px}:a})
+  save('alerts',alerts);updateBody()
+ },
  top:()=>focusList.at(-1),status:()=>lastPoll?'Checked '+lastPoll:statusNow().info,introduced(){if(!guided){guided=true;save('introduced',true)}updateBody()},
  refresh(){if(panel.open)delayedDraw=true;updateBody()}})
 async function startFlow(){
