@@ -1,9 +1,9 @@
 /* askakshay.com theme and colour key (2 Jan 2027); values match sites/packages/ui/src/look/askakshay.css */
-@font-face{font-family:'Fira Sans';font-weight:400;font-style:normal;font-display:swap;src:url(/assets/fira-sans-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Fira Sans';font-weight:500;font-style:normal;font-display:swap;src:url(/assets/fira-sans-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:'Fira Sans';font-weight:700;font-style:normal;font-display:swap;src:url(/assets/fira-sans-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Fira Sans';font-weight:800;font-style:normal;font-display:swap;src:url(/assets/fira-sans-latin-800-normal.woff2) format('woff2')}
-@font-face{font-family:'JetBrains Mono';font-weight:500;font-style:normal;font-display:swap;src:url(/assets/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-weight:400;font-style:normal;font-display:optional;src:url(/assets/fira-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-weight:500;font-style:normal;font-display:optional;src:url(/assets/fira-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-weight:700;font-style:normal;font-display:optional;src:url(/assets/fira-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-weight:800;font-style:normal;font-display:optional;src:url(/assets/fira-sans-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:500;font-style:normal;font-display:optional;src:url(/assets/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
 html:root,html:root .scopeCard{
  --bg:#08090A;--surface-1:#121316;--surface-2:#17181C;--line:rgba(255,255,255,.08);--ink-1:#F0F0F0;--ink-2:#8A9099;--ink-3:#8A9099;
  --accent:#B8EF43;--up:#3DDC97;--down:#FF5C5C;--warn:#E8C547;--aa-blue:#6AA8FF;--aa-violet:#A78BFA;--aa-lime-soft:rgba(184,239,67,.12);--aa-lime-line:rgba(184,239,67,.3);--aa-on-lime:#000;
