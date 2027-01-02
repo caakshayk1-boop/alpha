@@ -168,22 +168,24 @@ export function flow(c){
   c.refresh()
  }
  function tick(){
-  if(!acct||!acct.open.length&&!acct.wait.length)return
+  if(settling||!acct||!acct.open.length&&!acct.wait.length)return
   const r=P.live(acct,c.pack?.quotes),w=P.worth(r.state,px),m=c.clock().active||r.said.length?P.mark(r.state,c.clock().session,w.equity):r.state
   if(m!==acct&&(r.said.length||Date.now()-(tick.at||0)>60000)){tick.at=Date.now();keep(m)}
   say(r.said)
   const host=c.page==='watch'&&!c.panel.open&&$('[data-flow=practice]');if(host&&!r.said.length)swap(host,practice())
   const k=c.top()?.[0];if(k==='order'&&draft&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))redrawOrder()
  }
+ let settling=false // the days missed come before today's trades
  async function away(){
   const day=c.clock().active?c.prevSession:c.clock().session
   if(!acct||acct.checked===day||!acct.open.length&&!acct.wait.length)return
-  let s=acct,said=[],missed=false
-  for(const sym of new Set([...s.open,...s.wait].map(p=>p.sym))){
-   try{const h=await history(sym),r=P.settle(s,sym,h.daily);s=r.state;said.push(...r.said)}catch{missed=true}
-  }
-  if(acct.seq!==s.seq)return
-  const w=P.worth(s,px);keep({...P.mark(s,c.clock().session,w.equity),...(missed?{}:{checked:day})});say(said)
+  const got=new Map()
+  settling=true
+  await Promise.all([...new Set([...acct.open,...acct.wait].map(p=>p.sym))].map(sym=>history(sym).then(h=>got.set(sym,h.daily),()=>{})))
+  settling=false
+  // The reader may have cancelled, sold or bought while these loaded: settle the account as it stands now, not as it was.
+  if(!acct)return
+  const {state:s,said}=P.settleAll(acct,got),missed=[...acct.open,...acct.wait].some(p=>!P.reaches(got.get(p.sym),day)),w=P.worth(s,px);keep({...P.mark(s,c.clock().session,w.equity),...(missed?{}:{checked:day})});say(said)
  }
  const histories=new Map()
  function history(s){

@@ -75,3 +75,19 @@ test('The record counts only orders that filled',()=>{
  const r=P.record([{out:110,pnl:10,r:1,stop:90},{out:95,pnl:-5,r:-.5,stop:90},{out:null,pnl:0,how:'Not filled'}])
  assert.equal(r.n,2);assert.equal(r.rate,50);assert.equal(r.avgR,.25)
 })
+test('A close later on the day of the purchase counts, and one before it does not',()=>{
+ const s=buy(P.fresh(100000),{},[100,99,t-5]).state,d=(day,px)=>[sec(at(day+'T09:15:00')),px],later=at('2027-01-04T20:00:00')
+ const r=P.settle(s,'TCS',[d('2027-01-01',90),d('2027-01-04',90)],later).state
+ assert.equal(r.done[0].how,'Stop');assert.equal(r.done[0].out,90);assert.equal(r.done[0].at,sec(at('2027-01-04T15:30:00')))
+ const closing=P.settle(buy(P.fresh(100000),{},null,at('2027-01-04T18:00:00')).state,'TCS',[d('2027-01-05',100)],at('2027-01-05T20:00:00')).state
+ assert.equal(P.settle(closing,'TCS',[d('2027-01-05',90)],at('2027-01-05T20:00:00')).state.open.length,1,'bought at the close: that close is not a later price')
+})
+test('Asking to sell during a session you then miss closes at that day’s close',()=>{
+ const s=buy(P.fresh(100000),{stop:null,target:null},[100,99,t-5]).state,asked={...s,open:s.open.map(p=>({...p,leaving:t+60}))}
+ const r=P.settle(asked,'TCS',[[sec(at('2027-01-04T09:15:00')),102]],at('2027-01-04T20:00:00')).state
+ assert.equal(r.done[0].how,'Closed');assert.equal(r.done[0].out,102)
+})
+test('A history that stops before the last session is not counted as checked',()=>{
+ const rows=[[sec(at('2027-01-01T09:15:00')),90]]
+ assert.equal(P.reaches(rows,'2027-01-04'),false);assert.equal(P.reaches(rows,'2027-01-01'),true);assert.equal(P.reaches(undefined,'2027-01-01'),false)
+})

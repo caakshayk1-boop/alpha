@@ -70,6 +70,8 @@ html:root[data-site] { background: var(--paper); }
   html:root[data-site] .ct-card[data-open] { background: var(--surface-2); } html:root[data-site] .ct-card[data-open] dl { animation: fold-in .24s cubic-bezier(.22, 1, .36, 1); }
   html:root[data-site] .ct-open { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; }
   html:root[data-site] .ct-card[data-open] .ct-open { bottom: auto; height: 62px; }
+  /* the card's own links stay above the toggle, so the name still opens its page */
+  html:root[data-site] .ct-card[data-fold] :is(a, button:not(.ct-open), summary) { position: relative; z-index: 1; } html:root[data-site] .ct-card[data-fold] .ct-top a { padding-block: 8px; margin-block: -8px; }
   html:root[data-site] .ct-open::after { content: ''; position: absolute; top: 25px; right: 18px; width: 8px; height: 8px; border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .2s ease-out; }
   html:root[data-site] .ct-open[aria-expanded="true"]::after { transform: translateY(3px) rotate(225deg); }
   /* summary cards whose line wraps keep the chevron on the line */

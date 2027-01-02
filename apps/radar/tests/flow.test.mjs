@@ -46,3 +46,13 @@ test('a missing price withholds the total rather than guessing it',()=>{
  const s={v:1,start:100000,cash:50000,seq:2,began:1,open:[{id:1,sym:'GONE',qty:1,px:10,ts:1,fee:0,stop:null,target:null,why:''}],wait:[],done:[],marks:[]}
  const h=make({'rd:practice':JSON.stringify(s)}).f.practice();assert.match(h,/total is withheld/);assert.match(h,/In shares —/);assert.doesNotMatch(h,/NaN|undefined/)
 })
+test('an order cancelled while past prices load stays cancelled',async()=>{
+ const placed=Date.parse('2026-12-31T20:00:00+05:30')/1000
+ const s={v:1,start:100000,cash:100000,seq:2,began:1,open:[],wait:['A','B'].map((sym,i)=>({id:i+1,sym,qty:1,stop:null,target:null,why:'',asked:100,placed})),done:[],marks:[]}
+ const send=[],was=globalThis.fetch;globalThis.fetch=u=>new Promise(r=>send.push(()=>r({ok:true,json:async()=>({symbol:u.slice(-1),daily:[[Date.parse('2027-01-01T09:15:00+05:30')/1000,100]]})})))
+ try{
+  const {f,mem}=make({'rd:practice':JSON.stringify(s)}),done=f.away()
+  f.act('pCancel','1');while(send.length){send.shift()();await new Promise(r=>setTimeout(r,5))}await done
+  const end=JSON.parse(mem.get('rd:practice'));assert.deepEqual(end.wait,[]);assert.deepEqual(end.open.map(p=>p.sym),['B']);assert.equal(end.checked,'2027-01-01')
+ }finally{globalThis.fetch=was}
+})

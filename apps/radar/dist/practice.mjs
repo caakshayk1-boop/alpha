@@ -6,7 +6,7 @@ import {usable,clock} from './session.mjs'
 export const STARTS=[100000,500000,1000000]
 // Assumed delivery charges: securities tax, stamp duty, exchange and regulator fees with GST. No brokerage.
 export const BUY_FEE=.00119,SELL_FEE=.00104
-const ok=n=>Number.isFinite(n)&&n>0,cents=n=>Math.round(n*100)/100,dayOf=ts=>istClock(ts*1000).day
+const ok=n=>Number.isFinite(n)&&n>0,cents=n=>Math.round(n*100)/100,dayOf=ts=>istClock(ts*1000).day,closeOf=day=>Date.parse(day+'T15:30:00+05:30')/1000
 export const fresh=(start=STARTS[2],now=Date.now())=>({v:1,start,cash:start,seq:0,began:now,open:[],wait:[],done:[],marks:[]})
 export function load(raw){
  const s=raw
@@ -63,22 +63,30 @@ export function live(s,quotes,now=Date.now()){
  }
  return {state:s,said}
 }
-// Sessions that passed while Radar was shut: read that company's daily closes, oldest first. The close is the only price used.
+// Sessions that passed while Radar was shut: read that company's daily closes, oldest first. The close is the only price used, and only when
+// 15:30 that day came after the order, the purchase or the request to sell: a morning purchase is judged on the same day's close too.
 // A split or bonus re-bases old closes, so a history that no longer matches the recorded fill is left for the reader to settle.
 export function settle(s,sym,daily,now=Date.now()){
- const said=[],today=clock(now),rows=(daily||[]).filter(r=>ok(r?.[1])&&ok(r?.[0])).map(([t,px])=>({t,px,day:dayOf(t)})).filter(r=>r.day<today.day||!today.active)
+ const said=[],today=clock(now),rows=(daily||[]).filter(r=>ok(r?.[1])&&ok(r?.[0])).map(([t,px])=>({px,day:dayOf(t)})).map(r=>({...r,at:closeOf(r.day)})).filter(r=>r.day<today.day||!today.active)
  for(const o of s.wait.filter(w=>w.sym===sym)){
-  const row=rows.find(r=>r.day>dayOf(o.placed)||r.day===dayOf(o.placed)&&istClock(o.placed*1000).mins<555)
-  if(row){s=fill(s,o,row.px,row.t+22500,'At the close');said.push({id:o.id,sym,kind:'Filled',px:row.px})}
+  const row=rows.find(r=>r.at>o.placed)
+  if(row){s=fill(s,o,row.px,row.at,'At the close');said.push({id:o.id,sym,kind:'Filled',px:row.px})}
  }
  for(const p of s.open.filter(x=>x.sym===sym)){
-  const from=dayOf(p.ts),seen=rows.find(r=>r.day===from)
+  const seen=rows.find(r=>r.day===dayOf(p.ts))
   if(seen&&(seen.px/p.px>1.5||seen.px/p.px<.66)){s={...s,open:s.open.map(x=>x.id===p.id?{...x,rebased:true}:x)};continue}
-  const left=p.leaving?dayOf(p.leaving):'',hit=rows.find(r=>r.day>from&&(p.leaving&&r.day>left||p.stop&&r.px<=p.stop||p.target&&r.px>=p.target))
-  if(hit){const how=p.stop&&hit.px<=p.stop?'Stop':p.target&&hit.px>=p.target?'Target':'Closed';s=close(s,p.id,hit.px,hit.t+22500,how);said.push({id:p.id,sym,kind:how,px:hit.px})}
+  const hit=rows.find(r=>r.at>p.ts&&(p.leaving&&r.at>p.leaving||p.stop&&r.px<=p.stop||p.target&&r.px>=p.target))
+  if(hit){const how=p.stop&&hit.px<=p.stop?'Stop':p.target&&hit.px>=p.target?'Target':'Closed';s=close(s,p.id,hit.px,hit.at,how);said.push({id:p.id,sym,kind:how,px:hit.px})}
  }
  return {state:s,said}
 }
+// Settles every company whose history arrived. Nothing waits in here, so the account passed in is the one that is saved.
+export function settleAll(s,histories,now=Date.now()){
+ const said=[]
+ for(const [sym,daily] of histories){const r=settle(s,sym,daily,now);s=r.state;said.push(...r.said)}
+ return {state:s,said}
+}
+export const reaches=(daily,day)=>!!daily?.length&&dayOf(daily.at(-1)[0])>=day
 export function worth(s,priceOf){
  let held=0,open=0,missing=0
  for(const p of s.open){const px=priceOf(p.sym);if(!ok(px)){missing++;continue}held+=px*p.qty;open+=(px-p.px)*p.qty-p.fee}
