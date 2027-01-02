@@ -4,6 +4,7 @@
 import type { Quote } from '../islands/quotes.ts';
 import type { IndexYear, Regime } from './store.ts';
 import { useMemo } from 'react';
+import { lastVisit } from '@askakshay/ui/pro/shell';
 import { fmt, tone } from './rules.ts';
 
 const day = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -54,6 +55,22 @@ function HeroCanvas({ cv, regimeKey }: { cv: Canvas; regimeKey: string }) {
   );
 }
 
+/* Since your last visit (2 Jan 2027, the full revamp): what this device saw at its last visit against today, read once per page
+   load. Only the state's name and the Nifty's level: a description of what changed, not a signal. Nothing shows on a first visit
+   or when nothing has moved since. */
+type Visit = { date: string | null; label: string; px: number | null };
+let visit: ReturnType<typeof lastVisit> | null = null;
+function SinceVisit({ regime, px }: { regime: Regime; px: number | null }) {
+  const was = useMemo(() => { if (typeof window === 'undefined') return null; visit ||= lastVisit('alpha:visit'); return visit.before as (Visit & { at: number }) | null; }, []);
+  visit?.note({ date: regime.date ?? null, label: regime.label, px });
+  if (!was || !was.date || was.date === regime.date) return null;
+  const move = was.px && px ? ((px - was.px) / was.px) * 100 : null;
+  return (
+    <p className="mh-visit"><b>Since your last visit</b> on {day(was.date)}: {was.label === regime.label ? `still ${regime.label.toLowerCase()}` : `${was.label.toLowerCase()} to ${regime.label.toLowerCase()}`}
+      {move != null && <> · Nifty 50 <span data-tone={tone(move)}>{fmt.pct(move)}</span></>}</p>
+  );
+}
+
 export function MarketHero({ regime, failed, nifty, open, year }: { regime: Regime | null; failed: boolean; nifty?: Quote; open: boolean; year?: IndexYear | null }) {
   const cv = useMemo(() => (year && regime ? canvas(year, regime.days) : null), [year, regime?.days]);
   if (!regime) {
@@ -77,6 +94,7 @@ export function MarketHero({ regime, failed, nifty, open, year }: { regime: Regi
       <p className="mh-cap"><span>Market state</span>{regime.date && <span> · at the {day(regime.date)} close</span>}<span className="mh-gate">Research only</span></p>
       <h2 className="mh-state" id="mh-state">{regime.label}</h2>
       {regime.note && <p className="mh-note">{regime.note}</p>}
+      <SinceVisit regime={regime} px={px ?? null} />
       <p className="mh-index">
         <span className="mh-index-k">Nifty 50</span>
         <b className="mh-index-v">{px != null ? fmt.px(px) : '—'}</b>
