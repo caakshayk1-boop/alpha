@@ -21,21 +21,3 @@ html[data-id=notebook] .mh-foot{margin:4px 0 0;font-size:11.5px;line-height:1.4;
 /* The greeting steps back so it does not compete with the state */
 html[data-id=notebook][data-look=radar] .hub[data-tab=today] .hub-top .hub-title{font-size:18px !important;line-height:1.25 !important;font-weight:600 !important}
 @media (min-width:900px){html[data-id=notebook] .mh{padding:32px 32px 24px}html[data-id=notebook] .mh-stats{max-width:620px}}
-/* ── Step 4 (1 Jan 2027): the chart as the canvas. It runs the full width of the card (and of the screen on a phone), between the
-   index and the supporting figures: drawn under the text, the line crossed the words and made them hard to read. ── */
-html[data-id=notebook] .mh-canvas{position:relative;height:184px;margin:8px -16px 0;pointer-events:none}
-html[data-id=notebook] .mh-canvas svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-html[data-id=notebook] .mh-area{fill:color-mix(in oklab,var(--accent) 18%,transparent)}
-html[data-id=notebook] .mh-line{fill:none;stroke:color-mix(in oklab,var(--accent) 70%,var(--ink));stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-html[data-id=notebook] .mh-shade{fill:color-mix(in oklab,var(--accent) 14%,transparent)}
-html[data-id=notebook] .mh-lv{stroke:color-mix(in oklab,var(--ink-2) 60%,transparent);stroke-width:1px;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
-html[data-id=notebook] .mh-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 35%,transparent)}
-@media (max-width:899px){html[data-id=notebook] .mh[data-canvas]{margin-inline:-16px;border-radius:0;border-inline:0}}
-@media (min-width:900px){html[data-id=notebook] .mh-canvas{height:216px;margin-inline:-32px}}
-/* The chart key (1 Jan 2027): one wrapping line above the band; the lines' own marks as swatches */
-html[data-id=notebook] .mh-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--t-caption,12px);line-height:1.4;color:var(--ink-2)}
-html[data-id=notebook] .mh-key li{display:inline-flex;align-items:center;gap:8px}
-html[data-id=notebook] .mh-key b{font-weight:600;color:var(--ink)}
-html[data-id=notebook] .mh-key i{display:inline-block;width:16px;height:0;border-top:1px dashed var(--ink-2)}
-html[data-id=notebook] .mh-key .mh-key-st{height:10px;border:0;border-radius:2px;background:color-mix(in oklab,var(--accent) 24%,transparent)}
-html[data-id=notebook] .mh-canvas{margin-top:4px}

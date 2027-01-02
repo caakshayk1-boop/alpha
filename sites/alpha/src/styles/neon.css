@@ -17,16 +17,14 @@ html[data-id=notebook][data-look][data-theme=dark][data-site=alpha]{
   --ink:#EEF3FC !important;--ink-2:var(--n-light) !important;--ink-3:var(--n-light) !important;--line:#15355F !important;--rule:#15355F !important;
   --accent:var(--n-accent) !important;--aura:var(--n-accent) !important;--tint:#1A2306 !important;--core:var(--n-dark) !important;--bloom:var(--n-lime-dark) !important;
   --n-glow:0 0 16px color-mix(in oklab,var(--n-accent) 35%,transparent)}
-/* Neon is light, not decoration: a soft glow on the things that are already lime (the chart line, the current tab, a pressed
+/* Neon is light, not decoration: a soft glow on the things that are already lime (the current tab, a pressed
    control, the primary button), in the dark theme only. Nothing blinks or pulses. */
-html[data-theme=dark][data-site=alpha] .mh-line{filter:drop-shadow(0 0 4px color-mix(in oklab,var(--n-accent) 55%,transparent))}
 html[data-theme=dark][data-site=alpha] :is(.tabbar-m [aria-current=page],.tabbar-m [aria-selected=true]) svg{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--n-accent) 60%,transparent))}
 html[data-theme=dark][data-site=alpha] :is(.btn-primary,.btn.primary,button[aria-pressed=true].btn,.desk-known .btn:hover){box-shadow:var(--n-glow)}
 /* Ambient light for the calm states takes the palette's own colours; the stressed states keep their muted warnings */
 html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_range]{--amb:var(--n-main);--amb-2:var(--n-light)}
 html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_trend]{--amb:var(--n-main);--amb-2:var(--n-accent)}
-@media (prefers-contrast:more){html[data-site=alpha] :is(.mh-line,.tabbar-m svg){filter:none !important}html[data-site=alpha] .btn{box-shadow:none !important}}
-@media (prefers-reduced-transparency:reduce){html[data-site=alpha] .mh-line{filter:none}}
+@media (prefers-contrast:more){html[data-site=alpha]  .tabbar-m svg{filter:none !important}html[data-site=alpha] .btn{box-shadow:none !important}}
 
 /* Phones (2 Jan 2027). The companies table pinned a 360px name column in a 322px box, so a reader saw no figure at all: the name now takes
    under half the box and the figures start beside it. The return strip used two lines for "3 months" and one for the rest. */

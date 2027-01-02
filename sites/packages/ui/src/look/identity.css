@@ -176,11 +176,7 @@ html[data-id=tripwire] main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){font-famil
 html[data-id=ledger] body{background:radial-gradient(120% 70% at 50% -10%,transparent 55%,color-mix(in oklab,var(--brass) 10%,transparent)),repeating-linear-gradient(var(--bg) 0 31px,var(--lg-rule) 31px 32px) !important;background-attachment:fixed !important}
 /* The line writes itself by a wipe, not a dash. These strokes do not scale with the chart, so a dash is measured in screen
    pixels: on a wide screen it ran out early and hid the book's last days (25 Dec 2026). */
-html[data-id=ledger] .rb .rb-curve polyline{animation:id-wipe .3s .06s cubic-bezier(.2,.8,.2,1) both}
-html[data-id=ledger] .rb .rb-curve .rb-bench{stroke-dasharray:5 4;animation:id-fade .24s .12s ease-out both}
 @keyframes id-wipe{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -2% -20% 0)}}
-html[data-id=ledger] .rb .hero .rb-curve .rb-ret{stroke:var(--aura);stroke-width:2.6}
-html[data-id=ledger] .rb .hero .rb-curve .rb-bench{stroke:#ffffffa6}
 html[data-id=ledger] .rb .rb-split{animation:id-fade .24s .06s ease-out both}
 html[data-id=ledger] .rb .rb-book .rb-num{animation:id-rise .28s cubic-bezier(.2,.8,.2,1) both}
 html[data-id=ledger] .rb .feed .fc-due{animation:id-rise .28s cubic-bezier(.2,.8,.2,1) both}

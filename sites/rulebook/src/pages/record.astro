@@ -14,6 +14,7 @@ import { rs, rsSigned, pct, px, dir, n0, lines, g1 } from '../lib/fmt.ts';
 import { diffEditions, navSeries, sessionCalendar } from '../lib/record-widgets.ts';
 import { pausedScreens } from '../lib/paused-screens.ts';
 import { rulebookGlance } from '../lib/pnl-glance.ts';
+import BookChart from '../app/BookChart.tsx';
 import '../styles/ledger.css';
 import '../styles/record-widgets.css';
 /* The public record: the paper account against the Nifty 500 with its drawdown, the scoreboard by screen, closed-trade statistics, every
@@ -44,10 +45,7 @@ const signedN = (v: number) => (v > 0 ? `+${v}` : `${v}`);
 const closed = rows.filter((t) => t.status === 'closed').sort((a, b) => (closeValues.get(b.id)?.lastDay ?? '').localeCompare(closeValues.get(a.id)?.lastDay ?? ''));
 const ids = [...SCREENS.map((s) => s.id), 'all'];
 const name = (id: string) => (id === 'all' ? 'All screens' : SCREENS.find((s) => s.id === id)?.name ?? id);
-const W = 960, H = 280, HD = 90;
-const vals = pts.flatMap((p) => [p.ret, p.bench]).filter((v): v is number => v != null);
-const lo = Math.min(0, ...vals) - 0.5, hi = Math.max(0, ...vals) + 0.5;
-const ddLo = Math.min(-0.5, ...pts.map((p) => p.dd));
+const W = 960;
 const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '');
 ---
 <Shell title="The public record" description="Rulebook's paper record: the account against the Nifty 500, the scoreboard by screen, and every closed trade and void. Nothing can be deleted. Simulated." current="/record/">
@@ -77,17 +75,9 @@ const small = (n: number) => (n < SMALL_N ? ', too few to conclude anything' : '
 
   <section class="wrap" aria-labelledby="eq-h" data-ptab="score">
     <figure class="panel pad eq">
-      <div class="eq-h"><h2 id="eq-h" class="t-heading">The paper account against the Nifty 500</h2><div class="eq-k"><span><i class="k-ret"></i>Paper account <b class={dir(last?.ret)}>{pct(last?.ret, 2)}</b></span><span><i class="k-bench"></i>Nifty 500 <b>{pct(last?.bench, 2)}</b></span><span><i class="k-dd"></i>Worst drawdown <b data-worst-drawdown>{drawn ? `${drawn.worstPp.toFixed(2)} pp` : 'Not recorded yet'}</b></span><span>Current drawdown <b>{drawn ? `${drawn.currentPp.toFixed(2)} pp` : 'Not recorded yet'}</b></span></div></div>
+      <div class="eq-h"><h2 id="eq-h" class="t-heading">The paper account against the Nifty 500</h2><div class="eq-k"><span>Worst drawdown <b data-worst-drawdown>{drawn ? `${drawn.worstPp.toFixed(2)} pp` : 'Not recorded yet'}</b></span><span>Current drawdown <b>{drawn ? `${drawn.currentPp.toFixed(2)} pp` : 'Not recorded yet'}</b></span></div></div>
       {pts.length >= 2 ? <>
-        <svg class="eq-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Paper account ${pct(last?.ret, 2)} against the Nifty 500 ${pct(last?.bench, 2)} from ${dmy(pts[0].date)} to ${dmy(last?.date)}`}>
-          {[0.25, 0.5, 0.75].map((f) => <line class="ruled-l" x1="0" x2={W} y1={g1(H * f)} y2={g1(H * f)} vector-effect="non-scaling-stroke" />)}
-          <line class="zero-l" x1="0" x2={W} y1={g1(H - ((0 - lo) / (hi - lo)) * H)} y2={g1(H - ((0 - lo) / (hi - lo)) * H)} vector-effect="non-scaling-stroke" />
-          {lines(pts.map((p) => p.bench), W, H, lo, hi).map((d) => <polyline class="e-bench" points={d} vector-effect="non-scaling-stroke" />)}
-          {lines(pts.map((p) => p.ret), W, H, lo, hi).map((d) => <polyline class="e-ret" points={d} vector-effect="non-scaling-stroke" />)}
-        </svg>
-        <svg class="dd-svg" viewBox={`0 0 ${W} ${HD}`} preserveAspectRatio="none" role="img" aria-label={`Drawdown from the running peak, deepest ${Math.min(...pts.map((p) => p.dd)).toFixed(2)} percentage points`}>
-          {lines(pts.map((p) => p.dd), W, HD, ddLo, 0).map((d) => <polyline class="e-dd" points={d} vector-effect="non-scaling-stroke" />)}
-        </svg>
+        <BookChart client:visible under="fall" pts={pts.map((p) => ({ d: p.date, ret: p.ret, bench: p.bench, dd: p.dd }))} />
       </> : <p class="cv-empty-l">{started ? 'A curve needs at least two days.' : 'Nothing to plot yet, and nothing is shown in its place.'}</p>}
       <figcaption class="asof">Cumulative return on the ₹1 crore paper account after charges; the Nifty 500 price index from the first record day’s close (dividends excluded from both). Worst drawdown is the largest drop from a prior peak on any recorded day. Current drawdown is how far the last recorded close sits below the highest recorded value (including the starting capital). It can be zero even after an earlier loss. Here both are percentage-point changes in cumulative return on starting capital (pp); the scoreboard shows the worst drop in rupees. n = {cs.n} closed{small(cs.n)}. The chart uses recorded sessions only, with equal spacing between observations.</figcaption>
       <details><summary>The figures as a table</summary><div class="table-box" tabindex="0"><table class="tbl"><thead><tr><th scope="col">Date</th><th scope="col" class="r">Account %</th><th scope="col" class="r">Nifty 500 %</th><th scope="col" class="r">Drawdown, pp</th></tr></thead><tbody>{pts.map((p) => <tr><td>{dmy(p.date)}</td><td class="r">{pct(p.ret, 2)}</td><td class="r">{pct(p.bench, 2)}</td><td class="r">{p.dd.toFixed(2)}</td></tr>)}</tbody></table></div></details>

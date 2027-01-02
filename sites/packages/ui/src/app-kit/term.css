@@ -1,0 +1,107 @@
+/* The terminal layer (2 Jan 2027), for Alpha and Rulebook: one chart, one way to lay out figures, flat hairline panels. The engine is
+   shared; each site keeps its own colours and typeface (owner, 21 Dec 2026: one engine, four looks). Loaded last on both.
+   Colour: the line hues and the state hues were run through the palette validator in both themes: every pair stays apart for
+   red-green colour blindness (ΔE ≥ 8), and dash, name and value tell them apart as well. Glow is for the dark theme only. */
+html[data-site]:is([data-id=notebook],[data-id=ledger]) {
+  --tc-1: var(--accent); --tc-2: #0a7fb0; --tc-3: #6d28d9; --tc-glow: 0; --tc-num: var(--font-mono);
+  --st-calm_trend: #7fae12; --st-calm_range: #1f5fd0; --st-highvol_trend: #b45309; --st-highvol_mr: #db2777; --st-crisis: #4c1d95;
+}
+html[data-site][data-theme=dark]:is([data-id=notebook],[data-id=ledger]) {
+  --tc-2: #22c7f2; --tc-3: #8b5cf6; --tc-glow: .22;
+  --st-calm_trend: #b3f224; --st-calm_range: #3d8bff; --st-highvol_trend: #ff9d2e; --st-highvol_mr: #e0368c; --st-crisis: #f4f4ff;
+}
+html[data-site][data-id=notebook] { --tc-1: #5c7f0e; }
+html[data-site][data-id=notebook][data-theme=dark] { --tc-1: #b3f224; }
+html[data-site][data-id=ledger] { --tc-1: #6a4be0; --tc-2: #0a86a8; --tc-num: 'IBM Plex Mono', ui-monospace, Menlo, monospace; }
+html[data-site][data-id=ledger][data-theme=dark] { --tc-1: #a18bff; --tc-2: #2ed3ee; }
+
+/* ── the chart ── */
+.tc { display: grid; gap: 10px; min-width: 0; margin: 0; }
+.tc ul { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.35; color: var(--ink-2); }
+.tc li { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tc li b { font: 600 12.5px/1.35 var(--tc-num); font-variant-numeric: tabular-nums; color: var(--ink); }
+.tc ul.tc-key { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 12px; } .tc .tc-key li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 3px 6px; }
+.tc .tc-key b { grid-column: 1 / -1; font-size: 15px; letter-spacing: -.02em; } .tc-key span { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 900px) { .tc ul.tc-key { grid-auto-columns: max-content; gap: 0 36px; } }
+.tc-key i { flex: none; width: 14px; height: 0; border-top: 2.5px solid var(--c); filter: drop-shadow(0 0 calc(var(--tc-glow) * 20px) var(--c)); }
+.tc [data-k="1"] { --c: var(--tc-1); } .tc [data-k="2"] { --c: var(--tc-2); } .tc [data-k="3"] { --c: var(--tc-3); }
+.tc-key [data-k="2"] i { border-top-style: dashed; } .tc-key [data-k="3"] i { border-top-style: dotted; }
+.tc-key [data-k=pane] i { width: 10px; height: 10px; border: 0; border-radius: 2px; background: linear-gradient(var(--up) 50%, var(--down) 50%); }
+.tc-spans { display: flex; gap: 4px; }
+html[data-site][data-look] .tc-spans button { position: relative; flex: 1 1 0; max-width: 96px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--ink-2); font: 600 12px/1 var(--tc-num); cursor: pointer; }
+.tc-spans button::after { content: ''; position: absolute; inset: -7px 0; }
+html[data-site][data-look] .tc-spans button[aria-pressed=true] { color: var(--accent); background: color-mix(in oklab, var(--tc-1) 14%, transparent); }
+.tc-body { position: relative; padding-right: var(--tc-gut, 48px); border-radius: 6px; outline-offset: 4px; }
+.tc-hit { position: relative; cursor: crosshair; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.tc-plot { position: relative; height: var(--tc-h, 176px); }
+.tc svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.tc-grid, .tc-zero { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; } .tc-grid { stroke-dasharray: 2 4; }
+.tc-zero { stroke: color-mix(in oklab, var(--ink-2) 55%, transparent); }
+.tc-line, .tc-glow path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.tc-line { stroke: var(--c); stroke-width: 1.5; } .tc-line[data-k="1"] { stroke-width: 2; } .tc-line[data-k="2"] { stroke-dasharray: 5 4; } .tc-line[data-k="3"] { stroke-dasharray: 1 4; stroke-width: 2; }
+.tc-glow { filter: blur(6px); opacity: calc(var(--tc-glow) * 4); } .tc-glow path { stroke: var(--tc-1); stroke-width: 4; } .tc-area { fill: color-mix(in oklab, var(--tc-1) 9%, transparent); }
+.tc-y { position: absolute; left: 100%; margin-left: 8px; translate: 0 -50%; font: 500 11px/1 var(--tc-num); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.tc-y[data-near] { visibility: hidden; }
+.tc-tag { position: absolute; left: 100%; z-index: 1; margin-left: 4px; padding: 4px; translate: 0 -50%; border-radius: 4px; background: var(--tc-1); color: #fff; font: 600 11px/1 var(--tc-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+html[data-theme=dark] .tc-tag { color: #0a0d16; }
+.tc-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--card), 0 0 0 calc(var(--tc-glow) * 30px) color-mix(in oklab, var(--c) 26%, transparent); }
+.tc-hair { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in oklab, var(--ink) 55%, transparent); pointer-events: none; }
+.tc-pane { position: relative; height: 52px; margin-top: 10px; }
+.tc-pane rect { fill: color-mix(in oklab, var(--up) 78%, transparent); } .tc-pane rect[data-tone=down] { fill: color-mix(in oklab, var(--down) 78%, transparent); }
+.tc[data-at] .tc-pane rect:not([data-on]) { opacity: .45; }
+.tc-strip { display: flex; height: 12px; margin-top: 10px; overflow: hidden; border-radius: 3px; } .tc-strip i { flex: 1 1 0; min-width: 0; background: var(--line); }
+.tc [data-state=calm_trend] { --s: var(--st-calm_trend); } .tc [data-state=calm_range] { --s: var(--st-calm_range); } .tc [data-state=highvol_trend] { --s: var(--st-highvol_trend); } .tc [data-state=highvol_mr] { --s: var(--st-highvol_mr); } .tc [data-state=crisis] { --s: var(--st-crisis); }
+.tc-strip i[data-state] { background: var(--s); }
+.tc ul.tc-states { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 46%), 1fr)); gap: 9px 10px; margin-top: 4px; } .tc .tc-states li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 2px 6px; font-size: 11.5px; white-space: normal; } .tc .tc-states b { grid-column: 2; }
+.tc-states i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--s); box-shadow: 0 0 calc(var(--tc-glow) * 40px) color-mix(in oklab, var(--s) 70%, transparent); }
+.tc-states li[data-on] span { color: var(--ink); }
+.tc-x { position: relative; height: 16px; margin-top: 8px; font: 500 11px/16px var(--tc-num); color: var(--ink-2); } .tc-x > * { position: absolute; translate: -50% 0; white-space: nowrap; } .tc-x b { font-weight: 600; color: var(--ink); }
+@media (min-width: 900px) { .tc { --tc-h: 232px; --tc-gut: 58px; } }
+@media (prefers-reduced-motion: no-preference) { .tc-line, .tc-glow path, .tc-area { animation: tc-in .5s cubic-bezier(.2, .8, .2, 1) both; } @keyframes tc-in { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -5% -20% 0); } } }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) { .tc { --tc-glow: 0 !important; } .tc-area { fill: none; } }
+@media (forced-colors: active) { .tc-line { stroke: CanvasText; } .tc-strip i, .tc-states i, .tc-key i { forced-color-adjust: none; } }
+
+/* ── figures: one hairline grid, in place of a box for each ── */
+html[data-site][data-look] :is(.rb .rb-split, .mh .mh-stats) { display: grid !important; gap: 0 !important; margin: 4px 0 0 !important; padding: 0 !important; border: 0 !important; border-top: 1px solid var(--line) !important; max-width: none; background: none; box-shadow: none; }
+html[data-site][data-look] .rb .rb-split > li { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; background: none !important; }
+html[data-site][data-look] .rb .rb-split > li > button, html[data-site][data-look] .rb .rb-split > li.rbx-static { padding: 11px 12px !important; align-content: start; }
+html[data-site][data-look] .rb .rb-split > li :is(b, .money) { font: 600 16px/1.25 var(--tc-num) !important; letter-spacing: -.02em; }
+@media (max-width: 899px) { html[data-site][data-look] .rb .rb-split > li:nth-child(odd) { border-right: 1px solid var(--line) !important; } html[data-site][data-look] .rb .rb-split > li:nth-child(odd) > button, html[data-site][data-look] .rb .rb-split > li.rbx-static:nth-child(odd) { padding-left: 0 !important; } }
+@media (min-width: 900px) { html[data-site][data-look] .rb .rb-split { grid-template-columns: repeat(3, 1fr) !important; } html[data-site][data-look] .rb .rb-split > li { border-right: 1px solid var(--line) !important; } html[data-site][data-look] .rb .rb-split > li:nth-child(3n) { border-right: 0 !important; }
+  html[data-site][data-look] .rb .rb-split > li:nth-child(3n+1) > button, html[data-site][data-look] .rb .rb-split > li.rbx-static:nth-child(3n+1) { padding-left: 0 !important; } }
+
+/* ── panels: flat, darker ground, a hairline and no shadow ── */
+html[data-site=rulebook][data-id=ledger][data-look][data-theme=dark] { --pro-page: #0a0b13 !important; --paper: #0a0b13 !important; --bg: #0a0b13 !important; --surface: #11131e !important; --card: #11131e !important; --paper-2: #1a1d2c !important; --line: #262a3d !important; }
+html[data-site=alpha][data-id=notebook][data-look][data-theme=dark] { --pro-page: #040b18 !important; --paper: #040b18 !important; --bg: #040b18 !important; --surface: #081427 !important; --card: #081427 !important; --paper-2: #0c1f3d !important; --surface-2: #0c1f3d !important; --tile: #0c1f3d !important; --line: #17304f !important; --rule: #17304f !important; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.card, .panel, .table-box, .kit-sec, .desk-panel, .gr-card, .hub-card, .mh) { border-radius: 12px !important; box-shadow: none !important; }
+html[data-site=rulebook][data-id=ledger][data-look] .rb .card.rb-book { border-radius: 12px !important; background: var(--card) !important; } html[data-site=rulebook][data-id=ledger][data-look] .hub.rb .rb-book .roll.rb-num.rb-num, html[data-site=rulebook][data-id=ledger][data-look] .hub.rb .rb-book .rb-num.rb-num .roll-new { font-family: var(--display) !important; letter-spacing: -.03em !important; } .rb .rb-book .tc { margin-top: 14px; } html[data-site=rulebook][data-look] .rb .rb-book .rb-how { border-top: 0 !important; margin-top: 0 !important; } html[data-site=rulebook][data-id=ledger] .rb .rb-book::after { display: none; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.pro-status, .mh-gate) { border-radius: 6px !important; font: 600 11.5px/1.2 var(--tc-num) !important; letter-spacing: 0 !important; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.r-chip, .money, .roll) { font-family: var(--tc-num) !important; letter-spacing: -.03em; }
+
+/* ── Alpha's market panel ── */
+html[data-site=alpha][data-id=notebook][data-look] .mh { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; margin-inline: 0; border: 1px solid var(--line); background: var(--card); }
+html[data-site=alpha][data-id=notebook][data-look] .hub .mh .mh-state { margin: 0 !important; font-size: clamp(28px, 8vw, 40px) !important; }
+html[data-site=alpha] .mh .mh-note { font-size: 13.5px; } html[data-site=alpha] .mh .mh-index { margin: 0; }
+html[data-site=alpha] .mh .mh-chart { min-height: 312px; margin-top: 4px; }
+html[data-site=alpha][data-look] .mh .mh-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); position: static; inset: auto; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0 !important; }
+html[data-site=alpha][data-look] .mh .mh-stats > div { display: grid; align-content: start; gap: 3px; padding: 12px 10px !important; border: 0; border-right: 1px solid var(--line); } html[data-site=alpha][data-look] .mh .mh-stats > div:first-child { padding-left: 0 !important; } html[data-site=alpha][data-look] .mh .mh-stats > div:last-child { border-right: 0; }
+html[data-site=alpha] .mh .mh-stats dd:not(.mh-sub) { font: 600 16px/1.25 var(--tc-num); }
+@media (min-width: 900px) { html[data-site=alpha][data-id=notebook][data-look] .mh { padding: 24px; } html[data-site=alpha] .mh .mh-chart { min-height: 356px; } }
+
+/* ── the rest of both sites: the same flat panels and one kind of switch ── */
+html[data-site=alpha][data-id=notebook][data-look], html[data-site=rulebook][data-id=ledger][data-look] { --radius-card: 12px; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.co-score, .co-desk, .co-card, .kit-tile, .desk-card, .nb-bands, .smart-card, .rbx-scr, .card.hero, .pc-plot, .edition-line, .edition-band) { border-radius: 10px !important; border: 1px solid var(--line) !important; background: var(--card) !important; box-shadow: none !important; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) .co-swot .co-card { border-top: 2px solid var(--c, var(--line)) !important; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) .card.hero::after { display: none; }
+html[data-site=rulebook][data-look] .verdict { border-radius: 10px !important; box-shadow: none !important; }
+.hero-head + .tc { margin-top: 12px; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.seg, .basis-switch, .q-switch, .pc-seg, .pc-ranges):is(:root *) { border-radius: 8px !important; background: transparent !important; border: 1px solid var(--line) !important; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.seg, .basis-switch, .q-switch, .pc-seg, .pc-ranges):is(:root *) button { border-radius: 6px !important; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.seg, .basis-switch, .q-switch, .pc-seg, .pc-ranges, .nb-lenses, .rv-chips):is(:root *) button:is([aria-selected=true], [aria-pressed=true], [aria-checked=true]) { background: color-mix(in oklab, var(--accent) 15%, transparent) !important; color: var(--accent) !important; border-color: color-mix(in oklab, var(--accent) 45%, transparent) !important; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.nb-lenses, .rv-chips, .nb-quick):is(:root *) :is(button, a) { border-radius: 8px !important; }
+html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.nb-search, .hub-find) { border-radius: 10px !important; box-shadow: none !important; }
+@media (forced-colors: active) { html[data-site][data-look]:is([data-id=notebook],[data-id=ledger]) :is(.seg, .basis-switch, .q-switch, .pc-seg, .pc-ranges, .nb-lenses, .rv-chips) button:is([aria-selected=true], [aria-pressed=true], [aria-checked=true]) { background: Highlight !important; color: HighlightText !important; } }
+/* The edition card: the same panel, marked by one lit edge in place of a painted wash. */
+html[data-site=alpha][data-id=notebook][data-look] .hub .card.nb-study { background: var(--card) !important; border: 1px solid var(--line) !important; border-left: 3px solid var(--tc-1) !important; color: var(--ink) !important; overflow: hidden; }
+html[data-site=alpha][data-id=notebook][data-look] .hub .card.nb-study :is(.nb-study-k, .nb-study-n) { color: var(--ink-2) !important; opacity: 1; } html[data-site=alpha][data-id=notebook][data-look] .hub .card.nb-study .nb-study-t { color: var(--ink) !important; }
+html[data-site=alpha][data-id=notebook][data-look] .hub .card.nb-study:is(:root *)::before, html[data-site=alpha][data-id=notebook][data-look] .hub .card.nb-study:is(:root *)::after { display: none !important; }

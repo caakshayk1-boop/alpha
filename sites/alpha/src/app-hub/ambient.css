@@ -24,7 +24,6 @@ html[data-id=notebook][data-site=alpha] .hub:is([data-session=closed],[data-sess
 html[data-id=notebook][data-theme=light][data-site=alpha] .hub,html[data-id=notebook][data-site=alpha]:not([data-theme]) .hub{--amb-k:11%}
 html[data-id=notebook][data-theme=light][data-site=alpha] .hub:is([data-session=closed],[data-session=unknown]){--amb-k:4%}
 /* After the close the hero's canvas dims with the room */
-html[data-id=notebook][data-site=alpha] .hub:is([data-session=closed]) .mh-canvas{opacity:.72;transition:opacity 1.2s ease}
 @property --amb-k{syntax:'<percentage>';inherits:true;initial-value:16%}
-@media (prefers-reduced-motion:reduce){html[data-id=notebook][data-site=alpha] .hub,html[data-id=notebook][data-site=alpha] .mh-canvas{transition:none}}
+@media (prefers-reduced-motion:reduce){html[data-id=notebook][data-site=alpha] .hub{transition:none}}
 @media (prefers-contrast:more){html[data-id=notebook][data-site=alpha] .hub{background:var(--bg)}}

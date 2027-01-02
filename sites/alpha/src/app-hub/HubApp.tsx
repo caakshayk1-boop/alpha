@@ -506,9 +506,9 @@ function ScoreBands({ rows, band, pick }: { rows: Stock[]; band: number | null; 
     <section className="nb-bands" aria-label="Companies by Alpha score">
       <div className="nb-bands-head"><span>Alpha score bands</span>{band != null && <button type="button" className="link" onClick={() => pick(null)}>Show every band</button>}</div>
       <div className="nb-bands-row" role="group">{counts.map((c) => (
-        <button key={c.k} type="button" aria-pressed={band === c.k} data-k={c.k} onClick={() => pick(band === c.k ? null : c.k)} aria-label={`Score ${c.label}: ${c.n} companies`}>
+        <button key={c.k} type="button" aria-pressed={band === c.k} data-k={c.k} onClick={() => pick(band === c.k ? null : c.k)} aria-label={`${c.n} ${c.label}: companies in this score band`}>
           <svg viewBox="0 0 10 40" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y={40 - Math.max(1.5, (c.n / max) * 40)} width="10" height={Math.max(1.5, (c.n / max) * 40)} rx="1.5" /></svg>
-          <b>{c.n}</b><small>{c.label}</small>
+          <b>{c.n}</b>{' '}<small>{c.label}</small>
         </button>
       ))}</div>
     </section>
