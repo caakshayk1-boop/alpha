@@ -156,6 +156,15 @@ const DIST = path.join(__dirname, '..', 'dist'); const base = 'https://tripwire.
       await pg.setViewportSize({ width, height: 800 });
       await pg.goto(base + '/record/');
       for (const anchor of ['#lines', '#closed']) {
+        // 2 Jan 2027: a phone reads this page one tab at a time, so the list of contents gives way to the tab bar there.
+        if (width <= 760) {
+          const tab = await pg.locator(anchor).evaluate((e) => e.closest('[data-ptab]').dataset.ptab);
+          await pg.locator(`[data-ptab-go="${tab}"]`).click();
+          await pg.locator(anchor).waitFor({ state: 'visible' });
+          assert.equal(await pg.locator('.toc').isVisible(), false);
+          assert.equal(await pg.locator(`[data-ptab]:not([data-ptab="${tab}"]):visible`).count(), 0, 'one tab at a time');
+          continue;
+        }
         await pg.locator(`.toc a[href="${anchor}"]`).click();
         await pg.waitForURL((u) => u.hash === anchor);
         await pg.waitForFunction((id) => document.querySelector(id).getBoundingClientRect().top

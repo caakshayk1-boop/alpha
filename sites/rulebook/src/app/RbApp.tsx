@@ -12,6 +12,7 @@ import { DetailPanel, ReviewCard } from '@askakshay/ui/components/ReviewCard.tsx
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Icon, Sheet, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
 import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, sameBasis, markedPortfolio, type RbData, type Entry, type EntryMark, type EntryMarks, type QuoteState, type Card } from './logic.ts';
+import { reachable } from '@askakshay/ui/reachable';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
@@ -36,7 +37,7 @@ function useQuotes(syms: string[]) {
   const [offline, setOffline] = useState(false);
   const key = syms.join(',');
   useEffect(() => {
-    const connection = () => setOffline(!navigator.onLine);
+    const connection = () => { if (!navigator.onLine) setOffline(true); else void reachable().then((ok) => setOffline(!ok)); };
     connection();
     window.addEventListener('online', connection); window.addEventListener('offline', connection);
     if (!key) return () => { window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };

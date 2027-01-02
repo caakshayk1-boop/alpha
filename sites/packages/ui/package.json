@@ -33,6 +33,7 @@
     "./delta-bars": "./src/delta-bars.mjs",
     "./count-up": "./src/count-up.mjs",
     "./offline": "./src/offline.mjs",
+    "./reachable": "./src/reachable.mjs",
     "./app-shell": "./src/app-shell.mjs",
     "./components/*": "./src/components/*",
     "./app-kit/ui": "./src/app-kit/ui.tsx",
