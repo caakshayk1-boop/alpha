@@ -1,5 +1,5 @@
 import { edition } from "./edition.mjs";
-import { feeds, collect, cluster, rank, quiet } from "./feed.mjs";
+import { feeds, collect, cluster, local, rank, quiet, sized } from "./feed.mjs";
 import { defaults, topics } from "./topics.mjs";
 import {
   cleanWatch,
@@ -285,11 +285,16 @@ export async function service(req, env, db, job = false) {
     (await db.once("fetch:" + Math.floor(now / 60000), now))
   ) {
     const { rows, health } = await collect();
+    // A filter that got stricter also applies to the stories already kept.
+    feed.items = feed.items.filter(
+      (x) => x.topic !== 6 || x.sources.some((r) => local(r.title, r.excerpt)),
+    );
     const items = cluster(rows, feed.items);
     for (const x of feed.items)
       if (!items.some((y) => x.id === y.id) && now - x.at < 48 * 36e5)
         items.push(x);
     for (const x of items) {
+      if (x.image) x.image = sized(x.image);
       if (x.ai && x.concise !== BRIEF) retire(x);
       else if (x.why && echoes(x.why, x.short + " " + x.summary)) x.why = "";
     }

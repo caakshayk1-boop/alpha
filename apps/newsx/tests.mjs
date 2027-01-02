@@ -678,7 +678,7 @@ test("the deck varies topics and subjects", () => {
 
 import { retire } from "./service.mjs";
 import { echoes } from "./signal.mjs";
-import { sized } from "./feed.mjs";
+import { local, sized } from "./feed.mjs";
 test("old AI text gives way to the publisher's words or the bare headline", () => {
   const old = (excerpt) => ({
     ai: true,
@@ -762,4 +762,12 @@ test("a Kuala Lumpur story counts when the text names the city, not for its date
     rows.map((x) => x.title),
     ["Night market to reopen"],
   );
+  assert(
+    !local(
+      "Accidents cause congestion on major highways",
+      "Slow traffic near Taiping. (Bernama pic) KUALA LUMPUR: Traffic on several highways was heavy.",
+    ),
+  );
+  assert(!local("Kumpulan gesa campur tangan di Kuala Lumpur"));
+  assert(local("Keeping KL the city of choice"));
 });

@@ -124,12 +124,28 @@ export function match(a, b) {
     n = [...x].filter((w) => y.has(w)).length;
   return n >= 4 && (2 * n) / (x.size + y.size) >= 0.64;
 }
+/** Some feeds open with the photo caption and a dateline. The news starts after both. */
+const opening = (t) =>
+  t
+    .replace(/^.{0,320}?\([^()]*\b(?:pics?|gambar)\b[^()]*\)\s*/i, "")
+    .replace(/^[A-Z][A-Z ,.]+:\s*/, "");
+const MALAY =
+  /\b(yang|dengan|untuk|kata|polis|kes|mahu|gesa|akan|nafi|ditahan|dakwa|dakwaan|dan|punca|rakyat|bekas|kerusi|usaha|boleh)\b/i;
+/** Kuala Lumpur news in English: the city is in the headline or named early in the story. */
+export const local = (title, text = "") =>
+  !MALAY.test(title) &&
+  (/kuala lumpur|klang valley|\bKL(IA|CC)?\b|malaysia airlines/i.test(title) ||
+    /Kuala Lumpur|Klang Valley/.test(
+      opening(text).split(" ").slice(0, 45).join(" "),
+    ));
 function body(i) {
   const raw = [i.description, i["content:encoded"]].map((t) =>
       he.decode(String(t?.["#text"] ?? t ?? "")),
     ),
     texts = raw.map(clean);
-  const text = texts[1].length > texts[0].length * 1.5 ? texts[1] : texts[0];
+  const text = opening(
+    texts[1].length > texts[0].length * 1.5 ? texts[1] : texts[0],
+  );
   const image = picture(i, raw.join(" "));
   return {
     excerpt: text.split(" ").slice(0, 110).join(" "),
@@ -221,14 +237,7 @@ export function parse(xml, [topic, name, url, own], now = Date.now()) {
       if (topic === 5 && agg && !/retail|FP&A|stores?|supermarket/i.test(title))
         return [];
       const text = agg ? { excerpt: "" } : body(i);
-      // The city may stand in the text. A dateline alone only says where the reporter sat.
-      if (
-        topic === 6 &&
-        !/kuala lumpur|klang valley|petaling jaya|\bKL(CC|IA)?\b|\b[LM]RT\b/i.test(
-          title + " " + text.excerpt.replace(/^[A-Z][A-Z ,.]+:/, ""),
-        )
-      )
-        return [];
+      if (topic === 6 && !local(title, text.excerpt)) return [];
       if (topic === 7 && agg && !/kolkata|calcutta/i.test(title)) return [];
       if (
         !title ||
