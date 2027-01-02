@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { useState } from "preact/hooks";
+import { Plus, X } from "lucide-preact";
 import { cleanWatch, finds, WATCH_MAX } from "../signal.mjs";
 const IDEAS = ["RBI", "GST", "FP&A", "Claude", "Ringgit", "Visa", "Metro"];
 /** Companies, people or phrases that lift a story and can trigger an alert. */
@@ -12,7 +12,7 @@ export function Watch({ list, items, onChange }) {
   const count = (t) => items.filter((s) => finds(s.title, t)).length;
   const ideas = IDEAS.filter((i) => !list.some((t) => finds(t, i)));
   return (
-    <div className="panel watch">
+    <div className="watch">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -25,10 +25,10 @@ export function Watch({ list, items, onChange }) {
           maxLength={40}
           value={text}
           disabled={list.length >= WATCH_MAX}
-          onChange={(e) => setText(e.target.value)}
+          onInput={(e) => setText(e.currentTarget.value)}
         />
         <button
-          className="play"
+          className="solid"
           disabled={!text.trim() || list.length >= WATCH_MAX}
         >
           Add
@@ -54,7 +54,7 @@ export function Watch({ list, items, onChange }) {
             </button>
           ))}
       </div>
-      <p>
+      <p className="quiet">
         {list.length} of {WATCH_MAX}. The number is how many current headlines
         match. A match scores a quarter higher, so it can alert you sooner.
       </p>

@@ -114,7 +114,13 @@ test("brief prioritises impact, balances topics and does not mutate ranking", ()
   assert.equal(edition([], 3).length, 0);
 });
 test("on-demand brief uses supplied evidence and is cached in bookmarks and feed", async () => {
-  const x = cluster([r])[0];
+  const x = cluster([
+    {
+      ...r,
+      excerpt:
+        "The central bank left its policy rate unchanged on Friday and said inflation is easing.",
+    },
+  ])[0];
   const map = new Map([
     ["feed", { at: Date.now(), items: [x] }],
     ["saved", [{ ...x }]],
@@ -545,4 +551,127 @@ test("spent limits and old alert counts are cleared, live ones stay", async () =
     spent.map(() => null),
   );
   sqlite.close();
+});
+
+import { figure, grounded, told, trim } from "./signal.mjs";
+import { picture } from "./feed.mjs";
+import { allowance } from "./service.mjs";
+test("a short keeps its own headline and is refused when it invents a number", () => {
+  const evidence = JSON.stringify([
+    ["Zepto raises ₹444 cr", "Zepto raised ₹444.36 crore from 10 investors."],
+  ]);
+  const text =
+    "HEAD: Zepto raises ₹444 crore before its IPO\nBRIEF: Zepto raised ₹444.36 crore from 10 investors.\nTYPE: know";
+  assert.deepEqual(readBrief(text, evidence), {
+    short: "Zepto raises ₹444 crore before its IPO",
+    summary: "Zepto raised ₹444.36 crore from 10 investors.",
+    why: "",
+    next: "",
+    type: "know",
+  });
+  assert.equal(readBrief(text.replace("10 inv", "12 inv"), evidence), null);
+  assert.equal(
+    readBrief(
+      text.replace("HEAD: Zepto raises ₹444", "HEAD: Zepto raises ₹500"),
+      evidence,
+    ).short,
+    undefined,
+  );
+  assert.equal(
+    readBrief(text + "\nWHY: Shareholders are affected", evidence).why,
+    "",
+  );
+  assert(grounded("Rs 1,28,200", "gold at 128200"));
+});
+test("publisher text is cut at a sentence and a bare headline counts as untold", () => {
+  const one = "word ".repeat(30).trim() + ".";
+  assert.equal(trim(one + " " + one), one);
+  assert(trim("word ".repeat(80)).endsWith("word…"));
+  assert(!told({ summary: "" }));
+  assert(told({ summary: one }));
+});
+test("the cover number is the one in the headline, never a count of victims", () => {
+  const f = (title) => figure({ title, summary: "" });
+  assert.deepEqual(f("Airlines cancel 194 flights to the Gulf"), [
+    "194",
+    "flights",
+  ]);
+  assert.deepEqual(f("Startup raises ₹444 cr from 10 investors"), [
+    "₹444",
+    "cr",
+  ]);
+  assert.deepEqual(f("Retail sales rise 4.1 per cent"), ["4.1", "%"]);
+  assert.equal(f("Strikes kill 40 people in the capital"), null);
+  assert.equal(f("Plans for 2027 and beyond"), null);
+  assert.equal(f("Nine BSE 500 stocks gained"), null);
+});
+test("pictures come from the feed item, over https, and never from audio", () => {
+  const m = (url, more) => ({ "@_url": url, ...more });
+  assert.equal(
+    picture({
+      "media:content": [
+        m("https://x.test/a-small.jpg", { "@_width": "140" }),
+        m("https://x.test/a-mid.jpg", { "@_width": "700" }),
+        m("https://x.test/a-huge.jpg", { "@_width": "4000" }),
+      ],
+    }),
+    "https://x.test/a-mid.jpg",
+  );
+  assert.equal(
+    picture({
+      "media:thumbnail": m(
+        "https://ichef.bbci.co.uk/ace/standard/240/cps/a.jpg",
+      ),
+    }),
+    "https://ichef.bbci.co.uk/ace/standard/640/cps/a.jpg",
+  );
+  assert.equal(
+    picture({
+      enclosure: m("https://x.test/a.mp3", { "@_type": "audio/mpeg" }),
+    }),
+    "",
+  );
+  assert.equal(picture({ enclosure: m("http://x.test/plain-http.jpg") }), "");
+  assert.equal(
+    picture({}, '<p><img src="https://x.test/in.jpg?a=1&amp;b=2">'),
+    "https://x.test/in.jpg?a=1&b=2",
+  );
+});
+test("shorts are spread over the day and stop at the daily limit", () => {
+  assert.equal(allowance(0, 0), 10);
+  assert.equal(allowance(80, 0), 0);
+  assert(allowance(300, 12 * 36e5) > 0);
+  assert.equal(allowance(600, 864e5 - 1), 0);
+  let used = 0,
+    last = 0;
+  for (let t = 0; t < 864e5; t += 6e5) {
+    const n = allowance(used, t);
+    used += n;
+    if (n) last = t;
+  }
+  assert(used <= 600 && used > 580);
+  assert(last > 23 * 36e5);
+});
+test("the deck varies topics and subjects", () => {
+  const s = (title, topic, score) => ({
+    title,
+    topic,
+    score,
+    at: 1,
+    summary: "one two three four five six seven eight nine",
+    sources: [r],
+    call: "know",
+    hit: [],
+  });
+  const out = edition(
+    [
+      s("Strikes on Iran widen", 1, 80),
+      s("Iran strikes: what we know", 1, 79),
+      s("Iran vows response to strikes", 0, 78),
+      s("Metro extends evening trains", 7, 70),
+      s("Supermarket opens forty stores", 5, 69),
+    ],
+    3,
+  ).map((x) => x.topic);
+  assert.equal(new Set(out).size, 3);
 });

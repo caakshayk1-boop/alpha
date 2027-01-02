@@ -6,7 +6,7 @@ export function script(s) {
       .replace(/[\*#|]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-  const headline = clean(s.title),
+  const headline = clean(s.short || s.title),
     summary = clean(s.summary),
     impact = clean(s.why);
   // Start with the reported change. Avoid reading a headline twice.

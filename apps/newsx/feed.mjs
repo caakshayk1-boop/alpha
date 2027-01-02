@@ -1,7 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import * as he from "he";
-import { lens } from "./topics.mjs";
-import { hits, judge } from "./signal.mjs";
+import { hits, judge, trim } from "./signal.mjs";
 const google = (q, c = "IN") =>
   "https://news.google.com/rss/search?q=" +
   encodeURIComponent(q + " when:3d") +
@@ -125,6 +124,51 @@ export function match(a, b) {
     n = [...x].filter((w) => y.has(w)).length;
   return n >= 4 && (2 * n) / (x.size + y.size) >= 0.64;
 }
+function body(i) {
+  const raw = [i.description, i["content:encoded"]].map((t) =>
+      he.decode(String(t?.["#text"] ?? t ?? "")),
+    ),
+    texts = raw.map(clean);
+  const text = texts[1].length > texts[0].length * 1.5 ? texts[1] : texts[0];
+  const image = picture(i, raw.join(" "));
+  return {
+    excerpt: text.split(" ").slice(0, 110).join(" "),
+    ...(image ? { image } : {}),
+  };
+}
+/** The picture a publisher attaches to its own feed item, in a size that suits a phone. */
+export function picture(i, html = "") {
+  const all = [
+    i["media:content"],
+    i["media:group"]?.["media:content"],
+    i["media:thumbnail"],
+    i.enclosure,
+  ]
+    .flat()
+    .filter(
+      (m) =>
+        m?.["@_url"] &&
+        !/^(video|audio)/.test(m["@_type"] || m["@_medium"] || ""),
+    )
+    .sort((a, b) => (Number(b["@_width"]) || 1) - (Number(a["@_width"]) || 1));
+  const url = he
+    .decode(
+      String(
+        (all.find((m) => (Number(m["@_width"]) || 0) <= 1400) || all[0])?.[
+          "@_url"
+        ] ||
+          /<img[^>]+src=["']([^"']+)/i.exec(html)?.[1] ||
+          "",
+      ),
+    )
+    .trim();
+  if (
+    !/^https:\/\/[^\s"'<>]{8,500}$/.test(url) ||
+    /\.(mp[34]|svg|gif)\b/i.test(url)
+  )
+    return "";
+  return url.replace(/(ichef\.bbci\.co\.uk\/\w+\/\w+)\/240\//, "$1/640/");
+}
 /** `own` marks a search limited to one publisher, which needs no check on the headline's subject. */
 export function parse(xml, [topic, name, url, own], now = Date.now()) {
   if (xml.length > 2500000 || /<!ENTITY/i.test(xml)) return [];
@@ -178,9 +222,7 @@ export function parse(xml, [topic, name, url, own], now = Date.now()) {
           at,
           source,
           link,
-          excerpt: agg
-            ? ""
-            : clean(i.description).split(" ").slice(0, 60).join(" "),
+          ...(agg ? { excerpt: "" } : body(i)),
           authority: agg ? 0.76 : 0.96,
         },
       ];
@@ -250,8 +292,8 @@ export function cluster(rows, old = [], now = Date.now()) {
         topic: r.topic,
         authority: r.authority,
         sources: [],
-        summary: r.excerpt,
-        why: lens[r.topic],
+        summary: trim(r.excerpt),
+        why: "",
       };
       if (prior?.grew) s.grew = prior.grew;
       if (prior?.ai && prior.title === r.title)
@@ -261,11 +303,15 @@ export function cluster(rows, old = [], now = Date.now()) {
           summary: prior.summary,
           why: prior.why,
           next: prior.next || "",
+          ...(prior.short ? { short: prior.short } : {}),
           ...(prior.type ? { type: prior.type } : {}),
         });
+      if (prior?.skip && prior.title === r.title) s.skip = prior.skip;
+      if (prior?.image) s.image = prior.image;
       s.prior = prior;
       out.push(s);
     }
+    if (!s.image && r.image) s.image = r.image;
     add(s, r);
   }
   // Feeds are short. A publisher that reported the story earlier still counts after its item scrolls away.

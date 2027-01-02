@@ -258,18 +258,21 @@ export default {
       return new Response("Missing", { status: 404 });
     const [type, body] = files[path];
     return new Response(
-      type === "image/png"
+      /^(image\/png|font)/.test(type)
         ? Uint8Array.from(atob(body), (c) => c.charCodeAt(0))
         : body,
       {
         headers: {
           "Content-Type": type,
-          "Cache-Control": "private,no-cache",
+          // The page asks for its files by content hash, so those never go stale.
+          "Cache-Control": url.searchParams.has("v")
+            ? "public,max-age=31536000,immutable"
+            : "private,no-cache",
           "X-Content-Type-Options": "nosniff",
           "X-Frame-Options": "DENY",
           "Referrer-Policy": "no-referrer",
           "Content-Security-Policy":
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+            "default-src 'self'; img-src 'self' https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
         },
       },
     );

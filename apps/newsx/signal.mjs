@@ -96,7 +96,7 @@ const DUE =
   /\b(flights? (\w+ ){0,5}(cancel(l?ed)?|grounded|suspended|diverted)|(cancel(led|s)?|grounds?|suspends?|diverts?) (\w+ ){0,3}flights?|(residents|passengers|travell?ers|commuters|customers|public)\b.{0,40}\b(advised|urged|told|asked) to|deadlines?|last date|due date|takes? effect|effective from|applications? (open|close)s?|mandatory|recalls?|recalled|(to|will) (close|shut|suspend)|outage|visa (rules?|fees?|changes?))\b/i;
 /** Share tips, previews and talking points. Never more than background. */
 export const FLUFF =
-  /\b(what to watch|what you need to know|top picks|stocks? to (buy|watch)|target price|horoscope|quiz|best deals|buy now|multibagger|could soar|watch video|podcast|cartoon)\b/i;
+  /\b(what to watch|what you need to know|top picks|stocks? to (buy|watch)|target price|horoscope|quiz|best deals|buy now|multibagger|could soar|watch video|podcast|cartoon|transfer window)\b|\|\s*(letters?|editorial)\s*$/i;
 /** Steps that only say "keep reading". An empty step is better than one of these. */
 const IDLE =
   /^(monitor|follow|track|watch|stay|keep|await|wait)\b|^(review|read|check|see|look at)( \w+)?( \w+)? (news|updates?|reports?|data|protocols?|details|information|developments?|situation|article|results)\W*$/i;
@@ -176,15 +176,29 @@ export const agenda = (tasks) =>
           ? b.done - a.done
           : (a.due || "9999").localeCompare(b.due || "9999") || a.at - b.at),
     );
-/** Splits the AI answer. Only the brief and its consequence are required. */
-export function readBrief(raw) {
+const figures = (t) =>
+  (String(t || "").match(/\d[\d,]*(?:\.\d+)?/g) || []).map((n) =>
+    n.replace(/,/g, "").replace(/^0+(?=\d)/, ""),
+  );
+/** True when every number in the text also stands in the evidence. */
+export const grounded = (text, evidence) => {
+  const known = new Set(figures(evidence));
+  return figures(text).every((n) => known.has(n));
+};
+/** "People are affected" says nothing. A missing reason is better. */
+const EMPTY_WHY =
+  /^(none|nothing|n\/?a|background only)\b|\b(is|are|may be|could be) (directly |also )?(affected|impacted)\b/i;
+/** Splits the AI answer into a short headline, the brief, its consequence, one step and a call. */
+export function readBrief(raw, evidence) {
   const text = String(raw || "").trim(),
     marks = [
       ...text.matchAll(
-        /(?:^|\n|\s)[*_]*(why(?: it matters)?|do|next step|type)[*_]*:[*_]*\s*/gi,
+        /(?:^|\n|\s)[*_]*(head|brief|why(?: it matters)?|do|next step|type)[*_]*:[*_]*[ \t]*/gi,
       ),
     ].filter(
-      (m) => /^\s*[*_]*(WHY|DO|NEXT|TYPE)/.test(m[0]) || m[0].startsWith("\n"),
+      (m) =>
+        /^\s*[*_]*(HEAD|BRIEF|WHY|DO|NEXT|TYPE)/.test(m[0]) ||
+        m[0].startsWith("\n"),
     );
   const part = {};
   marks.forEach((m, i) => {
@@ -195,22 +209,80 @@ export function readBrief(raw) {
       .replace(/[*_]+$/, "")
       .trim();
   });
-  const summary = (marks.length ? text.slice(0, marks[0].index) : text)
+  const summary = (
+    part.b ?? (marks.length ? text.slice(0, marks[0].index) : text)
+  )
     .trim()
     .split(/\s+/)
-    .slice(0, 60)
+    .slice(0, 70)
     .join(" ");
-  if (summary.length < 15 || !part.w) return null;
+  // A model that has no reason or step to give often leaves the line out.
+  if (summary.length < 15 || (part.w ?? part.b) === undefined) return null;
+  const ok = (t) => !evidence || grounded(t, evidence);
+  if (!ok(summary)) return null;
+  const head = (part.h || "").replace(/[.\s]+$/, ""),
+    size = head.split(/\s+/).length;
   const type = /^(act|watch|know)\b/i.exec(part.t || "")?.[1].toLowerCase();
   const step = part.d || "none";
   const next =
-    /^(none|nothing|n\/?a|no action)\b/i.test(step) || IDLE.test(step)
+    /^(none|nothing|n\/?a|no action)\b/i.test(step) ||
+    IDLE.test(step) ||
+    !ok(step)
       ? ""
       : step.slice(0, 200);
   return {
+    ...(head && size > 2 && size < 16 && ok(head) ? { short: head } : {}),
     summary,
-    why: /^background only\b/i.test(part.w) ? "" : part.w.slice(0, 400),
+    why:
+      !part.w || EMPTY_WHY.test(part.w) || !ok(part.w)
+        ? ""
+        : part.w.slice(0, 300),
     next,
     ...(type ? { type: type === "act" && !next ? "watch" : type } : {}),
   };
+}
+/** Publisher text cut to a short at the end of a sentence where there is one. */
+export function trim(text, max = 50) {
+  const words = String(text || "")
+    .split(" ")
+    .filter(Boolean);
+  if (words.length <= max) return words.join(" ");
+  const cut = words.slice(0, max).join(" "),
+    end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "));
+  return end > cut.length * 0.45 ? cut.slice(0, end + 1) : cut + "…";
+}
+/** Enough text to read in the app, rather than a headline alone. */
+export const told = (s) => !!s.ai || (s.summary || "").split(" ").length > 7;
+/** The one number a story turns on, for the cover of a card with no picture. */
+export function figure(s) {
+  // Never make a headline number of people who were hurt.
+  if (
+    /\b(dead|deaths?|dies|died|kill\w*|injur\w*|casualt\w*|wounded|missing|murder\w*|rape\w*|suicide)\b/i.test(
+      s.title + " " + s.summary,
+    )
+  )
+    return null;
+  const unit =
+      "(?:\\s?(?:lakh crore|crore|cr|lakh|trillion|billion|million|bn|mn|k)\\b)?",
+    tests = [
+      new RegExp("(?:₹|\\$|€|£|Rs\\.? ?|Dh ?|RM ?)\\d[\\d,.]*\\d?" + unit, "i"),
+      /\d[\d,.]*\s?(?:%|per ?cent\b)/i,
+      /(?<![A-Z]{2} |[Nn]ifty |[Tt]op |[\d.,])\b(?!(?:19|20)\d\d\b)\d[\d,]+(?:\.\d+)?\s(?:lakh |crore |million |billion )?(?!(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|and|or|to|of|for|in|on|at|by|as|vs|am|pm|from|with|after|is|are|was|were|per|year|month|day|hour)\b)[a-z]{3,}/,
+    ];
+  for (const t of [s.short, s.title])
+    for (const r of tests) {
+      const m = r.exec(t || "");
+      if (!m) continue;
+      const big = /^(?:₹|\$|€|£|Rs\.? ?|Dh ?|RM ?)?\d[\d,.]*\s?%?/i.exec(
+        m[0],
+      )[0];
+      const rest = m[0].slice(big.length).trim();
+      // "444 crore" of what? Another line may carry the currency.
+      if (/^\d/.test(big) && /^(lakh|crore|million|billion)/.test(rest)) break;
+      return [
+        big.replace(/[.,]$/, "").trim(),
+        /^per ?cent$/i.test(rest) ? "%" : rest,
+      ];
+    }
+  return null;
 }

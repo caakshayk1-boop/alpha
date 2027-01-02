@@ -20,13 +20,3 @@ export const defaults = {
   saved: [],
   onboard: false,
 };
-export const lens = [
-  "Check for changes to Indian policy or household costs.",
-  "Watch for knock-on effects on currencies and supply chains.",
-  "Check sector exposure and company filings before drawing conclusions.",
-  "Track the employers mentioned for finance leadership openings.",
-  "Look for a reporting or content workflow worth testing.",
-  "Compare the demand and margin drivers with your store forecasts.",
-  "Check local travel, business and cost implications in KL.",
-  "Check whether this affects local services or family travel.",
-];

@@ -1,10 +1,5 @@
-import React, {
-  useEffect,
-  useRef,
-  useState,
-  useImperativeHandle,
-  forwardRef,
-} from "react";
+import { useEffect, useRef, useState, useImperativeHandle } from "preact/hooks";
+import { forwardRef } from "preact/compat";
 import {
   Play,
   Pause,
@@ -15,31 +10,10 @@ import {
   AudioLines,
   RotateCcw,
   LoaderCircle,
-} from "lucide-react";
+} from "lucide-preact";
 import { topics } from "../topics.mjs";
 const clock = (n) =>
   Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
-export function Ribbon() {
-  return (
-    <svg
-      className="ribbon"
-      viewBox="0 0 600 130"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      {Array.from({ length: 32 }, (_, i) => (
-        <path
-          key={i}
-          d={`M-20 ${81 + i} C110 ${110 - i * 3} 155 ${10 + i * 4} 275 ${62 + i} S445 ${150 - i * 6} 630 ${12 + i * 3}`}
-          fill="none"
-          stroke={i % 4 === 0 ? "#d4ffff" : "#73f8e6"}
-          strokeOpacity={0.18 + i * 0.01}
-          strokeWidth=".85"
-        />
-      ))}
-    </svg>
-  );
-}
 export const Radio = forwardRef(function Radio(
   { onActive, onStory, onRead },
   ref,
@@ -52,7 +26,7 @@ export const Radio = forwardRef(function Radio(
     [status, set] = useState("idle"),
     [elapsed, progress] = useState(0),
     [length, duration] = useState(0),
-    [full, expand] = useState(true);
+    [full, expand] = useState(false);
   const [voice, V] = useState(
       localStorage.nxVoice === "orion" ? "orion" : "luna",
     ),
@@ -85,7 +59,7 @@ export const Radio = forwardRef(function Radio(
     resume();
     if ("mediaSession" in navigator && window.MediaMetadata)
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: s.title,
+        title: s.short || s.title,
         artist: "NewsX · " + topics[s.topic],
         album: "The briefing",
         artwork: [{ src: "/512.png", sizes: "512x512", type: "image/png" }],
@@ -116,7 +90,6 @@ export const Radio = forwardRef(function Radio(
   useImperativeHandle(ref, () => ({
     start(items, i) {
       queue.current = items.slice();
-      expand(true);
       onActive(true);
       play(i);
     },
@@ -126,9 +99,7 @@ export const Radio = forwardRef(function Radio(
       if (i >= 0) play(i);
       return i >= 0;
     },
-    reveal() {
-      expand(true);
-    },
+    playing: (id) => queue.current[pos.current]?.id === id,
   }));
   useEffect(() => {
     if (!story || !navigator.mediaSession) return;
@@ -200,7 +171,7 @@ export const Radio = forwardRef(function Radio(
                       ? "Preparing audio…"
                       : topics[story.topic] + " · " + (n + 1) + " of " + total}
                 </small>
-                <b>{story.title}</b>
+                <b>{story.short || story.title}</b>
               </div>
             </button>
             {full && (

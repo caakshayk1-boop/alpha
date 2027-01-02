@@ -145,7 +145,7 @@ const AI = process.env.NO_AI
         await new Promise((r) => setTimeout(r, 500));
         return {
           response: messages[0].content.includes("WHY:")
-            ? "Sample brief: the change is confirmed by the supplied reports and the key number is in the headline.\nWHY: It can move costs or plans you own this quarter.\nDO: Check your current forecast against the new figure.\nTYPE: act"
+            ? "HEAD: Sample short headline for this story\nBRIEF: This sample stands in for the short that the AI writes from the publishers' text. It is two or three sentences long and keeps to what the reports say.\nWHY: It can move costs or plans you own this quarter.\nDO: Check your current forecast against the new figure.\nTYPE: act"
             : "Sample answer based on the matching reports [1].",
         };
       },

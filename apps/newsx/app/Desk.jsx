@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check, Copy, RotateCcw, Trash2, ExternalLink } from "lucide-react";
+import { useState } from "preact/hooks";
+import { Check, Copy, RotateCcw, Trash2, ExternalLink } from "lucide-preact";
 import { topics } from "../topics.mjs";
 import { agenda, WHEN } from "../signal.mjs";
 
@@ -64,7 +64,7 @@ export function Note({ task, onSave }) {
         placeholder="Add a note: who, what, by when"
         maxLength={240}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onInput={(e) => setText(e.currentTarget.value)}
       />
       {text.trim() !== task.note && <button>Save</button>}
     </form>
@@ -82,7 +82,7 @@ export function Desk({ tasks, day, busy, update, open, copy }) {
   ].filter((g) => g[1].length);
   if (!groups.length)
     return (
-      <div className="panel empty">
+      <div className="empty">
         <h2>Nothing to act on yet</h2>
         <p>
           Open a story and choose when to act. It lands here with its next step
@@ -93,8 +93,8 @@ export function Desk({ tasks, day, busy, update, open, copy }) {
   return (
     <>
       {groups.map(([name, rows]) => (
-        <div className="group" key={name}>
-          <div className="row">
+        <div className="shelf" key={name}>
+          <div className="sub">
             <h2>{name}</h2>
             {name === groups[0][0] && !!todo.length && (
               <button onClick={copy}>
@@ -102,7 +102,7 @@ export function Desk({ tasks, day, busy, update, open, copy }) {
               </button>
             )}
           </div>
-          <div className="rows">
+          <div className="group">
             {rows.map((t) => (
               <div className={"task " + (t.done ? "finished" : "")} key={t.id}>
                 <button
