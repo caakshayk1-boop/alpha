@@ -25,4 +25,4 @@ html:root .aa-key i{display:inline-block;width:10px;height:10px;border-radius:3p
 html:root .aa-key i[data-k=gain]{background:var(--k-gain)}html:root .aa-key i[data-k=loss]{background:var(--k-loss)}html:root .aa-key i[data-k=flat]{background:var(--k-flat)}
 html:root .aa-key i[data-k=open]{background:var(--k-open)}html:root .aa-key i[data-k=wait]{background:var(--k-wait)}html:root .aa-key i[data-k=paper]{background:var(--k-paper)}
 html:root :is(.scopePer,.scopeBar){background:#121316e6}html:root .scopePer button[aria-pressed=true]{background:var(--accent);color:#000}
-html:root .scopeCard{--text:#F0F0F0;--dim:#8A9099;color:#F0F0F0;color-scheme:dark;background:radial-gradient(circle at 74% 46%,#1B1C21,#121316 46%,#0B0C0E 78%)}html:root .dock a{min-height:44px}
+html:root .scopeCard{--text:#F0F0F0;--dim:#8A9099;color:#F0F0F0;color-scheme:dark;background:radial-gradient(circle at 74% 46%,#1B1C21,#121316 46%,#0B0C0E 78%)}html:root .dock a{min-height:44px!important}
