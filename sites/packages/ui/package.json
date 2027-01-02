@@ -43,7 +43,12 @@
     "./pro/shell": "./src/pro/pro-shell.mjs",
     "./pro/pro.css": "./src/pro/pro.css",
     "./pro/radar-look.css": "./src/pro/radar-look.css",
-    "./look/identity.css": "./src/look/identity.css"
+    "./look/identity.css": "./src/look/identity.css",
+    "./look/askakshay.css": "./src/look/askakshay.css"
   },
-  "description": "The askakshay family design system (light paper, night covers, IBM Plex, saffron for the one action): tokens, base styles and shared components for Alpha, Tripwire and Rulebook."
+  "description": "The askakshay family design system (light paper, night covers, IBM Plex, saffron for the one action): tokens, base styles and shared components for Alpha, Tripwire and Rulebook.",
+  "dependencies": {
+    "@fontsource/fira-sans": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1"
+  }
 }

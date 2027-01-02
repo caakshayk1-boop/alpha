@@ -27,7 +27,12 @@ import '@askakshay/ui/look/identity.css';
 import '../styles/pro-look.css';
 import '../styles/pro-grid.css';
 import '../styles/pro-type.css';
-import '../styles/neon.css';
+import '@fontsource/fira-sans/400.css';
+import '@fontsource/fira-sans/500.css';
+import '@fontsource/fira-sans/700.css';
+import '@fontsource/fira-sans/800.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@askakshay/ui/look/askakshay.css';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
 import AppMore from '@askakshay/ui/components/AppMore.astro';
 import { TABS, MORE, TAB_HREF, tabOf, ACTION } from '../app-hub/nav.ts';
@@ -65,6 +70,7 @@ const backTab = TABS.find((t) => t.id === (lit ?? 'today')) ?? TABS[0];
 const backHref = TAB_HREF(backTab.id);
 void current;
 const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} · Alpha`;
+import ColourKey from '@askakshay/ui/components/ColourKey.astro';
 ---
 <!doctype html>
 <html lang="en-IN" data-site="alpha" data-asof={summary.as_of ?? undefined} data-look="radar" data-id="notebook" data-default-theme="dark" data-pro data-pro-pages>
@@ -108,6 +114,7 @@ const full = title === 'Alpha' ? 'Alpha: research on Indian stocks' : `${title} 
     </header>
     <Search client:idle staticTrigger shortcut={!/^\/map\/?$/.test(Astro.url.pathname)} />
     <div class="pro-statusrow"><a class="pro-status cmd-fresh" href="/status/"><i class="pro-dot" aria-hidden="true"></i><b>Research edition</b><span>{summary.as_of ? ` · close of ${longDate(summary.as_of)}` : ' · date not published'}</span></a></div>
+    <ColourKey />
     {/* The market tape left every inner page (21 Dec 2026): it opened each company with two screens of indices. The market is Radar's. */}
     <div class="app-col">
     {strip && <CoreStrip />}

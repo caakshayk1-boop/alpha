@@ -29,6 +29,12 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@askakshay/ui/look/identity.css';
 import '@fontsource-variable/instrument-sans';
 import '../styles/modern.css';
+import '@fontsource/fira-sans/400.css';
+import '@fontsource/fira-sans/500.css';
+import '@fontsource/fira-sans/700.css';
+import '@fontsource/fira-sans/800.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@askakshay/ui/look/askakshay.css';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
 import Footer from '@askakshay/ui/components/Footer.astro';
 import AppNav from '@askakshay/ui/components/AppNav.astro';
@@ -68,6 +74,7 @@ const backHref = TAB_HREF(backTab.id);
 void current;
 const full = title === 'Tripwire' ? 'Tripwire: rules that fire at the close, on paper' : `${title} · Tripwire`;
 const url = new URL(Astro.url.pathname, Astro.site);
+import ColourKey from '@askakshay/ui/components/ColourKey.astro';
 ---
 <!doctype html>
 <html lang="en-IN" data-site="tripwire" data-look="radar" data-id="tripwire" data-default-theme="dark" data-hub data-pro data-pro-pages>
@@ -137,6 +144,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
       <AppMore name="Tripwire" more={MORE} path={here} />
     </header>
     <div class="pro-statusrow"><a class="pro-status" href="/status/"><i class="pro-dot" aria-hidden="true"></i><b>Rules ran</b><span>{d ? ` · ${longDate(d.asOf)} close` : ' · no night yet'}</span></a></div>
+    <ColourKey />
     {(strip || /^\/(overview|record)\//.test(here)) && <TickerStrip />}
     <div class="app-col">
     {strip && <CoreStrip />}
