@@ -131,6 +131,22 @@ def recover_completed(bars, syms, benchmark, previous_day, prior_prices, at_ist,
     return result
 
 
+def keep_recorded(benchmark, book_days):
+    """Index closes the ledger already holds stay known when the vendor later drops the row.
+
+    1 Jan 2027: Yahoo answered with the Nifty 500 close once, the ledger recorded it, and every later
+    answer lacked that row, so each run stopped with "as_of is older than the ledger's". Only a missing
+    date is filled, and only with the exact close already committed; a close the vendor gives is kept.
+    """
+    kept = []
+    for row in book_days or []:
+        day, close = row.get("date"), row.get("benchmark_close")
+        if isinstance(day, str) and day not in benchmark and positive(close):
+            benchmark[day] = close
+            kept.append(day)
+    return sorted(kept)
+
+
 def positive(value):
     return type(value) in (float, int) and math.isfinite(value) and value > 0
 

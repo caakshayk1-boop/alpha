@@ -4,7 +4,7 @@ A bar missing any of open/high/low/close is dropped, never filled. Prices are sp
 Yahoo's split-adjusted Close), not dividend-adjusted, because paper fills must be prices a person could have seen. Unofficial source; may fail."""
 import json, pathlib, sys, datetime as dt
 import yfinance as yf
-from ledger_nse_fallback import recover_completed, valid_cash_bar
+from ledger_nse_fallback import keep_recorded, recover_completed, valid_cash_bar
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "ledger"
 BENCH = "^CRSLDX"
 
@@ -51,7 +51,10 @@ def main():
     if hasattr(bd.columns, "levels"): bd.columns = bd.columns.get_level_values(0)
     bench = {d: v["c"] for d, v in series(bd, BENCH).items()}
     if not bench: sys.exit("benchmark returned no bars; refusing to write")
-    prev = json.loads((ROOT / "ledger.json").read_text()).get("as_of") if (ROOT / "ledger.json").exists() else None
+    ledger = json.loads((ROOT / "ledger.json").read_text()) if (ROOT / "ledger.json").exists() else {}
+    prev = ledger.get("as_of")
+    kept = keep_recorded(bench, ledger.get("book_days"))
+    if kept: print(f"index closes kept from the ledger, missing from the download: {', '.join(kept)}", file=sys.stderr)
     official = recover_completed(bars, syms, bench, prev, ROOT / "prices",
                                  started.astimezone(dt.timezone(dt.timedelta(hours=5, minutes=30))),
                                  report=lambda msg: print(msg, file=sys.stderr))
