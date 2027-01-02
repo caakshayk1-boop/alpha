@@ -41,7 +41,7 @@ const contents = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].locale
     stats={[
       { k: 'Companies', v: num(s.count), sub: 'in this edition' },
       ...(coverage?.atEdition != null ? [{ k: 'Priced at this close', v: num(coverage.atEdition), sub: coverage.behind ? `${num(coverage.behind)} at the previous close` : 'every priced company' }] : []),
-      { k: 'Sectors', v: num(contents.length), sub: 'open one below the table' },
+      { k: 'Sectors', v: num(contents.filter(([name]) => name !== 'Unclassified').length), sub: 'open one below the table' },
       ...(coverage?.editionDay ? [{ k: 'Edition', v: longDate(coverage.editionDay), sub: 'built from that close' }] : []),
     ]}
     moreLabel="How this table works: score, price basis, the funnel, sectors">

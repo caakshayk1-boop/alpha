@@ -43,7 +43,7 @@ function book(b,lv,open){
  <div class="pnlHero"><span><strong class="${tone(b.total)}">${money(b.total)}</strong><small>${esc(alt)}${b.day?`${alt?' · ':''}<b class="${tone(b.day.value)}">${short(b.day.value)}</b> ${b.curveKind==='total'?'on '+day(b.asOf):'booked on '+day(b.asOf)}`:''}</small></span>${spark(b.curve||[])}</div>
  ${liveLine(lv,open,b.asOf)}<p class="pnlRead">${esc(b.read)}</p>${!b.reconciles&&b.mismatch?`<p class="pnlWarn">${esc(b.mismatch)}</p>`:''}
  <div class="pnlFacts"><span><small>Open · ${b.open.n}</small><b class="${tone(b.open.value)}">${short(b.open.value)}</b></span><span><small>Booked · ${b.booked.n}</small><b class="${tone(b.booked.value)}">${short(b.booked.value)}</b></span>${dd}${b.hit?`<span><small>Hit rate</small><b>${esc(b.hit.text)}</b></span>`:''}</div>
- ${b.up||b.down?`<p class="pnlMovers">${b.up?`<span>Helped most <b>${esc(b.up.sym)}</b> <b class="pos">${short(b.up.value)}</b></span>`:''}${b.down?`<span>Hurt most <b>${esc(b.down.sym)}</b> <b class="neg">${short(b.down.value)}</b></span>`:''}</p>`:''}
+ ${b.up||b.down?`<p class="pnlMovers">${b.up?`<span>Best trade <b>${esc(b.up.sym)}</b> <b class="pos">${short(b.up.value)}</b></span>`:''}${b.down?`<span>Worst trade <b>${esc(b.down.sym)}</b> <b class="neg">${short(b.down.value)}</b></span>`:''}</p>`:''}
  ${b.href?`<a class="pnlLink" href="${esc(b.href)}" rel="noopener">Full P&amp;L on ${esc(b.name)}</a>`:''}
  </article>`
 }

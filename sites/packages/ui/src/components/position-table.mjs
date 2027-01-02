@@ -254,6 +254,9 @@ export function initPositionTables(scope = document) {
     announceSort();
     apply(!!column);
     view.dataset.positionReady = '';
+    /* on a phone the search stays and the other filters open on request */
+    const more = bar.querySelector('[data-pos-filter]');
+    more?.addEventListener('click', () => { const open = bar.toggleAttribute('data-open'); more.setAttribute('aria-expanded', String(open)); });
     bar.hidden = false;
   }
 }

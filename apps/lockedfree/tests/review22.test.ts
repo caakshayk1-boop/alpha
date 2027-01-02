@@ -71,6 +71,6 @@ test('every call in the ledger has its own address, and an open call page agrees
 });
 test('the headline always says whether it is before or after charges, and that it is paper', () => {
   const L = ledger(), m = callModels(L, markFn(), prices).find((x) => x.pick.status === 'open');
-  if (!m) return; assert.match(m.headline, /^Open since \d+ \w{3} 2026 · [+−]?[\d.,]+% before charges at \d+ \w{3} 2026$/); assert.ok(m.shareLine.length <= 44, 'fits the share image');
+  if (!m) return; assert.match(m.headline, /^Open since \d+ \w{3} \d{4} · [+−]?[\d.,]+% before charges at \d+ \w{3} \d{4}$/); assert.ok(m.shareLine.length <= 44, 'fits the share image');
   assert.match(headlineOf({ ...m.row, status: 'pending', entry: null } as any, { ...m.pick, status: 'pending' } as any, L.as_of), /waiting for the next open/);
 });

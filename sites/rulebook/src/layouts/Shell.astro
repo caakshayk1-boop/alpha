@@ -24,6 +24,8 @@ import '@askakshay/ui/pro/radar-look.css';
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource-variable/instrument-sans';
 import '@askakshay/ui/look/identity.css';
+import '@askakshay/ui/app-kit/phone.css';
+import '@askakshay/ui/app-kit/term.css';
 import ribbonBoot from '../scripts/ribbon-boot.js?url&no-inline';
 import { ClientRouter } from 'astro:transitions';
 import SiteHead from '@askakshay/ui/components/SiteHead.astro';
@@ -147,7 +149,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <script src="../scripts/generation-live.ts"></script>
     <script src="../scripts/ribbon.ts"></script>
     <script>import { initAppShell } from '@askakshay/ui/app-shell'; initAppShell();</script>
-    <script>import { proShell } from '@askakshay/ui/pro/shell'; proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.app-col', cards: '.app-col :is(.panel, .card, section.wrap > *)', scroller: '.app > .stage', theme: true });</script>
+    <script>import '@askakshay/ui/components/hash-links.mjs'; import { proShell } from '@askakshay/ui/pro/shell'; proShell({ tabs: '.tabbar-m', active: ':scope > [aria-current]', main: '.app-col', cards: '.app-col :is(.panel, .card, section.wrap > *)', scroller: '.app > .stage', theme: true });</script>
     <ScrollProgress />
   </body>
 </html>

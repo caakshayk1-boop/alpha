@@ -52,7 +52,7 @@ const closeDay=priceDay(r.last_date);
 const closeMove=closeDay!==null && r.stale!==true && f(r.r1d) ? r.r1d : null;
 const basisLabel=screenPriceBasisWord(closeDay, asOf, r.stale===true);
 const atHigh = f(r.from_high) && r.from_high === 0;
-const changes = [['1 week', r.r1w], ['1 month', r.r1m], ['3 months', r.r3m], ['6 months', r.r6m], ['1 year', r.r1y]] as const;
+const changes = [['1 week', '1W', r.r1w], ['1 month', '1M', r.r1m], ['3 months', '3M', r.r3m], ['6 months', '6M', r.r6m], ['1 year', '1Y', r.r1y]] as const;
 const NP = 'Not published';
 /* Per-figure citations (widget revival item 25): every figure block names its source and its as-of, from
    provenance the page's data itself carries — the screen's close day for price figures, the latest dated
@@ -162,7 +162,7 @@ const navItems = [
         <RangeBar value={f(r.price) ? r.price : null} min={has52 ? r.low52 as number : 0} max={has52 ? r.high52 as number : 1} startLabel={has52 ? `₹${num(r.low52, 2)}` : undefined} endLabel={has52 ? `₹${num(r.high52, 2)}` : undefined} label={has52 && f(r.price) ? `Price ₹${num(r.price, 2)} in a 52-week range of ₹${num(r.low52, 2)} to ₹${num(r.high52, 2)}` : '52-week range not published'} emptyText="52-week range not published" />
       </div>
       <ul class="co-returns" aria-label="Price change">
-        {changes.map(([k, v]) => <li><span class="kit-k">{k}</span>{f(v) ? <b class={dir(v)}>{pct(v, 1)}</b> : <b class="is-empty">Not published</b>}</li>)}
+        {changes.map(([k, short, v]) => <li><span class="kit-k"><span class="co-long">{k}</span><span class="co-short" aria-hidden="true">{short}</span></span>{f(v) ? <b class={dir(v)}>{pct(v, 1)}</b> : <b class="is-empty">Not published</b>}</li>)}
       </ul>
       <div class="co-act"><Follow sym={r.sym} client:idle /><CompareToggle sym={r.sym} name={r.name} client:idle /><a class="btn" href={companyHref(r.sym) + 'chart/'}>Open chart</a><a class="btn" href="https://lockedfree.askakshay.com/gate/">Practise on paper</a></div>
     </div>

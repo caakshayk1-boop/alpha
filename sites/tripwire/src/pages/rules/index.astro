@@ -1,4 +1,5 @@
 ---
+import PageTabs from '@askakshay/ui/components/PageTabs.astro';
 import Shell from '../../layouts/Shell.astro';
 import Chapter from '@askakshay/ui/components/Chapter.astro';
 import { tw, lastDay, backtest, screenForStatus } from '../../lib/load.ts';
@@ -28,10 +29,12 @@ const current = new Map(engineScorecards(L, lv).map((c) => [c.id, c]));
     <p class="t-standfirst">Every observation starts with one of these rules on a recorded close. Settings are fixed for the published run; changes are versioned, and past trades keep the version they ran under.</p>
     <nav class="toc" aria-label="Rules">{ENGINES.map((e) => <a href={`#${e.id}`}>{e.name}{e.retired ? ' (retired)' : ''}</a>)}<a href="#elig">Who may be considered</a><a href="#exits">Exits</a></nav></section>
 
+  <PageTabs label="The rules" tabs={[...ENGINES.filter((e) => !e.retired).map((e) => ({ id: e.id, label: e.id === 'QLT' ? 'Quality' : e.name })), { id: 'who', label: 'Who and when' }, { id: 'retired', label: 'Retired' }]} />
+
   <div class="wrap rules">{ENGINES.map((e) => { const s = line(e.id), f = d?.engines?.[e.id], card = current.get(e.id); const ev = engineEvidence(e.id, bt);
     const how = e.id === 'ST' ? e.how.map((point, i) => i === 1 ? `The nightly book requires ${DEFAULT_AGREEMENT.ST} of 3 checks to support a long entry, along with liquidity and a stop within ${e.maxStopPct}%. This is the published nightly setting, not a visitor control.` : point) : e.how;
     const correction = (Array.isArray(corrections) ? corrections : []).find((c) => c?.engine === e.id);
-    return <article class={`panel rule ${e.retired ? 'retired' : ''}`} id={e.id} aria-labelledby={`${e.id}-h`}>
+    return <article class={`panel rule ${e.retired ? 'retired' : ''}`} id={e.id} aria-labelledby={`${e.id}-h`} data-ptab={e.retired ? 'retired' : e.id}>
       <header class="rule-top"><div><h2 id={`${e.id}-h`} class="t-section">{e.name}</h2><p class="t-standfirst">{e.line}</p></div>
         <span class="asof">{e.retired ? `Retired ${longDate(e.retired)}; its trades stay in the stored file, out of every figure` : `Holds up to ${e.horizon} sessions`}</span></header>
       <div class="rule-body">
@@ -47,16 +50,16 @@ const current = new Map(engineScorecards(L, lv).map((c) => [c.id, c]));
       </div>
     </article>; })}</div>
 
-  <Chapter id="elig" title="Who may be considered" sub={`Version ${cur.id}, in force since ${longDate(cur.from)}. Each night’s run uses the version for its own data day.`}>
+  <div class="ptab" data-ptab="who"><Chapter id="elig" title="Who may be considered" sub={`Version ${cur.id}, in force since ${longDate(cur.from)}. Each night’s run uses the version for its own data day.`}>
     <div class="grid-2">
       <div class="panel pad"><p>{cur.summary}</p><ol>{cur.steps.map((s) => <li>{s.label}</li>)}</ol></div>
       <div class="panel pad"><h3 class="t-heading">Every version</h3><ul class="vers">{RULES.map((x) => <li><b>{x.id}</b>, from {x.from === '0000-00-00' ? 'the start' : longDate(x.from)}<small>{x.summary}</small></li>)}</ul></div>
     </div>
-  </Chapter>
+  </Chapter></div>
 
-  <Chapter id="exits" title="Exits" sub="Each rule sets an exact maximum hold. From 28 Dec 2026 a trade ends at its stop or its time limit; the targets below apply only to picks made before then.">
+  <div class="ptab" data-ptab="who"><Chapter id="exits" title="Exits" sub="Each rule sets an exact maximum hold. From 28 Dec 2026 a trade ends at its stop or its time limit; the targets below apply only to picks made before then.">
     <div class="panel table-box" tabindex="0"><table class="tbl tbl-stack"><thead><tr><th scope="col">Style</th><th scope="col">Rules</th><th scope="col">Target band</th><th scope="col" class="r">First target</th><th scope="col" class="r">Second target</th></tr></thead>
       <tbody>{STYLES.map((s) => <tr><th scope="row">{s.label}</th><td data-label="Rules">{ENGINES.filter((e) => !e.retired && styleOf(e.horizon) === s.id).map((e) => `${e.name} (max ${e.horizon} sessions)`).join(', ') || 'none live'}</td><td data-label="Target band">{s.sessions}</td><td class="r" data-label="First target">{s.t1}R</td><td class="r" data-label="Second target">{s.t2}R</td></tr>)}</tbody></table></div>
     <p class="asof note">A pick is bought at the next session's open plus slippage, and skipped if that open is more than 2% above the signal close or at or below the stop. R is the distance from that fill to the written stop. From the 28 Dec 2026 close no profit is booked early: the whole position is held until the stop or the time limit, because selling half at the first target did about 11% worse in the two-month replay. Picks made before then keep the targets in this table: half sold at the first target with the stop moved up to the fill price, the rest at the second target, that stop or the time limit. The old targets keep running on paper beside the live rules for comparison. The book holds at most {SECTOR_CAP} positions per sector, 50 in all, and never two in one name. After a stop-out no rule may buy that name for 10 sessions, and a rule may buy the same name at most twice in 30 days. From 29 Dec 2026 only the book's own entries count toward that limit, so a name the book never bought is not locked out. Daily prices cannot show the order of events inside a session; where a stop and a target fall on the same day, the stop is taken.</p>
-  </Chapter>
+  </Chapter></div>
 </Shell>

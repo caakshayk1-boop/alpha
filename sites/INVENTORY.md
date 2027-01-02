@@ -140,6 +140,15 @@ three sites fall back to empty/default state — no page breaks, and no surface 
 | `tripwire:guardrails:breaches:v1` | local | Per-rule breach records `{trippedOn, acknowledgedAt, cooloffUntil}` for the Guardrail Board's acknowledge / cool-off actions | `src/scripts/guardrails.ts` | Verified via helper; failure → the action lasts for this view only |
 | `rulebook-prototype/1` | local | Freedom Planner prototype: the visitor's end-screen tap + this device's tally (hidden /prototype/ routes only) | `src/scripts/prototype-next.ts` | Verified via helper; a tap is shown as counted only on read-back. New key added 6 Dec 2026 for the Phase 2 hypothesis test; no existing key renamed or migrated |
 
+### Radar (`apps/radar`)
+
+Radar keeps its keys under `rd:`. These rows begin with the keys added on 2 Jan 2027; its older keys (`rd:saved`, `rd:notes`, `rd:alerts`, `rd:lots`, settings and caches) predate this table.
+
+| Key | Where | What | Written by | Failure |
+|---|---|---|---|---|
+| `rd:practice` | local | The paper practice account: start size, cash, open trades, waiting orders, results, daily values | `apps/radar/dist/flow.mjs` `keep()`; rules in `practice.mjs` | Read back before success is claimed; otherwise the page says the change lasts until Radar closes |
+| `rd:replays` | local | The last 60 chart replay results: company, your result, holding's result, time | `apps/radar/dist/flow.mjs` `finish()` | Guarded; the app says storage is unavailable |
+
 ### Not storage keys
 
 Each site ships a service worker (`public/sw.js`) with its own cache storage for the app shell and offline

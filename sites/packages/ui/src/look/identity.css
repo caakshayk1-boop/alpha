@@ -35,8 +35,8 @@ html[data-id=tripwire][data-look]{
   --pro-page:#f2f1ed !important;--paper:#f2f1ed !important;--bg:#f2f1ed !important;
   --surface:#fff !important;--card:#fff !important;--paper-2:#ecebe6 !important;--surface-2:#ecebe6 !important;--tile:#ecebe6 !important;
   --ink:#121620 !important;--ink-2:#5b6270 !important;--ink-3:#5b6270 !important;--line:#d9d7cf !important;--rule:#d9d7cf !important;
-  --aura:#d9730d !important;--accent:#b45d06 !important;--tint:#fbe3c4 !important;--core:#121a2b !important;--bloom:#3a2a14 !important;
-  --up:#0f8a5f !important;--down:#c8382e !important;--pass:#0f8a5f !important;--block:#c8382e !important;--tw-grid:#00000009;
+  --aura:#d9730d !important;--accent:#a35204 !important;--tint:#fbe3c4 !important;--core:#121a2b !important;--bloom:#3a2a14 !important;
+  --up:#0b7a52 !important;--down:#c8382e !important;--pass:#0b7a52 !important;--block:#c8382e !important;--tw-grid:#00000009;
 }
 html[data-id=tripwire][data-look][data-theme=dark]{
   --pro-page:#070a12 !important;--paper:#070a12 !important;--bg:#070a12 !important;
@@ -176,11 +176,7 @@ html[data-id=tripwire] main :is(.kit-ph-eyebrow,.t-kicker,.t-eyebrow){font-famil
 html[data-id=ledger] body{background:radial-gradient(120% 70% at 50% -10%,transparent 55%,color-mix(in oklab,var(--brass) 10%,transparent)),repeating-linear-gradient(var(--bg) 0 31px,var(--lg-rule) 31px 32px) !important;background-attachment:fixed !important}
 /* The line writes itself by a wipe, not a dash. These strokes do not scale with the chart, so a dash is measured in screen
    pixels: on a wide screen it ran out early and hid the book's last days (25 Dec 2026). */
-html[data-id=ledger] .rb .rb-curve polyline{animation:id-wipe .3s .06s cubic-bezier(.2,.8,.2,1) both}
-html[data-id=ledger] .rb .rb-curve .rb-bench{stroke-dasharray:5 4;animation:id-fade .24s .12s ease-out both}
 @keyframes id-wipe{from{clip-path:inset(-20% 100% -20% 0)}to{clip-path:inset(-20% -2% -20% 0)}}
-html[data-id=ledger] .rb .hero .rb-curve .rb-ret{stroke:var(--aura);stroke-width:2.6}
-html[data-id=ledger] .rb .hero .rb-curve .rb-bench{stroke:#ffffffa6}
 html[data-id=ledger] .rb .rb-split{animation:id-fade .24s .06s ease-out both}
 html[data-id=ledger] .rb .rb-book .rb-num{animation:id-rise .28s cubic-bezier(.2,.8,.2,1) both}
 html[data-id=ledger] .rb .feed .fc-due{animation:id-rise .28s cubic-bezier(.2,.8,.2,1) both}

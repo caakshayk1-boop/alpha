@@ -5,13 +5,20 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
-from ledger_nse_fallback import parse_archive, parse_csv, patch_missing, recover_completed
+from ledger_nse_fallback import keep_recorded, parse_archive, parse_csv, patch_missing, recover_completed
 
 P, D = "2026-12-01", "2026-12-02"
 HEADER = "TradDt,BizDt,Sgmt,Src,FinInstrmTp,TckrSymb,SctySrs,OpnPric,HghPric,LwPric,ClsPric,PrvsClsgPric,TtlTradgVol\n"
 ROW = f"{D},{D},CM,NSE,STK,ACME,EQ,101,105,99,104,100,20\n"
 
 class NseFallbackTest(unittest.TestCase):
+    def test_a_recorded_index_close_survives_the_vendor_dropping_it(self):
+        bench = {P: 100.0}
+        days = [{"date": P, "benchmark_close": 999}, {"date": D, "benchmark_close": 101.5}, {"date": D, "benchmark_close": 101.5}, {"date": "2026-12-03", "benchmark_close": None}]
+        self.assertEqual(keep_recorded(bench, days), [D])
+        self.assertEqual(bench, {P: 100.0, D: 101.5})
+        self.assertEqual(keep_recorded(bench, None), [])
+
     def test_exact_final_archive_and_valid_bar(self):
         member = "BhavCopy_NSE_CM_0_0_0_20261202_F_0000.csv"
         buf = io.BytesIO()

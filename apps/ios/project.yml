@@ -1,0 +1,88 @@
+# One native shell, three apps. Generate the Xcode project with `xcodegen` (the project file is not committed).
+name: Family
+options:
+  bundleIdPrefix: com.askakshay
+  deploymentTarget: {iOS: "16.4"}
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targetTemplates:
+  App:
+    type: application
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: ${target_name}
+    info:
+      path: Generated/${target_name}-Info.plist
+      properties:
+        CFBundleDisplayName: ${target_name}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {UIColorName: Launch, UIImageName: LaunchMark}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIViewControllerBasedStatusBarAppearance: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        WKAppBoundDomains: ["${host}"]
+        FamilyHost: ${host}
+        FamilyAlerts: ${alerts}
+        FamilyOwnGestures: ${own_gestures}
+targets:
+  Radar:
+    templates: [App]
+    templateAttributes: {host: radar.askakshay.com, alerts: "YES", own_gestures: "YES"}
+    info:
+      properties:
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.askakshay.radar.alerts]
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: com.askakshay.radar}}
+  Tripwire:
+    templates: [App]
+    templateAttributes: {host: tripwire.askakshay.com, alerts: "NO", own_gestures: "NO"}
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: com.askakshay.tripwire}}
+  Rulebook:
+    templates: [App]
+    templateAttributes: {host: lockedfree.askakshay.com, alerts: "NO", own_gestures: "NO"}
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: com.askakshay.lockedfree}}
+  RulesTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/AlertRuleTests.swift, Shared/AlertRule.swift]
+    settings: {base: {GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.askakshay.rules.tests}}
+  RadarUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/LaunchTests.swift]
+    dependencies: [{target: Radar}]
+    settings: {base: {GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.askakshay.radar.uitests, TEST_TARGET_NAME: Radar}}
+  TripwireUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/LaunchTests.swift]
+    dependencies: [{target: Tripwire}]
+    settings: {base: {GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.askakshay.tripwire.uitests, TEST_TARGET_NAME: Tripwire}}
+  RulebookUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/LaunchTests.swift]
+    dependencies: [{target: Rulebook}]
+    settings: {base: {GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.askakshay.rulebook.uitests, TEST_TARGET_NAME: Rulebook}}
+schemes:
+  Radar: {build: {targets: {Radar: all}}, test: {targets: [RulesTests, RadarUITests]}}
+  Tripwire: {build: {targets: {Tripwire: all}}, test: {targets: [TripwireUITests]}}
+  Rulebook: {build: {targets: {Rulebook: all}}, test: {targets: [RulebookUITests]}}

@@ -11,7 +11,9 @@ import { DetailPanel, ReviewCard } from '@askakshay/ui/components/ReviewCard.tsx
    closes, before charges, and says so. Paper only: nothing here is an order or advice. */
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Roll, Icon, Sheet, fmt, useHydrated } from '@askakshay/ui/app-kit/ui';
+import BookChart from './BookChart.tsx';
 import { liveMove, track, flag, feed, rs, tone, daysTo, dmy, entryMark, markLabel, sameBasis, markedPortfolio, type RbData, type Entry, type EntryMark, type EntryMarks, type QuoteState, type Card } from './logic.ts';
+import { reachable } from '@askakshay/ui/reachable';
 import { PAPER_QUOTE_REFRESH_MS, quoteChannel, siteQuotes } from '@askakshay/ui/nse-quotes';
 import { TABS, MORE, ACTION, type Tab } from './nav.ts';
 import { lastVisit, proShell } from '@askakshay/ui/pro/shell';
@@ -36,7 +38,7 @@ function useQuotes(syms: string[]) {
   const [offline, setOffline] = useState(false);
   const key = syms.join(',');
   useEffect(() => {
-    const connection = () => setOffline(!navigator.onLine);
+    const connection = () => { if (!navigator.onLine) setOffline(true); else void reachable().then((ok) => setOffline(!ok)); };
     connection();
     window.addEventListener('online', connection); window.addEventListener('offline', connection);
     if (!key) return () => { window.removeEventListener('online', connection); window.removeEventListener('offline', connection); };
@@ -185,23 +187,6 @@ function useSinceVisit(d: RbData): StackCard | null {
   ], source: 'Kept only on this device' };
 }
 
-/* The book against the Nifty 500 on one scale (20 Dec 2026): the ledger's own curve solid, the benchmark dashed. */
-function LedgerCurve({ pts }: { pts: RbData['curve'] }) {
-  const xs = pts.filter((x) => x.ret != null);
-  if (xs.length < 2) return null;
-  const vals = xs.flatMap((x) => [x.ret!, ...(x.bench != null ? [x.bench] : [])]);
-  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = hi - lo || 1, W = 640, H = 110;
-  const at = (i: number, v: number) => `${((i / (xs.length - 1)) * W).toFixed(1)},${(H - 6 - ((v - lo) / span) * (H - 12)).toFixed(1)}`;
-  const line = (f: (x: (typeof xs)[number]) => number | null) => xs.map(f).map((v, i) => (v == null ? null : at(i, v))).filter(Boolean).join(' ');
-  const zero = (H - 6 - ((0 - lo) / span) * (H - 12)).toFixed(1);
-  return (
-    <svg className="rb-curve" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="The book's return against the Nifty 500's, close by close">
-      <line x1="0" x2={W} y1={zero} y2={zero} className="rb-zero" />
-      <polyline points={line((x) => x.bench)} className="rb-bench" />
-      <polyline points={line((x) => x.ret)} className="rb-ret" />
-    </svg>
-  );
-}
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /* The weekly screens use Friday's close and are normally published on the Saturday after it. */
 const lastRunOf = (d: RbData) => d.screens.map((s) => s.runDate).filter((x): x is string => !!x).sort().pop() ?? d.asOf;
@@ -253,9 +238,8 @@ function Today(p: P) {
             : p.offline ? 'Offline · published close' : settled ? 'Market closed · published close' : !p.checked ? 'Checking for later quotes…' : estimate.covered ? `Quotes for ${estimate.covered}/${estimate.total} entries · showing the close` : 'Published close · no later quotes'}</p>
         </div>
         <p className="rb-basis rb-filed"><span>Book value at the {d.asOf ? dmy(d.asOf).replace(/ \d{4}$/, '') : 'latest'} close, after charges</span><b hidden={estimate.equity==null}>{rs(d.account.equity)}</b></p>
-        <p className="rb-cmp">{d.account.sinceStart != null ? <span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b> since the record began</span> : <span>The record has just begun</span>}{d.account.bench != null && <span className="muted">Nifty 500 <b>{fmt.pct(d.account.bench)}</b></span>}</p>
-        <LedgerCurve pts={d.curve} />
-        <p className="rb-legend"><span data-k="book">The book</span><span data-k="nifty">Nifty 500</span></p>
+        <BookChart pts={d.curve} />
+        {d.account.sinceStart == null && <p className="rb-basis">The record has just begun.</p>}
         <ul className="rb-split" aria-label="Where the book stands. Tap a figure for what is in it.">
           <li><SplitBtn k="shares" at={split} set={setSplit}><span>In shares · {d.open.length} {d.open.length === 1 ? 'holding' : 'holdings'}{d.waiting.length > 0 ? `, ${d.waiting.length} waiting` : ''}</span><b>{rs(d.account.shares)}</b></SplitBtn></li>
           <li><SplitBtn k="cash" at={split} set={setSplit}><span>Cash</span><b>{rs(d.account.cash)}</b></SplitBtn></li>
@@ -518,12 +502,13 @@ function Screens(p: P) {
 function Record(p: P) {
   const { d } = p;
   const [n, setN] = useState(10);
-  const curve = useMemo(() => { const pts = d.curve.filter((x) => x.ret != null); return { full: { t: pts.map((x) => Date.parse(x.d + 'T10:00:00Z') / 1000), c: pts.map((x) => x.ret as number) } }; }, [d.curve]);
+  /* The starting capital is the first peak, so a book that has only ever fallen still shows its fall. */
+  const fall = useMemo(() => { let best = 0; return d.curve.map((x) => { if (x.ret == null) return { ...x, dd: null }; best = Math.max(best, x.ret); return { ...x, dd: x.ret - best }; }); }, [d.curve]);
   return (
     <>
       <section className="card hero" aria-label="The record">
         <div className="hero-head"><span>Return since the start, after charges</span><b data-tone={tone(d.account.sinceStart)}>{fmt.pct(d.account.sinceStart)}</b></div>
-        <div className="ss-chart">{curve.full.t.length > 1 ? <PowerChart name="Return on starting capital" unit="value" size="sheet" data={curve} format={pctWords} axis={(v) => `${v.toFixed(Math.abs(v) >= 10 || v === 0 ? 0 : 1).replace('-', '−')}%`} seriesLabel="Return on starting capital" /> : <p className="muted chart-empty">The curve starts with the second close.</p>}</div>
+        {d.curve.filter((x) => x.ret != null).length > 1 ? <BookChart pts={fall} under="fall" /> : <p className="muted chart-empty">The curve starts with the second close.</p>}
         <div className="ss-grid">
           <Fact k="Average hold" v={d.stats.avgHold != null ? `${d.stats.avgHold} days` : '—'} /><Fact k="Best close" v={rs(d.stats.best, true)} tone={tone(d.stats.best)} /><Fact k="Worst close" v={rs(d.stats.worst, true)} tone={tone(d.stats.worst)} />
         </div>

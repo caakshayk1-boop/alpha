@@ -22,9 +22,6 @@ html[data-id=ledger] .rb .card.hero :is(.rb-basis,.hero-cap,.muted){color:var(--
 .rb .rb-stmt-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font:650 12px/1.4 var(--text);color:var(--accent);margin-bottom:8px}
 .rb .rb-stmt-head span:first-child{text-transform:uppercase;letter-spacing:.09em}
 html[data-id=ledger] .hub.rb .rb-book .rb-num{font:650 clamp(34px,8vw,49px)/1.12 var(--display)!important;letter-spacing:-.045em!important;margin:5px 0 8px}
-html[data-id=ledger] .rb .hero .rb-curve{background:repeating-linear-gradient(0deg,transparent 0 25px,var(--line) 25px 26px);height:86px;margin-block:12px 8px}
-html[data-id=ledger] .rb .hero .rb-curve .rb-ret{stroke:var(--accent)!important;stroke-width:2.7}
-html[data-id=ledger] .rb .hero .rb-curve .rb-bench{stroke:var(--ink-2)!important}
 html[data-id=ledger] .rb .rb-split{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;border-top:1px solid var(--line);padding-top:14px}
 .rb .rb-split li{align-content:space-between;gap:5px}
 .rb .rb-split li b{font:620 clamp(15px,4vw,19px)/1.15 var(--text);letter-spacing:-.01em;white-space:normal;overflow-wrap:anywhere}
@@ -45,10 +42,6 @@ html[data-id=ledger] .rb .hub-aside .pos-px{justify-self:end}
 .rb .rb-filed{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;align-items:baseline}
 .rb .rb-filed b{color:var(--ink);font-variant-numeric:tabular-nums}
 .rb .rb-filed b[hidden]{display:inline;visibility:hidden}
-.rb .rb-legend{display:flex;gap:16px;margin:0;font:500 12px/1.4 var(--text);color:var(--ink-2)}
-.rb .rb-legend span{display:inline-flex;align-items:center;gap:6px}
-.rb .rb-legend span::before{content:'';width:18px;border-top:2.5px solid var(--accent)}
-.rb .rb-legend [data-k=nifty]::before{border-top:2px dashed var(--ink-2)}
 .rb .rb-how{margin-top:10px;border-top:1px solid var(--line);font:500 13px/1.5 var(--text);color:var(--ink-2)}
 .rb .rb-how summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font-weight:600}
 .rb .rb-how summary::-webkit-details-marker{display:none}

@@ -14,9 +14,21 @@ export function initCardTables(scope = document) {
       for (const [name, panel] of panels) panel.hidden = name !== which;
     };
     for (const b of buttons) b.addEventListener('click', () => show(b.dataset.ctShow));
+    for (const card of wrap.querySelectorAll('.ct-card:has(> dl)')) fold(card);
     wrap.dataset.ctReady = '';
   }
   clipLists(scope);
+}
+
+/** A card folds to one line, name and result, and opens on a tap (2 Jan 2027): ten fields each made a list of forty unreadable. */
+let folds = 0;
+function fold(card) {
+  const top = card.querySelector('.ct-top'), dl = card.querySelector('dl'); if (!top || !dl) return;
+  const name = (card.querySelector('.ct-name')?.textContent ?? '').trim(), btn = document.createElement('button');
+  dl.id ||= `ct-more-${++folds}`;
+  btn.type = 'button'; btn.className = 'ct-open'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', dl.id); btn.setAttribute('aria-label', `All figures for ${name}`);
+  btn.addEventListener('click', () => btn.setAttribute('aria-expanded', String(card.toggleAttribute('data-open'))));
+  card.dataset.fold = ''; card.append(btn);
 }
 
 /** Long phone lists (20 Dec 2026): a card list, or any list marked [data-clip="N"], shows its first N items

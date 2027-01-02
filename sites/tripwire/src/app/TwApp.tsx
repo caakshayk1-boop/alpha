@@ -1,3 +1,4 @@
+import { reachable } from '@askakshay/ui/reachable';
 import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
@@ -96,11 +97,15 @@ function usePublished(d: TwData) {
 function useConnection() {
   const [status, setStatus] = useState<{ now: number | null; offline: boolean }>({ now: null, offline: false });
   useEffect(() => {
-    const update = () => setStatus({ now: Date.now(), offline: !navigator.onLine });
+    let live = true;
+    const update = () => {
+      setStatus((s) => ({ now: Date.now(), offline: s.offline || !navigator.onLine }));
+      if (document.visibilityState !== 'hidden') void reachable().then((ok) => { if (live) setStatus({ now: Date.now(), offline: !ok }); });
+    };
     update();
     const timer = window.setInterval(update, 30_000);
     window.addEventListener('online', update); window.addEventListener('offline', update);
-    return () => { window.clearInterval(timer); window.removeEventListener('online', update); window.removeEventListener('offline', update); };
+    return () => { live = false; window.clearInterval(timer); window.removeEventListener('online', update); window.removeEventListener('offline', update); };
   }, []);
   return status;
 }

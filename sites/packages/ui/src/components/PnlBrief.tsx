@@ -64,7 +64,7 @@ export function BookBrief({ b, link = true, linkLabel, live, open = false }: { b
           : dd ? <div><dt>Deepest fall</dt><dd data-tone="down">{dd}</dd></div> : null}
         {b.hit && <div><dt>Hit rate</dt><dd>{b.hit.text}</dd></div>}
       </dl>
-      {(b.up || b.down) && <p className="pb-movers">{b.up && <span>Helped most <b>{b.up.sym}</b> <b data-tone="up">{short(b.up.value)}</b></span>}{b.down && <span>Hurt most <b>{b.down.sym}</b> <b data-tone="down">{short(b.down.value)}</b></span>}</p>}
+      {(b.up || b.down) && <p className="pb-movers">{b.up && <span>Best trade <b>{b.up.sym}</b> <b data-tone="up">{short(b.up.value)}</b></span>}{b.down && <span>Worst trade <b>{b.down.sym}</b> <b data-tone="down">{short(b.down.value)}</b></span>}</p>}
       {link && b.href && <a className="pb-link" href={b.href}>{linkLabel ?? `Full P&L on ${b.name}`}</a>}
     </article>
   );

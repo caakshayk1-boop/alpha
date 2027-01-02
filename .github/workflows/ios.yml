@@ -1,0 +1,46 @@
+name: iOS apps
+# Builds the Radar, Tripwire and Rulebook apps for the simulator, runs their tests and keeps the screenshots.
+# It signs nothing and sends nothing to Apple: that needs the owner's developer account (apps/ios/README.md).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['apps/ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [Radar, Tripwire, Rulebook]
+    defaults:
+      run:
+        working-directory: apps/ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Build and test on a simulator
+        run: |
+          set -o pipefail
+          phone=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name']][-1])")
+          xcodebuild test -project Family.xcodeproj -scheme ${{ matrix.app }} -destination "id=$phone" -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: .*Shared|Test Case|TEST|BUILD|passed|failed" || { tail -60 build.log; exit 1; }
+      - name: Check a release build for devices compiles
+        run: |
+          set -o pipefail
+          xcodebuild build -project Family.xcodeproj -scheme ${{ matrix.app }} -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|BUILD"
+      - name: Collect screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-${{ matrix.app }}
+          path: apps/ios/build/shots
+          if-no-files-found: ignore
+          retention-days: 14

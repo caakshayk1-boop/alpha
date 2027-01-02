@@ -77,7 +77,7 @@ html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][
 html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>:is(a,button){border-radius:999px !important;border:0 !important;background:transparent !important;color:var(--ink-2) !important;min-height:48px}
 html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>:is(a,button) span{font:500 11px/1.1 var(--display) !important}
 html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>[aria-current]{background:color-mix(in oklab,var(--lit) 14%,transparent) !important;color:var(--ink) !important}
-html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>[aria-current] svg{color:var(--lit);stroke:var(--lit)}
+html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>[aria-current] svg{color:var(--lit);stroke:var(--lit) !important}
 html[data-id=tripwire][data-site=tripwire][data-theme=dark]:root .tabbar-m[data-dock][data-dock][data-dock]>[aria-current] svg{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--n-accent) 60%,transparent))}
 /* Wide screens: the side rail in the same language */
 html[data-id=tripwire][data-site=tripwire] .tw .hub-rail{background:color-mix(in oklab,var(--card) 70%,transparent) !important;border-right:1px solid var(--hair) !important}

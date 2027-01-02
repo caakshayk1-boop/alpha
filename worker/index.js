@@ -17,6 +17,7 @@ import { equityQuoteCache } from './quote-cache.js';
 import { Waitlist, waitlist } from './waitlist.js';
 import { readFamily, readHub, useMirror } from './family.js';
 import { readPnl } from './pnl.js';
+import { finished, roll } from './regime.mjs';
 import { extractFeedDate } from './feed-date.js';
 import { PROMPTS, cleanThesis, factsForCompare, factsForFiling, factsForMove, factsForWatchlist, noIdentifiedCause, parseSuggestions, validateEntities, validateFiling, validateThesis } from './askalpha.js';
 
@@ -92,6 +93,20 @@ async function feed(name) {
   } catch (e) {
     return json({ ok: false, error: `feed fetch failed: ${e.message}` }, 502);
   }
+}
+
+/** The market-state feed, brought to the newest finished Nifty close when the published one is a session behind (worker/regime.mjs). */
+async function regimeNow() {
+  const r = await fetch(FEEDS.regime, { cf: { cacheTtl: 600, cacheEverything: true }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error(`upstream ${r.status}`);
+  const feed = await r.json();
+  try {
+    const y = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=5y&interval=1d', { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, cf: { cacheTtl: 600, cacheEverything: true }, signal: AbortSignal.timeout(6000) });
+    return y.ok ? roll(feed, finished((await y.json())?.chart?.result?.[0])) : feed;
+  } catch { return feed; }
+}
+async function regime() {
+  try { return json(await regimeNow(), 200, 'public, max-age=300, s-maxage=600'); } catch { return feed('regime'); }
 }
 
 // ── one company, sliced out of the big feeds ────────────────────────────
@@ -218,6 +233,7 @@ async function feedDate(url) {
   const name = url.searchParams.get('name') ?? '';
   if (!Object.hasOwn(FEEDS, name)) return json({ ok: false, error: 'unknown feed' }, 404);
   try {
+    if (name === 'regime') return json({ ok: true, name, ...extractFeedDate(name, JSON.stringify(await regimeNow())), at: new Date().toISOString() }, 200, 'public, max-age=300, s-maxage=600');
     const r = await fetch(FEEDS[name], { cf: { cacheTtl: 600, cacheEverything: true }, signal: AbortSignal.timeout(20000) });
     if (!r.ok) return json({ ok: false, error: `upstream ${r.status}` }, 502);
     const d = extractFeedDate(name, await r.text());
@@ -921,7 +937,7 @@ export default {
         if (own.status === 200) return withHeaders(new Response(own.body, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } }));
       }
       if (name === 'fiidii' && request.method !== 'GET') return json({ ok: false, error: 'GET only' }, 405);
-      return feed(name);
+      return name === 'regime' ? regime() : feed(name);
     }
     const cm = url.pathname.match(/^\/c\/([A-Za-z0-9&-]{1,20})\.json$/);
     if (cm) {

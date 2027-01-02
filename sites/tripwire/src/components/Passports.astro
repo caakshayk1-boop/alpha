@@ -32,7 +32,7 @@ const d = L.days.at(-1);
 {cards.length === 0 ? <div class="empty-state"><b>No passports to issue</b><p>The book is in cash and nothing is awaiting entry. When a rule's observation is taken, its passport is written here from the pick as filed.</p></div> :
 <div class="wall passports">
   {cards.map(({ x, p, o, t, view, targets, basis }) => <SmartCard id={`passport-${p.id}`} label="Passport" source="The nightly ledger" asOf={d ? `Close of ${longDate(d.asOf)}` : undefined}>
-    <span slot="line"><b>{p.sym}</b> · {name(p.engine)} · {x.state === 'open' ? 'Open in book' : 'Awaiting entry'}{x.state === 'open' ? <> · {typeof o.r === 'number' ? <>{r(o.r)} so far</> : 'not measured yet'}</> : ''}</span>
+    <span slot="line"><b>{p.sym}</b><span class="pp-dot"> · </span>{name(p.engine)} · {x.state === 'open' ? 'Open in book' : 'Awaiting entry'}{x.state === 'open' ? <> · {typeof o.r === 'number' ? <>{r(o.r)} so far</> : 'not measured yet'}</> : ''}</span>
     <p class="x-desc">{p.sector ?? 'Unclassified'} · signal on {longDate(p.asOf)} · score {typeof p.score === 'number' ? p.score.toFixed(1) : 'Not recorded'} · rank {typeof p.rank === 'number' ? n0(p.rank) : 'Not recorded'} of that night's picks for the rule</p>
     <dl class="pp-facts">
       <div><dt>Signal close</dt><dd>₹{px(p.ref)}</dd></div>

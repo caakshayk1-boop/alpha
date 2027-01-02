@@ -17,13 +17,28 @@ html[data-id=notebook][data-look][data-theme=dark][data-site=alpha]{
   --ink:#EEF3FC !important;--ink-2:var(--n-light) !important;--ink-3:var(--n-light) !important;--line:#15355F !important;--rule:#15355F !important;
   --accent:var(--n-accent) !important;--aura:var(--n-accent) !important;--tint:#1A2306 !important;--core:var(--n-dark) !important;--bloom:var(--n-lime-dark) !important;
   --n-glow:0 0 16px color-mix(in oklab,var(--n-accent) 35%,transparent)}
-/* Neon is light, not decoration: a soft glow on the things that are already lime (the chart line, the current tab, a pressed
+/* Neon is light, not decoration: a soft glow on the things that are already lime (the current tab, a pressed
    control, the primary button), in the dark theme only. Nothing blinks or pulses. */
-html[data-theme=dark][data-site=alpha] .mh-line{filter:drop-shadow(0 0 4px color-mix(in oklab,var(--n-accent) 55%,transparent))}
 html[data-theme=dark][data-site=alpha] :is(.tabbar-m [aria-current=page],.tabbar-m [aria-selected=true]) svg{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--n-accent) 60%,transparent))}
 html[data-theme=dark][data-site=alpha] :is(.btn-primary,.btn.primary,button[aria-pressed=true].btn,.desk-known .btn:hover){box-shadow:var(--n-glow)}
 /* Ambient light for the calm states takes the palette's own colours; the stressed states keep their muted warnings */
 html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_range]{--amb:var(--n-main);--amb-2:var(--n-light)}
 html[data-id=notebook][data-site=alpha] .hub[data-ambient=calm_trend]{--amb:var(--n-main);--amb-2:var(--n-accent)}
-@media (prefers-contrast:more){html[data-site=alpha] :is(.mh-line,.tabbar-m svg){filter:none !important}html[data-site=alpha] .btn{box-shadow:none !important}}
-@media (prefers-reduced-transparency:reduce){html[data-site=alpha] .mh-line{filter:none}}
+@media (prefers-contrast:more){html[data-site=alpha]  .tabbar-m svg{filter:none !important}html[data-site=alpha] .btn{box-shadow:none !important}}
+
+/* Phones (2 Jan 2027). The companies table pinned a 360px name column in a 322px box, so a reader saw no figure at all: the name now takes
+   under half the box and the figures start beside it. The return strip used two lines for "3 months" and one for the rest. */
+.co-short { display: none; }
+@media (max-width: 760px) {
+  html[data-site="alpha"] .screener .tbl :is(thead th:first-child, tbody th[scope="row"]) { width: 148px; min-width: 148px; max-width: 148px; box-shadow: 1px 0 0 var(--rule); }
+  html[data-site="alpha"] .screener .tbl .co small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-site="alpha"] .screener .tbl .co { display: flex; width: 84px; min-width: 0; }
+  html[data-site="alpha"] .screener .tbl .cmp-add { position: absolute; right: 2px; top: 50%; translate: 0 -50%; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-color: transparent; background: none; font-size: 0; }
+  html[data-site="alpha"] .screener .tbl .cmp-add::before { content: "+"; font-size: 20px; font-weight: 500; color: var(--ink-2); }
+  html[data-site="alpha"] .screener .tbl .cmp-add[aria-pressed="true"]::before { content: "✓"; color: var(--accent); }
+  html[data-site="alpha"] .screener .score-track { display: none; }
+  /* The sector has its own filter above the list; here it pushed the price off the screen. */
+  html[data-site="alpha"] .screener .tbl :is(td.sec, th.sec) { display: none; }
+  .co-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .co-short { display: inline; }
+}
