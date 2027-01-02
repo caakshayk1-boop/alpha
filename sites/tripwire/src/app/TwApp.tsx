@@ -1,3 +1,4 @@
+import { ColourKey } from '@askakshay/ui/components/ColourKey.tsx';
 import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
@@ -176,6 +177,7 @@ export default function TwApp({ d }: { d: TwData }) {
           </div>
         </header>
         <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot" aria-hidden="true" /><b>Rules ran</b><span>{d.asOf ? ` · ${longDate(d.asOf)} close` : ' · no night yet'}</span></a></div>
+        <ColourKey />
 
         <div className="hub-view" key={tab}>
           {offline && <p className="hub-note" role="status">Offline. Showing the saved paper snapshot only.</p>}

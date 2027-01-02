@@ -5,7 +5,8 @@ import {marketActiveNow} from './calendar.mjs'
 // when it is shut. A point flashes only when a new trade for that company arrives.
 const TAU=Math.PI*2,TOP=-Math.PI/2,ZERO=.56,CORE=.1,EDGE=12
 const SHORT={'Financial Services':'Financials','Consumer Cyclical':'Cyclical','Consumer Defensive':'Defensive','Communication Services':'Telecom & media','Basic Materials':'Materials','Real Estate':'Property'}
-const UP=[[24,124,108],[62,230,168],[214,255,112]],DOWN=[[150,58,122],[255,92,134],[255,186,150]],FLAT=[134,170,178]
+// 2 Jan 2027: the askakshay.com colours, the same gain and loss as the colour key on every site
+const UP=[[22,110,76],[61,220,151],[184,239,67]],DOWN=[[140,40,40],[255,92,92],[255,170,160]],FLAT=[138,144,153]
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const reach=p=>Math.log1p(Math.min(Math.abs(p),EDGE)/.8)/Math.log1p(EDGE/.8)
 /** Distance from the centre, 0 to 1. No change sits on the ring at ZERO. */
@@ -87,13 +88,13 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   base.width=canvas.width;base.height=canvas.height;b.setTransform(dpr,0,0,dpr,0,0);b.clearRect(0,0,S,H)
   b.globalAlpha=1-E()
   const x0=X(),y0=Y(),rk=RK(),g=b.createRadialGradient(x0,y0,0,x0,y0,rk)
-  g.addColorStop(0,'#0a2a33');g.addColorStop(ZERO,'#0b3039');g.addColorStop(1,'#071d24')
+  g.addColorStop(0,'#17181C');g.addColorStop(ZERO,'#1B1C21');g.addColorStop(1,'#0B0C0E')
   b.fillStyle=g;b.beginPath();b.arc(x0,y0,rk,0,TAU);b.fill()
   b.textAlign='center';b.textBaseline='middle'
   for(const z of zones){
    b.strokeStyle='#ffffff12';b.lineWidth=1;b.beginPath();b.moveTo(...xy(z.from,CORE));b.lineTo(...xy(z.from,1));b.stroke()
    const mid=(z.from+z.to)/2,on=zone===z.name,low=Math.sin(mid+TOP)>.05,room=(z.to-z.from)*rk
-   if(on){b.fillStyle='#5cc8ff1c';b.beginPath();b.arc(x0,y0,rk,z.from+TOP,z.to+TOP);b.arc(x0,y0,rk*CORE,z.to+TOP,z.from+TOP,true);b.fill()}
+   if(on){b.fillStyle='#b8ef431c';b.beginPath();b.arc(x0,y0,rk,z.from+TOP,z.to+TOP);b.arc(x0,y0,rk*CORE,z.to+TOP,z.from+TOP,true);b.fill()}
    b.font=`600 ${S<460?10.5:12}px "Inter Tight",Arial,sans-serif`
    let label=SHORT[z.name]||z.name
    if(b.measureText(label).width>room-4)label=label.split(/[ &]/)[0]
@@ -109,7 +110,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   for(let i=0;i<72;i++){const a=i*TAU/72;b.strokeStyle=i%6?'#ffffff26':'#ffffff55';b.beginPath();b.moveTo(...xy(a,1));b.lineTo(...xy(a,1-(i%6?5:9)/rk));b.stroke()}
   b.globalAlpha=1
   if(!T)return
-  b.globalAlpha=E();b.fillStyle='#0a2a33';b.beginPath();b.roundRect(4,TOPY-12,S-8,botY()-TOPY+24,12);b.fill()
+  b.globalAlpha=E();b.fillStyle='#17181C';b.beginPath();b.roundRect(4,TOPY-12,S-8,botY()-TOPY+24,12);b.fill()
   b.font=`600 ${S<460?10:11}px "Inter Tight",Arial,sans-serif`;b.textAlign='right';b.textBaseline='middle'
   const [f,grid]=PERIODS[per]
   for(const p of grid){
@@ -125,7 +126,7 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   c.font=`600 ${S<460?9.5:10.5}px "Inter Tight",Arial,sans-serif`;c.textAlign='center';c.textBaseline='middle'
   for(const p of [10,5,2,0,-5]){
    const [x,y]=xy(scaleAt(),distance(p)),t=p?(p>0?'+':'−')+Math.abs(p)+'%':'0%',w=c.measureText(t).width+8
-   c.fillStyle='#082229d9';c.beginPath();c.roundRect(x-w/2,y-7,w,14,7);c.fill();c.fillStyle=p?'#a9c4c9':'#effaf8';c.fillText(t,x,y+.5)
+   c.fillStyle='#121316d9';c.beginPath();c.roundRect(x-w/2,y-7,w,14,7);c.fill();c.fillStyle=p?'#a9c4c9':'#effaf8';c.fillText(t,x,y+.5)
   }
  }
  // Direct labels, never one on top of another. Whole radar: the widest moves among the 120 largest companies.
@@ -168,9 +169,9 @@ export function mountScope(host,{open,sector,price=v=>'₹'+v,paused=false,onPau
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,S,H);c.drawImage(base,0,0,S,H)
   if(!still&&trading&&c.createConicGradient&&V.k<1.05&&!T){
    const g=c.createConicGradient(angle+TOP-TAU*.16,X(),Y()),a=Math.round(power*88).toString(16).padStart(2,'0')
-   g.addColorStop(0,'#5cc8ff00');g.addColorStop(.16,'#5cc8ff'+a);g.addColorStop(.1601,'#5cc8ff00');g.addColorStop(1,'#5cc8ff00')
+   g.addColorStop(0,'#b8ef4300');g.addColorStop(.16,'#b8ef43'+a);g.addColorStop(.1601,'#b8ef4300');g.addColorStop(1,'#b8ef4300')
    c.fillStyle=g;c.beginPath();c.arc(X(),Y(),RK(),0,TAU);c.fill()
-   c.strokeStyle='#bfeaff'+Math.round(power*230).toString(16).padStart(2,'0');c.lineWidth=1.5;c.beginPath();c.moveTo(X(),Y());c.lineTo(...xy(angle,1));c.stroke()
+   c.strokeStyle='#e3f8b0'+Math.round(power*230).toString(16).padStart(2,'0');c.lineWidth=1.5;c.beginPath();c.moveTo(X(),Y());c.lineTo(...xy(angle,1));c.stroke()
   }
   const calm=V.k>1.05||T>0||!trading
   for(const o of blips){

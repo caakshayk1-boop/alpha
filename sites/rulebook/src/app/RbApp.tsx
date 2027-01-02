@@ -1,3 +1,4 @@
+import { ColourKey } from '@askakshay/ui/components/ColourKey.tsx';
 import { settledBook } from '@askakshay/ui/components/price-list.ts';
 import { PriceChoice, PriceList } from '@askakshay/ui/components/PriceList.tsx';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
@@ -117,6 +118,7 @@ export default function RbApp({ d }: { d: RbData }) {
           </div>
         </header>
         <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot" aria-hidden="true" /><b>Last ledger close</b><span>{d.asOf ? ` · ${dmy(d.asOf)}` : ' · date unavailable'}</span></a></div>
+        <ColourKey />
 
         <main id="main" tabIndex={-1}>
         <div className="hub-view" key={tab}>

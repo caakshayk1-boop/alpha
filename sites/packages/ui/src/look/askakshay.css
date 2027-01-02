@@ -1,0 +1,97 @@
+/* The askakshay.com theme, shared by Alpha, Tripwire and LockedFree (2 Jan 2027, AK: "Use askakshay.com theme across all 4
+   sites with even better clarity global colour legends"). Colours, type and shapes are read from askakshay.com's own tokens
+   (near-black #08090A, surfaces #121316, lime #B8EF43, Fira Sans with JetBrains Mono labels, pill buttons, 14px cards), with one
+   change for clarity: askakshay.com's light-theme muted grey (#8A9199, about 3:1 on its paper) is darkened to #5B6270 (about 6:1)
+   so small text reads. Radar loads the same values from apps/radar/dist/askakshay.css.
+   One colour meaning set, the same on every site (shown by the colour key under each status row):
+     gain --k-gain · loss --k-loss · flat, skipped or closed --k-flat · open or live --k-open · needs a look, due or stale --k-wait
+     · paper, shadow or test --k-paper · the brand and the current selection --k-brand.
+   Loaded last on each site, so it wins on weight (:root) and on order. Design only. */
+/* The two families, served by each site from /type/ (OFL, from Fontsource). font-display: optional, as the family's other
+   faces: a slow first visit keeps the fallback rather than reflowing the page under the reader. */
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:400;font-display:optional;src:url(/type/fira-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:500;font-display:optional;src:url(/type/fira-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:600 700;font-display:optional;src:url(/type/fira-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:800 900;font-display:optional;src:url(/type/fira-sans-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400 600;font-display:optional;src:url(/type/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+html[data-site][data-look][data-id]:root{
+  --aa-bg:#FBFBF9;--aa-bg2:#F4F4F1;--aa-surface:#FFFFFF;--aa-surface2:#F7F7F4;--aa-line:rgba(10,12,14,.10);--aa-line2:rgba(10,12,14,.20);
+  --aa-lime:#5F8A00;--aa-lime-soft:rgba(95,138,0,.10);--aa-lime-line:rgba(95,138,0,.28);--aa-text:#111316;--aa-muted:#5B6270;
+  --aa-up:#12805A;--aa-down:#CC3333;--aa-gold:#8A6D00;--aa-blue:#2563EB;--aa-violet:#6D44E5;--aa-on-lime:#fff;
+  --aa-sans:'Fira Sans',-apple-system,BlinkMacSystemFont,sans-serif;--aa-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+  --pro-page:var(--aa-bg) !important;--paper:var(--aa-bg) !important;--bg:var(--aa-bg) !important;
+  --surface:var(--aa-surface) !important;--card:var(--aa-surface) !important;--paper-2:var(--aa-bg2) !important;--surface-2:var(--aa-surface2) !important;--tile:var(--aa-surface2) !important;
+  --ink:var(--aa-text) !important;--ink-2:var(--aa-muted) !important;--ink-3:var(--aa-muted) !important;--line:var(--aa-line) !important;--rule:var(--aa-line) !important;--hair:var(--aa-line) !important;
+  --accent:var(--aa-lime) !important;--aura:var(--aa-lime) !important;--tint:var(--aa-lime-soft) !important;--core:#111316 !important;--bloom:#2B3A0A !important;--lit:var(--aa-lime);
+  --up:var(--aa-up) !important;--down:var(--aa-down) !important;--pass:var(--aa-up) !important;--block:var(--aa-down) !important;
+  --display:var(--aa-sans) !important;--text:var(--aa-sans) !important;--font-sans:var(--aa-sans) !important;
+  --font-mono:var(--aa-sans) !important;--font-data:var(--aa-sans) !important;--font-numeric:var(--aa-sans) !important;
+  --radius-card:14px !important;--radius-control:100px !important;--r-panel:14px !important;--r-l:14px !important;
+  --glass:var(--aa-surface) !important;--glass-front:var(--aa-surface) !important;--glass-back:var(--aa-surface) !important;
+  --k-gain:var(--aa-up);--k-loss:var(--aa-down);--k-flat:var(--aa-muted);--k-open:var(--aa-blue);--k-wait:var(--aa-gold);--k-paper:var(--aa-violet);--k-brand:var(--aa-lime);
+  --n-main:var(--aa-blue);--n-accent:var(--aa-lime);--n-light:var(--aa-muted);--n-dark:#111316;--n-deep:var(--aa-bg);--n-pale:var(--aa-bg2);--n-lime-dark:var(--aa-lime);--n-lime-light:var(--aa-lime-soft);
+  --tw-grid:transparent}
+html[data-site][data-look][data-id][data-theme=dark]:root{
+  --aa-bg:#08090A;--aa-bg2:#0B0C0E;--aa-surface:#121316;--aa-surface2:#17181C;--aa-line:rgba(255,255,255,.08);--aa-line2:rgba(255,255,255,.15);
+  --aa-lime:#B8EF43;--aa-lime-soft:rgba(184,239,67,.12);--aa-lime-line:rgba(184,239,67,.3);--aa-text:#F0F0F0;--aa-muted:#8A9099;
+  --aa-up:#3DDC97;--aa-down:#FF5C5C;--aa-gold:#E8C547;--aa-blue:#6AA8FF;--aa-violet:#A78BFA;--aa-on-lime:#000;
+  --core:#121316 !important;--bloom:#1D2511 !important;--n-dark:#17181C}
+
+/* Page and type */
+html[data-site][data-id]:root body{background:var(--aa-bg) !important;color:var(--aa-text);font-family:var(--aa-sans);font-variant-numeric:tabular-nums}
+html[data-site][data-id]:root :is(h1,h2,h3,.hub-title,.pro-h,.t-page,.kit-ph-title,.mh-state){font-family:var(--aa-sans) !important;font-weight:700 !important;letter-spacing:-.025em !important}
+html[data-site][data-id]:root :is(.hub-title,.t-page,.kit-ph-title){font-weight:800 !important}
+/* Small labels in askakshay.com's voice: JetBrains Mono capitals, spaced */
+html[data-site][data-id]:root body :is(.hub-kicker,.pro-kicker,.tw-eyebrow,.kit-kicker,.t-kicker,.mh-cap>span:first-child,.aa-key-t){font:500 11px/1.3 var(--aa-mono) !important;letter-spacing:.08em !important;text-transform:uppercase !important;color:var(--aa-muted) !important}
+html[data-site][data-id]:root body .pro-status{font:500 11px/1 var(--aa-mono) !important;letter-spacing:.06em !important;text-transform:uppercase !important;border-radius:100px !important;border:1px solid var(--aa-lime-line) !important;background:var(--aa-lime-soft) !important;color:var(--aa-lime) !important}
+html[data-site][data-id]:root body .pro-status :is(b,span){color:inherit !important}
+
+/* Cards: flat surfaces with a hairline, as askakshay.com's */
+html[data-site][data-id]:root :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card,.desk-card,.tw-night,.tw-rec,.mh,.price-map,.nb-bands):not(.hero,.today-lead,.nb-study){border-radius:14px !important;border:1px solid var(--aa-line) !important;background:var(--aa-surface) !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html[data-site][data-id][data-theme=light]:root :is(.card,.panel,.kit-sec,.desk-panel,.mh):not(.hero,.today-lead,.nb-study){box-shadow:0 1px 2px rgba(10,12,14,.04) !important}
+/* Feature cards (the record, this week's reads): the brand's dark card with a lime glow, in both themes */
+html[data-site][data-id]:root .hub .card:is(.hero,.today-lead),html[data-site][data-id]:root .nb-study{border-radius:14px !important;border:1px solid rgba(255,255,255,.08) !important;background:radial-gradient(ellipse 80% 100% at 100% 0,rgba(184,239,67,.16),transparent 60%),#121316 !important;color:#F0F0F0 !important;
+  --ink:#F0F0F0 !important;--ink-2:#8A9099 !important;--ink-3:#8A9099 !important;--line:rgba(255,255,255,.08) !important;--hair:rgba(255,255,255,.08) !important;--tile:#17181C !important;--card:#121316 !important;--accent:#B8EF43 !important;--up:#3DDC97 !important;--down:#FF5C5C !important;--aa-surface:#121316 !important;--aa-surface2:#17181C !important;--aa-line:rgba(255,255,255,.08) !important;--aa-text:#F0F0F0 !important;--aa-muted:#8A9099 !important}
+/* Tiles inside a dark feature card stay dark in light mode, so their labels keep contrast */
+html[data-site][data-id]:root :is(.hub .card.hero,.hub .card.today-lead,.nb-study) :is(.fact,.ss-grid>*,.rb-split>li,.kit-stat,.stat,.twx-tiles>*){background:#17181C !important;border-color:rgba(255,255,255,.08) !important;color:#F0F0F0 !important}
+/* Tiles */
+html[data-site][data-id]:root :is(.fact,.twx-tiles>*,.kit-stat,.stat,.ss-grid>*){border-radius:12px !important;background:var(--aa-surface2) !important;border:1px solid var(--aa-line) !important}
+/* Buttons: pills; the primary one lime with dark text, as on askakshay.com */
+html[data-site][data-id]:root :is(.btn,.hub-find,.app-round,.search-open,.app-back,.desk-toggle,.tw-run-btn,.chip,.nb-quick a){border-radius:100px !important}
+html[data-site][data-id]:root :is(.btn-primary,.btn.primary,.btn[data-primary]){background:var(--aa-lime) !important;color:var(--aa-on-lime) !important;border-color:var(--aa-lime) !important;box-shadow:none !important}
+html[data-site][data-id][data-theme=light]:root :is(.btn-primary,.btn.primary,.btn[data-primary]){background:#111316 !important;color:#fff !important;border-color:#111316 !important}
+
+/* Tab bar: a dark pill in both themes, lime on the current tab */
+html[data-site][data-id]:root .tabbar-m[data-dock][data-dock][data-dock][data-dock]{border:1px solid rgba(255,255,255,.10) !important;border-radius:100px !important;background:rgba(18,19,22,.94) !important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 12px 32px -16px rgba(0,0,0,.6) !important}
+html[data-site][data-id]:root .tabbar-m[data-dock][data-dock][data-dock][data-dock]>:is(a,button){color:#8A9099 !important;background:transparent !important;border:0 !important;border-radius:100px !important}
+html[data-site][data-id]:root .tabbar-m[data-dock][data-dock][data-dock][data-dock]>:is(a,button) span{font:500 10.5px/1.1 var(--aa-mono) !important;letter-spacing:.04em !important;text-transform:uppercase !important}
+html[data-site][data-id]:root .tabbar-m[data-dock][data-dock][data-dock][data-dock]>[aria-current]{color:#B8EF43 !important;background:rgba(184,239,67,.12) !important}
+html[data-site][data-id]:root .tabbar-m[data-dock][data-dock][data-dock][data-dock]>[aria-current] svg{color:#B8EF43;stroke:#B8EF43;filter:none !important}
+html[data-site][data-id]:root .tabbar-m .pro-pill{background:rgba(184,239,67,.12) !important}
+
+/* Colours follow the meaning set wherever they mark a state */
+html[data-site][data-id]:root :is([data-tone=up],.up,.pos){color:var(--k-gain)}
+html[data-site][data-id]:root :is([data-tone=down],.down,.neg){color:var(--k-loss)}
+html[data-site=tripwire][data-id]:root .tw .rr-row[data-kind=closed]::before{background:var(--k-flat) !important}
+html[data-site=tripwire][data-id]:root .tw .rr-row[data-kind=taken]::before{background:var(--k-open) !important}
+html[data-site=tripwire][data-id]:root .tw .rr-row:is([data-kind=alert],[data-kind=due])::before{background:var(--k-wait) !important}
+html[data-site=tripwire][data-id]:root .tw .rr-row[data-attention=stop]::before{background:var(--k-loss) !important}
+/* Rule names are labels, not states: one neutral outline, so their colours never read as gain, loss or paper */
+html[data-site][data-id]:root .engine-code{background:transparent !important;color:var(--aa-text) !important;border:1px solid var(--aa-line2) !important;border-radius:6px !important;font:600 10.5px/1.5 var(--aa-mono) !important;letter-spacing:.04em !important}
+html[data-site][data-id]:root .eng-dot{background:var(--aa-muted) !important}
+
+/* The colour key: one line under the status row, the same words and colours on every site */
+html[data-site][data-id]:root .aa-key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--aa-line);border-radius:12px;background:var(--aa-surface);font:500 12px/1.3 var(--aa-sans);color:var(--aa-text)}
+html[data-site][data-id]:root .aa-key>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+html[data-site][data-id]:root .aa-key i{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+html[data-site][data-id]:root .aa-key i[data-k=gain]{background:var(--k-gain)}html[data-site][data-id]:root .aa-key i[data-k=loss]{background:var(--k-loss)}
+html[data-site][data-id]:root .aa-key i[data-k=flat]{background:var(--k-flat)}html[data-site][data-id]:root .aa-key i[data-k=open]{background:var(--k-open)}
+html[data-site][data-id]:root .aa-key i[data-k=wait]{background:var(--k-wait)}html[data-site][data-id]:root .aa-key i[data-k=paper]{background:var(--k-paper)}
+html[data-site][data-id]:root .aa-key .aa-key-t{margin-right:2px}
+@media (prefers-contrast:more){html[data-site][data-id]:root .aa-key i{outline:1px solid currentColor}}
+/* Alpha's ambient light for the calm states takes the brand's colours; the stressed states keep their muted warnings */
+html[data-site=alpha][data-id]:root .hub[data-ambient=calm_range]{--amb:var(--aa-blue);--amb-2:var(--aa-muted)}
+html[data-site=alpha][data-id]:root .hub[data-ambient=calm_trend]{--amb:var(--aa-lime);--amb-2:var(--aa-blue)}
+/* A table's own scroll box keeps its rows inside it. Without the old glass blur, Chromium counted the sticky first column of a
+   long table as page height (the screen page scrolled 2,000px past its end); paint containment keeps the box self-contained. */
+html[data-site][data-id]:root .table-box{contain:paint}

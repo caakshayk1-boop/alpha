@@ -1,3 +1,4 @@
+import { ColourKey } from '@askakshay/ui/components/ColourKey.tsx';
 import { PriceBasis } from '../islands/PriceBasis.tsx';
 import { priceFor } from '../islands/useLiveQuote.ts';
 import { PriceMap } from '@askakshay/ui/components/PriceMap.tsx';
@@ -191,6 +192,7 @@ export default function HubApp({ study, studies = [], edition = null }: { study?
           </div>
         </header>
         <div className="pro-statusrow"><a className="pro-status" href="/status/"><i className="pro-dot hub-live" data-on={liveState?.phase === 'continuous' || undefined} aria-hidden="true" /><b>{status}</b></a>{/* 31 Dec 2026 (lighter home): the Radar card on Today became this one link. */}<a className="pro-status hub-radar" href={RADAR}>Live market in Radar</a></div>
+        <ColourKey />
 
         {offline && <p className="alpha-data-notice" role="status">Quotes cannot update while offline. Any saved figures keep their original dates.</p>}
         <div className="hub-view" key={tab}>

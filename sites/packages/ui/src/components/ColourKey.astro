@@ -1,0 +1,5 @@
+---
+/* The colour key, for Astro pages: the same words and order as ColourKey.tsx and Radar's key.mjs. */
+import { COLOUR_KEY } from './ColourKey.tsx';
+---
+<p class="aa-key" aria-label="Colour key"><span class="aa-key-t">Colour key</span>{COLOUR_KEY.map(([k, label]) => <span><i data-k={k} aria-hidden="true"></i>{label}</span>)}</p>
