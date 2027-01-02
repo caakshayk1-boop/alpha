@@ -7,13 +7,13 @@
      gain --k-gain · loss --k-loss · flat, skipped or closed --k-flat · open or live --k-open · needs a look, due or stale --k-wait
      · paper, shadow or test --k-paper · the brand and the current selection --k-brand.
    Loaded last on each site, so it wins on weight (:root) and on order. Design only. */
-/* The two families, served by each site from /fonts/ (OFL, from Fontsource). font-display: optional, as the family's other
+/* The two families, served by each site from /type/ (OFL, from Fontsource). font-display: optional, as the family's other
    faces: a slow first visit keeps the fallback rather than reflowing the page under the reader. */
-@font-face{font-family:'Fira Sans';font-style:normal;font-weight:400;font-display:optional;src:url(/fonts/fira-sans-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:'Fira Sans';font-style:normal;font-weight:500;font-display:optional;src:url(/fonts/fira-sans-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:'Fira Sans';font-style:normal;font-weight:600 700;font-display:optional;src:url(/fonts/fira-sans-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Fira Sans';font-style:normal;font-weight:800 900;font-display:optional;src:url(/fonts/fira-sans-latin-800-normal.woff2) format('woff2')}
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400 600;font-display:optional;src:url(/fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:400;font-display:optional;src:url(/type/fira-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:500;font-display:optional;src:url(/type/fira-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:600 700;font-display:optional;src:url(/type/fira-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:800 900;font-display:optional;src:url(/type/fira-sans-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400 600;font-display:optional;src:url(/type/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
 html[data-site][data-look][data-id]:root{
   --aa-bg:#FBFBF9;--aa-bg2:#F4F4F1;--aa-surface:#FFFFFF;--aa-surface2:#F7F7F4;--aa-line:rgba(10,12,14,.10);--aa-line2:rgba(10,12,14,.20);
   --aa-lime:#5F8A00;--aa-lime-soft:rgba(95,138,0,.10);--aa-lime-line:rgba(95,138,0,.28);--aa-text:#111316;--aa-muted:#5B6270;
