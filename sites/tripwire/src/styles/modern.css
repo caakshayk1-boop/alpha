@@ -1,0 +1,111 @@
+/* Tripwire, modern (2 Jan 2027, AK: "update tripwire entirely making it modern - all pages redesigned", from a reel on chart and
+   dashboard libraries). Loaded last on the home and on every other page. Design only: no figure, rule or ledger changes.
+   - Colour: Alpha's neon family, from the 38 rule (main #2477F2, accent #B3F224, light #A5C4F2, dark #0E2D5C), so the two apps
+     read as one family. Green and red stay for gain and loss only.
+   - Type: sentence case in one family with tabular figures, in place of the monospace capitals and the terminal marks.
+   - Surfaces: rounded glass cards with hairlines, in place of the ruled paper grid and the boxed title strips (Tremor's tiles).
+   - The tab bar floats as a pill, as in the reel; the current tab is lit in lime rather than filled.
+   Every selector adds [data-site=tripwire] to the rule it replaces, so it wins on weight as well as order. */
+
+html[data-id=tripwire][data-look][data-site=tripwire]{
+  --n-main:#2477F2;--n-accent:#B3F224;--n-light:#A5C4F2;--n-dark:#0E2D5C;--n-deep:#051123;--n-pale:#D4E0F2;--n-lime-dark:#435C0E;--n-lime-light:#D9F2A4;
+  --display:'Instrument Sans Variable','Instrument Sans',system-ui,sans-serif !important;--text:var(--display) !important;
+  --font-mono:var(--display) !important;--font-data:var(--display) !important;--font-numeric:var(--display) !important;--font-sans:var(--display) !important;
+  --radius-card:20px !important;--radius-control:12px !important;--r-panel:20px !important;--r-l:20px !important;
+  --pro-page:#E9EEF6 !important;--paper:#E9EEF6 !important;--bg:#E9EEF6 !important;
+  --surface:#fff !important;--card:#fff !important;--paper-2:var(--n-pale) !important;--surface-2:var(--n-pale) !important;--tile:#F2F6FC !important;
+  --ink:var(--n-dark) !important;--ink-2:#4A6285 !important;--ink-3:#4A6285 !important;--line:#C9D7EE !important;--rule:#C9D7EE !important;
+  --accent:var(--n-lime-dark) !important;--aura:var(--n-main) !important;--tint:var(--n-lime-light) !important;--core:var(--n-dark) !important;--bloom:var(--n-lime-dark) !important;
+  --up:#0f7a4f !important;--down:#b3283d !important;--pass:var(--up) !important;--block:var(--down) !important;
+  --hair:color-mix(in oklab,var(--ink) 11%,transparent);--glass:color-mix(in oklab,var(--card) 82%,transparent);--lit:var(--n-main);
+  --tw-grid:transparent}
+html[data-id=tripwire][data-look][data-theme=dark][data-site=tripwire]{
+  --pro-page:var(--n-deep) !important;--paper:var(--n-deep) !important;--bg:var(--n-deep) !important;
+  --surface:#0A1A33 !important;--card:#0A1A33 !important;--paper-2:var(--n-dark) !important;--surface-2:var(--n-dark) !important;--tile:#0C2142 !important;
+  --ink:#EEF3FC !important;--ink-2:var(--n-light) !important;--ink-3:var(--n-light) !important;--line:#15355F !important;--rule:#15355F !important;
+  --accent:var(--n-accent) !important;--aura:var(--n-accent) !important;--tint:#1A2306 !important;--bloom:var(--n-lime-dark) !important;
+  --up:#4ade80 !important;--down:#ff6b7f !important;--lit:var(--n-accent)}
+
+/* Page: a faint light from the top in place of the ruled grid */
+html[data-id=tripwire][data-site=tripwire] body{background:radial-gradient(120% 45% at 50% -8%,color-mix(in oklab,var(--n-main) 14%,transparent),transparent 70%),var(--bg) !important;background-attachment:fixed !important;font-variant-numeric:tabular-nums}
+@media (prefers-contrast:more){html[data-id=tripwire][data-site=tripwire] body{background:var(--bg) !important}}
+
+/* Type: sentence case, normal tracking, one family. Engine codes (MOM, QLT) are names and stay as written. */
+html[data-id=tripwire][data-site=tripwire] body :not(svg,svg *,.engine-code){text-transform:none !important}
+html[data-id=tripwire][data-site=tripwire] body :is(span,small,b,p,li,dt,dd,a,button,summary,label,th,td,em,strong,time,figcaption,div){letter-spacing:normal !important}
+html[data-id=tripwire][data-site=tripwire] :is(h1,h2,h3,.hub-title,.pro-h,.t-page,.kit-ph-title){font-family:var(--display) !important;letter-spacing:-.02em !important;font-weight:650 !important}
+html[data-id=tripwire][data-site=tripwire] :is(.hub-title,.t-page,.kit-ph-title){font-size:clamp(26px,7.5vw,34px) !important;line-height:1.1 !important}
+html[data-id=tripwire][data-site=tripwire] .tw .hub-top .hub-title{font:650 24px/1.1 var(--display) !important;letter-spacing:-.02em !important}
+html[data-id=tripwire][data-site=tripwire] .hub :is(.card-head,.sec-head,.hero-head) h2,
+html[data-id=tripwire][data-site=tripwire] .tw .card>:is(.card-head,.sec-head) h2{font:650 17px/1.25 var(--display) !important;letter-spacing:-.01em !important}
+html[data-id=tripwire][data-site=tripwire] :is(.hub-kicker,.pro-kicker,.tw-eyebrow,.kit-kicker,.t-kicker){font:500 12px/1.3 var(--display) !important;color:var(--ink-2) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .hub-kicker{color:var(--accent) !important;font-weight:600 !important}
+/* The terminal marks go: the prompt before page titles, the block cursor, the ▸ before panel titles */
+html[data-id=tripwire][data-site=tripwire] main :is(h1.t-page,.kit-ph-title)::before,
+html[data-id=tripwire][data-site=tripwire] .tw .hub-top .hub-title::after,
+html[data-id=tripwire][data-site=tripwire] .tw .card>:is(.card-head,.sec-head) h2::before{content:none !important;display:none !important}
+
+/* Cards: rounded glass with a hairline; panel titles sit in the card, not in a strip */
+html[data-id=tripwire][data-site=tripwire] :is(.card,.panel,.table-box,.kit-sec,.desk-panel,.gr-card,.hub-card,.desk-card,.tw-night,.tw-rec),
+html[data-id=tripwire][data-site=tripwire] .tw :is(.card,.desk-card,.desk-panel,.tw-night,.tw-rec),
+html[data-id=tripwire][data-site=tripwire] .hub :is(.card.hero,.card.today-lead){border-radius:var(--radius-card) !important;border:1px solid var(--hair) !important;background:var(--glass) !important;box-shadow:0 1px 0 color-mix(in oklab,#fff 6%,transparent) inset,0 12px 32px -24px color-mix(in oklab,var(--n-dark) 60%,transparent) !important;-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2)}
+html[data-id=tripwire][data-site=tripwire] .tw .card>:is(.card-head,.sec-head){margin:0 0 12px !important;padding:16px 0 0 !important;background:none !important;border-bottom:0 !important}
+html[data-id=tripwire][data-site=tripwire] .tw .card>:is(.card-head,.sec-head) :is(.link,.muted,button){font:500 13px/1.2 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .tw-night-head{margin:0 0 8px !important;padding:16px 0 0 !important;border-bottom:0 !important;background:none !important;font:500 12px/1.3 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .tw-night{padding:0 16px 16px !important}
+@media (prefers-reduced-transparency:reduce){html[data-id=tripwire][data-site=tripwire] :is(.card,.panel,.kit-sec,.desk-panel,.desk-card,.tw-night,.tw-rec){background:var(--card) !important;-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* Dashboard tiles (after Tremor): a soft tile, a small label, a large tabular figure */
+html[data-id=tripwire][data-site=tripwire] :is(.fact,.twx-tiles>*,.kit-stat,.stat,.ss-grid>*){border-radius:14px !important;background:var(--tile) !important;border:1px solid var(--hair) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .twx-tiles .tw-label,html[data-id=tripwire][data-site=tripwire] .fact>span{font:500 12px/1.3 var(--display) !important;color:var(--ink-2) !important}
+html[data-id=tripwire][data-site=tripwire] :is(.r-chip,.r-big,.rr-val b,.tw-hero-num,.hero-num,.tw-wire li b,.fact>b){font-family:var(--display) !important;font-variant-numeric:tabular-nums}
+html[data-id=tripwire][data-site=tripwire] .tw .rr-row .rr-name>b{font:650 15px/1.2 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .rr-row .rr-val>b{font:600 15px/1.2 var(--display) !important}
+/* Controls: pills, in the family's shape */
+html[data-id=tripwire][data-site=tripwire] :is(.hub-find,.app-round,.search-open,.app-back),html[data-id=tripwire][data-site=tripwire] .tw .hub-find{border-radius:999px !important;border:1px solid var(--hair) !important;background:var(--glass) !important}
+html[data-id=tripwire][data-site=tripwire] :is(.pro-status,.tw .pro-status){border-radius:999px !important;font:500 12px/1 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .tw-next{border-radius:12px !important;border-style:solid !important;font:500 13px/1.35 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .tw-wire li{font:500 13px/1 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .tw-wire li b{font:650 20px/1 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .hub-top{border-bottom:0 !important}
+html[data-id=tripwire][data-site=tripwire] .tw .hub-top .desk-icon{border-radius:12px !important}
+
+/* The tab bar: a floating pill (the reel's hero), lime on the current tab */
+html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]{left:16px !important;right:16px !important;bottom:calc(12px + env(safe-area-inset-bottom,0px)) !important;height:64px !important;padding:4px !important;border:1px solid var(--hair) !important;border-radius:999px !important;background:color-mix(in oklab,var(--card) 80%,transparent) !important;-webkit-backdrop-filter:blur(20px) saturate(1.3);backdrop-filter:blur(20px) saturate(1.3);box-shadow:0 16px 40px -20px color-mix(in oklab,var(--n-dark) 70%,transparent) !important}
+html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>:is(a,button){border-radius:999px !important;border:0 !important;background:transparent !important;color:var(--ink-2) !important;min-height:48px}
+html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>:is(a,button) span{font:500 11px/1.1 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>[aria-current]{background:color-mix(in oklab,var(--lit) 14%,transparent) !important;color:var(--ink) !important}
+html[data-id=tripwire][data-site=tripwire]:root .tabbar-m[data-dock][data-dock][data-dock]>[aria-current] svg{color:var(--lit);stroke:var(--lit)}
+html[data-id=tripwire][data-site=tripwire][data-theme=dark]:root .tabbar-m[data-dock][data-dock][data-dock]>[aria-current] svg{filter:drop-shadow(0 0 6px color-mix(in oklab,var(--n-accent) 60%,transparent))}
+/* Wide screens: the side rail in the same language */
+html[data-id=tripwire][data-site=tripwire] .tw .hub-rail{background:color-mix(in oklab,var(--card) 70%,transparent) !important;border-right:1px solid var(--hair) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .hub-rail .hub-tab{border-radius:12px !important;font:500 14px/1 var(--display) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .hub-rail .hub-tab::after{content:none !important}
+html[data-id=tripwire][data-site=tripwire] .tw .hub-rail .hub-tab[aria-current]{background:color-mix(in oklab,var(--lit) 14%,transparent) !important;color:var(--ink) !important}
+html[data-id=tripwire][data-site=tripwire] .tw .hub-mark{font:650 16px/1 var(--display) !important}
+/* Neon light, in the dark theme only, on what is already lime: the record's line and the primary buttons. Nothing pulses. */
+html[data-id=tripwire][data-site=tripwire][data-theme=dark] :is(.btn-primary,.btn.primary){box-shadow:0 0 16px color-mix(in oklab,var(--n-accent) 30%,transparent) !important}
+@media (prefers-contrast:more){html[data-id=tripwire][data-site=tripwire] *{box-shadow:none !important;filter:none !important}}
+
+/* The record at a glance (after React Activity Calendar) */
+html[data-site=tripwire] .tw-year-pick{margin:0 0 8px;min-height:1.4em;font:600 14px/1.4 var(--display);color:var(--ink)}
+html[data-site=tripwire] .tw-year-grid{display:grid;gap:4px;padding:4px 0;outline:0;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html[data-site=tripwire] .tw-year-grid:focus-visible{outline:2px solid var(--lit);outline-offset:4px}
+html[data-site=tripwire] :is(.tw-year-months,.tw-year-cells){display:grid;grid-template-columns:repeat(var(--weeks),minmax(0,1fr));column-gap:3px;max-width:calc(var(--weeks) * 28px)}
+html[data-site=tripwire] .tw-year-months{font:500 11px/1 var(--display);color:var(--ink-2)}
+html[data-site=tripwire] .tw-year-months span{white-space:nowrap}
+html[data-site=tripwire] .tw-year-cells{grid-template-rows:repeat(5,auto);row-gap:3px}
+html[data-site=tripwire] .tw-year-cells i,html[data-site=tripwire] .tw-year-key i{display:block;aspect-ratio:1;border-radius:4px;background:color-mix(in oklab,var(--ink) 7%,transparent)}
+html[data-site=tripwire] .tw-year-cells i[data-pad]{background:transparent}
+html[data-site=tripwire] :is(.tw-year-cells,.tw-year-key) i[data-lv="1"]{background:color-mix(in oklab,var(--up) 35%,transparent)}
+html[data-site=tripwire] :is(.tw-year-cells,.tw-year-key) i[data-lv="2"]{background:color-mix(in oklab,var(--up) 65%,transparent)}
+html[data-site=tripwire] :is(.tw-year-cells,.tw-year-key) i[data-lv="3"]{background:var(--up)}
+html[data-site=tripwire] :is(.tw-year-cells,.tw-year-key) i[data-lv="-1"]{background:color-mix(in oklab,var(--down) 35%,transparent)}
+html[data-site=tripwire] :is(.tw-year-cells,.tw-year-key) i[data-lv="-2"]{background:color-mix(in oklab,var(--down) 65%,transparent)}
+html[data-site=tripwire] :is(.tw-year-cells,.tw-year-key) i[data-lv="-3"]{background:var(--down)}
+html[data-site=tripwire] :is(.tw-year-cells,.tw-year-key) i[data-lv="0"]{background:color-mix(in oklab,var(--ink-2) 40%,transparent)}
+html[data-site=tripwire] .tw-year-cells i[data-on]{outline:2px solid var(--ink);outline-offset:1px}
+html[data-site=tripwire] .tw-year-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 4px;font:500 12px/1.3 var(--display);color:var(--ink-2)}
+html[data-site=tripwire] .tw-year-foot b{font-weight:650;color:var(--ink)}
+html[data-site=tripwire] .tw-year-foot b[data-tone=up]{color:var(--up)}html[data-site=tripwire] .tw-year-foot b[data-tone=down]{color:var(--down)}
+html[data-site=tripwire] .tw-year-key{display:inline-flex;align-items:center;gap:4px}
+html[data-site=tripwire] .tw-year-key i{width:12px}
